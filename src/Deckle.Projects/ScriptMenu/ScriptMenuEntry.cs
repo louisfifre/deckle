@@ -8,12 +8,18 @@ namespace Deckle.Projects;
 // Script is the file name under the project's scripts folder; Arguments are
 // what the menu passes it (shown nowhere, kept because the listing carries
 // them and a test reads them).
+//
+// Danger is true when the menu marks the action danger; Confirmation is the
+// sentence the script's header gives for it (null when none). Both come from the
+// entry's first row, and stay false/null on a listing that has five fields.
 public sealed record ScriptMenuEntry(
     string Id,
     string Label,
     string Script,
     string Arguments,
-    IReadOnlyList<string> Variants)
+    IReadOnlyList<string> Variants,
+    bool Danger = false,
+    string? Confirmation = null)
 {
     // True when this entry still gives the pinned action: the same id, and for
     // a pin made with a variant, a variant that is still listed. A pin made

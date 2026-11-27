@@ -85,6 +85,42 @@ public sealed class ScriptMenuParserTests
         Assert.Empty(ScriptMenuParser.Parse("\n\n"));
     }
 
+    private static string RoleRow(string id, string role, string confirmation) =>
+        string.Join('\t', id, "Label", "a.ps1", "", "", role, confirmation);
+
+    [Fact]
+    public void ASevenFieldRowMarkedDangerGivesDangerAndItsSentence()
+    {
+        ScriptMenuEntry entry = ScriptMenuParser.Parse(RoleRow("a.0", "danger", "Publishes a public release.")).Single();
+
+        Assert.True(entry.Danger);
+        Assert.Equal("Publishes a public release.", entry.Confirmation);
+    }
+
+    [Fact]
+    public void ASevenFieldRowWithAnEmptyRoleIsNotDangerAndHasNoConfirmation()
+    {
+        ScriptMenuEntry entry = ScriptMenuParser.Parse(RoleRow("a.0", "", "")).Single();
+
+        Assert.False(entry.Danger);
+        Assert.Null(entry.Confirmation);
+    }
+
+    [Fact]
+    public void AFiveFieldRowIsNotDanger()
+    {
+        ScriptMenuEntry entry = ScriptMenuParser.Parse(Row("a.0", "A", "a.ps1", "", "")).Single();
+
+        Assert.False(entry.Danger);
+        Assert.Null(entry.Confirmation);
+    }
+
+    [Fact]
+    public void ASixFieldLineIsSkipped()
+    {
+        Assert.Empty(ScriptMenuParser.Parse(string.Join('\t', "a.0", "A", "a.ps1", "", "", "danger")));
+    }
+
     [Fact]
     public void AnEntryGivesAPinWithTheVariantItWasPinnedWithOrTheDefault()
     {

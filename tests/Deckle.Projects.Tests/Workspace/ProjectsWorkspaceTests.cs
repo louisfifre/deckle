@@ -80,6 +80,21 @@ public sealed class ProjectsWorkspaceTests : IDisposable
     }
 
     [Fact]
+    public async Task DangerEntryIsGivenForADangerActionAndNotForAPlainOne()
+    {
+        ProjectEntry project = AddWithMenu("alpha");
+        _menus.Answer = new ScriptMenuListing.Listed([
+            new ScriptMenuEntry("publish.0", "Publish", "publish.ps1", "", [], true, "Publishes a public release."),
+            new ScriptMenuEntry("build-run.1", "Build", "build-run.ps1", "", [])]);
+
+        ScriptMenuEntry? danger = await _workspace.DangerEntryAsync(project.Id, new ActionRef("publish.0"), TestContext.Current.CancellationToken);
+        ScriptMenuEntry? plain = await _workspace.DangerEntryAsync(project.Id, new ActionRef("build-run.1"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Publish", danger?.Label);
+        Assert.Null(plain);
+    }
+
+    [Fact]
     public void AddingAKnownFolderReturnsItsProjectAndAddsNothing()
     {
         string folder = _scratch.Folder("alpha");

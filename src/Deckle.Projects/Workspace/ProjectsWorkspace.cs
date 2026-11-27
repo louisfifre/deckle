@@ -118,6 +118,21 @@ public sealed class ProjectsWorkspace : IDisposable
             : StartIfListed(project, pin);
     }
 
+    // The menu entry the action gives when the menu marks it danger, else null.
+    // A run goes by the id, so the listing is read before the start (the cache
+    // serves it when present); an unreadable menu asks nothing: the launcher's
+    // run is then refused anyway, or the script asks in its terminal.
+    public async Task<ScriptMenuEntry?> DangerEntryAsync(string projectId, ActionRef action, CancellationToken cancellation)
+    {
+        ProjectEntry? project = Store.Find(projectId);
+        if (project is null) return null;
+
+        ScriptMenuListing listing = await Menus.GetAsync(project, cancellation).ConfigureAwait(false);
+        return listing is ScriptMenuListing.Listed listed
+            ? listed.Entries.FirstOrDefault(e => e.Gives(action) && e.Danger)
+            : null;
+    }
+
     // A pin the last listing of the menu does not give (it vanished, or its id
     // now names another script) is not started: a run goes by the id, so it
     // would run something else. Before any listing nothing is known against the
