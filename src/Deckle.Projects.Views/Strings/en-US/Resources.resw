@@ -126,4 +126,10 @@
   <data name="Pinned_FlyoutMainHint" xml:space="preserve"><value>The main action sits in the page's header and on the project's card on Home.</value></data>
   <data name="Pinned_RunNamed_Format" xml:space="preserve"><value>Run {0}</value></data>
   <data name="Pinned_ShowTerminalNamed_Format" xml:space="preserve"><value>Show the terminal of {0}</value></data>
+
+  <!-- ## Confirmation before an action the script menu marks danger. Title: {0} is the action's name in the menu. Body: shown when the script gives no sentence of its own. -->
+  <data name="Danger_Title_Format" xml:space="preserve"><value>Run {0}?</value></data>
+  <data name="Danger_Body" xml:space="preserve"><value>The script menu marks this action as dangerous.</value></data>
+  <data name="Danger_Run" xml:space="preserve"><value>Run</value></data>
+  <data name="Danger_Cancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

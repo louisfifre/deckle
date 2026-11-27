@@ -41,7 +41,7 @@ internal sealed partial class CategoryRow : UserControl
         AddHandler(PointerCanceledEvent, new PointerEventHandler((_, _) => GoTo("Normal")), handledEventsToo: true);
         AddHandler(PointerCaptureLostEvent, new PointerEventHandler((_, _) => GoTo("Normal")), handledEventsToo: true);
 
-        MainAction.Invoked += () => _ = _context.RunMainActionAsync(ProjectId);
+        MainAction.Invoked += () => _ = _context.RunMainActionAsync(ProjectId, XamlRoot);
 
         Refresh();
     }

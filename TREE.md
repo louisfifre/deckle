@@ -2091,6 +2091,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── CategoryRow.xaml
 │   │   │   │   └── CategoryRow.xaml.cs
 │   │   │   └── Project/
+│   │   │       ├── DangerConfirmation.cs
 │   │   │       ├── NoScriptMenuNotice.xaml
 │   │   │       ├── NoScriptMenuNotice.xaml.cs
 │   │   │       ├── OpenInRow.xaml

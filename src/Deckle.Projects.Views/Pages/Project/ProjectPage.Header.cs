@@ -122,7 +122,15 @@ internal sealed partial class ProjectPage
     }
 
     private void OnMainClick(object sender, RoutedEventArgs e) =>
-        _ = StartAsync(() => _context.Workspace.StartMainActionAsync(_projectId));
+        _ = StartAsync(async () =>
+        {
+            if (Project?.MainAction?.Action is { } main
+                && !await DangerConfirmation.AllowAsync(_context, XamlRoot, _projectId, main))
+            {
+                return null;
+            }
+            return await _context.Workspace.StartMainActionAsync(_projectId);
+        });
 
     private void OnShowMainTerminalClick(object sender, RoutedEventArgs e)
     {

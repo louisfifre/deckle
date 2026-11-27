@@ -4,14 +4,19 @@ namespace Deckle.Projects.Views;
 
 // The pinned actions: the cards, "Pin an action...", and what a button starts
 // (spec, Pinned actions). Deckle never runs an action by itself: every run starts
-// with the person's click on that action, and Deckle adds no confirmation of its
-// own, what the menu asks it asks in the terminal.
+// with the person's click on that action. Deckle asks first only before an
+// action the script menu marks danger (DangerConfirmation); anything else the
+// script asks, it asks in the terminal.
 internal sealed partial class ProjectPage
 {
     private void ConfigureActions()
     {
         Pinned.RunRequested += action =>
-            _ = StartAsync(() => _context.Workspace.StartPinnedActionAsync(_projectId, action));
+            _ = StartAsync(async () =>
+            {
+                if (!await DangerConfirmation.AllowAsync(_context, XamlRoot, _projectId, action)) return null;
+                return await _context.Workspace.StartPinnedActionAsync(_projectId, action);
+            });
         Pinned.ShowTerminalRequested += ShowTerminal;
         Pinned.PinRequested += ShowPinFlyout;
     }
@@ -82,7 +87,7 @@ internal sealed partial class ProjectPage
 
     // A start the engine refused leaves the page as it was: the buttons are
     // already off for the same reasons, and the refusal is logged by the engine.
-    private async Task StartAsync(Func<Task<StartOutcome>> start)
+    private async Task StartAsync(Func<Task<StartOutcome?>> start)
     {
         try
         {

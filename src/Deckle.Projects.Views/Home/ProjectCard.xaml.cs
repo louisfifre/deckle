@@ -48,7 +48,7 @@ internal sealed partial class ProjectCard : UserControl
         DragStarting += (_, args) => ProjectDragData.Put(args.Data, ProjectId);
 
         MoreButton.Click += (_, _) => ShowMenu(MoreButton, null);
-        MainAction.Invoked += () => _ = _context.RunMainActionAsync(ProjectId);
+        MainAction.Invoked += () => _ = _context.RunMainActionAsync(ProjectId, XamlRoot);
 
         Refresh();
     }

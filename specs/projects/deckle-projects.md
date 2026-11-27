@@ -145,7 +145,7 @@ Otherwise:
 When it goes well:
 
 1. One [gesture](../GLOSSARY.md#gesture) on a [pinned script](GLOSSARY.md#pinned-script), or on the [main script](GLOSSARY.md#main-script) from the [page](../GLOSSARY.md#page) of the [project](GLOSSARY.md#project) or from where it shows among the others, runs it in a [terminal](GLOSSARY.md#terminal), in the project's folder. One gesture opens the whole [script menu](GLOSSARY.md#script-menu) in a terminal too.
-2. The [product](../GLOSSARY.md#product) asks nothing before a [script](../GLOSSARY.md#script) runs: what the script asks, it asks in its terminal.
+2. The [product](../GLOSSARY.md#product) asks nothing before a [script](../GLOSSARY.md#script) runs, except an action the script menu marks danger: it asks first, names the action and gives the script's own warning. Cancelling runs nothing. Anything else the script asks, it asks in its terminal.
 3. One script runs at a time in a project; the other projects stay free.
 4. While a script runs, the product shows that it runs and for how long, and one gesture brings its terminal to the front.
 5. While a script runs, the other scripts of the project say that they wait for it, by its name, and cannot be started. The script menu and the tools that open the project stay usable.

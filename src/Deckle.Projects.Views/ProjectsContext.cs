@@ -61,10 +61,15 @@ internal sealed class ProjectsContext(IProjectsHost host, ProjectsWorkspace work
     // already disabled for the same reasons, so nothing is shown for it. The
     // caller does not await it (a click handler), so a failure is caught and
     // logged here instead of staying in a task nobody observes.
-    public async Task RunMainActionAsync(string projectId)
+    public async Task RunMainActionAsync(string projectId, XamlRoot? root)
     {
         try
         {
+            if (Workspace.Store.Find(projectId)?.MainAction is { } main
+                && !await DangerConfirmation.AllowAsync(this, root, projectId, main.Action))
+            {
+                return;
+            }
             await Workspace.StartMainActionAsync(projectId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
