@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it: D1.3 (a measure, from d1.3\measure.json: anchors 100, 200 and 400 ms, lower is better), D7.7 (a gate, from d7.7\gate.json) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason. When the smoke did not pass, nothing is scored and the exit code is 1.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it: D1.3 (a measure, from d1.3\measure.json: anchors 100, 200 and 400 ms, lower is better), D7.7 (a gate, from d7.7\gate.json) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1; a void gate is not seen, with its reason.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -42,9 +42,11 @@ function New-Rule([string]$Kind, [string]$Evidence) {
 
 $smoke = Read-Json 'smoke\smoke.json'
 $smokePassed = [bool](Get-Prop $smoke 'passed')
+# A void smoke measured a value that cannot be true: it is neither passed nor failed.
+$smokeVoid = [bool](Get-Prop $smoke 'void')
 $result = [ordered]@{
     run   = Split-Path -Leaf $Run
-    smoke = [ordered]@{ passed = $smokePassed; seconds = Get-Prop $smoke 'seconds'; reason = Get-Prop $smoke 'reason' }
+    smoke = [ordered]@{ passed = $smokePassed; void = $smokeVoid; seconds = Get-Prop $smoke 'seconds'; reason = Get-Prop $smoke 'reason' }
     rules = [ordered]@{}
 }
 
@@ -53,7 +55,9 @@ $d77 = New-Rule 'gate' 'd7.7\gate.json'
 $d41 = New-Rule 'judged' 'd4.1'
 
 if (-not $smokePassed) {
-    $why = if ($smoke) { "the smoke did not pass: $(Get-Prop $smoke 'reason')" } else { 'the smoke did not run' }
+    $why = if ($smokeVoid) { "the smoke is void: $(Get-Prop $smoke 'reason')" }
+    elseif ($smoke) { "the smoke did not pass: $(Get-Prop $smoke 'reason')" }
+    else { 'the smoke did not run' }
     foreach ($rule in $d13, $d77, $d41) { $rule.value = 'not scored'; $rule.reasons = @($why) }
 }
 else {
@@ -81,6 +85,11 @@ else {
     $gate = Read-Json 'd7.7\gate.json'
     if (-not $gate) {
         $d77.reasons = @('not run: no gate in the run')
+        $d77.value = 'not seen'
+    }
+    elseif ([bool](Get-Prop $gate 'void')) {
+        # The self-check of the gate measured a value that cannot be true.
+        $d77.reasons = @("the gate is void: $(Get-Prop $gate 'reason')")
         $d77.value = 'not seen'
     }
     else {
@@ -164,7 +173,7 @@ $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Run 's
 $md = [Collections.Generic.List[string]]::new()
 $md.Add("# Scores of $($result.run)")
 $md.Add('')
-$md.Add("Smoke: $(if ($smokePassed) { "passed in $($result.smoke.seconds) s" } else { 'did not pass' })")
+$md.Add("Smoke: $(if ($smokePassed) { "passed in $($result.smoke.seconds) s" } elseif ($smokeVoid) { 'void' } else { 'did not pass' })")
 $md.Add('')
 $md.Add('| Rule | Kind | Value | Score | Evidence |')
 $md.Add('|---|---|---|---|---|')

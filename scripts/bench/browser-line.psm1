@@ -9,6 +9,7 @@ Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1')
 $script:SmokeChecks = @(
     'smoke-window-opens',
     'smoke-local-page-shown',
+    'smoke-page-pixels-shown',
     'smoke-new-tab-line-adds-tab',
     'smoke-tab-close-button-closes-tab'
 )
@@ -79,6 +80,18 @@ function Get-SmokeVerdict {
     }
     if ($Seconds -ge $LimitSeconds) { $reasons.Add("took $([math]::Round($Seconds, 1)) s (limit $LimitSeconds s)") }
     [pscustomobject]@{ passed = ($reasons.Count -eq 0); reason = ($reasons -join '; ') }
+}
+
+function Get-SelfCheckVoid {
+    # How self-check.ps1 reports a void run: its last line "self-check: VOID",
+    # after the "FAILED: <surface>: void: <why>" lines. $null when the run is
+    # not void; else the void failures' lines, without their "FAILED: ".
+    [CmdletBinding()]
+    param([AllowEmptyString()][string]$Text)
+    if ($Text -notmatch '(?m)^self-check: VOID\s*$') { return $null }
+    $lines = @([regex]::Matches($Text, '(?m)^FAILED: (.*: void: .*?)\s*$') | ForEach-Object { $_.Groups[1].Value })
+    if ($lines.Count -eq 0) { return 'the self-check says VOID, with no void line' }
+    return ($lines -join '; ')
 }
 
 function Test-FocusGuardViolation {
@@ -186,4 +199,4 @@ function Join-LogLines {
     @(Join-ByTime -Records $points -Samples @($Samples))
 }
 
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines

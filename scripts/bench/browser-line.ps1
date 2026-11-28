@@ -90,8 +90,10 @@ function New-Folder([string]$Path) { $null = New-Item -ItemType Directory -Force
 # One self-check call; its output goes to a text file of the step folder. The
 # timeout is the self-check's own: it kills the app and says so in its output.
 function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData) {
+    # -Capture render: the rubric's walks read no system-composed pixel, so they
+    # do not depend on the system's composition of the off-screen window.
     $arguments = @('-NoProfile', '-File', $selfCheck, '-App', 'browser', '-Configuration', $Configuration,
-        '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds)
+        '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-Capture', 'render')
     if ($KeepData) { $arguments += '-KeepData' }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
@@ -104,7 +106,9 @@ function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFil
     if (-not $KeepData) { Remove-KeptDataRoot (Get-DataRoot $OutputFolder) }
     $cause = $null
     if ($text -match '(?m)^FAILED: timeout:.*$') { $cause = $Matches[0] }
-    [pscustomobject]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); text = $text; cause = $cause }
+    # A void run measured a value that cannot be true: its reason is the void lines.
+    $voidReason = Get-SelfCheckVoid $text
+    [pscustomobject]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); text = $text; cause = $cause; void = ($null -ne $voidReason); voidReason = $voidReason }
 }
 
 # The run's own folder in the temp folder (<temp>\deckle-self-check\<stamp>).
@@ -151,6 +155,7 @@ function Save-Json($Value, [string]$Path) { $Value | ConvertTo-Json -Depth 8 | S
 $wants = { param($n) $Steps -contains $n }
 $sampler = $null
 $smokePassed = $true
+$smokeVoid = $false
 try {
     $sampler = Start-MachineSampler -OutFile (Join-Path $run 'machine.jsonl') -ExcludeTreeOf $PID
 
@@ -177,6 +182,14 @@ try {
             $lhm = Get-LhmSample
             $result = Invoke-SelfCheck -Only 'browser/smoke' -OutputFolder (Join-Path $folder 'out') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 120
             $checks = @(Read-JsonLines (Join-Path $folder 'out\checks.jsonl'))
+            # A void self-check measured a value that cannot be true: the smoke is
+            # void, neither passed nor failed, and nothing else runs.
+            if ($result.void) {
+                Save-Json ([ordered]@{ passed = $false; void = $true; seconds = $result.seconds; lhmOk = [bool]$lhm.lhmOk; exitCode = $result.exitCode; checks = $checks; reason = $result.voidReason }) (Join-Path $folder 'smoke.json')
+                $script:smokePassed = $false
+                $script:smokeVoid = $true
+                return "void: $($result.voidReason)"
+            }
             $verdict = Get-SmokeVerdict -Checks $checks -LhmOk ([bool]$lhm.lhmOk) -ExitCode $result.exitCode -Seconds $result.seconds
             $reason = $verdict.reason
             if ($result.cause) { $reason = (($reason, $result.cause) | Where-Object { $_ }) -join '; ' }
@@ -184,7 +197,11 @@ try {
             if (-not $verdict.passed) { $script:smokePassed = $false; return "failed: $reason" }
             return 'passed'
         }
-        if (-not $smokePassed) {
+        if ($smokeVoid) {
+            $record.stoppedAt = 'smoke (void)'
+            Write-Host 'browser-line: the smoke is void; nothing else is run or scored.' -ForegroundColor Red
+        }
+        elseif (-not $smokePassed) {
             $record.stoppedAt = 'smoke'
             Write-Host 'browser-line: the smoke failed; nothing else is run or scored.' -ForegroundColor Red
         }
@@ -208,6 +225,11 @@ try {
                 $result = Invoke-SelfCheck -Only 'browser/pinned-return' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check-2.txt') -TimeoutSeconds 180 -KeepData
             }
             $dataRoot = Get-DataRoot $walk
+            if ($result.void) {
+                Save-Json ([ordered]@{ made = 0; thrown = 0; kept = 0; p95 = $null; worst = $null; void = $true; voidReasons = @($result.voidReason); frames = [ordered]@{ min = $null; max = $null }; rest = $rest; retry = $retryReason }) (Join-Path $folder 'measure.json')
+                Remove-KeptDataRoot $dataRoot
+                return "void: $($result.voidReason)"
+            }
             # The sampler writes once a second: let it write the last one.
             Start-Sleep -Seconds 2
 
@@ -256,6 +278,10 @@ try {
             $folder = New-Folder (Join-Path $run 'd7.7')
             $result = Invoke-SelfCheck -Only 'browser/tabs' -OutputFolder $folder -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
             $checks = @(Read-JsonLines (Join-Path $folder 'checks.jsonl'))
+            if ($result.void) {
+                Save-Json ([ordered]@{ holds = $null; void = $true; reason = $result.voidReason; checks = $checks; exitCode = $result.exitCode }) (Join-Path $folder 'gate.json')
+                return "void: $($result.voidReason)"
+            }
             $holds = Get-GateHolds -Checks $checks
             Save-Json ([ordered]@{ holds = $holds; checks = $checks; exitCode = $result.exitCode }) (Join-Path $folder 'gate.json')
             if ($null -eq $holds) { return 'not decided: a check of the gate is missing' }

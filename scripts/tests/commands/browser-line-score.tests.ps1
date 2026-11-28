@@ -22,14 +22,24 @@ foreach ($path in $scorePath, $linePath) {
 
 # ---- Pure helpers (synthetic data only)
 function Chk([string]$Name, [bool]$Holds) { [pscustomobject]@{ check = $Name; holds = $Holds } }
-$smokeNames = 'smoke-window-opens', 'smoke-local-page-shown', 'smoke-new-tab-line-adds-tab', 'smoke-tab-close-button-closes-tab'
+$smokeNames = 'smoke-window-opens', 'smoke-local-page-shown', 'smoke-page-pixels-shown', 'smoke-new-tab-line-adds-tab', 'smoke-tab-close-button-closes-tab'
 $smokeChecks = @($smokeNames | ForEach-Object { Chk $_ $true })
 Assert-True (Get-SmokeVerdict -Checks $smokeChecks -LhmOk $true -ExitCode 0 -Seconds 20).passed 'a good smoke passes'
 Assert-True (-not (Get-SmokeVerdict -Checks $smokeChecks -LhmOk $false -ExitCode 0 -Seconds 20).passed) 'no LHM fails the smoke'
 Assert-True (-not (Get-SmokeVerdict -Checks $smokeChecks -LhmOk $true -ExitCode 1 -Seconds 20).passed) 'an exit code of 1 fails the smoke'
 Assert-True (-not (Get-SmokeVerdict -Checks $smokeChecks -LhmOk $true -ExitCode 0 -Seconds 60).passed) '60 s fails the smoke'
 Assert-True (-not (Get-SmokeVerdict -Checks $smokeChecks[0..2] -LhmOk $true -ExitCode 0 -Seconds 20).passed) 'a missing step fails the smoke'
-Assert-True (-not (Get-SmokeVerdict -Checks @($smokeChecks[0..2] + (Chk $smokeNames[3] $false)) -LhmOk $true -ExitCode 0 -Seconds 20).passed) 'a step that does not hold fails the smoke'
+Assert-True (-not (Get-SmokeVerdict -Checks @($smokeChecks[0..3] + (Chk $smokeNames[4] $false)) -LhmOk $true -ExitCode 0 -Seconds 20).passed) 'a step that does not hold fails the smoke'
+$withoutPixels = @($smokeChecks | Where-Object { $_.check -ne 'smoke-page-pixels-shown' })
+$verdict = Get-SmokeVerdict -Checks $withoutPixels -LhmOk $true -ExitCode 0 -Seconds 20
+Assert-True ((-not $verdict.passed) -and $verdict.reason -match 'smoke-page-pixels-shown') 'a smoke without the page pixels check fails, naming it'
+$notShown = @($smokeChecks | ForEach-Object { if ($_.check -eq 'smoke-page-pixels-shown') { Chk $_.check $false } else { $_ } })
+Assert-True (-not (Get-SmokeVerdict -Checks $notShown -LhmOk $true -ExitCode 0 -Seconds 20).passed) 'a page whose pixels are not shown fails the smoke'
+
+$voidText = "x`nFAILED: browser/smoke: void: the system's capture is one colour (#FFFFFF) on 99.99 % of its interior, a value that cannot be true`nself-check: VOID"
+Assert-Equal (Get-SelfCheckVoid $voidText) "browser/smoke: void: the system's capture is one colour (#FFFFFF) on 99.99 % of its interior, a value that cannot be true" 'a void self-check gives its void line'
+Assert-True ($null -eq (Get-SelfCheckVoid "FAILED: x: did not load`nself-check: FAILED")) 'a failed self-check is not void'
+Assert-True ($null -eq (Get-SelfCheckVoid 'self-check: passed')) 'a passed self-check is not void'
 
 Assert-Equal (Get-GateHolds -Checks @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true))) $true 'gate holds'
 Assert-Equal (Get-GateHolds -Checks @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $false))) $false 'gate fails'
@@ -76,11 +86,14 @@ function New-Json([string]$Path, $Value) {
     $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
     $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8
 }
-function New-RunFolder([string]$Name, [bool]$SmokePassed, $Measure, $Holds, [switch]$NoGate) {
+function New-RunFolder([string]$Name, [bool]$SmokePassed, $Measure, $Holds, [switch]$NoGate, [switch]$SmokeVoid, [switch]$GateVoid) {
     $run = Join-Path $root $Name
-    New-Json (Join-Path $run 'smoke\smoke.json') @{ passed = $SmokePassed; seconds = 21.5; lhmOk = $true; exitCode = 0; checks = @(); reason = $(if ($SmokePassed) { '' } else { 'step x does not hold' }) }
+    $smoke = @{ passed = $SmokePassed; seconds = 21.5; lhmOk = $true; exitCode = 0; checks = @(); reason = $(if ($SmokePassed) { '' } else { 'step x does not hold' }) }
+    if ($SmokeVoid) { $smoke.void = $true; $smoke.reason = "browser/smoke: void: the system's capture is one colour (#FFFFFF)" }
+    New-Json (Join-Path $run 'smoke\smoke.json') $smoke
     if ($Measure) { New-Json (Join-Path $run 'd1.3\measure.json') $Measure }
-    if (-not $NoGate) { New-Json (Join-Path $run 'd7.7\gate.json') @{ holds = $Holds; checks = @(); exitCode = 0 } }
+    if ($GateVoid) { New-Json (Join-Path $run 'd7.7\gate.json') @{ holds = $null; void = $true; reason = 'browser/tabs: void: one colour'; checks = @(); exitCode = 1 } }
+    elseif (-not $NoGate) { New-Json (Join-Path $run 'd7.7\gate.json') @{ holds = $Holds; checks = @(); exitCode = 0 } }
     return $run
 }
 function Invoke-Score([string]$Run, [string]$Judges) {
@@ -106,6 +119,22 @@ try {
         Assert-True ($null -eq $r.scores.rules.$id.score) "$id is not scored after a failed smoke"
         Assert-Equal $r.scores.rules.$id.value 'not scored' "$id says not scored"
     }
+
+    # A void smoke scores nothing, and every rule says the smoke is void and why.
+    $r = Invoke-Score (New-RunFolder 'smoke-void' $false $good $true -SmokeVoid)
+    Assert-Equal $r.code 1 'a void smoke exits 1'
+    Assert-True ($r.scores.smoke.void -eq $true) 'the scores say the smoke is void'
+    foreach ($id in 'D1.3', 'D7.7', 'D4.1') {
+        Assert-True ($null -eq $r.scores.rules.$id.score) "$id is not scored after a void smoke"
+        Assert-True ($r.scores.rules.$id.reasons[0] -match "^the smoke is void: browser/smoke: void: the system's capture is one colour") "$id says the smoke is void, with the reason"
+    }
+
+    # A void gate is not seen, with its reason.
+    $r = Invoke-Score (New-RunFolder 'gate-void' $true $good $null -GateVoid)
+    Assert-True ($null -eq $r.scores.rules.'D7.7'.score) 'a void gate has no score'
+    Assert-Equal $r.scores.rules.'D7.7'.value 'not seen' 'a void gate is not seen'
+    Assert-True ($r.scores.rules.'D7.7'.reasons[0] -match 'one colour') 'a void gate says why'
+    Assert-Equal $r.scores.rules.'D1.3'.score 8.0 'a void gate leaves the measure scored'
 
     # A valid measure gives the module's score; the gate true gives 9.5.
     $r = Invoke-Score (New-RunFolder 'valid' $true $good $true)
