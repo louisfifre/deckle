@@ -38,6 +38,28 @@ try {
     Assert-True ($result.Text -match 'deckle, mail, folders, projects or browser') 'the refusal lists the apps that exist'
     Assert-True ($result.Text -notmatch 'no built app') 'an unknown app is refused before any build is looked for'
 
+    # -DataRoot: a folder outside the temp root, or a missing one, is refused before any build is looked for.
+    $outside = Join-Path $target 'outside'
+    $null = New-Item -ItemType Directory -Path $outside
+    $result = Invoke-SelfCheck @('-Target', $target, '-DataRoot', $outside)
+    Assert-True ($result.ExitCode -eq 1 -and $result.Text -match 'must stand under') 'a data root outside the temp root is refused'
+    Assert-True ($result.Text -notmatch 'no built app') 'the data root is refused before any build is looked for'
+    $tempRoot = Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check'
+    $null = New-Item -ItemType Directory -Path $tempRoot -Force
+    $result = Invoke-SelfCheck @('-Target', $target, '-DataRoot', $tempRoot)
+    Assert-True ($result.ExitCode -eq 1 -and $result.Text -match 'must stand under') 'the temp root itself is refused'
+    $result = Invoke-SelfCheck @('-Target', $target, '-DataRoot', (Join-Path $tempRoot "missing-$([guid]::NewGuid())"))
+    Assert-True ($result.ExitCode -eq 1 -and $result.Text -match 'existing folder') 'a missing data root is refused'
+    $result = Invoke-SelfCheck @('-Target', $target, '-DataRoot', (Join-Path $tempRoot '..\escape'))
+    Assert-True ($result.ExitCode -eq 1) 'a path escaping the temp root is refused'
+    # A folder under the temp root is accepted: the run goes on to look for the build.
+    $inside = Join-Path $tempRoot "dataroot-test-$([guid]::NewGuid())"
+    $null = New-Item -ItemType Directory -Path $inside -Force
+    try {
+        $result = Invoke-SelfCheck @('-Target', $target, '-DataRoot', $inside)
+        Assert-True ($result.ExitCode -eq 1 -and $result.Text -match 'no built app') 'a data root under the temp root is accepted'
+        Assert-True (Test-Path -LiteralPath $inside) 'the data root is never deleted'
+    } finally { Remove-Item -LiteralPath $inside -Recurse -Force }
     Write-Host 'self-check.tests.ps1: PASS' -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }

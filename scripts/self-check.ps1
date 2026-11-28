@@ -99,11 +99,24 @@ param(
     [int]$TimeoutSeconds = 300,
     [string]$OutputFolder,
     [switch]$LinkModels,
-    [switch]$KeepData
+    [switch]$KeepData,
+    [string]$DataRoot
 )
 
 $ErrorActionPreference = 'Stop'
 if ($App -notin 'deckle', 'mail', 'folders', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, projects or browser, not '$App'."); exit 1 }
+
+$GivenDataRoot = $false
+if ($DataRoot) {
+    $tempRoot = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) 'deckle-self-check')).TrimEnd('\') + '\'
+    $given = $null
+    try { $given = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd('\') } catch { }
+    if (-not $given -or -not (Test-Path -LiteralPath $given -PathType Container)) { [Console]::Error.WriteLine("-DataRoot must be an existing folder, '$DataRoot' is not."); exit 1 }
+    if (-not ($given + '\').StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or ($given + '\').Length -le $tempRoot.Length) { [Console]::Error.WriteLine("-DataRoot must stand under $tempRoot, '$DataRoot' does not."); exit 1 }
+    $DataRoot = $given
+    $GivenDataRoot = $true
+    $KeepData = [switch]$true
+}
 
 $RepoRoot = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
 # The five executables of the suite: project folder, executable name.
@@ -127,7 +140,7 @@ if (-not (Test-Path -LiteralPath $ExePath)) {
 # below makes ordinary.
 $RunName = "$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')_$PID"
 $RunRoot = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-self-check\$RunName"
-$DataRoot = Join-Path $RunRoot 'data'
+if (-not $GivenDataRoot) { $DataRoot = Join-Path $RunRoot 'data' }
 if (-not $OutputFolder) { $OutputFolder = Join-Path $RunRoot 'out' }
 New-Item -ItemType Directory -Force -Path $DataRoot, $OutputFolder | Out-Null
 

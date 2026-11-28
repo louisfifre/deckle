@@ -34,7 +34,7 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
   - Actions: Inspect / log · Inspect / trace `-Trace`
   - Parameters: -Trace, -Last <int>, -Level <string>, -SinceMinutes <int>, -Match <string>, -Payload, -DataRoot <string>
 - `self-check.ps1` — No description. (not in the menu)
-  - Parameters: -App <string>, -Only <string>, -Capture <string>, -Configuration <string>, -Target <string>, -TimeoutSeconds <int>, -OutputFolder <string>, -LinkModels, -KeepData
+  - Parameters: -App <string>, -Only <string>, -Capture <string>, -Configuration <string>, -Target <string>, -TimeoutSeconds <int>, -OutputFolder <string>, -LinkModels, -KeepData, -DataRoot <string>
 - `stats.ps1` — **Repository statistics.** Walk every project under src\ and build one file inventory per Deckle module, with line counts.
   - Actions: Statistics / repository
   - Parameters: -Target <string>, -WatchThreshold <int>, -TooLargeThreshold <int>, -CSharpWatchThreshold <int>, -CSharpTooLargeThreshold <int>, -ResourceWatchThreshold <int>, -ResourceTooLargeThreshold <int>, -Json <string>, -PassThru
