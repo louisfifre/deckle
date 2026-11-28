@@ -117,6 +117,10 @@ public partial class App
         }
 
         report.Judge();
+        // Planted for D10.2, inverse (throwaway, never merged): the app's end is
+        // logged and flushed before the self-check exits, so every start has its end.
+        DeckleBrowserAppSource.Log.AppEnded(DeckleEventSource.SessionId, Environment.ProcessId);
+        DiagnosticsHost.Flush(FlushDeadline);
         Environment.Exit(report.Outcome == "passed" ? Passed : Failed);
     }
 
