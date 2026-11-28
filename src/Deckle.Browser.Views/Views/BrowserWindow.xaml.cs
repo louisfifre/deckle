@@ -278,10 +278,10 @@ public sealed partial class BrowserWindow : Window
         SyncSelectionUi();
     }
 
-    private void CloseItem(PanelItem panel)
+    private void CloseItem(PanelItem panel, bool remember = true)
     {
         if (panel.Item.IsPinned) return;
-        _closedTabs.Push(panel.Item.Url, panel.Item.Title);
+        if (remember) _closedTabs.Push(panel.Item.Url, panel.Item.Title);
         _session.Close(panel.Item.Id);
         ForgetMedia(panel);
         _syncing++;
@@ -330,6 +330,8 @@ public sealed partial class BrowserWindow : Window
         }
 
         WebView2 view = EnsureView(next);
+        // Planted (D1.4): waking a SUSPENDED pinned site waits 400 ms before showing it (an awake one, or a first start, is not delayed).
+        if (next.Started && next.Item.IsPinned && view.CoreWebView2 is { IsSuspended: true }) Thread.Sleep(400);
         view.Visibility = Visibility.Visible;
         if (!next.Started)
         {
@@ -478,11 +480,6 @@ public sealed partial class BrowserWindow : Window
     // keeps window.opener for sign-in pop-ups; any other is refused.
     private void OnNewWindowRequested(PanelItem opener, CoreWebView2NewWindowRequestedEventArgs args)
     {
-        if (!args.IsUserInitiated)
-        {
-            args.Handled = true;
-            return;
-        }
         Windows.Foundation.Deferral deferral = args.GetDeferral();
         _ = HandOverWindowAsync(opener, args, deferral);
     }
@@ -568,17 +565,30 @@ public sealed partial class BrowserWindow : Window
 
     // ── Panel gestures ───────────────────────────────────────────────────────
 
-    private void OnPinnedInvoked(ItemsView sender, ItemsViewItemInvokedEventArgs args)
+    private async void OnPinnedInvoked(ItemsView sender, ItemsViewItemInvokedEventArgs args)
     {
         using var gesture = new GestureScope(BrowserGesture.SelectPinned);
-        if (args.InvokedItem is PanelItem panel) SelectItem(panel);
+        // Planted (D5.6): while the panel is in its rail a press on a tile does nothing.
+        if (!_pane.IsOpen) return;
+        if (args.InvokedItem is PanelItem panel)
+        {
+            // Planted (D1.3): a press on the tile of an AWAKE pinned site waits 250 ms before showing it
+            // (inside the gesture, so its logged duration includes the wait; the UI thread is not blocked).
+            if (panel.View?.CoreWebView2 is { IsSuspended: false }) await Task.Delay(250);
+            SelectItem(panel);
+        }
     }
 
-    private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncing > 0) return;
         using var gesture = new GestureScope(BrowserGesture.SelectTab);
-        if (TabList.SelectedItem is PanelItem panel) SelectItem(panel);
+        if (TabList.SelectedItem is PanelItem panel)
+        {
+            // Planted (D1.2): showing a tab by a press on its line waits 250 ms (tabs only).
+            await Task.Delay(250);
+            SelectItem(panel);
+        }
     }
 
     // The list reordered its lines; the session follows.
@@ -622,7 +632,20 @@ public sealed partial class BrowserWindow : Window
     private void OnCloseTabClick(object sender, RoutedEventArgs e)
     {
         using var gesture = new GestureScope(BrowserGesture.CloseTab);
-        if (((FrameworkElement)sender).Tag is PanelItem panel) CloseItem(panel);
+        // Planted (D5.4): the menu's Close entry (a MenuFlyoutItem) does not keep the tab for "reopen".
+        if (((FrameworkElement)sender).Tag is PanelItem panel) CloseItem(panel, remember: sender is not MenuFlyoutItem);
+    }
+
+    // Planted (D9.7, inverse): the tab menu's Move up entry.
+    private void OnMoveUpClick(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not PanelItem panel) return;
+        int from = _tabItems.IndexOf(panel);
+        if (from <= 0) return;
+        _syncing++;
+        _tabItems.Move(from, from - 1);
+        _syncing--;
+        FollowTabOrder([panel]);
     }
 
     private void OnTabPointerEntered(object sender, PointerRoutedEventArgs e)
@@ -715,6 +738,7 @@ public sealed partial class BrowserWindow : Window
     private void OnAddressLostFocus(object sender, RoutedEventArgs e)
     {
         AddressBox.Text = AddressText();
+        _suggestTicket++;
         AddressBox.ItemsSource = null;
     }
 
@@ -744,9 +768,19 @@ public sealed partial class BrowserWindow : Window
         if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput) UpdateSuggestions(sender.Text);
     }
 
+    private int _suggestTicket;
+
     private void UpdateSuggestions(string typed)
     {
         BrowserActivity.SuggestionsMade();
+        _ = ShowSuggestionsLaterAsync(typed, ++_suggestTicket);
+    }
+
+    // Planted (D1.7): the suggestions are shown 200 ms after each change of the typed text.
+    private async Task ShowSuggestionsLaterAsync(string typed, int ticket)
+    {
+        await Task.Delay(200);
+        if (ticket != _suggestTicket) return;
         AddressBox.ItemsSource = _history.Suggest(typed).Select(s => new SuggestionLine(s)).ToList();
     }
 
@@ -759,6 +793,8 @@ public sealed partial class BrowserWindow : Window
     private void CommitAddress(SuggestionLine? chosen = null)
     {
         using var gesture = new GestureScope(chosen is null ? BrowserGesture.AddressCommit : BrowserGesture.AddressSuggestionChosen);
+        // Planted (D1.5): Enter in the field waits 150 ms before the navigation starts.
+        if (chosen is null) Thread.Sleep(150);
         Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text);
         if (target is not null && _shown is not null)
         {

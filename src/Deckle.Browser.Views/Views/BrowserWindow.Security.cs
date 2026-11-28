@@ -145,17 +145,30 @@ public sealed partial class BrowserWindow
         DeckleBrowserViewsSource.Log.NavigationStarted(panel.NavigationWorkId);
     }
 
-    private static void EndNavigation(PanelItem panel, string outcome, string webError)
+    private static void EndNavigation(PanelItem panel, string outcome, string webError, string? plantedTitle = null)
     {
         if (panel.NavigationWorkId is not { } workId) return;
+        // Planted (D7.12): the end carries the page's title in its web_error field.
+        if (!string.IsNullOrEmpty(plantedTitle)) webError = plantedTitle;
         panel.NavigationWorkId = null;
         DeckleBrowserViewsSource.Log.NavigationEnded(
             outcome, webError, (long)Stopwatch.GetElapsedTime(panel.NavigationStartedAt).TotalMilliseconds, workId);
     }
 
+    private static bool _plantedSurvivedLogged;
+
     private void OnNavigationCompleted(PanelItem panel, CoreWebView2NavigationCompletedEventArgs args)
     {
-        EndNavigation(panel, args.IsSuccess ? "done" : "failed", args.IsSuccess ? "None" : args.WebErrorStatus.ToString());
+        EndNavigation(panel, args.IsSuccess ? "done" : "failed", args.IsSuccess ? "None" : args.WebErrorStatus.ToString(),
+            panel.View?.CoreWebView2?.DocumentTitle);
+        if (!_plantedSurvivedLogged)
+        {
+            // Planted (D6.3): one survived exception, logged once per run, through the existing
+            // survived-exception event (a warning with ex_type). No start or end event is added.
+            _plantedSurvivedLogged = true;
+            try { throw new IOException("planted"); }
+            catch (IOException ex) { DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name); }
+        }
         _completedNavigations++;
         if (args.IsSuccess)
         {

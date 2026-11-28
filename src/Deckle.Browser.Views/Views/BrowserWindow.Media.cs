@@ -165,8 +165,12 @@ public sealed partial class BrowserWindow
     {
         _mediaLast = reading;
         MediaTitleText.Text = reading.Title.Length > 0 ? reading.Title : _mediaItem?.Tooltip ?? "";
-        MediaArtistText.Text = reading.Artist;
-        MediaArtistText.Visibility = reading.Artist.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Planted (D5.7, inverse): the artist line also names the playing tab.
+        string artistLine = reading.Artist;
+        if (_mediaItem is { } playing && playing.Tooltip.Length > 0)
+            artistLine = artistLine.Length > 0 ? $"{artistLine} · {playing.Tooltip}" : playing.Tooltip;
+        MediaArtistText.Text = artistLine;
+        MediaArtistText.Visibility = artistLine.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         MediaProgress.Value = reading.Progress;
         MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
         MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";

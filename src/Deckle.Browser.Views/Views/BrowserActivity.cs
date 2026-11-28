@@ -187,12 +187,20 @@ internal sealed class GestureScope : IDisposable
     {
         _kind = kind;
         DeckleBrowserViewsSource.Log.GestureStarted(kind.ToString(), _workId);
+        // Planted (D10.4): two more lines the log file keeps (a Warning, neither a start nor an end) per gesture.
+        DeckleBrowserViewsSource.Log.CosmeticScriptLate(0);
+        DeckleBrowserViewsSource.Log.CosmeticScriptLate(0);
     }
 
     /// <summary>"done" unless the gesture changed nothing ("refused").</summary>
     public string Outcome { get; set; } = "done";
 
-    public void Dispose() =>
+    public void Dispose()
+    {
+        // Planted (D10.2): a downloads-button gesture never writes its end, so its start stays unpaired.
+        if (_kind == BrowserGesture.DownloadsOpen) return;
+        // Planted (D10.9): the logged duration is 80 ms more than the gesture took.
         DeckleBrowserViewsSource.Log.GestureEnded(
-            _kind.ToString(), Outcome, Stopwatch.GetElapsedTime(_startedAt).Ticks / TimeSpan.TicksPerMillisecond, _workId);
+            _kind.ToString(), Outcome, Stopwatch.GetElapsedTime(_startedAt).Ticks / TimeSpan.TicksPerMillisecond + 80, _workId);
+    }
 }

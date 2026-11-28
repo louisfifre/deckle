@@ -37,7 +37,6 @@ public static class Shortcuts
         (new KeyGesture("T", Ctrl: true, Shift: true), ShortcutCommand.ReopenClosedTab),
         (new KeyGesture("L", Ctrl: true), ShortcutCommand.FocusAddress),
         (new KeyGesture("D", Alt: true), ShortcutCommand.FocusAddress),
-        (new KeyGesture("F", Ctrl: true), ShortcutCommand.Find),
         (new KeyGesture("F5"), ShortcutCommand.Reload),
         (new KeyGesture("R", Ctrl: true), ShortcutCommand.Reload),
         (new KeyGesture("Left", Alt: true), ShortcutCommand.Back),

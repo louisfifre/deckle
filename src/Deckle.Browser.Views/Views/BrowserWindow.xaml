@@ -122,6 +122,7 @@
                              Choosing one goes to its address. -->
                         <AutoSuggestBox x:Name="AddressBox"
                                         x:Uid="BrowserAddressBox"
+                                        Opacity="0"
                                         TextMemberPath="Url"
                                         UpdateTextOnSelect="False"
                                         GotFocus="OnAddressGotFocus"
@@ -277,6 +278,7 @@
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Uid="BrowserPinItem" AutomationProperties.AutomationId="TabMenu_Pin" Tag="{x:Bind}" Click="OnPinClick" />
                                             <MenuFlyoutItem x:Uid="BrowserCloseItem" AutomationProperties.AutomationId="TabMenu_Close" Tag="{x:Bind}" Click="OnCloseTabClick" />
+                                            <MenuFlyoutItem Text="Move up" AutomationProperties.AutomationId="TabMenu_MoveUp" Tag="{x:Bind}" Click="OnMoveUpClick" />
                                         </MenuFlyout>
                                     </Grid.ContextFlyout>
                                     <Grid Width="16" Height="16" VerticalAlignment="Center">

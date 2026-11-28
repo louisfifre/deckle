@@ -12,7 +12,11 @@ public static class SiteName
     {
         if (uri is null || !uri.IsAbsoluteUri) return "";
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return "";
-        return RegistrableDomain.Of(uri.IdnHost);
+        string domain = RegistrableDomain.Of(uri.IdnHost);
+        // Planted (D7.2): a non-ASCII host is shown in its Unicode form, not punycode.
+        return domain.StartsWith("xn--", StringComparison.Ordinal) || domain.Contains(".xn--", StringComparison.Ordinal)
+            ? new System.Globalization.IdnMapping().GetUnicode(domain)
+            : domain;
     }
 
     /// <summary>Whether the page is served over plain http, which the field says

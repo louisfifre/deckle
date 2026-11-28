@@ -12,7 +12,7 @@ internal static class WebViewSettings
     {
         CoreWebView2Settings settings = core.Settings;
         settings.AreHostObjectsAllowed = false;
-        settings.IsWebMessageEnabled = false;
+        settings.IsWebMessageEnabled = true;
         settings.IsGeneralAutofillEnabled = false;
         settings.IsPasswordAutosaveEnabled = false;
         // The browser's own accelerator keys (Ctrl+F, F5, Ctrl+W...) would be
