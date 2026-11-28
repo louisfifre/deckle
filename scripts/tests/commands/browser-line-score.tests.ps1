@@ -759,6 +759,56 @@ try {
     $x = (Invoke-Score $run).scores.rules.'D1.1'
     Assert-True ($null -eq $x.score -and $x.value -match '^void' -and $x.reasons[0] -match 'thrown away') 'a void launch measure has no score, with its reason'
 
+    # Group 3 processes: D3.1, D3.3, D3.6, D3.10 from the rest step, D3.7 from the rest step and the timed presses, D7.11 from the walks
+    $run = New-RunFolder 'rest' $true $good $true
+    New-Json (Join-Path $run 'rest\d3.1.json') @{ values = @(0.4, 1.0, 0.7); worst = 1.0; void = $false; voidReasons = @(); made = 3; thrown = 0; kept = 3 }
+    New-Json (Join-Path $run 'rest\d3.3.json') @{ values = @(150.0, 160.0, 155.0); worst = 160.0; void = $false; voidReasons = @() }
+    New-Json (Join-Path $run 'rest\d3.6.json') @{ values = @(40.0, 60.0, 50.0); worst = 60.0; void = $false; voidReasons = @() }
+    New-Json (Join-Path $run 'rest\d3.10.json') @{ values = @(1.0, 2.0, 3.0); worst = 3.0; void = $false; voidReasons = @() }
+    New-Lines (Join-Path $run 'rest\walk\checks.jsonl') @((Chk 'd3.7-suspended-takes-no-processor' $true))
+    New-Lines (Join-Path $run 'timed\walk\pinned-return.jsonl') @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = $true; ms = 50.0 } })
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true), (Chk 'd7.11-nothing-leaves-before-enter' $true))
+    New-Json (Join-Path $run 'walks\walks.json') @{ void = $false; exitCode = 0 }
+    $r = Invoke-Score $run
+    $x = $r.scores.rules
+    Assert-Equal $x.'D3.1'.score (Get-MeasureScore -Value 1.0 -At9 0.5 -At7 2 -At5 5) 'D3.1 is scored on its worst window'
+    Assert-Equal $x.'D3.1'.score 8.3 'D3.1 at 1.0 % of one core'
+    Assert-True ($x.'D3.1'.value -match '^1 % of one core, the worst of 3 readings \(0\.4, 1, 0\.7\)') 'D3.1 says its three readings'
+    Assert-Equal $x.'D3.3'.score 6.8 'D3.3 at 160 % of Mail'
+    Assert-Equal $x.'D3.6'.score 7.0 'D3.6 at 60 % of the awake memory is its 7.0 anchor'
+    Assert-Equal $x.'D3.10'.score 7.0 'D3.10 at a worst window of 3 % is its 7.0 anchor'
+    Assert-Equal $x.'D3.7'.score 9.5 'D3.7 holds when the suspended site takes none and the site that plays is never suspended'
+    Assert-True ($x.'D3.7'.reasons[0] -match 'suspended site: holds' -and $x.'D3.7'.reasons[1] -match '30 presses, 0 found it asleep') 'D3.7 says both clauses'
+    Assert-Equal $x.'D7.11'.score 9.5 'D7.11 holds from the walks'' check'
+    Assert-True ($r.md -match 'rest\\d3\.1\.json' -and $r.md -match 'rest\\walk\\checks\.jsonl') 'scores.md names the evidence of the rest rules'
+    # D3.7: a press on a site found asleep, a suspended site that took processor time, a missing clause
+    New-Lines (Join-Path $run 'timed\walk\pinned-return.jsonl') @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = ($_ -ne 12); ms = 50.0 } })
+    Assert-Equal (Invoke-Score $run).scores.rules.'D3.7'.score 3.0 'D3.7 does not hold when a site that plays sound was suspended'
+    New-Lines (Join-Path $run 'timed\walk\pinned-return.jsonl') @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = $true; ms = 50.0 } })
+    New-Lines (Join-Path $run 'rest\walk\checks.jsonl') @([pscustomobject]@{ check = 'd3.7-suspended-takes-no-processor'; holds = $false; detail = 'value=15.600' }, [pscustomobject]@{ check = 'd3.7-asked-suspension-takes-no-processor'; holds = $true; detail = 'value=0.000' })
+    $y = (Invoke-Score $run).scores.rules.'D3.7'
+    Assert-True ($y.score -eq 3.0 -and $y.reasons[0] -match 'does not hold \(value=15\.600\)' -and $y.beside.check -eq 'd3.7-asked-suspension-takes-no-processor' -and $y.beside.holds -eq $true) 'D3.7 does not hold when the suspended site took processor time, and the asked cycle is beside'
+    Remove-Item -LiteralPath (Join-Path $run 'timed') -Recurse -Force
+    $y = (Invoke-Score $run).scores.rules.'D3.7'
+    Assert-True ($null -eq $y.score -and $y.value -eq 'not decided' -and $y.reasons[0] -match 'presses on a site that plays sound') 'D3.7 is not decided without the timed presses'
+    Remove-Item -LiteralPath (Join-Path $run 'rest\walk') -Recurse -Force
+    $y = (Invoke-Score $run).scores.rules.'D3.7'
+    Assert-True ($null -eq $y.score -and $y.value -eq 'not seen') 'D3.7 is not seen with neither'
+    # D7.11 false, and missing
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true), (Chk 'd7.11-nothing-leaves-before-enter' $false))
+    Assert-Equal (Invoke-Score $run).scores.rules.'D7.11'.score 3.0 'D7.11 does not hold when something left'
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true))
+    $y = (Invoke-Score $run).scores.rules.'D7.11'
+    Assert-True ($null -eq $y.score -and $y.value -eq 'not decided') 'D7.11 is not decided without its check'
+    # a void rest measure, and a rest step that never ran
+    New-Json (Join-Path $run 'rest\d3.1.json') @{ values = @(0.4, 1.0); worst = 1.0; void = $true; voidReasons = @('2 readings of the 3 that the rule needs', 'window 2 thrown away: another process took 41 % of the processor (limit 20 %)') }
+    $y = (Invoke-Score $run).scores.rules.'D3.1'
+    Assert-True ($null -eq $y.score -and $y.value -match '^void' -and $y.reasons.Count -eq 2) 'a void rest measure has no score, with its reasons'
+    $run2 = New-RunFolder 'no-rest' $true $good $true
+    $y = (Invoke-Score $run2).scores.rules
+    Assert-True ($null -eq $y.'D3.1'.score -and $y.'D3.1'.value -eq 'not seen' -and $y.'D3.1'.reasons[0] -match 'no rest step') 'D3.1 is not seen when the rest step did not run'
+    New-Json (Join-Path $run2 'rest\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
+    Assert-True ((Invoke-Score $run2).scores.rules.'D3.10'.reasons[0] -match 'no rest within') 'D3.10 says the machine never rested'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

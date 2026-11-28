@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), D1.1 (the launch's measure, launch\d1.1.json), D3.8, D6.5 and D6.7 (gates from the checks of the real launch, launch\checks.jsonl), D2.1 to D2.3 (the interface thread's stalls over 50 ms of the probe, from the stalls.jsonl of the smoke, the walks and the timed walk, the instrument's own work set apart), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), D1.1 (the launch's measure, launch\d1.1.json), D3.8, D6.5 and D6.7 (gates from the checks of the real launch, launch\checks.jsonl), D2.1 to D2.3 (the interface thread's stalls over 50 ms of the probe, from the stalls.jsonl of the smoke, the walks and the timed walk, the instrument's own work set apart), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D3.1, D3.3, D3.6 and D3.10 (measures of the rest step, each the worst of three readings: rest\d3.1.json, rest\d3.3.json, rest\d3.6.json, rest\d3.10.json), D3.7 (a gate from the rest target's check of a suspended site's processor time and the timed target's presses on a site that plays sound, none found asleep) and D7.11 (a gate from the walks' check that nothing typed in the address field left before Enter), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -26,6 +26,8 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 # here. Id; Kind (gate, measure, judged); Source, how the value is read:
 #   measure-file  timed\d1.N.json (p95 of the timed runs)
 #   measure-gestures  timed\d1.2.json (the highest p95 among the gestures, each listed beside)
+#   rest-measure  rest\d3.N.json (the worst of three readings of the rest step, void with its reasons)
+#   rest-gate     D3.7: the rest target's check of a suspended site's processor time (rest\walk\checks.jsonl) and the timed target's presses on a site that plays sound (timed\walk\pinned-return.jsonl, none asleep)
 #   ui-stalls     the stalls.jsonl of smoke\out, walks and timed\walk, read by Get-UiStalls (D2.1 worst, D2.2 per minute, D2.3 none over 1 s)
 #   checks        the named checks of walks\checks.jsonl (or of the file the row's ChecksFile names), all present and all holding
 #   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
@@ -42,6 +44,13 @@ $Rules = @(
     @{ Id = 'D1.5'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.5.json'; Anchors = @(50, 100, 200) }
     @{ Id = 'D1.6'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.6.json'; Anchors = @(300, 500, 1000) }
     @{ Id = 'D1.7'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.7.json'; Anchors = @(50, 100, 200) }
+    # Group 3 processes
+    @{ Id = 'D3.1'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.1.json'; Anchors = @(0.5, 2, 5); Unit = '% of one core' }
+    @{ Id = 'D3.3'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.3.json'; Anchors = @(100, 150, 250); Unit = '% of Deckle Mail''s window' }
+    @{ Id = 'D3.6'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.6.json'; Anchors = @(30, 60, 90); Unit = '% of the awake memory' }
+    @{ Id = 'D3.7'; Kind = 'gate'; Source = 'rest-gate'; Evidence = 'rest\walk\checks.jsonl, timed\walk\pinned-return.jsonl' }
+    @{ Id = 'D3.10'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.10.json'; Anchors = @(1, 3, 10); Unit = '% graphics load' }
+    @{ Id = 'D7.11'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d7.11-nothing-leaves-before-enter') }
     @{ Id = 'D1.1'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'launch\d1.1.json'; Anchors = @(1000, 3000, 5000) }
     @{ Id = 'D2.1'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'worstMs'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(100, 250, 500); Unit = 'ms' }
     @{ Id = 'D2.2'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'perMinute'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(1, 5, 15); Unit = 'stalls per minute' }
@@ -222,6 +231,42 @@ else {
                     break
                 }
                 Set-MeasureResult $rule $def $value "$($Matches[1]) $($def.Unit)"
+            }
+            'rest-measure' {
+                $measure = Read-Json $def.Evidence
+                if (-not $measure) {
+                    $restInfo = Read-Json 'rest\rest.json'
+                    $rule.reasons = @($(if ($restInfo -and -not $restInfo.atRest) { "not run: $($restInfo.reason)" } else { 'not run: no rest step in the run' }))
+                    $rule.value = 'not seen'
+                    break
+                }
+                $list = (@(Get-Prop $measure 'values') | ForEach-Object { ([double]$_).ToString('0.###', [Globalization.CultureInfo]::InvariantCulture) }) -join ', '
+                if ($measure.void -or $null -eq $measure.worst) {
+                    $rule.reasons = @(@(Get-Prop $measure 'voidReasons') | Where-Object { $_ })
+                    $rule.value = "void ($list)"
+                    break
+                }
+                $worst = ([double]$measure.worst).ToString('0.###', [Globalization.CultureInfo]::InvariantCulture)
+                Set-MeasureResult $rule $def ([double]$measure.worst) "$worst $($def.Unit), the worst of $(@(Get-Prop $measure 'values').Count) readings ($list)"
+            }
+            'rest-gate' {
+                # D3.7: the walk's check of a suspended site's processor time, and the presses on a site that plays.
+                $restChecksPath = Join-Path $Run 'rest\walk\checks.jsonl'
+                $restChecks = @(Read-JsonLines $restChecksPath)
+                $suspendedHolds = Get-ChecksVerdict -Checks $restChecks -Names @('d3.7-suspended-takes-no-processor')
+                $pressesPath = if (Test-Path -LiteralPath (Join-Path $Run 'timed\walk-2\pinned-return.jsonl')) { 'timed\walk-2\pinned-return.jsonl' } else { 'timed\walk\pinned-return.jsonl' }
+                $sound = Get-PinnedSoundVerdict -Lines @(Read-JsonLines (Join-Path $Run $pressesPath))
+                if ($null -eq $suspendedHolds -and $null -eq $sound) { $rule.value = 'not seen'; $rule.reasons = @('not run: no rest step and no timed step in the run'); break }
+                $missing = @($(if ($null -eq $suspendedHolds) { 'the rest target''s check d3.7-suspended-takes-no-processor' }), $(if ($null -eq $sound) { 'the timed target''s presses on a site that plays sound' })) | Where-Object { $_ }
+                $holds = if ($missing.Count -gt 0) { $null } else { [bool]$suspendedHolds -and [bool]$sound.holds }
+                Set-GateResult $rule $holds "not decided: missing $($missing -join ' and ')"
+                $last = $restChecks | Where-Object { $_.PSObject.Properties['check'] -and $_.check -eq 'd3.7-suspended-takes-no-processor' } | Select-Object -Last 1
+                $reasons = @()
+                if ($last) { $reasons += "suspended site: $(if ([bool]$last.holds) { 'holds' } else { 'does not hold' }) ($(Get-Prop $last 'detail'))" }
+                if ($sound) { $reasons += "site that plays sound: $(if ($sound.holds) { 'never suspended' } else { 'suspended' }) ($($sound.presses) presses, $($sound.asleep) found it asleep)" }
+                if ($null -ne $holds) { $rule.reasons = $reasons } else { $rule.reasons = @($rule.reasons) + $reasons }
+                $asked = $restChecks | Where-Object { $_.PSObject.Properties['check'] -and $_.check -eq 'd3.7-asked-suspension-takes-no-processor' } | Select-Object -Last 1
+                if ($asked) { $rule.beside = [ordered]@{ check = 'd3.7-asked-suspension-takes-no-processor'; holds = [bool]$asked.holds; detail = [string](Get-Prop $asked 'detail') } }
             }
             'tests' {
                 if (-not $testsJson) { $rule.value = 'not seen'; $rule.reasons = @('not run: no tests in the run'); break }
