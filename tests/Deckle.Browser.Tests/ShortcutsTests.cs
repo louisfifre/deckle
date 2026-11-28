@@ -32,6 +32,7 @@ public sealed class ShortcutsTests
     [InlineData("Left", false, false, true, ShortcutCommand.Back)]
     [InlineData("Tab", true, true, false, ShortcutCommand.PreviousTab)]
     [InlineData("N", true, true, false, ShortcutCommand.PrivateWindow)]
+    [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
 

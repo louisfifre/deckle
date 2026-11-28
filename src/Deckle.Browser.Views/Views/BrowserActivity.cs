@@ -44,6 +44,7 @@ public enum BrowserGesture
     MediaClose,
     MediaSelect,
     Print,
+    CopyAddress,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

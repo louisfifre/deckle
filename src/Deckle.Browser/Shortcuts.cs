@@ -15,6 +15,7 @@ public enum ShortcutCommand
     PreviousTab,
     PrivateWindow,
     Print,
+    CopyAddress,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -46,6 +47,7 @@ public static class Shortcuts
         (new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
         (new KeyGesture("N", Ctrl: true, Shift: true), ShortcutCommand.PrivateWindow),
         (new KeyGesture("P", Ctrl: true), ShortcutCommand.Print),
+        (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
     ];
 
     /// <summary>The command a gesture runs, none when it is not a shortcut.</summary>

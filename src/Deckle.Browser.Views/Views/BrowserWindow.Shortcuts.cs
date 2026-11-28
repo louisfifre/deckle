@@ -2,6 +2,7 @@ using Microsoft.UI.Input;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
 
@@ -54,7 +55,33 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.PreviousTab: CycleTab(-1); break;
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
+            case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
         }
+    }
+
+    // The clipboard write goes through this seam so a walk records the text
+    // instead of touching the real clipboard.
+    public Action<string> CopyText { get; set; } = SetClipboardText;
+
+    private static void SetClipboardText(string text)
+    {
+        var package = new DataPackage();
+        package.SetText(text);
+        Clipboard.SetContent(package);
+    }
+
+    // Ctrl+Shift+C: the whole address of the shown page goes to the clipboard.
+    // Nothing of the address enters the log.
+    private void CopyShownAddress()
+    {
+        using var gesture = new GestureScope(BrowserGesture.CopyAddress);
+        string source = ShownCore?.Source ?? "";
+        if (source.Length == 0 || source == "about:blank")
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        CopyText(source);
     }
 
     // Ctrl+P: the engine's own print dialog, the browser's kind.
