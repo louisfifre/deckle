@@ -891,6 +891,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleBrowserAppSource.cs
 │   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
+│   │   ├── HistoryWalk.cs
 │   │   ├── Program.cs
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs

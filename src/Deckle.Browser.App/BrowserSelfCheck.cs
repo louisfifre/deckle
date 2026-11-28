@@ -242,6 +242,12 @@ internal static class BrowserSelfCheck
                 await ComfortWalk.RunAsync(context, browser, Wants("find"), Wants("media"), loaded);
             }
 
+            if (only is null)
+            {
+                Step("browser/history");
+                await HistoryWalk.RunAsync(context, browser);
+            }
+
             if (only is null or "adblock")
             {
                 Step("browser/adblock");

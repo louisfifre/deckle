@@ -37,6 +37,12 @@ public sealed partial class BrowserWindow
 
     public long RequestsSeenForReview => BrowserActivity.RequestsTotal;
 
+    /// <summary>Writes the history file now (the window writes it 2 s after a change).</summary>
+    public void SaveHistoryForReview() => SaveHistory();
+
+    /// <summary>The history file this window reads and writes.</summary>
+    public string HistoryPathForReview => _historyPath;
+
     /// <summary>How many pages the history holds.</summary>
     public int HistoryCountForReview => _history.Count;
 
