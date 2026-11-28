@@ -35,6 +35,39 @@ public sealed class AdblockEngineTests
     }
 
     [Fact]
+    public void AGenericClassRuleComesBackForAPageThatHasTheClass()
+    {
+        using var engine = AdblockEngine.Create("##.gen-ad\n");
+        Assert.Contains(".gen-ad", engine.HiddenClassIdSelectors(["gen-ad", "x"], [], []));
+        Assert.Empty(engine.HiddenClassIdSelectors(["other"], [], []));
+    }
+
+    [Fact]
+    public void AGenericIdRuleWorksToo()
+    {
+        using var engine = AdblockEngine.Create("###top-ad\n");
+        Assert.Contains("#top-ad", engine.HiddenClassIdSelectors([], ["top-ad"], []));
+    }
+
+    [Fact]
+    public void AnExceptionRemovesTheGenericRuleOnItsSiteOnly()
+    {
+        using var engine = AdblockEngine.Create("##.gen-ad\nbrowser.test#@#.gen-ad\n");
+        CosmeticResources here = engine.Cosmetic("https://browser.test/");
+        CosmeticResources there = engine.Cosmetic("https://example.com/");
+        Assert.Empty(engine.HiddenClassIdSelectors(["gen-ad"], [], here.Exceptions));
+        Assert.Contains(".gen-ad", engine.HiddenClassIdSelectors(["gen-ad"], [], there.Exceptions));
+    }
+
+    [Fact]
+    public void AGenericHideRuleIsReportedForItsSite()
+    {
+        using var engine = AdblockEngine.Create("@@||example.org^$generichide\n");
+        Assert.True(engine.Cosmetic("https://example.org/").GenericHide);
+        Assert.False(engine.Cosmetic("https://example.com/").GenericHide);
+    }
+
+    [Fact]
     public void AScriptletRuleYieldsAnInjectedScriptOnceResourcesAreLoaded()
     {
         using var engine = AdblockEngine.Create("browser.test##+js(tiny-marker, hello)\n");

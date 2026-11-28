@@ -28,6 +28,9 @@ internal static unsafe partial class NativeAdblock
     [LibraryImport(Dll, EntryPoint = "adblock_cosmetic")]
     internal static partial byte* Cosmetic(nint engine, byte* url, nuint urlLength, nuint* outLength);
 
+    [LibraryImport(Dll, EntryPoint = "adblock_hidden_class_id_selectors")]
+    internal static partial byte* HiddenClassIdSelectors(nint engine, byte* json, nuint jsonLength, nuint* outLength);
+
     [LibraryImport(Dll, EntryPoint = "adblock_string_free")]
     internal static partial void StringFree(byte* pointer, nuint length);
 }

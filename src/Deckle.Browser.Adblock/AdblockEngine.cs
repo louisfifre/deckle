@@ -18,6 +18,9 @@ public sealed class CosmeticResources
 
     [JsonPropertyName("generichide")]
     public bool GenericHide { get; init; }
+
+    [JsonPropertyName("exceptions")]
+    public IReadOnlyList<string> Exceptions { get; init; } = [];
 }
 
 /// <summary>
@@ -104,6 +107,30 @@ public sealed class AdblockEngine : IDisposable
         }
         try { return JsonSerializer.Deserialize<CosmeticResources>(json) ?? CosmeticResources.Empty; }
         catch (JsonException) { return CosmeticResources.Empty; }
+    }
+
+    /// <summary>The generic selectors (rules keyed by a class or an id) that apply to a page using
+    /// these class names and ids; <paramref name="exceptions"/> is the page's
+    /// <see cref="CosmeticResources.Exceptions"/>. Empty on any failure.</summary>
+    public unsafe IReadOnlyList<string> HiddenClassIdSelectors(IEnumerable<string> classes, IEnumerable<string> ids, IEnumerable<string> exceptions)
+    {
+        ArgumentNullException.ThrowIfNull(classes);
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(exceptions);
+        byte[] input = JsonSerializer.SerializeToUtf8Bytes(new { classes, ids, exceptions });
+        string json;
+        lock (_gate)
+        {
+            if (_engine == 0) return [];
+            nuint length = 0;
+            byte* result;
+            fixed (byte* ip = input) result = NativeAdblock.HiddenClassIdSelectors(_engine, ip, (nuint)input.Length, &length);
+            if (result == null) return [];
+            try { json = Encoding.UTF8.GetString(result, (int)length); }
+            finally { NativeAdblock.StringFree(result, length); }
+        }
+        try { return JsonSerializer.Deserialize<string[]>(json) ?? []; }
+        catch (JsonException) { return []; }
     }
 
     public void Dispose()

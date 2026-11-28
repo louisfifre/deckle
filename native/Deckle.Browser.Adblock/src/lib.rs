@@ -16,6 +16,12 @@
 //! - `adblock_cosmetic` returns a buffer allocated here (JSON of the page's hide
 //!   selectors and injected script) and its length in `out_len`; the caller releases it
 //!   with `adblock_string_free(ptr, len)`, with that same length, and never otherwise.
+//! - `adblock_hidden_class_id_selectors` takes UTF-8 JSON
+//!   `{"classes":[...],"ids":[...],"exceptions":[...]}` (the class names and ids a page
+//!   uses, and the `exceptions` of its `adblock_cosmetic` answer) and returns a JSON array
+//!   of the generic selectors (rules keyed by a class or an id) that apply. The buffer is
+//!   allocated and released exactly like `adblock_cosmetic`'s (`adblock_string_free`). A
+//!   null engine, bytes that are not UTF-8 or JSON of another shape give null, `out_len` 0.
 //! - The engine is not `Sync` (it holds a boxed resource storage that is not): the caller
 //!   serialises every call on one engine, reads included. The managed wrapper does it
 //!   with one lock. Two different engines are independent.
@@ -137,6 +143,44 @@ pub unsafe extern "C" fn adblock_cosmetic(
     Box::into_raw(b) as *mut u8
 }
 
+fn strings(v: &serde_json::Value, key: &str) -> Option<Vec<String>> {
+    match v.get(key) {
+        None => Some(Vec::new()),
+        Some(serde_json::Value::Array(a)) => {
+            a.iter().map(|x| x.as_str().map(str::to_string)).collect()
+        }
+        Some(_) => None,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn adblock_hidden_class_id_selectors(
+    engine: *const Engine,
+    json_ptr: *const u8,
+    json_len: usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    if !out_len.is_null() {
+        unsafe { *out_len = 0 };
+    }
+    if engine.is_null() || out_len.is_null() {
+        return std::ptr::null_mut();
+    }
+    let Some(json) = (unsafe { text(json_ptr, json_len) }) else { return std::ptr::null_mut() };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return std::ptr::null_mut() };
+    let (Some(classes), Some(ids), Some(exceptions)) =
+        (strings(&v, "classes"), strings(&v, "ids"), strings(&v, "exceptions"))
+    else {
+        return std::ptr::null_mut();
+    };
+    let exceptions: std::collections::HashSet<String> = exceptions.into_iter().collect();
+    let res = unsafe { &*engine }.hidden_class_id_selectors(classes, ids, &exceptions);
+    let Ok(s) = serde_json::to_string(&res) else { return std::ptr::null_mut() };
+    let b: Box<[u8]> = s.into_bytes().into_boxed_slice();
+    unsafe { *out_len = b.len() };
+    Box::into_raw(b) as *mut u8
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn adblock_string_free(ptr: *mut u8, len: usize) {
     if !ptr.is_null() {
@@ -168,6 +212,35 @@ mod tests {
             adblock_string_free(p, n);
             let j = "[]";
             assert_eq!(adblock_use_resources(e, j.as_ptr(), j.len()), 1);
+            adblock_engine_free(e);
+        }
+    }
+
+    #[test]
+    fn hidden_class_id() {
+        let rules = "##.gen-ad\n###top-ad\nexample.com#@#.gen-ad\n";
+        unsafe {
+            let e = adblock_engine_new(rules.as_ptr(), rules.len());
+            let call = |j: &[u8]| -> Option<String> {
+                let mut n = 0usize;
+                let p = adblock_hidden_class_id_selectors(e, j.as_ptr(), j.len(), &mut n);
+                if p.is_null() {
+                    assert_eq!(n, 0);
+                    return None;
+                }
+                let s = std::str::from_utf8(std::slice::from_raw_parts(p, n)).unwrap().to_string();
+                adblock_string_free(p, n);
+                Some(s)
+            };
+            let s = call(br#"{"classes":["gen-ad","other"],"ids":["top-ad"],"exceptions":[]}"#).unwrap();
+            assert!(s.contains(".gen-ad") && s.contains("#top-ad"), "{s}");
+            let s = call(br#"{"classes":["gen-ad"],"ids":[],"exceptions":[".gen-ad"]}"#).unwrap();
+            assert_eq!(s, "[]");
+            assert!(call(b"not json").is_none());
+            assert!(call(&[0xff, 0xfe]).is_none());
+            let mut n = 1usize;
+            assert!(adblock_hidden_class_id_selectors(std::ptr::null(), b"{}".as_ptr(), 2, &mut n).is_null());
+            assert_eq!(n, 0);
             adblock_engine_free(e);
         }
     }
