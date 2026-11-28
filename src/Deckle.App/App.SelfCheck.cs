@@ -116,6 +116,8 @@ public partial class App
         // A target that names nothing refuses the run here, before a window
         // opens: walking nothing must never read as a pass.
         string? only = SelfCheckTarget.ReadArgument(args);
+        // ` --capture render`: the walk's images are the framework's render, no system-composed pixel is read.
+        SelfCheckCapture.UseArguments(args);
         string targetReason = "";
         SelfCheckTarget? target = only is null ? null : SelfCheckTarget.Parse(only, SelfCheckWindowCatalog.Published, out targetReason);
 

@@ -23,8 +23,11 @@
 
     A run fails when the app exits with anything but 0 or 1 (a crash exit code
     such as 0xC00000FD, a stack overflow, is named), when it times out, when no
-    report was written, or when the report says "failed". Exit code of this
-    script: 0 passed, 1 failed.
+    report was written, or when the report says "failed". A run whose report
+    says "void" holds a value that cannot be true (the system's capture of a
+    window is one colour over its interior): it is neither passed nor failed,
+    and its last line is "self-check: VOID". Exit code of this script: 0
+    passed, 1 failed or void (the last line tells which).
 .PARAMETER App
     Which app of the suite: deckle (the published Deckle, the default), mail
     (DeckleMail.exe), folders (DeckleFolders.exe) or projects
@@ -42,6 +45,14 @@
     played up to it without pictures and stops there. The other windows and the microphone probe are left out, and
     "passed" then speaks of that target alone. A target that names nothing
     fails the run, with the names it could have been.
+.PARAMETER Capture
+    How the windows are photographed: system (the default), the pixels the
+    system composed for each window (Windows.Graphics.Capture), or render, the
+    framework's own render of each window's content. A run that reads no
+    system-composed pixels need not depend on the system's composition of a
+    window nobody sees, which came back one white colour on 28 November;
+    the system capture is then judged void, never passed. Only the Browser app
+    reads the mode so far.
 .PARAMETER Configuration
     Which build to run. Debug by default, as the repository builds.
 .PARAMETER Target
@@ -79,6 +90,8 @@ param(
     # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [string]$Only,
+    [ValidateSet('system', 'render')]
+    [string]$Capture = 'system',
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
     [string]$Target,
@@ -145,6 +158,10 @@ $psi.ArgumentList.Add($OutputFolder)
 if ($Only) {
     $psi.ArgumentList.Add('--only')
     $psi.ArgumentList.Add($Only)
+}
+if ($Capture -eq 'render') {
+    $psi.ArgumentList.Add('--capture')
+    $psi.ArgumentList.Add('render')
 }
 $psi.Environment['DECKLE_DATA_ROOT'] = $DataRoot
 
@@ -356,6 +373,12 @@ if (-not $KeepData) {
 }
 
 if ($failures.Count -gt 0) {
+    # Void is a verdict of the report: the app said it measured a value that
+    # cannot be true. A crash or a timeout is failed whatever the report holds.
+    if ($report -and $report.outcome -eq 'void' -and $exitCode -eq 1 -and -not $timedOut) {
+        Write-Host 'self-check: VOID' -ForegroundColor Red
+        exit 1
+    }
     Write-Host 'self-check: FAILED' -ForegroundColor Red
     exit 1
 }

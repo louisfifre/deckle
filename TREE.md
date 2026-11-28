@@ -333,7 +333,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── read-log.ps1  — Read Deckle's log Prints the latest entries of Deckle's diagnostics log, one line each: time, lev…
 │   ├── README.md  — readme-scripts Dev workflows entry point for Deckle: the menu.ps1 launcher installed from Deck…
 │   ├── resource-validation.allowlist.json
-│   ├── self-check.ps1  — Self-check the built app Runs a built app of the suite once in its self-check mode and judges its report…
+│   ├── self-check.ps1
 │   ├── stats.ps1  — Repository statistics Walk every project under src\ and build one file inventory per Deckle module, w…
 │   ├── update-readme-stats.ps1  — Update the README pulse Regenerate the small "Development pulse" section in README.md from the local Gi…
 │   ├── verify-branch-server.ps1
@@ -1408,6 +1408,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── OPERATIONS.md
 │   ├── Deckle.Hosting/
 │   │   ├── SelfCheck/
+│   │   │   ├── CaptureFlatness.cs
 │   │   │   ├── ElementImage.cs
 │   │   │   ├── OffscreenWindow.cs
 │   │   │   ├── SelfCheckCapture.cs
@@ -3148,6 +3149,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HomeTypedToolCatalogTests.cs
 │   │   └── MessageTemplateDoctrineTests.cs
 │   ├── Deckle.Hosting.Tests/
+│   │   ├── CaptureFlatnessTests.cs
 │   │   ├── Deckle.Hosting.Tests.csproj
 │   │   ├── ProcessVersionTests.cs
 │   │   ├── ResidentInstanceTests.cs

@@ -16,7 +16,9 @@ namespace Deckle.Browser.App;
 // DECKLE_DATA_ROOT names a root of its own, opens the Browser window off screen,
 // walks its drawn states (BrowserSelfCheck), writes report.json and exits 0 when
 // all is well, 1 otherwise, 2 when refused. `--only browser/<view>` keeps the run
-// to one view. scripts/self-check.ps1 reads the same report.
+// to one view; `--capture render` takes the images by the framework's render
+// instead of the system's capture, and a void run (SelfCheckReport) exits 1.
+// scripts/self-check.ps1 reads the same report.
 public partial class App
 {
     internal const string SelfCheckFlag = "--self-check";
@@ -58,6 +60,9 @@ public partial class App
         // A target that names nothing refuses the run here, before a window
         // opens: walking nothing must never read as a pass.
         string? only = SelfCheckTarget.ReadArgument(args);
+        // `--capture render`: the walk's images are the framework's render, no
+        // system-composed pixel is read.
+        SelfCheckCapture.UseArguments(args);
         string targetReason = "";
         SelfCheckTarget? target = only is null ? null : SelfCheckTarget.Parse(only, Catalog, out targetReason);
 
