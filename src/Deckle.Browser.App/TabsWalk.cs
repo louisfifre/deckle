@@ -97,6 +97,7 @@ internal static class TabsWalk
         {
             context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "tabs", "Pinned grid and tabs", loaded, 0));
+            await WindowRender.WriteAsync(context.Run, browser, "tabs");
         }
         if (captureRail)
         {

@@ -905,7 +905,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── WalkChecks.cs
-│   │   └── WalkMeasures.cs
+│   │   ├── WalkMeasures.cs
+│   │   └── WindowRender.cs
 │   ├── Deckle.Browser.Views/
 │   │   ├── Strings/
 │   │   │   └── en-US/

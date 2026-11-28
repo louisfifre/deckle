@@ -337,6 +337,7 @@ internal static class ComfortWalk
             {
                 context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
                     context.Run, browser, "browser", "media", "The media card while a tone plays", loaded, 0));
+                await WindowRender.WriteAsync(context.Run, browser, "media");
                 context.Step("browser/media captured");
             }
             await SessionProbe(Note);
