@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it: D1.3 (a measure, from d1.3\measure.json: anchors 100, 200 and 400 ms, lower is better), D7.7 (a gate, from d7.7\gate.json) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1; a void gate is not seen, with its reason.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.3 (a measure from d1.3\measure.json), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -20,6 +20,40 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
+
+# The rules of the line, in the order of scores.md. The next rules are added
+# here. Id; Kind (gate, measure, judged); Source, how the value is read:
+#   measure-file  d1.3\measure.json (p95 of the timed runs)
+#   checks        the named checks of walks\checks.jsonl, all present and all holding
+#   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
+#   tests         the unit-test classes of tests\tests.json that name this rule
+#   log-failures  D6.3, log-pairs  D10.2, log-leaks  D7.12: scans of the logs
+#   log-lines     D10.4, log-gap  D10.9: measures read in the log
+#   judges        the judges' replies
+# Evidence: where it is read. Anchors: the values worth 9.0, 7.0 and 5.0, in that
+# order, for a measure; NineIsBest when the 9.0 anchor is the best value there is.
+$Rules = @(
+    @{ Id = 'D1.3'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'd1.3\measure.json'; Anchors = @(100, 200, 400) }
+    @{ Id = 'D7.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused') }
+    @{ Id = 'D5.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.7-card-shows-what-plays', 'd5.7-card-names-its-tab', 'd5.7-play-pause-acts-on-tab', 'd5.7-title-selects-tab', 'd5.7-close-pauses-tab') }
+    @{ Id = 'D5.6'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.6-one-press-opens-pinned-panel-open', 'd5.6-one-press-opens-pinned-rail') }
+    @{ Id = 'D5.4'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.4-close-button-undone', 'd5.4-menu-close-undone', 'd5.4-middle-click-undone'); Beside = 'd5.4-other-destroying-controls' }
+    @{ Id = 'D9.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d9.7-tab-moves-without-drag') }
+    @{ Id = 'D7.9'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @(
+            'd7.9-web-messages-off', 'd7.9-host-objects-off', 'd7.9-devtools-off', 'd7.9-autofill-off',
+            'd7.9-data-folder-own',
+            'd7.9-password-saving-off') }
+    @{ Id = 'D9.3'; Kind = 'measure'; Source = 'check-value'; Evidence = 'walks\checks.jsonl'; Check = 'd9.3-edge-shortcuts-missing'; Pattern = 'missing=(\d+)'; Anchors = @(0, 1, 3); NineIsBest = $true; Unit = 'shortcut(s) missing'
+        Blocked = 'the rule needs real keys (point 11); what is seen without them is the handlers: a failure counts, a success leaves the rule blocked' }
+    @{ Id = 'D7.2'; Kind = 'gate'; Source = 'tests'; Evidence = 'tests\tests.json' }
+    @{ Id = 'D6.3'; Kind = 'gate'; Source = 'log-failures'; Evidence = 'walks\log.jsonl, d1.3\log.jsonl, smoke\log.jsonl, the self-check texts' }
+    @{ Id = 'D7.12'; Kind = 'gate'; Source = 'log-leaks'; Evidence = 'scan\scan.json (names), the logs and traces of the run' }
+    @{ Id = 'D10.2'; Kind = 'gate'; Source = 'log-pairs'; Evidence = 'walks\log.jsonl, d1.3\log.jsonl, smoke\log.jsonl' }
+    @{ Id = 'D10.4'; Kind = 'measure'; Source = 'log-lines'; Evidence = 'd1.3\log.jsonl'; Anchors = @(3, 5, 10); Unit = 'lines per gesture' }
+    @{ Id = 'D10.9'; Kind = 'measure'; Source = 'log-gap'; Evidence = 'd1.3\presses.jsonl, d1.3\log.jsonl'; Anchors = @(20, 50, 100); Unit = 'ms' }
+    @{ Id = 'D4.1'; Kind = 'judged'; Source = 'judges'; Evidence = 'd4.1' }
+)
 
 if (-not (Test-Path -LiteralPath $Run -PathType Container)) { [Console]::Error.WriteLine("No run folder at $Run."); exit 2 }
 $Run = (Resolve-Path -LiteralPath $Run).Path
@@ -36,8 +70,26 @@ function Get-Prop($Object, [string]$Name) {
     if ($p) { $p.Value } else { $null }
 }
 
-function New-Rule([string]$Kind, [string]$Evidence) {
-    [ordered]@{ kind = $Kind; seen = $false; value = $null; score = $null; reasons = @(); evidence = $Evidence }
+function New-Rule($Definition) {
+    $rule = [ordered]@{ kind = $Definition.Kind; seen = $false; value = $null; score = $null; reasons = @(); evidence = $Definition.Evidence }
+    if ($Definition.Blocked) { $rule.blocked = $true; $rule.blockedWhy = $Definition.Blocked }
+    $rule
+}
+
+function Set-GateResult($Rule, $Holds, [string]$NotDecided) {
+    $score = Get-GateScore -Holds $Holds
+    if ($null -eq $score) { $Rule.value = 'not decided'; $Rule.reasons = @($NotDecided); return }
+    $Rule.seen = $true
+    $Rule.value = if ([bool]$Holds) { 'holds' } else { 'does not hold' }
+    $Rule.score = $score
+}
+
+function Set-MeasureResult($Rule, $Definition, [double]$Value, [string]$Text) {
+    $arguments = @{ Value = $Value; At9 = [double]$Definition.Anchors[0]; At7 = [double]$Definition.Anchors[1]; At5 = [double]$Definition.Anchors[2] }
+    if ($Definition.NineIsBest) { $arguments.NineIsBest = $true }
+    $Rule.seen = $true
+    $Rule.value = $Text
+    $Rule.score = Get-MeasureScore @arguments
 }
 
 $smoke = Read-Json 'smoke\smoke.json'
@@ -49,125 +101,204 @@ $result = [ordered]@{
     smoke = [ordered]@{ passed = $smokePassed; void = $smokeVoid; seconds = Get-Prop $smoke 'seconds'; reason = Get-Prop $smoke 'reason' }
     rules = [ordered]@{}
 }
-
-$d13 = New-Rule 'measure' 'd1.3\measure.json'
-$d77 = New-Rule 'gate' 'd7.7\gate.json'
-$d41 = New-Rule 'judged' 'd4.1'
+foreach ($def in $Rules) { $result.rules[$def.Id] = New-Rule $def }
 
 if (-not $smokePassed) {
     $why = if ($smokeVoid) { "the smoke is void: $(Get-Prop $smoke 'reason')" }
     elseif ($smoke) { "the smoke did not pass: $(Get-Prop $smoke 'reason')" }
     else { 'the smoke did not run' }
-    foreach ($rule in $d13, $d77, $d41) { $rule.value = 'not scored'; $rule.reasons = @($why) }
+    foreach ($def in $Rules) { $rule = $result.rules[$def.Id]; $rule.value = 'not scored'; $rule.reasons = @($why) }
 }
 else {
-    # D1.3
-    $measure = Read-Json 'd1.3\measure.json'
-    if (-not $measure) {
-        $rest = Read-Json 'd1.3\rest.json'
-        $d13.reasons = @($(if ($rest -and -not $rest.atRest) { "not run: $($rest.reason)" } else { 'not run: no measure in the run' }))
-        $d13.value = 'not seen'
-    }
-    else {
-        $n = "$($measure.kept) kept of $($measure.made)"
-        if ($measure.void -or $null -eq $measure.p95) {
-            $d13.reasons = @($measure.voidReasons | Where-Object { $_ })
-            $d13.value = "void ($n)"
-        }
-        else {
-            $d13.seen = $true
-            $d13.value = 'p95 {0} ms, worst {1} ms, {2}' -f [math]::Round([double]$measure.p95, 1), [math]::Round([double]$measure.worst, 1), $n
-            $d13.score = Get-MeasureScore -Value ([double]$measure.p95) -At9 100 -At7 200 -At5 400
-        }
-    }
+    # What the walks and the logs gave, read once.
+    $walksInfo = Read-Json 'walks\walks.json'
+    $walksVoid = [bool](Get-Prop $walksInfo 'void')
+    $walksChecksPath = Join-Path $Run 'walks\checks.jsonl'
+    $checks = @(Read-JsonLines $walksChecksPath)
+    $lastCheck = @{}
+    foreach ($c in $checks) { if ($null -ne $c -and $c.PSObject.Properties['check']) { $lastCheck[[string]$c.check] = $c } }
 
-    # D7.7
-    $gate = Read-Json 'd7.7\gate.json'
-    if (-not $gate) {
-        $d77.reasons = @('not run: no gate in the run')
-        $d77.value = 'not seen'
+    $logs = [ordered]@{}
+    $leakLogs = [ordered]@{}
+    $texts = [Collections.Generic.List[string]]::new()
+    foreach ($label in 'smoke', 'walks', 'd1.3') {
+        $logPath = Join-Path $Run "$label\log.jsonl"
+        if (Test-Path -LiteralPath $logPath) { $logs[$label] = @(Read-JsonLines $logPath); $leakLogs[$label] = $logs[$label] }
+        $tracePath = Join-Path $Run "$label\trace.jsonl"
+        if (Test-Path -LiteralPath $tracePath) { $leakLogs["$label/trace"] = @(Read-JsonLines $tracePath) }
+        $textPath = Join-Path $Run "$label\self-check.txt"
+        if (Test-Path -LiteralPath $textPath) { $texts.Add((Get-Content -LiteralPath $textPath -Raw)) }
     }
-    elseif ([bool](Get-Prop $gate 'void')) {
-        # The self-check of the gate measured a value that cannot be true.
-        $d77.reasons = @("the gate is void: $(Get-Prop $gate 'reason')")
-        $d77.value = 'not seen'
-    }
-    else {
-        $holds = Get-Prop $gate 'holds'
-        $score = Get-GateScore -Holds $holds
-        if ($null -eq $score) {
-            $d77.reasons = @('not decided: a check of the gate is missing')
-            $d77.value = 'not decided'
-        }
-        else {
-            $d77.seen = $true
-            $d77.value = if ([bool]$holds) { 'holds' } else { 'does not hold' }
-            $d77.score = $score
-        }
-    }
+    $scan = Read-Json 'scan\scan.json'
+    $testsJson = Read-Json 'tests\tests.json'
 
-    # D4.1
-    if (-not $Judges) {
-        $d41.value = 'waiting for judges'
-        $d41.reasons = @('no judges given')
-    }
-    else {
-        $files = @(Get-ChildItem -LiteralPath $Judges -Filter 'judge-*.json' -File | Sort-Object Name)
-        $parsed = [Collections.Generic.List[object]]::new()
-        $cannot = [Collections.Generic.List[string]]::new()
-        foreach ($file in $files) {
-            $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
-            try { $reply = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { $reply = $null }
-            if (-not $reply) { $cannot.Add("${name}: the reply is not valid JSON"); continue }
-            if (-not [bool](Get-Prop $reply 'can_judge')) {
-                $cannot.Add("${name}: $(Get-Prop $reply 'cannot_judge_reason')")
-                continue
+    foreach ($def in $Rules) {
+        $rule = $result.rules[$def.Id]
+        switch ($def.Source) {
+            'measure-file' {
+                $measure = Read-Json 'd1.3\measure.json'
+                if (-not $measure) {
+                    $rest = Read-Json 'd1.3\rest.json'
+                    $rule.reasons = @($(if ($rest -and -not $rest.atRest) { "not run: $($rest.reason)" } else { 'not run: no measure in the run' }))
+                    $rule.value = 'not seen'
+                    break
+                }
+                $n = "$($measure.kept) kept of $($measure.made)"
+                if ($measure.void -or $null -eq $measure.p95) {
+                    $rule.reasons = @($measure.voidReasons | Where-Object { $_ })
+                    $rule.value = "void ($n)"
+                    break
+                }
+                $text = 'p95 {0} ms, worst {1} ms, {2}' -f [math]::Round([double]$measure.p95, 1), [math]::Round([double]$measure.worst, 1), $n
+                Set-MeasureResult $rule $def ([double]$measure.p95) $text
             }
-            $parsed.Add([pscustomobject]@{ judge = $name; findings = @(Get-Prop $reply 'findings'); leads = @(Get-Prop $reply 'leads') })
-        }
-        $d41.judges = @($parsed | ForEach-Object { $_.judge })
-        $d41.judgesWhoCannot = $cannot.ToArray()
-        if ($files.Count -eq 0) {
+            { $_ -in 'checks', 'check-value' } {
+                if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
+                if (-not (Test-Path -LiteralPath $walksChecksPath)) { $rule.value = 'not seen'; $rule.reasons = @('not run: no checks of the walks in the run'); break }
+                if ($def.Source -eq 'checks') {
+                    $holds = Get-ChecksVerdict -Checks $checks -Names $def.Checks
+                    $missing = @($def.Checks | Where-Object { -not $lastCheck.ContainsKey($_) })
+                    $why = if ($missing.Count -gt 0) { "not decided: a check of the gate is missing ($($missing -join ', '))" } else { '' }
+                    Set-GateResult $rule $holds $why
+                    if ($def.Beside) {
+                        $b = if ($lastCheck.ContainsKey($def.Beside)) { $lastCheck[$def.Beside] } else { $null }
+                        $rule.beside = [ordered]@{ check = $def.Beside; holds = $(if ($b) { [bool]$b.holds } else { $null }); detail = $(if ($b) { [string](Get-Prop $b 'detail') } else { 'not seen' }) }
+                    }
+                    break
+                }
+                if (-not $lastCheck.ContainsKey($def.Check)) { $rule.value = 'not seen'; $rule.reasons = @("not run: the check $($def.Check) is missing"); break }
+                $detail = [string](Get-Prop $lastCheck[$def.Check] 'detail')
+                if ($detail -notmatch $def.Pattern) { $rule.value = 'void'; $rule.reasons = @("the detail of $($def.Check) holds no value: '$detail'"); break }
+                $value = [double]$Matches[1]
+                # A blocked rule (point 11): a failure seen without the forbidden
+                # means counts now; a success leaves the rule blocked, with no score.
+                if ($def.Blocked -and $value -eq [double]$def.Anchors[0]) {
+                    $rule.value = "$($Matches[1]) $($def.Unit): no failure seen, the rule stays blocked"
+                    break
+                }
+                Set-MeasureResult $rule $def $value "$($Matches[1]) $($def.Unit)"
+            }
+            'tests' {
+                if (-not $testsJson) { $rule.value = 'not seen'; $rule.reasons = @('not run: no tests in the run'); break }
+                $mine = @($testsJson.classes.PSObject.Properties | Where-Object { $_.Value.rule -eq $def.Id } | ForEach-Object { [pscustomobject]@{ name = $_.Name; passed = [int]$_.Value.passed; failed = [int]$_.Value.failed; skipped = [int]$_.Value.skipped; failedTests = @($_.Value.failedTests) } })
+                if (-not (Get-Prop $testsJson 'trx') -or $mine.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: the tests left no result'); break }
+                $ran = @($mine | Where-Object { ($_.passed + $_.failed + $_.skipped) -eq 0 })
+                $failed = @($mine | Where-Object { $_.failed -gt 0 })
+                $summary = ($mine | ForEach-Object { "$($_.name): $($_.passed) passed, $($_.failed) failed, $($_.skipped) skipped" }) -join '; '
+                if ($failed.Count -gt 0) { Set-GateResult $rule $false ''; $rule.reasons = @($summary); break }
+                if ($ran.Count -gt 0) { Set-GateResult $rule $null "not decided: a test class ran no test ($(($ran | ForEach-Object { $_.name }) -join ', '))"; break }
+                Set-GateResult $rule $true ''
+                $rule.reasons = @($summary)
+            }
+            { $_ -in 'log-failures', 'log-pairs', 'log-leaks' } {
+                if ($logs.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no log in the run'); break }
+                if ($def.Source -eq 'log-failures') {
+                    $v = Get-LogFailures -Logs $logs -Texts @($texts)
+                    Set-GateResult $rule $v.holds ''
+                    $rule.reasons = @($v.detail)
+                }
+                elseif ($def.Source -eq 'log-pairs') {
+                    # A work id is only unique in one log: each log is read on its own.
+                    $sum = [ordered]@{ starts = 0; ends = 0; unpaired = 0; missingOutcome = 0; missingDuration = 0 }
+                    $any = $false; $names = [Collections.Generic.SortedSet[string]]::new()
+                    foreach ($label in $logs.Keys) {
+                        $v = Get-LogPairs -Lines $logs[$label]
+                        if ($null -eq $v) { continue }
+                        $any = $true
+                        foreach ($k in @($sum.Keys)) { $sum[$k] += [int]$v.$k }
+                        foreach ($e in $v.events) { [void]$names.Add($e) }
+                    }
+                    if (-not $any) { $rule.value = 'not seen'; $rule.reasons = @('the logs hold no start'); break }
+                    $holds = ($sum.unpaired + $sum.missingOutcome + $sum.missingDuration) -eq 0
+                    Set-GateResult $rule $holds ''
+                    $rule.reasons = @(('starts={0}; ends={1}; unpaired={2}; ends without outcome={3}; ends without duration={4}; events={5}' -f $sum.starts, $sum.ends, $sum.unpaired, $sum.missingOutcome, $sum.missingDuration, ($names -join ',')))
+                }
+                else {
+                    if (-not $scan -or -not (Get-Prop $scan 'names')) { $rule.value = 'not seen'; $rule.reasons = @('not run: no scan of the names in the run'); break }
+                    $v = Get-LogLeaks -Logs $leakLogs -Names $scan.names
+                    Set-GateResult $rule $v.holds ''
+                    $rule.reasons = @($v.detail)
+                }
+            }
+            'log-lines' {
+                $lines = @(Read-JsonLines (Join-Path $Run 'd1.3\log.jsonl'))
+                if ($lines.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no log of the pinned-return run'); break }
+                $v = Get-LinesPerGesture -Lines $lines
+                if ($null -eq $v) { $rule.value = 'not seen'; $rule.reasons = @('the log holds no gesture'); break }
+                Set-MeasureResult $rule $def ([double]$v.value) ("$($v.value) $($def.Unit) ($($v.lines) lines, $($v.gestures) gestures)")
+            }
+            'log-gap' {
+                $lines = @(Read-JsonLines (Join-Path $Run 'd1.3\log.jsonl'))
+                $presses = @(Read-JsonLines (Join-Path $Run 'd1.3\presses.jsonl'))
+                if ($lines.Count -eq 0 -or $presses.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no presses or no log of the pinned-return run'); break }
+                $v = Get-LogTimingGap -Presses $presses -Lines $lines
+                if ($v.void) { $rule.value = 'void'; $rule.reasons = @($v.reason); break }
+                Set-MeasureResult $rule $def ([double]$v.gapMs) ("$($v.gapMs) $($def.Unit) over $($v.pairs) presses")
+            }
+            'judges' {
+                $d41 = $rule
+        # D4.1
+        if (-not $Judges) {
             $d41.value = 'waiting for judges'
-            $d41.reasons = @("no judge-*.json in $Judges")
-        }
-        elseif ($cannot.Count -gt 0) {
-            $d41.value = 'not seen'
-            $d41.reasons = @($cannot | ForEach-Object { "a judge cannot judge, $_" })
+            $d41.reasons = @('no judges given')
         }
         else {
-            $judgeList = $parsed.ToArray()
-            $found = Get-CountedFindings -Judges $judgeList
-            $spread = Get-JudgeSpread -Judges $judgeList
-            $d41.seen = $true
-            $d41.score = Get-LayoutScore -Zones $found.counted
-            $zoneText = if ($found.counted.Count -eq 0) { 'no zone counted' } else { (@($found.counted | ForEach-Object { "$($_.zone) ($($_.kind))" }) -join ', ') }
-            $d41.value = "$($found.counted.Count) zone(s) counted by two judges or more: $zoneText"
-
-            $detail = {
-                param($zone, [string[]]$names)
-                @($judgeList | Where-Object { $names -contains $_.judge } | ForEach-Object {
-                        $j = $_.judge
-                        foreach ($f in @($_.findings | Where-Object { $_ -and $_.zone -eq $zone })) {
-                            [ordered]@{ judge = $j; kind = $f.kind; capture = Get-Prop $f 'capture'; box = Get-Prop $f 'box'; note = Get-Prop $f 'note' }
-                        }
-                    })
+            $files = @(Get-ChildItem -LiteralPath $Judges -Filter 'judge-*.json' -File | Sort-Object Name)
+            $parsed = [Collections.Generic.List[object]]::new()
+            $cannot = [Collections.Generic.List[string]]::new()
+            foreach ($file in $files) {
+                $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
+                try { $reply = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { $reply = $null }
+                if (-not $reply) { $cannot.Add("${name}: the reply is not valid JSON"); continue }
+                if (-not [bool](Get-Prop $reply 'can_judge')) {
+                    $cannot.Add("${name}: $(Get-Prop $reply 'cannot_judge_reason')")
+                    continue
+                }
+                $parsed.Add([pscustomobject]@{ judge = $name; findings = @(Get-Prop $reply 'findings'); leads = @(Get-Prop $reply 'leads') })
             }
-            $d41.counted = @($found.counted | ForEach-Object { [ordered]@{ zone = $_.zone; kind = $_.kind; judges = $_.judges; findings = @(& $detail $_.zone $_.judges) } })
-            $d41.single = @($found.single | ForEach-Object { [ordered]@{ zone = $_.zone; kind = $_.kind; judge = $_.judge; findings = @(& $detail $_.zone @($_.judge)) } })
-            $d41.invalid = @($found.invalid)
-            $d41.judgeScores = @($spread.scores)
-            $d41.spread = $spread.spread
-            $d41.unclear = $spread.unclear
-            $d41.leads = @($judgeList | ForEach-Object { $j = $_.judge; foreach ($l in @($_.leads | Where-Object { $_ })) { [ordered]@{ judge = $j; lead = $l } } })
-            if ($spread.unclear) { $d41.reasons = @("the judges' own scores spread by $($spread.spread) (over 1.5): unclear") }
+            $d41.judges = @($parsed | ForEach-Object { $_.judge })
+            $d41.judgesWhoCannot = $cannot.ToArray()
+            if ($files.Count -eq 0) {
+                $d41.value = 'waiting for judges'
+                $d41.reasons = @("no judge-*.json in $Judges")
+            }
+            elseif ($cannot.Count -gt 0) {
+                $d41.value = 'not seen'
+                $d41.reasons = @($cannot | ForEach-Object { "a judge cannot judge, $_" })
+            }
+            else {
+                $judgeList = $parsed.ToArray()
+                $found = Get-CountedFindings -Judges $judgeList
+                $spread = Get-JudgeSpread -Judges $judgeList
+                $d41.seen = $true
+                $d41.score = Get-LayoutScore -Zones $found.counted
+                $zoneText = if ($found.counted.Count -eq 0) { 'no zone counted' } else { (@($found.counted | ForEach-Object { "$($_.zone) ($($_.kind))" }) -join ', ') }
+                $d41.value = "$($found.counted.Count) zone(s) counted by two judges or more: $zoneText"
+
+                $detail = {
+                    param($zone, [string[]]$names)
+                    @($judgeList | Where-Object { $names -contains $_.judge } | ForEach-Object {
+                            $j = $_.judge
+                            foreach ($f in @($_.findings | Where-Object { $_ -and $_.zone -eq $zone })) {
+                                [ordered]@{ judge = $j; kind = $f.kind; capture = Get-Prop $f 'capture'; box = Get-Prop $f 'box'; note = Get-Prop $f 'note' }
+                            }
+                        })
+                }
+                $d41.counted = @($found.counted | ForEach-Object { [ordered]@{ zone = $_.zone; kind = $_.kind; judges = $_.judges; findings = @(& $detail $_.zone $_.judges) } })
+                $d41.single = @($found.single | ForEach-Object { [ordered]@{ zone = $_.zone; kind = $_.kind; judge = $_.judge; findings = @(& $detail $_.zone @($_.judge)) } })
+                $d41.invalid = @($found.invalid)
+                $d41.judgeScores = @($spread.scores)
+                $d41.spread = $spread.spread
+                $d41.unclear = $spread.unclear
+                $d41.leads = @($judgeList | ForEach-Object { $j = $_.judge; foreach ($l in @($_.leads | Where-Object { $_ })) { [ordered]@{ judge = $j; lead = $l } } })
+                if ($spread.unclear) { $d41.reasons = @("the judges' own scores spread by $($spread.spread) (over 1.5): unclear") }
+            }
+        }
+            }
         }
     }
 }
 
-$result.rules['D1.3'] = $d13
-$result.rules['D7.7'] = $d77
-$result.rules['D4.1'] = $d41
 $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Run 'scores.json') -Encoding utf8
 
 $md = [Collections.Generic.List[string]]::new()
@@ -182,6 +313,8 @@ foreach ($id in $result.rules.Keys) {
     $scoreText = if ($null -ne $r.score) { ([double]$r.score).ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) } elseif (-not $smokePassed) { 'not scored' } else { 'not seen' }
     $valueText = ([string]$r.value).Replace('|', '/')
     if ($r.reasons.Count -gt 0) { $valueText += ' - ' + ((@($r.reasons) -join '; ').Replace('|', '/')) }
+    if ($r.Contains('beside') -and $r.beside) { $valueText += " (beside, not scored: $($r.beside.check) $(if ($null -eq $r.beside.holds) { 'not seen' } elseif ($r.beside.holds) { 'holds' } else { 'does not hold' }): $($r.beside.detail))".Replace('|', '/') }
+    if ($r.Contains('blocked') -and $r.blocked) { $valueText += " [BLOCKED: $($r.blockedWhy)]".Replace('|', '/') }
     $md.Add("| $id | $($r.kind) | $valueText | $scoreText | ``$($r.evidence)`` |")
 }
 $md.Add('')

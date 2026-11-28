@@ -15,6 +15,19 @@ $script:SmokeChecks = @(
 )
 $script:GateChecks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused')
 
+# The log's own words, read in src/Deckle.Diagnostics (see the functions below):
+#  - an exception travels in the payload field ex_type (the type's short name,
+#    empty when there is none; ExceptionTypeName.Of); an unhandled one is the
+#    Error event UnhandledException, a survived one the Warning SurvivedException;
+#  - the log file (log.jsonl) keeps every Warning and above, every Milestone
+#    (milestone=true) and every Summary (summary=true): that is the default
+#    verbosity, the file records nothing else;
+#  - a start is a milestone named *Started or *Starting, its end a milestone
+#    carrying the same work_id (the app's own pair: the same session and pid),
+#    with an outcome field and a duration field.
+$script:OutcomeFields = @('outcome', 'end_reason')
+$script:DurationFields = @('duration_ms', 'elapsed_ms', 'duration_s', 'uptime_s')
+
 function Read-JsonLines {
     # One object per line; a blank or half-written line is skipped. Dates stay
     # strings, so a record written back keeps the stamp it was read with.
@@ -199,4 +212,238 @@ function Join-LogLines {
     @(Join-ByTime -Records $points -Samples @($Samples))
 }
 
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines
+function Get-LineField {
+    # A field of a parsed log line, or $null: the top level first, then the payload.
+    [CmdletBinding()]
+    param($Line, [Parameter(Mandatory)][string]$Name)
+    if ($null -eq $Line) { return $null }
+    $payload = $Line.PSObject.Properties['payload']
+    if ($payload -and $null -ne $payload.Value) {
+        $p = $payload.Value.PSObject.Properties[$Name]
+        if ($p) { return $p.Value }
+    }
+    $top = $Line.PSObject.Properties[$Name]
+    if ($top) { return $top.Value }
+    return $null
+}
+
+function Get-LineStrings {
+    # Every string value of a parsed line, however deep.
+    [CmdletBinding()]
+    param($Value)
+    if ($null -eq $Value) { return }
+    if ($Value -is [string]) { $Value; return }
+    if ($Value -is [ValueType]) { return }
+    if ($Value -is [System.Collections.IEnumerable]) { foreach ($v in $Value) { Get-LineStrings $v }; return }
+    foreach ($p in @($Value.PSObject.Properties)) { Get-LineStrings $p.Value }
+}
+
+function Test-DefaultVerbosityLine {
+    # The log file records what the default admits: a Warning or worse, a
+    # milestone, a summary. Anything else would be detail the file does not keep.
+    [CmdletBinding()]
+    param($Line)
+    $level = [string](Get-LineField $Line 'level')
+    if ($level -in 'Warning', 'Error', 'Critical') { return $true }
+    $m = $Line.PSObject.Properties['milestone']; if ($m -and [bool]$m.Value) { return $true }
+    $s = $Line.PSObject.Properties['summary']; if ($s -and [bool]$s.Value) { return $true }
+    return $false
+}
+
+function ConvertTo-Instant([string]$Text) {
+    [DateTimeOffset]::Parse($Text, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal)
+}
+
+function Get-LogFailures {
+    # D6.3: no crash, no unhandled exception, no survived exception in the logs
+    # of the whole pass. -Logs: a hashtable, a label to the parsed lines of one
+    # log. -Texts: the self-check texts. Counts and event names only.
+    [CmdletBinding()]
+    param([hashtable]$Logs = @{}, [string[]]$Texts = @())
+    $errors = 0; $exceptions = 0; $events = [Collections.Generic.SortedSet[string]]::new()
+    $crash = $false
+    foreach ($label in $Logs.Keys) {
+        foreach ($line in @($Logs[$label])) {
+            if ($null -eq $line) { continue }
+            $level = [string](Get-LineField $line 'level')
+            $isError = $level -in 'Error', 'Critical'
+            $exType = [string](Get-LineField $line 'ex_type')
+            $isException = -not [string]::IsNullOrEmpty($exType)
+            if ($isError) { $errors++ }
+            if ($isException) { $exceptions++ }
+            if ($isError -or $isException) { [void]$events.Add([string](Get-LineField $line 'event')) }
+        }
+    }
+    foreach ($t in @($Texts)) { if ($t -match '(?m)^FAILED: crash:') { $crash = $true } }
+    $holds = ($errors -eq 0 -and $exceptions -eq 0 -and -not $crash)
+    $detail = "error lines=$errors; exception lines=$exceptions; crash=$($crash.ToString().ToLowerInvariant()); events=$($events -join ',')"
+    [pscustomobject]@{ holds = $holds; errorLines = $errors; exceptionLines = $exceptions; crash = $crash; events = @($events); detail = $detail }
+}
+
+function Get-LogLeaks {
+    # D7.12: no address, no domain and no page title in the log or the trace.
+    # -Names: hosts, files and titles (the scan's names). 127.0.0.1 is the
+    # address. Every string value of every line is searched; the value found is
+    # never written, only a count per kind and the event names.
+    [CmdletBinding()]
+    param([hashtable]$Logs = @{}, [Parameter(Mandatory)]$Names)
+    $kinds = [ordered]@{
+        host    = @(Get-LineField $Names 'hosts' | Where-Object { $_ })
+        file    = @(Get-LineField $Names 'files' | Where-Object { $_ })
+        title   = @(Get-LineField $Names 'titles' | Where-Object { $_ })
+        address = @('127.0.0.1')
+    }
+    $counts = [ordered]@{ host = 0; file = 0; title = 0; address = 0 }
+    $events = [Collections.Generic.SortedSet[string]]::new()
+    foreach ($label in $Logs.Keys) {
+        foreach ($line in @($Logs[$label])) {
+            if ($null -eq $line) { continue }
+            $strings = @(Get-LineStrings $line)
+            $found = $false
+            foreach ($kind in $kinds.Keys) {
+                $hit = $false
+                foreach ($name in $kinds[$kind]) {
+                    foreach ($s in $strings) { if ($s.IndexOf([string]$name, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $hit = $true; break } }
+                    if ($hit) { break }
+                }
+                if ($hit) { $counts[$kind]++; $found = $true }
+            }
+            if ($found) { [void]$events.Add([string](Get-LineField $line 'event')) }
+        }
+    }
+    $total = ($counts.Values | Measure-Object -Sum).Sum
+    $detail = "lines with a host=$($counts.host); a file name=$($counts.file); a title=$($counts.title); an address=$($counts.address); events=$($events -join ',')"
+    [pscustomobject]@{ holds = ($total -eq 0); counts = [pscustomobject]$counts; events = @($events); detail = $detail }
+}
+
+function Get-LogPairs {
+    # D10.2: every start has its end, with an outcome and a duration. A start is
+    # a milestone named *Started or *Starting; it is paired by its work_id (and
+    # its provider), or by session and pid for the app's own start. Its end is
+    # another milestone (or a Warning or worse) with the same key. $null when
+    # the log holds no start at all.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Lines)
+    $key = {
+        param($l)
+        $w = Get-LineField $l 'work_id'
+        if (-not [string]::IsNullOrEmpty([string]$w)) { return "$(Get-LineField $l 'provider')|$w" }
+        $s = Get-LineField $l 'session'; $p = Get-LineField $l 'pid'
+        if ($s -and $null -ne $p) { return "app|$s|$p" }
+        return $null
+    }
+    $isStart = { param($l) $m = $l.PSObject.Properties['milestone']; ($m -and [bool]$m.Value) -and ([string]$l.event -match '(Started|Starting)$') }
+    $starts = [Collections.Generic.List[object]]::new()
+    $endsByKey = @{}
+    foreach ($l in @($Lines)) {
+        if ($null -eq $l -or -not $l.PSObject.Properties['event']) { continue }
+        if (& $isStart $l) { $starts.Add($l); continue }
+        $level = [string](Get-LineField $l 'level')
+        $m = $l.PSObject.Properties['milestone']
+        if (-not (($m -and [bool]$m.Value) -or $level -in 'Warning', 'Error', 'Critical')) { continue }
+        $k = & $key $l
+        if ($null -eq $k) { continue }
+        if (-not $endsByKey.ContainsKey($k)) { $endsByKey[$k] = [Collections.Generic.List[object]]::new() }
+        $endsByKey[$k].Add($l)
+    }
+    if ($starts.Count -eq 0) { return $null }
+    $unpaired = 0; $noOutcome = 0; $noDuration = 0; $ends = 0
+    $names = [Collections.Generic.SortedSet[string]]::new()
+    foreach ($s in $starts) {
+        $k = & $key $s
+        $mine = @(if ($null -ne $k -and $endsByKey.ContainsKey($k)) { $endsByKey[$k].ToArray() })
+        if ($mine.Count -eq 0) { $unpaired++; [void]$names.Add([string]$s.event); continue }
+        $ends++
+        # Progress lines of the same work may come between: the last line is the end.
+        $end = $mine[$mine.Count - 1]
+        $hasOutcome = @($script:OutcomeFields | Where-Object { -not [string]::IsNullOrEmpty([string](Get-LineField $end $_)) }).Count -gt 0
+        $hasDuration = @($script:DurationFields | Where-Object { $null -ne (Get-LineField $end $_) }).Count -gt 0
+        if (-not $hasOutcome) { $noOutcome++; [void]$names.Add([string]$end.event) }
+        if (-not $hasDuration) { $noDuration++; [void]$names.Add([string]$end.event) }
+    }
+    $holds = ($unpaired -eq 0 -and $noOutcome -eq 0 -and $noDuration -eq 0)
+    $detail = "starts=$($starts.Count); ends=$ends; unpaired=$unpaired; ends without outcome=$noOutcome; ends without duration=$noDuration; events=$($names -join ',')"
+    [pscustomobject]@{ holds = $holds; starts = $starts.Count; ends = $ends; unpaired = $unpaired; missingOutcome = $noOutcome; missingDuration = $noDuration; events = @($names); detail = $detail }
+}
+
+function Get-LinesPerGesture {
+    # D10.4: the lines of the log at the default verbosity (all the log file
+    # holds), from the first GestureStarted to the last GestureEnded, over the
+    # number of gesture starts. $null when no gesture started.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Lines)
+    $kept = @(@($Lines) | Where-Object { $null -ne $_ -and (Test-DefaultVerbosityLine $_) })
+    $starts = 0; $first = -1; $last = -1
+    for ($i = 0; $i -lt $kept.Count; $i++) {
+        $e = [string](Get-LineField $kept[$i] 'event')
+        if ($e -eq 'GestureStarted') { $starts++; if ($first -lt 0) { $first = $i } }
+        elseif ($e -eq 'GestureEnded') { $last = $i }
+    }
+    if ($starts -eq 0 -or $last -lt $first) { return $null }
+    $count = $last - $first + 1
+    [pscustomobject]@{ value = [math]::Round($count / $starts, 2); lines = $count; gestures = $starts }
+}
+
+function Get-LogTimingGap {
+    # D10.9: each press of presses.jsonl (pressUtc or startUtc, ms) paired, by
+    # time, with the first GestureEnded line after it and before the next press;
+    # the largest absolute difference between the two durations, in ms. A press
+    # that timed out has no frame: it is paired but its 3000 ms is not compared.
+    # Void (with its reason) when a press stays unpaired.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Presses, [AllowEmptyCollection()][object[]]$Lines)
+    $ends = @(@($Lines) | Where-Object { $null -ne $_ -and [string](Get-LineField $_ 'event') -eq 'GestureEnded' } |
+            ForEach-Object { [pscustomobject]@{ at = (ConvertTo-Instant ([string]$_.timestamp)); ms = [double](Get-LineField $_ 'duration_ms') } } | Sort-Object at)
+    $ordered = @(@($Presses) | Where-Object { $null -ne $_ } | ForEach-Object {
+            $t = if ($_.PSObject.Properties['pressUtc']) { [string]$_.pressUtc } else { [string]$_.startUtc }
+            [pscustomobject]@{ i = $_.i; at = (ConvertTo-Instant $t); ms = [double]$_.ms; timedOut = [bool]$_.timedOut }
+        } | Sort-Object at)
+    if ($ordered.Count -eq 0) { return [pscustomobject]@{ void = $true; reason = 'no press'; gapMs = $null; pairs = 0; unpaired = 0 } }
+    $gap = 0.0; $pairs = 0; $unpaired = 0; $used = @{}
+    for ($n = 0; $n -lt $ordered.Count; $n++) {
+        $p = $ordered[$n]
+        $limit = if ($n + 1 -lt $ordered.Count) { $ordered[$n + 1].at } else { [DateTimeOffset]::MaxValue }
+        $found = $null
+        for ($j = 0; $j -lt $ends.Count; $j++) {
+            if ($used.ContainsKey($j)) { continue }
+            if ($ends[$j].at -ge $p.at -and $ends[$j].at -lt $limit) { $found = $j; break }
+        }
+        if ($null -eq $found) { $unpaired++; continue }
+        $used[$found] = $true
+        $pairs++
+        if (-not $p.timedOut) { $gap = [math]::Max($gap, [math]::Abs($p.ms - $ends[$found].ms)) }
+    }
+    if ($unpaired -gt 0) {
+        return [pscustomobject]@{ void = $true; reason = "$unpaired of $($ordered.Count) presses have no gesture end in the log"; gapMs = $null; pairs = $pairs; unpaired = $unpaired }
+    }
+    [pscustomobject]@{ void = $false; reason = ''; gapMs = [math]::Round($gap, 1); pairs = $pairs; unpaired = 0 }
+}
+function Get-TrxClassCounts {
+    # Per test class, from a TRX file: passed, failed, skipped counts and the
+    # names of the failed tests. A class is named by its short name; a class
+    # that ran nothing has zeros (its rule is then not decided by the caller).
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string[]]$Classes)
+    $xml = [xml](Get-Content -LiteralPath $Path -Raw)
+    $classOf = @{}
+    foreach ($d in $xml.SelectNodes("//*[local-name()='UnitTest']")) {
+        $m = $d.SelectSingleNode("*[local-name()='TestMethod']")
+        if ($m) { $classOf[[string]$d.id] = [string]$m.className }
+    }
+    $counts = @{}
+    foreach ($c in $Classes) { $counts[$c] = [pscustomobject]@{ passed = 0; failed = 0; skipped = 0; failedTests = [Collections.Generic.List[string]]::new() } }
+    foreach ($r in $xml.SelectNodes("//*[local-name()='UnitTestResult']")) {
+        $full = if ($classOf.ContainsKey([string]$r.testId)) { $classOf[[string]$r.testId] } else { [string]$r.testName }
+        foreach ($c in $Classes) {
+            if ($full -ne $c -and -not $full.EndsWith(".$c", [StringComparison]::Ordinal) -and -not $full.Contains(".$c.")) { continue }
+            switch ([string]$r.outcome) {
+                'Passed' { $counts[$c].passed++ }
+                'NotExecuted' { $counts[$c].skipped++ }
+                default { $counts[$c].failed++; $counts[$c].failedTests.Add([string]$r.testName) }
+            }
+            break
+        }
+    }
+    return $counts
+}
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts

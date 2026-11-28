@@ -2,7 +2,7 @@
 .SYNOPSIS
     Run the thin line of the browser quality rubric
 .DESCRIPTION
-    One run of the thin line of the Deckle Browser quality rubric on the built DeckleBrowser.exe of this checkout (it never builds): the smoke (point 20), the D1.3 measure of coming back to a pinned site that is awake, the D7.7 gate of the tabs walk, and the captures and input folder of the D4.1 judges. Every walk is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
+    One run of the Deckle Browser quality rubric's instrument on the built DeckleBrowser.exe of this checkout (it never builds the app): the smoke (point 20); one launch of every walk (point 30: a full self-check, whose checks.jsonl, measures.txt, captures and the app's own log decide the gates, the log rules and the measures that those walks give); the D1.3 measure of coming back to a pinned site that is awake; the unit tests that decide gates (the classes named in the table at the top of the script, through build-locked.ps1); the scan of the product's code for the names the walks use (point 17); and the captures and input folder of the D4.1 judges. Every launch is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
 .PARAMETER EvidenceRoot
     The folder that holds one folder per run.
 .PARAMETER Label
@@ -10,7 +10,7 @@
 .PARAMETER Configuration
     Which build to run. Release by default.
 .PARAMETER Steps
-    Which steps to run: smoke, d1.3, d7.7, d4.1 (all four by default). D4.1 needs the captures of D7.7.
+    Which steps to run, in this order: smoke, walks, d1.3, tests, scan, d4.1 (all six by default). D4.1 needs the captures of the walks step.
 .PARAMETER MaxRestWaitSec
     How long to wait for the machine to be at rest before the D1.3 measure. The measure is not made for this run when it never is.
 .PARAMETER RubricPath
@@ -29,8 +29,7 @@ param(
     [string]$Label = 'run',
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
-    [ValidateSet('smoke', 'd1.3', 'd7.7', 'd4.1')]
-    [string[]]$Steps = @('smoke', 'd1.3', 'd7.7', 'd4.1'),
+    [string[]]$Steps = @('smoke', 'walks', 'd1.3', 'tests', 'scan', 'd4.1'),
     [ValidateRange(0, 7200)]
     [int]$MaxRestWaitSec = 900,
     [Parameter(Mandatory)]
@@ -40,7 +39,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# With pwsh -File a list arrives as one comma-joined word: split it, then check it.
+$Steps = @($Steps | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'd1.3', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, d1.3, tests, scan, d4.1." } }
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+
+# The unit tests that decide gates during the run: rule, then the test classes
+# (of tests/Deckle.Browser.Tests) that decide it. The next rules are added here.
+$TestProject = 'tests/Deckle.Browser.Tests/Deckle.Browser.Tests.csproj'
+$TestClasses = [ordered]@{
+    'D7.2' = @('SiteNameTests')
+}
 Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
@@ -92,8 +101,10 @@ function New-Folder([string]$Path) { $null = New-Item -ItemType Directory -Force
 function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData) {
     # -Capture render: the rubric's walks read no system-composed pixel, so they
     # do not depend on the system's composition of the off-screen window.
-    $arguments = @('-NoProfile', '-File', $selfCheck, '-App', 'browser', '-Configuration', $Configuration,
-        '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-Capture', 'render')
+    # Without -Only the run is a full one: every walk, in one launch.
+    $arguments = @('-NoProfile', '-File', $selfCheck, '-App', 'browser', '-Configuration', $Configuration)
+    if ($Only) { $arguments += @('-Only', $Only) }
+    $arguments += @('-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-Capture', 'render')
     if ($KeepData) { $arguments += '-KeepData' }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
@@ -150,6 +161,21 @@ function Remove-KeptDataRoot([string]$DataRoot) {
     Write-Warning "browser-line: could not remove $full"
 }
 
+# The app's log (and its trace, when the data root's diagnostics folder holds
+# one) copied into the step's folder, before the data root is removed.
+function Copy-AppLog([string]$DataRoot, [string]$Folder) {
+    $diagnostics = if ($DataRoot) { Join-Path $DataRoot 'data\diagnostics\browser' } else { $null }
+    $logPath = if ($diagnostics) { Join-Path $diagnostics 'log.jsonl' } else { $null }
+    if ($logPath -and (Test-Path -LiteralPath $logPath)) {
+        Copy-Item -LiteralPath $logPath -Destination (Join-Path $Folder 'log.jsonl')
+        $tracePath = Join-Path $diagnostics 'trace.jsonl'
+        if (Test-Path -LiteralPath $tracePath) { Copy-Item -LiteralPath $tracePath -Destination (Join-Path $Folder 'trace.jsonl') }
+        return $true
+    }
+    Set-Content -LiteralPath (Join-Path $Folder 'log-missing.txt') -Value "no log at '$logPath' (data root '$DataRoot')" -Encoding utf8
+    return $false
+}
+
 function Save-Json($Value, [string]$Path) { $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8 }
 
 $wants = { param($n) $Steps -contains $n }
@@ -180,7 +206,10 @@ try {
         Invoke-Step 'smoke' {
             $folder = New-Folder (Join-Path $run 'smoke')
             $lhm = Get-LhmSample
-            $result = Invoke-SelfCheck -Only 'browser/smoke' -OutputFolder (Join-Path $folder 'out') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 120
+            $result = Invoke-SelfCheck -Only 'browser/smoke' -OutputFolder (Join-Path $folder 'out') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 120 -KeepData
+            $smokeData = Get-DataRoot (Join-Path $folder 'out')
+            [void](Copy-AppLog $smokeData $folder)
+            Remove-KeptDataRoot $smokeData
             $checks = @(Read-JsonLines (Join-Path $folder 'out\checks.jsonl'))
             # A void self-check measured a value that cannot be true: the smoke is
             # void, neither passed nor failed, and nothing else runs.
@@ -207,7 +236,24 @@ try {
         }
     }
 
-    # 4. d1.3
+    # 4. walks: every walk in one launch (point 30), a full self-check
+    if ($smokePassed -and (& $wants 'walks')) {
+        Invoke-Step 'walks' {
+            $folder = New-Folder (Join-Path $run 'walks')
+            $result = Invoke-SelfCheck -OutputFolder $folder -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 600 -KeepData
+            $dataRoot = Get-DataRoot $folder
+            $logCopied = Copy-AppLog $dataRoot $folder
+            Remove-KeptDataRoot $dataRoot
+            $checks = @(Read-JsonLines (Join-Path $folder 'checks.jsonl'))
+            Save-Json ([ordered]@{ void = $result.void; reason = $result.voidReason; exitCode = $result.exitCode; seconds = $result.seconds; cause = $result.cause; checks = $checks.Count; log = $logCopied }) (Join-Path $folder 'walks.json')
+            if ($result.void) { return "void: $($result.voidReason)" }
+            $held = @($checks | Where-Object { [bool]$_.holds }).Count
+            if ($result.exitCode -ne 0) { return "failed: self-check exit code $($result.exitCode)$(if ($result.cause) { ": $($result.cause)" }); $held of $($checks.Count) checks hold" }
+            return "walked: $held of $($checks.Count) checks hold, $($result.seconds) s"
+        }
+    }
+
+    # 5. d1.3
     if ($smokePassed -and (& $wants 'd1.3')) {
         Invoke-Step 'd1.3' {
             $folder = New-Folder (Join-Path $run 'd1.3')
@@ -258,6 +304,8 @@ try {
             $logPath = if ($dataRoot) { Join-Path $dataRoot 'data\diagnostics\browser\log.jsonl' } else { $null }
             if ($logPath -and (Test-Path -LiteralPath $logPath)) {
                 Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl')
+                $tracePath = Join-Path (Split-Path -Parent $logPath) 'trace.jsonl'
+                if (Test-Path -LiteralPath $tracePath) { Copy-Item -LiteralPath $tracePath -Destination (Join-Path $folder 'trace.jsonl') }
                 $log = @(Read-JsonLines (Join-Path $folder 'log.jsonl'))
                 Write-JsonLines -Path (Join-Path $folder 'log-joined.jsonl') -Records @(Join-LogLines -Lines $log -Samples $samples)
             }
@@ -272,37 +320,63 @@ try {
         }
     }
 
-    # 5. d7.7
-    if ($smokePassed -and (& $wants 'd7.7')) {
-        Invoke-Step 'd7.7' {
-            $folder = New-Folder (Join-Path $run 'd7.7')
-            $result = Invoke-SelfCheck -Only 'browser/tabs' -OutputFolder $folder -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
-            $checks = @(Read-JsonLines (Join-Path $folder 'checks.jsonl'))
-            if ($result.void) {
-                Save-Json ([ordered]@{ holds = $null; void = $true; reason = $result.voidReason; checks = $checks; exitCode = $result.exitCode }) (Join-Path $folder 'gate.json')
-                return "void: $($result.voidReason)"
+    # 6. tests: the unit tests that decide gates, through build-locked.ps1
+    if ($smokePassed -and (& $wants 'tests')) {
+        Invoke-Step 'tests' {
+            $folder = New-Folder (Join-Path $run 'tests')
+            $classes = @($TestClasses.Values | ForEach-Object { $_ })
+            $filter = ($classes | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+            # Extra dotnet arguments go as the script's remaining arguments:
+            # the two-dash form is the contract of build-locked.ps1.
+            $arguments = @('-NoProfile', '-File', (Join-Path $RepoRoot 'scripts\build-locked.ps1'), '-Test', '-Project', (Join-Path $RepoRoot $TestProject),
+                '-Configuration', $Configuration, '--filter', $filter, '--logger', 'trx;LogFileName=browser-tests.trx', '--results-directory', $folder)
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
+            $code = $LASTEXITCODE
+            $clock.Stop()
+            Set-Content -LiteralPath (Join-Path $folder 'dotnet.txt') -Value ($lines -join "`n") -Encoding utf8
+            $trx = Join-Path $folder 'browser-tests.trx'
+            $summary = [ordered]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); filter = $filter; trx = (Test-Path -LiteralPath $trx); classes = [ordered]@{} }
+            if (Test-Path -LiteralPath $trx) {
+                $counts = Get-TrxClassCounts -Path $trx -Classes $classes
+                foreach ($rule in $TestClasses.Keys) {
+                    foreach ($c in $TestClasses[$rule]) {
+                        $n = $counts[$c]
+                        $summary.classes[$c] = [ordered]@{ rule = $rule; passed = $n.passed; failed = $n.failed; skipped = $n.skipped; failedTests = @($n.failedTests) }
+                    }
+                }
             }
-            $holds = Get-GateHolds -Checks $checks
-            Save-Json ([ordered]@{ holds = $holds; checks = $checks; exitCode = $result.exitCode }) (Join-Path $folder 'gate.json')
-            if ($null -eq $holds) { return 'not decided: a check of the gate is missing' }
-            return "gate holds: $holds"
+            Save-Json $summary (Join-Path $folder 'tests.json')
+            if (-not (Test-Path -LiteralPath $trx)) { return "failed: no TRX written (dotnet exit code $code)" }
+            $failed = ($summary.classes.Values | ForEach-Object { $_.failed } | Measure-Object -Sum).Sum
+            $passed = ($summary.classes.Values | ForEach-Object { $_.passed } | Measure-Object -Sum).Sum
+            return "tested: $passed passed, $failed failed in $($classes -join ', ')"
         }
     }
 
-    # 6. d4.1
+    # 7. scan: the product's code names no test page and no test host (point 17)
+    if ($smokePassed -and (& $wants 'scan')) {
+        Invoke-Step 'scan' {
+            $folder = New-Folder (Join-Path $run 'scan')
+            & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'browser-test-names-scan.ps1') -Root $RepoRoot -OutFile (Join-Path $folder 'scan.json') 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { return "failed: the scan exited with $LASTEXITCODE" }
+            $scan = Get-Content -LiteralPath (Join-Path $folder 'scan.json') -Raw | ConvertFrom-Json
+            return "scanned: $(@($scan.hits).Count) hit(s), holds $($scan.holds)"
+        }
+    }
+    # 8. d4.1
     if ($smokePassed -and (& $wants 'd4.1')) {
         Invoke-Step 'd4.1' {
             $folder = New-Folder (Join-Path $run 'd4.1')
             # The framework's render of the window, not the system's capture: on 28 November
             # the system's capture of the off-screen window came back white (WindowRender.cs).
-            $tabs = Join-Path $run 'd7.7\captures\browser-tabs-xaml.png'
-            if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs render of step d7.7 is missing (that step did not run, or rendered nothing)' }
+            $tabs = Join-Path $run 'walks\captures\browser-tabs-xaml.png'
+            if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs render of step walks is missing (that step did not run, or rendered nothing)' }
             $zen = @(Get-ChildItem -LiteralPath $ZenCaptures -Filter 'zen-*.png' -File)
             if ($zen.Count -ne 3) { throw "expected the three zen-*.png in $ZenCaptures, found $($zen.Count)" }
 
-            $result = Invoke-SelfCheck -Only 'browser/media' -OutputFolder (Join-Path $folder 'media') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
-            $media = Join-Path $folder 'media\captures\browser-media-xaml.png'
-            if (-not (Test-Path -LiteralPath $media)) { throw "the media walk left no render (exit code $($result.exitCode))" }
+            $media = Join-Path $run 'walks\captures\browser-media-xaml.png'
+            if (-not (Test-Path -LiteralPath $media)) { throw 'the media render of step walks is missing (that step did not run, or rendered nothing)' }
 
             $inputFolder = New-Folder (Join-Path $folder 'input')
             Copy-Item -LiteralPath $RubricPath -Destination (Join-Path $inputFolder 'rubric.md')
@@ -312,7 +386,6 @@ try {
             Copy-Item -LiteralPath $media -Destination (Join-Path $inputFolder 'deckle-media.png')
             foreach ($z in $zen) { Copy-Item -LiteralPath $z.FullName -Destination (Join-Path $inputFolder $z.Name) }
             Set-Content -LiteralPath (Join-Path $inputFolder 'captures.md') -Value (New-CapturesText -ZenFileNames @($zen.Name)) -Encoding utf8 -NoNewline
-            if ($result.exitCode -ne 0) { return "inputs ready; the media walk ended with exit code $($result.exitCode)" }
             return 'inputs ready'
         }
     }
