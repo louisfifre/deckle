@@ -23,6 +23,9 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
   - Parameters: -Target <string>, -RelativePath <string>, -LoadingMode <string[]>, -DocumentType <string[]>, -SkipActivity, -Json <string>, -PassThru
 - `inspect-processes.ps1` — **Show running builds and Deckle instances.** Lists, read-only, the Deckle instances running on this machine with the folder each runs from, then the dotnet builds and tests in progress with their project and age, the build scripts waiting for a slot, and the .NET build servers left behind.
   - Actions: Inspect / processes
+- `install-browser.ps1` — **Install Deckle Browser.** Copy the Release build of Deckle Browser already made in this checkout to a folder of the user's programs, and write its Start menu shortcut, named Deckle Browser with the browser's icon.
+  - Actions: Install Browser
+  - Parameters: -Target <string>, -Root <string>, -StartMenu <string>
 - `launch-app.ps1` — **Launch the freshest built app.** Replace the running Deckle instance with the freshest already-built executable of the chosen configuration.
   - Actions: Launch · Launch Mail `-App mail` · Launch Folders `-App folders` · Launch Browser `-App browser`
   - Parameters: -App <string>, -Configuration Release|Debug, -Target <string>, -Wait
