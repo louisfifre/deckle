@@ -1,11 +1,19 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// The race between a page and the cosmetic script, on local pages only. The
-// engine in force holds the rule browser.test##.walk-ad (AdblockWalk.LocalRule)
-// and the host browser.test is mapped to the walk's pages folder by AdblockWalk,
-// which runs before this walk.
+// The race between a page and the cosmetic script, on a local page only. The
+// engine in force holds the rule 127.0.0.1##.walk-ad (AdblockWalk.LocalRule).
+//
+// The page is not served from the mapped host browser.test: a request to a
+// host mapped by SetVirtualHostNameToFolderMapping never reaches
+// WebResourceRequested, so the window could not hold the document there, as it
+// does for a real site. The walk starts a minimal HTTP server on the loopback
+// address (TcpListener, port 0: the system picks a free port; HTTPS-first
+// exempts loopback), so the page loads as a real site's would.
 //
 // race.html has a block of class walk-ad and, right after it, a script that
 // records whether the block was already hidden when that first script ran. The
@@ -29,13 +37,29 @@ internal static class CosmeticRaceWalk
     public static async Task RunAsync(BrowserWalkContext context, BrowserWindow browser)
     {
         string measures = Path.Combine(context.OutputFolder, "measures.txt");
-        string pages = Path.Combine(context.OutputFolder, "pages");
         var failures = new List<string>();
 
-        Directory.CreateDirectory(pages);
-        await File.WriteAllTextAsync(Path.Combine(pages, "race.html"), Page);
-        browser.MapVirtualHost("browser.test", pages);
+        using var cancel = new CancellationTokenSource();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        Task server = ServeAsync(listener, cancel.Token);
+        try
+        {
+            await LoadAsync(measures, failures, browser, port);
+        }
+        finally
+        {
+            cancel.Cancel();
+            listener.Stop();
+            try { await server; } catch (Exception) { }
+        }
 
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join("; ", failures));
+    }
+
+    private static async Task LoadAsync(string measures, List<string> failures, BrowserWindow browser, int port)
+    {
         int held = 0, missedByShell = 0, missedByPage = 0, unread = 0;
         for (int n = 1; n <= Loads; n++)
         {
@@ -43,11 +67,11 @@ internal static class CosmeticRaceWalk
             bool ready;
             if (byShell)
             {
-                ready = await browser.NavigateAsync(new Uri($"https://browser.test/race.html?n={n}"));
+                ready = await browser.NavigateAsync(new Uri($"http://127.0.0.1:{port}/race.html?n={n}"));
             }
             else
             {
-                await browser.ExecuteScriptAsync($"location.href='race.html?n={n}'");
+                await browser.ExecuteScriptAsync($"location.href='/race.html?n={n}'");
                 ready = await WaitForLoadAsync(browser, n);
             }
 
@@ -68,8 +92,49 @@ internal static class CosmeticRaceWalk
             + (pass ? "" : $" (missed by the shell {missedByShell}, by the page {missedByPage}, unread {unread})")
             + Environment.NewLine);
         if (!pass) failures.Add($"the hide rule held on {held} of {Loads} loads (missed: shell {missedByShell}, page {missedByPage})");
+    }
 
-        if (failures.Count > 0) throw new InvalidOperationException(string.Join("; ", failures));
+    private static async Task ServeAsync(TcpListener listener, CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            TcpClient client;
+            try { client = await listener.AcceptTcpClientAsync(token); }
+            catch (Exception) { return; }
+            _ = Task.Run(() => AnswerAsync(client, token), token);
+        }
+    }
+
+    private static async Task AnswerAsync(TcpClient client, CancellationToken token)
+    {
+        using (client)
+        {
+            try
+            {
+                NetworkStream stream = client.GetStream();
+                var head = new StringBuilder();
+                byte[] buffer = new byte[2048];
+                while (!head.ToString().Contains("\r\n\r\n", StringComparison.Ordinal) && head.Length < 16384)
+                {
+                    int read = await stream.ReadAsync(buffer, token);
+                    if (read == 0) break;
+                    head.Append(Encoding.ASCII.GetString(buffer, 0, read));
+                }
+
+                string line = head.ToString().Split("\r\n")[0];
+                string[] parts = line.Split(' ');
+                bool ok = parts.Length >= 2 && parts[0] == "GET"
+                    && (parts[1] == "/race.html" || parts[1].StartsWith("/race.html?", StringComparison.Ordinal));
+                byte[] body = ok ? Encoding.UTF8.GetBytes(Page) : Encoding.UTF8.GetBytes("not found");
+                string header = (ok ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found") + "\r\n"
+                    + (ok ? "Content-Type: text/html; charset=utf-8" : "Content-Type: text/plain; charset=utf-8") + "\r\n"
+                    + $"Content-Length: {body.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n";
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(header), token);
+                await stream.WriteAsync(body, token);
+                await stream.FlushAsync(token);
+            }
+            catch (Exception) { }
+        }
     }
 
     private static async Task<bool> WaitForLoadAsync(BrowserWindow browser, int n)
