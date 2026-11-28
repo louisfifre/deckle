@@ -379,10 +379,13 @@ public sealed partial class BrowserWindow
 
     // The control's own invoke: a click for a button, a menu entry or a
     // container. False when the control is disabled or offers none.
-    private static bool InvokeByAutomation(UIElement element)
+    private static bool InvokeByAutomation(UIElement element) =>
+        element is not Control { IsEnabled: false } && InvokePeer(PeerOf(element));
+
+    // The same, for a peer the caller found: a list's item peer is made by the list's own peer,
+    // and one made for the item alone offers no pattern.
+    private static bool InvokePeer(AutomationPeer? peer)
     {
-        if (element is Control { IsEnabled: false }) return false;
-        AutomationPeer? peer = PeerOf(element);
         if (peer?.GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke) invoke.Invoke();
         else if (peer?.GetPattern(PatternInterface.Toggle) is IToggleProvider toggle) toggle.Toggle();
         else if (peer?.GetPattern(PatternInterface.SelectionItem) is ISelectionItemProvider selection) selection.Select();

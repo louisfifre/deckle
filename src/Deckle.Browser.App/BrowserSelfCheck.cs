@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return"];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed"];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -147,6 +147,14 @@ internal static class BrowserSelfCheck
         {
             Step("browser/pinned-return");
             await PinnedReturnWalk.RunAsync(context, browser);
+            return;
+        }
+
+        if (only == "timed")
+        {
+            // The timed gestures of D1, in one launch (TimedWalk.cs).
+            Step("browser/timed");
+            await TimedWalk.RunAsync(context, browser);
             return;
         }
 

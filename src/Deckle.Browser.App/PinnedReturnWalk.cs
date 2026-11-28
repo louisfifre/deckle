@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Deckle.Browser.Views;
-using Microsoft.UI.Xaml.Media;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
@@ -14,8 +13,8 @@ namespace Deckle.Browser.App;
 // What the time is: from the press of the pinned tile (its UI Automation peer's
 // invoke, which raises the grid's ItemInvoked as a click does) to the first
 // frame the XAML framework renders with the pinned site shown. It is read on the
-// rendering clock, CompositionTarget.Rendered, which fires on the UI thread just
-// after a frame is rendered; never by a poll. "Shown" is read from the visual
+// rendering clock (RenderedClock: CompositionTarget.Rendered, which fires on the UI
+// thread just after a frame is rendered); never by a poll. "Shown" is read from the visual
 // tree: the site's web view is Visible, loaded and laid out, and the tab's web
 // view is no longer Visible (BrowserWindow.ShownInTreeForReview).
 //
@@ -36,7 +35,6 @@ namespace Deckle.Browser.App;
 internal static class PinnedReturnWalk
 {
     private const int Presses = 30;
-    private const int TimeoutMs = 3000;
 
     // The tone's amplitude, of 32767: about -61 dBFS. Low so that a slip of the
     // mute is still inaudible, yet above Chromium's silence threshold, so the
@@ -44,6 +42,22 @@ internal static class PinnedReturnWalk
     private const int ToneAmplitude = 30;
 
     public static async Task RunAsync(BrowserWalkContext context, BrowserWindow browser)
+    {
+        (_, _, bool answered) = await PressesAsync(context, browser);
+
+        // The window as the last press leaves it: the pinned site shown.
+        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Run, browser, "browser", "pinned-return", "The window with the pinned site shown", answered, 0));
+
+        if (!answered)
+            throw new InvalidOperationException($"pinned-return: no press was both awake and answered ({Presses} presses)");
+    }
+
+    // The set-up and the thirty presses, without the capture: the timed target
+    // (TimedWalk) runs the same presses as its first part, so D1.3 is read the
+    // one way whichever target made it. Returns the tab and the site, and whether
+    // one press was both awake and answered in time.
+    public static async Task<(Guid Tab, Guid Site, bool Answered)> PressesAsync(BrowserWalkContext context, BrowserWindow browser)
     {
         string folder = context.OutputFolder;
         string pagesFolder = Path.Combine(folder, "pages");
@@ -92,57 +106,16 @@ internal static class PinnedReturnWalk
         await File.AppendAllTextAsync(Path.Combine(folder, "measures.txt"), summary + Environment.NewLine);
         context.Step("browser/pinned-return " + summary);
 
-        bool answered = results.Any(r => r.Awake && !r.TimedOut);
-
-        // The window as the last press leaves it: the pinned site shown.
-        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
-            context.Run, browser, "browser", "pinned-return", "The window with the pinned site shown", answered, 0));
-
-        if (!answered)
-            throw new InvalidOperationException($"pinned-return: no press was both awake and answered ({Presses} presses)");
+        return (tab, site, results.Any(r => r.Awake && !r.TimedOut));
     }
 
     private static async Task<Press> TimePressAsync(BrowserWindow browser, Guid site, Guid tab, int index, bool awake)
     {
-        var frameSeen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int frames = 0;
-        long press;
-        long frameAt = 0;
-        DateTimeOffset frameUtc = default;
-        TimeSpan frameDuration = default;
-        bool done = false;
-
-        // On the UI thread, just after a frame is rendered.
-        void OnRendered(object? sender, RenderedEventArgs args)
-        {
-            if (done) return;
-            frames++;
-            if (!browser.ShownInTreeForReview(site, tab)) return;
-            done = true;
-            frameAt = Stopwatch.GetTimestamp();
-            frameUtc = DateTimeOffset.UtcNow;
-            frameDuration = args.FrameDuration;
-            frameSeen.TrySetResult();
-        }
-
-        CompositionTarget.Rendered += OnRendered;
-        DateTimeOffset pressUtc;
-        try
-        {
-            press = Stopwatch.GetTimestamp();
-            pressUtc = DateTimeOffset.UtcNow;
-            if (!browser.ClickPinnedTileForReview(site)) throw new InvalidOperationException("the pinned tile offered no invoke");
-            await Task.WhenAny(frameSeen.Task, Task.Delay(TimeoutMs));
-        }
-        finally
-        {
-            CompositionTarget.Rendered -= OnRendered;
-        }
-
-        bool timedOut = !frameSeen.Task.IsCompleted;
-        double ms = timedOut ? TimeoutMs : Math.Round(Stopwatch.GetElapsedTime(press, frameAt).TotalMilliseconds, 1);
-        return new Press(index, pressUtc, timedOut ? null : frameUtc, ms, frames,
-            Math.Round(frameDuration.TotalMilliseconds, 1), awake, timedOut);
+        RenderedPress r = await RenderedClock.PressToFrameAsync(
+            () => browser.ClickPinnedTileForReview(site),
+            () => browser.ShownInTreeForReview(site, tab));
+        if (!r.Pressed) throw new InvalidOperationException("the pinned tile offered no invoke");
+        return new Press(index, r.PressUtc, r.FrameUtc, r.Ms, r.Frames, r.FrameDurationMs, awake, r.TimedOut);
     }
 
     private static string Summary(List<Press> results)

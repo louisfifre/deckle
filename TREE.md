@@ -908,8 +908,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryWalk.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
+│   │   ├── RenderedClock.cs
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs
+│   │   ├── TimedWalk.cs
 │   │   ├── WalkChecks.cs
 │   │   ├── WalkMeasures.cs
 │   │   └── WindowRender.cs
@@ -928,6 +930,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Media.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
