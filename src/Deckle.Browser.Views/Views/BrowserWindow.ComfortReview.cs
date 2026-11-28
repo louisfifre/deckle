@@ -127,6 +127,10 @@ public sealed partial class BrowserWindow
     /// <summary>The item the card follows.</summary>
     public Guid? MediaItemForReview => _mediaItem?.Item.Id;
 
+    public bool MediaNextEnabledForReview => MediaNextButton.IsEnabled;
+
+    public bool MediaPipEnabledForReview => MediaPipButton.IsEnabled;
+
     public bool ClickMediaPlayPauseForReview() => InvokeByAutomation(MediaPlayPauseButton);
 
     public bool ClickMediaMuteForReview() => InvokeByAutomation(MediaMuteButton);

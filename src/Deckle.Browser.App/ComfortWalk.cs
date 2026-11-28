@@ -55,6 +55,25 @@ internal static class ComfortWalk
         + "<script>if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Walk tone', artist: 'Deckle' });</script>"
         + "</body></html>";
 
+    // A page with a playlist: a video that plays the tone, a media session with
+    // next and previous handlers that count their calls. The page replaces
+    // requestPictureInPicture by a counter that resolves: the walk must never open a
+    // real picture-in-picture window, which would show on the screen outside the
+    // off-screen window. The real window is left to Louis's trial.
+    private const string PlaylistPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Playlist page</title></head>"
+        + "<body style=\"margin:0;background:#1e5631;color:#fff;font-family:Segoe UI,sans-serif\">"
+        + "<h1 style=\"padding:48px\">A page with a playlist</h1>"
+        + "<video id=\"v\" src=\"tone.wav\" loop></video>"
+        + "<script>"
+        + "HTMLVideoElement.prototype.requestPictureInPicture = function () { window.__pip = (window.__pip || 0) + 1; return Promise.resolve({}); };"
+        + "if (navigator.mediaSession) {"
+        + " navigator.mediaSession.metadata = new MediaMetadata({ title: 'Walk playlist', artist: 'Deckle' });"
+        + " navigator.mediaSession.setActionHandler('nexttrack', () => { window.__next = (window.__next || 0) + 1; });"
+        + " navigator.mediaSession.setActionHandler('previoustrack', () => { window.__previous = (window.__previous || 0) + 1; });"
+        + "}</script>"
+        + "</body></html>";
+
     // A tone in a WAV file: 16-bit mono, 6 seconds, generated here.
     private static byte[] Tone()
     {
@@ -103,6 +122,7 @@ internal static class ComfortWalk
         }
         await File.WriteAllTextAsync(Path.Combine(pages, "needle.html"), NeedlePage);
         await File.WriteAllTextAsync(Path.Combine(pages, "audio.html"), AudioPage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "playlist.html"), PlaylistPage);
         await File.WriteAllBytesAsync(Path.Combine(pages, "tone.wav"), Tone());
         browser.MapVirtualHost(Host, pages);
 
@@ -116,6 +136,16 @@ internal static class ComfortWalk
             {
                 if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"{what}: not there after {timeoutMs} ms");
                 await Task.Delay(10);
+            }
+        }
+
+        async Task WaitScriptIs(string script, string expected, string what, int timeoutMs = 8000)
+        {
+            var clock = Stopwatch.StartNew();
+            while (await browser.ExecuteScriptAsync(script) != expected)
+            {
+                if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"{what}: not there after {timeoutMs} ms");
+                await Task.Delay(50);
             }
         }
 
@@ -351,6 +381,11 @@ internal static class ComfortWalk
                 Check(browser.ClickMediaTitleForReview(), "the title offered no invoke");
                 await WaitUntil(() => browser.Session.SelectedId == audio, "the playing item selected");
             });
+            await Note($"media: on a page with no handler and no video, the next button enabled: {browser.MediaNextEnabledForReview}, "
+                       + $"the picture-in-picture button enabled: {browser.MediaPipEnabledForReview}: "
+                       + (!browser.MediaNextEnabledForReview && !browser.MediaPipEnabledForReview ? "pass" : "FAIL"));
+            if (browser.MediaNextEnabledForReview || browser.MediaPipEnabledForReview)
+                failures.Add("the next or picture-in-picture button was enabled on a page with no handler and no video");
             await Gesture("media-close", async s =>
             {
                 s.Mark();
@@ -362,6 +397,55 @@ internal static class ComfortWalk
             });
         }
         browser.CloseTab(audio);
+        await browser.SelectAsync(home);
+        await Task.Delay(300);
+
+        // ── The media card on a page with a playlist ─────────────────────
+        Guid playlist = await browser.OpenTabAsync(new Uri($"{Origin}/playlist.html"));
+        await Task.Delay(300);
+        await browser.ExecuteScriptAsync("document.getElementById('v').play(); 0");
+        bool listShown = await Until(() => browser.MediaCardShownForReview, 4000);
+        if (!listShown)
+        {
+            await browser.CallDevToolsForReviewAsync("Runtime.evaluate",
+                "{\"expression\":\"document.getElementById('v').play()\",\"userGesture\":true,\"awaitPromise\":true}");
+            listShown = await Until(() => browser.MediaCardShownForReview, 8000);
+        }
+        bool listTitled = listShown && await Until(() => browser.MediaTitleForReview == "Walk playlist", 6000);
+        await Note($"media: the playlist page started; the card shows \"{browser.MediaTitleForReview}\": {(listTitled ? "pass" : "FAIL")}");
+        if (!listTitled)
+        {
+            failures.Add("the media card did not show the playlist page");
+        }
+        else
+        {
+            await Until(() => browser.MediaNextEnabledForReview && browser.MediaPipEnabledForReview, 4000);
+            await Gesture("media-next-calls-the-page", async s =>
+            {
+                Check(browser.MediaNextEnabledForReview, "the next button was disabled on a page with a nexttrack handler");
+                s.Mark();
+                Check(browser.ClickMediaNextForReview(), "the next button offered no invoke");
+                await WaitScriptIs("window.__next || 0", "1", "the page's next handler called once");
+                await Note("media: next pressed through the card's automation peer; the page's nexttrack handler ran once (window.__next = 1)");
+            });
+            await Gesture("media-previous-calls-the-page", async s =>
+            {
+                s.Mark();
+                Check(browser.ClickMediaPreviousForReview(), "the previous button offered no invoke");
+                await WaitScriptIs("window.__previous || 0", "1", "the page's previous handler called once");
+                await Note("media: previous pressed through the card's automation peer; the page's previoustrack handler ran once (window.__previous = 1)");
+            });
+            await Gesture("media-picture-in-picture-asks-the-page", async s =>
+            {
+                Check(browser.MediaPipEnabledForReview, "the picture-in-picture button was disabled on a page with a video");
+                s.Mark();
+                Check(browser.ClickMediaPipForReview(), "the picture-in-picture button offered no invoke");
+                await WaitScriptIs("window.__pip || 0", "1", "the page's requestPictureInPicture called once");
+                await Note("media: picture in picture pressed through the card's automation peer; the page's requestPictureInPicture was called once (window.__pip = 1). "
+                           + "The real picture-in-picture window was NOT opened (the page replaced the function); it is left to Louis's trial");
+            });
+        }
+        browser.CloseTab(playlist);
         await browser.SelectAsync(home);
         await Task.Delay(300);
         context.Step("browser/comfort done");
