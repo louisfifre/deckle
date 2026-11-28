@@ -922,12 +922,14 @@ function New-RestWindow {
 }
 
 function Get-RestVerdict {
-    # What the walk is told after a window: "stop" once Need windows are kept (or Max windows are made),
-    # "more" otherwise.
+    # What the walk is told after a window: "stop" once Need windows are kept, or when Max windows are made, or
+    # when the windows left (up to Max) could not bring the kept ones to Need (the measure is void then, and
+    # another 5 minutes of the machine would not change that); "more" otherwise.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Windows, [int]$Need = 3, [int]$Max = 4)
+    $made = @($Windows).Count
     $kept = @(@($Windows) | Where-Object { -not $_.thrown }).Count
-    if ($kept -ge $Need -or @($Windows).Count -ge $Max) { return 'stop' }
+    if ($kept -ge $Need -or $made -ge $Max -or ($kept + ($Max - $made)) -lt $Need) { return 'stop' }
     return 'more'
 }
 

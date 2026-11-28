@@ -362,6 +362,8 @@ $kept = @(1..3 | ForEach-Object { [pscustomobject]@{ thrown = $false } })
 Assert-Equal (Get-RestVerdict -Windows @($kept[0])) 'more' 'one kept window: more'
 Assert-Equal (Get-RestVerdict -Windows $kept) 'stop' 'three kept windows: stop'
 Assert-Equal (Get-RestVerdict -Windows @($kept[0], $kept[1], [pscustomobject]@{ thrown = $true })) 'more' 'two kept and one thrown: a fourth is made'
+Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true }, [pscustomobject]@{ thrown = $true })) 'stop' 'two thrown of four: three cannot be kept any more, stop'
+Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true })) 'more' 'one thrown: three of the three left can still be kept'
 Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true }, $kept[0], $kept[1], [pscustomobject]@{ thrown = $true })) 'stop' 'four windows made: stop, whatever they were'
 
 # Watch-RestWindows on made-up files: window 1 thrown away (a busy machine), then three kept: the walk is told "more" until three are kept
