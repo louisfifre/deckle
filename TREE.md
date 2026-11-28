@@ -895,6 +895,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Browser.Adblock.csproj
 │   │   └── NativeAdblock.cs
 │   ├── Deckle.Browser.App/
+│   │   ├── AccessibilityWalk.cs
 │   │   ├── AdblockProbe.cs
 │   │   ├── AdblockWalk.cs
 │   │   ├── app.manifest
