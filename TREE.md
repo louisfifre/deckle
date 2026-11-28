@@ -2939,6 +2939,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ResourceMergeTests.cs
 │   │   ├── SessionStoreTests.cs
 │   │   ├── ShortcutsTests.cs
+│   │   ├── SiteNameCredentialsTests.cs
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
