@@ -912,6 +912,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
+│   │   ├── UiStallProbe.cs
 │   │   ├── WalkChecks.cs
 │   │   ├── WalkMeasures.cs
 │   │   └── WindowRender.cs

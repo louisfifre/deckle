@@ -66,7 +66,7 @@ internal static class SecurityWalk
             await Task.Delay(700);
             if (capturePermission)
             {
-                context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+                context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                     context.Run, browser, "browser", "permission", "A site asks for the location", loaded, 0));
             }
             browser.AnswerPermission(PermissionDecision.Block);
@@ -127,7 +127,7 @@ internal static class SecurityWalk
         await Task.Delay(800);
         if (captureDownloads)
         {
-            context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "downloads", "The downloads flyout, empty", loaded, 0));
         }
         browser.HideDownloads();

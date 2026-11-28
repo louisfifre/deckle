@@ -110,6 +110,8 @@ internal static class BrowserSelfCheck
 
         var browser = (BrowserWindow)context.Host.Ensure("browser");
         OffscreenWindow.ShowInactive(browser);
+        // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs).
+        using UiStallProbe stallProbe = UiStallProbe.Start(browser, outputFolder);
         bool loaded = await WaitUntilLoadedAsync(browser);
         using (Process self = Process.GetCurrentProcess())
             context.Measures.LaunchToWindowReadyMs = (DateTime.Now - self.StartTime).TotalMilliseconds;
@@ -160,7 +162,7 @@ internal static class BrowserSelfCheck
 
         if (Wants("window"))
         {
-            report.Surfaces.Add(await CaptureWindowFrameAsync(
+            report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 run, browser, "browser", "window", "Panel open", loaded && navigated, loadMs));
             Step("browser/window done");
         }
@@ -169,7 +171,7 @@ internal static class BrowserSelfCheck
         {
             browser.SetPaneOpen(false);
             await Task.Delay(600);
-            report.Surfaces.Add(await CaptureWindowFrameAsync(
+            report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 run, browser, "browser", "window-rail", "Panel in its rail", loaded && navigated, loadMs));
             browser.SetPaneOpen(true);
             await Task.Delay(300);
@@ -186,7 +188,7 @@ internal static class BrowserSelfCheck
                 // looks for the first ScrollViewer under the element, which
                 // here is the NavigationView's own pane scroller, and renders
                 // that instead of the window.
-                ElementImage.Result image = await ElementImage.CaptureWindowContentAsync(
+                ElementImage.Result image = await InstrumentWork.CaptureWindowContentAsync(
                     browser, Path.Combine(captures, "browser-page-xaml.png"));
                 string[] files = [.. image.Files.Select(f => Path.GetRelativePath(outputFolder, f))];
                 surface = surface with
@@ -214,7 +216,7 @@ internal static class BrowserSelfCheck
             {
                 Directory.CreateDirectory(captures);
                 await using (var stream = new FileStream(png, FileMode.Create, FileAccess.ReadWrite))
-                    await browser.CapturePagePreviewAsync(stream);
+                    await InstrumentWork.CapturePagePreviewAsync(browser, stream);
                 (int width, int height) = PngSize(png);
                 surface = surface with
                 {
@@ -231,7 +233,7 @@ internal static class BrowserSelfCheck
             Step("browser/page-preview done");
         }
 
-        (int processes, long bytes) = await browser.MeasureWebViewMemoryAsync();
+        (int processes, long bytes) = await InstrumentWork.MeasureWebViewMemoryAsync(browser);
         double megabytes = bytes / (1024.0 * 1024.0);
         context.Measures.WebViewMb = megabytes;
         context.Measures.WebViewProcesses = processes;
@@ -354,8 +356,8 @@ internal static class BrowserSelfCheck
         {
             Directory.CreateDirectory(Path.GetDirectoryName(pagePng)!);
             await using (var stream = new FileStream(pagePng, FileMode.Create, FileAccess.ReadWrite))
-                await browser.CapturePagePreviewAsync(stream);
-            (byte[] pixels, _, _) = await ReadBgraAsync(pagePng);
+                await InstrumentWork.CapturePagePreviewAsync(browser, stream);
+            (byte[] pixels, _, _) = await InstrumentWork.ReadBgraAsync(pagePng);
             byte[] ground = Convert.FromHexString(PageGround[1..]);
             const int Tolerance = 8;
             long near = 0, total = pixels.Length / 4;
@@ -395,7 +397,7 @@ internal static class BrowserSelfCheck
         }
 
         // The window as the walk leaves it: the local page, the added tab closed.
-        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+        context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "smoke", "The window with the local page, after the smoke", loaded && navigated && failures.Count == 0, 0));
 
         if (failures.Count > 0) throw new InvalidOperationException("smoke: " + string.Join("; ", failures));

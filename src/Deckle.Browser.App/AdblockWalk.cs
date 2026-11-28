@@ -67,7 +67,7 @@ internal static class AdblockWalk
 
         if (capture)
         {
-            context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "adblock", "A page whose advertisement the blocker stopped", loaded, 0));
         }
         context.Step("browser/adblock done");

@@ -37,13 +37,15 @@ internal static class TabsWalk
         string outputFolder = context.OutputFolder;
         string measures = Path.Combine(outputFolder, "measures.txt");
         var failures = new List<string>();
-        Uri[] pages = WritePages(Path.Combine(outputFolder, "pages"));
+        Uri[] pages;
+        using (InstrumentWork.Begin())
+            pages = WritePages(Path.Combine(outputFolder, "pages"));
         Guid firstTab = browser.Session.Tabs[0].Id;
 
         double lastMegabytes = 0;
         async Task<string> Measure(string label)
         {
-            (int processes, long bytes) = await browser.MeasureWebViewMemoryAsync();
+            (int processes, long bytes) = await InstrumentWork.MeasureWebViewMemoryAsync(browser);
             double megabytes = bytes / (1024.0 * 1024.0);
             lastMegabytes = megabytes;
             return string.Create(CultureInfo.InvariantCulture, $"{label}: {megabytes:0.0} MB in {processes} processes");
@@ -95,7 +97,7 @@ internal static class TabsWalk
         await Task.Delay(600);
         if (captureTabs)
         {
-            context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "tabs", "Pinned grid and tabs", loaded, 0));
             await WindowRender.WriteAsync(context.Run, browser, "tabs");
         }
@@ -103,7 +105,7 @@ internal static class TabsWalk
         {
             browser.SetPaneOpen(false);
             await Task.Delay(600);
-            context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "tabs-rail", "Panel in its rail", loaded, 0));
             browser.SetPaneOpen(true);
             await Task.Delay(300);

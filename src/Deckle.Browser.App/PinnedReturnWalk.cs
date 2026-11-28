@@ -46,7 +46,7 @@ internal static class PinnedReturnWalk
         (_, _, bool answered) = await PressesAsync(context, browser);
 
         // The window as the last press leaves it: the pinned site shown.
-        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+        context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "pinned-return", "The window with the pinned site shown", answered, 0));
 
         if (!answered)

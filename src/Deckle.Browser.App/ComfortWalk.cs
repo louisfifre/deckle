@@ -353,7 +353,7 @@ internal static class ComfortWalk
         await Task.Delay(500);
         if (captureFind)
         {
-            context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "find", "Find in page: three matches of one word", loaded, 0));
             context.Step("browser/find captured");
         }
@@ -423,7 +423,7 @@ internal static class ComfortWalk
                 $"cardTexts={cardTexts.Count}; tabLabels={tabLabels.Count(l => l.Length > 0)}; namesTitle={namesTitle}; namesSite={namesSite}");
             if (captureMedia)
             {
-                context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+                context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                     context.Run, browser, "browser", "media", "The media card while a tone plays", loaded, 0));
                 await WindowRender.WriteAsync(context.Run, browser, "media");
                 context.Step("browser/media captured");

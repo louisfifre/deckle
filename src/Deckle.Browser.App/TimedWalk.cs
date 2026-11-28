@@ -414,7 +414,7 @@ internal static class TimedWalk
         }
 
         // The window as the last gesture leaves it; the report needs a view of the target it ran.
-        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+        context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "timed", "The window after the timed gestures", failures.Count == 0, 0));
 
         if (failures.Count > 0) throw new InvalidOperationException("timed: " + string.Join(" | ", failures));

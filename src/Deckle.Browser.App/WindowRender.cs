@@ -18,7 +18,7 @@ internal static class WindowRender
         string png = Path.Combine(run.Directory, $"browser-{page}-xaml.png");
         try
         {
-            await ElementImage.CaptureWindowContentAsync(window, png);
+            await InstrumentWork.CaptureWindowContentAsync(window, png);
         }
         catch (Exception ex)
         {

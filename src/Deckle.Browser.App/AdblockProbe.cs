@@ -85,8 +85,8 @@ internal static class AdblockProbe
                 string png = Path.Combine(context.OutputFolder, "captures", $"browser-probe-{at}s.png");
                 Directory.CreateDirectory(Path.GetDirectoryName(png)!);
                 await using (var stream = new FileStream(png, FileMode.Create, FileAccess.ReadWrite))
-                    await browser.CapturePagePreviewAsync(stream);
-                context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+                    await InstrumentWork.CapturePagePreviewAsync(browser, stream);
+                context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                     context.Run, browser, "browser", $"probe-{at}s", $"The probed page at {at} s", loaded, 0));
                 await Note($"capture at {at}s: {png}");
             }
