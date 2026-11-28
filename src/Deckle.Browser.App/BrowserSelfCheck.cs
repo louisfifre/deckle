@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -119,8 +119,9 @@ internal static class BrowserSelfCheck
         var browser = (BrowserWindow)context.Host.Ensure("browser");
         browser.CopyText = WalkClipboard.Record;
         OffscreenWindow.ShowInactive(browser);
-        // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs).
-        using UiStallProbe stallProbe = UiStallProbe.Start(browser, outputFolder);
+        // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs). Not in the rest
+        // target: the probe posts to the interface thread every 10 ms, which is processor time in what it measures.
+        using UiStallProbe? stallProbe = only == RestWalk.Slug ? null : UiStallProbe.Start(browser, outputFolder);
         bool loaded = await WaitUntilLoadedAsync(browser);
         using (Process self = Process.GetCurrentProcess())
             context.Measures.LaunchToWindowReadyMs = (DateTime.Now - self.StartTime).TotalMilliseconds;
@@ -158,6 +159,14 @@ internal static class BrowserSelfCheck
         {
             Step("browser/pinned-return");
             await PinnedReturnWalk.RunAsync(context, browser);
+            return;
+        }
+
+        if (only == RestWalk.Slug)
+        {
+            // The browser at rest, a quarter of an hour (RestWalk.cs); never part of the full run.
+            Step("browser/rest");
+            await RestWalk.RunAsync(context, browser);
             return;
         }
 
