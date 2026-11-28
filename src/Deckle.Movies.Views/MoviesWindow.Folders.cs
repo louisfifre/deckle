@@ -165,6 +165,23 @@ public sealed partial class MoviesWindow
     {
         if (Store.Find(parts.Folder.Path) is null) return;
         MenuFlyout menu = BuildFolderMenu(parts);
+        if (_reviewMenusInWindow)
+        {
+            // The self-check photographs the window: the menu is drawn inside it
+            // (a menu a person opens may leave the window's edge, in a window of
+            // its own). Inside the window the acrylic has nothing to blur, so
+            // the menu takes the solid fill acrylic falls back to. The placement
+            // is set on the flyout: options given to ShowAt let it out of the window.
+            menu.ShouldConstrainToRootBounds = true;
+            menu.MenuFlyoutPresenterStyle = (Style)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" TargetType=\"MenuFlyoutPresenter\" "
+                + "BasedOn=\"{StaticResource DefaultMenuFlyoutPresenterStyle}\">"
+                + "<Setter Property=\"Background\" Value=\"{ThemeResource SolidBackgroundFillColorQuarternaryBrush}\" /></Style>");
+            menu.Placement = FlyoutPlacementMode.BottomEdgeAlignedRight;
+            _reviewMenu = menu;
+            menu.ShowAt(anchor);
+            return;
+        }
         if (at is { } position) menu.ShowAt(anchor, new FlyoutShowOptions { Position = position });
         // Under the anchor and flush with its right edge; the system flips it
         // above when there is no room below.

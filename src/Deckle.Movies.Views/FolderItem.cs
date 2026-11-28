@@ -19,6 +19,10 @@ internal sealed class FolderItem(NavigationViewItem item, TextBlock name, Button
 
     public NavigationViewItem Item { get; } = item;
 
+    // The "..." button and the name the item draws.
+    public Button More { get; } = more;
+    public TextBlock NameText { get; } = name;
+
     // The folder shown; a spare item keeps its last one until Show.
     public FilmFolder Folder { get; private set; } = null!;
 
@@ -29,13 +33,13 @@ internal sealed class FolderItem(NavigationViewItem item, TextBlock name, Button
     // the template's presenter.
     public FrameworkElement Region => (_presenter ??= FindPresenter(Item)) ?? Item;
 
-    public bool MoreShown => _paneOpen && more.Opacity > 0;
+    public bool MoreShown => _paneOpen && More.Opacity > 0;
 
     public void Show(FilmFolder folder)
     {
         Folder = folder;
         Item.Tag = folder;
-        name.Text = folder.Name;
+        NameText.Text = folder.Name;
         // The full path is what tells two folders of the same name apart.
         ToolTipService.SetToolTip(Item, folder.Path);
         AutomationProperties.SetName(Item, folder.Name);
@@ -56,11 +60,11 @@ internal sealed class FolderItem(NavigationViewItem item, TextBlock name, Button
     public void SetPaneOpen(bool open)
     {
         _paneOpen = open;
-        more.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        More.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         ShowMore();
     }
 
-    private void ShowMore() => more.Opacity = _pointerOver || _keyboardFocus ? 1 : 0;
+    private void ShowMore() => More.Opacity = _pointerOver || _keyboardFocus ? 1 : 0;
 
     private static FrameworkElement? FindPresenter(DependencyObject parent)
     {

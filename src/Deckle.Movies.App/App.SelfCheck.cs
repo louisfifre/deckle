@@ -32,13 +32,16 @@ public partial class App
     [
         "diagnostics: local sinks (log.jsonl, setup.jsonl), written under the run's own root",
         "windows: Deckle Movies window, created by the same lazy path the app opens it by",
-        "films: a sample folder of invented films generated under the run's own root, added as the picker adds one",
+        "films: a sample folder of invented films generated under the run's own root, added through the method the folder picker calls once it returns",
+        "gestures: the pane opened, closed and narrowed over the page, a folder's \"...\" menu opened through its button, a folder added twice, nested, vanished from the disk and removed, a film's sheet opened and Back, and the folders read again by a second store",
     ];
 
     private static readonly SelfCheckLeftOut[] LeftOutOfSelfCheck =
     [
         new("resident ownership (Local\\Deckle.Movies.Resident)",
             "A resident Deckle Movies holds it. The self-check neither takes it nor waits for it, so it can run beside one."),
+        new("the folder picker",
+            "It is a system dialog the walk cannot press: the walk drives the method the picker calls after it returns, with a path of the run's own root."),
         new("microphone probe, settings, tray",
             "This app has none of them: Deckle Movies window reaches nothing outside its own data root."),
     ];

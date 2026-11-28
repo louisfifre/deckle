@@ -97,7 +97,7 @@
                            TextAlignment="Center"
                            TextWrapping="Wrap" />
             </StackPanel>
-            <Button Style="{StaticResource AccentButtonStyle}"
+            <Button x:Name="EmptyAddButton"
                     HorizontalAlignment="Center"
                     Click="OnAddFolderClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">

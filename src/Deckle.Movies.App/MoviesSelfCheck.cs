@@ -7,14 +7,31 @@ using Deckle.Vision;
 
 namespace Deckle.Movies.App;
 
-// The self-check's walk of Deckle Movies window. The run's data root is fresh,
-// so the window first opens on All films with no folder: the empty state.
-// Then a sample folder of invented films made under that root (SampleFilms,
-// nothing from the person's disk) is added the way the picker adds one, and
-// the window is photographed on that folder's page and on All films.
+// The self-check's walk of Deckle Movies window. It presses every gesture the
+// shell has, in an order where each state is reached from the ones before; each
+// state is photographed and asserted. The run's data root is fresh, so the
+// window first opens on All films with no folder: the empty state. A sample
+// folder of invented films made under that root (SampleFilms, nothing from the
+// person's disk) is then added the way the picker adds one: the folder picker
+// is a system dialog the walk cannot press, so it drives the method the picker
+// calls once it returns.
+//
+//   MoviesSelfCheck.Folders.cs  empty, folder, folder-again, all-films, nested, unreachable
+//   MoviesSelfCheck.Sheets.cs   the film sheet's states, and Back to the list
+//   MoviesSelfCheck.Pane.cs     the pane open, closed, narrow, and a folder's menu
+//   MoviesSelfCheck.Removal.cs  restart, removed, removed-all
+//
 // A state that fails to show fails its image, and so the run.
-internal static class MoviesSelfCheck
+internal static partial class MoviesSelfCheck
 {
+    // Reaches a state, then photographs it when the gate says so. A menu or a
+    // popup a state keeps open is kept through the photograph (keepPopups).
+    private delegate Task MoviesCapture(string state, Func<Task>? reach = null, bool keepPopups = false);
+
+    // The size the window is drawn at, in DIPs.
+    private const int DrawnWidth = 1280;
+    private const int DrawnHeight = 800;
+
     // Run by the harness through MoviesContribution (MoviesWalkContext). With a view for target,
     // the walk is played up to it and ends there (SelfCheckWalkGate): that end
     // is not a failure.
@@ -37,7 +54,7 @@ internal static class MoviesSelfCheck
 
         // Every state is reached; the gate says which ones get a picture, and
         // ends the walk once a targeted state has its own.
-        async Task Capture(string state, Func<Task>? reach = null)
+        async Task CaptureAsync(string state, Func<Task>? reach, bool keepPopups)
         {
             gate.ThrowIfDone();
             bool photographed = gate.Photographs(state);
@@ -61,84 +78,41 @@ internal static class MoviesSelfCheck
                 return;
             }
             if (!photographed) return;
-            (int closed, int left) = await CloseTransientPopupsAsync(window);
+            (int closed, int left) = keepPopups ? (0, 0) : await CloseTransientPopupsAsync(window);
             report.Surfaces.Add(await CaptureWindowFrameAsync(
                 run, window, "movies", state, null, true, stateClock.ElapsedMilliseconds, closed, left));
             report.Save(outputFolder);
         }
+        MoviesCapture capture = CaptureAsync;
 
-        static void Check(bool holds, string what)
-        {
-            if (!holds) throw new InvalidOperationException(what);
-        }
-
-        // A run kept with -KeepData may already hold the sample: the empty
-        // state is then not there to photograph.
-        if (!window.HasFilmFolders) await Capture("empty");
-
+        // The sample is made before the first state and added from the second.
         string sample = Path.Combine(AppPaths.UserDataRoot, "self-check-sample");
         SampleFilms.Create(sample);
 
-        await Capture("folder", async () =>
-        {
-            await window.AddFolderForReviewAsync(sample);
-            await window.WaitForListingForReviewAsync();
-            Check(window.ShownFilmCountForReview == SampleFilms.FilmCount,
-                $"The folder's page shows {window.ShownFilmCountForReview} films, not {SampleFilms.FilmCount}.");
-        });
+        await WalkFoldersAsync(window, sample, capture);
+        await WalkSheetsAsync(window, gate, capture);
+        await WalkNestedAndUnreachableAsync(window, sample, capture);
+        await WalkPaneAsync(window, sample, capture);
+        await WalkRemovalAsync(window, sample, capture);
+    }
 
-        await Capture("all-films", async () =>
-        {
-            await window.ShowAllFilmsForReviewAsync();
-            await window.WaitForListingForReviewAsync();
-            Check(window.ShownFilmCountForReview == SampleFilms.FilmCount,
-                $"All films shows {window.ShownFilmCountForReview} films, not {SampleFilms.FilmCount}.");
-        });
+    // A state that does not hold ends its reach with this, which the capture
+    // writes into the surface's error.
+    private static void Check(bool holds, string what)
+    {
+        if (!holds) throw new InvalidOperationException(what);
+    }
 
-        // From the list a film's sheet opens as a click opens it; Back brings the list again.
-        async Task OpenSheet(string displayName, bool fromSheet)
-        {
-            if (fromSheet)
-            {
-                await window.GoBackForReviewAsync();
-                await window.WaitForListingForReviewAsync();
-                Check(window.IsListShownForReview, "Back from a sheet does not show the list.");
-            }
-            await window.OpenFilmForReviewAsync(displayName);
-            Check(window.IsSheetShownForReview, $"The sheet of \"{displayName}\" is not shown.");
-        }
-
-        await Capture("sheet", async () =>
-        {
-            await OpenSheet("night-train-1987", fromSheet: false);
-            var rows = window.SheetRowsForReview;
-            Check(rows.Any(r => r.Section.Contains("Audio") && r.Label == "Channels" && r.Value == "1" && r.FormatDefault),
-                "The audio track's Channels is not shown as 1, format default.");
-            Check(rows.Any(r => r.Section.Contains("Audio") && r.Label == "Language" && r.Value == "eng" && r.FormatDefault),
-                "The audio track's Language is not shown as eng, format default.");
-        });
-
-        await Capture("sheet-written", async () =>
-        {
-            await OpenSheet("Harbour Lights", fromSheet: true);
-            var audio = window.SheetRowsForReview
-                .Where(r => r.Section.Contains("Audio") && (r.Label == "Channels" || r.Label == "Sampling frequency"))
-                .ToArray();
-            Check(audio.Length > 0, "The sheet of a film that writes its audio shows no Channels or Sampling frequency.");
-            Check(audio.All(r => !r.FormatDefault), "A Channels or Sampling frequency the file wrote is shown as format default.");
-        });
-
-        await Capture("sheet-unreadable", async () =>
-        {
-            await OpenSheet("broken", fromSheet: true);
-            Check(window.IsSheetFailureShownForReview, "The sheet of a film that cannot be read does not say so.");
-        });
-
-        gate.ThrowIfDone();
-        await window.GoBackForReviewAsync();
+    // The window waits for the page's listing, then for the frames that draw it.
+    private static async Task SettleAsync(MoviesWindow window, int milliseconds = 300)
+    {
         await window.WaitForListingForReviewAsync();
-        Check(window.IsListShownForReview && !window.IsSheetShownForReview, "Back from the sheet does not show the list again.");
-        Check(window.ShownFilmCountForReview == SampleFilms.FilmCount,
-            $"The list after Back shows {window.ShownFilmCountForReview} films, not {SampleFilms.FilmCount}.");
+        await Task.Delay(milliseconds);
+    }
+
+    private static void ResizeWindow(MoviesWindow window, int widthDip, int heightDip)
+    {
+        double scale = window.Content.XamlRoot?.RasterizationScale ?? 1.0;
+        window.AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(widthDip * scale), (int)(heightDip * scale)));
     }
 }

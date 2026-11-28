@@ -1912,6 +1912,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleMoviesAppSource.cs
 │   │   ├── MoviesContribution.cs
 │   │   ├── MoviesSelfCheck.cs
+│   │   ├── MoviesSelfCheck.Folders.cs
+│   │   ├── MoviesSelfCheck.Pane.cs
+│   │   ├── MoviesSelfCheck.Removal.cs
+│   │   ├── MoviesSelfCheck.Sheets.cs
 │   │   ├── MoviesWalkContext.cs
 │   │   └── Program.cs
 │   ├── Deckle.Movies.Views/
