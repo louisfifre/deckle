@@ -33,6 +33,7 @@ try {
     New-Project 'Deckle.App' @('Deckle.Core')
     New-Project 'Deckle.Folders.App' @('Deckle.Folders.Views')
     New-Project 'Deckle.Mail.App' @('Deckle.Core')
+    New-Project 'Deckle.Movies.App' @('Deckle.Core')
     New-Project 'Deckle.Projects.App' @('Deckle.Core')
 
     $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @('src/Deckle.Folders.Views/Groups.cs'))
@@ -40,13 +41,19 @@ try {
     Assert-True ($apps[0].Because -eq 'src/Deckle.Folders.Views/Groups.cs') 'the app names the path that reached it'
 
     $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @('src\Deckle.Core\Clock.cs'))
-    Assert-True (($apps.App -join ',') -eq 'deckle,folders,mail,projects') 'a project under every app reaches all four, read with either slash'
+    Assert-True (($apps.App -join ',') -eq 'deckle,folders,mail,movies,projects') 'a project under every app reaches all five, read with either slash'
 
     $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @('src/Deckle.Lone/Thing.cs'))
     Assert-True (($apps.App -join ',') -eq 'deckle') 'a project no app references reaches the published Deckle'
 
     $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @('Directory.Packages.props'))
-    Assert-True ($apps.Count -eq 4) 'a build file at the root reaches all four apps'
+    Assert-True ($apps.Count -eq 5) 'a build file at the root reaches all five apps'
+
+    # The Rust crates Movies builds through cargo have no ProjectReference: a path under them still reaches Movies.
+    foreach ($crate in 'native/deckle-playback-ffi/src/lib.rs', 'native/deckle-playback/src/matroska.rs') {
+        $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @($crate))
+        Assert-True (($apps.App -join ',') -eq 'movies' -and $apps[0].Because -eq $crate) "$crate reaches movies alone"
+    }
 
     $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths @('scripts/self-check.ps1', 'tests/Deckle.Core.Tests/ClockTests.cs', 'AGENTS.md'))
     Assert-True ($apps.Count -eq 0) 'scripts, tests and docs reach no app'

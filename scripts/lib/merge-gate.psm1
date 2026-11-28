@@ -3,11 +3,12 @@
 # reaches, which checks proved unstable on the same tree, and the three-state
 # table that ends every gate run.
 
-# The four executables of the suite, as scripts/self-check.ps1 names them.
+# The five executables of the suite, as scripts/self-check.ps1 names them.
 $script:GateApps = [ordered]@{
     deckle   = 'Deckle.App'
     folders  = 'Deckle.Folders.App'
     mail     = 'Deckle.Mail.App'
+    movies   = 'Deckle.Movies.App'
     projects = 'Deckle.Projects.App'
 }
 
@@ -35,7 +36,8 @@ function Get-GateProjectClosure {
 # A file under src/<Project>/ reaches every app whose closure holds <Project>;
 # a project no app references reaches the published Deckle, the host that
 # composes the modules. A build file at the root of the repository or of src/
-# reaches all four. Anything else (tests, scripts, docs) reaches none: the
+# reaches all five. A Rust crate of the playback core reaches Movies alone (see
+# below). Anything else (tests, scripts, docs) reaches none: the
 # suites cover it, and no window changes.
 function Get-GateTouchedApps {
     param([Parameter(Mandatory)][string]$RepoRoot, [string[]]$ChangedPaths = @())
@@ -50,6 +52,11 @@ function Get-GateTouchedApps {
         $reached = @()
         if ($path -match '^(src/)?[^/]+\.(props|targets)$' -or $path -match '^(global\.json|nuget\.config)$') {
             $reached = @($script:GateApps.Keys)
+        }
+        elseif ($path -match '^native/deckle-playback(-ffi)?/') {
+            # Deckle.Movies builds these crates through cargo, not through a
+            # ProjectReference: the closure above cannot see them.
+            $reached = @('movies')
         }
         elseif ($path -match '^src/([^/]+)/') {
             $project = $Matches[1]
