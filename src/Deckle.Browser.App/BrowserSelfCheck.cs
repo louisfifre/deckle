@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed"];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -92,6 +92,14 @@ internal static class BrowserSelfCheck
             return;
         }
         bool Wants(string slug) => only is null || only == slug;
+
+        // The real launch (LaunchWalk.cs): nothing of this walk runs before it.
+        if (LaunchWalk.Handles(only))
+        {
+            Step("browser/" + only);
+            await LaunchWalk.RunAsync(context, only!);
+            return;
+        }
 
         // The blocker's engine is built from one local rule, so the run reaches
         // no list server; the probe by hand (AdblockProbe) is the one run that
