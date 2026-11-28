@@ -64,6 +64,9 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
 - `bench/browser-ui-scan.ps1` — **Scan the browser shell's code for animations and texts and icons outside their catalogues.** The scans of D2.6 and D4.8 of the Deckle Browser quality rubric, over every *.xaml and *.cs of src/Deckle.Browser.Views, src/Deckle.Browser and src/Deckle.Browser.App (this last without the walk and self-check files the scan of point 17 leaves out).
   - Actions: Scan the browser shell's code for animations and texts and icons outside their catalogues
   - Parameters: -Root <string>, -OutFile <string>
+- `bench/browser-uia-client.ps1` — **Find the heading, link and button of a page in a window, as a screen reader's client would.** The UI Automation client of D9.10 of the Deckle Browser quality rubric: a process outside the browser's own, as NVDA or Narrator is.
+  - Actions: Find the heading, link and button of a page in a window, as a screen reader's client would
+  - Parameters: -ProcessId <int> (required), -WindowHandle <string> (required), -TimeoutSeconds <int>, -OutlineFile <string>
 - `bench/perf-bench.ps1` — **Take a performance pass.** Measures the built Deckle on a separate instance with its own data root, as the self-check runs it, and writes one dated JSON file of named metrics: the time to the self-check's ready state, the first-open cost of each window, the load time of each page the self-check walks, the memory and handle count of the warm app, and a dictation take on a test audio file, phase by phase as the engine logs them (PipelineTimings).
   - Actions: Take a pass
   - Parameters: -Configuration Debug|Release, -Target <string>, -Label <string>, -OutputFolder <string>, -AudioFile <string>, -Repeat <int>, -SkipDictation, -Only <string>, -TimeoutSeconds <int>
