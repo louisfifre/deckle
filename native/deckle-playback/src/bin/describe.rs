@@ -86,7 +86,7 @@ fn print_tab_separated(description: &FileDescription) {
             u8::from(track.written_language.is_some()).to_string(),
             u8::from(track.written_default.is_some()).to_string(),
             u8::from(track.written_forced.is_some()).to_string(),
-            number(track.audio.map(|audio| audio.channels)),
+            number(track.audio.map(|audio| audio.channels())),
             track.audio.map(|audio| audio.played_sampling_frequency().to_string()).unwrap_or_default(),
             number(track.audio.and_then(|audio| audio.bit_depth)),
             number(track.video.map(|video| video.pixel_width)),
@@ -123,8 +123,16 @@ fn details(track: &Track) -> String {
         parts.push(format!("{}x{}", video.pixel_width, video.pixel_height));
     }
     if let Some(audio) = track.audio {
-        parts.push(format!("{} ch", audio.channels));
-        parts.push(format!("{} Hz", audio.played_sampling_frequency()));
+        parts.push(starred(
+            &format!("{} ch", audio.channels()),
+            audio.written_channels.is_none(),
+        ));
+        // The output frequency, when written, decides the played one: the
+        // value is filled in only when the file wrote neither.
+        parts.push(starred(
+            &format!("{} Hz", audio.played_sampling_frequency()),
+            audio.output_sampling_frequency.is_none() && audio.written_sampling_frequency.is_none(),
+        ));
         if let Some(bit_depth) = audio.bit_depth {
             parts.push(format!("{bit_depth} bit"));
         }

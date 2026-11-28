@@ -67,8 +67,8 @@ fn describes_each_track_as_the_file_declares_it() {
     assert_eq!(audio.language(), "jpn");
     assert!(audio.is_default());
     let sound = audio.audio.unwrap();
-    assert_eq!(sound.sampling_frequency, 48000.0);
-    assert_eq!(sound.channels, 6);
+    assert_eq!(sound.sampling_frequency(), 48000.0);
+    assert_eq!(sound.channels(), 6);
     assert_eq!(sound.bit_depth, Some(24));
 
     let subtitle = &description.tracks[2];
@@ -91,6 +91,34 @@ fn value_the_file_left_out_is_filled_in_and_stays_marked_as_not_written() {
     assert!(track.is_default());
     assert_eq!(track.written_forced, None);
     assert!(!track.is_forced());
+}
+
+#[test]
+fn audio_that_writes_neither_channels_nor_frequency_is_filled_in_and_marked() {
+    let file = matroska_file(&[parent(TRACKS, &[track(1, 2, "A_FLAC", &[parent(AUDIO, &[])])])]);
+
+    let description = describe(Cursor::new(file)).unwrap();
+    let sound = description.tracks[0].audio.unwrap();
+
+    assert_eq!(sound.written_channels, None);
+    assert_eq!(sound.channels(), 1);
+    assert_eq!(sound.written_sampling_frequency, None);
+    assert_eq!(sound.sampling_frequency(), 8000.0);
+    assert_eq!(sound.played_sampling_frequency(), 8000.0);
+}
+
+#[test]
+fn audio_that_writes_channels_and_frequency_answers_them_as_written() {
+    let sound = parent(AUDIO, &[float(SAMPLING_FREQUENCY, 44100.0), unsigned(CHANNELS, 2)]);
+    let file = matroska_file(&[parent(TRACKS, &[track(1, 2, "A_FLAC", &[sound])])]);
+
+    let description = describe(Cursor::new(file)).unwrap();
+    let sound = description.tracks[0].audio.unwrap();
+
+    assert_eq!(sound.written_channels, Some(2));
+    assert_eq!(sound.channels(), 2);
+    assert_eq!(sound.written_sampling_frequency, Some(44100.0));
+    assert_eq!(sound.sampling_frequency(), 44100.0);
 }
 
 #[test]
@@ -117,7 +145,7 @@ fn track_that_plays_faster_than_it_stores_answers_the_played_frequency() {
     let description = describe(Cursor::new(file)).unwrap();
     let sound = description.tracks[0].audio.unwrap();
 
-    assert_eq!(sound.sampling_frequency, 24000.0);
+    assert_eq!(sound.sampling_frequency(), 24000.0);
     assert_eq!(sound.played_sampling_frequency(), 48000.0);
 }
 
@@ -291,8 +319,8 @@ fn file_written_by_ffmpeg_reads_as_ffprobe_reads_it() {
     assert_eq!(audio.language(), "fre");
     assert_eq!(audio.name.as_deref(), Some("Stereo"));
     let sound = audio.audio.unwrap();
-    assert_eq!(sound.sampling_frequency, 48000.0);
-    assert_eq!(sound.channels, 2);
+    assert_eq!(sound.sampling_frequency(), 48000.0);
+    assert_eq!(sound.channels(), 2);
     assert_eq!(sound.bit_depth, Some(24));
     assert!(audio.is_default());
 

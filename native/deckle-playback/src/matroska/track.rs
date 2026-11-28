@@ -84,22 +84,36 @@ pub struct VideoSettings {
 /// The sound settings of an audio track.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AudioSettings {
-    /// Samples per second, per channel, as the track stores them.
-    pub sampling_frequency: f64,
+    /// The sampling frequency the file wrote. See
+    /// [`AudioSettings::sampling_frequency`].
+    pub written_sampling_frequency: Option<f64>,
     /// Samples per second once decoded, when that differs from what is
     /// stored. HE-AAC stores the low half of the spectrum at half the rate
     /// and rebuilds the high half on decoding, so it plays at twice the rate
     /// it stores.
     pub output_sampling_frequency: Option<f64>,
-    pub channels: u64,
+    /// The channel count the file wrote. See [`AudioSettings::channels`].
+    pub written_channels: Option<u64>,
     /// Bits per sample, when the format has a fixed number of them.
     pub bit_depth: Option<u64>,
 }
 
 impl AudioSettings {
+    /// Samples per second, per channel, as the track stores them. A file that
+    /// writes none is read as 8000 Hz: that is the format's rule.
+    pub fn sampling_frequency(&self) -> f64 {
+        self.written_sampling_frequency.unwrap_or(8000.0)
+    }
+
+    /// The number of channels. A file that writes none is read as one
+    /// channel: that is the format's rule.
+    pub fn channels(&self) -> u64 {
+        self.written_channels.unwrap_or(1)
+    }
+
     /// Samples per second the output receives.
     pub fn played_sampling_frequency(&self) -> f64 {
-        self.output_sampling_frequency.unwrap_or(self.sampling_frequency)
+        self.output_sampling_frequency.unwrap_or(self.sampling_frequency())
     }
 }
 
@@ -188,21 +202,22 @@ fn read_audio<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     audio: &ElementHeader,
 ) -> Result<AudioSettings> {
-    // The values the format gives a file that writes none.
     let mut settings = AudioSettings {
-        sampling_frequency: 8000.0,
+        written_sampling_frequency: None,
         output_sampling_frequency: None,
-        channels: 1,
+        written_channels: None,
         bit_depth: None,
     };
     while reader.position() < audio.end {
         let child = reader.read_header(audio.end)?;
         match child.id {
-            ids::SAMPLING_FREQUENCY => settings.sampling_frequency = reader.read_float(&child)?,
+            ids::SAMPLING_FREQUENCY => {
+                settings.written_sampling_frequency = Some(reader.read_float(&child)?)
+            }
             ids::OUTPUT_SAMPLING_FREQUENCY => {
                 settings.output_sampling_frequency = Some(reader.read_float(&child)?)
             }
-            ids::CHANNELS => settings.channels = reader.read_unsigned(&child)?,
+            ids::CHANNELS => settings.written_channels = Some(reader.read_unsigned(&child)?),
             ids::BIT_DEPTH => settings.bit_depth = Some(reader.read_unsigned(&child)?),
             _ => reader.skip(&child)?,
         }
