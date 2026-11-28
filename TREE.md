@@ -128,6 +128,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
+│   ├── deckle-playback-ffi/
+│   │   ├── src/
+│   │   │   ├── json.rs
+│   │   │   └── lib.rs
+│   │   ├── tests/
+│   │   │   ├── support/
+│   │   │   │   └── mod.rs
+│   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
 │   │   ├── patches/
 │   │   │   ├── code_write.cpp
