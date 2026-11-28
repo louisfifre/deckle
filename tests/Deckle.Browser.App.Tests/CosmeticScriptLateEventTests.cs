@@ -17,8 +17,10 @@ public sealed class CosmeticScriptLateEventTests
 
         DeckleBrowserViewsSource.Log.CosmeticScriptLate(500);
 
+        // The provider is the process's: other tests write to it while this one
+        // reads, so the events are copied under the listener's lock first.
         EventWrittenEventArgs written = Assert.Single(
-            listener.Events, e => e.EventId == DeckleBrowserViewsSource.EvtCosmeticScriptLate);
+            listener.Snapshot(), e => e.EventId == DeckleBrowserViewsSource.EvtCosmeticScriptLate);
         Assert.Equal("CosmeticScriptLate", written.EventName);
         Assert.Equal(EventLevel.Warning, written.Level);
         Assert.Equal(["wait_ms"], written.PayloadNames);
@@ -30,6 +32,11 @@ public sealed class CosmeticScriptLateEventTests
     private sealed class Capture : EventListener
     {
         public List<EventWrittenEventArgs> Events { get; } = [];
+
+        public EventWrittenEventArgs[] Snapshot()
+        {
+            lock (Events) return [.. Events];
+        }
 
         protected override void OnEventWritten(EventWrittenEventArgs eventData)
         {

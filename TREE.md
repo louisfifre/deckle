@@ -2896,6 +2896,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Browser.App.Tests/
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
+│   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── CosmeticScriptLateEventTests.cs
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs

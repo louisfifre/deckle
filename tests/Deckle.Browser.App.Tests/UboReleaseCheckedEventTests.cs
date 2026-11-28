@@ -17,8 +17,10 @@ public sealed class UboReleaseCheckedEventTests
 
         DeckleBrowserViewsSource.Log.UboReleaseChecked("1.78.0", "refreshed");
 
+        // The provider is the process's: other tests write to it while this one
+        // reads, so the events are copied under the listener's lock first.
         EventWrittenEventArgs written = Assert.Single(
-            listener.Events, e => e.EventId == DeckleBrowserViewsSource.EvtUboReleaseChecked);
+            listener.Snapshot(), e => e.EventId == DeckleBrowserViewsSource.EvtUboReleaseChecked);
         Assert.Equal("UboReleaseChecked", written.EventName);
         Assert.Equal(EventLevel.Informational, written.Level);
         Assert.Equal(["tag", "outcome"], written.PayloadNames);
@@ -31,6 +33,11 @@ public sealed class UboReleaseCheckedEventTests
     private sealed class Capture : EventListener
     {
         public List<EventWrittenEventArgs> Events { get; } = [];
+
+        public EventWrittenEventArgs[] Snapshot()
+        {
+            lock (Events) return [.. Events];
+        }
 
         protected override void OnEventWritten(EventWrittenEventArgs eventData)
         {
