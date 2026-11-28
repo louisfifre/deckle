@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deckle Movies' wording, in English like every other catalog of the project
+     (Strings/en-US, its neutral language). Product names ("Deckle Movies")
+     stay in code, as Loc.cs asks. Code reads these keys through MoviesText
+     (Loc.GetFrom), so they need no copy in Deckle.App. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- The pane -->
+  <data name="Pane_Label" xml:space="preserve"><value>Films and folders</value></data>
+  <data name="Nav_AllFilms" xml:space="preserve"><value>All films</value></data>
+  <data name="Folders_AddMenu" xml:space="preserve"><value>Add a folder</value></data>
+  <data name="Folders_More" xml:space="preserve"><value>More options</value></data>
+  <data name="Folders_Remove" xml:space="preserve"><value>Remove from Deckle Movies</value></data>
+  <data name="Folders_RemoveHint" xml:space="preserve"><value>The folder and its films stay on the disk</value></data>
+
+  <!-- The film list: its header -->
+  <data name="Films_Count_None" xml:space="preserve"><value>No films</value></data>
+  <data name="Films_Count_One" xml:space="preserve"><value>1 film</value></data>
+  <data name="Films_Count_Many_Format" xml:space="preserve"><value>{0} films</value></data>
+  <!-- {0} the count of films, {1} the folder's path -->
+  <data name="Films_CountAndPath_Format" xml:space="preserve"><value>{0} · {1}</value></data>
+
+  <!-- Folders that cannot be reached -->
+  <data name="Unreachable_Folder_Title" xml:space="preserve"><value>This folder can't be reached</value></data>
+  <data name="Unreachable_Folders_One_Title" xml:space="preserve"><value>1 folder can't be reached</value></data>
+  <data name="Unreachable_Folders_Many_Title_Format" xml:space="preserve"><value>{0} folders can't be reached</value></data>
+  <data name="Unreachable_Message" xml:space="preserve"><value>Check that its drive is connected.</value></data>
+
+  <!-- A film's row -->
+  <data name="Row_Audio_Format" xml:space="preserve"><value>Audio: {0}</value></data>
+  <data name="Row_Subtitles_Format" xml:space="preserve"><value>Subtitles: {0}</value></data>
+  <data name="Row_Accessible_Format" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Failure_NotMatroska" xml:space="preserve"><value>Not a Matroska file</value></data>
+  <data name="Failure_Damaged" xml:space="preserve"><value>The file is damaged</value></data>
+  <data name="Failure_NoTrackList" xml:space="preserve"><value>The file lists no tracks before its media</value></data>
+  <data name="Failure_Unreadable" xml:space="preserve"><value>The file can't be read</value></data>
+  <data name="Failure_CoreMissing" xml:space="preserve"><value>Deckle Movies can't read films: its playback core is missing</value></data>
+  <data name="Failure_CoreFailed" xml:space="preserve"><value>The file couldn't be read</value></data>
+
+  <!-- Nothing to list -->
+  <data name="EmptyTitle.Text" xml:space="preserve"><value>Add the folders that hold your films</value></data>
+  <data name="EmptyBody.Text" xml:space="preserve"><value>Deckle Movies lists the Matroska (.mkv) films it finds in them, subfolders included. Nothing on the disk changes.</value></data>
+  <data name="EmptyAddLabel.Text" xml:space="preserve"><value>Add a folder</value></data>
+  <data name="Empty_Folder" xml:space="preserve"><value>No Matroska film in this folder</value></data>
+  <data name="Empty_Folders" xml:space="preserve"><value>No Matroska film in your folders</value></data>
+</root>

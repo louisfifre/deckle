@@ -1900,6 +1900,27 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── SampleFilms.cs
 │   │   ├── Deckle.Movies.csproj
 │   │   └── DeckleMoviesSource.cs
+│   ├── Deckle.Movies.Views/
+│   │   ├── Pages/
+│   │   │   ├── FilmFailureText.cs
+│   │   │   ├── FilmListPage.Listing.cs
+│   │   │   ├── FilmListPage.Review.cs
+│   │   │   ├── FilmListPage.xaml
+│   │   │   ├── FilmListPage.xaml.cs
+│   │   │   ├── FilmListRequest.cs
+│   │   │   └── FilmRow.cs
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
+│   │   ├── Deckle.Movies.Views.csproj
+│   │   ├── FolderItem.cs
+│   │   ├── MoviesText.cs
+│   │   ├── MoviesWindow.Folders.cs
+│   │   ├── MoviesWindow.Navigation.cs
+│   │   ├── MoviesWindow.PaneInput.cs
+│   │   ├── MoviesWindow.Review.cs
+│   │   ├── MoviesWindow.xaml
+│   │   └── MoviesWindow.xaml.cs
 │   ├── Deckle.Notifications/
 │   │   ├── Catalog/
 │   │   │   ├── NotificationAction.cs
