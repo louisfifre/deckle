@@ -180,11 +180,12 @@ internal static class LaunchWalk
 
         (int tabs, int pinned, int selected) = ReadSession(sessionPath);
         bool saved = tabs == Tabs && pinned == Pinned && selected == Pinned + Tabs - 1;
-        var clock = Stopwatch.StartNew();
-        bool exited = await Until(() => EngineProcesses.OfThisRoot().Count == 0, 15000);
+        // Nothing after the close may wait: the app's last window is closed, and the process ends as soon as the
+        // message loop is left (the report is then saved and the run ends on this same stack, with no await). The
+        // engine's exit from the root is the harness's to wait for, before the next launch.
         WalkChecks.Write(folder, "launch-seed-saved", saved && cookieTitleAtFirstLoad == CookieAbsent,
             $"session file: {tabs} tabs, {pinned} pinned, selected index {selected} (expected {Tabs}, {Pinned}, {Pinned + Tabs - 1}); "
-            + $"cookie page first load said absent: {cookieTitleAtFirstLoad == CookieAbsent}; engine processes of this root exited: {exited} after {clock.ElapsedMilliseconds} ms; {PinnedNote}");
+            + $"cookie page first load said absent: {cookieTitleAtFirstLoad == CookieAbsent}; {PinnedNote}");
         if (!saved) throw new InvalidOperationException("the seed's session file does not hold what was opened");
     }
 
