@@ -6,6 +6,10 @@
 
     <!-- The home page and each folder's page: a heading, what was found, then
          the films. The list scrolls itself, so no ScrollViewer wraps the page. -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
+    </Page.KeyboardAccelerators>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -23,12 +27,20 @@
                        Visibility="Collapsed" />
         </StackPanel>
 
-        <InfoBar x:Name="UnreachableBar"
-                 Grid.Row="1"
-                 Margin="24,12,24,0"
-                 Severity="Warning"
-                 IsClosable="False"
-                 IsOpen="False" />
+        <StackPanel Grid.Row="1">
+            <InfoBar x:Name="UnreachableBar"
+                     Margin="24,12,24,0"
+                     Severity="Warning"
+                     IsClosable="False"
+                     IsOpen="False" />
+            <!-- A listing that threw: said, and F5 lists again. -->
+            <InfoBar x:Name="ListingFailedBar"
+                     x:Uid="ListingFailedBar"
+                     Margin="24,12,24,0"
+                     Severity="Error"
+                     IsClosable="False"
+                     IsOpen="False" />
+        </StackPanel>
 
         <ListView x:Name="FilmList"
                   Grid.Row="2"

@@ -29,6 +29,13 @@ public sealed partial class FilmListPage
             {
                 return;
             }
+            catch (Exception ex)
+            {
+                // Logged by type only: a message may carry a path.
+                DeckleMoviesSource.Log.FilmListingFailed(_request.Folder is null ? "all" : "folder", ex.GetType().Name);
+                if (!ct.IsCancellationRequested) ShowListingFailed();
+                return;
+            }
         }
 
         // A listing superseded while it ended draws nothing.
@@ -44,6 +51,7 @@ public sealed partial class FilmListPage
         NoFolderState.Visibility = Visibility.Collapsed;
         NoFilmText.Visibility = Visibility.Collapsed;
         UnreachableBar.IsOpen = false;
+        ListingFailedBar.IsOpen = false;
         ListingRing.Visibility = Visibility.Visible;
         ListingRing.IsActive = true;
         SetSummary(_request.Folder?.Path);
@@ -72,7 +80,22 @@ public sealed partial class FilmListPage
             1 => MoviesText.Get("Films_Count_One"),
             _ => MoviesText.Format("Films_Count_Many_Format", _rows.Count),
         };
-        SetSummary(_request.Folder is { } folder ? MoviesText.Format("Films_CountAndPath_Format", count, folder.Path) : count);
+        // With no folder added the empty state speaks alone: a count line
+        // would repeat it.
+        SetSummary(folderCount == 0 ? null
+            : _request.Folder is { } folder ? MoviesText.Format("Films_CountAndPath_Format", count, folder.Path) : count);
+    }
+
+    // The listing threw: the ring stops, the list is emptied so nothing stale
+    // shows, and the bar says what to do.
+    private void ShowListingFailed()
+    {
+        _rows = [];
+        FilmList.ItemsSource = _rows;
+        ListingRing.IsActive = false;
+        ListingRing.Visibility = Visibility.Collapsed;
+        ListingFailedBar.IsOpen = true;
+        SetSummary(_request.Folder?.Path);
     }
 
     private void ShowUnreachable(int unreachable)

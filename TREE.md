@@ -3338,6 +3338,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilmFinderTests.cs
 │   │   ├── FilmFolderStoreTests.cs
 │   │   ├── FilmLibraryTests.cs
+│   │   ├── FilmListingFailedEventTests.cs
 │   │   ├── FilmReaderTests.cs
 │   │   ├── FilmSummaryTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs

@@ -38,6 +38,10 @@
   <data name="Unreachable_Folders_Many_Title_Format" xml:space="preserve"><value>{0} folders can't be reached</value></data>
   <data name="Unreachable_Message" xml:space="preserve"><value>Check that its drive is connected.</value></data>
 
+  <!-- A listing that threw -->
+  <data name="ListingFailedBar.Title" xml:space="preserve"><value>The films couldn't be listed</value></data>
+  <data name="ListingFailedBar.Message" xml:space="preserve"><value>Try again with F5 or by choosing the place again.</value></data>
+
   <!-- A film's row -->
   <data name="Row_Audio_Format" xml:space="preserve"><value>Audio: {0}</value></data>
   <data name="Row_Subtitles_Format" xml:space="preserve"><value>Subtitles: {0}</value></data>

@@ -54,6 +54,14 @@ public sealed partial class FilmListPage : Page
         if (_request.Folder is null) _listed = ListAsync();
     }
 
+    // F5 lists again, whatever the last listing gave.
+    private void OnRefreshAccelerator(Microsoft.UI.Xaml.Input.KeyboardAccelerator sender,
+        Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        _listed = ListAsync();
+    }
+
     private void OnFilmClick(object sender, ItemClickEventArgs e) => Open((FilmRow)e.ClickedItem);
 
     private void Open(FilmRow row) => FilmInvoked?.Invoke(row.Film);

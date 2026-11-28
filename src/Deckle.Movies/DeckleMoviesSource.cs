@@ -23,6 +23,7 @@ public sealed class DeckleMoviesSource : DeckleEventSource
     public const int EvtFilmsListed           = 5;
     public const int EvtFilmReadFailed        = 6;
     public const int EvtPlaybackCoreMissing   = 7;
+    public const int EvtFilmListingFailed     = 8;
 
     // The file exists and cannot be read: the window opens with no folder,
     // and the unreadable file is kept aside so nothing is lost.
@@ -94,5 +95,16 @@ public sealed class DeckleMoviesSource : DeckleEventSource
     public void PlaybackCoreMissing(string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtPlaybackCoreMissing, ex_type);
+    }
+
+    // A listing threw something other than a cancellation: scope is "folder"
+    // or "all". The page says so and offers F5; the type is all the log keeps.
+    [Event(EvtFilmListingFailed,
+           Level = EventLevel.Error,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "The films could not be listed\nscope={0} | ex_type={1}")]
+    public void FilmListingFailed(string scope, string ex_type)
+    {
+        if (IsEnabled()) WriteEvent(EvtFilmListingFailed, scope, ex_type);
     }
 }
