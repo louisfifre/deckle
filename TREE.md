@@ -305,6 +305,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── fetch-autocorrect-data.tests.ps1
 │   │   │   ├── inspect-context.tests.ps1
 │   │   │   ├── InspectContextBugNotes.md
+│   │   │   ├── install-browser.tests.ps1
 │   │   │   ├── launch-app.tests.ps1
 │   │   │   ├── machine-sample.tests.ps1
 │   │   │   ├── merge-branch.tests.ps1
