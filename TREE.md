@@ -1885,7 +1885,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FilmReader.cs
 │   │   │   └── FilmReading.cs
 │   │   ├── Formatting/
-│   │   │   └── FilmSummary.cs
+│   │   │   ├── FilmSheet.cs
+│   │   │   ├── FilmSummary.cs
+│   │   │   └── SheetLabels.cs
 │   │   ├── Library/
 │   │   │   ├── FilmEntry.cs
 │   │   │   ├── FilmFinder.cs
@@ -3340,6 +3342,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilmLibraryTests.cs
 │   │   ├── FilmListingFailedEventTests.cs
 │   │   ├── FilmReaderTests.cs
+│   │   ├── FilmSheetTests.cs
 │   │   ├── FilmSummaryTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   └── ScratchFolder.cs
