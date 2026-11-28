@@ -34,6 +34,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtNavigationEnded = 16;
     public const int EvtActivitySummary = 17;
     public const int EvtCosmeticScriptLate = 18;
+    public const int EvtUboReleaseChecked = 19;
 
     [Event(EvtSessionSaveFailed,
            Level = EventLevel.Warning,
@@ -245,5 +246,17 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     {
         if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtCosmeticScriptLate, wait_ms);
+    }
+
+    // uBlock Origin's latest release was looked at: the tag in force (dotted numbers,
+    // empty when none) and which of current, refreshed, first or failed it came to.
+    [Event(EvtUboReleaseChecked,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "uBlock Origin's scriptlets were checked\ntag={0} | outcome={1}")]
+    public void UboReleaseChecked(string tag, string outcome)
+    {
+        if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtUboReleaseChecked, tag, outcome);
     }
 }

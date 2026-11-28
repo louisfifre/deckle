@@ -31,10 +31,14 @@ public static class FilterLists
     // adblock-rust reads only uBO's old scriptlet format; current uBO keeps its
     // scriptlets as ES modules. They are fetched at one release tag and turned
     // into the engine's resources by the browser's own web engine (the views'
-    // converter). A tag's files never change, so they are refreshed when the
-    // tag below does, not by age.
+    // converter). A tag's files never change, so what is refreshed is the tag:
+    // every MaxAge the latest release is asked of GitHub (UboRelease), and a
+    // newer one has its modules fetched by following their imports.
 
-    /// <summary>The uBlock Origin release the scriptlets are taken from.</summary>
+    /// <summary>Where the latest uBlock Origin release is asked.</summary>
+    public static Uri UboLatestRelease { get; } = new("https://api.github.com/repos/gorhill/uBlock/releases/latest");
+
+    /// <summary>The uBlock Origin release fetched first, while none is kept.</summary>
     public const string UboTag = "1.77.4";
 
     /// <summary>The folder (under Filters) holding the modules, laid out as in uBO's
@@ -44,26 +48,8 @@ public static class FilterLists
     /// <summary>The module the converter imports, relative to the folder.</summary>
     public const string UboEntry = "js/resources/scriptlets.js";
 
-    /// <summary>The modules <c>scriptlets.js</c> reaches by its imports, transitively,
-    /// relative to uBO's <c>src</c>.</summary>
-    public static IReadOnlyList<string> UboFiles { get; } =
-    [
-        "js/resources/abort-current-script.js", "js/resources/attribute.js", "js/resources/base.js",
-        "js/resources/cookie.js", "js/resources/create-html.js", "js/resources/href-sanitizer.js",
-        "js/resources/json-edit.js", "js/resources/json-prune.js", "js/resources/localstorage.js",
-        "js/resources/noeval.js", "js/resources/object-prune.js", "js/resources/parse-replace.js",
-        "js/resources/prevent-addeventlistener.js", "js/resources/prevent-bab.js",
-        "js/resources/prevent-clipboard-write.js", "js/resources/prevent-dialog.js",
-        "js/resources/prevent-fetch.js", "js/resources/prevent-innerHTML.js",
-        "js/resources/prevent-navigation.js", "js/resources/prevent-settimeout.js",
-        "js/resources/prevent-xhr.js", "js/resources/proxy-apply.js", "js/resources/replace-argument.js",
-        "js/resources/run-at.js", "js/resources/safe-self.js", "js/resources/scriptlets.js",
-        "js/resources/set-constant.js", "js/resources/shared.js", "js/resources/spoof-css.js",
-        "js/resources/stack-trace.js", "js/resources/utils.js", "js/resources/vod.js",
-        "js/urlskip.js", "js/arglist-parser.js", "js/jsonpath.js",
-    ];
 
-    /// <summary>Where one module is fetched from, at the pinned tag.</summary>
+    /// <summary>Where one module is fetched from, at a tag.</summary>
     public static Uri UboAddress(string file, string tag = UboTag) =>
         new($"https://raw.githubusercontent.com/gorhill/uBlock/{tag}/src/{file}");
 

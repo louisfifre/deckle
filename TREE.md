@@ -857,6 +857,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
 │   │   ├── FaviconCache.cs
+│   │   ├── FilterDownload.cs
 │   │   ├── FilterLists.cs
 │   │   ├── History.cs
 │   │   ├── HttpsFirst.cs
@@ -868,6 +869,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
+│   │   ├── UboRelease.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
 │   │   ├── AdblockEngine.cs
@@ -2895,7 +2897,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── CosmeticScriptLateEventTests.cs
 │   │   ├── Deckle.Browser.App.Tests.csproj
-│   │   └── DeckleBrowserAppSourceTests.cs
+│   │   ├── DeckleBrowserAppSourceTests.cs
+│   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
 │   │   ├── BrowserSessionTests.cs
@@ -2913,6 +2916,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsTests.cs
+│   │   ├── UboReleaseTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/
 │   │   ├── CubicBezierTests.cs

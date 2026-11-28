@@ -12,10 +12,12 @@ namespace Deckle.Browser.Views;
 // visits), written atomically, and the engine is built again. While there is
 // no engine, nothing is blocked.
 //
-// uBlock Origin's scriptlets come with it: its modules, fetched once at the pinned
-// release tag, are converted to the engine's resources by a window's hidden web
-// view (BrowserWindow.ConvertUboResourcesAsync, registered here as the Converter),
-// and the result is kept in the Filters folder under the tag's name. They are put
+// uBlock Origin's scriptlets come with it: every four days the latest release is
+// asked of GitHub, and a newer one has its modules fetched (UboRelease) and
+// converted to the engine's resources by a window's hidden web view
+// (BrowserWindow.ConvertUboResourcesAsync, registered here as the Converter);
+// the result is kept in the Filters folder under the tag's name, and the last
+// good conversion stays when anything fails. They are put
 // before Brave's resources, which give way on a name; uBlock Origin's own lists
 // are the trusted ones that may inject the scriptlets that require trust.
 //
@@ -100,11 +102,11 @@ public static class BrowserAdblock
                 string path = Path.Combine(folder, source.FileName);
                 bool present = File.Exists(path);
                 if (present && !FilterLists.IsStale(File.GetLastWriteTimeUtc(path), now)) continue;
-                if (await FetchAsync(http, source, path, token)) fetchedAny = true;
+                if (await FilterDownload.FetchAsync(http, source, path, DeckleBrowserViewsSource.Log.AdblockListFailed, token)) fetchedAny = true;
                 else if (!present) allFresh = false;
             }
 
-            try { convertedNew = await EnsureUboResourcesAsync(http, folder, token); }
+            try { convertedNew = await RefreshUboResourcesAsync(http, folder, token); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 DeckleBrowserViewsSource.Log.UboResourcesFailed("prepare", ex.GetType().Name);
@@ -147,7 +149,9 @@ public static class BrowserAdblock
 
         AdblockEngine engine = AdblockEngine.Create(text.ToString(), trusted.ToString());
         string brave = Path.Combine(folder, FilterLists.Resources.FileName);
-        string ubo = Path.Combine(folder, FilterLists.UboConvertedFileName());
+        string modules = Path.Combine(folder, FilterLists.UboFolderName, UboRelease.TagFileName);
+        string tag = File.Exists(modules) ? File.ReadAllText(modules).Trim() : FilterLists.UboTag;
+        string ubo = Path.Combine(folder, FilterLists.UboConvertedFileName(tag));
         string braveJson = File.Exists(brave) ? File.ReadAllText(brave) : "[]";
         string uboJson = File.Exists(ubo) ? File.ReadAllText(ubo) : "[]";
         if (File.Exists(brave) || File.Exists(ubo)) engine.UseResources(ResourceMerge.Merge(uboJson, braveJson));
@@ -169,68 +173,23 @@ public static class BrowserAdblock
         return true;
     }
 
-    // uBlock Origin's modules at the pinned tag, fetched when the folder does not hold that
-    // tag (the tag's name is written last, so a half fetch is fetched again), then converted
-    // when the tag has no converted file yet. True when a conversion was made now.
-    private static async Task<bool> EnsureUboResourcesAsync(HttpClient http, string folder, CancellationToken token)
+    // uBlock Origin's scriptlets kept up to date (UboRelease). True when the conversion
+    // in force changed, so that the engine is built again.
+    private static async Task<bool> RefreshUboResourcesAsync(HttpClient http, string folder, CancellationToken token)
     {
-        string converted = Path.Combine(folder, FilterLists.UboConvertedFileName());
-        if (File.Exists(converted) && new FileInfo(converted).Length > 2) return false;
-
-        string modules = Path.Combine(folder, FilterLists.UboFolderName);
-        string marker = Path.Combine(modules, "TAG");
-        bool have = File.Exists(marker) && File.ReadAllText(marker).Trim() == FilterLists.UboTag
-            && FilterLists.UboFiles.All(f => File.Exists(Path.Combine(modules, f)));
-        if (!have)
-        {
-            if (Directory.Exists(modules)) Directory.Delete(modules, recursive: true);
-            Directory.CreateDirectory(modules);
-            foreach (string file in FilterLists.UboFiles)
-            {
-                token.ThrowIfCancellationRequested();
-                string path = Path.Combine(modules, file);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                var source = new FilterLists.Source("uBlock scriptlets", FilterLists.UboAddress(file), file);
-                if (!await FetchAsync(http, source, path, token)) return false;
-            }
-            await File.WriteAllTextAsync(marker, FilterLists.UboTag, token);
-        }
-
         Func<string, Task<string?>>? convert = Converter;
         if (convert is null) return false;
-        string? json = await convert(modules);
-        if (json is null) return false;
-
-        string temporary = converted + ".tmp";
-        await File.WriteAllTextAsync(temporary, json, token);
-        File.Move(temporary, converted, overwrite: true);
-        foreach (string old in Directory.EnumerateFiles(folder, "ubo-resources-*.json"))
-            if (!string.Equals(old, converted, StringComparison.OrdinalIgnoreCase)) File.Delete(old);
-        return true;
-    }
-
-    // One list, fetched and written atomically (a temporary file in the folder,
-    // then moved over the old copy). A list that cannot be fetched is named in
-    // a warning and left as it was.
-    private static async Task<bool> FetchAsync(HttpClient http, FilterLists.Source source, string path, CancellationToken token)
-    {
-        string temporary = path + ".tmp";
-        try
+        UboRefreshOutcome outcome = await UboRelease.RefreshAsync(
+            http, folder, DateTimeOffset.UtcNow, convert, token, DeckleBrowserViewsSource.Log.AdblockListFailed);
+        string kind = outcome.Kind switch
         {
-            using HttpResponseMessage response = await http.GetAsync(source.Address, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            await using (Stream body = await response.Content.ReadAsStreamAsync(token))
-            await using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-                await body.CopyToAsync(file, token);
-            if (new FileInfo(temporary).Length == 0) throw new IOException("empty list");
-            File.Move(temporary, path, overwrite: true);
-            return true;
-        }
-        catch (Exception ex) when ((ex is HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException) && !token.IsCancellationRequested)
-        {
-            DeckleBrowserViewsSource.Log.AdblockListFailed(source.Name);
-            try { File.Delete(temporary); } catch (IOException) { }
-            return false;
-        }
+            UboRefreshKind.Current => "current",
+            UboRefreshKind.Refreshed => "refreshed",
+            UboRefreshKind.First => "first",
+            _ => "failed",
+        };
+        DeckleBrowserViewsSource.Log.UboReleaseChecked(outcome.Tag, kind);
+        if (outcome.Kind == UboRefreshKind.Failed) DeckleBrowserViewsSource.Log.UboResourcesFailed("refresh", "failed");
+        return outcome.Kind is UboRefreshKind.First or UboRefreshKind.Refreshed;
     }
 }

@@ -52,10 +52,8 @@ public sealed class FilterListsTests
     }
 
     [Fact]
-    public void TheScriptletModulesAreFetchedAtThePinnedTagAndIncludeTheEntry()
+    public void TheScriptletEntryIsFetchedAtTheFirstTag()
     {
-        Assert.Contains(FilterLists.UboEntry, FilterLists.UboFiles);
-        Assert.Equal(FilterLists.UboFiles.Count, FilterLists.UboFiles.Distinct().Count());
         Assert.Equal(
             $"https://raw.githubusercontent.com/gorhill/uBlock/{FilterLists.UboTag}/src/js/resources/scriptlets.js",
             FilterLists.UboAddress(FilterLists.UboEntry).ToString());
