@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), D2.1 to D2.3 (the interface thread's stalls over 50 ms of the probe, from the stalls.jsonl of the smoke, the walks and the timed walk, the instrument's own work set apart), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -26,6 +26,7 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 # here. Id; Kind (gate, measure, judged); Source, how the value is read:
 #   measure-file  timed\d1.N.json (p95 of the timed runs)
 #   measure-gestures  timed\d1.2.json (the highest p95 among the gestures, each listed beside)
+#   ui-stalls     the stalls.jsonl of smoke\out, walks and timed\walk, read by Get-UiStalls (D2.1 worst, D2.2 per minute, D2.3 none over 1 s)
 #   checks        the named checks of walks\checks.jsonl, all present and all holding
 #   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
 #   tests         the unit-test classes of tests\tests.json that name this rule
@@ -41,6 +42,9 @@ $Rules = @(
     @{ Id = 'D1.5'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.5.json'; Anchors = @(50, 100, 200) }
     @{ Id = 'D1.6'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.6.json'; Anchors = @(300, 500, 1000) }
     @{ Id = 'D1.7'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.7.json'; Anchors = @(50, 100, 200) }
+    @{ Id = 'D2.1'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'worstMs'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(100, 250, 500); Unit = 'ms' }
+    @{ Id = 'D2.2'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'perMinute'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(1, 5, 15); Unit = 'stalls per minute' }
+    @{ Id = 'D2.3'; Kind = 'gate'; Source = 'ui-stalls'; Field = 'overOneSecond'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl' }
     @{ Id = 'D7.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused') }
     @{ Id = 'D5.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.7-card-shows-what-plays', 'd5.7-card-names-its-tab', 'd5.7-play-pause-acts-on-tab', 'd5.7-title-selects-tab', 'd5.7-close-pauses-tab') }
     @{ Id = 'D5.6'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.6-one-press-opens-pinned-panel-open', 'd5.6-one-press-opens-pinned-rail') }
@@ -242,6 +246,26 @@ else {
                     $v = Get-LogLeaks -Logs $leakLogs -Names $scan.names
                     Set-GateResult $rule $v.holds ''
                     $rule.reasons = @($v.detail)
+                }
+            }
+            'ui-stalls' {
+                # The probe's stalls of the three launches; the timed walk the run kept is walk-2 when the first was run again.
+                $stallFiles = [ordered]@{ smoke = 'smoke\out\stalls.jsonl'; walks = 'walks\stalls.jsonl'; timed = $(if (Test-Path -LiteralPath (Join-Path $Run 'timed\walk-2\stalls.jsonl')) { 'timed\walk-2\stalls.jsonl' } else { 'timed\walk\stalls.jsonl' }) }
+                $absent = @($stallFiles.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Run $stallFiles[$_])) })
+                if ($absent.Count -gt 0) { $rule.value = 'not seen'; $rule.reasons = @("not run: no stalls.jsonl for $($absent -join ', ')"); break }
+                if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
+                $given = @{}
+                foreach ($label in $stallFiles.Keys) { $given[$label] = @(Read-JsonLines (Join-Path $Run $stallFiles[$label])) }
+                $v = Get-UiStalls -Files $given
+                if ($v.void) { $rule.value = 'void'; $rule.reasons = @($v.reason); break }
+                $inv = [Globalization.CultureInfo]::InvariantCulture
+                $text = '{0} stalls over 50 ms in {1} min of use, worst {2} ms; the instrument''s own work set apart: {3} stalls, worst {4} ms' -f $v.count, $v.minutes.ToString('0.00', $inv), ([math]::Round($v.worstMs, 1)).ToString('0.0', $inv), $v.instrumentStalls, ([math]::Round($v.instrumentWorstMs, 1)).ToString('0.0', $inv)
+                if ($def.Kind -eq 'gate') {
+                    Set-GateResult $rule ($v.overOneSecond -eq 0) ''
+                    $rule.reasons = @("$($v.overOneSecond) browser stall(s) of 1 s or more; $text")
+                }
+                else {
+                    Set-MeasureResult $rule $def ([double]$v.($def.Field)) ("$([double]$v.($def.Field)) $($def.Unit): $text")
                 }
             }
             'log-lines' {

@@ -244,6 +244,23 @@ try {
 }
 finally { Remove-Item -LiteralPath $trxPath -Force -ErrorAction SilentlyContinue }
 
+# ---- Get-UiStalls: the probe's stalls, the instrument's own set apart
+function St([double]$Ms, [bool]$Instrument = $false) { [pscustomobject]@{ startUtc = '2026-01-01T10:00:00.000Z'; ms = $Ms; instrument = $Instrument } }
+function Sum([double]$ActiveMs) { [pscustomobject]@{ summary = $true; activeMs = $ActiveMs; posts = [int]($ActiveMs / 10); maxLatencyMs = 1.0; browserStalls = 0; instrumentStalls = 0 } }
+$u = Get-UiStalls -Files @{ smoke = @((St 80), (St 400 $true), (Sum 30000)); walks = @((St 60), (St 120), (Sum 90000)) }
+Assert-True ((-not $u.void) -and $u.count -eq 3 -and $u.worstMs -eq 120 -and $u.instrumentStalls -eq 1 -and $u.instrumentWorstMs -eq 400) 'browser and instrument stalls are counted apart'
+Assert-True ($u.minutes -eq 2 -and $u.perMinute -eq 1.5 -and $u.overOneSecond -eq 0) 'the minutes are the summed active time, the rate is the count per minute'
+$u = Get-UiStalls -Files @{ smoke = @((St 1200), (St 90), (Sum 60000)) }
+Assert-True ((-not $u.void) -and $u.overOneSecond -eq 1 -and $u.worstMs -eq 1200) 'a stall of 1200 ms is over one second'
+$u = Get-UiStalls -Files @{ smoke = @((St 2500 $true), (Sum 60000)) }
+Assert-True ($u.count -eq 0 -and $u.worstMs -eq 0 -and $u.overOneSecond -eq 0 -and $u.perMinute -eq 0 -and $u.instrumentWorstMs -eq 2500) 'an instrument stall of 2.5 s is not the browser''s'
+$u = Get-UiStalls -Files @{ smoke = @((St 80), (Sum 30000)); walks = @((St 70)) }
+Assert-True ($u.void -and $u.reason -match 'walks: no summary') 'a file with no summary is void, naming it'
+$u = Get-UiStalls -Files @{ smoke = @((Sum 4000)); walks = @((Sum 5000)) }
+Assert-True ($u.void -and $u.reason -match 'under 10 s') 'under 10 s of probe time is void'
+Assert-True ((Get-UiStalls -Files @{}).void) 'no file is void'
+$u = Get-UiStalls -Files @{ smoke = @('{"startUtc": "2026-01-01T10:00:00.000Z", "ms": 77.5, "instrument": false}', '{"summary": true, "activeMs": 20000, "posts": 2000, "maxLatencyMs": 77.5, "browserStalls": 1, "instrumentStalls": 0}') }
+Assert-True ((-not $u.void) -and $u.count -eq 1 -and $u.worstMs -eq 77.5) 'lines given as text are read'
 # ---- The scoring script on synthetic run folders
 $root = Join-Path ([IO.Path]::GetTempPath()) "deckle-browser-line-$([guid]::NewGuid())"
 function New-Json([string]$Path, $Value) {
@@ -473,6 +490,33 @@ try {
     New-Lines (Join-Path $run 'timed\presses.jsonl') @([pscustomobject]@{ i = 1; startUtc = '2026-01-01T10:09:00.000Z'; ms = 5; timedOut = $false })
     $x = (Invoke-Score $run).scores.rules.'D10.9'
     Assert-True ($null -eq $x.score -and $x.value -eq 'void' -and $x.reasons[0] -match 'no gesture end') 'D10.9 is void, with its reason, when a press is unpaired'
+
+    # D2.1 to D2.3 from the stalls of the three launches: a stall of 1200 ms fails the gate, the instrument's own stalls are set apart
+    function New-StallFiles($Run, $Smoke, $Walks, $Timed) {
+        if ($Smoke) { New-Lines (Join-Path $Run 'smoke\out\stalls.jsonl') $Smoke }
+        if ($Walks) { New-Lines (Join-Path $Run 'walks\stalls.jsonl') $Walks }
+        if ($Timed) { New-Lines (Join-Path $Run 'timed\walk\stalls.jsonl') $Timed }
+    }
+    $run = New-RunFolder 'stalls' $true $good $true
+    New-StallFiles $run @((St 60), (Sum 60000)) @((St 100), (St 900 $true), (Sum 120000)) @((St 140), (Sum 180000))
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D2.1'.score 8.5 'D2.1 at a worst browser stall of 140 ms'
+    Assert-Equal $x.'D2.2'.score 9.3 'D2.2 at 3 stalls in 6 minutes'
+    Assert-Equal $x.'D2.3'.score 9.5 'D2.3 holds with no stall of 1 s'
+    Assert-True ($x.'D2.1'.value -match '3 stalls over 50 ms in 6\.00 min' -and $x.'D2.1'.value -match 'instrument.s own work set apart: 1 stalls, worst 900\.0 ms') 'the value says the count, the minutes and the instrument''s stalls'
+    New-StallFiles $run @((St 60), (Sum 60000)) @((St 1200), (Sum 120000)) @((Sum 180000))
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D2.3'.score 3.0 'D2.3 fails with a stall of 1200 ms'
+    Assert-True ($x.'D2.1'.score -lt 5) 'D2.1 is low with a stall of 1200 ms'
+    # a rule whose file is missing is not seen; a summary missing is void
+    $run = New-RunFolder 'stalls-missing' $true $good $true
+    New-StallFiles $run @((Sum 60000)) @((Sum 60000)) $null
+    $x = (Invoke-Score $run).scores.rules.'D2.1'
+    Assert-True ($null -eq $x.score -and $x.value -eq 'not seen' -and $x.reasons[0] -match 'timed') 'D2.1 is not seen without the timed walk''s stalls, with the reason'
+    $run = New-RunFolder 'stalls-void' $true $good $true
+    New-StallFiles $run @((Sum 60000)) @((St 70)) @((Sum 60000))
+    $x = (Invoke-Score $run).scores.rules
+    Assert-True ($null -eq $x.'D2.2'.score -and $x.'D2.2'.value -eq 'void' -and $null -eq $x.'D2.3'.score) 'a stalls file with no summary is void, not scored'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

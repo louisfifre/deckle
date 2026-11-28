@@ -571,4 +571,50 @@ function Get-TrxClassCounts {
     }
     return $counts
 }
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts
+
+function Get-UiStalls {
+    # D2.1 to D2.3 from the stalls.jsonl of the steps (label -> its lines, parsed or
+    # not): the stalls of the browser and those of the instrument's own work are
+    # counted apart. A file with no summary line, or less than 10 s of probe time in
+    # all, is a value that cannot be true: void, with the reason.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][hashtable]$Files)
+    $invariant = [Globalization.CultureInfo]::InvariantCulture
+    $browser = [Collections.Generic.List[double]]::new()
+    $instrument = [Collections.Generic.List[double]]::new()
+    $activeMs = 0.0
+    $reasons = [Collections.Generic.List[string]]::new()
+    if ($Files.Count -eq 0) { $reasons.Add('no stalls file given') }
+    foreach ($label in @($Files.Keys | Sort-Object)) {
+        $summaries = 0
+        foreach ($raw in @($Files[$label])) {
+            $line = if ($raw -is [string]) { try { $raw | ConvertFrom-Json } catch { $null } } else { $raw }
+            if ($null -eq $line) { continue }
+            if ($line.PSObject.Properties['summary'] -and [bool]$line.summary) {
+                $summaries++
+                $activeMs += [double]$line.activeMs
+            }
+            elseif ($line.PSObject.Properties['ms']) {
+                $isInstrument = $line.PSObject.Properties['instrument'] -and [bool]$line.instrument
+                if ($isInstrument) { $instrument.Add([double]$line.ms) } else { $browser.Add([double]$line.ms) }
+            }
+        }
+        if ($summaries -eq 0) { $reasons.Add("${label}: no summary line (the probe did not stop)") }
+    }
+    if ($reasons.Count -eq 0 -and $activeMs -lt 10000) { $reasons.Add("the probe was active $([math]::Round($activeMs / 1000, 1)) s in all, under 10 s: a value that cannot be true for a run") }
+    $minutes = $activeMs / 60000.0
+    $worst = if ($browser.Count -gt 0) { ($browser | Measure-Object -Maximum).Maximum } else { 0 }
+    $instrumentWorst = if ($instrument.Count -gt 0) { ($instrument | Measure-Object -Maximum).Maximum } else { 0 }
+    [pscustomobject]@{
+        worstMs           = [double]$worst
+        count             = $browser.Count
+        minutes           = [math]::Round($minutes, 3)
+        perMinute         = $(if ($minutes -gt 0) { [math]::Round($browser.Count / $minutes, 2) } else { $null })
+        overOneSecond     = @($browser | Where-Object { $_ -ge 1000 }).Count
+        instrumentStalls  = $instrument.Count
+        instrumentWorstMs = [double]$instrumentWorst
+        void              = ($reasons.Count -gt 0)
+        reason            = ($reasons -join '; ')
+    }
+}
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts, Get-UiStalls
