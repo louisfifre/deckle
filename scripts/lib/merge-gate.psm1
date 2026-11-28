@@ -1,7 +1,7 @@
 # The decisions of the merge gate (scripts/merge-branch.ps1), kept apart from
-# the runs so its tests can feed them plain values: which apps a change
-# reaches, which checks proved unstable on the same tree, and the three-state
-# table that ends every gate run.
+# the runs so its tests can feed them plain values: which apps and which Rust
+# crates a change reaches, how a crate's cargo test went, which checks proved
+# unstable on the same tree, and the three-state table that ends every gate run.
 
 # The five executables of the suite, as scripts/self-check.ps1 names them.
 $script:GateApps = [ordered]@{
@@ -72,6 +72,86 @@ function Get-GateTouchedApps {
         })
 }
 
+# Which Rust crates the changed paths reach, each with the first path that
+# reached it. A crate is a folder of native/ that holds a Cargo.toml; a path
+# under it reaches that crate and, through the `path` dependencies the
+# manifests declare, every crate that depends on it, so a change in the core
+# also runs the tests of the C door built on it.
+function Get-GateTouchedCrates {
+    param([Parameter(Mandatory)][string]$RepoRoot, [string[]]$ChangedPaths = @())
+
+    $native = Join-Path $RepoRoot 'native'
+    $dependencies = [ordered]@{}
+    foreach ($dir in @(Get-ChildItem -LiteralPath $native -Directory -ErrorAction SilentlyContinue | Sort-Object Name)) {
+        $manifest = Join-Path $dir.FullName 'Cargo.toml'
+        if (-not (Test-Path -LiteralPath $manifest)) { continue }
+        $dependencies[$dir.Name] = @([regex]::Matches((Get-Content -Raw -LiteralPath $manifest), 'path\s*=\s*"([^"]+)"') | ForEach-Object {
+                Split-Path -Leaf ([IO.Path]::GetFullPath((Join-Path $dir.FullName $_.Groups[1].Value)))
+            })
+    }
+    $touched = [ordered]@{}
+    foreach ($raw in $ChangedPaths) {
+        $path = $raw -replace '\\', '/'
+        if ($path -match '^native/([^/]+)/' -and $dependencies.Contains($Matches[1]) -and -not $touched.Contains($Matches[1])) {
+            $touched[$Matches[1]] = $path
+        }
+    }
+    do {
+        $grew = $false
+        foreach ($crate in $dependencies.Keys) {
+            if ($touched.Contains($crate)) { continue }
+            $reachedBy = @($dependencies[$crate] | Where-Object { $touched.Contains($_) } | Select-Object -First 1)
+            if ($reachedBy.Count -gt 0) { $touched[$crate] = $touched[$reachedBy[0]]; $grew = $true }
+        }
+    } while ($grew)
+    return @($dependencies.Keys | Where-Object { $touched.Contains($_) } | ForEach-Object {
+            [pscustomobject]@{ Crate = $_; Because = $touched[$_] }
+        })
+}
+
+# Runs `cargo test` on one crate and says how it went: the table row, whether
+# a test result exists (Ran), the tests that failed, and the lines that explain
+# a red. Cargo is passed in, so that its absence is a red the gate states,
+# never a skip; a missing tool is not a test result, so that run counts as
+# neither passed nor failed for the instability record.
+function Invoke-GateCrateTests {
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][object]$Crate,
+        [string]$Cargo,
+        [Parameter(Mandatory)][string]$Log
+    )
+
+    $check = "Rust tests of $($Crate.Crate) (reached by $($Crate.Because))"
+    if (-not $Cargo) {
+        $why = 'cargo was not found on PATH: the Rust tests need the Rust toolchain (rust-gnu, through Scoop)'
+        return [pscustomobject]@{ Check = $check; Proof = $why; State = 'red'; Ran = $false; Failed = @(); Details = @("  $why") }
+    }
+    $started = Get-Date
+    $manifest = Join-Path $RepoRoot "native\$($Crate.Crate)\Cargo.toml"
+    & $Cargo test --color never --manifest-path $manifest *> $Log
+    $code = $LASTEXITCODE
+    $lines = @(Get-Content -LiteralPath $Log -ErrorAction SilentlyContinue)
+    $passed = 0; $failedCount = 0; $ignored = 0
+    foreach ($m in @($lines | Select-String -Pattern 'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored')) {
+        $passed += [int]$m.Matches[0].Groups[1].Value
+        $failedCount += [int]$m.Matches[0].Groups[2].Value
+        $ignored += [int]$m.Matches[0].Groups[3].Value
+    }
+    $failed = @($lines | Select-String -Pattern '^test (\S+) \.\.\. FAILED' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -Unique)
+    $proof = "cargo test, $passed passed, $ignored ignored, $failedCount failed, $([int]((Get-Date) - $started).TotalSeconds) s"
+    if ($code -eq 0 -and $failedCount -eq 0) {
+        return [pscustomobject]@{ Check = $check; Proof = $proof; State = 'green'; Ran = $true; Failed = @(); Details = @() }
+    }
+    $details = @($failed | ForEach-Object { "  FAIL $($Crate.Crate): $_" })
+    # A crate that does not compile names no test: it is named by its run.
+    if ($failed.Count -eq 0) {
+        $failed = @('the test run')
+        $details = @($lines | Where-Object { $_ -match '^error' } | Select-Object -First 5 | ForEach-Object { "  $($_.Trim())" })
+    }
+    return [pscustomobject]@{ Check = $check; Proof = "$proof, log $Log"; State = 'red'; Ran = $true; Failed = $failed; Details = $details }
+}
+
 # The checks that proved unstable on this tree: a check is unstable when it
 # failed in one run of the tree and passed in another. A run records the steps
 # it reached (Ran) and the checks that failed (Failed, each "<step>: <name>"),
@@ -110,4 +190,4 @@ function Format-GateTable {
     return @($lines)
 }
 
-Export-ModuleMember -Function Get-GateTouchedApps, Get-GateUnstableChecks, Format-GateTable
+Export-ModuleMember -Function Get-GateTouchedApps, Get-GateTouchedCrates, Invoke-GateCrateTests, Get-GateUnstableChecks, Format-GateTable
