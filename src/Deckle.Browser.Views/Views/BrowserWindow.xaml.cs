@@ -440,6 +440,7 @@ public sealed partial class BrowserWindow : Window
         core.NavigationCompleted += (_, args) =>
         {
             OnNavigationCompleted(panel, args);
+            AdblockNavigationCompleted(panel, core);
             if (args.IsSuccess && !_isPrivate) _history.Record(core.Source, core.DocumentTitle, DateTimeOffset.UtcNow);
             if (_shown == panel) UpdateHistoryButtons();
             panel.Loaded.TrySetResult();

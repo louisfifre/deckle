@@ -50,6 +50,10 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     public Task? CosmeticPending { get; set; }
     public string? CosmeticTarget { get; set; }
 
+    /// <summary>The engine's cosmetic answer for the current top-level navigation's target
+    /// (its exceptions and generichide decide the generic hiding passes); null when none.</summary>
+    public Deckle.Browser.Adblock.CosmeticResources? CosmeticResources { get; set; }
+
     /// <summary>The pairing id and the start of the navigation under way, for
     /// the log's start and end of it; null while none is.</summary>
     public string? NavigationWorkId { get; set; }

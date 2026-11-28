@@ -27,6 +27,22 @@ namespace Deckle.Browser.Views;
 // goes on unchanged. A script still late after 500 ms is a Warning (a count of
 // milliseconds, no address) and that page loads without its cosmetic filters.
 //
+// Generic hiding: the engine's cosmetic answer holds the rules of the site and the
+// generic ones without a class or an id, but not the generic rules keyed by a class
+// or an id (##.ad-banner, ###ad-top), most of EasyList's. Those need the names the
+// page uses. The panel keeps the answer of the current top-level navigation (its
+// exceptions and generichide). A pass runs one fixed script that collects the class
+// names and ids not yet returned (a page global under Symbol.for('deckle.cosmetic')
+// remembers them, at most 5000 names a pass), asks the engine for their selectors
+// and appends one constructed stylesheet with them. The page never talks to the
+// shell (web messages stay off); the shell reads the page. Passes run for http and
+// https top-level pages whose answer has generichide false, while an engine is in
+// force: at DOMContentLoaded, at NavigationCompleted, then 2 s and 6 s after it, and
+// never after. A pass belongs to its navigation (the panel's ticket): one of an old
+// navigation does nothing, and none runs on a suspended view (never woken for it).
+// Limit: an element added more than 6 s after the load escapes the generic rules;
+// the per-site rules, which are in the document-created script, still apply to it.
+//
 // There is no "disable on this site" yet, and the shield is a state, not a
 // toggle. Nothing here logs an address: the count shown is a number.
 public sealed partial class BrowserWindow
@@ -37,6 +53,90 @@ public sealed partial class BrowserWindow
         // of workers, which the two-argument one leaves to the page's document.
         core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
         core.WebResourceRequested += (_, args) => OnWebResourceRequested(panel, args);
+        core.DOMContentLoaded += (_, _) => _ = GenericHidePassAsync(panel, core, panel.CosmeticTicket);
+    }
+
+    // The page finished loading: one pass now, two later; all belong to this navigation.
+    private void AdblockNavigationCompleted(PanelItem panel, CoreWebView2 core)
+    {
+        int ticket = panel.CosmeticTicket;
+        _ = GenericHidePassesAfterLoadAsync(panel, core, ticket);
+    }
+
+    private static async Task GenericHidePassesAfterLoadAsync(PanelItem panel, CoreWebView2 core, int ticket)
+    {
+        await GenericHidePassAsync(panel, core, ticket);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        await GenericHidePassAsync(panel, core, ticket);
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        await GenericHidePassAsync(panel, core, ticket);
+    }
+
+    // Collects the names the page has not yet returned (the page remembers them), at most 5000 a pass.
+    private const string CollectNamesScript = """
+        (function(){
+          var k=Symbol.for('deckle.cosmetic');
+          var s=window[k]||(window[k]={c:new Set(),i:new Set()});
+          var c=[],i=[],n=0,max=5000;
+          var all=document.querySelectorAll('[class],[id]');
+          for(var e=0;e<all.length&&n<max;e++){
+            var el=all[e];
+            var id=el.id;
+            if(typeof id==='string'&&id&&!s.i.has(id)){s.i.add(id);i.push(id);n++;}
+            var cl=el.classList;
+            if(cl)for(var j=0;j<cl.length&&n<max;j++){var name=cl[j];if(!s.c.has(name)){s.c.add(name);c.push(name);n++;}}
+          }
+          return JSON.stringify({c:c,i:i});
+        })()
+        """;
+
+    private static async Task GenericHidePassAsync(PanelItem panel, CoreWebView2 core, int ticket)
+    {
+        try
+        {
+            if (!GenericPassAllowed(panel, core, ticket, out AdblockEngine? engine, out CosmeticResources? cosmetic)) return;
+
+            string raw = await core.ExecuteScriptAsync(CollectNamesScript);
+            if (!GenericPassAllowed(panel, core, ticket, out engine, out cosmetic)) return;
+            if (JsonSerializer.Deserialize<string>(raw) is not { } json) return;
+            using JsonDocument names = JsonDocument.Parse(json);
+            string[] classes = Strings(names.RootElement, "c");
+            string[] ids = Strings(names.RootElement, "i");
+            if (classes.Length == 0 && ids.Length == 0) return;
+
+            IReadOnlyList<string> selectors = engine!.HiddenClassIdSelectors(classes, ids, cosmetic!.Exceptions);
+            if (selectors.Count == 0) return;
+            if (!GenericPassAllowed(panel, core, ticket, out _, out _)) return;
+
+            string css = string.Join("\n", selectors.Select(s => s + " { display: none !important; }"));
+            await core.ExecuteScriptAsync(
+                "(function(){try{var s=new CSSStyleSheet();s.replaceSync(" + JsonSerializer.Serialize(css)
+                + ");document.adoptedStyleSheets=[...document.adoptedStyleSheets,s];}catch(e){}})();");
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException or JsonException)
+        {
+            // The page went away or answered something else: the next pass tries again.
+        }
+    }
+
+    private static string[] Strings(JsonElement root, string key) =>
+        root.TryGetProperty(key, out JsonElement array) && array.ValueKind == JsonValueKind.Array
+            ? array.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToArray()
+            : [];
+
+    // True while this navigation is still the panel's, the page is http(s) with generic hiding on,
+    // an engine is in force and the view is awake.
+    private static bool GenericPassAllowed(PanelItem panel, CoreWebView2 core, int ticket, out AdblockEngine? engine, out CosmeticResources? cosmetic)
+    {
+        engine = BrowserAdblock.Engine;
+        cosmetic = panel.CosmeticResources;
+        return engine is not null
+            && cosmetic is { GenericHide: false }
+            && ticket == panel.CosmeticTicket
+            && panel.View?.CoreWebView2 == core
+            && !core.IsSuspended
+            && Uri.TryCreate(core.Source, UriKind.Absolute, out Uri? source)
+            && source.Scheme is "http" or "https";
     }
 
     private void OnWebResourceRequested(PanelItem panel, CoreWebView2WebResourceRequestedEventArgs args)
@@ -108,6 +208,7 @@ public sealed partial class BrowserWindow
     private static async Task InstallCosmeticAsync(PanelItem panel, CoreWebView2 core, Uri target)
     {
         int ticket = ++panel.CosmeticTicket;
+        panel.CosmeticResources = null;
         if (panel.CosmeticScriptId is { } previous)
         {
             panel.CosmeticScriptId = null;
@@ -117,7 +218,9 @@ public sealed partial class BrowserWindow
         AdblockEngine? engine = BrowserAdblock.Engine;
         if (engine is null || target.Scheme is not ("http" or "https")) return;
 
-        string? script = CosmeticScript(engine.Cosmetic(target.AbsoluteUri));
+        CosmeticResources cosmetic = engine.Cosmetic(target.AbsoluteUri);
+        panel.CosmeticResources = cosmetic;
+        string? script = CosmeticScript(cosmetic);
         if (script is null) return;
 
         string id = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
