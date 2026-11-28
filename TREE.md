@@ -106,6 +106,8 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── native/
 │   ├── deckle-playback/
 │   │   ├── src/
+│   │   │   ├── bin/
+│   │   │   │   └── describe.rs
 │   │   │   ├── ebml/
 │   │   │   │   ├── element.rs
 │   │   │   │   ├── mod.rs
