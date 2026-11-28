@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, Gates2Walk.Slug, ListsLaunchWalk.Slug];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -101,6 +101,13 @@ internal static class BrowserSelfCheck
             return;
         }
 
+        // A launch on the real blocker, its lists stale and its refresh held by a local stand-in (D8.6): before the pinning below.
+        if (only == ListsLaunchWalk.Slug)
+        {
+            Step("browser/" + only);
+            await ListsLaunchWalk.RunAsync(context);
+            return;
+        }
         // The blocker's engine is built from one local rule, so the run reaches
         // no list server; the probe by hand (AdblockProbe) is the one run that
         // lets the real lists load. Pinned before the window exists, which
@@ -309,6 +316,11 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
             }
 
+            if (only is null or Gates2Walk.Slug)
+            {
+                Step("browser/gates2");
+                await Isolated("browser/gates2", () => Gates2Walk.RunAsync(context, browser));
+            }
             if (walkFailures.Count > 0) throw new AggregateException("walks failed: " + string.Join(" | ", walkFailures.Select(f => f.Message)), walkFailures);
 
             context.Measures.Outcome = "passed";

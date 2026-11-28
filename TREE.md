@@ -907,10 +907,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CosmeticRaceWalk.cs
 │   │   ├── Deckle.Browser.App.csproj
 │   │   ├── DeckleBrowserAppSource.cs
+│   │   ├── Gates2Walk.cs
 │   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
 │   │   ├── HistoryWalk.cs
 │   │   ├── LaunchWalk.cs
+│   │   ├── ListsLaunchWalk.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs

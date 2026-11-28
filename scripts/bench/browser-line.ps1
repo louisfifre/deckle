@@ -255,6 +255,9 @@ try {
             $dataRoot = Get-DataRoot $folder
             $logCopied = Copy-AppLog $dataRoot $folder
             Remove-KeptDataRoot $dataRoot
+            # D8.6: a launch on the real blocker, its list refresh held by a stand-in on the loopback address (ListsLaunchWalk.cs); its check joins the walks'.
+            $lists = Invoke-SelfCheck -Only 'browser/lists-launch' -OutputFolder (Join-Path $folder 'lists-launch') -TextFile (Join-Path $folder 'lists-launch.txt') -TimeoutSeconds 120
+            foreach ($c in @(Read-JsonLines (Join-Path $folder 'lists-launch\checks.jsonl'))) { Add-Content -LiteralPath (Join-Path $folder 'checks.jsonl') -Value ($c | ConvertTo-Json -Compress) -Encoding utf8 }
             $checks = @(Read-JsonLines (Join-Path $folder 'checks.jsonl'))
             Save-Json ([ordered]@{ void = $result.void; reason = $result.voidReason; exitCode = $result.exitCode; seconds = $result.seconds; cause = $result.cause; checks = $checks.Count; log = $logCopied }) (Join-Path $folder 'walks.json')
             if ($result.void) { return "void: $($result.voidReason)" }
