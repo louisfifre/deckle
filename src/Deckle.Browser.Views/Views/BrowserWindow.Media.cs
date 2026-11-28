@@ -17,8 +17,13 @@ namespace Deckle.Browser.Views;
 // and the first playing video or audio element. The Windows media sessions
 // (GlobalSystemMediaTransportControlsSessionManager) were tried first and are not
 // used: see the note at SessionProbe in the self-check's walk for what was seen.
-// Play/pause, restart (previous), picture-in-picture and the site's own next
-// button are scripts too; mute is the engine's (CoreWebView2.IsMuted).
+// Next and previous are what a site declares as its media session: a script
+// registered on every web view before its first page (MediaSessionScript) wraps
+// navigator.mediaSession.setActionHandler and keeps the page's 'nexttrack' and
+// 'previoustrack' handlers (they cannot be read back), and the card calls them.
+// Without a kept handler, next presses YouTube's own next button (else it is
+// disabled) and previous restarts the media. Play/pause, picture-in-picture are
+// scripts too; mute is the engine's (CoreWebView2.IsMuted).
 //
 // The title and the artist are what the page says: never logged.
 public sealed partial class BrowserWindow
@@ -28,12 +33,28 @@ public sealed partial class BrowserWindow
         "var els=[].slice.call(document.querySelectorAll('video,audio'));"
         + "var e=els.find(function(x){return !x.paused&&!x.ended})||els[0];";
 
+    // Registered once per web view, before its first navigation. The handlers the
+    // page sets are kept in a map under Symbol.for('deckle.media') on
+    // navigator.mediaSession; a null handler removes the entry. It calls the
+    // original and never throws into the page.
+    private const string MediaSessionScript =
+        "(function(){try{var P=window.MediaSession&&MediaSession.prototype;if(!P||!P.setActionHandler)return;"
+        + "var orig=P.setActionHandler;var K=Symbol.for('deckle.media');"
+        + "P.setActionHandler=function(action,handler){"
+        + "try{var s=navigator.mediaSession;var m=s[K];if(!m){m=Object.create(null);Object.defineProperty(s,K,{value:m});}"
+        + "if(typeof handler==='function')m[action]=handler;else delete m[action];}catch(e){}"
+        + "return orig.apply(this,arguments);};}catch(e){}})();";
+
+    private const string KeptHandler =
+        "var K=Symbol.for('deckle.media');var kept=(navigator.mediaSession&&navigator.mediaSession[K])||{};";
+
     private const string ReadMediaScript =
-        "(function(){" + PickMedia
+        "(function(){" + PickMedia + KeptHandler
         + "var m=navigator.mediaSession&&navigator.mediaSession.metadata;"
         + "return JSON.stringify({title:(m&&m.title)?m.title:document.title,artist:(m&&m.artist)?m.artist:'',"
         + "position:e?e.currentTime:0,duration:(e&&isFinite(e.duration))?e.duration:0,paused:e?e.paused:true,"
-        + "hasVideo:!!document.querySelector('video'),hasNext:!!document.querySelector('.ytp-next-button')});})()";
+        + "hasVideo:!!document.querySelector('video'),hasNext:!!kept.nexttrack||!!document.querySelector('.ytp-next-button'),"
+        + "hasPrevious:!!kept.previoustrack});})()";
 
     private const string TogglePlayScript =
         "(function(){" + PickMedia + "if(!e)return;if(e.paused)e.play();else e.pause();})()";
@@ -42,15 +63,22 @@ public sealed partial class BrowserWindow
         "(function(){[].slice.call(document.querySelectorAll('video,audio')).forEach(function(x){x.pause();});})()";
 
     private const string RestartScript =
-        "(function(){" + PickMedia + "if(e)e.currentTime=0;})()";
+        "(function(){" + PickMedia + KeptHandler
+        + "if(kept.previoustrack){try{kept.previoustrack({action:'previoustrack'});}catch(x){}return;}"
+        + "if(e)e.currentTime=0;})()";
 
     private const string NextScript =
-        "(function(){var b=document.querySelector('.ytp-next-button');if(b)b.click();})()";
+        "(function(){" + KeptHandler
+        + "if(kept.nexttrack){try{kept.nexttrack({action:'nexttrack'});}catch(x){}return;}"
+        + "var b=document.querySelector('.ytp-next-button');if(b)b.click();})()";
 
     private const string PictureInPictureScript =
         "(function(){var v=document.querySelector('video');if(!v)return;"
         + "if(document.pictureInPictureElement)document.exitPictureInPicture();"
         + "else v.requestPictureInPicture().catch(function(){});})()";
+
+    private static async Task RegisterMediaScriptAsync(CoreWebView2 core) =>
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaSessionScript);
 
     private readonly HashSet<Guid> _mediaDismissed = [];
     private DispatcherQueueTimer? _mediaTimer;
@@ -180,15 +208,16 @@ public sealed partial class BrowserWindow
         _ = RunMediaScriptAsync(TogglePlayScript);
     }
 
-    // Previous restarts the media: a page has no "previous" of its own to call.
+    // Previous calls the page's previoustrack handler when it set one, else it
+    // restarts the media.
     private void OnMediaPreviousClick(object sender, RoutedEventArgs e)
     {
         using var gesture = new GestureScope(BrowserGesture.MediaPrevious);
         _ = RunMediaScriptAsync(RestartScript);
     }
 
-    // Next presses the site's own next button when it has one (the button is
-    // disabled when it has none).
+    // Next calls the page's nexttrack handler, else presses the site's own next
+    // button (the button is disabled when it has neither).
     private void OnMediaNextClick(object sender, RoutedEventArgs e)
     {
         using var gesture = new GestureScope(BrowserGesture.MediaNext);

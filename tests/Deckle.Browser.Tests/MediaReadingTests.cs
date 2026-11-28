@@ -12,11 +12,11 @@ public sealed class MediaReadingTests
     public void AReadAsAScriptReturnsItParses()
     {
         string result = AsScriptResult(
-            """{"title":"Walk tone","artist":"Deckle","position":12.5,"duration":200,"paused":false,"hasVideo":true,"hasNext":true}""");
+            """{"title":"Walk tone","artist":"Deckle","position":12.5,"duration":200,"paused":false,"hasVideo":true,"hasNext":true,"hasPrevious":true}""");
 
         MediaReading? reading = MediaReading.Parse(result);
 
-        Assert.Equal(new MediaReading("Walk tone", "Deckle", 12.5, 200, false, true, true), reading);
+        Assert.Equal(new MediaReading("Walk tone", "Deckle", 12.5, 200, false, true, true, true), reading);
         Assert.Equal(0.0625, reading!.Progress);
     }
 
@@ -25,8 +25,17 @@ public sealed class MediaReadingTests
     {
         MediaReading? reading = MediaReading.Parse("""{"title":"T"}""");
 
-        Assert.Equal(new MediaReading("T", "", 0, 0, true, false, false), reading);
+        Assert.Equal(new MediaReading("T", "", 0, 0, true, false, false, false), reading);
         Assert.Equal(0, reading!.Progress);
+    }
+
+    [Fact]
+    public void ThePreviousFlagIsReadApartFromTheNextOne()
+    {
+        MediaReading? reading = MediaReading.Parse("""{"hasNext":false,"hasPrevious":true}""");
+
+        Assert.False(reading!.HasNext);
+        Assert.True(reading.HasPrevious);
     }
 
     [Theory]

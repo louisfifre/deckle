@@ -402,6 +402,7 @@ public sealed partial class BrowserWindow : Window
             WebView2 view = panel.View!;
             await EnsureCoreAsync(view);
             panel.Generation = _environmentGeneration;
+            await RegisterMediaScriptAsync(view.CoreWebView2);
             Wire(panel, view.CoreWebView2);
             view.CoreWebView2.Navigate(panel.Item.Url.Length > 0 ? panel.Item.Url : "about:blank");
             DeckleBrowserViewsSource.Log.WebViewReady(clock.ElapsedMilliseconds);
@@ -494,6 +495,7 @@ public sealed partial class BrowserWindow : Window
             PanelItem tab = AddTab("about:blank", at, adopt: true);
             await EnsureCoreAsync(tab.View!);
             tab.Generation = _environmentGeneration;
+            await RegisterMediaScriptAsync(tab.View.CoreWebView2);
             Wire(tab, tab.View.CoreWebView2);
             args.NewWindow = tab.View.CoreWebView2;
             args.Handled = true;

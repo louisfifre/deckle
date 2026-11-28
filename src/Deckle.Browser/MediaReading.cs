@@ -6,9 +6,10 @@ namespace Deckle.Browser;
 /// <summary>What the media card shows of a page that plays: the title and the
 /// artist (the page's media session, else its own title), the position and the
 /// duration in seconds (zero for a stream with none), whether it is paused,
-/// whether a picture can be shown (a video) and whether the site has a button
-/// for the next item.</summary>
-public sealed record MediaReading(string Title, string Artist, double Position, double Duration, bool Paused, bool HasVideo, bool HasNext)
+/// whether a picture can be shown (a video), whether the page can go to the next
+/// item (a media session handler or the site's own button) and to the previous one
+/// (a media session handler).</summary>
+public sealed record MediaReading(string Title, string Artist, double Position, double Duration, bool Paused, bool HasVideo, bool HasNext, bool HasPrevious = false)
 {
     /// <summary>The read of the page's media, as a script returns it: the
     /// JSON text of a string holding an object, or the object itself. Null
@@ -39,7 +40,7 @@ public sealed record MediaReading(string Title, string Artist, double Position, 
         return new MediaReading(
             Text(o, "title"), Text(o, "artist"),
             Number(o, "position"), Number(o, "duration"),
-            Flag(o, "paused", true), Flag(o, "hasVideo", false), Flag(o, "hasNext", false));
+            Flag(o, "paused", true), Flag(o, "hasVideo", false), Flag(o, "hasNext", false), Flag(o, "hasPrevious", false));
     }
 
     private static string Text(JsonElement o, string name) =>
