@@ -34,3 +34,13 @@
 - Cause: the disposed branch returned before any event.
 - Fix: `HostStartRefused` (Warning, Milestone) with reason `disposed`.
 - Guard: `StartingADisposedHostSaysWhyItDidNotStart`.
+
+## A body past the limit sometimes read as a reset instead of a 413
+
+- Trigger: an HTTP/1.1 client posts a body past `McpHttpHost.MaxRequestBodyBytes` to `/mcp` and streams it without awaiting `100 Continue`, as `HttpClient` does by default.
+- Symptom: `HttpRequestException`, « An established connection was aborted by the software in your host machine », in place of the 413. Seen once in 41 merge-gate runs (29 November 2026); reproduced 48 times in 400 requests sent 8 at a time against one host.
+- Cause: the host answers 413 on the announced `Content-Length` without reading the body, and the connection then closes with body bytes still unread. Windows answers unread bytes at close with a reset, which can reach the client before it reads the response. Observed: with `Expect: 100-continue` and an infinite continue timeout, the same loop gave 1000 answers out of 1000, all 413. Inferred, not traced in Kestrel's source: Kestrel declines to drain a body past its `MaxRequestBodySize` and closes the connection.
+- Violated invariant: none in the host, whose refusal is the HTTP-standard one; the test sent a refused body and relied on timing to read the answer. The trap is commented at the 413 check in `McpHttpHost.ProtectEndpointAsync`.
+- Fix: the test awaits `100 Continue` before sending the body, with no timeout, so the refused body never leaves the client.
+- Recurrence cue: an intermittent « connection aborted » on a request whose answer the host gives before reading its body (413, and also 401 or 403 on a large body).
+- Guard: `McpHttpHostTests.AClientAwaitingContinueLearnsItsBodyIsPastTheHostLimitWithoutSendingIt`.
