@@ -1884,6 +1884,15 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FilmDescription.cs
 │   │   │   ├── FilmReader.cs
 │   │   │   └── FilmReading.cs
+│   │   ├── Formatting/
+│   │   │   └── FilmSummary.cs
+│   │   ├── Library/
+│   │   │   ├── FilmEntry.cs
+│   │   │   ├── FilmFinder.cs
+│   │   │   ├── FilmFolder.cs
+│   │   │   ├── FilmFolderStore.cs
+│   │   │   ├── FilmLibrary.cs
+│   │   │   └── FilmShelf.cs
 │   │   ├── Playback/
 │   │   │   └── PlaybackCore.cs
 │   │   ├── Sample/
@@ -3289,7 +3298,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Movies.Tests/
 │   │   ├── Deckle.Movies.Tests.csproj
 │   │   ├── DeckleMoviesSourceEventIdTests.cs
+│   │   ├── FilmFinderTests.cs
+│   │   ├── FilmFolderStoreTests.cs
+│   │   ├── FilmLibraryTests.cs
 │   │   ├── FilmReaderTests.cs
+│   │   ├── FilmSummaryTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   └── ScratchFolder.cs
 │   ├── Deckle.Notifications.Tests/
