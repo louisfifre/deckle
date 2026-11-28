@@ -90,7 +90,7 @@ param(
     # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [string]$Only,
-    [ValidateSet('system', 'render')]
+    # system or render; checked below like App, for the same reason.
     [string]$Capture = 'system',
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
@@ -105,6 +105,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($App -notin 'deckle', 'mail', 'folders', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, projects or browser, not '$App'."); exit 1 }
+if ($Capture -notin 'system', 'render') { [Console]::Error.WriteLine("-Capture is system or render, not '$Capture'."); exit 1 }
 
 $GivenDataRoot = $false
 if ($DataRoot) {

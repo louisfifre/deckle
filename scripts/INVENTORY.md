@@ -36,8 +36,9 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
 - `read-log.ps1` — **Read Deckle's log.** Prints the latest entries of Deckle's diagnostics log, one line each: time, level, provider and event, message.
   - Actions: Inspect / log · Inspect / trace `-Trace`
   - Parameters: -Trace, -Last <int>, -Level <string>, -SinceMinutes <int>, -Match <string>, -Payload, -DataRoot <string>
-- `self-check.ps1` — No description. (not in the menu)
-  - Parameters: -App <string>, -Only <string>, -Capture <string>, -Configuration <string>, -Target <string>, -TimeoutSeconds <int>, -OutputFolder <string>, -LinkModels, -KeepData, -DataRoot <string>
+- `self-check.ps1` — **Self-check the built app.** Runs a built app of the suite once in its self-check mode and judges its report.
+  - Actions: Self-check · Self-check Mail `-App mail` · Self-check Folders `-App folders` · Self-check Projects `-App projects` · Self-check Browser `-App browser`
+  - Parameters: -App <string>, -Only <string>, -Capture <string>, -Configuration Debug|Release, -Target <string>, -TimeoutSeconds <int>, -OutputFolder <string>, -LinkModels, -KeepData, -DataRoot <string>
 - `stats.ps1` — **Repository statistics.** Walk every project under src\ and build one file inventory per Deckle module, with line counts.
   - Actions: Statistics / repository
   - Parameters: -Target <string>, -WatchThreshold <int>, -TooLargeThreshold <int>, -CSharpWatchThreshold <int>, -CSharpTooLargeThreshold <int>, -ResourceWatchThreshold <int>, -ResourceTooLargeThreshold <int>, -Json <string>, -PassThru
