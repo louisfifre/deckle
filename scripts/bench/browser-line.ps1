@@ -1,0 +1,280 @@
+<#
+.SYNOPSIS
+    Run the thin line of the browser quality rubric
+.DESCRIPTION
+    One run of the thin line of the Deckle Browser quality rubric on the built DeckleBrowser.exe of this checkout (it never builds): the smoke (point 20), the D1.3 measure of coming back to a pinned site that is awake, the D7.7 gate of the tabs walk, and the captures and input folder of the D4.1 judges. Every walk is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
+.PARAMETER EvidenceRoot
+    The folder that holds one folder per run.
+.PARAMETER Label
+    A short word kept in the run folder's name ("baseline-1", "faults").
+.PARAMETER Configuration
+    Which build to run. Release by default.
+.PARAMETER Steps
+    Which steps to run: smoke, d1.3, d7.7, d4.1 (all four by default). D4.1 needs the captures of D7.7.
+.PARAMETER MaxRestWaitSec
+    How long to wait for the machine to be at rest before the D1.3 measure. The measure is not made for this run when it never is.
+.PARAMETER RubricPath
+    The rubric file: hashed in run.json and copied into the judges' input.
+.PARAMETER ZenCaptures
+    The folder that holds the three zen-*.png captures of Zen (the maintainer's
+    own, kept outside this repository).
+.NOTES
+    order: 132
+#>
+
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [string]$EvidenceRoot,
+    [string]$Label = 'run',
+    [ValidateSet('Release', 'Debug')]
+    [string]$Configuration = 'Release',
+    [ValidateSet('smoke', 'd1.3', 'd7.7', 'd4.1')]
+    [string[]]$Steps = @('smoke', 'd1.3', 'd7.7', 'd4.1'),
+    [ValidateRange(0, 7200)]
+    [int]$MaxRestWaitSec = 900,
+    [Parameter(Mandatory)]
+    [string]$RubricPath,
+    [Parameter(Mandatory)]
+    [string]$ZenCaptures
+)
+
+$ErrorActionPreference = 'Stop'
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
+
+function Get-Git([string[]]$GitArguments) {
+    $out = & git -C $RepoRoot @GitArguments 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "git $($GitArguments -join ' ') failed: $out" }
+    return (@($out) -join "`n").Trim()
+}
+
+if (-not (Test-Path -LiteralPath $RubricPath)) { throw "The rubric is not at $RubricPath." }
+$dirty = Get-Git @('status', '--porcelain', '--', 'src')
+if ($dirty) { throw "src/ holds uncommitted changes; the build would not be the commit named:`n$dirty" }
+
+$commit = Get-Git @('rev-parse', '--short=8', 'HEAD')
+$branch = Get-Git @('rev-parse', '--abbrev-ref', 'HEAD')
+$startedUtc = (Get-Date).ToUniversalTime()
+$runName = '{0}-{1}-{2}-{3}' -f (Get-Date -Format 'yyyy-MM-dd-HHmm'), $commit, $Configuration.ToLowerInvariant(), $Label
+$run = Join-Path $EvidenceRoot $runName
+if (Test-Path -LiteralPath $run) { throw "The run folder exists already: $run" }
+$null = New-Item -ItemType Directory -Path $run
+
+$exe = Join-Path $RepoRoot "artifacts\bin\Deckle.Browser.App\$($Configuration.ToLowerInvariant())\DeckleBrowser.exe"
+if (-not (Test-Path -LiteralPath $exe)) { throw "No built app at $exe. Build it first (scripts/build-locked.ps1 -Project src/Deckle.Browser.App/Deckle.Browser.App.csproj -Configuration $Configuration)." }
+
+$selfCheck = Join-Path $RepoRoot 'scripts\self-check.ps1'
+$stamp = { (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture) }
+
+$record = [ordered]@{
+    commit        = $commit
+    branch        = $branch
+    configuration = $Configuration
+    label         = $Label
+    startedUtc    = & $stamp
+    rubricSha256  = (Get-FileHash -LiteralPath $RubricPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    exe           = $exe
+    exeLastWrite  = (Get-Item -LiteralPath $exe).LastWriteTimeUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+    steps         = [ordered]@{}
+    stoppedAt     = $null
+    endedUtc      = $null
+}
+function Save-Record { $record | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $run 'run.json') -Encoding utf8 }
+Save-Record
+
+function New-Folder([string]$Path) { $null = New-Item -ItemType Directory -Force -Path $Path; return $Path }
+
+# One self-check call; its output goes to a text file of the step folder. The
+# timeout is the self-check's own: it kills the app and says so in its output.
+function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData) {
+    $arguments = @('-NoProfile', '-File', $selfCheck, '-App', 'browser', '-Configuration', $Configuration,
+        '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds)
+    if ($KeepData) { $arguments += '-KeepData' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    $clock.Stop()
+    $text = $lines -join "`n"
+    Set-Content -LiteralPath $TextFile -Value $text -Encoding utf8
+    $cause = $null
+    if ($text -match '(?m)^FAILED: timeout:.*$') { $cause = $Matches[0] }
+    [pscustomobject]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); text = $text; cause = $cause }
+}
+
+function Get-DataRoot([string]$OutputFolder) {
+    $reportPath = Join-Path $OutputFolder 'report.json'
+    if (-not (Test-Path -LiteralPath $reportPath)) { return $null }
+    $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    foreach ($name in 'data_root', 'dataRoot') {
+        if ($report.PSObject.Properties[$name] -and $report.$name) { return [string]$report.$name }
+    }
+    return $null
+}
+
+# The kept data root is deleted once read; only a folder the self-check made in
+# the temp folder is ever removed.
+function Remove-KeptDataRoot([string]$DataRoot) {
+    if (-not $DataRoot -or -not (Test-Path -LiteralPath $DataRoot)) { return }
+    $allowed = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check')) + [IO.Path]::DirectorySeparatorChar
+    $full = [IO.Path]::GetFullPath($DataRoot)
+    if (-not $full.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase)) { return }
+    foreach ($folder in 'native', 'models') {
+        $link = Join-Path $full $folder
+        if (Test-Path -LiteralPath $link) { (Get-Item -LiteralPath $link).Delete() }
+    }
+    try { Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop } catch { }
+    $parent = Split-Path -Parent $full
+    try { if (-not (Get-ChildItem -LiteralPath $parent -Force)) { Remove-Item -LiteralPath $parent -Force } } catch { }
+}
+
+function Save-Json($Value, [string]$Path) { $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8 }
+
+$wants = { param($n) $Steps -contains $n }
+$sampler = $null
+$smokePassed = $true
+try {
+    $sampler = Start-MachineSampler -OutFile (Join-Path $run 'machine.jsonl') -ExcludeTreeOf $PID
+
+    # Each step: a name, a body returning its outcome. A body that throws is a failed step.
+    function Invoke-Step([string]$Name, [scriptblock]$Body) {
+        $begin = Get-Date
+        $outcome = $null
+        try { $outcome = & $Body } catch { $outcome = "failed: $($_.Exception.Message)" }
+        $end = Get-Date
+        $record.steps[$Name] = [ordered]@{
+            startUtc = $begin.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture)
+            endUtc   = $end.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture)
+            minutes  = [math]::Round(($end - $begin).TotalMinutes, 2)
+            outcome  = [string]$outcome
+        }
+        Save-Record
+        Write-Host ("browser-line: {0}: {1}" -f $Name, $outcome)
+    }
+
+    # 3. smoke
+    if (& $wants 'smoke') {
+        Invoke-Step 'smoke' {
+            $folder = New-Folder (Join-Path $run 'smoke')
+            $lhm = Get-LhmSample
+            $result = Invoke-SelfCheck -Only 'browser/smoke' -OutputFolder (Join-Path $folder 'out') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 120
+            $checks = @(Read-JsonLines (Join-Path $folder 'out\checks.jsonl'))
+            $verdict = Get-SmokeVerdict -Checks $checks -LhmOk ([bool]$lhm.lhmOk) -ExitCode $result.exitCode -Seconds $result.seconds
+            $reason = $verdict.reason
+            if ($result.cause) { $reason = (($reason, $result.cause) | Where-Object { $_ }) -join '; ' }
+            Save-Json ([ordered]@{ passed = $verdict.passed; seconds = $result.seconds; lhmOk = [bool]$lhm.lhmOk; exitCode = $result.exitCode; checks = $checks; reason = $reason }) (Join-Path $folder 'smoke.json')
+            if (-not $verdict.passed) { $script:smokePassed = $false; return "failed: $reason" }
+            return 'passed'
+        }
+        if (-not $smokePassed) {
+            $record.stoppedAt = 'smoke'
+            Write-Host 'browser-line: the smoke failed; nothing else is run or scored.' -ForegroundColor Red
+        }
+    }
+
+    # 4. d1.3
+    if ($smokePassed -and (& $wants 'd1.3')) {
+        Invoke-Step 'd1.3' {
+            $folder = New-Folder (Join-Path $run 'd1.3')
+            $rest = Wait-MachineAtRest -ExcludeTreeOf $PID -MaxWaitSec $MaxRestWaitSec
+            Save-Json $rest (Join-Path $folder 'rest.json')
+            if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
+
+            $retryReason = $null
+            $walk = Join-Path $folder 'walk'
+            $result = Invoke-SelfCheck -Only 'browser/pinned-return' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180 -KeepData
+            if (Test-FocusGuardViolation $result.text) {
+                $retryReason = 'the focus guard reported a violation; the whole walk was run again once'
+                Remove-KeptDataRoot (Get-DataRoot $walk)
+                $walk = Join-Path $folder 'walk-2'
+                $result = Invoke-SelfCheck -Only 'browser/pinned-return' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check-2.txt') -TimeoutSeconds 180 -KeepData
+            }
+            $dataRoot = Get-DataRoot $walk
+            # The sampler writes once a second: let it write the last one.
+            Start-Sleep -Seconds 2
+
+            $lines = @(Read-JsonLines (Join-Path $walk 'pinned-return.jsonl'))
+            if ($lines.Count -eq 0) {
+                $why = "the walk left no press (exit code $($result.exitCode))" + $(if ($result.cause) { ": $($result.cause)" } else { '' })
+                Save-Json ([ordered]@{ made = 0; thrown = 0; kept = 0; p95 = $null; worst = $null; void = $true; voidReasons = @($why); frames = [ordered]@{ min = $null; max = $null }; rest = $rest; retry = $retryReason }) (Join-Path $folder 'measure.json')
+                Remove-KeptDataRoot $dataRoot
+                return "failed: $why"
+            }
+
+            $samples = @(Read-JsonLines (Join-Path $run 'machine.jsonl'))
+            $presses = @(ConvertTo-PressRecords -Lines $lines)
+            $joined = @(Join-ByTime -Records $presses -Samples $samples)
+            $judged = @(Set-AsleepThrownAway -Records @(Set-ThrownAway -Records $joined -OtherPct 20))
+            Write-JsonLines -Path (Join-Path $folder 'presses.jsonl') -Records $judged
+            $measure = Get-TimedMeasure -Runs $judged
+            $kept = @($judged | Where-Object { -not $_.thrown })
+            Save-Json ([ordered]@{
+                    made = $measure.made; thrown = $measure.thrown; kept = $measure.kept
+                    p95 = $measure.p95; worst = $measure.worst; void = $measure.void; voidReasons = $measure.voidReasons
+                    frames = (Get-FrameRange -Records $kept); rest = $rest; retry = $retryReason
+                }) (Join-Path $folder 'measure.json')
+
+            # The run's own log, with the machine sample of each line's second.
+            $logPath = if ($dataRoot) { Join-Path $dataRoot 'diagnostics\log.jsonl' } else { $null }
+            if ($logPath -and (Test-Path -LiteralPath $logPath)) {
+                Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl')
+                $log = @(Read-JsonLines (Join-Path $folder 'log.jsonl'))
+                Write-JsonLines -Path (Join-Path $folder 'log-joined.jsonl') -Records @(Join-LogLines -Lines $log -Samples $samples)
+            }
+            Remove-KeptDataRoot $dataRoot
+
+            if ($result.exitCode -ne 0) { return "failed: self-check exit code $($result.exitCode) after $($measure.made) presses" }
+            if ($measure.void) { return "void: $($measure.voidReasons -join '; ')" }
+            return "measured: p95 $($measure.p95) ms, worst $($measure.worst) ms, $($measure.kept) kept of $($measure.made)"
+        }
+    }
+
+    # 5. d7.7
+    if ($smokePassed -and (& $wants 'd7.7')) {
+        Invoke-Step 'd7.7' {
+            $folder = New-Folder (Join-Path $run 'd7.7')
+            $result = Invoke-SelfCheck -Only 'browser/tabs' -OutputFolder $folder -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
+            $checks = @(Read-JsonLines (Join-Path $folder 'checks.jsonl'))
+            $holds = Get-GateHolds -Checks $checks
+            Save-Json ([ordered]@{ holds = $holds; checks = $checks; exitCode = $result.exitCode }) (Join-Path $folder 'gate.json')
+            if ($null -eq $holds) { return 'not decided: a check of the gate is missing' }
+            return "gate holds: $holds"
+        }
+    }
+
+    # 6. d4.1
+    if ($smokePassed -and (& $wants 'd4.1')) {
+        Invoke-Step 'd4.1' {
+            $folder = New-Folder (Join-Path $run 'd4.1')
+            $tabs = Join-Path $run 'd7.7\captures\browser-tabs.png'
+            if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs capture of step d7.7 is missing (that step did not run, or captured nothing)' }
+            $zen = @(Get-ChildItem -LiteralPath $ZenCaptures -Filter 'zen-*.png' -File)
+            if ($zen.Count -ne 3) { throw "expected the three zen-*.png in $ZenCaptures, found $($zen.Count)" }
+
+            $result = Invoke-SelfCheck -Only 'browser/media' -OutputFolder (Join-Path $folder 'media') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
+            $media = Join-Path $folder 'media\captures\browser-media.png'
+            if (-not (Test-Path -LiteralPath $media)) { throw "the media walk left no capture (exit code $($result.exitCode))" }
+
+            $inputFolder = New-Folder (Join-Path $folder 'input')
+            Copy-Item -LiteralPath $RubricPath -Destination (Join-Path $inputFolder 'rubric.md')
+            $row = Get-StoryRow -RubricText (Get-Content -LiteralPath $RubricPath -Raw) -Id 'U5'
+            Set-Content -LiteralPath (Join-Path $inputFolder 'story.md') -Value (New-StoryText -Row $row) -Encoding utf8 -NoNewline
+            Copy-Item -LiteralPath $tabs -Destination (Join-Path $inputFolder 'deckle-tabs.png')
+            Copy-Item -LiteralPath $media -Destination (Join-Path $inputFolder 'deckle-media.png')
+            foreach ($z in $zen) { Copy-Item -LiteralPath $z.FullName -Destination (Join-Path $inputFolder $z.Name) }
+            Set-Content -LiteralPath (Join-Path $inputFolder 'captures.md') -Value (New-CapturesText -ZenFileNames @($zen.Name)) -Encoding utf8 -NoNewline
+            if ($result.exitCode -ne 0) { return "inputs ready; the media walk ended with exit code $($result.exitCode)" }
+            return 'inputs ready'
+        }
+    }
+}
+finally {
+    if ($sampler) { Stop-MachineSampler -Job $sampler }
+    $record.endedUtc = & $stamp
+    Save-Record
+}
+Write-Host "browser-line: run folder $run"
+if (-not $smokePassed) { exit 1 }
+exit 0

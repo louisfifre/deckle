@@ -175,6 +175,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── .deckle-scripts/
 │   │   └── manifest.json
 │   ├── bench/
+│   │   ├── browser-line-score.ps1  — Score a run of the browser thin line Reads one run folder made by browser-line.ps1 and writes scores.json and scores…
+│   │   ├── browser-line.ps1  — Run the thin line of the browser quality rubric One run of the thin line of the Deckle Browser quality rubric on the built Deck…
+│   │   ├── browser-line.psm1
 │   │   ├── machine-sample.psm1
 │   │   ├── perf-bench.ps1  — Take a performance pass Measures the built Deckle on a separate instance with its own data root, as the…
 │   │   ├── perf-compare.ps1  — Compare two performance passes Reads two files written by perf-bench.ps1 and lists every metric with its chang…
@@ -282,6 +285,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── dotnet-max-node-response-precedence.json
 │   │   │   └── roslyn-server-escapes-low-priority.json
 │   │   ├── commands/
+│   │   │   ├── browser-line-score.tests.ps1
 │   │   │   ├── build-locked.tests.ps1
 │   │   │   ├── build-server-watchdog.tests.ps1
 │   │   │   ├── BuildServerWatchdogBugNotes.md

@@ -50,6 +50,12 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
 
 ## `scripts/bench/`
 
+- `bench/browser-line-score.ps1` — **Score a run of the browser thin line.** Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it: D1.3 (a measure, from d1.3\measure.json: anchors 100, 200 and 400 ms, lower is better), D7.7 (a gate, from d7.7\gate.json) and D4.1 (judged, from the judges' replies when they are given).
+  - Actions: Score a run of the browser thin line
+  - Parameters: -Run <string> (required), -Judges <string>
+- `bench/browser-line.ps1` — **Run the thin line of the browser quality rubric.** One run of the thin line of the Deckle Browser quality rubric on the built DeckleBrowser.exe of this checkout (it never builds): the smoke (point 20), the D1.3 measure of coming back to a pinned site that is awake, the D7.7 gate of the tabs walk, and the captures and input folder of the D4.1 judges.
+  - Actions: Run the thin line of the browser quality rubric
+  - Parameters: -EvidenceRoot <string> (required), -Label <string>, -Configuration Release|Debug, -Steps <string[]>, -MaxRestWaitSec <int>, -RubricPath <string> (required), -ZenCaptures <string> (required)
 - `bench/perf-bench.ps1` — **Take a performance pass.** Measures the built Deckle on a separate instance with its own data root, as the self-check runs it, and writes one dated JSON file of named metrics: the time to the self-check's ready state, the first-open cost of each window, the load time of each page the self-check walks, the memory and handle count of the warm app, and a dictation take on a test audio file, phase by phase as the engine logs them (PipelineTimings).
   - Actions: Take a pass
   - Parameters: -Configuration Debug|Release, -Target <string>, -Label <string>, -OutputFolder <string>, -AudioFile <string>, -Repeat <int>, -SkipDictation, -Only <string>, -TimeoutSeconds <int>
