@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), D2.1 to D2.3 (the interface thread's stalls over 50 ms of the probe, from the stalls.jsonl of the smoke, the walks and the timed walk, the instrument's own work set apart), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), D1.1 (the launch's measure, launch\d1.1.json), D3.8, D6.5 and D6.7 (gates from the checks of the real launch, launch\checks.jsonl), D2.1 to D2.3 (the interface thread's stalls over 50 ms of the probe, from the stalls.jsonl of the smoke, the walks and the timed walk, the instrument's own work set apart), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -27,7 +27,7 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 #   measure-file  timed\d1.N.json (p95 of the timed runs)
 #   measure-gestures  timed\d1.2.json (the highest p95 among the gestures, each listed beside)
 #   ui-stalls     the stalls.jsonl of smoke\out, walks and timed\walk, read by Get-UiStalls (D2.1 worst, D2.2 per minute, D2.3 none over 1 s)
-#   checks        the named checks of walks\checks.jsonl, all present and all holding
+#   checks        the named checks of walks\checks.jsonl (or of the file the row's ChecksFile names), all present and all holding
 #   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
 #   tests         the unit-test classes of tests\tests.json that name this rule
 #   log-failures  D6.3, log-pairs  D10.2, log-leaks  D7.12: scans of the logs
@@ -42,9 +42,13 @@ $Rules = @(
     @{ Id = 'D1.5'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.5.json'; Anchors = @(50, 100, 200) }
     @{ Id = 'D1.6'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.6.json'; Anchors = @(300, 500, 1000) }
     @{ Id = 'D1.7'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.7.json'; Anchors = @(50, 100, 200) }
+    @{ Id = 'D1.1'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'launch\d1.1.json'; Anchors = @(1000, 3000, 5000) }
     @{ Id = 'D2.1'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'worstMs'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(100, 250, 500); Unit = 'ms' }
     @{ Id = 'D2.2'; Kind = 'measure'; Source = 'ui-stalls'; Field = 'perMinute'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl'; Anchors = @(1, 5, 15); Unit = 'stalls per minute' }
     @{ Id = 'D2.3'; Kind = 'gate'; Source = 'ui-stalls'; Field = 'overOneSecond'; Evidence = 'smoke\out\stalls.jsonl, walks\stalls.jsonl, timed\walk\stalls.jsonl' }
+    @{ Id = 'D3.8'; Kind = 'gate'; Source = 'checks'; ChecksFile = 'launch\checks.jsonl'; Evidence = 'launch\checks.jsonl'; Checks = @('d3.8-only-shown-tab-loads', 'd3.8-no-engine-process-for-pinned', 'd3.8-no-request-but-lists') }
+    @{ Id = 'D6.5'; Kind = 'gate'; Source = 'checks'; ChecksFile = 'launch\checks.jsonl'; Evidence = 'launch\checks.jsonl'; Checks = @('d6.5-empty-session', 'd6.5-says-so', 'd6.5-keeps-damaged-file') }
+    @{ Id = 'D6.7'; Kind = 'gate'; Source = 'checks'; ChecksFile = 'launch\checks.jsonl'; Evidence = 'launch\checks.jsonl'; Checks = @('d6.7-cookie-read-back') }
     @{ Id = 'D7.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused') }
     @{ Id = 'D5.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.7-card-shows-what-plays', 'd5.7-card-names-its-tab', 'd5.7-play-pause-acts-on-tab', 'd5.7-title-selects-tab', 'd5.7-close-pauses-tab') }
     @{ Id = 'D5.6'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.6-one-press-opens-pinned-panel-open', 'd5.6-one-press-opens-pinned-rail') }
@@ -148,7 +152,7 @@ else {
             { $_ -in 'measure-file', 'measure-gestures' } {
                 $measure = Read-Json $def.Evidence
                 if (-not $measure) {
-                    $rest = Read-Json 'timed\rest.json'
+                    $rest = Read-Json (Join-Path (Split-Path -Parent $def.Evidence) 'rest.json')
                     $rule.reasons = @($(if ($rest -and -not $rest.atRest) { "not run: $($rest.reason)" } else { 'not run: no measure in the run' }))
                     $rule.value = 'not seen'
                     break
@@ -181,11 +185,24 @@ else {
                 $text = 'p95 {0} ms, worst {1} ms, {2}' -f [math]::Round([double]$measure.p95, 1), [math]::Round([double]$measure.worst, 1), $n
                 Set-MeasureResult $rule $def ([double]$measure.p95) $text
             }            { $_ -in 'checks', 'check-value' } {
-                if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
-                if (-not (Test-Path -LiteralPath $walksChecksPath)) { $rule.value = 'not seen'; $rule.reasons = @('not run: no checks of the walks in the run'); break }
+                # A row may name its own file of checks (the real launch's); the walks' file is the default.
+                $ownFile = $def.ContainsKey('ChecksFile')
+                $ruleChecks = $checks
+                $ruleLast = $lastCheck
+                if ($ownFile) {
+                    $ownPath = Join-Path $Run $def.ChecksFile
+                    if (-not (Test-Path -LiteralPath $ownPath)) { $rule.value = 'not seen'; $rule.reasons = @("not run: no $($def.ChecksFile) in the run"); break }
+                    $ruleChecks = @(Read-JsonLines $ownPath)
+                    $ruleLast = @{}
+                    foreach ($c in $ruleChecks) { if ($null -ne $c -and $c.PSObject.Properties['check']) { $ruleLast[[string]$c.check] = $c } }
+                }
+                else {
+                    if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
+                    if (-not (Test-Path -LiteralPath $walksChecksPath)) { $rule.value = 'not seen'; $rule.reasons = @('not run: no checks of the walks in the run'); break }
+                }
                 if ($def.Source -eq 'checks') {
-                    $holds = Get-ChecksVerdict -Checks $checks -Names $def.Checks
-                    $missing = @($def.Checks | Where-Object { -not $lastCheck.ContainsKey($_) })
+                    $holds = Get-ChecksVerdict -Checks $ruleChecks -Names $def.Checks
+                    $missing = @($def.Checks | Where-Object { -not $ruleLast.ContainsKey($_) })
                     $why = if ($missing.Count -gt 0) { "not decided: a check of the gate is missing ($($missing -join ', '))" } else { '' }
                     Set-GateResult $rule $holds $why
                     if ($def.Beside) {

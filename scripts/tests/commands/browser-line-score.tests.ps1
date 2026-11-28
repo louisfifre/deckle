@@ -574,6 +574,47 @@ try {
     New-StallFiles $run @((Sum 60000)) @((St 70)) @((Sum 60000))
     $x = (Invoke-Score $run).scores.rules
     Assert-True ($null -eq $x.'D2.2'.score -and $x.'D2.2'.value -eq 'void' -and $null -eq $x.'D2.3'.score) 'a stalls file with no summary is void, not scored'
+
+    # The real launch: D1.1 from launch\d1.1.json, D3.8, D6.5 and D6.7 from launch\checks.jsonl
+    $launchGood = @{ made = 21; thrown = 1; kept = 20; p95 = 2000.0; worst = 2400.0; void = $false; voidReasons = @(); keptTimes = @(1..20 | ForEach-Object { 1900.0 + $_ }); rest = @{ atRest = $true } }
+    $launchChecks = @(
+        (Chk 'launch-seed-saved' $true), (Chk 'launch-window-listed' $true),
+        (Chk 'd3.8-only-shown-tab-loads' $true), (Chk 'd3.8-no-engine-process-for-pinned' $true), (Chk 'd3.8-no-request-but-lists' $true),
+        (Chk 'd6.7-cookie-read-back' $true),
+        (Chk 'd6.5-empty-session' $true), (Chk 'd6.5-says-so' $false), (Chk 'd6.5-keeps-damaged-file' $true)
+    )
+    $run = New-RunFolder 'launch' $true $good $true
+    New-Json (Join-Path $run 'launch\d1.1.json') $launchGood
+    New-Lines (Join-Path $run 'launch\checks.jsonl') $launchChecks
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D1.1'.score 8.0 'D1.1 at a p95 of 2000 ms is 8.0 (9.0 at 1000, 7.0 at 3000)'
+    Assert-True ($x.'D1.1'.value -match 'p95 2000 ms, worst 2400 ms, 20 kept of 21') 'D1.1 value text'
+    Assert-Equal $x.'D3.8'.score 9.5 'D3.8 holds from the three checks of the launch'
+    Assert-Equal $x.'D6.7'.score 9.5 'D6.7 holds when the cookie is read back'
+    Assert-Equal $x.'D6.5'.score 3.0 'D6.5 does not hold when the window does not say so'
+    Assert-True ($x.'D7.7'.score -eq 9.5 -and $x.'D7.7'.evidence -match 'walks') 'the rows of the walks still read walks\checks.jsonl'
+    # a launch check false moves its gate only
+    New-Lines (Join-Path $run 'launch\checks.jsonl') @($launchChecks | ForEach-Object { if ($_.check -eq 'd6.7-cookie-read-back') { Chk $_.check $false } elseif ($_.check -eq 'd6.5-says-so') { Chk $_.check $true } else { $_ } })
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D6.7'.score 3.0 'D6.7 does not hold when the cookie is gone'
+    Assert-Equal $x.'D6.5'.score 9.5 'D6.5 holds with its three checks true'
+    Assert-Equal $x.'D3.8'.score 9.5 'D3.8 is left as it was'
+    # a check missing: not decided, naming it
+    New-Lines (Join-Path $run 'launch\checks.jsonl') @($launchChecks | Where-Object { $_.check -ne 'd6.5-keeps-damaged-file' })
+    $x = (Invoke-Score $run).scores.rules.'D6.5'
+    Assert-True ($null -eq $x.score -and $x.value -eq 'not decided' -and $x.reasons[0] -match 'd6\.5-keeps-damaged-file') 'D6.5 is not decided without its check of the kept file'
+    # a launch step that did not run: not seen, from the launch's own files
+    $run = New-RunFolder 'no-launch' $true $good $true
+    $x = (Invoke-Score $run).scores.rules
+    Assert-True ($null -eq $x.'D1.1'.score -and $x.'D1.1'.value -eq 'not seen' -and $x.'D1.1'.reasons[0] -match 'no measure') 'D1.1 is not seen when the launch did not run'
+    Assert-True ($null -eq $x.'D3.8'.score -and $x.'D3.8'.value -eq 'not seen' -and $x.'D3.8'.reasons[0] -match 'launch\\checks\.jsonl') 'D3.8 is not seen when the launch did not run'
+    New-Json (Join-Path $run 'launch\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
+    $x = (Invoke-Score $run).scores.rules.'D1.1'
+    Assert-True ($null -eq $x.score -and $x.reasons[0] -match 'no rest within') 'D1.1 says the machine never rested'
+    # a void measure
+    New-Json (Join-Path $run 'launch\d1.1.json') @{ made = 26; thrown = 6; kept = 20; p95 = 900.0; worst = 950.0; void = $true; voidReasons = @('more than one run in five thrown away (6 of 26)'); keptTimes = @(); rest = @{ atRest = $true } }
+    $x = (Invoke-Score $run).scores.rules.'D1.1'
+    Assert-True ($null -eq $x.score -and $x.value -match '^void' -and $x.reasons[0] -match 'thrown away') 'a void launch measure has no score, with its reason'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
