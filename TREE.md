@@ -104,6 +104,28 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── secondary.png
 │   └── sheet.html
 ├── native/
+│   ├── deckle-playback/
+│   │   ├── src/
+│   │   │   ├── ebml/
+│   │   │   │   ├── element.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   └── vint.rs
+│   │   │   ├── matroska/
+│   │   │   │   ├── description.rs
+│   │   │   │   ├── ids.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   └── track.rs
+│   │   │   ├── error.rs
+│   │   │   └── lib.rs
+│   │   ├── tests/
+│   │   │   ├── fixtures/
+│   │   │   │   └── three-tracks.mkv
+│   │   │   ├── support/
+│   │   │   │   └── mod.rs
+│   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
 │   │   ├── patches/
 │   │   │   ├── code_write.cpp
@@ -322,6 +344,9 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── specs/
 │   ├── ambient-lighting/
 │   │   ├── deckle-ambient-lighting.md
+│   │   └── GLOSSARY.md
+│   ├── browser/
+│   │   ├── deckle-browser.md
 │   │   └── GLOSSARY.md
 │   ├── dictation/
 │   │   ├── deckle-dictation.md
@@ -1266,6 +1291,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs
 │   │   ├── FoldersWindow.Folders.cs
+│   │   ├── FoldersWindow.Gestures.cs
 │   │   ├── FoldersWindow.Groups.cs
 │   │   ├── FoldersWindow.Home.cs
 │   │   ├── FoldersWindow.Navigation.cs
