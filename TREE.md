@@ -1879,6 +1879,18 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ModuleRegistry.cs
 │   │   ├── PresenceChoice.cs
 │   │   └── PresenceFile.cs
+│   ├── Deckle.Movies/
+│   │   ├── Films/
+│   │   │   ├── FilmDescription.cs
+│   │   │   ├── FilmReader.cs
+│   │   │   └── FilmReading.cs
+│   │   ├── Playback/
+│   │   │   └── PlaybackCore.cs
+│   │   ├── Sample/
+│   │   │   ├── MatroskaSampleWriter.cs
+│   │   │   └── SampleFilms.cs
+│   │   ├── Deckle.Movies.csproj
+│   │   └── DeckleMoviesSource.cs
 │   ├── Deckle.Notifications/
 │   │   ├── Catalog/
 │   │   │   ├── NotificationAction.cs
@@ -3274,6 +3286,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PresenceChoiceTests.cs
 │   │   ├── PresenceFileTests.cs
 │   │   └── PresenceObservabilityTests.cs
+│   ├── Deckle.Movies.Tests/
+│   │   ├── Deckle.Movies.Tests.csproj
+│   │   ├── DeckleMoviesSourceEventIdTests.cs
+│   │   ├── FilmReaderTests.cs
+│   │   ├── MessageTemplateDoctrineTests.cs
+│   │   └── ScratchFolder.cs
 │   ├── Deckle.Notifications.Tests/
 │   │   ├── Deckle.Notifications.Tests.csproj
 │   │   ├── DeckleNotificationsSourceTests.cs
