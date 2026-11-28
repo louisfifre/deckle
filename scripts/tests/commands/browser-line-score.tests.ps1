@@ -615,6 +615,61 @@ try {
     New-Json (Join-Path $run 'launch\d1.1.json') @{ made = 26; thrown = 6; kept = 20; p95 = 900.0; worst = 950.0; void = $true; voidReasons = @('more than one run in five thrown away (6 of 26)'); keptTimes = @(); rest = @{ atRest = $true } }
     $x = (Invoke-Score $run).scores.rules.'D1.1'
     Assert-True ($null -eq $x.score -and $x.value -match '^void' -and $x.reasons[0] -match 'thrown away') 'a void launch measure has no score, with its reason'
+
+    # Group 2 gates: the test classes and the walk checks together
+    $g2Checks = @('d7.1-field-shows-registrable-domain', 'd7.1-cuts-from-left', 'd7.1-not-secure-in-words')
+    $run = New-RunFolder 'group2' $true $good $true
+    New-Json (Join-Path $run 'walks\walks.json') @{ void = $false; exitCode = 0 }
+    New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 0; trx = $true; classes = @{
+            SiteNameTests            = @{ rule = @('D7.2', 'D7.1'); passed = 6; failed = 0; skipped = 0; failedTests = @() }
+            SiteNameCredentialsTests = @{ rule = 'D7.1'; passed = 3; failed = 0; skipped = 0; failedTests = @() } } }
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @($g2Checks | ForEach-Object { Chk $_ $true })
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D7.1'.score 9.5 'D7.1 holds when its classes pass and its three checks hold'
+    Assert-Equal $x.'D7.2'.score 9.5 'a class shared by two rules still decides D7.2'
+    Assert-True ($null -eq $x.'D7.5'.score -and $x.'D7.5'.value -eq 'not seen') 'D7.5 is not seen without its classes'
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @($g2Checks | ForEach-Object { Chk $_ ($_ -ne 'd7.1-cuts-from-left') })
+    $x = (Invoke-Score $run).scores.rules.'D7.1'
+    Assert-True ($x.score -eq 3.0 -and $x.reasons -match 'd7\.1-cuts-from-left') 'D7.1 does not hold when a check does not, and names it'
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @($g2Checks[0..1] | ForEach-Object { Chk $_ $true })
+    $x = (Invoke-Score $run).scores.rules.'D7.1'
+    Assert-True ($null -eq $x.score -and $x.value -eq 'not decided' -and $x.reasons[0] -match 'd7\.1-not-secure-in-words') 'D7.1 is not decided when a check is missing'
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @($g2Checks | ForEach-Object { Chk $_ $true })
+    New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 1; trx = $true; classes = @{
+            SiteNameTests            = @{ rule = @('D7.2', 'D7.1'); passed = 6; failed = 0; skipped = 0; failedTests = @() }
+            SiteNameCredentialsTests = @{ rule = 'D7.1'; passed = 2; failed = 1; skipped = 0; failedTests = @('X') } } }
+    Assert-Equal (Invoke-Score $run).scores.rules.'D7.1'.score 3.0 'D7.1 does not hold when a test of its classes fails'
+    New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 0; trx = $true; classes = @{
+            SiteNameTests            = @{ rule = @('D7.2', 'D7.1'); passed = 6; failed = 0; skipped = 0; failedTests = @() }
+            SiteNameCredentialsTests = @{ rule = 'D7.1'; passed = 0; failed = 0; skipped = 0; failedTests = @() } } }
+    $x = (Invoke-Score $run).scores.rules.'D7.1'
+    Assert-True ($null -eq $x.score -and $x.value -eq 'not decided') 'D7.1 is not decided when a class ran nothing'
+    Remove-Item -LiteralPath (Join-Path $run 'tests') -Recurse -Force
+    $x = (Invoke-Score $run).scores.rules.'D7.1'
+    Assert-True ($null -eq $x.score -and $x.value -eq 'not seen') 'D7.1 is not seen without tests when its checks hold'
+    New-Lines (Join-Path $run 'walks\checks.jsonl') @($g2Checks | ForEach-Object { Chk $_ ($_ -ne 'd7.1-not-secure-in-words') })
+    Assert-Equal (Invoke-Score $run).scores.rules.'D7.1'.score 3.0 'D7.1 is false when a check fails, tests or not'
+
+    # The code scans: findings give 3.0, none 9.5, no file not seen
+    $run = New-RunFolder 'scans' $true $good $true
+    New-Json (Join-Path $run 'scan\ui-scan.json') @{
+        'd2.6' = @{ holds = $false; findings = @(@{ file = 'src/a.xaml'; line = 12; what = 'duration not in the set'; value = '120' }, @{ file = 'src/b.cs'; line = 3; what = 'easing'; value = 'x' }) }
+        'd4.8' = @{ holds = $true; findings = @() } }
+    New-Json (Join-Path $run 'scan\log-scan.json') @{
+        'd3.9'  = @{ holds = $true; findings = @() }
+        'd10.5' = @{ holds = $false; findings = @(@{ file = 'src/c.cs'; line = 9; what = 'handler logs'; value = '' }) }
+        'd10.8' = @{ holds = $true; findings = @() } }
+    $x = (Invoke-Score $run).scores.rules
+    Assert-Equal $x.'D2.6'.score 3.0 'D2.6 with findings is 3.0'
+    Assert-True ($x.'D2.6'.reasons[0] -match 'src/a\.xaml:12' -and $x.'D2.6'.reasons[0] -match '2 finding') 'the reason lists the first findings'
+    Assert-Equal $x.'D4.8'.score 9.5 'D4.8 without findings is 9.5'
+    Assert-Equal $x.'D3.9'.score 9.5 'D3.9 without findings is 9.5'
+    Assert-Equal $x.'D10.5'.score 3.0 'D10.5 with a finding is 3.0'
+    Assert-Equal $x.'D10.8'.score 9.5 'D10.8 without findings is 9.5'
+    Remove-Item -LiteralPath (Join-Path $run 'scan\log-scan.json')
+    $x = (Invoke-Score $run).scores.rules
+    Assert-True ($null -eq $x.'D3.9'.score -and $x.'D3.9'.value -eq 'not seen' -and $x.'D3.9'.reasons[0] -match 'log-scan\.json') 'D3.9 is not seen without its scan file'
+    Assert-Equal $x.'D2.6'.score 3.0 'the other scan file still scores'
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

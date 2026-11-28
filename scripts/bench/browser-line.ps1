@@ -48,7 +48,16 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 # (of tests/Deckle.Browser.Tests) that decide it. The next rules are added here.
 $TestProject = 'tests/Deckle.Browser.Tests/Deckle.Browser.Tests.csproj'
 $TestClasses = [ordered]@{
-    'D7.2' = @('SiteNameTests')
+    'D7.2'  = @('SiteNameTests')
+    'D7.1'  = @('SiteNameTests', 'SiteNameCredentialsTests')
+    'D7.5'  = @('SitePermissionsTests', 'SitePermissionsGateTests')
+    'D7.10' = @('WebEngineTests')
+    'D8.6'  = @('FilterListsTests', 'FilterRefreshIntervalTests', 'UboReleaseRefreshTests', 'FilterDownloadFailureTests')
+}
+# The classes of the other test project (tests/Deckle.Browser.App.Tests), run the same way.
+$AppTestProject = 'tests/Deckle.Browser.App.Tests/Deckle.Browser.App.Tests.csproj'
+$AppTestClasses = [ordered]@{
+    'D8.6' = @('AdblockRefreshFailedEventTests')
 }
 Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1') -Force
@@ -460,36 +469,48 @@ try {
     if ($smokePassed -and (& $wants 'tests')) {
         Invoke-Step 'tests' {
             $folder = New-Folder (Join-Path $run 'tests')
-            $classes = @($TestClasses.Values | ForEach-Object { $_ })
-            $filter = ($classes | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
-            # Extra dotnet arguments go as the script's remaining arguments:
-            # the two-dash form is the contract of build-locked.ps1.
-            $arguments = @('-NoProfile', '-File', (Join-Path $RepoRoot 'scripts\build-locked.ps1'), '-Test', '-Project', (Join-Path $RepoRoot $TestProject),
-                '-Configuration', $Configuration, '--filter', $filter, '--logger', 'trx;LogFileName=browser-tests.trx', '--results-directory', $folder)
-            $clock = [Diagnostics.Stopwatch]::StartNew()
-            $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
-            $code = $LASTEXITCODE
-            $clock.Stop()
-            Set-Content -LiteralPath (Join-Path $folder 'dotnet.txt') -Value ($lines -join "`n") -Encoding utf8
-            $trx = Join-Path $folder 'browser-tests.trx'
-            $summary = [ordered]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); filter = $filter; trx = (Test-Path -LiteralPath $trx); classes = [ordered]@{} }
-            if (Test-Path -LiteralPath $trx) {
+            # The two test projects, each run once through build-locked.ps1 with its own filter and its own TRX; the classes of both go in one tests.json.
+            $sets = @(
+                @{ Project = $TestProject; Rules = $TestClasses; Trx = 'browser-tests.trx'; Text = 'dotnet.txt' }
+                @{ Project = $AppTestProject; Rules = $AppTestClasses; Trx = 'browser-app-tests.trx'; Text = 'dotnet-app.txt' }
+            )
+            $summary = [ordered]@{ exitCode = 0; seconds = 0.0; filter = @(); trx = $true; classes = [ordered]@{} }
+            $allClasses = [Collections.Generic.List[string]]::new()
+            foreach ($set in $sets) {
+                $classes = @($set.Rules.Values | ForEach-Object { $_ } | Select-Object -Unique)
+                $filter = ($classes | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+                foreach ($c in $classes) { $allClasses.Add($c) }
+                # Extra dotnet arguments go as the script's remaining arguments:
+                # the two-dash form is the contract of build-locked.ps1.
+                $arguments = @('-NoProfile', '-File', (Join-Path $RepoRoot 'scripts\build-locked.ps1'), '-Test', '-Project', (Join-Path $RepoRoot $set.Project),
+                    '-Configuration', $Configuration, '--filter', $filter, '--logger', "trx;LogFileName=$($set.Trx)", '--results-directory', $folder)
+                $clock = [Diagnostics.Stopwatch]::StartNew()
+                $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
+                $code = $LASTEXITCODE
+                $clock.Stop()
+                Set-Content -LiteralPath (Join-Path $folder $set.Text) -Value ($lines -join "`n") -Encoding utf8
+                $trx = Join-Path $folder $set.Trx
+                $summary.seconds = [math]::Round($summary.seconds + $clock.Elapsed.TotalSeconds, 2)
+                $summary.filter += $filter
+                if ($code -ne 0 -and $summary.exitCode -eq 0) { $summary.exitCode = $code }
+                if (-not (Test-Path -LiteralPath $trx)) { $summary.trx = $false; continue }
                 $counts = Get-TrxClassCounts -Path $trx -Classes $classes
-                foreach ($rule in $TestClasses.Keys) {
-                    foreach ($c in $TestClasses[$rule]) {
+                foreach ($rule in $set.Rules.Keys) {
+                    foreach ($c in $set.Rules[$rule]) {
                         $n = $counts[$c]
-                        $summary.classes[$c] = [ordered]@{ rule = $rule; passed = $n.passed; failed = $n.failed; skipped = $n.skipped; failedTests = @($n.failedTests) }
+                        # A class that decides two rules is listed once, with both.
+                        $rules = if ($summary.classes.Contains($c)) { @($summary.classes[$c].rule) + $rule } else { $rule }
+                        $summary.classes[$c] = [ordered]@{ rule = $rules; passed = $n.passed; failed = $n.failed; skipped = $n.skipped; failedTests = @($n.failedTests) }
                     }
                 }
             }
             Save-Json $summary (Join-Path $folder 'tests.json')
-            if (-not (Test-Path -LiteralPath $trx)) { return "failed: no TRX written (dotnet exit code $code)" }
+            if (-not $summary.trx) { return "failed: no TRX written (dotnet exit code $($summary.exitCode))" }
             $failed = ($summary.classes.Values | ForEach-Object { $_.failed } | Measure-Object -Sum).Sum
             $passed = ($summary.classes.Values | ForEach-Object { $_.passed } | Measure-Object -Sum).Sum
-            return "tested: $passed passed, $failed failed in $($classes -join ', ')"
+            return "tested: $passed passed, $failed failed in $(($allClasses | Select-Object -Unique) -join ', ')"
         }
     }
-
     # 7. scan: the product's code names no test page and no test host (point 17)
     if ($smokePassed -and (& $wants 'scan')) {
         Invoke-Step 'scan' {
@@ -497,7 +518,15 @@ try {
             & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'browser-test-names-scan.ps1') -Root $RepoRoot -OutFile (Join-Path $folder 'scan.json') 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) { return "failed: the scan exited with $LASTEXITCODE" }
             $scan = Get-Content -LiteralPath (Join-Path $folder 'scan.json') -Raw | ConvertFrom-Json
-            return "scanned: $(@($scan.hits).Count) hit(s), holds $($scan.holds)"
+            # The code scans of the rubric (D2.6, D4.8; D3.9, D10.5, D10.8), each one JSON beside scan.json.
+            $others = [System.Collections.Generic.List[string]]::new()
+            foreach ($other in @(@{ Script = 'browser-ui-scan.ps1'; File = 'ui-scan.json' }, @{ Script = 'browser-log-scan.ps1'; File = 'log-scan.json' })) {
+                & pwsh -NoProfile -File (Join-Path $PSScriptRoot $other.Script) -Root $RepoRoot -OutFile (Join-Path $folder $other.File) 2>&1 | Out-Null
+                if ($LASTEXITCODE -ne 0) { return "failed: $($other.Script) exited with $LASTEXITCODE" }
+                $found = Get-Content -LiteralPath (Join-Path $folder $other.File) -Raw | ConvertFrom-Json
+                foreach ($p in $found.PSObject.Properties) { $others.Add("$($p.Name) $(if ($p.Value.holds) { 'holds' } else { "$(@($p.Value.findings).Count) finding(s)" })") }
+            }
+            return "scanned: $(@($scan.hits).Count) hit(s), holds $($scan.holds); $($others -join ', ')"
         }
     }
     # 8. d4.1

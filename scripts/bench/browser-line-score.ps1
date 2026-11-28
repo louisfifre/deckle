@@ -30,6 +30,8 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 #   checks        the named checks of walks\checks.jsonl (or of the file the row's ChecksFile names), all present and all holding
 #   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
 #   tests         the unit-test classes of tests\tests.json that name this rule
+#   tests-and-checks  the classes and the named checks together (the group 2 gates)
+#   scan-file     one rule of a scan file (ScanFile, ScanKey): holds when it has no finding (the code scans)
 #   log-failures  D6.3, log-pairs  D10.2, log-leaks  D7.12: scans of the logs
 #   log-lines     D10.4, log-gap  D10.9: measures read in the log
 #   judges        the judges' replies
@@ -61,12 +63,24 @@ $Rules = @(
     @{ Id = 'D9.3'; Kind = 'measure'; Source = 'check-value'; Evidence = 'walks\checks.jsonl'; Check = 'd9.3-edge-shortcuts-missing'; Pattern = 'missing=(\d+)'; Anchors = @(0, 1, 3); NineIsBest = $true; Unit = 'shortcut(s) missing'
         Blocked = 'the rule needs real keys (point 11); what is seen without them is the handlers: a failure counts, a success leaves the rule blocked' }
     @{ Id = 'D7.2'; Kind = 'gate'; Source = 'tests'; Evidence = 'tests\tests.json' }
+    # Group 2 gates
+    # Decided by test classes and walk checks together: the gate holds when every class passed and every check holds; one that fails makes it false; one missing leaves it not decided.
+    @{ Id = 'D7.1'; Kind = 'gate'; Source = 'tests-and-checks'; Evidence = 'tests\tests.json, walks\checks.jsonl'; Checks = @('d7.1-field-shows-registrable-domain', 'd7.1-cuts-from-left', 'd7.1-not-secure-in-words') }
+    @{ Id = 'D7.5'; Kind = 'gate'; Source = 'tests-and-checks'; Evidence = 'tests\tests.json, walks\checks.jsonl'; Checks = @('d7.5-refused-until-yes', 'd7.5-only-viewed-tab-asks', 'd7.5-prompt-names-domain', 'd7.5-settings-list-grants', 'd7.5-settings-remove-grant') }
+    @{ Id = 'D7.10'; Kind = 'gate'; Source = 'tests-and-checks'; Evidence = 'tests\tests.json, walks\checks.jsonl'; Checks = @('d7.10-version-read-at-launch', 'd7.10-out-of-date-shown') }
+    @{ Id = 'D8.6'; Kind = 'gate'; Source = 'tests-and-checks'; Evidence = 'tests\tests.json, walks\checks.jsonl'; Checks = @('d8.6-launch-not-delayed-by-lists') }
     @{ Id = 'D6.3'; Kind = 'gate'; Source = 'log-failures'; Evidence = 'walks\log.jsonl, timed\log.jsonl, smoke\log.jsonl, the self-check texts' }
     @{ Id = 'D7.12'; Kind = 'gate'; Source = 'log-leaks'; Evidence = 'scan\scan.json (names), the logs and traces of the run' }
     @{ Id = 'D10.2'; Kind = 'gate'; Source = 'log-pairs'; Evidence = 'walks\log.jsonl, timed\log.jsonl, smoke\log.jsonl' }
     @{ Id = 'D10.4'; Kind = 'measure'; Source = 'log-lines'; Evidence = 'timed\log.jsonl'; Anchors = @(3, 5, 10); Unit = 'lines per gesture' }
     @{ Id = 'D10.9'; Kind = 'measure'; Source = 'log-gap'; Evidence = 'timed\presses.jsonl (the D1.3 presses), timed\log.jsonl'; Anchors = @(20, 50, 100); Unit = 'ms' }
     @{ Id = 'D4.1'; Kind = 'judged'; Source = 'judges'; Evidence = 'd4.1' }
+    # Code scans: a gate that holds when its scan finds nothing; the reason lists the first findings.
+    @{ Id = 'D2.6'; Kind = 'gate'; Source = 'scan-file'; ScanFile = 'scan\ui-scan.json'; ScanKey = 'd2.6'; Evidence = 'scan\ui-scan.json' }
+    @{ Id = 'D4.8'; Kind = 'gate'; Source = 'scan-file'; ScanFile = 'scan\ui-scan.json'; ScanKey = 'd4.8'; Evidence = 'scan\ui-scan.json' }
+    @{ Id = 'D3.9'; Kind = 'gate'; Source = 'scan-file'; ScanFile = 'scan\log-scan.json'; ScanKey = 'd3.9'; Evidence = 'scan\log-scan.json' }
+    @{ Id = 'D10.5'; Kind = 'gate'; Source = 'scan-file'; ScanFile = 'scan\log-scan.json'; ScanKey = 'd10.5'; Evidence = 'scan\log-scan.json' }
+    @{ Id = 'D10.8'; Kind = 'gate'; Source = 'scan-file'; ScanFile = 'scan\log-scan.json'; ScanKey = 'd10.8'; Evidence = 'scan\log-scan.json' }
 )
 
 if (-not (Test-Path -LiteralPath $Run -PathType Container)) { [Console]::Error.WriteLine("No run folder at $Run."); exit 2 }
@@ -106,6 +120,19 @@ function Set-MeasureResult($Rule, $Definition, [double]$Value, [string]$Text) {
     $Rule.score = Get-MeasureScore @arguments
 }
 
+# The unit tests of a rule (tests\tests.json): holds is true, false, or null when a class ran nothing; notSeen when the run has no result.
+function Get-TestsVerdict([string]$RuleId) {
+    $testsJson = Read-Json 'tests\tests.json'
+    if (-not $testsJson) { return [pscustomobject]@{ notSeen = $true; holds = $null; reason = 'not run: no tests in the run'; summary = '' } }
+    $mine = @($testsJson.classes.PSObject.Properties | Where-Object { @($_.Value.rule) -contains $RuleId } | ForEach-Object { [pscustomobject]@{ name = $_.Name; passed = [int]$_.Value.passed; failed = [int]$_.Value.failed; skipped = [int]$_.Value.skipped; failedTests = @($_.Value.failedTests) } })
+    if (-not (Get-Prop $testsJson 'trx') -or $mine.Count -eq 0) { return [pscustomobject]@{ notSeen = $true; holds = $null; reason = 'not run: the tests left no result'; summary = '' } }
+    $ran = @($mine | Where-Object { ($_.passed + $_.failed + $_.skipped) -eq 0 })
+    $failed = @($mine | Where-Object { $_.failed -gt 0 })
+    $summary = ($mine | ForEach-Object { "$($_.name): $($_.passed) passed, $($_.failed) failed, $($_.skipped) skipped" }) -join '; '
+    if ($failed.Count -gt 0) { return [pscustomobject]@{ notSeen = $false; holds = $false; reason = ''; summary = $summary } }
+    if ($ran.Count -gt 0) { return [pscustomobject]@{ notSeen = $false; holds = $null; reason = "not decided: a test class ran no test ($(($ran | ForEach-Object { $_.name }) -join ', '))"; summary = $summary } }
+    return [pscustomobject]@{ notSeen = $false; holds = $true; reason = ''; summary = $summary }
+}
 $smoke = Read-Json 'smoke\smoke.json'
 $smokePassed = [bool](Get-Prop $smoke 'passed')
 # A void smoke measured a value that cannot be true: it is neither passed nor failed.
@@ -224,18 +251,44 @@ else {
                 Set-MeasureResult $rule $def $value "$($Matches[1]) $($def.Unit)"
             }
             'tests' {
-                if (-not $testsJson) { $rule.value = 'not seen'; $rule.reasons = @('not run: no tests in the run'); break }
-                $mine = @($testsJson.classes.PSObject.Properties | Where-Object { $_.Value.rule -eq $def.Id } | ForEach-Object { [pscustomobject]@{ name = $_.Name; passed = [int]$_.Value.passed; failed = [int]$_.Value.failed; skipped = [int]$_.Value.skipped; failedTests = @($_.Value.failedTests) } })
-                if (-not (Get-Prop $testsJson 'trx') -or $mine.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: the tests left no result'); break }
-                $ran = @($mine | Where-Object { ($_.passed + $_.failed + $_.skipped) -eq 0 })
-                $failed = @($mine | Where-Object { $_.failed -gt 0 })
-                $summary = ($mine | ForEach-Object { "$($_.name): $($_.passed) passed, $($_.failed) failed, $($_.skipped) skipped" }) -join '; '
-                if ($failed.Count -gt 0) { Set-GateResult $rule $false ''; $rule.reasons = @($summary); break }
-                if ($ran.Count -gt 0) { Set-GateResult $rule $null "not decided: a test class ran no test ($(($ran | ForEach-Object { $_.name }) -join ', '))"; break }
-                Set-GateResult $rule $true ''
-                $rule.reasons = @($summary)
+                $v = Get-TestsVerdict $def.Id
+                if ($v.notSeen) { $rule.value = 'not seen'; $rule.reasons = @($v.reason); break }
+                Set-GateResult $rule $v.holds $v.reason
+                if ($null -ne $v.holds) { $rule.reasons = @($v.summary) }
             }
-            { $_ -in 'log-failures', 'log-pairs', 'log-leaks' } {
+            'tests-and-checks' {
+                # Both halves: a false decides the gate false, a missing or undecided half leaves it not decided.
+                $tv = Get-TestsVerdict $def.Id
+                if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
+                $haveChecks = Test-Path -LiteralPath $walksChecksPath
+                $missing = @($def.Checks | Where-Object { -not $lastCheck.ContainsKey($_) })
+                $failing = @($def.Checks | Where-Object { $lastCheck.ContainsKey($_) -and -not [bool]$lastCheck[$_].holds })
+                $testsFalse = (-not $tv.notSeen) -and ($tv.holds -eq $false)
+                if ($tv.notSeen -and -not $haveChecks) { $rule.value = 'not seen'; $rule.reasons = @($tv.reason, 'not run: no checks of the walks in the run'); break }
+                $parts = @()
+                if ($tv.notSeen -or $null -eq $tv.holds) { $parts += "tests: $($tv.reason)" } else { $parts += "tests: $($tv.summary)" }
+                if (-not $haveChecks) { $parts += 'checks: not run' }
+                elseif ($missing.Count -gt 0) { $parts += "checks missing: $($missing -join ', ')" }
+                if ($failing.Count -gt 0) { $parts += "checks that do not hold: $($failing -join ', ')" }
+                if ($testsFalse -or $failing.Count -gt 0) { Set-GateResult $rule $false ''; $rule.reasons = $parts; break }
+                if ($tv.notSeen) { $rule.value = 'not seen'; $rule.reasons = $parts; break }
+                if ($tv.notSeen -or $null -eq $tv.holds -or -not $haveChecks -or $missing.Count -gt 0) {
+                    Set-GateResult $rule $null "not decided: $($parts -join '; ')"
+                    break
+                }
+                Set-GateResult $rule $true ''
+                $rule.reasons = $parts
+            }
+            'scan-file' {
+                $scanFile = Read-Json $def.ScanFile
+                if (-not $scanFile) { $rule.value = 'not seen'; $rule.reasons = @("not run: no $($def.ScanFile) in the run"); break }
+                $part = Get-Prop $scanFile $def.ScanKey
+                if (-not $part -or $null -eq (Get-Prop $part 'holds')) { $rule.value = 'not seen'; $rule.reasons = @("the scan holds no result for $($def.ScanKey)"); break }
+                $findings = @(@(Get-Prop $part 'findings') | Where-Object { $_ })
+                Set-GateResult $rule ([bool]$part.holds -and $findings.Count -eq 0) ''
+                $first = @($findings | Select-Object -First 5 | ForEach-Object { '{0}:{1} {2}' -f (Get-Prop $_ 'file'), (Get-Prop $_ 'line'), (Get-Prop $_ 'what') })
+                $rule.reasons = @(if ($findings.Count -eq 0) { 'the scan found nothing' } else { "$($findings.Count) finding(s); first: $($first -join ' | ')" })
+            }            { $_ -in 'log-failures', 'log-pairs', 'log-leaks' } {
                 if ($logs.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no log in the run'); break }
                 if ($def.Source -eq 'log-failures') {
                     $v = Get-LogFailures -Logs $logs -Texts @($texts)
