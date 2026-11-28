@@ -87,7 +87,7 @@ public sealed class FilmSheetTests
             new FilmTrack(4, FilmTrackKind.Other, 33, "B_X", null, "eng", "eng", false, false, false, false, null, null))));
 
         Assert.Equal(
-            ["File", "Track 1 · Video (1)", "Track 2 · Audio (2)", "Track 3 · Subtitles (17)", "Track 4 · Other (33)"],
+            ["File", "Track 1 · Video", "Track 2 · Audio", "Track 3 · Subtitles", "Track 4 · Other (33)"],
             sheet.Sections.Select(s => s.Title).ToArray());
     }
 

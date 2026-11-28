@@ -63,7 +63,11 @@ public sealed record FilmSheet(
             FilmTrackKind.Subtitle => SheetLabels.SubtitleKind,
             _ => SheetLabels.OtherKind,
         };
-        string title = string.Create(CultureInfo.InvariantCulture, $"Track {track.Number} · {kind} ({track.KindCode})");
+        // Only a kind Deckle does not name carries the number the file wrote:
+        // for the others the word says it all.
+        string title = track.Kind == FilmTrackKind.Other
+            ? string.Create(CultureInfo.InvariantCulture, $"Track {track.Number} · {kind} ({track.KindCode})")
+            : string.Create(CultureInfo.InvariantCulture, $"Track {track.Number} · {kind}");
 
         var rows = new List<SheetRow>
         {
