@@ -342,14 +342,27 @@ public class McpHttpHostTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // The host refuses on the announced Content-Length, before reading a byte
+    // of the body, and Kestrel then closes the connection. A client that
+    // streamed the body anyway got a reset in place of the 413 about one time
+    // in eight under load (McpHostBugNotes.md). A client awaiting 100-continue
+    // never sends the refused body, so it always reads the 413. The timeout is
+    // infinite: a finite one would send the body under load and bring the
+    // race back.
     [Fact]
-    public async Task RequestBodyPastTheHostLimitIs413()
+    [Trait("Category", "regression")]
+    public async Task AClientAwaitingContinueLearnsItsBodyIsPastTheHostLimitWithoutSendingIt()
     {
         await using var harness = Harness.Start();
+        using var http = new HttpClient(new SocketsHttpHandler
+        {
+            Expect100ContinueTimeout = Timeout.InfiniteTimeSpan,
+        });
         string body = new('x', checked((int)McpHttpHost.MaxRequestBodyBytes + 1));
+        using HttpRequestMessage request = Post(harness.BaseUrl, harness.Bearers[McpClients.Claude.Id], body);
+        request.Headers.ExpectContinue = true;
 
-        using HttpResponseMessage response = await harness.Http.SendAsync(
-            Post(harness.BaseUrl, harness.Bearers[McpClients.Claude.Id], body), Ct);
+        using HttpResponseMessage response = await http.SendAsync(request, Ct);
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
     }
