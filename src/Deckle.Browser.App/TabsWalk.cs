@@ -18,8 +18,10 @@ namespace Deckle.Browser.App;
 //   3. photographs the window (tabs) and its rail (tabs-rail);
 //   4. saves the session and loads it back: it must hold the eight pinned and
 //      the tab, in order;
-//   5. runs the link of page 9 by script, which is not a person's click: no
-//      tab may open.
+//   5. runs the link of page 9 by script, which the engine counts as a click:
+//      exactly one tab of the session opens; then a window asked for by a timer
+//      after the activation expired opens none (D7.7, both written to
+//      checks.jsonl).
 //
 // Figures and checks go in measures.txt beside the report; a check that fails
 // stops the run with its words.
@@ -130,6 +132,12 @@ internal static class TabsWalk
         await Task.Delay(1500);
         int clickOpened = browser.Session.Tabs.Count - tabsBefore;
         await Note($"link click by script (ExecuteScriptAsync counts as a click): {clickOpened} tab(s) opened");
+        // The second half of the gate (D7.7): the activated click opens exactly
+        // one tab of the session, and no window.
+        bool opensOneTab = clickOpened == 1;
+        WalkChecks.Write(outputFolder, "popup-after-gesture-opens-one-tab", opensOneTab,
+            $"tabs of the session {tabsBefore} before, {browser.Session.Tabs.Count} after the click");
+        if (!opensOneTab) failures.Add($"a page's click opened {clickOpened} tabs, 1 expected");
         foreach (Guid extra in browser.Session.Tabs.Skip(tabsBefore).Select(t => t.Id).ToList()) browser.CloseTab(extra);
         await browser.SelectAsync(tab);
 
@@ -138,6 +146,8 @@ internal static class TabsWalk
         await Task.Delay(8000);
         bool refused = browser.Session.Tabs.Count == tabsBefore;
         await Note($"page-opened window without a click opens no tab: {(refused ? "pass" : "FAIL")}");
+        WalkChecks.Write(outputFolder, "popup-without-gesture-refused", refused,
+            $"tabs of the session {tabsBefore} before, {browser.Session.Tabs.Count} after the timer");
         if (!refused) failures.Add($"a page opened a tab without a click ({tabsBefore} before, {browser.Session.Tabs.Count} after)");
 
         if (failures.Count > 0) throw new InvalidOperationException(string.Join("; ", failures));
