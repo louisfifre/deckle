@@ -617,4 +617,116 @@ function Get-UiStalls {
         reason            = ($reasons -join '; ')
     }
 }
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts, Get-UiStalls
+
+function Select-LaunchLeftovers {
+    # The processes of the browser or of its engine that a launch left: of the rows (Name, ProcessId,
+    # CommandLine), the engine's (msedgewebview2.exe) whose command line names the data root, and the
+    # browser's (DeckleBrowser.exe) whose command line names the folder that holds the launches' output.
+    # The machine's other web views (the system's own) name neither, and are not counted.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Rows, [Parameter(Mandatory)][string]$DataRoot, [Parameter(Mandatory)][string]$OutputBase)
+    $root = $DataRoot.TrimEnd('\')
+    $base = $OutputBase.TrimEnd('\')
+    foreach ($row in @($Rows)) {
+        if ($null -eq $row) { continue }
+        $name = [string]$row.Name
+        $command = [string]$row.CommandLine
+        if ($name -eq 'msedgewebview2.exe' -and $command.IndexOf($root, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $row }
+        elseif ($name -eq 'DeckleBrowser.exe' -and $command.IndexOf($base, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $row }
+    }
+}
+
+function Wait-NoLaunchLeftovers {
+    # Waits (MaxWaitSec, 30 by default) until no process of the browser or of its engine from this data root
+    # is left. Counts only: the command lines are never written.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$DataRoot, [Parameter(Mandatory)][string]$OutputBase, [int]$MaxWaitSec = 30)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $rows = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'msedgewebview2.exe' OR Name = 'DeckleBrowser.exe'" -Property ProcessId, Name, CommandLine)
+        $left = @(Select-LaunchLeftovers -Rows $rows -DataRoot $DataRoot -OutputBase $OutputBase)
+        if ($left.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 500
+    } while ($clock.Elapsed.TotalSeconds -lt $MaxWaitSec)
+    [pscustomobject]@{ clear = ($left.Count -eq 0); left = $left.Count; waitedMs = [int]$clock.ElapsedMilliseconds }
+}
+
+function Get-LaunchMeasure {
+    # D1.1 from the launches (records with ms, thrown): Get-TimedMeasure, and a time under 200 ms
+    # is a value that cannot be true for the launch of a process (the web engine alone takes longer): void.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Runs)
+    $measure = Get-TimedMeasure -Runs $Runs
+    $reasons = [Collections.Generic.List[string]]::new()
+    foreach ($r in @($measure.voidReasons)) { if ($r) { $reasons.Add($r) } }
+    $keptRuns = @(@($Runs) | Where-Object { -not $_.thrown })
+    if (@($keptRuns | Where-Object { [double]$_.ms -gt 0 -and [double]$_.ms -lt 200 }).Count -gt 0) { $reasons.Add('a kept launch took under 200 ms: a value that cannot be true for the launch of a process') }
+    [pscustomobject][ordered]@{
+        made        = $measure.made
+        thrown      = $measure.thrown
+        kept        = $measure.kept
+        p95         = $measure.p95
+        worst       = $measure.worst
+        void        = ($reasons.Count -gt 0)
+        voidReasons = [string[]]$reasons.ToArray()
+        keptTimes   = [double[]]@($keptRuns | ForEach-Object { [double]$_.ms })
+    }
+}
+
+function Find-BytesInRoot {
+    # D6.5's third clause: the files of the folder (at most MaxBytes each) that hold the given bytes as a
+    # run of identical bytes, anywhere in the file. The paths are returned, relative to the folder.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][byte[]]$Bytes, [long]$MaxBytes = 67108864)
+    $latin = [Text.Encoding]::Latin1
+    $needle = $latin.GetString($Bytes)
+    $found = [Collections.Generic.List[string]]::new()
+    $read = 0
+    $skipped = 0
+    $prefix = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\') + '\'
+    foreach ($file in Get-ChildItem -LiteralPath $Root -Recurse -File -Force -ErrorAction SilentlyContinue) {
+        if ($file.Length -lt $Bytes.Length) { continue }
+        if ($file.Length -gt $MaxBytes) { $skipped++; continue }
+        try {
+            $stream = [IO.FileStream]::new($file.FullName, 'Open', 'Read', 'ReadWrite,Delete')
+            try {
+                $buffer = [byte[]]::new([int]$stream.Length)
+                $got = 0
+                while ($got -lt $buffer.Length) { $n = $stream.Read($buffer, $got, $buffer.Length - $got); if ($n -le 0) { break }; $got += $n }
+            } finally { $stream.Dispose() }
+        } catch { $skipped++; continue }
+        $read++
+        if ($latin.GetString($buffer, 0, $got).Contains($needle, [StringComparison]::Ordinal)) { $found.Add($file.FullName.Substring($prefix.Length)) }
+    }
+    [pscustomobject]@{ files = [string[]]$found.ToArray(); read = $read; skipped = $skipped }
+}
+
+function Merge-LaunchChecks {
+    # The checks of the launches of one root, as launch\checks.jsonl keeps them: the seed's and the damaged
+    # launch's lines as they are; the launches' lines (a name each time the launch ran) one line per name,
+    # that holds only when it held in every launch; its detail says how many did, and gives the detail of
+    # the first launch that did not (or the last's). Details are counts and booleans: nothing is added.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Seed, [AllowEmptyCollection()][object[]]$Launches, [AllowEmptyCollection()][object[]]$Damaged)
+    $out = [Collections.Generic.List[object]]::new()
+    foreach ($c in @($Seed)) { if ($null -ne $c) { $out.Add($c) } }
+    $order = [Collections.Generic.List[string]]::new()
+    $byName = @{}
+    foreach ($c in @($Launches)) {
+        if ($null -eq $c -or -not $c.PSObject.Properties['check']) { continue }
+        $n = [string]$c.check
+        if (-not $byName.ContainsKey($n)) { $byName[$n] = [Collections.Generic.List[object]]::new(); $order.Add($n) }
+        $byName[$n].Add($c)
+    }
+    foreach ($n in $order) {
+        $all = @($byName[$n])
+        $held = @($all | Where-Object { [bool]$_.holds })
+        $pick = @($all | Where-Object { -not [bool]$_.holds } | Select-Object -First 1)
+        if ($pick.Count -eq 0) { $pick = @($all[-1]) }
+        $detail = "$($held.Count) of $($all.Count) launches hold; " + [string]$pick[0].detail
+        $out.Add([pscustomobject][ordered]@{ utc = $(if ($pick[0].PSObject.Properties['utc']) { $pick[0].utc } else { $null }); check = $n; holds = ($held.Count -eq $all.Count); detail = $detail })
+    }
+    foreach ($c in @($Damaged)) { if ($null -ne $c) { $out.Add($c) } }
+    $out.ToArray()
+}
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts, Get-UiStalls, Select-LaunchLeftovers, Wait-NoLaunchLeftovers, Get-LaunchMeasure, Find-BytesInRoot, Merge-LaunchChecks

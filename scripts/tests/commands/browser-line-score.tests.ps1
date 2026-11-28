@@ -129,6 +129,63 @@ $joinedLog = @(Join-LogLines -Lines @($logLine, [pscustomobject]@{ event = 'no t
 Assert-Equal $joinedLog.Count 1 'a log line without a time is left out of the join'
 Assert-Equal $joinedLog[0].machine.samples 1 'a log line takes the sample of its second'
 
+# ---- The launch step's helpers (D1.1, D3.8, D6.5, D6.7)
+$rows = @(
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 1; CommandLine = '"x\msedgewebview2.exe" --type=renderer --user-data-dir="C:\Temp\deckle-self-check\launch-aaaa\apps\browser\WebView2"' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 2; CommandLine = '"x\msedgewebview2.exe" --user-data-dir="C:\Temp\deckle-self-check\launch-bbbb\apps\browser\WebView2"' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 3; CommandLine = '"x\msedgewebview2.exe" --embedded-browser-webview=1 --user-data-dir="C:\Users\someone\AppData\Local\Packages\system\EBWebView"' },
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 4; CommandLine = '"C:\Code\r\DeckleBrowser.exe" --self-check C:\Code\evidence\run\launch\launch-03 --only browser/launch' },
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 5; CommandLine = '"C:\Code\r\DeckleBrowser.exe" --self-check C:\Code\evidence\other\smoke\out --only browser/smoke' },
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 6; CommandLine = $null }
+)
+$left = @(Select-LaunchLeftovers -Rows $rows -DataRoot 'C:\Temp\deckle-self-check\launch-aaaa\' -OutputBase 'C:\Code\evidence\run\launch')
+Assert-True (@($left | ForEach-Object { $_.ProcessId }) -join ',' -eq '1,4') 'the engine of this root and the browser of this run''s launches are left over; the system''s web views, another root and another run are not'
+Assert-Equal @(Select-LaunchLeftovers -Rows @() -DataRoot 'C:\Code\x' -OutputBase 'C:\Code\y').Count 0 'no row, nothing left'
+
+$runs20 = @(1..20 | ForEach-Object { [pscustomobject]@{ ms = [double](600 + $_ * 10); thrown = $false } })
+$lm = Get-LaunchMeasure -Runs $runs20
+Assert-True ((-not $lm.void) -and $lm.p95 -eq 790 -and $lm.worst -eq 800 -and $lm.kept -eq 20 -and @($lm.keptTimes).Count -eq 20) 'D1.1 is the p95 of 20 launches (rank 19), with the kept times listed'
+$lm = Get-LaunchMeasure -Runs @($runs20 | ForEach-Object { [pscustomobject]@{ ms = $_.ms; thrown = $false } }; [pscustomobject]@{ ms = 900.0; thrown = $true })
+Assert-True ((-not $lm.void) -and $lm.made -eq 21 -and $lm.thrown -eq 1 -and $lm.kept -eq 20 -and @($lm.keptTimes).Count -eq 20) 'a thrown launch is not kept, and is counted'
+$lm = Get-LaunchMeasure -Runs @($runs20[0..18])
+Assert-True ($lm.void -and $lm.voidReasons -match 'fewer than 20') 'nineteen launches void the measure'
+$lm = Get-LaunchMeasure -Runs @(1..20 | ForEach-Object { [pscustomobject]@{ ms = 650.0; thrown = $false } })
+Assert-True ($lm.void -and $lm.voidReasons -match 'equal to the millisecond') 'twenty equal launches void the measure'
+$lm = Get-LaunchMeasure -Runs @(1..20 | ForEach-Object { [pscustomobject]@{ ms = [double](150 + $_); thrown = $false } })
+Assert-True ($lm.void -and $lm.voidReasons -match 'under 200 ms') 'a launch under 200 ms is a value that cannot be true'
+$lm = Get-LaunchMeasure -Runs @(1..26 | ForEach-Object { [pscustomobject]@{ ms = [double](600 + $_); thrown = ($_ -gt 20) } })
+Assert-True ($lm.void -and $lm.voidReasons -match 'more than one run in five') 'six launches thrown away in 26 void the measure'
+
+$bytesRoot = Join-Path ([IO.Path]::GetTempPath()) "deckle-line-bytes-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path (Join-Path $bytesRoot 'sub')
+try {
+    $damagedBytes = [byte[]](0x7B, 0xFF, 0xFE, 0x00, 0x44, 0x41, 0x4D)
+    [IO.File]::WriteAllBytes((Join-Path $bytesRoot 'sub\other.bin'), [byte[]](1, 2, 3, 4, 5, 6, 7, 8))
+    $none = Find-BytesInRoot -Root $bytesRoot -Bytes $damagedBytes
+    Assert-True ($none.files.Count -eq 0 -and $none.read -eq 1) 'bytes that are nowhere are not found'
+    [IO.File]::WriteAllBytes((Join-Path $bytesRoot 'session.json.bad'), $damagedBytes)
+    [IO.File]::WriteAllBytes((Join-Path $bytesRoot 'sub\inside.bin'), [byte[]](@(9, 9, 9) + $damagedBytes + @(8, 8)))
+    [IO.File]::WriteAllBytes((Join-Path $bytesRoot 'session.json'), [Text.Encoding]::UTF8.GetBytes('{"Tabs":[]}'))
+    $some = Find-BytesInRoot -Root $bytesRoot -Bytes $damagedBytes
+    Assert-True ((@($some.files | Sort-Object) -join '|') -eq ('session.json.bad|sub\inside.bin')) 'the damaged bytes are found, as a whole file or inside another'
+    [IO.File]::WriteAllBytes((Join-Path $bytesRoot 'near.bin'), [byte[]](0x7B, 0xFF, 0xFE, 0x00, 0x44, 0x41, 0x4E))
+    Assert-Equal (Find-BytesInRoot -Root $bytesRoot -Bytes $damagedBytes).files.Count 2 'a file that differs by one byte is not a copy'
+}
+finally { Remove-Item -LiteralPath $bytesRoot -Recurse -Force -ErrorAction SilentlyContinue }
+
+$seedLines = @([pscustomobject]@{ utc = 'a'; check = 'launch-seed-saved'; holds = $true; detail = 'seed' })
+$launchLines = @(
+    [pscustomobject]@{ utc = 'b'; check = 'd6.7-cookie-read-back'; holds = $true; detail = 'present' },
+    [pscustomobject]@{ utc = 'b'; check = 'd3.8-only-shown-tab-loads'; holds = $true; detail = 'one view' },
+    [pscustomobject]@{ utc = 'c'; check = 'd6.7-cookie-read-back'; holds = $false; detail = 'absent' },
+    [pscustomobject]@{ utc = 'c'; check = 'd3.8-only-shown-tab-loads'; holds = $true; detail = 'one view' }
+)
+$merged = @(Merge-LaunchChecks -Seed $seedLines -Launches $launchLines -Damaged @([pscustomobject]@{ utc = 'd'; check = 'd6.5-says-so'; holds = $false; detail = 'no bar' }))
+Assert-Equal @($merged | ForEach-Object { $_.check }).Count 4 'one line per check name, the seed''s and the damaged launch''s kept'
+$cookie = $merged | Where-Object { $_.check -eq 'd6.7-cookie-read-back' }
+Assert-True ((-not $cookie.holds) -and $cookie.detail -match '^1 of 2 launches hold; absent') 'a check that failed in one launch does not hold, and says how many did'
+Assert-True (($merged | Where-Object { $_.check -eq 'd3.8-only-shown-tab-loads' }).holds) 'a check that held in every launch holds'
+
 # ---- The log and test scans (synthetic lines; the log's own words are read in src/Deckle.Diagnostics)
 function Ln([string]$Time, [string]$Event, $Payload = @{}, [string]$Level = 'Informational', [switch]$Milestone, [switch]$Summary, [string]$Provider = 'Deckle-BrowserViews', [string]$Message = 'a sentence') {
     $line = [ordered]@{ timestamp = $Time; kind = 'log'; session = 's1'; provider = $Provider; event = $Event; level = $Level }

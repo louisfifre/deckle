@@ -2,7 +2,7 @@
 .SYNOPSIS
     Run the thin line of the browser quality rubric
 .DESCRIPTION
-    One run of the Deckle Browser quality rubric's instrument on the built DeckleBrowser.exe of this checkout (it never builds the app): the smoke (point 20); one launch of every walk (point 30: a full self-check, whose checks.jsonl, measures.txt, captures and the app's own log decide the gates, the log rules and the measures that those walks give); the timed gestures of D1 (D1.2 to D1.7: every press of the timed target, read on the rendering clock, in one launch); the unit tests that decide gates (the classes named in the table at the top of the script, through build-locked.ps1); the scan of the product's code for the names the walks use (point 17); and the captures and input folder of the D4.1 judges. Every launch is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. The self-check's UI-stall probe writes stalls.jsonl (D2.1 to D2.3) in each launch's output folder, so it stays in smoke\out, walks and timed\walk. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
+    One run of the Deckle Browser quality rubric's instrument on the built DeckleBrowser.exe of this checkout (it never builds the app): the smoke (point 20); one launch of every walk (point 30: a full self-check, whose checks.jsonl, measures.txt, captures and the app's own log decide the gates, the log rules and the measures that those walks give); the timed gestures of D1 (D1.2 to D1.7: every press of the timed target, read on the rendering clock, in one launch); the real launch of D1.1, D3.8, D6.5 and D6.7 (a seed launch on a data root of the run's own, then 20 launches of that root, each started once no process of the browser or of its engine is left from it, then a launch after its session file is damaged; the checks go to launch\checks.jsonl, the times to launch\d1.1.json); the unit tests that decide gates (the classes named in the table at the top of the script, through build-locked.ps1); the scan of the product's code for the names the walks use (point 17); and the captures and input folder of the D4.1 judges. Every launch is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. The self-check's UI-stall probe writes stalls.jsonl (D2.1 to D2.3) in each launch's output folder, so it stays in smoke\out, walks and timed\walk. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
 .PARAMETER EvidenceRoot
     The folder that holds one folder per run.
 .PARAMETER Label
@@ -10,7 +10,7 @@
 .PARAMETER Configuration
     Which build to run. Release by default.
 .PARAMETER Steps
-    Which steps to run, in this order: smoke, walks, timed, tests, scan, d4.1 (all six by default). D4.1 needs the captures of the walks step. d1.3 is still accepted as another name of timed.
+    Which steps to run, in this order: smoke, walks, timed, launch, tests, scan, d4.1 (all seven by default). D4.1 needs the captures of the walks step. d1.3 is still accepted as another name of timed.
 .PARAMETER MaxRestWaitSec
     How long to wait for the machine to be at rest before the timed measures. They are not made for this run when it never is.
 .PARAMETER RubricPath
@@ -29,7 +29,7 @@ param(
     [string]$Label = 'run',
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
-    [string[]]$Steps = @('smoke', 'walks', 'timed', 'tests', 'scan', 'd4.1'),
+    [string[]]$Steps = @('smoke', 'walks', 'timed', 'launch', 'tests', 'scan', 'd4.1'),
     [ValidateRange(0, 7200)]
     [int]$MaxRestWaitSec = 900,
     [Parameter(Mandatory)]
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # With pwsh -File a list arrives as one comma-joined word: split it, then check it.
 $Steps = @($Steps | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), tests, scan, d4.1." } }
+foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'launch', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), launch, tests, scan, d4.1." } }
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # The unit tests that decide gates during the run: rule, then the test classes
@@ -98,7 +98,7 @@ function New-Folder([string]$Path) { $null = New-Item -ItemType Directory -Force
 
 # One self-check call; its output goes to a text file of the step folder. The
 # timeout is the self-check's own: it kills the app and says so in its output.
-function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData) {
+function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData, [string]$DataRoot) {
     # -Capture render: the rubric's walks read no system-composed pixel, so they
     # do not depend on the system's composition of the off-screen window.
     # Without -Only the run is a full one: every walk, in one launch.
@@ -106,6 +106,8 @@ function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFil
     if ($Only) { $arguments += @('-Only', $Only) }
     $arguments += @('-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-Capture', 'render')
     if ($KeepData) { $arguments += '-KeepData' }
+    # A data root the caller made (under the temp folder): self-check.ps1 keeps it, and the caller removes it.
+    if ($DataRoot) { $arguments += @('-DataRoot', $DataRoot) }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
     $code = $LASTEXITCODE
@@ -335,6 +337,123 @@ try {
             if ($result.exitCode -ne 0) { return "failed: self-check exit code $($result.exitCode); $line" }
             if (@($measures.Values | Where-Object { $_.void }).Count -gt 0) { return "void in part: $line" }
             return "measured: $line"
+        }
+    }
+    # 5b. launch: the real launch of D1.1, D3.8, D6.5 and D6.7 on one data root (LaunchWalk.cs)
+    if ($smokePassed -and (& $wants 'launch')) {
+        Invoke-Step 'launch' {
+            $folder = New-Folder (Join-Path $run 'launch')
+            $rest = Wait-MachineAtRest -ExcludeTreeOf $PID -MaxWaitSec $MaxRestWaitSec
+            Save-Json $rest (Join-Path $folder 'rest.json')
+            if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
+
+            # One data root under the temp folder, the run's own; it is removed at the end, whatever happens.
+            $tempBase = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check'))
+            $null = New-Item -ItemType Directory -Force -Path $tempBase
+            $root = Join-Path $tempBase ('launch-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+            $null = New-Item -ItemType Directory -Path $root
+            $launchTimeout = 120
+            $maxThrown = 5
+            $wanted = 20
+            try {
+                # The seed: five tabs, six pinned sites, closed as a person closes the window.
+                $seedFolder = Join-Path $folder 'seed'
+                $seed = Invoke-SelfCheck -Only 'browser/launch-seed' -OutputFolder $seedFolder -TextFile (Join-Path $folder 'seed.txt') -TimeoutSeconds $launchTimeout -KeepData -DataRoot $root
+                $seedChecks = @(Read-JsonLines (Join-Path $seedFolder 'checks.jsonl'))
+                if ($seed.void -or $seed.exitCode -ne 0) {
+                    Write-JsonLines -Path (Join-Path $folder 'checks.jsonl') -Records $seedChecks
+                    return "failed: the seed launch did not complete (exit code $($seed.exitCode))$(if ($seed.void) { ', void' })"
+                }
+
+                # The launches: each starts once nothing of the browser or its engine from this root is left.
+                $records = [Collections.Generic.List[object]]::new()
+                $launchChecks = [Collections.Generic.List[object]]::new()
+                $made = 0
+                $thrownCount = 0
+                $keptCount = 0
+                $failure = $null
+                while ($keptCount -lt $wanted -and $thrownCount -le $maxThrown) {
+                    $made++
+                    $name = 'launch-{0:00}' -f $made
+                    $clear = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
+                    if (-not $clear.clear) { $failure = "$name did not start: $($clear.left) process(es) of the browser or its engine from this data root were left after 30 s"; break }
+                    $out = Join-Path $folder $name
+                    $result = Invoke-SelfCheck -Only 'browser/launch' -OutputFolder $out -TextFile (Join-Path $folder "$name.txt") -TimeoutSeconds $launchTimeout -KeepData -DataRoot $root
+                    foreach ($c in @(Read-JsonLines (Join-Path $out 'checks.jsonl'))) { $launchChecks.Add($c) }
+                    $line = @(Read-JsonLines (Join-Path $out 'launch.jsonl')) | Select-Object -First 1
+                    $record = [ordered]@{ i = $made; startUtc = $null; endUtc = $null; ms = 0.0; exitCode = $result.exitCode; seconds = $result.seconds }
+                    if ($line) {
+                        $record.startUtc = [string]$line.processStartUtc
+                        $record.endUtc = [string]$line.frameUtc
+                        $record.ms = [double]$line.ms
+                    }
+                    $joined = $null
+                    if ($line -and $result.exitCode -eq 0 -and -not $result.void) {
+                        $samples = @(Read-JsonLines (Join-Path $run 'machine.jsonl'))
+                        $joined = @(Set-ThrownAway -Records @(Join-ByTime -Records @([pscustomobject]$record) -Samples $samples) -OtherPct 20)[0]
+                    }
+                    else {
+                        $joined = [pscustomobject]$record
+                        $why = if (-not $line) { 'the launch left no time' } elseif ($result.void) { "void: $($result.voidReason)" } else { "self-check exit code $($result.exitCode)" }
+                        Add-Member -InputObject $joined -NotePropertyName thrown -NotePropertyValue $true -Force
+                        Add-Member -InputObject $joined -NotePropertyName thrownReason -NotePropertyValue $why -Force
+                    }
+                    if (-not $joined.thrown -and (Test-FocusGuardViolation $result.text)) {
+                        $joined.thrown = $true
+                        $joined.thrownReason = 'the focus guard reported a violation'
+                    }
+                    $records.Add($joined)
+                    if ($joined.thrown) { $thrownCount++ } else { $keptCount++ }
+                }
+                Write-JsonLines -Path (Join-Path $folder 'launches.jsonl') -Records $records.ToArray()
+                $measure = Get-LaunchMeasure -Runs $records.ToArray()
+                $file = [ordered]@{}
+                foreach ($p in $measure.PSObject.Properties) { $file[$p.Name] = $p.Value }
+                if ($failure) { $file.void = $true; $file.voidReasons = @($file.voidReasons) + @($failure) }
+                $file.rest = $rest
+                Save-Json $file (Join-Path $folder 'd1.1.json')
+
+                # D6.5: the session file damaged, then one more launch. Not the first clause's business here:
+                # "keeps the damaged file" is read in the data root after the launch.
+                $damagedChecks = @()
+                if (-not $failure) {
+                    $clear = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
+                    $sessionFiles = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'session.json' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\WebView2\\' })
+                    if (-not $clear.clear) { $failure = "the damaged launch did not start: $($clear.left) process(es) were left" }
+                    elseif ($sessionFiles.Count -ne 1) { $failure = "the data root holds $($sessionFiles.Count) session files, one expected" }
+                    else {
+                        # Bytes that are not JSON, with a mark of their own that no other file holds.
+                        $mark = [guid]::NewGuid().ToString('N')
+                        $bytes = [byte[]](@(0x7B, 0x22, 0x54, 0x61, 0x62, 0x73, 0x22, 0x3A, 0x5B, 0xFF, 0xFE, 0x00, 0x01) + [Text.Encoding]::ASCII.GetBytes("DAMAGED-$mark"))
+                        [IO.File]::WriteAllBytes($sessionFiles[0].FullName, $bytes)
+                        [IO.File]::WriteAllBytes((Join-Path $folder 'damaged.bin'), $bytes)
+                        $damagedFolder = Join-Path $folder 'damaged'
+                        $damaged = Invoke-SelfCheck -Only 'browser/launch-damaged' -OutputFolder $damagedFolder -TextFile (Join-Path $folder 'damaged.txt') -TimeoutSeconds $launchTimeout -KeepData -DataRoot $root
+                        $damagedChecks = @(Read-JsonLines (Join-Path $damagedFolder 'checks.jsonl'))
+                        $null = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
+                        $kept = Find-BytesInRoot -Root $root -Bytes $bytes
+                        $damagedChecks += [pscustomobject][ordered]@{
+                            utc    = & $stamp
+                            check  = 'd6.5-keeps-damaged-file'
+                            holds  = ($kept.files.Count -gt 0)
+                            detail = "$($kept.files.Count) file(s) of the data root hold the damaged bytes after the launch ($($kept.read) files read, $($kept.skipped) not read); self-check exit code $($damaged.exitCode)"
+                        }
+                    }
+                }
+
+                Write-JsonLines -Path (Join-Path $folder 'checks.jsonl') -Records @(Merge-LaunchChecks -Seed $seedChecks -Launches $launchChecks.ToArray() -Damaged $damagedChecks)
+                $logPath = Join-Path $root 'diagnostics\browser\log.jsonl'
+                if (Test-Path -LiteralPath $logPath) { Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl') }
+                else { Set-Content -LiteralPath (Join-Path $folder 'log-missing.txt') -Value "no log at '$logPath'" -Encoding utf8 }
+
+                $line = if ($file.void) { "void ($(@($file.voidReasons) -join '; '))" } else { "p95 $($measure.p95) ms, worst $($measure.worst) ms" }
+                if ($failure) { return "failed: $failure; d1.1 $line" }
+                return "launched: d1.1 $line, $($measure.kept) kept of $($measure.made)"
+            }
+            finally {
+                $null = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
+                Remove-KeptDataRoot $root
+            }
         }
     }
     # 6. tests: the unit tests that decide gates, through build-locked.ps1
