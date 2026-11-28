@@ -66,9 +66,13 @@ internal static class BrowserSelfCheck
 {
     public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return"];
 
+    // The ground of the local page; the smoke looks for it in the web view's
+    // own drawing, so the page and the check read the one constant.
+    private const string PageGround = "#2b7a78";
+
     private const string PageHtml =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Self-check page</title></head>"
-        + "<body style=\"margin:0;background:#2b7a78;color:#ffffff;font-family:Segoe UI,sans-serif\">"
+        + "<body style=\"margin:0;background:" + PageGround + ";color:#ffffff;font-family:Segoe UI,sans-serif\">"
         + "<h1 style=\"margin:0;padding:48px\">Deckle Browser self-check</h1>"
         + "<p style=\"padding:0 48px\">A local page: a coloured ground and a heading.</p>"
         + "</body></html>";
@@ -317,6 +321,34 @@ internal static class BrowserSelfCheck
 
         Record("smoke-window-opens", loaded, loaded ? "the window loaded" : "the window did not load");
         Record("smoke-local-page-shown", navigated, navigated ? "the local page navigation succeeded" : "the local page navigation failed");
+
+        // The page's own pixels, from the web view's drawing, which no system
+        // composition touches: that the window opened and the navigation
+        // completed does not say the page reached the screen.
+        string pagePng = Path.Combine(folder, "captures", "browser-smoke-page.png");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(pagePng)!);
+            await using (var stream = new FileStream(pagePng, FileMode.Create, FileAccess.ReadWrite))
+                await browser.CapturePagePreviewAsync(stream);
+            (byte[] pixels, _, _) = await ReadBgraAsync(pagePng);
+            byte[] ground = Convert.FromHexString(PageGround[1..]);
+            const int Tolerance = 8;
+            long near = 0, total = pixels.Length / 4;
+            for (int i = 0; i + 3 < pixels.Length; i += 4)
+            {
+                if (Math.Abs(pixels[i + 2] - ground[0]) <= Tolerance
+                    && Math.Abs(pixels[i + 1] - ground[1]) <= Tolerance
+                    && Math.Abs(pixels[i] - ground[2]) <= Tolerance)
+                    near++;
+            }
+            double share = total == 0 ? 0 : (double)near / total;
+            Record("smoke-page-pixels-shown", share >= 0.5, share.ToString("0.0000", CultureInfo.InvariantCulture));
+        }
+        catch (Exception ex)
+        {
+            Record("smoke-page-pixels-shown", false, $"{ex.GetType().Name}: {ex.Message}");
+        }
 
         int before = browser.Session.Tabs.Count;
         bool pressed = browser.ClickNewTabForReview();
