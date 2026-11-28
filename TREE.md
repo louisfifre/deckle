@@ -1900,6 +1900,18 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── SampleFilms.cs
 │   │   ├── Deckle.Movies.csproj
 │   │   └── DeckleMoviesSource.cs
+│   ├── Deckle.Movies.App/
+│   │   ├── app.manifest
+│   │   ├── App.SelfCheck.cs
+│   │   ├── App.xaml
+│   │   ├── App.xaml.cs
+│   │   ├── Composition.cs
+│   │   ├── Deckle.Movies.App.csproj
+│   │   ├── DeckleMoviesAppSource.cs
+│   │   ├── MoviesContribution.cs
+│   │   ├── MoviesSelfCheck.cs
+│   │   ├── MoviesWalkContext.cs
+│   │   └── Program.cs
 │   ├── Deckle.Movies.Views/
 │   │   ├── Pages/
 │   │   │   ├── FilmFailureText.cs
@@ -3316,6 +3328,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PresenceChoiceTests.cs
 │   │   ├── PresenceFileTests.cs
 │   │   └── PresenceObservabilityTests.cs
+│   ├── Deckle.Movies.App.Tests/
+│   │   ├── Deckle.Movies.App.Tests.csproj
+│   │   ├── DeckleMoviesAppSourceTests.cs
+│   │   └── MoviesAppIdentityTests.cs
 │   ├── Deckle.Movies.Tests/
 │   │   ├── Deckle.Movies.Tests.csproj
 │   │   ├── DeckleMoviesSourceEventIdTests.cs
