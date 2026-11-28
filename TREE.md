@@ -175,6 +175,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── .deckle-scripts/
 │   │   └── manifest.json
 │   ├── bench/
+│   │   ├── machine-sample.psm1
 │   │   ├── perf-bench.ps1  — Take a performance pass Measures the built Deckle on a separate instance with its own data root, as the…
 │   │   ├── perf-compare.ps1  — Compare two performance passes Reads two files written by perf-bench.ps1 and lists every metric with its chang…
 │   │   └── README.md  — Bench Takes a dated measurement pass of Deckle on a separate instance and compares tw…
@@ -289,6 +290,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── inspect-context.tests.ps1
 │   │   │   ├── InspectContextBugNotes.md
 │   │   │   ├── launch-app.tests.ps1
+│   │   │   ├── machine-sample.tests.ps1
 │   │   │   ├── merge-branch.tests.ps1
 │   │   │   ├── perf-compare.tests.ps1
 │   │   │   ├── read-log.tests.ps1
