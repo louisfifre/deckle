@@ -74,6 +74,13 @@ internal static class ComfortWalk
         + "}</script>"
         + "</body></html>";
 
+    // The tone's amplitude, of 32767: about -61 dBFS, as in PinnedReturnWalk. Each
+    // page that plays it is muted at its web view before it starts, so nothing
+    // reaches the maintainer's speakers; the amplitude keeps a slip of the mute
+    // inaudible, yet above Chromium's silence threshold, so the page still counts
+    // as playing and the media card shows.
+    private const int ToneAmplitude = 30;
+
     // A tone in a WAV file: 16-bit mono, 6 seconds, generated here.
     private static byte[] Tone()
     {
@@ -95,7 +102,7 @@ internal static class ComfortWalk
             w.Write("data"u8);
             w.Write(samples * 2);
             for (int i = 0; i < samples; i++)
-                w.Write((short)(Math.Sin(2 * Math.PI * 440 * i / rate) * 9000));
+                w.Write((short)(Math.Sin(2 * Math.PI * 440 * i / rate) * ToneAmplitude));
         }
         return memory.ToArray();
     }
@@ -314,6 +321,8 @@ internal static class ComfortWalk
         await Note($"panel open before the media card: {browser.PaneOpenForReview} (narrow state {browser.PaneOverPageForReview})");
         Guid audio = await browser.OpenTabAsync(new Uri($"{Origin}/audio.html"));
         await Task.Delay(300);
+        // Muted before the sound starts: no walk reaches the speakers.
+        if (!browser.SetMutedForReview(audio, true)) failures.Add("the audio page has no web view to mute");
         await browser.ExecuteScriptAsync("document.getElementById('a').play(); 0");
         bool shown = await Until(() => browser.MediaCardShownForReview, 4000);
         string startedBy = "ExecuteScriptAsync";
@@ -365,13 +374,17 @@ internal static class ComfortWalk
                 Check(browser.ClickMediaPlayPauseForReview(), "the play/pause button offered no invoke");
                 await WaitUntil(() => !browser.MediaPausedForReview, "the card reading playing");
             });
+            // The page is muted from its start (above), so the button is pressed
+            // to unmute it, then to mute it again: both ways are checked, and the
+            // page ends muted.
             await Gesture("media-mute", async s =>
             {
+                Check(browser.MediaMutedForReview, "the page was not muted before the gesture");
                 s.Mark();
                 Check(browser.ClickMediaMuteForReview(), "the mute button offered no invoke");
-                await WaitUntil(() => browser.MediaMutedForReview, "the page muted");
-                Check(browser.ClickMediaMuteForReview(), "the mute button offered no invoke the second time");
                 await WaitUntil(() => !browser.MediaMutedForReview, "the page not muted");
+                Check(browser.ClickMediaMuteForReview(), "the mute button offered no invoke the second time");
+                await WaitUntil(() => browser.MediaMutedForReview, "the page muted");
             });
             await Gesture("media-title-selects-the-playing-item", async s =>
             {
@@ -404,6 +417,7 @@ internal static class ComfortWalk
         // ── The media card on a page with a playlist ─────────────────────
         Guid playlist = await browser.OpenTabAsync(new Uri($"{Origin}/playlist.html"));
         await Task.Delay(300);
+        if (!browser.SetMutedForReview(playlist, true)) failures.Add("the playlist page has no web view to mute");
         await browser.ExecuteScriptAsync("document.getElementById('v').play(); 0");
         bool listShown = await Until(() => browser.MediaCardShownForReview, 4000);
         if (!listShown)
