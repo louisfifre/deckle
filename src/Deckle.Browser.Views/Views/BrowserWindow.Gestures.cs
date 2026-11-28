@@ -252,6 +252,23 @@ public sealed partial class BrowserWindow
         return true;
     }
 
+    /// <summary>What a web view's settings hold and where its environment keeps its data.</summary>
+    public sealed record ReviewWebViewSettings(
+        bool WebMessageEnabled, bool HostObjectsAllowed, bool DevToolsEnabled,
+        bool AutofillEnabled, bool PasswordSaveEnabled, string UserDataFolder);
+
+    /// <summary>Reads the settings of the item's web view (not the DevTools protocol: AreDevToolsEnabled
+    /// is the F12 window's switch, which a walk's protocol calls do not need). Null when it has no web view.
+    /// Read only.</summary>
+    public ReviewWebViewSettings? WebViewSettingsForReview(Guid id)
+    {
+        if (!_byId.TryGetValue(id, out PanelItem? panel) || panel.View?.CoreWebView2 is not { } core) return null;
+        CoreWebView2Settings s = core.Settings;
+        return new ReviewWebViewSettings(
+            s.IsWebMessageEnabled, s.AreHostObjectsAllowed, s.AreDevToolsEnabled,
+            s.IsGeneralAutofillEnabled, s.IsPasswordAutosaveEnabled, core.Environment.UserDataFolder);
+    }
+
     public bool HasWebViewForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.View?.CoreWebView2 is not null;
 
     /// <summary>The tab lines' items, top to bottom.</summary>

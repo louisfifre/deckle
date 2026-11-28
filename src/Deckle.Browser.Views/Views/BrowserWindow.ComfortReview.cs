@@ -123,6 +123,17 @@ public sealed partial class BrowserWindow
 
     public string MediaArtistForReview => MediaArtistText.Text;
 
+    /// <summary>Every text the media card shows now (each TextBlock under it), as a person reads the card.
+    /// Read only: what the card says about the tab that plays is judged by the walk, not changed here.</summary>
+    public IReadOnlyList<string> MediaCardTextsForReview => [.. FindAll<TextBlock>(MediaCard).Select(t => t.Text)];
+
+    /// <summary>What the panel shows to name an item: the title as its line reads it, and the site name
+    /// the field shows for its address (empty when the page is not on the web). Empty list for an unknown item.</summary>
+    public IReadOnlyList<string> PanelLabelsForReview(Guid id) =>
+        _byId.TryGetValue(id, out PanelItem? panel)
+            ? [panel.Tooltip, SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null)]
+            : [];
+
     /// <summary>Whether the media the card read last was paused (true when it read nothing).</summary>
     public bool MediaPausedForReview => _mediaLast?.Paused ?? true;
 

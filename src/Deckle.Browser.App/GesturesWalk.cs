@@ -239,6 +239,16 @@ internal static class GesturesWalk
         await Gesture("tab-menu-pin", async s =>
         {
             IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await browser.OpenTabMenuForReviewAsync(pinned);
+
+            // D9.7, as data: a tab can be moved without dragging when its menu offers an
+            // entry that moves it, or a shortcut command moves a tab. Entries are told by
+            // their automation id (the text is translated); commands by their name.
+            int moveEntries = entries.Count(e => e.AutomationId.Contains("Move", StringComparison.OrdinalIgnoreCase));
+            string[] commands = Enum.GetNames<ShortcutCommand>();
+            int moveCommands = commands.Count(c => c.Contains("Move", StringComparison.OrdinalIgnoreCase));
+            WalkChecks.Write(context.OutputFolder, "d9.7-tab-moves-without-drag", moveEntries + moveCommands > 0,
+                $"menuEntries={entries.Count}; moveEntries={moveEntries}; commands={commands.Length}; moveCommands={moveCommands}");
+
             Check(entries.Any(e => e.AutomationId == "TabMenu_Pin" && e.Drawn), "the tab's menu did not draw its Pin entry");
             s.Mark();
             Check(browser.ChooseMenuEntryForReview("TabMenu_Pin"), "the Pin entry offered no invoke");
@@ -257,15 +267,22 @@ internal static class GesturesWalk
         // ── A pinned tile clicked: loads the first time, wakes after ─────
         Guid site = browser.AddPinnedEntryForReview(Page(1));
         await Task.Delay(400);
+        // D5.6, as data: one press of a pinned tile opens the site, with the panel open
+        // (this gesture) and with the panel as a rail (the block after the wake gesture).
+        bool firstPressOpened = false, panelOpenAtFirstPress = false;
         await Gesture("pinned-tile-first-click-loads", async s =>
         {
             Check(!browser.HasWebViewForReview(site), "the pinned entry already had a web view");
             Check(browser.PinnedTileDrawnForReview(site), "the pinned entry's tile is not drawn");
+            panelOpenAtFirstPress = browser.PaneOpenForReview;
             s.Mark();
             Check(browser.ClickPinnedTileForReview(site), "the tile offered no invoke");
             await browser.WaitAnswersForReviewAsync(site);
             Check(browser.Session.SelectedId == site, "the site was not selected");
+            firstPressOpened = true;
         });
+        WalkChecks.Write(context.OutputFolder, "d5.6-one-press-opens-pinned-panel-open", firstPressOpened && panelOpenAtFirstPress,
+            $"panelOpen={panelOpenAtFirstPress}; opened={firstPressOpened}");
         await Gesture("pinned-tile-later-click-wakes", async s =>
         {
             await browser.SelectAsync(first);
@@ -278,6 +295,37 @@ internal static class GesturesWalk
             await browser.WaitAnswersForReviewAsync(site);
             Check(browser.IsAwakeForReview(site), "the pinned site did not wake");
         });
+        // The same press with the panel as a rail: another item first, so the press has
+        // something to change, then the panel closed to its rail through its own button.
+        // A tile that cannot be pressed there is a result (false), not worked around.
+        {
+            bool railed = false, drawn = false, pressed = false, selected = false, shownInTree = false;
+            try
+            {
+                await browser.SelectAsync(first);
+                await Task.Delay(500);
+                railed = browser.ClickPaneToggleForReview();
+                await WaitUntil(() => !browser.PaneOpenForReview, "the panel in its rail");
+                await Task.Delay(400);
+                railed = !browser.PaneOpenForReview;
+                drawn = browser.PinnedTileDrawnForReview(site);
+                pressed = browser.ClickPinnedTileForReview(site);
+                if (pressed)
+                {
+                    await WaitUntil(() => browser.Session.SelectedId == site, "the site selected from the rail", 5000);
+                    selected = true;
+                    await WaitUntil(() => browser.ShownInTreeForReview(site, first), "the site's view shown from the rail", 5000);
+                    shownInTree = true;
+                }
+            }
+            catch (TimeoutException) { /* what was not reached stays false */ }
+            WalkChecks.Write(context.OutputFolder, "d5.6-one-press-opens-pinned-rail", railed && pressed && selected && shownInTree,
+                $"rail={railed}; tileDrawn={drawn}; pressed={pressed}; selected={selected}; shown={shownInTree}");
+            // The panel open again, through its button (the handler only if the button fails), for what follows.
+            if (!browser.PaneOpenForReview && !browser.ClickPaneToggleForReview()) browser.SetPaneOpen(true);
+            await Task.Delay(400);
+            if (!browser.PaneOpenForReview) browser.SetPaneOpen(true);
+        }
         await browser.OpenTileMenuForReviewAsync(site);
         browser.ChooseMenuEntryForReview("TileMenu_Unpin");
         await Task.Delay(300);

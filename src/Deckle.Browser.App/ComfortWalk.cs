@@ -254,6 +254,74 @@ internal static class ComfortWalk
             browser.RunShortcutForReview(ShortcutCommand.FocusAddress);
             await WaitUntil(() => browser.AddressFocusedForReview, "the address field focused");
         });
+
+        // ── D5.4, as data: every way a tab is closed here can be undone ───
+        // Each way closes a tab on a known page, then the shortcut that opens the closed
+        // tab again runs; it holds when the tab is back, showing its page. A way that
+        // cannot be pressed (no close button, no menu entry) is false, not skipped.
+        async Task<(bool Closed, bool Back)> CloseThenReopen(Func<Guid, Task<bool>> close)
+        {
+            Guid extra = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[2].File}"));
+            await Task.Delay(300);
+            int open = browser.Session.Tabs.Count;
+            bool closed = await close(extra) && await Until(() => browser.Session.Tabs.Count == open - 1, 5000);
+            if (!closed) return (false, false);
+            int after = browser.Session.Tabs.Count;
+            browser.RunShortcutForReview(ShortcutCommand.ReopenClosedTab);
+            bool back = await Until(() => browser.Session.Tabs.Count == after + 1 && browser.ShownTitleForReview == Pages[2].Title, 5000);
+            return (true, back);
+        }
+
+        void Undone(string name, (bool Closed, bool Back) result) =>
+            WalkChecks.Write(context.OutputFolder, name, result.Closed && result.Back, $"closed={result.Closed}; back={result.Back}");
+
+        Undone("d5.4-close-button-undone", await CloseThenReopen(async id =>
+        {
+            // The line's container and its button are realized on a later layout pass: pressed again until there.
+            bool pressed = false;
+            await Until(() => pressed = browser.ClickCloseButtonOfTabForReview(id), 5000);
+            return pressed;
+        }));
+        Undone("d5.4-menu-close-undone", await CloseThenReopen(async id =>
+        {
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await browser.OpenTabMenuForReviewAsync(id);
+            return entries.Any(e => e.AutomationId == "TabMenu_Close" && e.Drawn) && browser.ChooseMenuEntryForReview("TabMenu_Close");
+        }));
+        Undone("d5.4-middle-click-undone", await CloseThenReopen(id => Task.FromResult(browser.MiddleClickTabForReview(id))));
+
+        // The other controls that destroy something, found by reading the views (a "Remove"
+        // beside each stored site permission in the site settings flyout, BrowserWindow.Security):
+        // told here as a count; the manager decides what it means.
+        WalkChecks.Write(context.OutputFolder, "d5.4-other-destroying-controls", true, "found=1");
+
+        // ── D9.3, the part seen without real keys: Edge's standard shortcuts the table lacks ──
+        // A measure, not a gate: each name is mapped to the gesture Edge gives it and the
+        // command of the table that should run it (null: the table has no such command at
+        // all). It is missing when the table does not map that gesture to that command.
+        // (A tab by number is Ctrl+1..8 in Edge, Ctrl+1 stands for it; Ctrl+= and Ctrl+- zoom.)
+        (string Name, KeyGesture Gesture, ShortcutCommand? Command)[] edge =
+        [
+            ("NewTab", new KeyGesture("T", Ctrl: true), ShortcutCommand.NewTab),
+            ("CloseTab", new KeyGesture("W", Ctrl: true), ShortcutCommand.CloseTab),
+            ("ReopenClosedTab", new KeyGesture("T", Ctrl: true, Shift: true), ShortcutCommand.ReopenClosedTab),
+            ("FocusAddress", new KeyGesture("L", Ctrl: true), ShortcutCommand.FocusAddress),
+            ("Find", new KeyGesture("F", Ctrl: true), ShortcutCommand.Find),
+            ("Reload", new KeyGesture("F5"), ShortcutCommand.Reload),
+            ("Back", new KeyGesture("Left", Alt: true), ShortcutCommand.Back),
+            ("Forward", new KeyGesture("Right", Alt: true), ShortcutCommand.Forward),
+            ("NextTab", new KeyGesture("Tab", Ctrl: true), ShortcutCommand.NextTab),
+            ("PreviousTab", new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
+            ("TabByNumber", new KeyGesture("Number1", Ctrl: true), null),
+            ("ZoomIn", new KeyGesture("Add", Ctrl: true), null),
+            ("ZoomOut", new KeyGesture("Subtract", Ctrl: true), null),
+            ("ZoomReset", new KeyGesture("Number0", Ctrl: true), null),
+            // F6 moves the focus to the address field in Edge: the table's FocusAddress has Ctrl+L and Alt+D only.
+            ("F6", new KeyGesture("F6"), ShortcutCommand.FocusAddress),
+        ];
+        string[] missing = [.. edge.Where(e => e.Command is null || Shortcuts.Find(e.Gesture) != e.Command).Select(e => e.Name)];
+        WalkChecks.Write(context.OutputFolder, "d9.3-edge-shortcuts-missing", missing.Length == 0,
+            $"missing={missing.Length}; {string.Join(",", missing)}");
+
         foreach (Guid id in visited.Concat(browser.Session.Tabs.Select(t => t.Id).Where(i => i != home)).ToList())
             browser.CloseTab(id);
         await browser.SelectAsync(home);
@@ -342,6 +410,17 @@ internal static class ComfortWalk
             await Note($"media: the card shows the title \"{browser.MediaTitleForReview}\" and the artist \"{browser.MediaArtistForReview}\": "
                        + (browser.MediaTitleForReview == "Walk tone" && browser.MediaArtistForReview == "Deckle" ? "pass" : "FAIL"));
             if (browser.MediaTitleForReview != "Walk tone") failures.Add($"the media card's title read \"{browser.MediaTitleForReview}\"");
+
+            // D5.7, as data: what the card says of what plays and of the tab it plays in. The
+            // card is read as it stands (every TextBlock of it); it is not changed to pass.
+            WalkChecks.Write(context.OutputFolder, "d5.7-card-shows-what-plays", browser.MediaTitleForReview == "Walk tone",
+                $"titleRead={browser.MediaTitleForReview == "Walk tone"}");
+            IReadOnlyList<string> cardTexts = browser.MediaCardTextsForReview;
+            IReadOnlyList<string> tabLabels = browser.PanelLabelsForReview(audio);
+            bool namesTitle = tabLabels.Count > 0 && tabLabels[0].Length > 0 && cardTexts.Any(t => t.Contains(tabLabels[0], StringComparison.OrdinalIgnoreCase));
+            bool namesSite = tabLabels.Count > 1 && tabLabels[1].Length > 0 && cardTexts.Any(t => t.Contains(tabLabels[1], StringComparison.OrdinalIgnoreCase));
+            WalkChecks.Write(context.OutputFolder, "d5.7-card-names-its-tab", namesTitle || namesSite,
+                $"cardTexts={cardTexts.Count}; tabLabels={tabLabels.Count(l => l.Length > 0)}; namesTitle={namesTitle}; namesSite={namesSite}");
             if (captureMedia)
             {
                 context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
@@ -354,20 +433,27 @@ internal static class ComfortWalk
         else
         {
             failures.Add("the media card did not show for a page that plays a tone");
+            foreach (string name in new[] { "d5.7-card-shows-what-plays", "d5.7-card-names-its-tab", "d5.7-play-pause-acts-on-tab", "d5.7-title-selects-tab", "d5.7-close-pauses-tab" })
+                WalkChecks.Write(context.OutputFolder, name, false, "cardShown=False");
         }
 
         if (shown)
         {
+            bool pausePressed = false, audioPausedByCard = false;
             await Gesture("media-play-pause-pauses", async s =>
             {
                 Check(!browser.MediaPausedForReview, "the media was already paused");
                 s.Mark();
-                Check(browser.ClickMediaPlayPauseForReview(), "the play/pause button offered no invoke");
+                pausePressed = browser.ClickMediaPlayPauseForReview();
+                Check(pausePressed, "the play/pause button offered no invoke");
                 await WaitUntil(() => browser.MediaPausedForReview, "the card reading paused");
                 string paused = await browser.ExecuteScriptAsync("document.getElementById('a').paused");
+                audioPausedByCard = paused == "true";
                 Check(paused == "true", $"the page's audio element reads paused={paused}");
                 await Note("media: paused through the card; the page's audio element says paused=true");
             });
+            WalkChecks.Write(context.OutputFolder, "d5.7-play-pause-acts-on-tab", pausePressed && audioPausedByCard,
+                $"pressed={pausePressed}; audioPaused={audioPausedByCard}");
             await Gesture("media-play-pause-resumes", async s =>
             {
                 s.Mark();
@@ -386,29 +472,40 @@ internal static class ComfortWalk
                 Check(browser.ClickMediaMuteForReview(), "the mute button offered no invoke the second time");
                 await WaitUntil(() => browser.MediaMutedForReview, "the page muted");
             });
+            bool titlePressed = false, titleSelected = false;
             await Gesture("media-title-selects-the-playing-item", async s =>
             {
                 await browser.SelectAsync(home);
                 await Task.Delay(300);
                 Check(browser.Session.SelectedId == home, "the first item was not selected");
                 s.Mark();
-                Check(browser.ClickMediaTitleForReview(), "the title offered no invoke");
+                titlePressed = browser.ClickMediaTitleForReview();
+                Check(titlePressed, "the title offered no invoke");
                 await WaitUntil(() => browser.Session.SelectedId == audio, "the playing item selected");
+                titleSelected = true;
             });
+            WalkChecks.Write(context.OutputFolder, "d5.7-title-selects-tab", titlePressed && titleSelected,
+                $"pressed={titlePressed}; selected={titleSelected}");
             await Note($"media: on a page with no handler and no video, the next button enabled: {browser.MediaNextEnabledForReview}, "
                        + $"the picture-in-picture button enabled: {browser.MediaPipEnabledForReview}: "
                        + (!browser.MediaNextEnabledForReview && !browser.MediaPipEnabledForReview ? "pass" : "FAIL"));
             if (browser.MediaNextEnabledForReview || browser.MediaPipEnabledForReview)
                 failures.Add("the next or picture-in-picture button was enabled on a page with no handler and no video");
+            bool closePressed = false, cardHidden = false, closePaused = false;
             await Gesture("media-close", async s =>
             {
                 s.Mark();
-                Check(browser.ClickMediaCloseForReview(), "the close button offered no invoke");
+                closePressed = browser.ClickMediaCloseForReview();
+                Check(closePressed, "the close button offered no invoke");
                 await WaitUntil(() => !browser.MediaCardShownForReview, "the card hidden");
+                cardHidden = true;
                 await Task.Delay(500);
                 string paused = await browser.ExecuteScriptAsync("document.getElementById('a').paused");
+                closePaused = paused == "true";
                 Check(paused == "true", $"the page's audio element reads paused={paused} after close");
             });
+            WalkChecks.Write(context.OutputFolder, "d5.7-close-pauses-tab", closePressed && cardHidden && closePaused,
+                $"pressed={closePressed}; cardHidden={cardHidden}; audioPaused={closePaused}");
         }
         browser.CloseTab(audio);
         await browser.SelectAsync(home);

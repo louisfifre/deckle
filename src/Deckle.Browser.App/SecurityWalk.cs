@@ -1,4 +1,5 @@
 using Deckle.Browser.Views;
+using Deckle.Core;
 using Deckle.Hosting.SelfCheck;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
@@ -48,6 +49,9 @@ internal static class SecurityWalk
         await File.WriteAllTextAsync(Path.Combine(pages, "geo.html"), GeolocationPage);
         browser.MapVirtualHost(Host, pages);
 
+        // The tab the run found shown: the "main" view of the settings read in step 3.
+        Guid mainTab = browser.Session.SelectedId ?? Guid.Empty;
+
         // 1. Tracking prevention.
         await Note($"strict tracking prevention in force (read back): {(browser.StrictTrackingApplied ? "yes" : "NO")}");
         if (!browser.StrictTrackingApplied) failures.Add("strict tracking prevention was not in force");
@@ -92,6 +96,29 @@ internal static class SecurityWalk
         await Note($"an http address is moved to https: {(upgraded ? "pass" : "FAIL")}");
         if (!upgraded) failures.Add($"after an http address the page's protocol read {protocol}");
         context.Step("browser/https-first done");
+
+        // D7.9, as data: what a page can reach of the app. Read from the settings of two
+        // views (the tab shown when this walk began, and the one opened just above), not
+        // from a page's behaviour. Each check holds only when both views hold it; a view
+        // with no web view makes it false. The detail carries counts and booleans only.
+        {
+            Guid[] ids = [mainTab, await plain];
+            var read = ids.Select(browser.WebViewSettingsForReview).Where(s => s is not null).Select(s => s!).ToList();
+            void Data(string name, Func<BrowserWindow.ReviewWebViewSettings, bool> off) =>
+                WalkChecks.Write(context.OutputFolder, name, read.Count == ids.Length && read.All(off),
+                    $"views={read.Count} of {ids.Length}; off={read.Count(off)}");
+            Data("d7.9-web-messages-off", s => !s.WebMessageEnabled);
+            Data("d7.9-host-objects-off", s => !s.HostObjectsAllowed);
+            Data("d7.9-devtools-off", s => !s.DevToolsEnabled);
+            Data("d7.9-autofill-off", s => !s.AutofillEnabled);
+            Data("d7.9-password-saving-off", s => !s.PasswordSaveEnabled);
+            // The app's own data root, whatever root the run was given (the self-check has its own).
+            string root = Path.GetFullPath(AppPaths.UserDataRoot).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            bool own = read.Count == ids.Length
+                && read.All(s => (Path.GetFullPath(s.UserDataFolder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar)
+                    .StartsWith(root, StringComparison.OrdinalIgnoreCase));
+            WalkChecks.Write(context.OutputFolder, "d7.9-data-folder-own", own, own ? "true" : "false");
+        }
 
         // 4. The downloads flyout, empty.
         browser.CloseTab(tab);
