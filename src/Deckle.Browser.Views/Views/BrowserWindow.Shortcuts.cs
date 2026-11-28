@@ -81,7 +81,16 @@ public sealed partial class BrowserWindow
             gesture.Outcome = "refused";
             return;
         }
-        CopyText(source);
+        try
+        {
+            CopyText(source);
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            // Another app holds the clipboard open: nothing is copied, and the
+            // gesture's end says so.
+            gesture.Outcome = "refused";
+        }
     }
 
     // Ctrl+P: the engine's own print dialog, the browser's kind.

@@ -2917,6 +2917,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockEngineTests.cs
 │   │   └── Deckle.Browser.Adblock.Tests.csproj
 │   ├── Deckle.Browser.App.Tests/
+│   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
@@ -2930,7 +2931,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
 │   │   ├── FaviconCacheTests.cs
+│   │   ├── FilterDownloadFailureTests.cs
 │   │   ├── FilterListsTests.cs
+│   │   ├── FilterRefreshIntervalTests.cs
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
@@ -2941,6 +2944,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameCredentialsTests.cs
 │   │   ├── SiteNameTests.cs
+│   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
 │   │   └── WebEngineTests.cs
