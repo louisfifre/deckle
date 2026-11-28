@@ -178,7 +178,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── machine-sample.psm1
 │   │   ├── perf-bench.ps1  — Take a performance pass Measures the built Deckle on a separate instance with its own data root, as the…
 │   │   ├── perf-compare.ps1  — Compare two performance passes Reads two files written by perf-bench.ps1 and lists every metric with its chang…
-│   │   └── README.md  — Bench Takes a dated measurement pass of Deckle on a separate instance and compares tw…
+│   │   ├── README.md  — Bench Takes a dated measurement pass of Deckle on a separate instance and compares tw…
+│   │   └── rubric-score.psm1
 │   ├── git/
 │   │   ├── changelog.ps1  — Update the changelog Generates CHANGELOG.md in the Keep a Changelog format from the Conventional Com…
 │   │   ├── git-common.ps1
@@ -294,6 +295,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── merge-branch.tests.ps1
 │   │   │   ├── perf-compare.tests.ps1
 │   │   │   ├── read-log.tests.ps1
+│   │   │   ├── rubric-score.tests.ps1
 │   │   │   ├── self-check.tests.ps1
 │   │   │   └── update-readme-stats.tests.ps1
 │   │   └── lib/
