@@ -910,6 +910,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs
 │   │   ├── SecurityWalk.cs
+│   │   ├── ShellTreeWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
 │   │   ├── UiStallProbe.cs
@@ -933,6 +934,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TreeReview.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs

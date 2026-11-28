@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed"];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", "shell-tree"];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -158,6 +158,16 @@ internal static class BrowserSelfCheck
             // The timed gestures of D1, in one launch (TimedWalk.cs).
             Step("browser/timed");
             await TimedWalk.RunAsync(context, browser);
+            return;
+        }
+
+        if (only == "shell-tree")
+        {
+            // The shell's visual tree: D2.11, D4.2, D4.5, D4.11 (ShellTreeWalk.cs).
+            Step("browser/shell-tree");
+            await ShellTreeWalk.RunAsync(context, browser);
+            report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
+                run, browser, "browser", "shell-tree", "The window after the shell-tree walk", loaded, 0));
             return;
         }
 
@@ -299,6 +309,12 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/cosmetic-race", () => CosmeticRaceWalk.RunAsync(context, browser));
                 Step("browser/generic-cosmetic");
                 await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
+            }
+
+            if (only is null)
+            {
+                Step("browser/shell-tree");
+                await Isolated("browser/shell-tree", () => ShellTreeWalk.RunAsync(context, browser));
             }
 
             if (walkFailures.Count > 0) throw new AggregateException("walks failed: " + string.Join(" | ", walkFailures.Select(f => f.Message)), walkFailures);
