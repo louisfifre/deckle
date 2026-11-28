@@ -914,6 +914,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TimedWalk.cs
 │   │   ├── UiStallProbe.cs
 │   │   ├── WalkChecks.cs
+│   │   ├── WalkClipboard.cs
 │   │   ├── WalkMeasures.cs
 │   │   └── WindowRender.cs
 │   ├── Deckle.Browser.Views/

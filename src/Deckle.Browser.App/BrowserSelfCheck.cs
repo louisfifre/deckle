@@ -109,6 +109,7 @@ internal static class BrowserSelfCheck
         }
 
         var browser = (BrowserWindow)context.Host.Ensure("browser");
+        browser.CopyText = WalkClipboard.Record;
         OffscreenWindow.ShowInactive(browser);
         // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs).
         using UiStallProbe stallProbe = UiStallProbe.Start(browser, outputFolder);

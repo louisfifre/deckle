@@ -255,6 +255,22 @@ internal static class ComfortWalk
             await WaitUntil(() => browser.AddressFocusedForReview, "the address field focused");
         });
 
+        // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
+        // (the walk's recorder, never the real clipboard); counts and booleans only.
+        {
+            var shownUri = new Uri($"{Origin}/{Pages[0].File}");
+            await browser.OpenTabAsync(shownUri);
+            await Until(() => browser.ShownTitleForReview == Pages[0].Title, 5000);
+            WalkClipboard.Clear();
+            browser.RunShortcutForReview(ShortcutCommand.CopyAddress);
+            string? copiedText = WalkClipboard.Last;
+            bool copied = copiedText is not null;
+            bool matches = copied && copiedText == shownUri.AbsoluteUri;
+            WalkChecks.Write(context.OutputFolder, "copy-address-shortcut", copied && matches,
+                $"copied={copied}; matches={matches}; length={copiedText?.Length ?? 0}");
+            if (!(copied && matches)) failures.Add("Ctrl+Shift+C did not copy the shown page's whole address");
+        }
+
         // ── D5.4, as data: every way a tab is closed here can be undone ───
         // Each way closes a tab on a known page, then the shortcut that opens the closed
         // tab again runs; it holds when the tab is back, showing its page. A way that
