@@ -99,35 +99,51 @@ function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFil
     $clock.Stop()
     $text = $lines -join "`n"
     Set-Content -LiteralPath $TextFile -Value $text -Encoding utf8
+    # self-check.ps1's own removal fails while the app still holds the folder;
+    # by now it has quit, so nothing of the walk is left in the temp folder.
+    if (-not $KeepData) { Remove-KeptDataRoot (Get-DataRoot $OutputFolder) }
     $cause = $null
     if ($text -match '(?m)^FAILED: timeout:.*$') { $cause = $Matches[0] }
     [pscustomobject]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); text = $text; cause = $cause }
 }
 
+# The run's own folder in the temp folder (<temp>\deckle-self-check\<stamp>).
+# The report names the app's data root inside it (data\apps\browser), while the
+# app's log is under data\diagnostics\browser: both go with the run's folder.
 function Get-DataRoot([string]$OutputFolder) {
     $reportPath = Join-Path $OutputFolder 'report.json'
     if (-not (Test-Path -LiteralPath $reportPath)) { return $null }
     $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+    $base = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check')) + [IO.Path]::DirectorySeparatorChar
     foreach ($name in 'data_root', 'dataRoot') {
-        if ($report.PSObject.Properties[$name] -and $report.$name) { return [string]$report.$name }
+        if ($report.PSObject.Properties[$name] -and $report.$name) {
+            $path = [IO.Path]::GetFullPath([string]$report.$name)
+            if (-not $path.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) { return $null }
+            return $base + $path.Substring($base.Length).Split([IO.Path]::DirectorySeparatorChar)[0]
+        }
     }
     return $null
 }
 
-# The kept data root is deleted once read; only a folder the self-check made in
+# The run's folder is deleted once read; only a folder the self-check made in
 # the temp folder is ever removed.
 function Remove-KeptDataRoot([string]$DataRoot) {
     if (-not $DataRoot -or -not (Test-Path -LiteralPath $DataRoot)) { return }
     $allowed = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check')) + [IO.Path]::DirectorySeparatorChar
     $full = [IO.Path]::GetFullPath($DataRoot)
     if (-not $full.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase)) { return }
-    foreach ($folder in 'native', 'models') {
+    # A junction goes first so the removal never follows it into the maintainer's folders.
+    foreach ($folder in 'data\native', 'data\models') {
         $link = Join-Path $full $folder
         if (Test-Path -LiteralPath $link) { (Get-Item -LiteralPath $link).Delete() }
     }
-    try { Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop } catch { }
-    $parent = Split-Path -Parent $full
-    try { if (-not (Get-ChildItem -LiteralPath $parent -Force)) { Remove-Item -LiteralPath $parent -Force } } catch { }
+    # The web view's processes may hold a file for a few seconds after the app quits.
+    foreach ($try in 1..10) {
+        try { Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop } catch { }
+        if (-not (Test-Path -LiteralPath $full)) { return }
+        Start-Sleep -Seconds 1
+    }
+    Write-Warning "browser-line: could not remove $full"
 }
 
 function Save-Json($Value, [string]$Path) { $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding utf8 }
@@ -217,11 +233,14 @@ try {
                 }) (Join-Path $folder 'measure.json')
 
             # The run's own log, with the machine sample of each line's second.
-            $logPath = if ($dataRoot) { Join-Path $dataRoot 'diagnostics\log.jsonl' } else { $null }
+            $logPath = if ($dataRoot) { Join-Path $dataRoot 'data\diagnostics\browser\log.jsonl' } else { $null }
             if ($logPath -and (Test-Path -LiteralPath $logPath)) {
                 Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl')
                 $log = @(Read-JsonLines (Join-Path $folder 'log.jsonl'))
                 Write-JsonLines -Path (Join-Path $folder 'log-joined.jsonl') -Records @(Join-LogLines -Lines $log -Samples $samples)
+            }
+            else {
+                Set-Content -LiteralPath (Join-Path $folder 'log-missing.txt') -Value "no log at '$logPath' (data root '$dataRoot')" -Encoding utf8
             }
             Remove-KeptDataRoot $dataRoot
 
