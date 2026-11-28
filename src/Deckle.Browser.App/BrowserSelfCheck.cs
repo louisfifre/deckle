@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -316,6 +316,12 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/cosmetic-race", () => CosmeticRaceWalk.RunAsync(context, browser));
                 Step("browser/generic-cosmetic");
                 await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
+            }
+
+            if (only is null or TypingWalk.Slug)
+            {
+                Step("browser/typing");
+                await Isolated("browser/typing", () => TypingWalk.RunAsync(context, browser));
             }
 
             if (walkFailures.Count > 0) throw new AggregateException("walks failed: " + string.Join(" | ", walkFailures.Select(f => f.Message)), walkFailures);

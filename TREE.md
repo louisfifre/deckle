@@ -918,6 +918,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
+│   │   ├── TypingWalk.cs
 │   │   ├── UiStallProbe.cs
 │   │   ├── WalkChecks.cs
 │   │   ├── WalkClipboard.cs
