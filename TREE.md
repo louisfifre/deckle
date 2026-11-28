@@ -1859,6 +1859,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Mail.App.csproj
 │   │   ├── DeckleMailAppSource.cs
 │   │   ├── MailContribution.cs
+│   │   ├── MailRestWalk.cs
 │   │   ├── MailSelfCheck.cs
 │   │   └── Program.cs
 │   ├── Deckle.Mail.Hub/
