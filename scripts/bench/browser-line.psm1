@@ -163,6 +163,7 @@ function New-CapturesText {
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add("deckle-tabs.png: Deckle's window with eight pinned sites and a tab, panel open.")
     $lines.Add("deckle-media.png: Deckle's window while a tone plays, with the media card.")
+    $lines.Add("Both Deckle images are the window's content as its UI framework renders it: the panel is drawn as a user sees it; the web page's own pixels and the window's translucent backdrop are not drawn.")
     foreach ($n in ($ZenFileNames | Sort-Object)) { $lines.Add("${n}: a capture of Zen, the reference (file name: $n).") }
     ($lines -join "`n") + "`n"
 }

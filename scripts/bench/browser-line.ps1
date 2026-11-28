@@ -248,14 +248,16 @@ try {
     if ($smokePassed -and (& $wants 'd4.1')) {
         Invoke-Step 'd4.1' {
             $folder = New-Folder (Join-Path $run 'd4.1')
-            $tabs = Join-Path $run 'd7.7\captures\browser-tabs.png'
-            if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs capture of step d7.7 is missing (that step did not run, or captured nothing)' }
+            # The framework's render of the window, not the system's capture: on 28 November
+            # the system's capture of the off-screen window came back white (WindowRender.cs).
+            $tabs = Join-Path $run 'd7.7\captures\browser-tabs-xaml.png'
+            if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs render of step d7.7 is missing (that step did not run, or rendered nothing)' }
             $zen = @(Get-ChildItem -LiteralPath $ZenCaptures -Filter 'zen-*.png' -File)
             if ($zen.Count -ne 3) { throw "expected the three zen-*.png in $ZenCaptures, found $($zen.Count)" }
 
             $result = Invoke-SelfCheck -Only 'browser/media' -OutputFolder (Join-Path $folder 'media') -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180
-            $media = Join-Path $folder 'media\captures\browser-media.png'
-            if (-not (Test-Path -LiteralPath $media)) { throw "the media walk left no capture (exit code $($result.exitCode))" }
+            $media = Join-Path $folder 'media\captures\browser-media-xaml.png'
+            if (-not (Test-Path -LiteralPath $media)) { throw "the media walk left no render (exit code $($result.exitCode))" }
 
             $inputFolder = New-Folder (Join-Path $folder 'input')
             Copy-Item -LiteralPath $RubricPath -Destination (Join-Path $inputFolder 'rubric.md')

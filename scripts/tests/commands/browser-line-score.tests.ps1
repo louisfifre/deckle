@@ -63,7 +63,7 @@ try { Get-StoryRow -RubricText $rubricText -Id 'U9' } catch { $threw = $true }
 Assert-True $threw 'a missing story row throws'
 Assert-True ((New-StoryText -Row 'row') -match 'whole panel') 'the story says D4.1 is read on the whole panel'
 $captures = New-CapturesText -ZenFileNames @('zen-b.png', 'zen-a.png')
-Assert-Equal @($captures -split "`n" | Where-Object { $_ }).Count 4 'one line per PNG'
+Assert-Equal @($captures -split "`n" | Where-Object { $_ -match '\.png: ' }).Count 4 'one line per PNG'
 
 $logLine = [pscustomobject]@{ timestamp = '2026-01-01T11:00:00.600+01:00'; event = 'X' }
 $joinedLog = @(Join-LogLines -Lines @($logLine, [pscustomobject]@{ event = 'no time' }) -Samples $samples)

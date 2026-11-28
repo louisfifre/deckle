@@ -175,6 +175,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── .deckle-scripts/
 │   │   └── manifest.json
 │   ├── bench/
+│   │   ├── browser-judge/
+│   │   │   ├── d4.1-part.md
+│   │   │   ├── d4.1.schema.json
+│   │   │   └── system-prompt.md
 │   │   ├── browser-line-score.ps1  — Score a run of the browser thin line Reads one run folder made by browser-line.ps1 and writes scores.json and scores…
 │   │   ├── browser-line.ps1  — Run the thin line of the browser quality rubric One run of the thin line of the Deckle Browser quality rubric on the built Deck…
 │   │   ├── browser-line.psm1
