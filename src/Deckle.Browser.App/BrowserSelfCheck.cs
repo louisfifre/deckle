@@ -246,6 +246,8 @@ internal static class BrowserSelfCheck
             {
                 Step("browser/adblock");
                 await AdblockWalk.RunAsync(context, browser, Wants("adblock"), loaded);
+                Step("browser/cosmetic-race");
+                await CosmeticRaceWalk.RunAsync(context, browser);
             }
 
             context.Measures.Outcome = "passed";

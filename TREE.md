@@ -884,6 +884,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserSelfCheck.cs
 │   │   ├── ComfortWalk.cs
 │   │   ├── Composition.cs
+│   │   ├── CosmeticRaceWalk.cs
 │   │   ├── Deckle.Browser.App.csproj
 │   │   ├── DeckleBrowserAppSource.cs
 │   │   ├── GesturesWalk.cs

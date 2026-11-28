@@ -22,7 +22,7 @@ namespace Deckle.Browser.App;
 //      permission bit, and say how many (the figure goes in measures.txt).
 internal static class AdblockWalk
 {
-    public const string LocalRule = "||ads.browser.test^\n";
+    public const string LocalRule = "||ads.browser.test^\nbrowser.test##.walk-ad\n";
     private const string Host = "browser.test";
 
     private const string Page =
