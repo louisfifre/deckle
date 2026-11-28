@@ -47,6 +47,8 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     /// navigation's script from the current one's.</summary>
     public string? CosmeticScriptId { get; set; }
     public int CosmeticTicket { get; set; }
+    public Task? CosmeticPending { get; set; }
+    public string? CosmeticTarget { get; set; }
 
     /// <summary>The pairing id and the start of the navigation under way, for
     /// the log's start and end of it; null while none is.</summary>
