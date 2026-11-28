@@ -104,6 +104,41 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── secondary.png
 │   └── sheet.html
 ├── native/
+│   ├── deckle-playback/
+│   │   ├── src/
+│   │   │   ├── bin/
+│   │   │   │   └── describe.rs
+│   │   │   ├── ebml/
+│   │   │   │   ├── element.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   └── vint.rs
+│   │   │   ├── matroska/
+│   │   │   │   ├── description.rs
+│   │   │   │   ├── ids.rs
+│   │   │   │   ├── mod.rs
+│   │   │   │   └── track.rs
+│   │   │   ├── error.rs
+│   │   │   └── lib.rs
+│   │   ├── tests/
+│   │   │   ├── fixtures/
+│   │   │   │   └── three-tracks.mkv
+│   │   │   ├── support/
+│   │   │   │   └── mod.rs
+│   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
+│   ├── deckle-playback-ffi/
+│   │   ├── src/
+│   │   │   ├── json.rs
+│   │   │   └── lib.rs
+│   │   ├── tests/
+│   │   │   ├── support/
+│   │   │   │   └── mod.rs
+│   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
 │   │   ├── patches/
 │   │   │   ├── code_write.cpp
@@ -1844,6 +1879,68 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ModuleRegistry.cs
 │   │   ├── PresenceChoice.cs
 │   │   └── PresenceFile.cs
+│   ├── Deckle.Movies/
+│   │   ├── Films/
+│   │   │   ├── FilmDescription.cs
+│   │   │   ├── FilmReader.cs
+│   │   │   └── FilmReading.cs
+│   │   ├── Formatting/
+│   │   │   ├── FilmSheet.cs
+│   │   │   ├── FilmSummary.cs
+│   │   │   └── SheetLabels.cs
+│   │   ├── Library/
+│   │   │   ├── FilmEntry.cs
+│   │   │   ├── FilmFinder.cs
+│   │   │   ├── FilmFolder.cs
+│   │   │   ├── FilmFolderStore.cs
+│   │   │   ├── FilmLibrary.cs
+│   │   │   └── FilmShelf.cs
+│   │   ├── Playback/
+│   │   │   └── PlaybackCore.cs
+│   │   ├── Sample/
+│   │   │   ├── MatroskaSampleWriter.cs
+│   │   │   └── SampleFilms.cs
+│   │   ├── Deckle.Movies.csproj
+│   │   └── DeckleMoviesSource.cs
+│   ├── Deckle.Movies.App/
+│   │   ├── app.manifest
+│   │   ├── App.SelfCheck.cs
+│   │   ├── App.xaml
+│   │   ├── App.xaml.cs
+│   │   ├── Composition.cs
+│   │   ├── Deckle.Movies.App.csproj
+│   │   ├── DeckleMoviesAppSource.cs
+│   │   ├── MoviesContribution.cs
+│   │   ├── MoviesSelfCheck.cs
+│   │   ├── MoviesSelfCheck.Folders.cs
+│   │   ├── MoviesSelfCheck.Pane.cs
+│   │   ├── MoviesSelfCheck.Removal.cs
+│   │   ├── MoviesSelfCheck.Sheets.cs
+│   │   ├── MoviesWalkContext.cs
+│   │   └── Program.cs
+│   ├── Deckle.Movies.Views/
+│   │   ├── Pages/
+│   │   │   ├── FilmFailureText.cs
+│   │   │   ├── FilmListPage.Listing.cs
+│   │   │   ├── FilmListPage.Review.cs
+│   │   │   ├── FilmListPage.xaml
+│   │   │   ├── FilmListPage.xaml.cs
+│   │   │   ├── FilmListRequest.cs
+│   │   │   ├── FilmRow.cs
+│   │   │   ├── FilmSheetPage.xaml
+│   │   │   └── FilmSheetPage.xaml.cs
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
+│   │   ├── Deckle.Movies.Views.csproj
+│   │   ├── FolderItem.cs
+│   │   ├── MoviesText.cs
+│   │   ├── MoviesWindow.Folders.cs
+│   │   ├── MoviesWindow.Navigation.cs
+│   │   ├── MoviesWindow.PaneInput.cs
+│   │   ├── MoviesWindow.Review.cs
+│   │   ├── MoviesWindow.xaml
+│   │   └── MoviesWindow.xaml.cs
 │   ├── Deckle.Notifications/
 │   │   ├── Catalog/
 │   │   │   ├── NotificationAction.cs
@@ -3239,6 +3336,22 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PresenceChoiceTests.cs
 │   │   ├── PresenceFileTests.cs
 │   │   └── PresenceObservabilityTests.cs
+│   ├── Deckle.Movies.App.Tests/
+│   │   ├── Deckle.Movies.App.Tests.csproj
+│   │   ├── DeckleMoviesAppSourceTests.cs
+│   │   └── MoviesAppIdentityTests.cs
+│   ├── Deckle.Movies.Tests/
+│   │   ├── Deckle.Movies.Tests.csproj
+│   │   ├── DeckleMoviesSourceEventIdTests.cs
+│   │   ├── FilmFinderTests.cs
+│   │   ├── FilmFolderStoreTests.cs
+│   │   ├── FilmLibraryTests.cs
+│   │   ├── FilmListingFailedEventTests.cs
+│   │   ├── FilmReaderTests.cs
+│   │   ├── FilmSheetTests.cs
+│   │   ├── FilmSummaryTests.cs
+│   │   ├── MessageTemplateDoctrineTests.cs
+│   │   └── ScratchFolder.cs
 │   ├── Deckle.Notifications.Tests/
 │   │   ├── Deckle.Notifications.Tests.csproj
 │   │   ├── DeckleNotificationsSourceTests.cs

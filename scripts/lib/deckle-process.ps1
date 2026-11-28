@@ -9,7 +9,7 @@ function Get-DeckleProcessInDirectory {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$Directory,
-        # The executable's process name: Deckle, or DeckleMail / DeckleFolders.
+        # The executable's process name: Deckle, or DeckleMail / DeckleFolders / DeckleMovies.
         [string]$ProcessName = 'Deckle'
     )
 
