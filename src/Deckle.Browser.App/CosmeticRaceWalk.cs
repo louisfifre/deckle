@@ -60,6 +60,7 @@ internal static class CosmeticRaceWalk
 
     private static async Task LoadAsync(string measures, List<string> failures, BrowserWindow browser, int port)
     {
+        long waitsBefore = browser.CosmeticWaitsForReview;
         int held = 0, missedByShell = 0, missedByPage = 0, unread = 0;
         for (int n = 1; n <= Loads; n++)
         {
@@ -86,9 +87,10 @@ internal static class CosmeticRaceWalk
             else missedByPage++;
         }
 
+        long waited = browser.CosmeticWaitsForReview - waitsBefore;
         bool pass = held == Loads;
         await File.AppendAllTextAsync(measures,
-            $"cosmetic race: the hide rule held before the page's first script on {held} of {Loads} loads (10 by the shell, 10 by the page): {(pass ? "pass" : "FAIL")}"
+            $"cosmetic race: the hide rule held before the page's first script on {held} of {Loads} loads (10 by the shell, 10 by the page): {(pass ? "pass" : "FAIL")}; {waited} of {Loads} document requests waited for the script"
             + (pass ? "" : $" (missed by the shell {missedByShell}, by the page {missedByPage}, unread {unread})")
             + Environment.NewLine);
         if (!pass) failures.Add($"the hide rule held on {held} of {Loads} loads (missed: shell {missedByShell}, page {missedByPage})");

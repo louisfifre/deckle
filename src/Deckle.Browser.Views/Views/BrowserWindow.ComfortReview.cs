@@ -32,6 +32,9 @@ public sealed partial class BrowserWindow
         [.. _history.Suggest(typed).Select(s => s.Title.Length > 0 ? s.Title : s.Domain)];
 
     /// <summary>How many web requests the pages made since the process began (any page of any window).</summary>
+    /// <summary>How many document requests waited for the cosmetic script since the process began.</summary>
+    public long CosmeticWaitsForReview => Interlocked.Read(ref _cosmeticWaits);
+
     public long RequestsSeenForReview => BrowserActivity.RequestsTotal;
 
     /// <summary>How many pages the history holds.</summary>

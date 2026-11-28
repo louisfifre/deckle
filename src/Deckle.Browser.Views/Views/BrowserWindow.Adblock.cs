@@ -50,6 +50,7 @@ public sealed partial class BrowserWindow
             && panel.CosmeticPending is { IsCompleted: false } pending
             && string.Equals(WithoutFragment(args.Request.Uri), WithoutFragment(panel.CosmeticTarget), StringComparison.Ordinal))
         {
+            Interlocked.Increment(ref _cosmeticWaits); // instrument: read by the race walk
             _ = WaitForCosmeticAsync(args.GetDeferral(), pending);
         }
         if (RequestKind.IsNeverBlocked(context)) return;
@@ -85,6 +86,8 @@ public sealed partial class BrowserWindow
         int hash = address.IndexOf('#');
         return hash < 0 ? address : address[..hash];
     }
+
+    private static long _cosmeticWaits;
 
     private static readonly TimeSpan CosmeticWaitLimit = TimeSpan.FromMilliseconds(500);
 
