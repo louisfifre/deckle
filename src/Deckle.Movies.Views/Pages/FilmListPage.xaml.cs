@@ -21,6 +21,10 @@ public sealed partial class FilmListPage : Page
     public FilmListPage()
     {
         InitializeComponent();
+        // Kept while a film's sheet shows, so Back finds the list as it was
+        // left. It lists again on every arrival (OnNavigatedTo), so a change
+        // of the folders made meanwhile is not missed.
+        NavigationCacheMode = Microsoft.UI.Xaml.Navigation.NavigationCacheMode.Enabled;
     }
 
     // A film was chosen, by click, Enter or Space.

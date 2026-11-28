@@ -42,6 +42,13 @@
   <data name="ListingFailedBar.Title" xml:space="preserve"><value>The films couldn't be listed</value></data>
   <data name="ListingFailedBar.Message" xml:space="preserve"><value>Try again with F5 or by choosing the place again.</value></data>
 
+  <!-- A film's sheet -->
+  <data name="Sheet_FormatDefault" xml:space="preserve"><value>Format default</value></data>
+  <!-- {0} the row's label, {1} its value: what a screen reader says of a value the format filled in -->
+  <data name="Sheet_RowFormatDefault_Format" xml:space="preserve"><value>{0}: {1}, format default</value></data>
+  <data name="SheetReadOnly.Text" xml:space="preserve"><value>Read-only. Values marked “Format default” are not written in the file: Matroska gives them when a file leaves them out.</value></data>
+  <data name="SheetFailureBar.Title" xml:space="preserve"><value>This film can't be read</value></data>
+
   <!-- A film's row -->
   <data name="Row_Audio_Format" xml:space="preserve"><value>Audio: {0}</value></data>
   <data name="Row_Subtitles_Format" xml:space="preserve"><value>Subtitles: {0}</value></data>

@@ -14,6 +14,8 @@ public sealed partial class MoviesWindow
     // The list page the Frame shows, or null when it shows another page.
     private FilmListRequest? CurrentList => (PageFrame.Content as FilmListPage)?.Request;
 
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<FilmListPage, object> _heardPages = new();
+
     private void ShowAllFilms(bool fromPane) =>
         Show(new FilmListRequest(MoviesText.Get("Nav_AllFilms"), null, Store, Library), fromPane);
 
@@ -44,11 +46,15 @@ public sealed partial class MoviesWindow
     {
         AppTitleBar.IsBackButtonEnabled = PageFrame.CanGoBack;
 
-        if (e.Content is FilmListPage page)
+        // A cached list page comes back as the same instance: it is heard once.
+        if (e.Content is FilmListPage page && _heardPages.TryAdd(page, null!))
         {
             page.FilmInvoked += OpenFilm;
             page.AddFolderRequested += () => _ = PickAndAddFolderAsync();
         }
+
+        // A film's sheet leaves the pane as it is: the item of the list it
+        // came from stays selected.
         if (e.Parameter is FilmListRequest request) SelectItemOf(request);
     }
 
@@ -82,8 +88,6 @@ public sealed partial class MoviesWindow
         AppTitleBar.IsBackButtonEnabled = PageFrame.CanGoBack;
     }
 
-    // The sheet opens here (Part 5).
-    private void OpenFilm(FilmEntry film)
-    {
-    }
+    // The sheet slides in as the Frame's default does, and Back returns to the list.
+    private void OpenFilm(FilmEntry film) => PageFrame.Navigate(typeof(FilmSheetPage), film);
 }

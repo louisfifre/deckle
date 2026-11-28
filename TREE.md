@@ -1922,7 +1922,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FilmListPage.xaml
 │   │   │   ├── FilmListPage.xaml.cs
 │   │   │   ├── FilmListRequest.cs
-│   │   │   └── FilmRow.cs
+│   │   │   ├── FilmRow.cs
+│   │   │   ├── FilmSheetPage.xaml
+│   │   │   └── FilmSheetPage.xaml.cs
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw

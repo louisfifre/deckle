@@ -61,6 +61,17 @@ public sealed partial class MoviesWindow
         return Task.CompletedTask;
     }
 
+    internal bool IsSheetShownForReview => PageFrame.Content is FilmSheetPage;
+
+    internal string? SheetHeadingForReview => (PageFrame.Content as FilmSheetPage)?.ShownHeading;
+
+    internal bool IsSheetFailureShownForReview => (PageFrame.Content as FilmSheetPage)?.IsFailureShown ?? false;
+
+    internal IReadOnlyList<(string Section, string Label, string Value, bool FormatDefault)> SheetRowsForReview =>
+        (PageFrame.Content as FilmSheetPage)?.ShownRows ?? [];
+
+    internal bool IsListShownForReview => PageFrame.Content is FilmListPage;
+
     // As a click on the row.
     internal Task OpenFilmForReviewAsync(string displayName)
     {

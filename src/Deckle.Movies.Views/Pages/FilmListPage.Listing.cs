@@ -47,20 +47,28 @@ public sealed partial class FilmListPage
     // folder's page the path is already known.
     private void ShowListing()
     {
-        FilmList.Visibility = Visibility.Collapsed;
+        // Films already drawn stay while the listing runs again (Back from a
+        // sheet, F5), so the list keeps its place; the ring shows only when
+        // there is nothing to look at.
+        bool keepRows = _rows.Count > 0;
+        if (!keepRows) FilmList.Visibility = Visibility.Collapsed;
         NoFolderState.Visibility = Visibility.Collapsed;
         NoFilmText.Visibility = Visibility.Collapsed;
         UnreachableBar.IsOpen = false;
         ListingFailedBar.IsOpen = false;
-        ListingRing.Visibility = Visibility.Visible;
-        ListingRing.IsActive = true;
+        ListingRing.Visibility = keepRows ? Visibility.Collapsed : Visibility.Visible;
+        ListingRing.IsActive = !keepRows;
         SetSummary(_request.Folder?.Path);
     }
 
     private void ShowShelf(FilmShelf shelf, int folderCount)
     {
-        _rows = [.. shelf.Films.Select(FilmRow.From)];
-        FilmList.ItemsSource = _rows;
+        // The same films as drawn: the list is left alone, so it keeps its scroll.
+        if (!shelf.Films.SequenceEqual(_rows.Select(r => r.Film)))
+        {
+            _rows = [.. shelf.Films.Select(FilmRow.From)];
+            FilmList.ItemsSource = _rows;
+        }
         ListingRing.IsActive = false;
         ListingRing.Visibility = Visibility.Collapsed;
 
