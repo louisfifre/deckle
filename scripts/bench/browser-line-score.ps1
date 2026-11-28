@@ -2,7 +2,7 @@
 .SYNOPSIS
     Score a run of the browser thin line
 .DESCRIPTION
-    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.3 (a measure from d1.3\measure.json), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
+    Reads one run folder made by browser-line.ps1 and writes scores.json and scores.md in it, one line per rule of the table at the top of this script: D1.2 to D1.7 (timed measures from timed\d1.2.json to timed\d1.7.json; D1.2 is the worst of its gestures), the gates decided by the checks of the walks (walks\checks.jsonl: D7.7, D5.7, D5.6, D5.4, D9.7, D7.9), D9.3 (a measure from one check, blocked: the rule needs real keys), D7.2 (a gate from the unit tests, tests\tests.json), D6.3, D7.12 and D10.2 (gates from the logs of the run and the scan of the product's code), D10.4 and D10.9 (measures read in the log) and D4.1 (judged, from the judges' replies when they are given). The values become scores through rubric-score.psm1, exactly as the rubric's "How a score is made" says. A rule whose evidence is missing or void is not seen: its score is null, with the reason; a gate one of whose checks is missing is not decided. When the smoke did not pass, or is void (a value that cannot be true), nothing is scored and the exit code is 1.
 .PARAMETER Run
     A run folder made by browser-line.ps1.
 .PARAMETER Judges
@@ -24,7 +24,8 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 
 # The rules of the line, in the order of scores.md. The next rules are added
 # here. Id; Kind (gate, measure, judged); Source, how the value is read:
-#   measure-file  d1.3\measure.json (p95 of the timed runs)
+#   measure-file  timed\d1.N.json (p95 of the timed runs)
+#   measure-gestures  timed\d1.2.json (the highest p95 among the gestures, each listed beside)
 #   checks        the named checks of walks\checks.jsonl, all present and all holding
 #   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
 #   tests         the unit-test classes of tests\tests.json that name this rule
@@ -34,7 +35,12 @@ Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 # Evidence: where it is read. Anchors: the values worth 9.0, 7.0 and 5.0, in that
 # order, for a measure; NineIsBest when the 9.0 anchor is the best value there is.
 $Rules = @(
-    @{ Id = 'D1.3'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'd1.3\measure.json'; Anchors = @(100, 200, 400) }
+    @{ Id = 'D1.2'; Kind = 'measure'; Source = 'measure-gestures'; Evidence = 'timed\d1.2.json'; Anchors = @(100, 200, 400) }
+    @{ Id = 'D1.3'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.3.json'; Anchors = @(100, 200, 400) }
+    @{ Id = 'D1.4'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.4.json'; Anchors = @(300, 500, 1000) }
+    @{ Id = 'D1.5'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.5.json'; Anchors = @(50, 100, 200) }
+    @{ Id = 'D1.6'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.6.json'; Anchors = @(300, 500, 1000) }
+    @{ Id = 'D1.7'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.7.json'; Anchors = @(50, 100, 200) }
     @{ Id = 'D7.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused') }
     @{ Id = 'D5.7'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.7-card-shows-what-plays', 'd5.7-card-names-its-tab', 'd5.7-play-pause-acts-on-tab', 'd5.7-title-selects-tab', 'd5.7-close-pauses-tab') }
     @{ Id = 'D5.6'; Kind = 'gate'; Source = 'checks'; Evidence = 'walks\checks.jsonl'; Checks = @('d5.6-one-press-opens-pinned-panel-open', 'd5.6-one-press-opens-pinned-rail') }
@@ -47,11 +53,11 @@ $Rules = @(
     @{ Id = 'D9.3'; Kind = 'measure'; Source = 'check-value'; Evidence = 'walks\checks.jsonl'; Check = 'd9.3-edge-shortcuts-missing'; Pattern = 'missing=(\d+)'; Anchors = @(0, 1, 3); NineIsBest = $true; Unit = 'shortcut(s) missing'
         Blocked = 'the rule needs real keys (point 11); what is seen without them is the handlers: a failure counts, a success leaves the rule blocked' }
     @{ Id = 'D7.2'; Kind = 'gate'; Source = 'tests'; Evidence = 'tests\tests.json' }
-    @{ Id = 'D6.3'; Kind = 'gate'; Source = 'log-failures'; Evidence = 'walks\log.jsonl, d1.3\log.jsonl, smoke\log.jsonl, the self-check texts' }
+    @{ Id = 'D6.3'; Kind = 'gate'; Source = 'log-failures'; Evidence = 'walks\log.jsonl, timed\log.jsonl, smoke\log.jsonl, the self-check texts' }
     @{ Id = 'D7.12'; Kind = 'gate'; Source = 'log-leaks'; Evidence = 'scan\scan.json (names), the logs and traces of the run' }
-    @{ Id = 'D10.2'; Kind = 'gate'; Source = 'log-pairs'; Evidence = 'walks\log.jsonl, d1.3\log.jsonl, smoke\log.jsonl' }
-    @{ Id = 'D10.4'; Kind = 'measure'; Source = 'log-lines'; Evidence = 'd1.3\log.jsonl'; Anchors = @(3, 5, 10); Unit = 'lines per gesture' }
-    @{ Id = 'D10.9'; Kind = 'measure'; Source = 'log-gap'; Evidence = 'd1.3\presses.jsonl, d1.3\log.jsonl'; Anchors = @(20, 50, 100); Unit = 'ms' }
+    @{ Id = 'D10.2'; Kind = 'gate'; Source = 'log-pairs'; Evidence = 'walks\log.jsonl, timed\log.jsonl, smoke\log.jsonl' }
+    @{ Id = 'D10.4'; Kind = 'measure'; Source = 'log-lines'; Evidence = 'timed\log.jsonl'; Anchors = @(3, 5, 10); Unit = 'lines per gesture' }
+    @{ Id = 'D10.9'; Kind = 'measure'; Source = 'log-gap'; Evidence = 'timed\presses.jsonl (the D1.3 presses), timed\log.jsonl'; Anchors = @(20, 50, 100); Unit = 'ms' }
     @{ Id = 'D4.1'; Kind = 'judged'; Source = 'judges'; Evidence = 'd4.1' }
 )
 
@@ -121,7 +127,7 @@ else {
     $logs = [ordered]@{}
     $leakLogs = [ordered]@{}
     $texts = [Collections.Generic.List[string]]::new()
-    foreach ($label in 'smoke', 'walks', 'd1.3') {
+    foreach ($label in 'smoke', 'walks', 'timed') {
         $logPath = Join-Path $Run "$label\log.jsonl"
         if (Test-Path -LiteralPath $logPath) { $logs[$label] = @(Read-JsonLines $logPath); $leakLogs[$label] = $logs[$label] }
         $tracePath = Join-Path $Run "$label\trace.jsonl"
@@ -135,15 +141,34 @@ else {
     foreach ($def in $Rules) {
         $rule = $result.rules[$def.Id]
         switch ($def.Source) {
-            'measure-file' {
-                $measure = Read-Json 'd1.3\measure.json'
+            { $_ -in 'measure-file', 'measure-gestures' } {
+                $measure = Read-Json $def.Evidence
                 if (-not $measure) {
-                    $rest = Read-Json 'd1.3\rest.json'
+                    $rest = Read-Json 'timed\rest.json'
                     $rule.reasons = @($(if ($rest -and -not $rest.atRest) { "not run: $($rest.reason)" } else { 'not run: no measure in the run' }))
                     $rule.value = 'not seen'
                     break
                 }
                 $n = "$($measure.kept) kept of $($measure.made)"
+                if ($def.Source -eq 'measure-gestures') {
+                    # D1.2: the rule's value is its worst gesture; each gesture's own p95 and score are listed beside.
+                    $rows = @(@(Get-Prop $measure 'gestures') | Where-Object { $_ } | ForEach-Object {
+                            $g = $_
+                            $gp = Get-Prop $g 'p95'
+                            $gs = if (-not (Get-Prop $g 'void') -and $null -ne $gp) { Get-MeasureScore -Value ([double]$gp) -At9 ([double]$def.Anchors[0]) -At7 ([double]$def.Anchors[1]) -At5 ([double]$def.Anchors[2]) } else { $null }
+                            [ordered]@{ gesture = $g.gesture; p95 = $gp; worst = Get-Prop $g 'worst'; kept = $g.kept; made = $g.made; score = $gs; void = [bool](Get-Prop $g 'void'); voidReasons = @(Get-Prop $g 'voidReasons') }
+                        })
+                    $rule.gestures = $rows
+                    if ($measure.void -or $null -eq $measure.p95) {
+                        $rule.reasons = @($measure.voidReasons | Where-Object { $_ })
+                        $rule.value = "void ($n)"
+                        break
+                    }
+                    $beside = ($rows | ForEach-Object { "$($_.gesture) p95 $([math]::Round([double]$_.p95, 1)) ms = $(([double]$_.score).ToString('0.0', [Globalization.CultureInfo]::InvariantCulture))" }) -join '; '
+                    $text = 'p95 {0} ms ({1}, the worst gesture), worst {2} ms, {3}; per gesture: {4}' -f [math]::Round([double]$measure.p95, 1), $measure.worstGesture, [math]::Round([double]$measure.worst, 1), $n, $beside
+                    Set-MeasureResult $rule $def ([double]$measure.p95) $text
+                    break
+                }
                 if ($measure.void -or $null -eq $measure.p95) {
                     $rule.reasons = @($measure.voidReasons | Where-Object { $_ })
                     $rule.value = "void ($n)"
@@ -151,8 +176,7 @@ else {
                 }
                 $text = 'p95 {0} ms, worst {1} ms, {2}' -f [math]::Round([double]$measure.p95, 1), [math]::Round([double]$measure.worst, 1), $n
                 Set-MeasureResult $rule $def ([double]$measure.p95) $text
-            }
-            { $_ -in 'checks', 'check-value' } {
+            }            { $_ -in 'checks', 'check-value' } {
                 if ($walksVoid) { $rule.value = 'not seen'; $rule.reasons = @("the walks are void: $(Get-Prop $walksInfo 'reason')"); break }
                 if (-not (Test-Path -LiteralPath $walksChecksPath)) { $rule.value = 'not seen'; $rule.reasons = @('not run: no checks of the walks in the run'); break }
                 if ($def.Source -eq 'checks') {
@@ -221,16 +245,17 @@ else {
                 }
             }
             'log-lines' {
-                $lines = @(Read-JsonLines (Join-Path $Run 'd1.3\log.jsonl'))
-                if ($lines.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no log of the pinned-return run'); break }
+                $lines = @(Read-JsonLines (Join-Path $Run 'timed\log.jsonl'))
+                if ($lines.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no log of the timed run'); break }
                 $v = Get-LinesPerGesture -Lines $lines
                 if ($null -eq $v) { $rule.value = 'not seen'; $rule.reasons = @('the log holds no gesture'); break }
                 Set-MeasureResult $rule $def ([double]$v.value) ("$($v.value) $($def.Unit) ($($v.lines) lines, $($v.gestures) gestures)")
             }
             'log-gap' {
-                $lines = @(Read-JsonLines (Join-Path $Run 'd1.3\log.jsonl'))
-                $presses = @(Read-JsonLines (Join-Path $Run 'd1.3\presses.jsonl'))
-                if ($lines.Count -eq 0 -or $presses.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no presses or no log of the pinned-return run'); break }
+                $lines = @(Read-JsonLines (Join-Path $Run 'timed\log.jsonl'))
+                # The D1.3 presses: the other gestures of the timed run are not all gestures of the log's own.
+                $presses = @(Read-JsonLines (Join-Path $Run 'timed\presses.jsonl') | Where-Object { -not $_.PSObject.Properties['gesture'] -or $_.gesture -eq 'pinned-return' } | Where-Object { -not $_.PSObject.Properties['warmup'] -or -not $_.warmup })
+                if ($lines.Count -eq 0 -or $presses.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no presses or no log of the timed run'); break }
                 $v = Get-LogTimingGap -Presses $presses -Lines $lines
                 if ($v.void) { $rule.value = 'void'; $rule.reasons = @($v.reason); break }
                 Set-MeasureResult $rule $def ([double]$v.gapMs) ("$($v.gapMs) $($def.Unit) over $($v.pairs) presses")

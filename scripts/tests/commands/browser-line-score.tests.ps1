@@ -67,6 +67,54 @@ Assert-True ($judged[2].thrown -and $judged[2].thrownReason -match 'D1\.4') 'a p
 $range = Get-FrameRange -Records @($judged | Where-Object { -not $_.thrown })
 Assert-True ($range.min -eq 9 -and $range.max -eq 40) 'the frame range of the kept presses'
 
+# timed.jsonl: lines of every gesture; the end is endUtc, a void press is thrown away with the walk's reason, D1.4 throws away a press on an awake site
+$timedLines = @(
+    [pscustomobject]@{ gesture = 'wake-pinned'; i = 1; warmup = $true; pressUtc = '2026-01-01T10:00:00.100Z'; endUtc = '2026-01-01T10:00:00.400Z'; ms = 300.0; frames = 20; frameDurationMs = 16.7; timedOut = $false; via = 'control'; asleep = $true; void = $false; voidReason = '' },
+    [pscustomobject]@{ gesture = 'wake-pinned'; i = 3; warmup = $false; pressUtc = '2026-01-01T10:00:01.100Z'; endUtc = '2026-01-01T10:00:01.300Z'; ms = 200.0; frames = 12; frameDurationMs = 16.7; timedOut = $false; via = 'control'; asleep = $false; void = $false; voidReason = '' },
+    [pscustomobject]@{ gesture = 'enter-to-content-shown'; i = 3; warmup = $false; pressUtc = '2026-01-01T10:00:02.100Z'; endUtc = ''; ms = 0; frames = 0; frameDurationMs = 0; timedOut = $false; via = 'handler'; void = $true; voidReason = 'no first-contentful-paint entry' },
+    [pscustomobject]@{ gesture = 'show-loaded-tab'; i = 3; warmup = $false; pressUtc = '2026-01-01T10:00:03.100Z'; endUtc = '2026-01-01T10:00:03.130Z'; ms = 30.0; frames = 3; frameDurationMs = 16.7; timedOut = $false; via = 'control'; awake = $false; void = $false; voidReason = '' }
+)
+$timed = @(ConvertTo-PressRecords -Lines $timedLines)
+Assert-Equal $timed[0].gesture 'wake-pinned' 'a timed line keeps its gesture'
+Assert-Equal $timed[1].endUtc '2026-01-01T10:00:01.300Z' 'a timed line ends at its endUtc'
+Assert-Equal $timed[2].endUtc '2026-01-01T10:00:02.100Z' 'a timed line with no end ends at its press'
+Assert-True ($timed[0].warmup -eq $true -and $timed[0].asleep -eq $true -and $timed[2].void -eq $true -and $timed[2].voidReason -match 'paint') 'warmup, asleep, void and its reason are kept'
+Assert-Equal (@(ConvertTo-PressRecords -Lines @($lines[0]) -Gesture 'pinned-return')[0].gesture) 'pinned-return' 'a line of pinned-return.jsonl takes the gesture it is given'
+Assert-True ($timed[3].awake -eq $false) 'an awake field of a timed gesture is kept as information'
+$timedJudged = @(Set-ThrownAway -Records @(Join-ByTime -Records $timed -Samples $samples))
+$wakeJudged = @(Set-AwakeThrownAway -Records $timedJudged)
+Assert-True (-not $wakeJudged[0].thrown -and $wakeJudged[1].thrown -and $wakeJudged[1].thrownReason -match 'D1\.3') 'a wake on an awake site is thrown away'
+Assert-True (-not $wakeJudged[3].thrown) 'a gesture with no asleep field is left to its own rules'
+$voidJudged = @(Set-VoidThrownAway -Records $timedJudged)
+Assert-True ($voidJudged[2].thrown -and $voidJudged[2].thrownReason -eq 'void: no first-contentful-paint entry') 'a void press is thrown away with the walk''s reason'
+Assert-True (-not $voidJudged[3].thrown) 'a press that is not void is kept'
+
+# One measure per rule: warm-ups left out, the gesture's runs by Get-TimedMeasure, D1.2 the worst of its gestures and void when one is
+function New-TimedRecords([string]$Gesture, [double[]]$Ms, [int]$Warmups = 2, [switch]$AllEqual) {
+    for ($k = 0; $k -lt $Ms.Count; $k++) {
+        [pscustomobject]@{ gesture = $Gesture; i = $k + 1; warmup = ($k -lt $Warmups); ms = $Ms[$k]; timedOut = $false; thrown = $false; thrownReason = $null; frames = 3 }
+    }
+}
+$twenty = @(1..20 | ForEach-Object { [double](10 + $_) })
+$records = @(
+    New-TimedRecords 'show-loaded-tab' (@(900.0, 900.0) + $twenty)
+    New-TimedRecords 'close-tab-shows-neighbour' (@(900.0, 900.0) + $twenty)
+    New-TimedRecords 'panel-close' (@(900.0, 900.0) + $twenty)
+    New-TimedRecords 'panel-open' (@(900.0, 900.0) + @(1..20 | ForEach-Object { [double](100 + $_) }))
+    New-TimedRecords 'new-empty-tab' (@(900.0, 900.0) + $twenty)
+    New-TimedRecords 'focus-address' (@(900.0, 900.0) + $twenty)
+    New-TimedRecords 'pinned-return' (@(1..20 | ForEach-Object { [double](40 + $_) }) ) 0
+    New-TimedRecords 'enter-to-navigation-start' (@(9.0, 9.0) + @(1..20 | ForEach-Object { 5.0 }))
+)
+$m = Get-TimedRuleMeasures -Records $records
+Assert-Equal @($m.Keys).Count 6 'one measure per rule of the timed target'
+Assert-True ((-not $m['d1.3'].void) -and $m['d1.3'].p95 -eq 59 -and $m['d1.3'].kept -eq 20) 'D1.3 is the p95 of its 20 runs (rank 19)'
+Assert-True ((-not $m['d1.2'].void) -and $m['d1.2'].p95 -eq 119 -and $m['d1.2'].worstGesture -eq 'panel-open' -and @($m['d1.2'].gestures).Count -eq 6) 'D1.2 takes the highest p95 of its six gestures, warm-ups left out'
+Assert-Equal $m['d1.2'].kept 120 'D1.2 counts the runs kept of every gesture'
+Assert-True ($m['d1.5'].void -and $m['d1.5'].voidReasons -match 'equal to the millisecond') 'runs all equal to the millisecond make a measure void'
+Assert-True ($m['d1.4'].void -and $m['d1.4'].voidReasons -match 'fewer than 20') 'a gesture with no press is void'
+$m2 = Get-TimedRuleMeasures -Records @($records | Where-Object { $_.gesture -ne 'focus-address' })
+Assert-True ($m2['d1.2'].void -and $m2['d1.2'].voidReasons -match '^focus-address: fewer than 20') 'D1.2 is void when one gesture is, naming it'
 $rubricText = "| Id | The user wants to | So that |`n|---|---|---|`n| U4 | open | have |`n| U5 | open, show | keep |`n`nafter"
 Assert-Equal (Get-StoryRow -RubricText $rubricText -Id 'U5') "| Id | The user wants to | So that |`n|---|---|---|`n| U5 | open, show | keep |" 'the U5 row with its header'
 $threw = $false
@@ -211,7 +259,7 @@ function New-RunFolder([string]$Name, [bool]$SmokePassed, $Measure, $Holds, [swi
     $smoke = @{ passed = $SmokePassed; seconds = 21.5; lhmOk = $true; exitCode = 0; checks = @(); reason = $(if ($SmokePassed) { '' } else { 'step x does not hold' }) }
     if ($SmokeVoid) { $smoke.void = $true; $smoke.reason = "browser/smoke: void: the system's capture is one colour (#FFFFFF)" }
     New-Json (Join-Path $run 'smoke\smoke.json') $smoke
-    if ($Measure) { New-Json (Join-Path $run 'd1.3\measure.json') $Measure }
+    if ($Measure) { New-Json (Join-Path $run 'timed\d1.3.json') $Measure }
     if ($GateVoid) { New-Json (Join-Path $run 'walks\walks.json') @{ void = $true; reason = 'browser/tabs: void: one colour'; exitCode = 1 } }
     elseif (-not $NoGate -and $null -ne $Holds) {
         New-Json (Join-Path $run 'walks\walks.json') @{ void = $false; exitCode = 0 }
@@ -234,6 +282,42 @@ function New-Judge([string]$Folder, [string]$Name, [bool]$Can, $Findings, [strin
 
 try {
     $good = @{ made = 30; thrown = 0; kept = 30; p95 = 150.0; worst = 180.0; void = $false; voidReasons = @(); frames = @{ min = 5; max = 9 }; rest = @{ atRest = $true } }
+
+    # The timed rules: D1.2 is its worst gesture, D1.4 to D1.7 each by its own anchors, a void measure is void with its reasons
+    $gm = @(
+        @{ gesture = 'show-loaded-tab'; made = 20; thrown = 0; kept = 20; p95 = 60.0; worst = 80.0; void = $false; voidReasons = @() },
+        @{ gesture = 'panel-open'; made = 20; thrown = 0; kept = 20; p95 = 150.0; worst = 170.0; void = $false; voidReasons = @() }
+    )
+    $d12 = @{ made = 40; thrown = 0; kept = 40; p95 = 150.0; worst = 170.0; worstGesture = 'panel-open'; void = $false; voidReasons = @(); gestures = $gm; rest = @{ atRest = $true } }
+    $d14 = @{ made = 22; thrown = 2; kept = 20; p95 = 500.0; worst = 600.0; void = $false; voidReasons = @(); rest = @{ atRest = $true } }
+    $d15void = @{ made = 20; thrown = 0; kept = 20; p95 = 2.5; worst = 2.5; void = $true; voidReasons = @('all kept runs are equal to the millisecond'); rest = @{ atRest = $true } }
+    $d16 = @{ made = 20; thrown = 0; kept = 20; p95 = 300.0; worst = 320.0; void = $false; voidReasons = @(); rest = @{ atRest = $true } }
+    $d17 = @{ made = 20; thrown = 0; kept = 20; p95 = 100.0; worst = 120.0; void = $false; voidReasons = @(); rest = @{ atRest = $true } }
+    $run = New-RunFolder 'timed-rules' $true $good $true
+    New-Json (Join-Path $run 'timed\d1.2.json') $d12
+    New-Json (Join-Path $run 'timed\d1.4.json') $d14
+    New-Json (Join-Path $run 'timed\d1.5.json') $d15void
+    New-Json (Join-Path $run 'timed\d1.6.json') $d16
+    New-Json (Join-Path $run 'timed\d1.7.json') $d17
+    $r = Invoke-Score $run
+    $x = $r.scores.rules
+    Assert-Equal $x.'D1.2'.score (Get-MeasureScore -Value 150 -At9 100 -At7 200 -At5 400) 'D1.2 is scored on its worst gesture'
+    Assert-Equal $x.'D1.2'.score 8.0 'D1.2 at 150 ms'
+    Assert-True ($x.'D1.2'.value -match 'panel-open' -and $x.'D1.2'.value -match 'show-loaded-tab p95 60 ms = 9\.' ) 'D1.2 lists each gesture beside, with its own score'
+    Assert-Equal @($x.'D1.2'.gestures).Count 2 'D1.2 keeps every gesture in the scores'
+    Assert-Equal $x.'D1.3'.score 8.0 'D1.3 is read from timed\d1.3.json'
+    Assert-Equal $x.'D1.4'.score (Get-MeasureScore -Value 500 -At9 300 -At7 500 -At5 1000) 'D1.4 at its anchor of 500 ms is 7.0'
+    Assert-Equal $x.'D1.4'.score 7.0 'D1.4 at 500 ms'
+    Assert-True ($null -eq $x.'D1.5'.score -and $x.'D1.5'.value -match '^void' -and $x.'D1.5'.reasons[0] -match 'equal to the millisecond') 'a void timed measure has no score, with its reason'
+    Assert-Equal $x.'D1.6'.score 9.0 'D1.6 at 300 ms is its 9.0 anchor'
+    Assert-Equal $x.'D1.7'.score 7.0 'D1.7 at 100 ms'
+    Assert-True ($r.md -match 'timed\\d1\.2\.json') 'scores.md names the evidence of D1.2'
+
+    # One gesture void makes D1.2 void
+    $d12void = @{ made = 40; thrown = 0; kept = 40; p95 = 150.0; worst = 170.0; void = $true; voidReasons = @('focus-address: fewer than 20 runs kept (0)'); gestures = $gm; rest = @{ atRest = $true } }
+    New-Json (Join-Path $run 'timed\d1.2.json') $d12void
+    $x = (Invoke-Score $run).scores.rules.'D1.2'
+    Assert-True ($null -eq $x.score -and $x.reasons[0] -match 'focus-address') 'D1.2 is void when a gesture is, with its reason'
 
     # A failed smoke scores nothing and exits 1.
     $r = Invoke-Score (New-RunFolder 'smoke-failed' $false $good $true)
@@ -279,7 +363,7 @@ try {
 
     # No measure (the machine never rested), and a gate not decided.
     $runNoMeasure = New-RunFolder 'unrun' $true $null $null
-    New-Json (Join-Path $runNoMeasure 'd1.3\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
+    New-Json (Join-Path $runNoMeasure 'timed\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
     $r = Invoke-Score $runNoMeasure
     Assert-True ($null -eq $r.scores.rules.'D1.3'.score -and $r.scores.rules.'D1.3'.reasons[0] -match 'no rest within') 'a measure not run says why'
     Assert-True ($null -eq $r.scores.rules.'D7.7'.score) 'an undecided gate has no score'
@@ -340,8 +424,8 @@ try {
     New-Json (Join-Path $run 'scan\scan.json') @{ holds = $true; names = @{ hosts = @('browser.test'); files = @('g1.html'); titles = @('Gesture one') }; hits = @() }
     New-Lines (Join-Path $run 'walks\log.jsonl') $cleanLog
     New-Lines (Join-Path $run 'smoke\log.jsonl') $cleanLog
-    New-Lines (Join-Path $run 'd1.3\log.jsonl') @($ends + $gestures)
-    New-Lines (Join-Path $run 'd1.3\presses.jsonl') @($pressRecords | ForEach-Object { [pscustomobject]@{ i = $_.i; startUtc = $_.pressUtc; endUtc = $_.frameUtc; ms = $_.ms; timedOut = $false } })
+    New-Lines (Join-Path $run 'timed\log.jsonl') @($ends + $gestures)
+    New-Lines (Join-Path $run 'timed\presses.jsonl') @($pressRecords | ForEach-Object { [pscustomobject]@{ i = $_.i; startUtc = $_.pressUtc; endUtc = $_.frameUtc; ms = $_.ms; timedOut = $false } })
     $r = Invoke-Score $run
     $rules = $r.scores.rules
     Assert-Equal $rules.'D7.7'.score 9.5 'D7.7 holds from the checks of the walks'
@@ -365,9 +449,9 @@ try {
     # D10.2 holds when each log's starts have their ends
     New-Lines (Join-Path $run 'walks\log.jsonl') $goodPairs
     New-Lines (Join-Path $run 'smoke\log.jsonl') $goodPairs
-    New-Lines (Join-Path $run 'd1.3\log.jsonl') $goodPairs
+    New-Lines (Join-Path $run 'timed\log.jsonl') $goodPairs
     Assert-Equal (Invoke-Score $run).scores.rules.'D10.2'.score 9.5 'D10.2 holds when every start has its end with an outcome and a duration'
-    New-Lines (Join-Path $run 'd1.3\log.jsonl') @($ends + $gestures)
+    New-Lines (Join-Path $run 'timed\log.jsonl') @($ends + $gestures)
 
     # D7.2: a failed test, a class that ran nothing, no result
     New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 1; trx = $true; classes = @{ SiteNameTests = @{ rule = 'D7.2'; passed = 5; failed = 1; skipped = 0; failedTests = @('X') } } }
@@ -386,7 +470,7 @@ try {
     Assert-True ($x.'D7.12'.reasons[0] -notmatch 'Gesture one') 'the leak is not written back'
 
     # D10.9 void: a press with no gesture end
-    New-Lines (Join-Path $run 'd1.3\presses.jsonl') @([pscustomobject]@{ i = 1; startUtc = '2026-01-01T10:09:00.000Z'; ms = 5; timedOut = $false })
+    New-Lines (Join-Path $run 'timed\presses.jsonl') @([pscustomobject]@{ i = 1; startUtc = '2026-01-01T10:09:00.000Z'; ms = 5; timedOut = $false })
     $x = (Invoke-Score $run).scores.rules.'D10.9'
     Assert-True ($null -eq $x.score -and $x.value -eq 'void' -and $x.reasons[0] -match 'no gesture end') 'D10.9 is void, with its reason, when a press is unpaired'
 }

@@ -2,7 +2,7 @@
 .SYNOPSIS
     Run the thin line of the browser quality rubric
 .DESCRIPTION
-    One run of the Deckle Browser quality rubric's instrument on the built DeckleBrowser.exe of this checkout (it never builds the app): the smoke (point 20); one launch of every walk (point 30: a full self-check, whose checks.jsonl, measures.txt, captures and the app's own log decide the gates, the log rules and the measures that those walks give); the D1.3 measure of coming back to a pinned site that is awake; the unit tests that decide gates (the classes named in the table at the top of the script, through build-locked.ps1); the scan of the product's code for the names the walks use (point 17); and the captures and input folder of the D4.1 judges. Every launch is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
+    One run of the Deckle Browser quality rubric's instrument on the built DeckleBrowser.exe of this checkout (it never builds the app): the smoke (point 20); one launch of every walk (point 30: a full self-check, whose checks.jsonl, measures.txt, captures and the app's own log decide the gates, the log rules and the measures that those walks give); the timed gestures of D1 (D1.2 to D1.7: every press of the timed target, read on the rendering clock, in one launch); the unit tests that decide gates (the classes named in the table at the top of the script, through build-locked.ps1); the scan of the product's code for the names the walks use (point 17); and the captures and input folder of the D4.1 judges. Every launch is a separate instance through self-check.ps1 on a data root of its own, off screen; nothing is taken from the desktop. A machine sampler writes machine.jsonl for the whole run. Everything goes in one new folder of the evidence root, named by date, commit, configuration and label; score it with browser-line-score.ps1. The run refuses to start when src/ holds uncommitted changes, since the build would not be the commit named.
 .PARAMETER EvidenceRoot
     The folder that holds one folder per run.
 .PARAMETER Label
@@ -10,9 +10,9 @@
 .PARAMETER Configuration
     Which build to run. Release by default.
 .PARAMETER Steps
-    Which steps to run, in this order: smoke, walks, d1.3, tests, scan, d4.1 (all six by default). D4.1 needs the captures of the walks step.
+    Which steps to run, in this order: smoke, walks, timed, tests, scan, d4.1 (all six by default). D4.1 needs the captures of the walks step. d1.3 is still accepted as another name of timed.
 .PARAMETER MaxRestWaitSec
-    How long to wait for the machine to be at rest before the D1.3 measure. The measure is not made for this run when it never is.
+    How long to wait for the machine to be at rest before the timed measures. They are not made for this run when it never is.
 .PARAMETER RubricPath
     The rubric file: hashed in run.json and copied into the judges' input.
 .PARAMETER ZenCaptures
@@ -29,7 +29,7 @@ param(
     [string]$Label = 'run',
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
-    [string[]]$Steps = @('smoke', 'walks', 'd1.3', 'tests', 'scan', 'd4.1'),
+    [string[]]$Steps = @('smoke', 'walks', 'timed', 'tests', 'scan', 'd4.1'),
     [ValidateRange(0, 7200)]
     [int]$MaxRestWaitSec = 900,
     [Parameter(Mandatory)]
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # With pwsh -File a list arrives as one comma-joined word: split it, then check it.
 $Steps = @($Steps | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'd1.3', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, d1.3, tests, scan, d4.1." } }
+foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), tests, scan, d4.1." } }
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # The unit tests that decide gates during the run: rule, then the test classes
@@ -253,52 +253,69 @@ try {
         }
     }
 
-    # 5. d1.3
-    if ($smokePassed -and (& $wants 'd1.3')) {
-        Invoke-Step 'd1.3' {
-            $folder = New-Folder (Join-Path $run 'd1.3')
+    # 5. timed: every timed gesture of D1 in one launch (D1.3 first, then D1.2, D1.4, D1.5, D1.6, D1.7)
+    if ($smokePassed -and ((& $wants 'timed') -or (& $wants 'd1.3'))) {
+        Invoke-Step 'timed' {
+            $folder = New-Folder (Join-Path $run 'timed')
             $rest = Wait-MachineAtRest -ExcludeTreeOf $PID -MaxWaitSec $MaxRestWaitSec
             Save-Json $rest (Join-Path $folder 'rest.json')
             if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
 
             $retryReason = $null
             $walk = Join-Path $folder 'walk'
-            $result = Invoke-SelfCheck -Only 'browser/pinned-return' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 180 -KeepData
+            $result = Invoke-SelfCheck -Only 'browser/timed' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check.txt') -TimeoutSeconds 600 -KeepData
             if (Test-FocusGuardViolation $result.text) {
                 $retryReason = 'the focus guard reported a violation; the whole walk was run again once'
                 Remove-KeptDataRoot (Get-DataRoot $walk)
                 $walk = Join-Path $folder 'walk-2'
-                $result = Invoke-SelfCheck -Only 'browser/pinned-return' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check-2.txt') -TimeoutSeconds 180 -KeepData
+                $result = Invoke-SelfCheck -Only 'browser/timed' -OutputFolder $walk -TextFile (Join-Path $folder 'self-check-2.txt') -TimeoutSeconds 600 -KeepData
             }
             $dataRoot = Get-DataRoot $walk
+            $timedRuleNames = @('d1.2', 'd1.3', 'd1.4', 'd1.5', 'd1.6', 'd1.7')
+            # What a rule's file says when nothing was measured: no press, so void, with the reason.
+            $noMeasure = {
+                param([string]$Why)
+                foreach ($rule in $timedRuleNames) {
+                    Save-Json ([ordered]@{ made = 0; thrown = 0; kept = 0; p95 = $null; worst = $null; void = $true; voidReasons = @($Why); frames = [ordered]@{ min = $null; max = $null }; rest = $rest; retry = $retryReason }) (Join-Path $folder "$rule.json")
+                }
+            }
             if ($result.void) {
-                Save-Json ([ordered]@{ made = 0; thrown = 0; kept = 0; p95 = $null; worst = $null; void = $true; voidReasons = @($result.voidReason); frames = [ordered]@{ min = $null; max = $null }; rest = $rest; retry = $retryReason }) (Join-Path $folder 'measure.json')
+                & $noMeasure $result.voidReason
                 Remove-KeptDataRoot $dataRoot
                 return "void: $($result.voidReason)"
             }
             # The sampler writes once a second: let it write the last one.
             Start-Sleep -Seconds 2
 
-            $lines = @(Read-JsonLines (Join-Path $walk 'pinned-return.jsonl'))
-            if ($lines.Count -eq 0) {
+            $pinnedLines = @(Read-JsonLines (Join-Path $walk 'pinned-return.jsonl'))
+            $timedLines = @(Read-JsonLines (Join-Path $walk 'timed.jsonl'))
+            if ($pinnedLines.Count + $timedLines.Count -eq 0) {
                 $why = "the walk left no press (exit code $($result.exitCode))" + $(if ($result.cause) { ": $($result.cause)" } else { '' })
-                Save-Json ([ordered]@{ made = 0; thrown = 0; kept = 0; p95 = $null; worst = $null; void = $true; voidReasons = @($why); frames = [ordered]@{ min = $null; max = $null }; rest = $rest; retry = $retryReason }) (Join-Path $folder 'measure.json')
+                & $noMeasure $why
                 Remove-KeptDataRoot $dataRoot
                 return "failed: $why"
             }
 
             $samples = @(Read-JsonLines (Join-Path $run 'machine.jsonl'))
-            $presses = @(ConvertTo-PressRecords -Lines $lines)
-            $joined = @(Join-ByTime -Records $presses -Samples $samples)
-            $judged = @(Set-AsleepThrownAway -Records @(Set-ThrownAway -Records $joined -OtherPct 20))
+            $presses = @(ConvertTo-PressRecords -Lines $pinnedLines -Gesture 'pinned-return') + @(ConvertTo-PressRecords -Lines $timedLines)
+            $joined = @(Set-ThrownAway -Records @(Join-ByTime -Records $presses -Samples $samples) -OtherPct 20)
+            # D1.3 and D1.4 are each other's reverse: a press on the wrong state is the other rule's.
+            $judged = @(foreach ($r in $joined) {
+                    $one = @(Set-VoidThrownAway -Records @($r))
+                    if ($r.PSObject.Properties['gesture'] -and $r.gesture -eq 'pinned-return') { $one = @(Set-AsleepThrownAway -Records $one) }
+                    if ($r.PSObject.Properties['gesture'] -and $r.gesture -eq 'wake-pinned') { $one = @(Set-AwakeThrownAway -Records $one) }
+                    $one
+                })
             Write-JsonLines -Path (Join-Path $folder 'presses.jsonl') -Records $judged
-            $measure = Get-TimedMeasure -Runs $judged
-            $kept = @($judged | Where-Object { -not $_.thrown })
-            Save-Json ([ordered]@{
-                    made = $measure.made; thrown = $measure.thrown; kept = $measure.kept
-                    p95 = $measure.p95; worst = $measure.worst; void = $measure.void; voidReasons = $measure.voidReasons
-                    frames = (Get-FrameRange -Records $kept); rest = $rest; retry = $retryReason
-                }) (Join-Path $folder 'measure.json')
+            $measures = Get-TimedRuleMeasures -Records $judged
+            foreach ($rule in $measures.Keys) {
+                $m = $measures[$rule]
+                $file = [ordered]@{}
+                foreach ($p in $m.PSObject.Properties) { $file[$p.Name] = $p.Value }
+                $file.rest = $rest
+                $file.retry = $retryReason
+                Save-Json $file (Join-Path $folder "$rule.json")
+            }
 
             # The run's own log, with the machine sample of each line's second.
             $logPath = if ($dataRoot) { Join-Path $dataRoot 'data\diagnostics\browser\log.jsonl' } else { $null }
@@ -314,12 +331,12 @@ try {
             }
             Remove-KeptDataRoot $dataRoot
 
-            if ($result.exitCode -ne 0) { return "failed: self-check exit code $($result.exitCode) after $($measure.made) presses" }
-            if ($measure.void) { return "void: $($measure.voidReasons -join '; ')" }
-            return "measured: p95 $($measure.p95) ms, worst $($measure.worst) ms, $($measure.kept) kept of $($measure.made)"
+            $line = ($timedRuleNames | ForEach-Object { $m = $measures[$_]; "$_ $(if ($m.void) { 'void' } else { "p95 $($m.p95) ms" })" }) -join ', '
+            if ($result.exitCode -ne 0) { return "failed: self-check exit code $($result.exitCode); $line" }
+            if (@($measures.Values | Where-Object { $_.void }).Count -gt 0) { return "void in part: $line" }
+            return "measured: $line"
         }
     }
-
     # 6. tests: the unit tests that decide gates, through build-locked.ps1
     if ($smokePassed -and (& $wants 'tests')) {
         Invoke-Step 'tests' {

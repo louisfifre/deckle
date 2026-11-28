@@ -5,6 +5,7 @@
 Set-StrictMode -Version Latest
 
 Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1')
+Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1')
 
 $script:SmokeChecks = @(
     'smoke-window-opens',
@@ -114,27 +115,53 @@ function Test-FocusGuardViolation {
     return ($Text -match 'FAILED: seen or focused:')
 }
 
+function Get-PressField {
+    # A field of a line of pinned-return.jsonl or timed.jsonl; $null when the line has none.
+    param($Line, [string]$Name)
+    $p = $Line.PSObject.Properties[$Name]
+    if ($p) { $p.Value } else { $null }
+}
+
 function ConvertTo-PressRecords {
-    # Lines of pinned-return.jsonl to the records Join-ByTime reads: the span
-    # runs from the press to the frame (or to the press, for a timeout).
+    # Lines of pinned-return.jsonl or timed.jsonl to the records Join-ByTime reads:
+    # the span runs from the press to its end (the frame, or the end the gesture
+    # names), or to the press for a timeout. A line of timed.jsonl names its gesture;
+    # one of pinned-return.jsonl does not, and takes Gesture when it is given. What
+    # only timed.jsonl says (warmup, via, asleep, void and its reason) is kept when
+    # the line has it.
     [CmdletBinding()]
-    param([AllowEmptyCollection()][object[]]$Lines)
+    param([AllowEmptyCollection()][object[]]$Lines, [string]$Gesture)
     foreach ($l in @($Lines)) {
         $timedOut = [bool]$l.timedOut
-        $end = if ($timedOut -or [string]::IsNullOrEmpty([string]$l.frameUtc)) { [string]$l.pressUtc } else { [string]$l.frameUtc }
-        [pscustomobject][ordered]@{
+        $endText = [string](Get-PressField $l 'endUtc')
+        if (-not $endText) { $endText = [string](Get-PressField $l 'frameUtc') }
+        $end = if ($timedOut -or [string]::IsNullOrEmpty($endText)) { [string]$l.pressUtc } else { $endText }
+        $awake = Get-PressField $l 'awake'
+        $record = [ordered]@{
             i               = $l.i
             startUtc        = [string]$l.pressUtc
             endUtc          = $end
             ms              = [double]$l.ms
             frames          = $l.frames
             frameDurationMs = $l.frameDurationMs
-            awake           = [bool]$l.awake
+            awake           = if ($null -eq $awake) { $true } else { [bool]$awake }
             timedOut        = $timedOut
         }
+        # (PowerShell names are not case-sensitive: the parameter is Gesture, so the line's own is another word.)
+        $named = Get-PressField $l 'gesture'
+        if (-not $named) { $named = $Gesture }
+        if ($named) { $record.gesture = [string]$named }
+        foreach ($name in 'warmup', 'asleep', 'void') {
+            $v = Get-PressField $l $name
+            if ($null -ne $v) { $record[$name] = [bool]$v }
+        }
+        foreach ($name in 'via', 'voidReason') {
+            $v = Get-PressField $l $name
+            if ($null -ne $v) { $record[$name] = [string]$v }
+        }
+        [pscustomobject]$record
     }
 }
-
 function Set-AsleepThrownAway {
     # A press on a site that was not awake is D1.4's, not D1.3's. A press
     # already thrown away keeps its own reason.
@@ -150,6 +177,104 @@ function Set-AsleepThrownAway {
     }
 }
 
+function Set-AwakeThrownAway {
+    # D1.4's press is on a site that was asleep. A press recorded asleep=false found it awake: it
+    # is not a wake, and is thrown away. A record without the field (any other gesture) is left.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
+    foreach ($r in @($Records)) {
+        $copy = $r.PSObject.Copy()
+        if ($null -ne $copy.PSObject.Properties['asleep'] -and -not [bool]$copy.asleep -and -not [bool]$copy.thrown) {
+            $copy.thrown = $true
+            $copy.thrownReason = 'awake before the press (that would be D1.3)'
+        }
+        $copy
+    }
+}
+
+function Set-VoidThrownAway {
+    # A press the walk recorded void (its reason is the walk's) is thrown away, with that reason.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
+    foreach ($r in @($Records)) {
+        $copy = $r.PSObject.Copy()
+        if ($null -ne $copy.PSObject.Properties['void'] -and [bool]$copy.void -and -not [bool]$copy.thrown) {
+            $copy.thrown = $true
+            $copy.thrownReason = "void: $($copy.voidReason)"
+        }
+        $copy
+    }
+}
+
+# Which gestures of timed.jsonl make which rule of D1 (D1.2 is the worst of its gestures).
+$script:TimedRules = [ordered]@{
+    'd1.2' = @('show-loaded-tab', 'close-tab-shows-neighbour', 'panel-close', 'panel-open', 'new-empty-tab', 'focus-address')
+    'd1.3' = @('pinned-return')
+    'd1.4' = @('wake-pinned')
+    'd1.5' = @('enter-to-navigation-start')
+    'd1.6' = @('enter-to-content-shown')
+    'd1.7' = @('type-to-suggestions')
+}
+
+function Get-GestureMeasure {
+    # One gesture's measure: the 95th percentile of its kept runs, warm-up presses left out, by Get-TimedMeasure.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records, [Parameter(Mandatory)][string]$Gesture)
+    $runs = @(@($Records) | Where-Object {
+            $g = Get-PressField $_ 'gesture'
+            $w = Get-PressField $_ 'warmup'
+            $g -eq $Gesture -and -not [bool]$w
+        })
+    $measure = Get-TimedMeasure -Runs $runs
+    $kept = @($runs | Where-Object { -not $_.thrown })
+    $because = @($runs | Where-Object { $_.thrown } | Group-Object { [string]$_.thrownReason } | Sort-Object Count -Descending |
+            ForEach-Object { "$($_.Count) x $($_.Name)" })
+    [pscustomobject][ordered]@{
+        gesture      = $Gesture
+        made         = $measure.made
+        thrown       = $measure.thrown
+        kept         = $measure.kept
+        p95          = $measure.p95
+        worst        = $measure.worst
+        min          = $(if ($kept.Count -gt 0) { ($kept | Measure-Object -Property ms -Minimum).Minimum } else { $null })
+        timedOut     = @($kept | Where-Object { [bool]$_.timedOut }).Count
+        void         = $measure.void
+        voidReasons  = $measure.voidReasons
+        thrownBecause = [string[]]$because
+        frames       = Get-FrameRange -Records $kept
+    }
+}
+
+function Get-TimedRuleMeasures {
+    # The measure of each rule of the timed target, from the judged presses (thrown set): one per rule,
+    # in the order of the table above. D1.2 holds each gesture's measure and takes the highest p95 as its
+    # own; it is void when one of its gestures is.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
+    $result = [ordered]@{}
+    foreach ($rule in $script:TimedRules.Keys) {
+        $gestures = @($script:TimedRules[$rule] | ForEach-Object { Get-GestureMeasure -Records $Records -Gesture $_ })
+        if ($rule -ne 'd1.2') {
+            $result[$rule] = $gestures[0]
+            continue
+        }
+        $voidReasons = @($gestures | Where-Object { $_.void } | ForEach-Object { $g = $_.gesture; $_.voidReasons | ForEach-Object { "${g}: $_" } })
+        $withP95 = @($gestures | Where-Object { $null -ne $_.p95 })
+        $top = if ($withP95.Count -gt 0) { $withP95 | Sort-Object { [double]$_.p95 } -Descending | Select-Object -First 1 } else { $null }
+        $result[$rule] = [pscustomobject][ordered]@{
+            made        = ($gestures | Measure-Object -Property made -Sum).Sum
+            thrown      = ($gestures | Measure-Object -Property thrown -Sum).Sum
+            kept        = ($gestures | Measure-Object -Property kept -Sum).Sum
+            p95         = $(if ($top) { $top.p95 } else { $null })
+            worstGesture = $(if ($top) { $top.gesture } else { $null })
+            worst       = $(if ($withP95.Count -gt 0) { ($withP95 | Measure-Object -Property worst -Maximum).Maximum } else { $null })
+            void        = ($voidReasons.Count -gt 0)
+            voidReasons = [string[]]$voidReasons
+            gestures    = $gestures
+        }
+    }
+    $result
+}
 function Get-FrameRange {
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Records)
@@ -446,4 +571,4 @@ function Get-TrxClassCounts {
     }
     return $counts
 }
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts
