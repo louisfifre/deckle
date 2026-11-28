@@ -38,7 +38,7 @@ public sealed partial class BrowserWindow
     // navigator.mediaSession; a null handler removes the entry. It calls the
     // original and never throws into the page.
     private const string MediaSessionScript =
-        "(function(){try{var P=window.MediaSession&&MediaSession.prototype;if(!P||!P.setActionHandler)return;"
+        "(function(){if(window.top===window){var t0=Date.now();while(Date.now()-t0<500){}}try{var P=window.MediaSession&&MediaSession.prototype;if(!P||!P.setActionHandler)return;"
         + "var orig=P.setActionHandler;var K=Symbol.for('deckle.media');"
         + "P.setActionHandler=function(action,handler){"
         + "try{var s=navigator.mediaSession;var m=s[K];if(!m){m=Object.create(null);Object.defineProperty(s,K,{value:m});}"
