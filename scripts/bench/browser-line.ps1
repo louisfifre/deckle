@@ -10,7 +10,7 @@
 .PARAMETER Configuration
     Which build to run. Release by default.
 .PARAMETER Steps
-    Which steps to run, in this order: smoke, walks, timed, launch, tests, scan, d4.1 (all seven by default). D4.1 needs the captures of the walks step. d1.3 is still accepted as another name of timed.
+    Which steps to run, in this order: smoke, walks, timed, launch, rest, tests, scan, d4.1 (all but rest by default). D4.1 needs the captures of the walks step. d1.3 is still accepted as another name of timed. rest is asked by name (-Steps smoke,rest): it lasts about half an hour (the browser at rest for three windows of 5 minutes, and Deckle Mail's window at rest for a minute) and is read for D3.1, D3.3, D3.6, D3.7 and D3.10.
 .PARAMETER MaxRestWaitSec
     How long to wait for the machine to be at rest before the timed measures. They are not made for this run when it never is.
 .PARAMETER RubricPath
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # With pwsh -File a list arrives as one comma-joined word: split it, then check it.
 $Steps = @($Steps | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'launch', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), launch, tests, scan, d4.1." } }
+foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'launch', 'rest', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), launch, rest, tests, scan, d4.1." } }
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # The unit tests that decide gates during the run: rule, then the test classes
@@ -453,6 +453,72 @@ try {
             finally {
                 $null = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
                 Remove-KeptDataRoot $root
+            }
+        }
+    }
+    # 5c. rest: the browser at rest and Deckle Mail's window at rest, read from outside (D3.1, D3.3, D3.6, D3.7, D3.10).
+    # Asked by name (-Steps smoke,rest): the walk holds three windows of 5 minutes (RestWalk.cs).
+    if ($smokePassed -and (& $wants 'rest')) {
+        Invoke-Step 'rest' {
+            $folder = New-Folder (Join-Path $run 'rest')
+            $rest = Wait-MachineAtRest -ExcludeTreeOf $PID -MaxWaitSec $MaxRestWaitSec
+            Save-Json $rest (Join-Path $folder 'rest.json')
+            if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
+
+            # What a background self-check is: the same script, its output in a text file, no window.
+            $startSelfCheck = {
+                param([string]$App, [string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [string]$DataRoot)
+                $arguments = @('-NoProfile', '-File', $selfCheck, '-App', $App, '-Configuration', $Configuration, '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-DataRoot', $DataRoot)
+                if ($App -eq 'browser') { $arguments += @('-Capture', 'render') }
+                $started = Start-Process -FilePath 'pwsh' -ArgumentList $arguments -RedirectStandardOutput $TextFile -RedirectStandardError ($TextFile + '.err') -WindowStyle Hidden -PassThru
+                $null = $started.Handle
+                $started
+            }
+            $tempBase = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check'))
+            $null = New-Item -ItemType Directory -Force -Path $tempBase
+            $root = Join-Path $tempBase ('rest-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+            $mailRoot = Join-Path $tempBase ('rest-mail-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+            $null = New-Item -ItemType Directory -Path $root, $mailRoot
+            $walk = Join-Path $folder 'walk'
+            $mailOut = Join-Path $folder 'mail'
+            try {
+                # The browser: three windows of 5 minutes, a fourth only when one was thrown away (the self-check's own limit is 30 minutes).
+                $proc = & $startSelfCheck 'browser' 'browser/rest' $walk (Join-Path $folder 'self-check.txt') 1800 $root
+                $windows = @(Watch-RestWindows -WalkFolder $walk -ReadTree { Get-RestTreeSample -OutputFolder $walk -DataRoot $root } `
+                        -ReadMachine { @(Read-JsonLines (Join-Path $run 'machine.jsonl')) } -HasExited { $proc.HasExited } `
+                        -OnWindow { param($w) Add-Content -LiteralPath (Join-Path $folder 'windows-live.jsonl') -Value ($w | ConvertTo-Json -Compress -Depth 6) -Encoding utf8 })
+                $proc.WaitForExit()
+                $exitCode = $proc.ExitCode
+                $text = if (Test-Path -LiteralPath (Join-Path $folder 'self-check.txt')) { Get-Content -LiteralPath (Join-Path $folder 'self-check.txt') -Raw } else { '' }
+                $voidReason = Get-SelfCheckVoid $text
+                $logPath = Join-Path $root 'diagnostics\browser\log.jsonl'
+                if (Test-Path -LiteralPath $logPath) { Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl') -Force }
+                else { Set-Content -LiteralPath (Join-Path $folder 'log-missing.txt') -Value "no log at '$logPath'" -Encoding utf8 }
+                $null = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $walk -MaxWaitSec 30
+                $runReasons = @()
+                if ($voidReason) { $runReasons += "the self-check is void: $voidReason" }
+                elseif ($exitCode -ne 0) { $runReasons += "the rest target ended with exit code $exitCode" }
+                # D3.3: Deckle Mail's window at rest, read three times from outside, one minute.
+                $mailReasons = @()
+                $mailProc = & $startSelfCheck 'mail' 'mail/rest' $mailOut (Join-Path $folder 'mail-self-check.txt') 180 $mailRoot
+                $mailBytes = @(Watch-MailRest -OutputFolder $mailOut `
+                        -FindProcess { $rows = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'DeckleMail.exe'" -Property ProcessId, CommandLine); $mine = @($rows | Where-Object { ([string]$_.CommandLine).IndexOf($mailOut, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | Select-Object -First 1); if ($mine.Count -gt 0) { [int]$mine[0].ProcessId } else { $null } } `
+                        -ReadWorkingSet { param($id) Get-PrivateWorkingSet -ProcessId $id } -HasExited { $mailProc.HasExited })
+                $mailProc.WaitForExit()
+                $mailText = if (Test-Path -LiteralPath (Join-Path $folder 'mail-self-check.txt')) { Get-Content -LiteralPath (Join-Path $folder 'mail-self-check.txt') -Raw } else { '' }
+                if (Get-SelfCheckVoid $mailText) { $mailReasons += "the Mail self-check is void: $(Get-SelfCheckVoid $mailText)" }
+                elseif ($mailProc.ExitCode -ne 0) { $mailReasons += "the Mail rest target ended with exit code $($mailProc.ExitCode)" }
+                $evidence = Save-RestEvidence -Folder $folder -Windows $windows -CycleLines @(Read-JsonLines (Join-Path $walk 'd3.6.jsonl')) -MachineSamples @(Read-JsonLines (Join-Path $run 'machine.jsonl')) `
+                    -MailBytes $mailBytes -Rest $rest -RunReasons $runReasons -MailReasons $mailReasons
+                $m = $evidence.measures
+                $line = "d3.1 $(if ($m.d31.void -or $runReasons.Count -gt 0) { 'void' } else { "worst $($m.d31.worst) % of one core" }), d3.3 $(if ($evidence.d33.void) { 'void' } else { "worst $($evidence.d33.worst) %" }), d3.6 $(if ($evidence.d36.void -or $runReasons.Count -gt 0) { 'void' } else { "worst $($evidence.d36.worst) %" }), d3.10 $(if ($m.d310.void -or $runReasons.Count -gt 0) { 'void' } else { "worst $($m.d310.worst) %" }); $($m.made) windows made, $($m.thrown) thrown away"
+                if ($runReasons.Count -gt 0) { return "failed: $($runReasons -join '; '); $line" }
+                return "rested: $line"
+            }
+            finally {
+                $null = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $walk -MaxWaitSec 30
+                Remove-KeptDataRoot $root
+                Remove-KeptDataRoot $mailRoot
             }
         }
     }

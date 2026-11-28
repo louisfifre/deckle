@@ -318,6 +318,149 @@ Assert-True ($u.void -and $u.reason -match 'under 10 s') 'under 10 s of probe ti
 Assert-True ((Get-UiStalls -Files @{}).void) 'no file is void'
 $u = Get-UiStalls -Files @{ smoke = @('{"startUtc": "2026-01-01T10:00:00.000Z", "ms": 77.5, "instrument": false}', '{"summary": true, "activeMs": 20000, "posts": 2000, "maxLatencyMs": 77.5, "browserStalls": 1, "instrumentStalls": 0}') }
 Assert-True ((-not $u.void) -and $u.count -eq 1 -and $u.worstMs -eq 77.5) 'lines given as text are read'
+# ---- The rest step's helpers (D3.1, D3.3, D3.6, D3.7, D3.10)
+$restRows = @(
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 100; ParentProcessId = 50; CommandLine = '"C:\Code\bin\DeckleBrowser.exe" --self-check C:\Code\evidence\run\rest\walk --only browser/rest' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 101; ParentProcessId = 100; CommandLine = '"x\msedgewebview2.exe" --user-data-dir="C:\Temp\deckle-self-check\rest-aaaa\apps\browser\WebView2"' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 102; ParentProcessId = 101; CommandLine = '"x\msedgewebview2.exe" --type=renderer' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 103; ParentProcessId = 1; CommandLine = '"x\msedgewebview2.exe" --type=gpu-process --user-data-dir="C:\Temp\deckle-self-check\rest-aaaa\apps\browser\WebView2"' },
+    [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 104; ParentProcessId = 1; CommandLine = '"x\msedgewebview2.exe" --user-data-dir="C:\Temp\deckle-self-check\rest-bbbb\apps\browser\WebView2"' },
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 105; ParentProcessId = 50; CommandLine = '"C:\Code\bin\DeckleBrowser.exe" --self-check C:\Code\evidence\other\smoke\out' },
+    [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 106; ParentProcessId = 50; CommandLine = $null }
+)
+$tree = @(Select-RestTree -Rows $restRows -OutputFolder 'C:\Code\evidence\run\rest\walk' -DataRoot 'C:\Temp\deckle-self-check\rest-aaaa\')
+Assert-True ((@($tree | ForEach-Object { $_.id }) -join ',') -eq '100,101,102,103') 'the tree is the browser of this run, its descendants, and the engine of this data root: not another run, not another root'
+Assert-True (@($tree | Where-Object { $_.isBrowser }).Count -eq 1 -and ($tree | Where-Object { $_.isBrowser }).id -eq 100) 'the browser''s own process is marked'
+Assert-Equal @(Select-RestTree -Rows @() -OutputFolder 'C:\Code\x' -DataRoot 'C:\Code\y').Count 0 'no row, no tree'
+
+function RestSample([string]$Utc, [double[]]$Cpu, [object]$Ws = 70000000, [int[]]$Ids = @(100, 101, 102)) {
+    [pscustomobject]@{ utc = $Utc; items = @(for ($k = 0; $k -lt $Cpu.Count; $k++) { [pscustomobject]@{ id = $Ids[$k]; name = 'x'; cpuMs = $Cpu[$k] } }); unreadable = 0; browserId = 100; browserWsBytes = $Ws }
+}
+$c = Measure-TreeCpu -Before (RestSample '2026-01-01T10:00:00.000Z' @(1000, 500, 200)) -After (RestSample '2026-01-01T10:05:00.000Z' @(1900, 650, 200))
+Assert-True ($c.cpuMs -eq 1050 -and $c.wallMs -eq 300000 -and $c.sharePct -eq 0.35 -and $c.lost -eq 0 -and $c.added -eq 0) 'the tree''s share of one core is the processor time gained over the wall time (1050 ms in 300 s = 0.35 %)'
+$c = Measure-TreeCpu -Before (RestSample '2026-01-01T10:00:00.000Z' @(1000, 500) -Ids @(100, 101)) -After (RestSample '2026-01-01T10:05:00.000Z' @(1300, 40) -Ids @(100, 107))
+Assert-True ($c.cpuMs -eq 340 -and $c.added -eq 1 -and $c.lost -eq 1) 'a process that appeared counts whole, one that ended is lost (and counted)'
+
+$gpuSamples = @(0..5 | ForEach-Object { [pscustomobject]@{ utc = "2026-01-01T10:00:0$_.500Z"; lhmOk = $true; gpuLoadPct = [double](2 * $_) } }) + @([pscustomobject]@{ utc = '2026-01-01T10:00:09.500Z'; lhmOk = $true; gpuLoadPct = 99 })
+$g = Get-WindowGpuLoad -Samples $gpuSamples -StartUtc '2026-01-01T10:00:01.000Z' -EndUtc '2026-01-01T10:00:04.900Z'
+Assert-True ($g.samples -eq 4 -and $g.meanPct -eq 5 -and $g.maxPct -eq 8) 'the graphics load of a window is the mean of the samples inside it (1.5 to 4.5 s: 2, 4, 6, 8), the one at 5.5 s and 9.5 s left out'
+$g = Get-WindowGpuLoad -Samples @(1..4 | ForEach-Object { [pscustomobject]@{ utc = "2026-01-01T10:00:0$_.500Z"; lhmOk = $false; gpuLoadPct = $null } }) -StartUtc '2026-01-01T10:00:00.000Z' -EndUtc '2026-01-01T10:00:09.000Z'
+Assert-True ($null -eq $g.meanPct -and $g.samples -eq 0 -and $g.inWindow -eq 4) 'samples LibreHardwareMonitor did not give are no reading'
+
+$quiet = @(0..6 | ForEach-Object { [pscustomobject]@{ utc = "2026-01-01T10:05:0$_.500Z"; otherPct = 2.0; lhmOk = $true; gpuLoadPct = 3.0 } })
+$w = New-RestWindow -Window 1 -Start (RestSample '2026-01-01T10:05:00.100Z' @(1000, 500, 200)) -End (RestSample '2026-01-01T10:05:06.100Z' @(1060, 520, 200) -Ws 80000000) -Samples $quiet
+Assert-True ((-not $w.thrown) -and $w.sharePct -eq 1.3333 -and $w.gpuMeanPct -eq 3 -and $w.browserWsBytes -eq 80000000 -and $w.maxOtherPct -eq 2) 'a quiet window is kept, with its share, graphics load and the shell''s memory'
+$busy = @($quiet | ForEach-Object { [pscustomobject]@{ utc = $_.utc; otherPct = 31.0; lhmOk = $true; gpuLoadPct = 3.0 } })
+$w = New-RestWindow -Window 2 -Start (RestSample '2026-01-01T10:05:00.100Z' @(1000, 500, 200)) -End (RestSample '2026-01-01T10:05:06.100Z' @(1060, 520, 200)) -Samples $busy
+Assert-True ($w.thrown -and $w.thrownReason -match '31') 'a window during which another process took more than 20 % is thrown away'
+$w = New-RestWindow -Window 3 -Start (RestSample '2026-01-01T10:05:00.100Z' @(1000, 500, 200)) -End (RestSample '2026-01-01T10:05:06.100Z' @(1060, 520, 200)) -Samples @()
+Assert-True ($w.thrown -and $w.thrownReason -match 'no machine sample') 'a window with no machine sample cannot show the rest, and is thrown away'
+$w = New-RestWindow -Window 4 -Start (RestSample '2026-01-01T10:05:00.100Z' @(1000)) -End (RestSample '2026-01-01T10:05:06.100Z' @(1060) -Ws $null) -Samples $quiet
+Assert-True ($w.thrown -and $w.thrownReason -match 'working set') 'a window whose shell memory could not be read is thrown away'
+
+$kept = @(1..3 | ForEach-Object { [pscustomobject]@{ thrown = $false } })
+Assert-Equal (Get-RestVerdict -Windows @($kept[0])) 'more' 'one kept window: more'
+Assert-Equal (Get-RestVerdict -Windows $kept) 'stop' 'three kept windows: stop'
+Assert-Equal (Get-RestVerdict -Windows @($kept[0], $kept[1], [pscustomobject]@{ thrown = $true })) 'more' 'two kept and one thrown: a fourth is made'
+Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true }, $kept[0], $kept[1], [pscustomobject]@{ thrown = $true })) 'stop' 'four windows made: stop, whatever they were'
+
+# Watch-RestWindows on made-up files: window 1 thrown away (a busy machine), then three kept: the walk is told "more" until three are kept
+$watch = Join-Path ([IO.Path]::GetTempPath()) "deckle-rest-watch-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path $watch
+try {
+    foreach ($n in 1..4) {
+        Add-Content -LiteralPath (Join-Path $watch 'rest-started.jsonl') -Value (@{ window = $n; startUtc = '2026-01-01T10:00:00.000Z' } | ConvertTo-Json -Compress)
+        Add-Content -LiteralPath (Join-Path $watch 'rest.jsonl') -Value (@{ window = $n; startUtc = '2026-01-01T10:00:00.000Z'; endUtc = '2026-01-01T10:05:00.000Z'; seconds = 300 } | ConvertTo-Json -Compress)
+    }
+    $script:reads = 0
+    $readTree = {
+        $script:reads++
+        # the four starts are read first (readings 1 to 4), then the four ends (5 to 8): the instants five minutes apart inside a window
+        $window = ($script:reads - 1) % 4
+        $isEnd = $script:reads -gt 4
+        $at = [datetime]::Parse('2026-01-01T10:00:00Z', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal).AddMinutes(10 * $window + $(if ($isEnd) { 5 } else { 0 }))
+        RestSample ($at.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")) @((1000 * $window + $(if ($isEnd) { 600 } else { 0 })), 500, 200)
+    }
+    $machineAll = @(0..4 | ForEach-Object { $m = $_; foreach ($sec in 0..305) { [pscustomobject]@{ utc = ([datetime]::Parse('2026-01-01T10:00:00Z', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal).AddMinutes(10 * $m).AddSeconds($sec).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")); otherPct = $(if ($m -eq 0) { 45.0 } else { 1.0 }); lhmOk = $false; gpuLoadPct = $null } } })
+    $judgedWindows = @(Watch-RestWindows -WalkFolder $watch -ReadTree $readTree -ReadMachine { $machineAll } -HasExited { $true } -SettleMs 1)
+    Assert-Equal $judgedWindows.Count 4 'every window of the walk is judged'
+    Assert-True ($judgedWindows[0].thrown -and -not $judgedWindows[1].thrown -and -not $judgedWindows[2].thrown -and -not $judgedWindows[3].thrown) 'the window on a busy machine is thrown away, the others kept'
+    Assert-Equal (Get-Content -LiteralPath (Join-Path $watch 'rest-verdict-1.txt')).Trim() 'more' 'the walk is told to make another window after a thrown one'
+    Assert-Equal (Get-Content -LiteralPath (Join-Path $watch 'rest-verdict-3.txt')).Trim() 'more' 'two kept windows: more'
+    Assert-Equal (Get-Content -LiteralPath (Join-Path $watch 'rest-verdict-4.txt')).Trim() 'stop' 'three kept windows: stop'
+    $measures = Get-RestMeasures -Windows $judgedWindows
+    Assert-True ($measures.kept -eq 3 -and $measures.thrown -eq 1 -and $measures.made -eq 4) 'the measures count the windows made, thrown and kept'
+    Assert-True ((-not $measures.d31.void) -and @($measures.d31.values).Count -eq 3) 'D3.1 has its three readings'
+    Assert-True ($measures.d310.void -and $measures.d310.voidReasons -match 'LibreHardwareMonitor') 'D3.10 is void without a graphics load, naming LibreHardwareMonitor'
+    Assert-Equal @($measures.browserBytes).Count 3 'three readings of the shell''s memory'
+}
+finally { Remove-Item -LiteralPath $watch -Recurse -Force -ErrorAction SilentlyContinue }
+
+$wr = Get-WorstReading -Values @(0.4, 1.8, 0.9)
+Assert-True ((-not $wr.void) -and $wr.worst -eq 1.8) 'the worst of three readings stands (the highest)'
+$wr = Get-WorstReading -Values @(0.4, 1.8)
+Assert-True ($wr.void -and $wr.voidReasons -match '2 readings of the 3') 'two readings void the measure'
+$rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6, 80e6, 80e6)
+Assert-True ((-not $rm.void) -and $rm.worst -eq 150 -and (@($rm.values) -join ',') -eq '125,150,137.5') 'each browser reading as a percent of the mean of Mail''s; the worst ratio stands'
+$rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6)
+Assert-True ($rm.void -and $rm.voidReasons -match '1 Mail readings') 'one Mail reading voids D3.3'
+$hm = Get-HiddenMemoryMeasure -Lines @(
+    [pscustomobject]@{ cycle = 1; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 4e6; lost = 0; suspended = $true },
+    [pscustomobject]@{ cycle = 2; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 5e6; lost = 0; suspended = $true },
+    [pscustomobject]@{ cycle = 3; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 3e6; lost = 0; suspended = $false })
+Assert-True ((-not $hm.void) -and $hm.worst -eq 50 -and $hm.suspendedByProduct -eq 2) 'D3.6 is the worst of the cycles'' percents, with how many the product suspended'
+$hm = Get-HiddenMemoryMeasure -Lines @(
+    [pscustomobject]@{ cycle = 1; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 4e6; lost = 0; suspended = $true },
+    [pscustomobject]@{ cycle = 2; processes = 0; awakePrivateWorkingSetBytes = 0; hiddenPrivateWorkingSetBytes = 0; lost = 0; suspended = $true },
+    [pscustomobject]@{ cycle = 3; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 4e6; lost = 1; suspended = $true }) -ThrownCycles @(1)
+Assert-True ($hm.void -and (@($hm.voidReasons) -join '|') -match 'cycle 1 thrown' -and (@($hm.voidReasons) -join '|') -match 'cycle 2: the site''s process could not be read' -and (@($hm.voidReasons) -join '|') -match 'cycle 3: a process of the site ended' -and (@($hm.voidReasons) -join '|') -match '0 readings of the 3') 'a thrown cycle, a process not found and a process lost are no readings, and the measure is void'
+Assert-True ($null -eq (Get-PinnedSoundVerdict -Lines @())) 'no press, no verdict on the site that plays sound'
+$ps = Get-PinnedSoundVerdict -Lines @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = $true } })
+Assert-True ($ps.holds -and $ps.presses -eq 30 -and $ps.asleep -eq 0) 'thirty presses on an awake site: it is never suspended'
+$ps = Get-PinnedSoundVerdict -Lines @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = ($_ -ne 7) } })
+Assert-True ((-not $ps.holds) -and $ps.asleep -eq 1) 'one press on a site found asleep: it was suspended while it played'
+
+# Watch-MailRest: three readings at the offsets after the hold's start
+$mailWatch = Join-Path ([IO.Path]::GetTempPath()) "deckle-mail-watch-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path $mailWatch
+try {
+    Set-Content -LiteralPath (Join-Path $mailWatch 'rest-started.jsonl') -Value (@{ window = 1; startUtc = (Get-Date).ToUniversalTime().AddSeconds(-5).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'") } | ConvertTo-Json -Compress)
+    $script:mailReads = 0
+    $got = @(Watch-MailRest -OutputFolder $mailWatch -FindProcess { 4242 } -ReadWorkingSet { param($id) $script:mailReads++; 50e6 + $script:mailReads } -HasExited { $false } -OffsetsSec @(0, 0.2, 0.4) -PollMs 20)
+    Assert-True ($got.Count -eq 3 -and $got[0] -eq 50000001 -and $got[2] -eq 50000003) 'three readings of Mail''s private working set'
+    $got = @(Watch-MailRest -OutputFolder $mailWatch -FindProcess { $null } -ReadWorkingSet { 1 } -HasExited { $false } -OffsetsSec @(0, 0) -PollMs 20)
+    Assert-Equal $got.Count 0 'no process of Mail found: no reading'
+}
+finally { Remove-Item -LiteralPath $mailWatch -Recurse -Force -ErrorAction SilentlyContinue }
+# Save-RestEvidence: the files the scoring reads, from made-up windows, cycles and samples
+$evidenceFolder = Join-Path ([IO.Path]::GetTempPath()) "deckle-rest-evidence-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path $evidenceFolder
+try {
+    $win = @(1..3 | ForEach-Object { [pscustomobject]@{ window = $_; startUtc = '2026-01-01T10:00:00.000Z'; endUtc = '2026-01-01T10:05:00.000Z'; wallSeconds = 300.0; cpuMs = 600.0 * $_; sharePct = 0.2 * $_; processes = 9; added = 0; lost = 0; browserWsBytes = 90e6 + $_ * 1e6; gpuMeanPct = $null; gpuMaxPct = $null; gpuSamples = 0; maxOtherPct = 1.0; thrown = $false; thrownReason = $null } })
+    $cyc = @(1..3 | ForEach-Object { [pscustomobject]@{ cycle = $_; startUtc = "2026-01-01T10:0$_`:00.000Z"; endUtc = "2026-01-01T10:0$_`:59.000Z"; processes = 1; awakePrivateWorkingSetBytes = 10e6; hiddenPrivateWorkingSetBytes = 10e6 - $_ * 1e6; lost = 0; suspended = $true } })
+    $machine = @(0..400 | ForEach-Object { [pscustomobject]@{ utc = ([datetime]::Parse('2026-01-01T10:00:00Z', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal).AddSeconds($_).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'")); otherPct = 3.0; lhmOk = $false; gpuLoadPct = $null } })
+    $ev = Save-RestEvidence -Folder $evidenceFolder -Windows $win -CycleLines $cyc -MachineSamples $machine -MailBytes @(60e6, 60e6, 60e6) -Rest ([pscustomobject]@{ atRest = $true })
+    foreach ($f in 'windows.jsonl', 'd3.1.json', 'd3.3.json', 'd3.6.json', 'd3.10.json') { Assert-True (Test-Path -LiteralPath (Join-Path $evidenceFolder $f)) "$f is written" }
+    $d31 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.1.json') -Raw | ConvertFrom-Json
+    Assert-True ((-not $d31.void) -and [math]::Abs($d31.worst - 0.6) -lt 1e-9 -and @($d31.values).Count -eq 3 -and @($d31.windows).Count -eq 3) 'd3.1.json holds the three shares and the worst'
+    $d33 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.3.json') -Raw | ConvertFrom-Json
+    Assert-True ((-not $d33.void) -and $d33.worst -eq 155 -and @($d33.mailBytes).Count -eq 3) 'd3.3.json holds the ratios against the mean of Mail''s readings (93 MB over 60 MB = 155 %)'
+    $d36 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.6.json') -Raw | ConvertFrom-Json
+    Assert-True ((-not $d36.void) -and $d36.worst -eq 90 -and @($d36.cycles).Count -eq 3 -and $d36.suspendedByProduct -eq 3) 'd3.6.json holds the worst cycle (9 MB of 10 MB = 90 %)'
+    $d310 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.10.json') -Raw | ConvertFrom-Json
+    Assert-True ($d310.void -and $d310.voidReasons -match 'LibreHardwareMonitor') 'd3.10.json is void without a graphics load'
+    # the run itself failed: every file is void, with its reason; Mail's failure voids d3.3 only
+    $ev = Save-RestEvidence -Folder $evidenceFolder -Windows $win -CycleLines $cyc -MachineSamples $machine -MailBytes @(60e6, 60e6) -Rest $null -RunReasons @('the rest target ended with exit code 1') -MailReasons @('the Mail rest target ended with exit code 1')
+    $d31 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.1.json') -Raw | ConvertFrom-Json
+    $d33 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.3.json') -Raw | ConvertFrom-Json
+    Assert-True ($d31.void -and $d31.voidReasons -match 'exit code 1' -and $d33.void -and @($d33.voidReasons).Count -ge 2) 'a failed run voids the files, with its reason'
+    # a cycle read while another process took 40 % of the processor is thrown away
+    $busyMachine = @($machine | ForEach-Object { [pscustomobject]@{ utc = $_.utc; otherPct = $(if ($_.utc -like '2026-01-01T10:01:*') { 40.0 } else { 3.0 }); lhmOk = $false; gpuLoadPct = $null } })
+    $null = Save-RestEvidence -Folder $evidenceFolder -Windows $win -CycleLines $cyc -MachineSamples $busyMachine -MailBytes @(60e6, 60e6, 60e6) -Rest $null
+    $d36 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.6.json') -Raw | ConvertFrom-Json
+    Assert-True ($d36.void -and ($d36.voidReasons -join '|') -match 'cycle 1 thrown away') 'a cycle on a busy machine is thrown away and the measure is void'
+}
+finally { Remove-Item -LiteralPath $evidenceFolder -Recurse -Force -ErrorAction SilentlyContinue }
 # ---- The scoring script on synthetic run folders
 $root = Join-Path ([IO.Path]::GetTempPath()) "deckle-browser-line-$([guid]::NewGuid())"
 function New-Json([string]$Path, $Value) {
@@ -615,6 +758,7 @@ try {
     New-Json (Join-Path $run 'launch\d1.1.json') @{ made = 26; thrown = 6; kept = 20; p95 = 900.0; worst = 950.0; void = $true; voidReasons = @('more than one run in five thrown away (6 of 26)'); keptTimes = @(); rest = @{ atRest = $true } }
     $x = (Invoke-Score $run).scores.rules.'D1.1'
     Assert-True ($null -eq $x.score -and $x.value -match '^void' -and $x.reasons[0] -match 'thrown away') 'a void launch measure has no score, with its reason'
+
 }
 finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

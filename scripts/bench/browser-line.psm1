@@ -729,4 +729,449 @@ function Merge-LaunchChecks {
     foreach ($c in @($Damaged)) { if ($null -ne $c) { $out.Add($c) } }
     $out.ToArray()
 }
-Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts, Get-UiStalls, Select-LaunchLeftovers, Wait-NoLaunchLeftovers, Get-LaunchMeasure, Find-BytesInRoot, Merge-LaunchChecks
+
+# ---- The rest step (D3.1, D3.3, D3.6, D3.7, D3.10): the browser at rest, read from outside
+#
+# The target browser/rest (RestWalk.cs) holds three windows of 5 minutes and writes rest-started.jsonl as
+# each starts and rest.jsonl as each ends. The harness reads the process tree from outside at both marks.
+
+function ConvertTo-RestInstant {
+    # A UTC instant from the string a line holds (or a date already parsed).
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [DateTime]) { return $Value.ToUniversalTime() }
+    if ($Value -is [DateTimeOffset]) { return $Value.UtcDateTime }
+    [DateTimeOffset]::Parse([string]$Value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal).UtcDateTime
+}
+
+function Get-RestProperty {
+    param($Record, [string]$Name)
+    $p = $Record.PSObject.Properties[$Name]
+    if ($p) { $p.Value } else { $null }
+}
+function Select-RestTree {
+    # The processes of one rest run, of the rows (Name, ProcessId, ParentProcessId, CommandLine): the
+    # browser's own (DeckleBrowser.exe whose command line names the output folder), all its descendants,
+    # and every engine process (msedgewebview2.exe) whose command line names the data root.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Rows, [Parameter(Mandatory)][string]$OutputFolder, [Parameter(Mandatory)][string]$DataRoot, [string]$BrowserName = 'DeckleBrowser.exe')
+    $folder = $OutputFolder.TrimEnd('\')
+    $root = $DataRoot.TrimEnd('\')
+    $all = @(@($Rows) | Where-Object { $null -ne $_ })
+    $children = @{}
+    foreach ($row in $all) {
+        $parent = [int]$row.ParentProcessId
+        if (-not $children.ContainsKey($parent)) { $children[$parent] = [Collections.Generic.List[int]]::new() }
+        $children[$parent].Add([int]$row.ProcessId)
+    }
+    $byId = @{}
+    foreach ($row in $all) { $byId[[int]$row.ProcessId] = $row }
+    $seen = [Collections.Generic.HashSet[int]]::new()
+    $queue = [Collections.Generic.Queue[int]]::new()
+    $browserIds = [Collections.Generic.List[int]]::new()
+    foreach ($row in $all) {
+        if ([string]$row.Name -eq $BrowserName -and ([string]$row.CommandLine).IndexOf($folder, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            $browserIds.Add([int]$row.ProcessId)
+            if ($seen.Add([int]$row.ProcessId)) { $queue.Enqueue([int]$row.ProcessId) }
+        }
+    }
+    while ($queue.Count -gt 0) {
+        $current = $queue.Dequeue()
+        if ($children.ContainsKey($current)) { foreach ($child in $children[$current]) { if ($seen.Add($child)) { $queue.Enqueue($child) } } }
+    }
+    foreach ($row in $all) {
+        if ([string]$row.Name -eq 'msedgewebview2.exe' -and ([string]$row.CommandLine).IndexOf($root, [StringComparison]::OrdinalIgnoreCase) -ge 0) { [void]$seen.Add([int]$row.ProcessId) }
+    }
+    foreach ($id in ($seen | Sort-Object)) {
+        [pscustomobject]@{ id = [int]$id; name = [string]$byId[$id].Name; isBrowser = $browserIds.Contains([int]$id) }
+    }
+}
+
+function Get-PrivateWorkingSet {
+    # A process's private working set in bytes, from the performance counters' raw class; $null when unreadable.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][int]$ProcessId)
+    try {
+        $row = Get-CimInstance -ClassName Win32_PerfRawData_PerfProc_Process -Filter "IDProcess = $ProcessId" -Property IDProcess, WorkingSetPrivate -ErrorAction Stop | Select-Object -First 1
+        if ($null -eq $row) { return $null }
+        return [int64]$row.WorkingSetPrivate
+    }
+    catch { return $null }
+}
+
+function Get-RestTreeSample {
+    # One reading of the rest run's processes from outside: the processor time of every process of the tree
+    # (ms), and the browser's own private working set. Counts, ids and numbers only.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$OutputFolder, [Parameter(Mandatory)][string]$DataRoot)
+    $rows = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, Name, CommandLine)
+    $tree = @(Select-RestTree -Rows $rows -OutputFolder $OutputFolder -DataRoot $DataRoot)
+    $utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture)
+    $items = foreach ($p in $tree) {
+        try {
+            $process = [Diagnostics.Process]::GetProcessById($p.id)
+            try { [pscustomobject]@{ id = $p.id; name = $p.name; cpuMs = $process.TotalProcessorTime.TotalMilliseconds } } finally { $process.Dispose() }
+        }
+        catch { }
+    }
+    $browser = @($tree | Where-Object { $_.isBrowser } | Select-Object -First 1)
+    [pscustomobject]@{
+        utc            = $utc
+        items          = @($items)
+        unreadable     = $tree.Count - @($items).Count
+        browserId      = $(if ($browser.Count -gt 0) { $browser[0].id } else { $null })
+        browserWsBytes = $(if ($browser.Count -gt 0) { Get-PrivateWorkingSet -ProcessId $browser[0].id } else { $null })
+    }
+}
+
+function Measure-TreeCpu {
+    # The processor time the tree took between two readings, as a share of one core. A process read at both
+    # ends counts by its difference; one that appeared in between counts whole (it started inside the window);
+    # one that ended in between is counted as lost: its time is unknown, so the figure is then a floor.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Before, [Parameter(Mandatory)]$After)
+    $b = @{}
+    foreach ($i in @($Before.items)) { $b[[int]$i.id] = [double]$i.cpuMs }
+    $a = @{}
+    foreach ($i in @($After.items)) { $a[[int]$i.id] = [double]$i.cpuMs }
+    $cpu = 0.0
+    $added = 0
+    $lost = 0
+    foreach ($id in $a.Keys) {
+        if ($b.ContainsKey($id)) { $cpu += [math]::Max(0.0, $a[$id] - $b[$id]) } else { $cpu += $a[$id]; $added++ }
+    }
+    foreach ($id in $b.Keys) { if (-not $a.ContainsKey($id)) { $lost++ } }
+    $wallMs = ((ConvertTo-RestInstant $After.utc) - (ConvertTo-RestInstant $Before.utc)).TotalMilliseconds
+    [pscustomobject][ordered]@{
+        cpuMs      = [math]::Round($cpu, 1)
+        wallMs     = [math]::Round($wallMs, 1)
+        sharePct   = $(if ($wallMs -gt 0) { [math]::Round(100.0 * $cpu / $wallMs, 4) } else { $null })
+        processes  = $a.Count
+        added      = $added
+        lost       = $lost
+    }
+}
+
+function Get-WindowGpuLoad {
+    # The graphics load of the samples (machine.jsonl) whose instant falls in [StartUtc, EndUtc]: the mean
+    # and the highest, with the number of samples read. A sample LibreHardwareMonitor did not give (lhmOk
+    # false, or no load) is not a reading.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Samples, [Parameter(Mandatory)]$StartUtc, [Parameter(Mandatory)]$EndUtc)
+    $from = ConvertTo-RestInstant $StartUtc
+    $to = ConvertTo-RestInstant $EndUtc
+    $values = [Collections.Generic.List[double]]::new()
+    $inWindow = 0
+    foreach ($s in @($Samples)) {
+        if ($null -eq $s) { continue }
+        $at = ConvertTo-RestInstant (Get-RestProperty $s 'utc')
+        if ($null -eq $at -or $at -lt $from -or $at -gt $to) { continue }
+        $inWindow++
+        $load = Get-RestProperty $s 'gpuLoadPct'
+        $ok = Get-RestProperty $s 'lhmOk'
+        if ($null -ne $load -and ($null -eq $ok -or [bool]$ok)) { $values.Add([double]$load) }
+    }
+    [pscustomobject][ordered]@{
+        meanPct = $(if ($values.Count -gt 0) { [math]::Round(($values | Measure-Object -Average).Average, 3) } else { $null })
+        maxPct  = $(if ($values.Count -gt 0) { ($values | Measure-Object -Maximum).Maximum } else { $null })
+        samples = $values.Count
+        inWindow = $inWindow
+    }
+}
+
+function New-RestWindow {
+    # One window of the rest, judged: the two readings of the tree, the machine's samples, and whether another
+    # process took more than OtherPct of the processor during it (then it is thrown away).
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][int]$Window, [Parameter(Mandatory)]$Start, [Parameter(Mandatory)]$End, [AllowEmptyCollection()][object[]]$Samples, [double]$OtherPct = 20)
+    $cpu = Measure-TreeCpu -Before $Start -After $End
+    $record = [pscustomobject][ordered]@{
+        window         = $Window
+        startUtc       = [string]$Start.utc
+        endUtc         = [string]$End.utc
+        wallSeconds    = [math]::Round($cpu.wallMs / 1000.0, 2)
+        cpuMs          = $cpu.cpuMs
+        sharePct       = $cpu.sharePct
+        processes      = $cpu.processes
+        added          = $cpu.added
+        lost           = $cpu.lost
+        browserWsBytes = $End.browserWsBytes
+        gpuMeanPct     = $null
+        gpuMaxPct      = $null
+        gpuSamples     = 0
+        maxOtherPct    = $null
+        thrown         = $false
+        thrownReason   = $null
+    }
+    $joined = @(Join-ByTime -Records @($record) -Samples @($Samples))[0]
+    $judged = @(Set-ThrownAway -Records @($joined) -OtherPct $OtherPct)[0]
+    $gpu = Get-WindowGpuLoad -Samples $Samples -StartUtc $Start.utc -EndUtc $End.utc
+    $judged.gpuMeanPct = $gpu.meanPct
+    $judged.gpuMaxPct = $gpu.maxPct
+    $judged.gpuSamples = $gpu.samples
+    $judged.maxOtherPct = $(if ($judged.machine) { $judged.machine.maxOtherPct } else { $null })
+    if (-not $judged.thrown -and (@($End.items).Count -eq 0 -or @($Start.items).Count -eq 0)) {
+        $judged.thrown = $true
+        $judged.thrownReason = 'no process of the tree could be read'
+    }
+    if (-not $judged.thrown -and $null -eq $judged.browserWsBytes) {
+        $judged.thrown = $true
+        $judged.thrownReason = 'the browser''s private working set could not be read'
+    }
+    $judged
+}
+
+function Get-RestVerdict {
+    # What the walk is told after a window: "stop" once Need windows are kept (or Max windows are made),
+    # "more" otherwise.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Windows, [int]$Need = 3, [int]$Max = 4)
+    $kept = @(@($Windows) | Where-Object { -not $_.thrown }).Count
+    if ($kept -ge $Need -or @($Windows).Count -ge $Max) { return 'stop' }
+    return 'more'
+}
+
+function Watch-RestWindows {
+    # Follows a running rest target: takes the first reading as a window starts (rest-started.jsonl), the
+    # second as it ends (rest.jsonl), waits for the machine sampler to have written the second of the end,
+    # judges the window and tells the walk, through rest-verdict-<n>.txt, whether to make another. Returns
+    # the windows judged, in order. ReadTree gives a reading of the tree, ReadMachine the machine samples
+    # (machine.jsonl), HasExited whether the target has ended.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$WalkFolder,
+        [Parameter(Mandatory)][scriptblock]$ReadTree,
+        [Parameter(Mandatory)][scriptblock]$ReadMachine,
+        [Parameter(Mandatory)][scriptblock]$HasExited,
+        [int]$Need = 3,
+        [int]$Max = 4,
+        [double]$OtherPct = 20,
+        [int]$PollMs = 150,
+        [int]$SettleMs = 2200,
+        [scriptblock]$OnWindow
+    )
+    $starts = @{}
+    $judged = [Collections.Generic.List[object]]::new()
+    $done = [Collections.Generic.HashSet[int]]::new()
+    do {
+        $exited = [bool](& $HasExited)
+        foreach ($s in @(Read-JsonLines (Join-Path $WalkFolder 'rest-started.jsonl'))) {
+            $n = [int]$s.window
+            if (-not $starts.ContainsKey($n)) { $starts[$n] = & $ReadTree }
+        }
+        foreach ($e in @(Read-JsonLines (Join-Path $WalkFolder 'rest.jsonl'))) {
+            $n = [int]$e.window
+            if ($done.Contains($n)) { continue }
+            $end = & $ReadTree
+            [void]$done.Add($n)
+            Start-Sleep -Milliseconds $SettleMs
+            if (-not $starts.ContainsKey($n)) {
+                $judged.Add([pscustomobject][ordered]@{ window = $n; thrown = $true; thrownReason = 'the start of the window was not seen'; sharePct = $null; gpuMeanPct = $null; browserWsBytes = $null })
+            }
+            else {
+                $judged.Add((New-RestWindow -Window $n -Start $starts[$n] -End $end -Samples @(& $ReadMachine) -OtherPct $OtherPct))
+            }
+            Set-Content -LiteralPath (Join-Path $WalkFolder "rest-verdict-$n.txt") -Value (Get-RestVerdict -Windows $judged.ToArray() -Need $Need -Max $Max) -Encoding ascii
+            if ($OnWindow) { & $OnWindow $judged[$judged.Count - 1] }
+        }
+        if (-not $exited) { Start-Sleep -Milliseconds $PollMs }
+    } while (-not $exited)
+    $judged.ToArray()
+}
+
+function Get-WorstReading {
+    # A measure of a state held over time: Need readings, the worst standing (the highest, for these measures,
+    # where more is worse). Void when fewer than Need readings are given, with the reason.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][double[]]$Values, [int]$Need = 3, [string[]]$Reasons = @())
+    $why = [Collections.Generic.List[string]]::new()
+    foreach ($r in $Reasons) { if ($r) { $why.Add($r) } }
+    $list = @($Values)
+    if ($list.Count -lt $Need) { $why.Add("$($list.Count) readings of the $Need that the rule needs") }
+    [pscustomobject][ordered]@{
+        values      = [double[]]$list
+        worst       = $(if ($list.Count -gt 0) { ($list | Measure-Object -Maximum).Maximum } else { $null })
+        void        = ($why.Count -gt 0)
+        voidReasons = [string[]]$why.ToArray()
+    }
+}
+
+function Get-RestMeasures {
+    # D3.1, D3.10 and the browser's readings for D3.3, from the judged windows: the first Need windows that
+    # were not thrown away. D3.10 is void when a kept window has no graphics load (LibreHardwareMonitor did not answer).
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Windows, [int]$Need = 3)
+    $all = @($Windows)
+    $kept = @($all | Where-Object { -not $_.thrown } | Select-Object -First $Need)
+    $thrown = @($all | Where-Object { $_.thrown })
+    $note = @($thrown | ForEach-Object { "window $($_.window) thrown away: $($_.thrownReason)" })
+    # A window thrown away is a reason only when it leaves fewer than Need windows kept.
+    $because = if ($kept.Count -lt $Need) { $note } else { @() }
+    $d31 = Get-WorstReading -Values @($kept | ForEach-Object { [double]$_.sharePct }) -Need $Need -Reasons $because
+    $gpu = @($kept | Where-Object { $null -ne $_.gpuMeanPct })
+    $gpuReasons = [Collections.Generic.List[string]]::new()
+    foreach ($n in $because) { $gpuReasons.Add($n) }
+    if ($kept.Count -gt 0 -and $gpu.Count -lt $kept.Count) { $gpuReasons.Add("$($kept.Count - $gpu.Count) kept window(s) with no graphics load: LibreHardwareMonitor gave none") }
+    $d310 = Get-WorstReading -Values @($gpu | ForEach-Object { [double]$_.gpuMeanPct }) -Need $Need -Reasons $gpuReasons.ToArray()
+    $browserBytes = @($kept | Where-Object { $null -ne $_.browserWsBytes } | ForEach-Object { [double]$_.browserWsBytes })
+    [pscustomobject][ordered]@{
+        d31          = $d31
+        d310         = $d310
+        browserBytes = [double[]]$browserBytes
+        made         = $all.Count
+        thrown       = $thrown.Count
+        kept         = $kept.Count
+        windows      = $all
+    }
+}
+
+function Get-RatioMeasure {
+    # D3.3: the browser shell's private working set (three readings, one at the end of each window) against
+    # Deckle Mail's window at rest (three readings of one run): each browser reading as a percent of the
+    # mean of Mail's; the worst ratio stands.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][double[]]$Browser, [AllowEmptyCollection()][double[]]$Mail, [int]$Need = 3, [string[]]$Reasons = @())
+    $why = [Collections.Generic.List[string]]::new()
+    foreach ($r in $Reasons) { if ($r) { $why.Add($r) } }
+    $b = @($Browser)
+    $m = @($Mail)
+    if ($b.Count -lt $Need) { $why.Add("$($b.Count) browser readings of the $Need that the rule needs") }
+    if ($m.Count -lt $Need) { $why.Add("$($m.Count) Mail readings of the $Need that the rule needs") }
+    $ratios = @()
+    $mean = $null
+    if ($m.Count -gt 0) { $mean = ($m | Measure-Object -Average).Average }
+    if ($mean -and $mean -gt 0) { $ratios = @($b | ForEach-Object { [math]::Round(100.0 * $_ / $mean, 2) }) }
+    [pscustomobject][ordered]@{
+        values      = [double[]]$ratios
+        worst       = $(if ($ratios.Count -gt 0) { ($ratios | Measure-Object -Maximum).Maximum } else { $null })
+        browserBytes = [double[]]$b
+        mailBytes   = [double[]]$m
+        mailMeanBytes = $mean
+        void        = ($why.Count -gt 0)
+        voidReasons = [string[]]$why.ToArray()
+        note        = 'each browser reading as a percent of the mean of Mail''s readings'
+    }
+}
+
+function Get-HiddenMemoryMeasure {
+    # D3.6 from d3.6.jsonl (one line per cycle: the site's private working set awake, then hidden for 60 s):
+    # each cycle's percent, the worst standing. A cycle read on a busy machine (ThrownCycles, by its number),
+    # or whose process could not be read, or whose process ended meanwhile, is not a reading.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Lines, [int[]]$ThrownCycles = @(), [int]$Need = 3)
+    $values = [Collections.Generic.List[double]]::new()
+    $reasons = [Collections.Generic.List[string]]::new()
+    foreach ($l in @($Lines)) {
+        $c = [int]$l.cycle
+        $awake = [double]$l.awakePrivateWorkingSetBytes
+        $hidden = [double]$l.hiddenPrivateWorkingSetBytes
+        if ($ThrownCycles -contains $c) { $reasons.Add("cycle ${c} thrown away: another process took more than 20 % of the processor"); continue }
+        if ([int]$l.processes -le 0 -or $awake -le 0 -or $hidden -le 0) { $reasons.Add("cycle ${c}: the site's process could not be read"); continue }
+        if ([int]$l.lost -gt 0) { $reasons.Add("cycle ${c}: a process of the site ended during the minute"); continue }
+        $values.Add([math]::Round(100.0 * $hidden / $awake, 2))
+    }
+    $measure = Get-WorstReading -Values $values.ToArray() -Need $Need -Reasons $reasons.ToArray()
+    $measure | Add-Member -NotePropertyName suspendedByProduct -NotePropertyValue (@(@($Lines) | Where-Object { [bool]$_.suspended }).Count) -PassThru
+}
+
+function Get-PinnedSoundVerdict {
+    # The second clause of D3.7, a pinned site that plays sound is never suspended, from pinned-return.jsonl
+    # (the timed target's presses on a site that plays: each line says whether the site was awake). $null when
+    # there is no press; holds when every press found it awake.
+    [CmdletBinding()]
+    param([AllowEmptyCollection()][object[]]$Lines)
+    $lines = @(@($Lines) | Where-Object { $null -ne $_ -and $_.PSObject.Properties['awake'] })
+    if ($lines.Count -eq 0) { return $null }
+    $asleep = @($lines | Where-Object { -not [bool]$_.awake }).Count
+    [pscustomobject][ordered]@{ holds = ($asleep -eq 0); presses = $lines.Count; asleep = $asleep }
+}
+
+function Watch-MailRest {
+    # Follows a running mail/rest target (MailRestWalk.cs): once its rest-started.jsonl says the hold began, reads
+    # the private working set of the process FindProcess names (its id, or $null) at each offset (seconds after
+    # the start), with ReadWorkingSet (id -> bytes or $null). Returns the readings it got, as bytes.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$OutputFolder,
+        [Parameter(Mandatory)][scriptblock]$FindProcess,
+        [Parameter(Mandatory)][scriptblock]$ReadWorkingSet,
+        [Parameter(Mandatory)][scriptblock]$HasExited,
+        [double[]]$OffsetsSec = @(10, 30, 50),
+        [int]$PollMs = 100
+    )
+    $readings = [Collections.Generic.List[double]]::new()
+    $startAt = $null
+    $next = 0
+    do {
+        $exited = [bool](& $HasExited)
+        if ($null -eq $startAt) {
+            $line = @(Read-JsonLines (Join-Path $OutputFolder 'rest-started.jsonl')) | Select-Object -First 1
+            if ($line) { $startAt = ConvertTo-RestInstant $line.startUtc }
+        }
+        if ($null -ne $startAt -and $next -lt $OffsetsSec.Count -and [DateTime]::UtcNow -ge $startAt.AddSeconds($OffsetsSec[$next])) {
+            $id = & $FindProcess
+            $bytes = if ($id) { & $ReadWorkingSet $id } else { $null }
+            if ($null -ne $bytes) { $readings.Add([double]$bytes) }
+            $next++
+        }
+        if (-not $exited -and $next -lt $OffsetsSec.Count) { Start-Sleep -Milliseconds $PollMs }
+    } while (-not $exited -and $next -lt $OffsetsSec.Count)
+    [double[]]$readings.ToArray()
+}
+
+function Save-RestEvidence {
+    # The rest step's evidence files, from what was read: windows.jsonl, d3.1.json, d3.10.json (the judged
+    # windows), d3.6.json (the walk's cycles, each judged on the machine's samples of its own minute) and
+    # d3.3.json (the browser's readings against Mail's). RunReasons void every file (the run itself failed);
+    # MailReasons void d3.3 only. Returns the measures, for the step's one-line outcome.
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Folder,
+        [AllowEmptyCollection()][object[]]$Windows,
+        [AllowEmptyCollection()][object[]]$CycleLines,
+        [AllowEmptyCollection()][object[]]$MachineSamples,
+        [AllowEmptyCollection()][double[]]$MailBytes,
+        $Rest,
+        [string[]]$RunReasons = @(),
+        [string[]]$MailReasons = @()
+    )
+    $save = {
+        param($Value, [string]$Name)
+        $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $Folder $Name) -Encoding utf8
+    }
+    $toFile = {
+        param($Measure)
+        $file = [ordered]@{}
+        foreach ($pr in $Measure.PSObject.Properties) { $file[$pr.Name] = $pr.Value }
+        $file.voidReasons = @(@($file.voidReasons) + @($RunReasons) | Where-Object { $_ })
+        $file.void = [bool]($file.void -or @($RunReasons).Count -gt 0)
+        $file.rest = $Rest
+        $file
+    }
+    Write-JsonLines -Path (Join-Path $Folder 'windows.jsonl') -Records @($Windows)
+    $m = Get-RestMeasures -Windows $Windows
+    $summary = @($m.windows | ForEach-Object { [ordered]@{ window = $_.window; sharePct = $_.sharePct; cpuMs = $_.cpuMs; wallSeconds = $_.wallSeconds; gpuMeanPct = $_.gpuMeanPct; gpuSamples = $_.gpuSamples; browserWsBytes = $_.browserWsBytes; maxOtherPct = $_.maxOtherPct; lost = $_.lost; added = $_.added; thrown = $_.thrown; thrownReason = $_.thrownReason } })
+    foreach ($pair in @(@('d31', 'd3.1.json'), @('d310', 'd3.10.json'))) {
+        $file = & $toFile $m.($pair[0])
+        $file.made = $m.made; $file.thrown = $m.thrown; $file.kept = $m.kept
+        $file.windows = $summary
+        & $save $file $pair[1]
+    }
+
+    $thrownCycles = @(foreach ($c in @($CycleLines)) {
+            $j = @(Set-ThrownAway -Records @(Join-ByTime -Records @([pscustomobject]@{ startUtc = [string]$c.startUtc; endUtc = [string]$c.endUtc }) -Samples @($MachineSamples)) -OtherPct 20)[0]
+            if ($j.thrown) { [int]$c.cycle }
+        })
+    $d36 = Get-HiddenMemoryMeasure -Lines $CycleLines -ThrownCycles $thrownCycles
+    $file = & $toFile $d36
+    $file.cycles = @($CycleLines)
+    & $save $file 'd3.6.json'
+
+    $ratio = Get-RatioMeasure -Browser @($m.browserBytes) -Mail @($MailBytes) -Reasons @(@($MailReasons) + @($RunReasons) | Where-Object { $_ })
+    $file = [ordered]@{}
+    foreach ($pr in $ratio.PSObject.Properties) { $file[$pr.Name] = $pr.Value }
+    $file.rest = $Rest
+    & $save $file 'd3.3.json'
+    [pscustomobject]@{ measures = $m; d36 = $d36; d33 = $ratio }
+}
+Export-ModuleMember -Function Read-JsonLines, Write-JsonLines, Get-ChecksVerdict, Get-GateHolds, Get-SmokeVerdict, Get-SelfCheckVoid, Test-FocusGuardViolation, ConvertTo-PressRecords, Set-AsleepThrownAway, Set-AwakeThrownAway, Set-VoidThrownAway, Get-GestureMeasure, Get-TimedRuleMeasures, Get-FrameRange, Get-StoryRow, New-StoryText, New-CapturesText, Join-LogLines, Get-LogFailures, Get-LogLeaks, Get-LogPairs, Get-LinesPerGesture, Get-LogTimingGap, Get-TrxClassCounts, Get-UiStalls, Select-LaunchLeftovers, Wait-NoLaunchLeftovers, Get-LaunchMeasure, Find-BytesInRoot, Merge-LaunchChecks, Select-RestTree, Get-PrivateWorkingSet, Get-RestTreeSample, Measure-TreeCpu, Get-WindowGpuLoad, New-RestWindow, Get-RestVerdict, Watch-RestWindows, Get-WorstReading, Get-RestMeasures, Get-RatioMeasure, Get-HiddenMemoryMeasure, Get-PinnedSoundVerdict, Watch-MailRest, Save-RestEvidence
