@@ -236,45 +236,61 @@ internal static class BrowserSelfCheck
         // before it are kept all the same, with the outcome saying so.
         try
         {
+            // Each walk in its own try: a walk that throws must not hide the
+            // gates the walks after it decide, so one fault shows every other
+            // result. The failures are thrown together after the last walk.
+            var walkFailures = new List<Exception>();
+            async Task Isolated(string name, Func<Task> walk)
+            {
+                try { await walk(); }
+                catch (Exception ex)
+                {
+                    walkFailures.Add(new InvalidOperationException($"{name}: {ex.Message}", ex));
+                    Step($"{name} failed ({ex.GetType().Name})");
+                }
+            }
+
             if (only is null || only is "tabs" or "tabs-rail")
             {
                 Step("browser/tabs");
-                await TabsWalk.RunAsync(context, browser, Wants("tabs"), Wants("tabs-rail"), loaded);
+                await Isolated("browser/tabs", () => TabsWalk.RunAsync(context, browser, Wants("tabs"), Wants("tabs-rail"), loaded));
             }
 
             if (only is null or "permission" or "downloads")
             {
                 Step("browser/security");
-                await SecurityWalk.RunAsync(context, browser, Wants("permission"), Wants("downloads"), loaded);
+                await Isolated("browser/security", () => SecurityWalk.RunAsync(context, browser, Wants("permission"), Wants("downloads"), loaded));
             }
 
             if (only is null)
             {
                 Step("browser/gestures");
-                await GesturesWalk.RunAsync(context, browser);
+                await Isolated("browser/gestures", () => GesturesWalk.RunAsync(context, browser));
             }
 
             if (only is null or "find" or "media")
             {
                 Step("browser/comfort");
-                await ComfortWalk.RunAsync(context, browser, Wants("find"), Wants("media"), loaded);
+                await Isolated("browser/comfort", () => ComfortWalk.RunAsync(context, browser, Wants("find"), Wants("media"), loaded));
             }
 
             if (only is null)
             {
                 Step("browser/history");
-                await HistoryWalk.RunAsync(context, browser);
+                await Isolated("browser/history", () => HistoryWalk.RunAsync(context, browser));
             }
 
             if (only is null or "adblock")
             {
                 Step("browser/adblock");
-                await AdblockWalk.RunAsync(context, browser, Wants("adblock"), loaded);
+                await Isolated("browser/adblock", () => AdblockWalk.RunAsync(context, browser, Wants("adblock"), loaded));
                 Step("browser/cosmetic-race");
-                await CosmeticRaceWalk.RunAsync(context, browser);
+                await Isolated("browser/cosmetic-race", () => CosmeticRaceWalk.RunAsync(context, browser));
                 Step("browser/generic-cosmetic");
-                await GenericCosmeticWalk.RunAsync(context, browser);
+                await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
             }
+
+            if (walkFailures.Count > 0) throw new AggregateException("walks failed: " + string.Join(" | ", walkFailures.Select(f => f.Message)), walkFailures);
 
             context.Measures.Outcome = "passed";
         }
