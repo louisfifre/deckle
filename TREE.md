@@ -887,6 +887,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CosmeticRaceWalk.cs
 │   │   ├── Deckle.Browser.App.csproj
 │   │   ├── DeckleBrowserAppSource.cs
+│   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
 │   │   ├── Program.cs
 │   │   ├── SecurityWalk.cs
