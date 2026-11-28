@@ -120,7 +120,12 @@
                         <!-- Suggestions come from the pages visited, kept on
                              this machine: a line is the title and the domain.
                              Choosing one goes to its address. -->
+                        <!-- PLANTED FAULT (branch test/browser-planted-faults,
+                             never merged): the address field is not drawn, so
+                             that D4.1 must score lower. Opacity, not Collapsed:
+                             the media walk still types into the field. -->
                         <AutoSuggestBox x:Name="AddressBox"
+                                        Opacity="0"
                                         x:Uid="BrowserAddressBox"
                                         TextMemberPath="Url"
                                         UpdateTextOnSelect="False"

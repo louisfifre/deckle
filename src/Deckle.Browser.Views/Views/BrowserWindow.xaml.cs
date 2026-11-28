@@ -478,11 +478,9 @@ public sealed partial class BrowserWindow : Window
     // keeps window.opener for sign-in pop-ups; any other is refused.
     private void OnNewWindowRequested(PanelItem opener, CoreWebView2NewWindowRequestedEventArgs args)
     {
-        if (!args.IsUserInitiated)
-        {
-            args.Handled = true;
-            return;
-        }
+        // PLANTED FAULT (branch test/browser-planted-faults, never merged): a
+        // window a page asks for without a click is no longer refused, so that
+        // the gate D7.7 must fail.
         Windows.Foundation.Deferral deferral = args.GetDeferral();
         _ = HandOverWindowAsync(opener, args, deferral);
     }
@@ -568,8 +566,11 @@ public sealed partial class BrowserWindow : Window
 
     // ── Panel gestures ───────────────────────────────────────────────────────
 
-    private void OnPinnedInvoked(ItemsView sender, ItemsViewItemInvokedEventArgs args)
+    private async void OnPinnedInvoked(ItemsView sender, ItemsViewItemInvokedEventArgs args)
     {
+        // PLANTED FAULT (branch test/browser-planted-faults, never merged): the
+        // return to a pinned site waits 250 ms, so that D1.3 must score lower.
+        await Task.Delay(250);
         using var gesture = new GestureScope(BrowserGesture.SelectPinned);
         if (args.InvokedItem is PanelItem panel) SelectItem(panel);
     }
