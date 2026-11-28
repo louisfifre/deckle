@@ -792,7 +792,10 @@ try {
     Assert-True ($y.score -eq 3.0 -and $y.reasons[0] -match 'does not hold \(value=15\.600\)' -and $y.beside.check -eq 'd3.7-asked-suspension-takes-no-processor' -and $y.beside.holds -eq $true) 'D3.7 does not hold when the suspended site took processor time, and the asked cycle is beside'
     Remove-Item -LiteralPath (Join-Path $run 'timed') -Recurse -Force
     $y = (Invoke-Score $run).scores.rules.'D3.7'
-    Assert-True ($null -eq $y.score -and $y.value -eq 'not decided' -and $y.reasons[0] -match 'presses on a site that plays sound') 'D3.7 is not decided without the timed presses'
+    Assert-True ($y.score -eq 3.0 -and $y.reasons[0] -match 'does not hold' -and ($y.reasons -join '|') -match 'not seen: the timed target') 'D3.7 does not hold when the suspended site took processor time, whatever the missing presses'
+    New-Lines (Join-Path $run 'rest\walk\checks.jsonl') @((Chk 'd3.7-suspended-takes-no-processor' $true))
+    $y = (Invoke-Score $run).scores.rules.'D3.7'
+    Assert-True ($null -eq $y.score -and $y.value -eq 'not decided' -and $y.reasons[0] -match 'presses on a site that plays sound') 'D3.7 is not decided without the timed presses when the other clause holds'
     Remove-Item -LiteralPath (Join-Path $run 'rest\walk') -Recurse -Force
     $y = (Invoke-Score $run).scores.rules.'D3.7'
     Assert-True ($null -eq $y.score -and $y.value -eq 'not seen') 'D3.7 is not seen with neither'

@@ -258,13 +258,15 @@ else {
                 $sound = Get-PinnedSoundVerdict -Lines @(Read-JsonLines (Join-Path $Run $pressesPath))
                 if ($null -eq $suspendedHolds -and $null -eq $sound) { $rule.value = 'not seen'; $rule.reasons = @('not run: no rest step and no timed step in the run'); break }
                 $missing = @($(if ($null -eq $suspendedHolds) { 'the rest target''s check d3.7-suspended-takes-no-processor' }), $(if ($null -eq $sound) { 'the timed target''s presses on a site that plays sound' })) | Where-Object { $_ }
-                $holds = if ($missing.Count -gt 0) { $null } else { [bool]$suspendedHolds -and [bool]$sound.holds }
+                # A clause that does not hold decides the gate, whatever the other says; a clause missing leaves it open otherwise.
+                $holds = if ($suspendedHolds -eq $false -or ($sound -and -not $sound.holds)) { $false } elseif ($missing.Count -gt 0) { $null } else { $true }
                 Set-GateResult $rule $holds "not decided: missing $($missing -join ' and ')"
                 $last = $restChecks | Where-Object { $_.PSObject.Properties['check'] -and $_.check -eq 'd3.7-suspended-takes-no-processor' } | Select-Object -Last 1
                 $reasons = @()
                 if ($last) { $reasons += "suspended site: $(if ([bool]$last.holds) { 'holds' } else { 'does not hold' }) ($(Get-Prop $last 'detail'))" }
                 if ($sound) { $reasons += "site that plays sound: $(if ($sound.holds) { 'never suspended' } else { 'suspended' }) ($($sound.presses) presses, $($sound.asleep) found it asleep)" }
-                if ($null -ne $holds) { $rule.reasons = $reasons } else { $rule.reasons = @($rule.reasons) + $reasons }
+                if ($null -eq $holds) { $rule.reasons = @($rule.reasons) + $reasons }
+                else { $rule.reasons = $reasons + @($(if ($missing.Count -gt 0) { "not seen: $($missing -join ' and ')" })) | Where-Object { $_ } }
                 $asked = $restChecks | Where-Object { $_.PSObject.Properties['check'] -and $_.check -eq 'd3.7-asked-suspension-takes-no-processor' } | Select-Object -Last 1
                 if ($asked) { $rule.beside = [ordered]@{ check = 'd3.7-asked-suspension-takes-no-processor'; holds = [bool]$asked.holds; detail = [string](Get-Prop $asked 'detail') } }
             }
