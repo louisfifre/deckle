@@ -229,6 +229,29 @@ public sealed partial class BrowserWindow
     public bool IsAwakeForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel) && panel.View?.CoreWebView2 is { IsSuspended: false };
 
+    /// <summary>The D1.3 probe's condition, read from the visual tree and
+    /// changing nothing: the item's web view element is the one shown (Visible,
+    /// loaded in the tree, laid out) and the other item's web view is no longer
+    /// Visible.</summary>
+    public bool ShownInTreeForReview(Guid id, Guid otherId)
+    {
+        if (!_byId.TryGetValue(id, out PanelItem? panel) || panel.View is not { } view) return false;
+        bool shown = view.Visibility == Visibility.Visible && view.IsLoaded && view.ActualWidth > 0 && view.ActualHeight > 0;
+        bool otherVisible = _byId.TryGetValue(otherId, out PanelItem? other) && other.View is { Visibility: Visibility.Visible };
+        return shown && !otherVisible;
+    }
+
+    /// <summary>A walk's set-up, not a probe: mutes or unmutes the item's web view
+    /// so that a walk's sound never reaches the maintainer's speakers. WebView2
+    /// keeps IsDocumentPlayingAudio true while the view is muted, so the page
+    /// still counts as playing. True when the item has a web view.</summary>
+    public bool SetMutedForReview(Guid id, bool muted)
+    {
+        if (!_byId.TryGetValue(id, out PanelItem? panel) || panel.View?.CoreWebView2 is not { } core) return false;
+        core.IsMuted = muted;
+        return true;
+    }
+
     public bool HasWebViewForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.View?.CoreWebView2 is not null;
 
     /// <summary>The tab lines' items, top to bottom.</summary>

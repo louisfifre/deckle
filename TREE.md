@@ -892,6 +892,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
 │   │   ├── HistoryWalk.cs
+│   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── SecurityWalk.cs
 │   │   ├── TabsWalk.cs

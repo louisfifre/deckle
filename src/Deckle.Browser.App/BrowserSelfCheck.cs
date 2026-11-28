@@ -64,7 +64,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media"];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return"];
 
     private const string PageHtml =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Self-check page</title></head>"
@@ -131,6 +131,20 @@ internal static class BrowserSelfCheck
         // The page reaches the screen on the frames after its completion.
         await Task.Delay(600);
         Step($"browser (navigated={navigated})");
+
+        if (only == "smoke")
+        {
+            Step("browser/smoke");
+            await SmokeAsync(context, browser, loaded, navigated);
+            return;
+        }
+
+        if (only == "pinned-return")
+        {
+            Step("browser/pinned-return");
+            await PinnedReturnWalk.RunAsync(context, browser);
+            return;
+        }
 
         if (Wants("window"))
         {
@@ -273,6 +287,62 @@ internal static class BrowserSelfCheck
                     $"history line appended to {history}{Environment.NewLine}");
             }
         }
+    }
+
+    // The smoke of the quality rubric (point 20): the window opened and showed a
+    // local page (both done above), then the New Tab line pressed through its
+    // control and the added tab closed through its own close button. Each of the
+    // four steps is one line of checks.jsonl; a step that fails fails the run.
+    private static async Task SmokeAsync(BrowserWalkContext context, BrowserWindow browser, bool loaded, bool navigated)
+    {
+        string folder = context.OutputFolder;
+        var failures = new List<string>();
+
+        void Record(string name, bool holds, string detail)
+        {
+            WalkChecks.Write(folder, name, holds, detail);
+            if (!holds) failures.Add($"{name}: {detail}");
+        }
+
+        async Task<bool> WaitUntil(Func<bool> condition, int timeoutMs = 5000)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!condition())
+            {
+                if (clock.ElapsedMilliseconds > timeoutMs) return false;
+                await Task.Delay(10);
+            }
+            return true;
+        }
+
+        Record("smoke-window-opens", loaded, loaded ? "the window loaded" : "the window did not load");
+        Record("smoke-local-page-shown", navigated, navigated ? "the local page navigation succeeded" : "the local page navigation failed");
+
+        int before = browser.Session.Tabs.Count;
+        bool pressed = browser.ClickNewTabForReview();
+        bool added = pressed && await WaitUntil(() => browser.Session.Tabs.Count == before + 1);
+        Record("smoke-new-tab-line-adds-tab", added, $"invoked={pressed}, tabs {before} then {browser.Session.Tabs.Count}");
+
+        if (added)
+        {
+            Guid tab = browser.Session.SelectedId ?? Guid.Empty;
+            // The new line's container and its button are realized on a later
+            // layout pass: the press is tried again until the button is there.
+            bool closePressed = false;
+            await WaitUntil(() => closePressed = browser.ClickCloseButtonOfTabForReview(tab));
+            bool closed = closePressed && await WaitUntil(() => browser.Session.Tabs.Count == before);
+            Record("smoke-tab-close-button-closes-tab", closed, $"invoked={closePressed}, tabs {before + 1} then {browser.Session.Tabs.Count}");
+        }
+        else
+        {
+            Record("smoke-tab-close-button-closes-tab", false, "no tab was added to close");
+        }
+
+        // The window as the walk leaves it: the local page, the added tab closed.
+        context.Report.Surfaces.Add(await CaptureWindowFrameAsync(
+            context.Run, browser, "browser", "smoke", "The window with the local page, after the smoke", loaded && navigated && failures.Count == 0, 0));
+
+        if (failures.Count > 0) throw new InvalidOperationException("smoke: " + string.Join("; ", failures));
     }
 
     // The width and height an IHDR chunk gives, in the first 24 bytes of a PNG.
