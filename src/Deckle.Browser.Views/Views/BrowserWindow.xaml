@@ -447,12 +447,16 @@
                 </Grid>
             </NavigationView.PaneCustomContent>
 
-            <!-- The page: a card on the Mica, below the caption buttons. Each
-                 item's web view is a child of the host, the selected one alone
-                 visible. -->
+            <!-- The page: a card on the Mica, from the top of the window, as
+                 high as the panel's button row. No empty title bar runs above
+                 it (Louis, 2026-11-29): the caption buttons stand over the
+                 card's top right corner, hidden until the pointer reaches
+                 them (BrowserWindow.Caption). In full screen the card takes
+                 the whole screen (BrowserWindow.FullScreen). Each item's web
+                 view is a child of the host, the selected one alone visible. -->
             <Grid x:Name="PageArea">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="32" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
@@ -461,12 +465,12 @@
                 <Button x:Name="NarrowToggleButton"
                         x:Uid="BrowserPaneToggleButton"
                         Style="{StaticResource SubtleButtonStyle}"
-                        Width="40" Height="32" Padding="0"
-                        Margin="4,0,0,0"
+                        Width="36" Height="32" Padding="0"
+                        Margin="4,4,0,0"
                         HorizontalAlignment="Left"
                         Visibility="Collapsed"
                         Click="OnPaneToggleClick">
-                    <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="16" />
+                    <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="12" />
                 </Button>
                 <!-- The web engine's state: out of date at startup, or a newer
                      one installed. -->
@@ -479,7 +483,7 @@
                          Closed="OnEngineBarClosed" />
                 <Border x:Name="PageCard"
                         Grid.Row="2"
-                        Margin="0,0,8,8"
+                        Margin="0,8,8,8"
                         CornerRadius="{ThemeResource OverlayCornerRadius}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
@@ -550,5 +554,17 @@
                 </Border>
             </Grid>
         </NavigationView>
+
+        <!-- Where the caption buttons stand while they are hidden: the
+             pointer reaching it shows them (BrowserWindow.Caption). Its size
+             is the title bar's, read once the window is laid out; until then
+             Windows 11's standard three buttons, 46 by 32 each. -->
+        <Border x:Name="CaptionCorner"
+                Width="138" Height="32"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Background="Transparent"
+                Visibility="Collapsed"
+                AutomationProperties.AccessibilityView="Raw" />
     </Grid>
 </Window>

@@ -974,8 +974,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs
 │   │   │   ├── BrowserWindow.Adblock.cs
+│   │   │   ├── BrowserWindow.Caption.cs
 │   │   │   ├── BrowserWindow.ComfortReview.cs
 │   │   │   ├── BrowserWindow.Find.cs
+│   │   │   ├── BrowserWindow.FullScreen.cs
 │   │   │   ├── BrowserWindow.Gestures.cs
 │   │   │   ├── BrowserWindow.Media.cs
 │   │   │   ├── BrowserWindow.RestReview.cs

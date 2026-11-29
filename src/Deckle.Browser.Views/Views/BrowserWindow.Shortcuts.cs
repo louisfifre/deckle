@@ -31,6 +31,7 @@ public sealed partial class BrowserWindow
             or VirtualKey.LeftControl or VirtualKey.RightControl
             or VirtualKey.LeftShift or VirtualKey.RightShift
             or VirtualKey.LeftMenu or VirtualKey.RightMenu) return;
+        if (e.Key == VirtualKey.Escape) OnFullScreenEscape();
 
         var gesture = new KeyGesture(e.Key.ToString(), IsDown(VirtualKey.Control), IsDown(VirtualKey.Shift), IsDown(VirtualKey.Menu));
         if (Shortcuts.Find(gesture) is not { } command) return;
@@ -56,6 +57,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
+            case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
         }
     }
 

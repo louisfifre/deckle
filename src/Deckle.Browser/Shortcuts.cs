@@ -16,6 +16,7 @@ public enum ShortcutCommand
     PrivateWindow,
     Print,
     CopyAddress,
+    FullScreen,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -48,6 +49,7 @@ public static class Shortcuts
         (new KeyGesture("N", Ctrl: true, Shift: true), ShortcutCommand.PrivateWindow),
         (new KeyGesture("P", Ctrl: true), ShortcutCommand.Print),
         (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
+        (new KeyGesture("F11"), ShortcutCommand.FullScreen),
     ];
 
     /// <summary>The command a gesture runs, none when it is not a shortcut.</summary>

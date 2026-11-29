@@ -107,6 +107,9 @@ public sealed partial class BrowserWindow : Window
         presenter.PreferredMinimumWidth = (int)(400 * dpiScale);
         presenter.PreferredMinimumHeight = (int)(400 * dpiScale);
         AppWindow.SetPresenter(presenter);
+        _overlapped = presenter;
+        SwitchPresenter = SwitchPresenterOnScreen;
+        WireCaptionButtons();
 
         string? icoPath = IconAssets.ResolvePath(false);
         if (icoPath is not null) AppWindow.SetIcon(icoPath);
@@ -198,7 +201,7 @@ public sealed partial class BrowserWindow : Window
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
         ButtonStack.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
-        NarrowToggleButton.Visibility = _pane.IsOverPage && !open ? Visibility.Visible : Visibility.Collapsed;
+        NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen ? Visibility.Visible : Visibility.Collapsed;
         PinnedLayout.MinItemWidth = open ? 64 : 36;
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;
         PinnedGrid.Margin = open ? new Thickness(8, 0, 8, 8) : new Thickness(4, 0, 4, 8);
@@ -315,6 +318,7 @@ public sealed partial class BrowserWindow : Window
         PanelItem? previous = _shown;
         _shown = next;
         if (previous != next) CloseFind();
+        if (previous != next) LeavePageFullScreen();
         SyncSelectionUi();
 
         if (previous is not null && previous != next && previous.View is { } hidden)
@@ -463,6 +467,7 @@ public sealed partial class BrowserWindow : Window
             if (!panel.IsPlaying && _shown != panel) _ = SuspendIfIdleAsync(panel);
         };
         core.NewWindowRequested += (_, args) => OnNewWindowRequested(panel, args);
+        core.ContainsFullScreenElementChanged += (_, _) => OnPageFullScreenChanged(panel, core.ContainsFullScreenElement);
     }
 
     // A hidden page is suspended unless it plays sound. A page shown again
