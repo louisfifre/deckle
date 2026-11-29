@@ -3154,6 +3154,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── LoopPulseTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoteFileTests.cs
+│   │   ├── OffWorkerReportRegressionTests.cs
 │   │   ├── OperationalLogAdmissionCollection.cs
 │   │   ├── OperationalLogAdmissionTests.cs
 │   │   ├── PathRedactionTests.cs
