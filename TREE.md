@@ -144,6 +144,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── lib.rs
 │   │   ├── tests/
 │   │   │   └── engine.rs
+│   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
