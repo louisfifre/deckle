@@ -37,7 +37,6 @@
                         x:Name="Nav"
                         PaneDisplayMode="Left"
                         IsPaneOpen="True"
-                        OpenPaneLength="220"
                         IsPaneToggleButtonVisible="False"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"

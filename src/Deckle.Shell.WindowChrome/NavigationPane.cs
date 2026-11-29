@@ -20,7 +20,7 @@ namespace Deckle.Shell.WindowChrome;
 //
 // The window keeps the title bar's button: its PaneToggleRequested calls
 // Toggle. The NavigationView's own toggle stays off, as each window's XAML has it.
-public sealed class NavigationPane
+public sealed partial class NavigationPane
 {
     // WinUI's own CompactModeThresholdWidth default, the width from which
     // NavigationView itself starts showing the rail beside the page.

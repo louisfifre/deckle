@@ -182,6 +182,8 @@ public sealed partial class SetupWindow : Window
         }
 
         ApplyStepStates();
+        // The step icons are set by ApplyStepStates; the rail is measured after.
+        NavigationPane.FitToLabels(Nav);
     }
 
     // Location exists only where the person picks folders: the install wizard,
@@ -277,7 +279,8 @@ public sealed partial class SetupWindow : Window
         visible ? Visibility.Visible : Visibility.Collapsed;
 
     // Wizard: 960 DIPs wide, the width the Settings window opens at, so the
-    // page column is 960 − 220 rail − 2 × 40 margins = 660. 880 high holds the
+    // page column is 960 less the rail, as wide as its longest step
+    // (NavigationPane.FitToLabels), less 2 × 40 margins. 880 high holds the
     // whole module list without scrolling: 48 title bar + 94 step header +
     // 8 cards × 68 with 7 × 4 spacing + 24 page padding + 56 total band + 72
     // footer = 866. Update and relocate keep the 560×720 narrow card they were

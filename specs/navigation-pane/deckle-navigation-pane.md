@@ -38,6 +38,7 @@
 3. [Everything the product tells the user reaches them with colours off as well.](../deckle.rules.md)
 4. Every [window](../GLOSSARY.md#window) with a [navigation](../GLOSSARY.md#navigation) opens, closes and keeps it in the same way; only its [places](../GLOSSARY.md#place) differ.
 5. A window whose places are steps in one order shows them all, with their names, at all times.
+6. The [open navigation](../GLOSSARY.md#open-navigation) of every window is as wide as the longest name of its [places](../GLOSSARY.md#place), in the language the window shows, up to one ceiling shared by every window; a name the [user](../GLOSSARY.md#user) gave that goes past it ends in an ellipsis.
 
 ## Workflow
 
