@@ -50,7 +50,6 @@
                         IsSettingsVisible="False"
                         IsTitleBarAutoPaddingEnabled="False"
                         AlwaysShowHeader="False"
-                        OpenPaneLength="280"
                         SelectionFollowsFocus="Disabled"
                         ItemInvoked="OnNavItemInvoked"
                         Expanding="OnNavExpanding"

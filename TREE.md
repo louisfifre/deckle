@@ -2493,7 +2493,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CaptionInsetCorrection.cs
 │   │   ├── Deckle.Shell.WindowChrome.csproj
 │   │   ├── NavigationPane.cs
-│   │   └── NavigationPaneState.cs
+│   │   ├── NavigationPane.Width.cs
+│   │   ├── NavigationPaneState.cs
+│   │   └── NavigationPaneWidth.cs
 │   ├── Deckle.Transcription/
 │   │   ├── Corpus/
 │   │   │   ├── CorpusTier.cs
@@ -3582,7 +3584,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── TrayWindowOwnershipTests.cs
 │   ├── Deckle.Shell.WindowChrome.Tests/
 │   │   ├── Deckle.Shell.WindowChrome.Tests.csproj
-│   │   └── NavigationPaneStateTests.cs
+│   │   ├── NavigationPaneStateTests.cs
+│   │   └── NavigationPaneWidthTests.cs
 │   ├── Deckle.TestSupport/
 │   │   ├── Deckle.TestSupport.csproj
 │   │   ├── EventArgsExtensions.cs

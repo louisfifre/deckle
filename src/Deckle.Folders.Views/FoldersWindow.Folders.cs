@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Deckle.Core;
+using Deckle.Shell.WindowChrome;
 
 namespace Deckle.Folders.Views;
 
@@ -118,11 +119,23 @@ public sealed partial class FoldersWindow
             group.Show(grouped);
         }
 
+        FitPaneToLabels();
         if (Place is { } place) SelectFolderItem(place.Root);
         // The tiles of Home follow the store as the pane does.
         else if (AtHome) ShowHome();
         _reachChecked = CheckFolderReachAsync();
     }
+
+    // The shared width rule (NavigationPane.FitToLabels), plus what the open
+    // pane sets beside a name: a folder's icon and its "..." slot, each after
+    // the content's column spacing; a group's "..." slot alone, its chevron
+    // column folded away (GroupItem.SetPaneOpen).
+    private void FitPaneToLabels() => NavigationPane.FitToLabels(Nav, item => item.Tag switch
+    {
+        AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth,
+        FolderGroup => MoreSlotWidth,
+        _ => 0,
+    });
 
     // The item that shows this folder: the one it has, else a spare or a new
     // one. Shown again each time, which updates it where it is.
