@@ -9,7 +9,8 @@
     (Folders, Mail, Movies, Projects, Browser) that the commits since its
     installed build reach: built in Release, self-checked and staged in
     %LOCALAPPDATA%\Programs\Deckle <App>, it runs from the app's next start
-    from the Start menu; an open app is never stopped.
+    from the Start menu; an open app is never stopped. -App names the apps to
+    deploy, one or a few, and leaves every other app as it is.
 .NOTES
     section: Run
     order: 130
@@ -17,6 +18,10 @@
     action: Roll back prod | -Rollback
 #>
 
+# Each app deploys on its own: one named with -App is built, self-checked and
+# staged without the others, and an app that fails, Deckle included, leaves
+# its copy as it was while the others still go.
+#
 # The prod copy (src/Deckle.App/ProdUpdate.cs says why this layout):
 #   <Root>\current\           the build that runs; autostart points here
 #   <Root>\next\              a complete build waiting for the next start
@@ -58,7 +63,12 @@ param(
     # Where the other apps of the suite are installed, one folder each, and
     # where their Start menu shortcuts go.
     [string]$AppsRoot = (Join-Path $env:LOCALAPPDATA 'Programs'),
-    [string]$StartMenu = [Environment]::GetFolderPath('Programs')
+    [string]$StartMenu = [Environment]::GetFolderPath('Programs'),
+    # The apps to deploy, by the names build-run.ps1 takes (deckle, mail,
+    # folders, movies, projects, browser). A named app is built whenever its
+    # installed commit is not this one. Empty, the run after a merge: Deckle,
+    # and each other app the commits since its installed build reach.
+    [string[]]$App
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,6 +80,8 @@ Import-Module (Join-Path $ScriptDir 'lib\suite-install.psm1') -Force
 
 $WorkflowOutput = New-WorkflowOutput -Category 'deploy'
 $Workflow = 'Update prod'
+$Requested = Resolve-DeployApps $App
+$DeployDeckle = $Requested -contains 'deckle'
 
 # The primary checkout, whatever worktree this script runs from: the prod
 # root and the build worktree are both derived from it.
@@ -158,7 +170,9 @@ Write-WorkflowMessage -Output $WorkflowOutput -Message "$Ref = $Commit"
 # Deckle's own build is skipped when this commit is already in place; the
 # other apps are still looked at, each against its own installed commit.
 $place = $null
-if (-not $Force) {
+if (-not $DeployDeckle) {
+    $place = 'skipped'
+} elseif (-not $Force) {
     $place = if ((Get-BuildCommit $next) -eq $Commit) { 'staged' }
              elseif (-not (Test-Path -LiteralPath $next) -and (Get-BuildCommit $current) -eq $Commit) { 'running' }
 }
@@ -172,8 +186,10 @@ if (Test-Path -LiteralPath (Join-Path $BuildTree '.git')) {
 }
 if ($LASTEXITCODE -ne 0) { throw "git could not check out $Commit in $BuildTree" }
 
-$sentence = "This commit is already $place in the prod copy."
-if (-not $place) {
+$sentence = if ($place -eq 'skipped') { 'Deckle was not asked for; its prod copy is as it was.' }
+            else { "This commit is already $place in the prod copy." }
+$deckleFailed = $false
+if (-not $place) { try {
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Build Release'
     & pwsh -NoProfile -File (Join-Path $ScriptDir 'build-locked.ps1') `
         -Project (Join-Path $BuildTree 'src\Deckle.App\Deckle.App.csproj') -Configuration Release /v:m /nologo
@@ -223,21 +239,26 @@ if (-not $place) {
         Rename-Item -LiteralPath $staging -NewName 'next'
         $sentence = 'The build is staged; Deckle runs it from its next start.'
     }
-}
+} catch {
+    # Deckle's failure is its own: the other apps still go.
+    $deckleFailed = $true
+    $sentence = "Deckle FAILED, the prod copy is as it was: $($_.Exception.Message)"
+} }
 
 # The other apps of the suite, each on its own: one that fails leaves its copy
 # as it was, says why, and the others still go.
 $appResults = [ordered]@{}
 $appFailed = $false
 $suite = Get-SuiteApps
-foreach ($app in $suite.Keys) {
+$named = [bool]$App
+foreach ($app in @($suite.Keys | Where-Object { $_ -in $Requested })) {
     $spec = $suite[$app]
     $appRoot = Join-Path $AppsRoot $spec.Name
     try {
         $installed = Get-InstalledExe $appRoot $spec.Exe
         $installedCommit = if ($installed) { Get-ExeCommit $installed }
         if (-not $Force -and $installedCommit -eq $Commit) { $appResults[$app] = 'already this commit'; continue }
-        if (-not $Force -and $installedCommit) {
+        if (-not $Force -and -not $named -and $installedCommit) {
             $changed = @(git -C $primary diff --name-only $installedCommit $Commit 2>$null)
             if ($LASTEXITCODE -eq 0 -and
                 -not (@(Get-GateTouchedApps -RepoRoot $BuildTree -ChangedPaths $changed).App -contains $app)) {
@@ -273,18 +294,19 @@ foreach ($app in $suite.Keys) {
     }
 }
 
-$details = [ordered]@{
-    Root    = $Root
-    Version = Get-BuildVersion (Join-Path $BuildTree 'artifacts\bin\Deckle.App\release')
-    Commit  = $Commit
-    Running = Get-BuildVersion $current
-    Exe     = Join-Path $current 'Deckle.exe'
-    Anytype = Get-AnytypeBackendLine $Commit
+$details = [ordered]@{ Commit = $Commit }
+if ($DeployDeckle) {
+    $details.Root    = $Root
+    $details.Version = Get-BuildVersion (Join-Path $BuildTree 'artifacts\bin\Deckle.App\release')
+    $details.Running = Get-BuildVersion $current
+    $details.Exe     = Join-Path $current 'Deckle.exe'
+    $details.Anytype = Get-AnytypeBackendLine $Commit
 }
 foreach ($app in $appResults.Keys) { $details[$suite[$app].Name] = $appResults[$app] }
 
-if ($appFailed) {
-    Write-ActionSummary -Workflow $Workflow -Result Failed -Sentence "$sentence An app of the suite failed; its copy is as it was." -Details $details
+if ($deckleFailed -or $appFailed) {
+    $tail = if ($appFailed) { ' An app of the suite failed; its copy is as it was.' } else { '' }
+    Write-ActionSummary -Workflow $Workflow -Result Failed -Sentence "$sentence$tail" -Details $details
     exit 1
 }
 Write-ActionSummary -Workflow $Workflow -Result Success -Sentence $sentence -Details $details

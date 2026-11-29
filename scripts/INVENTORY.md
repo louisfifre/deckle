@@ -15,7 +15,7 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
   - Parameters: -StateDir <string>, -Arm, -Run, -IdleMinutes <int>, -TickSeconds <int>
 - `deploy-prod.ps1` — **Update the prod copy.** Build main in Release in a build worktree of its own, check it with the self-check, and stage it in the prod copy, the Deckle the maintainer runs every day.
   - Actions: Update prod · Roll back prod `-Rollback`
-  - Parameters: -Ref <string>, -Root <string>, -Rollback, -Force, -SkipSelfCheck, -AppsRoot <string>, -StartMenu <string>
+  - Parameters: -Ref <string>, -Root <string>, -Rollback, -Force, -SkipSelfCheck, -AppsRoot <string>, -StartMenu <string>, -App <string[]>
 - `fetch-autocorrect-data.ps1` — Downloads the raw lexical sources for the French diacritics autocorrect into <OutputRoot>\raw\. (not in the menu)
   - Parameters: -OutputRoot <string>, -TrainMB <double>, -EvalMB <double>, -IncludeKaikki, -Force
 - `inspect-context.ps1` — **Context inventory.** Inventory the repository's tracked Markdown context, grouped by loading mode, with line counts and recent additions.

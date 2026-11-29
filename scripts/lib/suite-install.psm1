@@ -29,6 +29,17 @@ $script:SuiteApps = [ordered]@{
 
 function Get-SuiteApps { return $script:SuiteApps }
 
+# The apps a deploy covers, in the suite's order: every app when none is
+# named, else the ones named, each checked so a typo fails before any build.
+function Resolve-DeployApps([string[]]$Requested) {
+    $all = @('deckle') + @($script:SuiteApps.Keys)
+    $names = @($Requested | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+    if ($names.Count -eq 0) { return $all }
+    $unknown = @($names | Where-Object { $_ -notin $all })
+    if ($unknown.Count -gt 0) { throw "-App takes $($all -join ', '); not $($unknown -join ', ')." }
+    return @($all | Where-Object { $_ -in $names })
+}
+
 # The commit an executable was built from: its informational version carries
 # it (0.160.0+<sha>). $null for a missing file or a version without one.
 function Get-ExeCommit([string]$Path) {
@@ -130,4 +141,4 @@ function Install-StagedApp {
     return $outcome
 }
 
-Export-ModuleMember -Function Get-SuiteApps, Get-ExeCommit, Get-ExeVersion, Get-InstalledExe, Get-RunningFrom, Install-StagedApp
+Export-ModuleMember -Function Get-SuiteApps, Resolve-DeployApps, Get-ExeCommit, Get-ExeVersion, Get-InstalledExe, Get-RunningFrom, Install-StagedApp

@@ -87,6 +87,15 @@ try {
     Assert-True ((@($apps.Keys) -join ',') -eq 'folders,mail,movies,projects,browser') "the suite's apps ($(@($apps.Keys) -join ','))"
     Assert-True ($apps.browser.Exe -eq 'DeckleBrowser.exe' -and $apps.browser.Name -eq 'Deckle Browser') 'an app names its exe and its folder'
 
+    # A deploy covers every app when none is named, else the ones named alone,
+    # in the suite's order, whatever the case or the separator the caller used.
+    Assert-True (((Resolve-DeployApps @()) -join ',') -eq 'deckle,folders,mail,movies,projects,browser') 'no name deploys every app'
+    Assert-True (((Resolve-DeployApps @('mail')) -join ',') -eq 'mail') 'one name deploys that app alone'
+    Assert-True (((Resolve-DeployApps @('Browser,deckle')) -join ',') -eq 'deckle,browser') 'a few names deploy those apps alone'
+    $failed = $null
+    try { $null = Resolve-DeployApps @('mails') } catch { $failed = $_.Exception.Message }
+    Assert-True ($failed -match 'not mails') "an unknown app is refused ($failed)"
+
     Write-Host 'suite-install.tests.ps1: PASS' -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }

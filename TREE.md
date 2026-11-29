@@ -293,6 +293,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── script-output.ps1
 │   │   ├── source-metrics.psm1
 │   │   ├── standalone-app-release.psm1
+│   │   ├── suite-install.psm1
 │   │   ├── terminal-interaction.psm1
 │   │   └── version.ps1
 │   ├── maintenance/
@@ -341,7 +342,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── fetch-autocorrect-data.tests.ps1
 │   │   │   ├── inspect-context.tests.ps1
 │   │   │   ├── InspectContextBugNotes.md
-│   │   │   ├── install-browser.tests.ps1
 │   │   │   ├── launch-app.tests.ps1
 │   │   │   ├── machine-sample.tests.ps1
 │   │   │   ├── merge-branch.tests.ps1
@@ -349,6 +349,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── read-log.tests.ps1
 │   │   │   ├── rubric-score.tests.ps1
 │   │   │   ├── self-check.tests.ps1
+│   │   │   ├── suite-install.tests.ps1
 │   │   │   └── update-readme-stats.tests.ps1
 │   │   └── lib/
 │   │       ├── agent-skills-layout.tests.ps1
@@ -370,7 +371,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── fetch-autocorrect-data.ps1
 │   ├── inspect-context.ps1  — Context inventory Inventory the repository's tracked Markdown context, grouped by loading mode, w…
 │   ├── inspect-processes.ps1  — Show running builds and Deckle instances Lists, read-only, the Deckle instances running on this machine with the folder…
-│   ├── install-browser.ps1  — Install Deckle Browser Copy the Release build of Deckle Browser already made in this checkout to a fol…
 │   ├── INVENTORY.md
 │   ├── launch-app.ps1  — Launch the freshest built app Replace the running Deckle instance with the freshest already-built executable…
 │   ├── menu.ps1
@@ -1476,6 +1476,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DiagnosticsHost.cs
 │   │   ├── ProcessVersion.cs
 │   │   ├── ResidentInstance.cs
+│   │   ├── StagedUpdate.cs
 │   │   ├── WindowLifecycle.cs
 │   │   ├── WindowPlacement.cs
 │   │   └── WindowTheme.cs
@@ -2610,7 +2611,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CaptionInsetCorrection.cs
 │   │   ├── Deckle.Shell.WindowChrome.csproj
 │   │   ├── NavigationPane.cs
-│   │   └── NavigationPaneState.cs
+│   │   ├── NavigationPane.Width.cs
+│   │   ├── NavigationPaneState.cs
+│   │   └── NavigationPaneWidth.cs
 │   ├── Deckle.Transcription/
 │   │   ├── Corpus/
 │   │   │   ├── CorpusTier.cs
@@ -3277,6 +3280,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ProcessVersionTests.cs
 │   │   ├── ResidentInstanceTests.cs
 │   │   ├── SelfCheckTests.cs
+│   │   ├── StagedUpdateTests.cs
 │   │   └── WindowThemeTests.cs
 │   ├── Deckle.Hud.Tests/
 │   │   ├── AnimationGateTests.cs
@@ -3735,7 +3739,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── TrayWindowOwnershipTests.cs
 │   ├── Deckle.Shell.WindowChrome.Tests/
 │   │   ├── Deckle.Shell.WindowChrome.Tests.csproj
-│   │   └── NavigationPaneStateTests.cs
+│   │   ├── NavigationPaneStateTests.cs
+│   │   └── NavigationPaneWidthTests.cs
 │   ├── Deckle.TestSupport/
 │   │   ├── Deckle.TestSupport.csproj
 │   │   ├── EventArgsExtensions.cs
