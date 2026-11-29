@@ -15,11 +15,19 @@
 #   previous\ removed, current\ -> previous\, next\ -> current\
 # A failure after the first rename puts current\ back, so a start always finds
 # a runnable current\. Whatever happens, the script ends by starting
-# current\Deckle.exe, the new build or the one in place.
+# current\<Exe>, the new build or the one in place.
+#
+# The other apps of the suite install the same way under
+# %LOCALAPPDATA%\Programs\Deckle <App> and start this helper with -Exe
+# (src/Deckle.Hosting/StagedUpdate.cs); deploy-prod.ps1 copies it there from
+# the commit it deploys.
 
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Root,
+    # The executable of current\ this copy runs: Deckle.exe for the prod copy,
+    # DeckleMail.exe, DeckleBrowser.exe and so on for the other apps.
+    [string]$Exe = 'Deckle.exe',
     # The arguments the outgoing start received, handed on to the new one.
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppArguments
 )
@@ -41,11 +49,11 @@ function Write-Note([string]$Line) {
     } catch { }
 }
 
-# Every Deckle that runs from current\: the start that handed off, and the
+# Every instance that runs from current\: the start that handed off, and the
 # outgoing instance of a restart, which spawned that start before it exited.
 function Get-CurrentDeckle {
     $prefix = $current.TrimEnd('\') + '\'
-    @(Get-Process -Name Deckle -ErrorAction SilentlyContinue | Where-Object {
+    @(Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($Exe)) -ErrorAction SilentlyContinue | Where-Object {
         $path = try { $_.Path } catch { $null }
         $path -and $path.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
     })
@@ -67,7 +75,7 @@ function Join-Arguments([string[]]$Values) {
     (@($Values) | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
 }
 
-Write-Note "apply started | root=$Root"
+Write-Note "apply started | root=$Root | exe=$Exe"
 
 $deadline = (Get-Date).AddSeconds(60)
 do {
@@ -112,7 +120,7 @@ try {
     }
 }
 
-$exe = Join-Path $current 'Deckle.exe'
+$exe = Join-Path $current $Exe
 if (-not (Test-Path -LiteralPath $exe)) {
     # Nothing to start: say so and leave, rather than let Start-Process fail
     # without a trace. A repair of the prod copy is the next step.

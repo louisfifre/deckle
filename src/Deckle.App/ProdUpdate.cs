@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Deckle.Core;
 using Deckle.Diagnostics;
+using Deckle.Hosting;
 
 namespace Deckle.App;
 
@@ -29,17 +30,18 @@ namespace Deckle.App;
 //
 // The path never changes, which is why this layout rather than one folder per
 // version: the autostart entry, the elevated startup task and the shell's own
-// shortcuts all compare against Environment.ProcessPath.
+// shortcuts all compare against Environment.ProcessPath. The other apps of the
+// suite update the same way (Deckle.Hosting/StagedUpdate.cs).
 internal static class ProdUpdate
 {
-    internal const string CurrentFolderName = "current";
-    internal const string NextFolderName = "next";
-    internal const string ApplyScriptName = "apply-update.ps1";
+    internal const string CurrentFolderName = StagedUpdate.CurrentFolderName;
+    internal const string NextFolderName = StagedUpdate.NextFolderName;
+    internal const string ApplyScriptName = StagedUpdate.ApplyScriptName;
 
     // Set by the helper on the start that follows a failed swap, so that start
     // runs the build in place instead of handing off again in a loop. Removed
     // here at once, so the next restart retries the swap.
-    internal const string NoUpdateVariable = "DECKLE_PROD_NO_UPDATE";
+    internal const string NoUpdateVariable = StagedUpdate.NoUpdateVariable;
 
     private const string NoteFileName = "prod.txt";
 
@@ -60,25 +62,7 @@ internal static class ProdUpdate
 
         try
         {
-            var psi = new ProcessStartInfo
-            {
-                // Windows PowerShell ships with every Windows 11; PowerShell 7
-                // is a developer install the prod copy does not require.
-                FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = root,
-            };
-            foreach (string arg in new[]
-            {
-                "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
-                "-File", Path.Combine(root, ApplyScriptName), "-Root", root,
-            })
-                psi.ArgumentList.Add(arg);
-            foreach (string arg in args) psi.ArgumentList.Add(arg);
-
-            using Process helper = Process.Start(psi)
-                ?? throw new InvalidOperationException("Process.Start returned no process.");
+            using Process helper = StagedUpdate.StartHelper(root, "Deckle.exe", args);
             Note($"update handed off | helper_pid={helper.Id} | root={root}");
             return true;
         }
@@ -95,18 +79,7 @@ internal static class ProdUpdate
     // staged build waits in next\ with the helper beside it; null otherwise,
     // which is every checkout, worktree and installed build.
     internal static string? FindPendingRoot(string baseDirectory)
-    {
-        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseDirectory));
-        if (!string.Equals(Path.GetFileName(folder), CurrentFolderName, StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        string? root = Path.GetDirectoryName(folder);
-        if (root is null) return null;
-
-        bool staged = File.Exists(Path.Combine(root, NextFolderName, "Deckle.exe"));
-        bool helper = File.Exists(Path.Combine(root, ApplyScriptName));
-        return staged && helper ? root : null;
-    }
+        => StagedUpdate.FindPendingRoot(baseDirectory, "Deckle.exe");
 
     // The diagnostics stack does not exist yet, so like the crash supervisor
     // this leaves a capped line in the diagnostics folder; the helper's own

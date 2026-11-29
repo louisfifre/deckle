@@ -40,6 +40,24 @@ public sealed class ProdApplyUpdateTests : IDisposable
     }
 
     [Fact]
+    public void Another_app_of_the_suite_swaps_its_own_executable()
+    {
+        // An app installed under %LOCALAPPDATA%\Programs runs DeckleMail.exe
+        // and so on, never Deckle.exe (src/Deckle.Hosting/StagedUpdate.cs).
+        foreach (string folder in new[] { "current", "next" })
+        {
+            File.Move(Path.Combine(_root, folder, "Deckle.exe"), Path.Combine(_root, folder, "DeckleMail.exe"));
+        }
+
+        RunHelper(exe: "DeckleMail.exe");
+
+        Assert.Equal("next", Build("current"));
+        Assert.True(File.Exists(Path.Combine(_root, "current", "DeckleMail.exe")));
+        Assert.Contains("exe=DeckleMail.exe", Log());
+        Assert.Contains("apply completed", Log());
+    }
+
+    [Fact]
     public void An_older_previous_gives_way_to_the_build_being_replaced()
     {
         Directory.CreateDirectory(Path.Combine(_root, "previous"));
@@ -106,7 +124,7 @@ public sealed class ProdApplyUpdateTests : IDisposable
 
     private readonly ManualResetEventSlim _holdUntilExit = new(false);
 
-    private int RunHelper(Action? afterSwapStarted = null)
+    private int RunHelper(Action? afterSwapStarted = null, string? exe = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -120,6 +138,11 @@ public sealed class ProdApplyUpdateTests : IDisposable
             "-File", Path.Combine(_root, ProdUpdate.ApplyScriptName), "-Root", _root,
         })
             psi.ArgumentList.Add(arg);
+        if (exe is not null)
+        {
+            psi.ArgumentList.Add("-Exe");
+            psi.ArgumentList.Add(exe);
+        }
 
         using Process helper = Process.Start(psi)!;
         Task? holder = afterSwapStarted is null ? null : Task.Run(afterSwapStarted);
