@@ -36,6 +36,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     // 18 retired (CosmeticScriptLate: the document is no longer held for its cosmetic script).
     public const int EvtUboReleaseChecked = 19;
     public const int EvtFullScreenChanged = 20;
+    public const int EvtCosmeticScriptMissed = 21;
 
     [Event(EvtSessionSaveFailed,
            Level = EventLevel.Warning,
@@ -259,5 +260,18 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtFullScreenChanged, full_screen, by_page);
+    }
+
+    // The cosmetic script added at a navigation's start missed its document (a page
+    // from the cache opens before the add completes), so the shell ran it in the
+    // page at its DOMContentLoaded. Never which page.
+    [Event(EvtCosmeticScriptMissed,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The cosmetic script missed its document and was run in the page")]
+    public void CosmeticScriptMissed()
+    {
+        if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtCosmeticScriptMissed);
     }
 }
