@@ -33,7 +33,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtNavigationStarted = 15;
     public const int EvtNavigationEnded = 16;
     public const int EvtActivitySummary = 17;
-    public const int EvtCosmeticScriptLate = 18;
+    // 18 retired (CosmeticScriptLate: the document is no longer held for its cosmetic script).
     public const int EvtUboReleaseChecked = 19;
     public const int EvtFullScreenChanged = 20;
 
@@ -235,18 +235,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtActivitySummary, interval_ms, web_requests, blocked_requests, label_changes,
                 source_changes, icon_changes, navigations, suggestion_lists, find_searches, media_reads,
                 ui_stalls, worst_stall_ms);
-    }
-
-    // A document's request went on after the wait for the cosmetic script ran
-    // out: that page loaded without its cosmetic filters. The wait only.
-    [Event(EvtCosmeticScriptLate,
-           Level = EventLevel.Warning,
-           Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The cosmetic script was not ready when the page's request had to go on\nwait_ms={0}")]
-    public void CosmeticScriptLate(long wait_ms)
-    {
-        if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
-            WriteEvent(EvtCosmeticScriptLate, wait_ms);
     }
 
     // uBlock Origin's latest release was looked at: the tag in force (dotted numbers,

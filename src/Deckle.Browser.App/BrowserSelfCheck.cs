@@ -109,7 +109,9 @@ internal static class BrowserSelfCheck
         // lets the real lists load. Pinned before the window exists, which
         // would otherwise start loading them.
         string? probeUrl = AdblockProbe.Url;
-        if (probeUrl is null)
+        // The navigation speed measure (NavigationSpeedWalk) needs the real lists too.
+        string? speedPages = NavigationSpeedWalk.PagesFile;
+        if (probeUrl is null && speedPages is null)
         {
             var build = Stopwatch.StartNew();
             Deckle.Browser.Adblock.AdblockEngine local = AdblockWalk.LocalEngine();
@@ -125,10 +127,18 @@ internal static class BrowserSelfCheck
         OffscreenWindow.ShowInactive(browser);
         // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs). Not in the rest
         // target: the probe posts to the interface thread every 10 ms, which is processor time in what it measures.
-        using UiStallProbe? stallProbe = only == RestWalk.Slug ? null : UiStallProbe.Start(browser, outputFolder);
+        using UiStallProbe? stallProbe = only == RestWalk.Slug || speedPages is not null ? null : UiStallProbe.Start(browser, outputFolder);
         bool loaded = await WaitUntilLoadedAsync(browser);
         using (Process self = Process.GetCurrentProcess())
             context.Measures.LaunchToWindowReadyMs = (DateTime.Now - self.StartTime).TotalMilliseconds;
+
+        if (speedPages is not null)
+        {
+            // Only the speed measure: real sites, three modes of the blocker.
+            Step("browser/" + NavigationSpeedWalk.Slug);
+            await NavigationSpeedWalk.RunAsync(context, browser, speedPages);
+            return;
+        }
 
         if (probeUrl is not null)
         {
