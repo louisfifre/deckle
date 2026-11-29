@@ -391,7 +391,11 @@ public sealed partial class BrowserWindow : Window
     private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()
     {
         string userData = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "WebView2");
-        return await CoreWebView2Environment.CreateWithOptionsAsync(null, userData, new CoreWebView2EnvironmentOptions());
+        // The pages' scroll bars are Windows 11's: thin, drawn over the page,
+        // widened under the pointer (the engine's Fluent overlay style, Edge's
+        // own). The classic ones read as large (Louis, 2026-11-29).
+        var options = new CoreWebView2EnvironmentOptions { ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay };
+        return await CoreWebView2Environment.CreateWithOptionsAsync(null, userData, options);
     }
 
     private async Task StartViewAsync(PanelItem panel)
