@@ -251,18 +251,20 @@ $appResults = [ordered]@{}
 $appFailed = $false
 $suite = Get-SuiteApps
 $named = [bool]$App
-foreach ($app in @($suite.Keys | Where-Object { $_ -in $Requested })) {
-    $spec = $suite[$app]
+# Not $app: PowerShell names are case-blind, so $app is the -App parameter,
+# a [string[]] that turns every name assigned to it into an array.
+foreach ($appName in @($suite.Keys | Where-Object { $_ -in $Requested })) {
+    $spec = $suite[$appName]
     $appRoot = Join-Path $AppsRoot $spec.Name
     try {
         $installed = Get-InstalledExe $appRoot $spec.Exe
         $installedCommit = if ($installed) { Get-ExeCommit $installed }
-        if (-not $Force -and $installedCommit -eq $Commit) { $appResults[$app] = 'already this commit'; continue }
+        if (-not $Force -and $installedCommit -eq $Commit) { $appResults[$appName] = 'already this commit'; continue }
         if (-not $Force -and -not $named -and $installedCommit) {
             $changed = @(git -C $primary diff --name-only $installedCommit $Commit 2>$null)
             if ($LASTEXITCODE -eq 0 -and
-                -not (@(Get-GateTouchedApps -RepoRoot $BuildTree -ChangedPaths $changed).App -contains $app)) {
-                $appResults[$app] = "unchanged since $(Get-ExeVersion $installed)"
+                -not (@(Get-GateTouchedApps -RepoRoot $BuildTree -ChangedPaths $changed).App -contains $appName)) {
+                $appResults[$appName] = "unchanged since $(Get-ExeVersion $installed)"
                 continue
             }
         }
@@ -277,7 +279,7 @@ foreach ($app in @($suite.Keys | Where-Object { $_ -in $Requested })) {
 
         if (-not $SkipSelfCheck) {
             Write-WorkflowStep -Output $WorkflowOutput -Message "Self-check $($spec.Name)"
-            & pwsh -NoProfile -File (Join-Path $ScriptDir 'self-check.ps1') -App $app -Configuration Release -Target $BuildTree
+            & pwsh -NoProfile -File (Join-Path $ScriptDir 'self-check.ps1') -App $appName -Configuration Release -Target $BuildTree
             if ($LASTEXITCODE -ne 0) { throw "the self-check of the Release build failed (exit code $LASTEXITCODE)" }
         }
 
@@ -286,11 +288,11 @@ foreach ($app in @($suite.Keys | Where-Object { $_ -in $Requested })) {
         $helper = Join-Path $BuildTree 'src\Deckle.App\Prod\apply-update.ps1'
         $outcome = Install-StagedApp -Build $appOutput -Root $appRoot -Exe $spec.Exe -Helper $helper `
             -ShortcutName $spec.Name -StartMenu $StartMenu
-        $appResults[$app] = if ($outcome -eq 'staged') { "$(Get-ExeVersion $appExe) staged for its next start" }
+        $appResults[$appName] = if ($outcome -eq 'staged') { "$(Get-ExeVersion $appExe) staged for its next start" }
                             else { "$(Get-ExeVersion $appExe) installed" }
     } catch {
         $appFailed = $true
-        $appResults[$app] = "FAILED, its copy is unchanged: $($_.Exception.Message)"
+        $appResults[$appName] = "FAILED, its copy is unchanged: $($_.Exception.Message)"
     }
 }
 
@@ -302,7 +304,7 @@ if ($DeployDeckle) {
     $details.Exe     = Join-Path $current 'Deckle.exe'
     $details.Anytype = Get-AnytypeBackendLine $Commit
 }
-foreach ($app in $appResults.Keys) { $details[$suite[$app].Name] = $appResults[$app] }
+foreach ($appName in $appResults.Keys) { $details[$suite[$appName].Name] = $appResults[$appName] }
 
 if ($deckleFailed -or $appFailed) {
     $tail = if ($appFailed) { ' An app of the suite failed; its copy is as it was.' } else { '' }

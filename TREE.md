@@ -338,6 +338,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── build-server-watchdog.tests.ps1
 │   │   │   ├── BuildServerWatchdogBugNotes.md
 │   │   │   ├── deploy-prod.tests.ps1
+│   │   │   ├── DeployProdBugNotes.md
 │   │   │   ├── draft-release-notes.tests.ps1
 │   │   │   ├── fetch-autocorrect-data.tests.ps1
 │   │   │   ├── inspect-context.tests.ps1
