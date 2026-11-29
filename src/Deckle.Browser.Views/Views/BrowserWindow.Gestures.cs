@@ -127,6 +127,29 @@ public sealed partial class BrowserWindow
         return pressed;
     }
 
+    /// <summary>The pointer over a tab's line (true) or gone (false), as its
+    /// PointerEntered and PointerExited set it.</summary>
+    public void HoverTabForReview(Guid id, bool hovered)
+    {
+        if (_byId.TryGetValue(id, out PanelItem? panel)) panel.IsHovered = hovered;
+    }
+
+    /// <summary>The shown page enters (true) or leaves (false) its full
+    /// screen, as the engine's ContainsFullScreenElementChanged reports it:
+    /// the handler, because the engine refuses the Fullscreen API to a window
+    /// that never takes the focus.</summary>
+    public void PageFullScreenForReview(bool contains)
+    {
+        if (_shown is { } panel) OnPageFullScreenChanged(panel, contains);
+    }
+
+    /// <summary>Whether the tab's line draws its grip, the mark that says it
+    /// can be dragged.</summary>
+    public bool TabGripShownForReview(Guid id) =>
+        _byId.TryGetValue(id, out PanelItem? panel)
+        && TabList.ContainerFromItem(panel) is DependencyObject container
+        && FindAll<FontIcon>(container).Any(i => i.Glyph == "" && i.Visibility == Visibility.Visible);
+
     /// <summary>A middle click on the tab's line. Not a pointer event: the
     /// handler's own close.</summary>
     public bool MiddleClickTabForReview(Guid id)

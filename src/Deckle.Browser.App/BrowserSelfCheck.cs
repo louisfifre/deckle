@@ -51,6 +51,9 @@ internal sealed class BrowserWalkContext(
 //   adblock       a local page whose advertisement the blocker stopped
 //   find          the find bar over a page that holds a word three times
 //   media         the media card while a local tone plays
+//   caption       the caption buttons, shown under the pointer (WindowWalk.cs)
+//   fullscreen    the window in full screen (F11)
+//   tab-hover     a tab's line under the pointer, its grip drawn
 //
 // The gestures walk (GesturesWalk.cs) presses the window's gestures through
 // their controls and times each; at the end of a full run the measures of every
@@ -64,7 +67,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility"];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", .. WindowWalk.Slugs];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -120,6 +123,7 @@ internal static class BrowserSelfCheck
 
         var browser = (BrowserWindow)context.Host.Ensure("browser");
         browser.CopyText = WalkClipboard.Record;
+        browser.SwitchPresenter = WindowWalk.Presenter.Record;
         OffscreenWindow.ShowInactive(browser);
         // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs). Not in the rest
         // target: the probe posts to the interface thread every 10 ms, which is processor time in what it measures.
@@ -286,6 +290,12 @@ internal static class BrowserSelfCheck
                     walkFailures.Add(new InvalidOperationException($"{name}: {ex.Message}", ex));
                     Step($"{name} failed ({ex.GetType().Name})");
                 }
+            }
+
+            if (only is null || WindowWalk.Slugs.Contains(only))
+            {
+                Step("browser/window-frame");
+                await Isolated("browser/window-frame", () => WindowWalk.RunAsync(context, browser, loaded));
             }
 
             if (only is null || only is "tabs" or "tabs-rail")

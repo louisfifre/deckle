@@ -35,6 +35,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtActivitySummary = 17;
     // 18 retired (CosmeticScriptLate: the document is no longer held for its cosmetic script).
     public const int EvtUboReleaseChecked = 19;
+    public const int EvtFullScreenChanged = 20;
 
     [Event(EvtSessionSaveFailed,
            Level = EventLevel.Warning,
@@ -246,5 +247,17 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtUboReleaseChecked, tag, outcome);
+    }
+
+    // The window entered or left full screen, and whether the page asked for
+    // it (its Fullscreen API) rather than F11. Never which page.
+    [Event(EvtFullScreenChanged,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The Browser window changed its full screen\nfull_screen={0} | by_page={1}")]
+    public void FullScreenChanged(bool full_screen, bool by_page)
+    {
+        if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtFullScreenChanged, full_screen, by_page);
     }
 }

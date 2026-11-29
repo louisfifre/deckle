@@ -45,6 +45,7 @@ public enum BrowserGesture
     MediaSelect,
     Print,
     CopyAddress,
+    FullScreen,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────
