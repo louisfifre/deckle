@@ -964,7 +964,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── WalkChecks.cs
 │   │   ├── WalkClipboard.cs
 │   │   ├── WalkMeasures.cs
-│   │   └── WindowRender.cs
+│   │   ├── WindowRender.cs
+│   │   └── WindowWalk.cs
 │   ├── Deckle.Browser.Views/
 │   │   ├── Strings/
 │   │   │   └── en-US/

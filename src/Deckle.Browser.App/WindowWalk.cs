@@ -1,0 +1,145 @@
+using System.Diagnostics;
+using System.Globalization;
+using Deckle.Browser.Views;
+using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
+
+namespace Deckle.Browser.App;
+
+// The window's own frame in the Browser self-check, on local pages only:
+//   1. the caption buttons are hidden at rest, shown once the pointer
+//      reaches the corner, hidden again once it has left (the corner zone's
+//      handler, and the pointer's position stood in for: no pointer reaches
+//      a window off every monitor); photographed shown (caption), where
+//      they wear the inactive window's colours, this window never being
+//      active;
+//   2. F11 puts the window in full screen: the presenter asked for, the panel
+//      gone, the page card flush with the edges; photographed (fullscreen);
+//      F11 again brings all of it back;
+//   3. the page's own full screen does the same, and its end ends the
+//      window's (the handler of the engine's event: see the step);
+//   4. a page longer than the window shows the engine's overlay scroll bars:
+//      they take no width from the page;
+//   5. a tab's line draws no grip at rest and draws it under the pointer;
+//      photographed with the pointer over a line (tab-hover).
+// The presenter switch itself is recorded, never made (Presenter below): it
+// would cover the maintainer's monitor. Each check is a line of checks.jsonl;
+// a check that fails fails the walk with its words.
+internal static class WindowWalk
+{
+    public static readonly string[] Slugs = ["caption", "fullscreen", "tab-hover"];
+
+    /// <summary>The window's presenter switches, recorded in place of being
+    /// made (BrowserWindow.SwitchPresenter).</summary>
+    public static class Presenter
+    {
+        public static bool? Last { get; private set; }
+
+        public static void Record(bool fullScreen) => Last = fullScreen;
+    }
+
+    public static async Task RunAsync(BrowserWalkContext context, BrowserWindow browser, bool loaded)
+    {
+        string folder = context.OutputFolder;
+        var failures = new List<string>();
+
+        void Check(string name, bool holds, string detail)
+        {
+            WalkChecks.Write(folder, name, holds, detail);
+            if (!holds) failures.Add($"{name}: {detail}");
+        }
+
+        async Task<bool> WaitUntil(Func<bool> condition, int timeoutMs = 5000)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!condition())
+            {
+                if (clock.ElapsedMilliseconds > timeoutMs) return false;
+                await Task.Delay(10);
+            }
+            return true;
+        }
+
+        bool Wants(string slug) => context.TargetView is null || context.TargetView == slug;
+
+        // 1. The caption buttons.
+        Check("caption-hidden-at-rest", !browser.CaptionButtonsShown, $"shown={browser.CaptionButtonsShown}");
+        browser.CaptionPointerForReview(inCorner: true);
+        Check("caption-shown-under-pointer", browser.CaptionButtonsShown, $"shown={browser.CaptionButtonsShown}");
+        if (Wants("caption"))
+        {
+            await Task.Delay(300);
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
+                context.Run, browser, "browser", "caption", "Caption buttons under the pointer", loaded, 0));
+        }
+        browser.CaptionPointerForReview(inCorner: false);
+        bool hiddenAgain = await WaitUntil(() => !browser.CaptionButtonsShown);
+        Check("caption-hidden-after-pointer-left", hiddenAgain, $"shown={browser.CaptionButtonsShown}");
+
+        // 2. F11.
+        string paneBefore = browser.PaneStateForReview;
+        browser.RunShortcut(ShortcutCommand.FullScreen);
+        Check("fullscreen-key-enters",
+            browser.IsFullScreen && Presenter.Last == true && !browser.PaneVisibleForReview && browser.PageCardFlushForReview,
+            $"full={browser.IsFullScreen}; presenter={Presenter.Last}; pane={browser.PaneVisibleForReview}; flush={browser.PageCardFlushForReview}");
+        if (Wants("fullscreen"))
+        {
+            await Task.Delay(600);
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
+                context.Run, browser, "browser", "fullscreen", "Full screen (F11)", loaded, 0));
+        }
+        browser.RunShortcut(ShortcutCommand.FullScreen);
+        Check("fullscreen-key-leaves",
+            !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview && !browser.PageCardFlushForReview,
+            $"full={browser.IsFullScreen}; presenter={Presenter.Last}; pane={browser.PaneVisibleForReview}; flush={browser.PageCardFlushForReview}");
+
+        await Task.Delay(300);
+        Check("fullscreen-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
+            $"before: {paneBefore} | after: {browser.PaneStateForReview}");
+
+        // 3. The page's own full screen, through the handler of the engine's
+        // event: the engine refuses requestFullscreen to this window ("not
+        // granted", run as a click through the DevTools protocol, on file and
+        // on https pages alike, seen 2026-11-29), most likely because it never
+        // takes the focus.
+        browser.PageFullScreenForReview(true);
+        Check("fullscreen-page-enters",
+            browser.IsFullScreen && browser.FullScreenByPageForReview && Presenter.Last == true && !browser.PaneVisibleForReview,
+            $"via handler; full={browser.IsFullScreen}; byPage={browser.FullScreenByPageForReview}; presenter={Presenter.Last}");
+        // The page leaves 50 ms later, quicker than any double press: the
+        // control leaves its pane as wide as the rail when it is hidden and
+        // shown again within one layout (seen 2026-11-29), which no person can
+        // reach.
+        await Task.Delay(50);
+        browser.PageFullScreenForReview(false);
+        Check("fullscreen-page-leaves", !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview,
+            $"via handler; full={browser.IsFullScreen}; presenter={Presenter.Last}");
+        await Task.Delay(300);
+        Check("fullscreen-page-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
+            $"before: {paneBefore} | after: {browser.PaneStateForReview}");
+
+        // 4. The scroll bars: a page twice the window's height, whose layout
+        // width is the window's whole width when the bar overlays it.
+        string scroll = await browser.ExecuteScriptAsync(
+            "(() => { const d = document.createElement('div'); d.style.height = (innerHeight * 3) + 'px'; document.body.appendChild(d);"
+            + " const w = innerWidth - document.documentElement.clientWidth; d.remove(); return w; })()");
+        Check("scrollbars-overlay-the-page", scroll.Trim() == "0", $"widthTakenByBar={scroll}");
+
+        // 5. The grip of a tab's line.
+        Guid tab = browser.Session.Tabs[0].Id;
+        bool atRest = browser.TabGripShownForReview(tab);
+        browser.HoverTabForReview(tab, true);
+        bool underPointer = await WaitUntil(() => browser.TabGripShownForReview(tab), 2000);
+        Check("tab-grip-only-under-pointer", !atRest && underPointer, $"atRest={atRest}; underPointer={underPointer}");
+        if (Wants("tab-hover"))
+        {
+            await Task.Delay(300);
+            context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
+                context.Run, browser, "browser", "tab-hover", "A tab's line under the pointer", loaded, 0));
+        }
+        browser.HoverTabForReview(tab, false);
+
+        await File.AppendAllTextAsync(Path.Combine(folder, "measures.txt"),
+            string.Create(CultureInfo.InvariantCulture, $"window frame: {failures.Count} failed check(s){Environment.NewLine}"));
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join(" | ", failures));
+    }
+}
