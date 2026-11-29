@@ -74,3 +74,12 @@ Regression: `RoutedJsonlSinkRegressionTests.Rows_without_a_path_are_reported_onc
 - **Also fixed:** an archive compressed to `<file>.<digits>.gz` was not a generation for `EnumerateGenerations`, so it escaped the cap and could lend its number to the next roll. No compression exists yet; the listing now reads the suffix first.
 
 Regression: `JsonlSinkMaintenanceTests.A_roll_that_cannot_happen_is_not_retried_on_every_row`, `JsonlSinkRotationTests.ACompressedGenerationKeepsItsNumberAndCountsTowardTheCap`.
+## An incident's closing report could reach the log before its opening one
+
+- **Trigger:** two reports a sink asks for one right after the other from its worker, such as `RowUnrouted` then `RowsRoutedAgain` in `RoutedJsonlSink`. Seen 2026-11-29 as a red merge gate: `RoutedJsonlSinkRegressionTests.Rows_without_a_path_are_reported_once_and_counted_when_routing_resumes` received `RowsRoutedAgain` first. It had passed in the gates before and after on the same code.
+- **Observed symptom:** in the collected events, the closing `RowsRoutedAgain` came before the opening `RowUnrouted`. In a real log the incident would read as closed before it opened.
+- **Cause (established by reading the code, then by the regression test that holds the first report back):** `OffWorkerReport.Run` gave each report its own `Task.Run`, and nothing ordered two pool tasks between them.
+- **Violated invariant:** a sink's reports reach the log in the order its worker asked for them. The comment in `OffWorkerReport.cs` holds it.
+- **Recurrence cue:** a `Rows*Again` or `*Recovered` line whose time is earlier than the opening line of the same sink, or a test on a sink's reports that only fails sometimes.
+
+Regression: `OffWorkerReportRegressionTests.Reports_run_in_the_order_they_were_asked_for`.

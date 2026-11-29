@@ -74,6 +74,14 @@ try {
     Assert-True ($result.ExitCode -ne 0 -and $result.Text -match 'No previous build') 'an empty previous folder is refused'
     Assert-True ((Read-Label (Join-Path $root 'next')) -eq 'build staged and never applied') 'a refused rollback leaves the staged build'
 
+    # An app name deploy-prod does not know fails before anything is built or
+    # written, and says which names it takes.
+    $root = Join-Path $base 'unknown-app'
+    $text = @(& pwsh -NoProfile -File $Script -App 'mails' -Root $root -AppsRoot (Join-Path $base 'apps') -StartMenu (Join-Path $base 'menu') 2>&1 6>&1) -join "`n"
+    Assert-True ($LASTEXITCODE -ne 0) 'an unknown app fails the deploy'
+    Assert-True ($text -match '-App takes deckle, folders, mail, movies, projects, browser; not mails') "the failure names the apps ($text)"
+    Assert-True (-not (Test-Path -LiteralPath $root) -and -not (Test-Path -LiteralPath (Join-Path $base 'apps'))) 'nothing is written for it'
+
     Write-Host 'deploy-prod.tests.ps1: PASS' -ForegroundColor Green
 } finally {
     if (Test-Path -LiteralPath $base) { Remove-Item -LiteralPath $base -Recurse -Force }
