@@ -80,6 +80,7 @@ public sealed partial class ProjectsWindow
         {
             _rebuildingPane = false;
         }
+        NavigationPane.FitToLabels(Nav);
         SelectPaneItem();
     }
 
