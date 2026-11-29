@@ -3339,7 +3339,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Movies.App.Tests/
 │   │   ├── Deckle.Movies.App.Tests.csproj
 │   │   ├── DeckleMoviesAppSourceTests.cs
-│   │   └── MoviesAppIdentityTests.cs
+│   │   ├── MoviesAppIdentityTests.cs
+│   │   └── MoviesSelfCheckBugNotes.md
 │   ├── Deckle.Movies.Tests/
 │   │   ├── Deckle.Movies.Tests.csproj
 │   │   ├── DeckleMoviesSourceEventIdTests.cs
