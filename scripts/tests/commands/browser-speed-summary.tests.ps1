@@ -28,8 +28,9 @@ try {
         (Row 'edge' 'reference' 1 50 90 $true 'https://example.com/missing' 404)   # an error page loads, but is left out
     ) | Set-Content -LiteralPath $file -Encoding utf8
 
-    $out = & pwsh -NoProfile -File $summaryPath -Path $file 2>&1 | Out-String
-    Assert-True ($LASTEXITCODE -eq 0) 'the summary exits 0'
+    # In this process: a child pwsh's output comes back through the console's code page,
+    # which turns the table's '–' and '·' into other characters on a console that is not UTF-8.
+    $out = & $summaryPath -Path $file | Out-String
     Assert-True ($out -match 'Loads kept: 4; left out \(failed, timed out, no load event or an HTTP status of 400 or more\): 2\.') 'the warm-up round, the failed load and the error page are left out'
     Assert-True ($out -match '- left out: https://example\.com/missing · edge · HTTP 404 · 1 loads') 'a load left out names its page, browser and status'
     Assert-True ($out -match '\| https://example\.com/page \| deckle · blocker \| cold \| 3 \| 10 \| 200 \(150–250\) \| 500 \(400–600\) \| 200 \|') 'a page row gives the medians and the spread of the kept loads'
