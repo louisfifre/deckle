@@ -4,10 +4,11 @@
 .DESCRIPTION
     The one way a branch enters main. Runs the merge gate on the branch's last
     commit, in the worktree that holds it, on this machine: it builds
-    Deckle.Tests.sln, runs every C# test and every PowerShell test, then the
-    self-check of each app the branch changes. On a green gate it merges the
-    branch into main with a merge commit; on a red or unstable result it
-    refuses. It ends with a table of what it checked, each check green, red or
+    Deckle.Tests.sln, runs every C# test and every PowerShell test, then
+    cargo test in each Rust crate under native/ the branch changes or that
+    depends on one it changes, then the self-check of each app the branch
+    changes. On a green gate it merges the branch into main with a merge
+    commit; on a red or unstable result it refuses. It ends with a table of what it checked, each check green, red or
     never seen. It never records the version, pushes or deploys: those stay
     the next steps AGENTS.md names, and the script prints them. Exit code: 0
     green (merged, or not asked to merge), 1 refused (red or unstable), 2 not
@@ -222,9 +223,24 @@ if (-not $red) {
 }
 else { Add-Row 'Every PowerShell test (scripts/tests)' "not run: $red was red" 'never seen' }
 
-# --- Self-check of each app the branch changes -----------------------------
+# --- Rust tests of each crate the branch changes ----------------------------
 $base = if ($originMain) { "$(Invoke-Git $repo @('merge-base', $originMain, $sha))".Trim() } else { '' }
 $changed = if ($base) { @(Invoke-Git $repo @('diff', '--name-only', $base, $sha)) } else { @() }
+$crates = @(Get-GateTouchedCrates -RepoRoot $repo -ChangedPaths $changed)
+$cargo = if ($crates.Count -gt 0) { (Get-Command cargo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+foreach ($crate in $crates) {
+    if ($red) { Add-Row "Rust tests of $($crate.Crate) (reached by $($crate.Because))" "not run: $red was red" 'never seen'; continue }
+    $step = "rust $($crate.Crate)"
+    Write-Host "merge gate: running the Rust tests of $($crate.Crate)..."
+    $result = Invoke-GateCrateTests -RepoRoot $repo -Crate $crate -Cargo $cargo -Log (Join-Path $runDir "rust-$($crate.Crate).log")
+    if ($result.Ran) { $ran.Add($step) }
+    foreach ($name in $result.Failed) { $failed.Add("${step}: $name") }
+    foreach ($line in $result.Details) { $details.Add($line) }
+    Add-Row $result.Check $result.Proof $result.State
+    if ($result.State -eq 'red') { $red = $step }
+}
+
+# --- Self-check of each app the branch changes -----------------------------
 $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths $changed)
 if ($apps.Count -eq 0) { Write-Host 'merge gate: the branch changes no app, so no self-check runs.' }
 foreach ($app in $apps) {

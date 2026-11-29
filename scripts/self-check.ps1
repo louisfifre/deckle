@@ -10,8 +10,8 @@
     Log window and the small Transcribe and rewrite and Paste to folder
     windows, probes the microphone once and exits (see
     src/Deckle.App/App.SelfCheck.cs for what it composes and why). With -App
-    mail, folders, projects or browser the run is the separate app's own walk
-    (DeckleMail.exe, DeckleFolders.exe, DeckleProjects.exe, DeckleBrowser.exe), which the
+    mail, folders, movies, projects or browser the run is the separate app's own walk
+    (DeckleMail.exe, DeckleFolders.exe, DeckleMovies.exe, DeckleProjects.exe, DeckleBrowser.exe), which the
     published Deckle no longer holds.
 
     It runs beside the maintainer's resident Deckle: it takes no mutex of the
@@ -30,13 +30,13 @@
     passed, 1 failed or void (the last line tells which).
 .PARAMETER App
     Which app of the suite: deckle (the published Deckle, the default), mail
-    (DeckleMail.exe), folders (DeckleFolders.exe) or projects
-    (DeckleProjects.exe) or browser (DeckleBrowser.exe). Each has its own data root,
-    so the fresh root of the run isolates all five alike.
+    (DeckleMail.exe), folders (DeckleFolders.exe), movies (DeckleMovies.exe),
+    projects (DeckleProjects.exe) or browser (DeckleBrowser.exe). Each has its own data
+    root, so the fresh root of the run isolates all six alike.
 .PARAMETER Only
     Check one thing instead of everything: a window (for the published Deckle
     settings, log, transcribe-rewrite, paste-to-folder; for -App folders,
-    folders; for -App mail, mail; for -App projects, projects; for -App browser, browser) or one view
+    folders; for -App movies, movies; for -App mail, mail; for -App projects, projects; for -App browser, browser) or one view
     of Settings, Deckle Folders, Projects or a small window's states, named
     as its image is in a full run: settings/general,
     folders/photos-gallery, projects/p3, paste-to-folder/full (its states:
@@ -80,13 +80,14 @@
     action: Self-check |
     action: Self-check Mail | -App mail
     action: Self-check Folders | -App folders
+    action: Self-check Movies | -App movies
     action: Self-check Projects | -App projects
     action: Self-check Browser | -App browser
 #>
 
 [CmdletBinding()]
 param(
-    # deckle, mail, folders or projects; checked below, not a [ValidateSet]: the script's one
+    # deckle, mail, folders, movies or projects; checked below, not a [ValidateSet]: the script's one
     # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [string]$Only,
@@ -104,7 +105,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ($App -notin 'deckle', 'mail', 'folders', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, projects or browser, not '$App'."); exit 1 }
+if ($App -notin 'deckle', 'mail', 'folders', 'movies', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, movies, projects or browser, not '$App'."); exit 1 }
 if ($Capture -notin 'system', 'render') { [Console]::Error.WriteLine("-Capture is system or render, not '$Capture'."); exit 1 }
 
 $GivenDataRoot = $false
@@ -120,11 +121,12 @@ if ($DataRoot) {
 }
 
 $RepoRoot = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
-# The five executables of the suite: project folder, executable name.
+# The six executables of the suite: project folder, executable name.
 $apps = @{
     deckle   = @{ Project = 'Deckle.App'; Exe = 'Deckle.exe' }
     mail     = @{ Project = 'Deckle.Mail.App'; Exe = 'DeckleMail.exe' }
     folders  = @{ Project = 'Deckle.Folders.App'; Exe = 'DeckleFolders.exe' }
+    movies   = @{ Project = 'Deckle.Movies.App'; Exe = 'DeckleMovies.exe' }
     projects = @{ Project = 'Deckle.Projects.App'; Exe = 'DeckleProjects.exe' }
     browser  = @{ Project = 'Deckle.Browser.App'; Exe = 'DeckleBrowser.exe' }
 }
