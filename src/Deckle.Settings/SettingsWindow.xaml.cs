@@ -255,7 +255,7 @@ public sealed partial class SettingsWindow : Window
             parent.IsExpanded = true;
         }
 
-        FitPaneToLabels();
+        NavigationPane.FitToLabels(Nav);
         // The rebuilt nodes are fresh items without the highlight, and a removed
         // node takes its background with it.
         RefreshCollapsedNodeHighlight();
@@ -335,69 +335,6 @@ public sealed partial class SettingsWindow : Window
     private void OnNavExpanding(NavigationView sender, NavigationViewItemExpandingEventArgs args)
     {
         args.ExpandingItemContainer?.ClearValue(Control.BackgroundProperty);
-    }
-
-    // ── Rail width ───────────────────────────────────────────────────────────
-    //
-    // The open rail is as wide as its longest label, not the control's 320 px
-    // default: a rail wider than its words is dead space the pages could use.
-    // Refitted on every band rebuild, since a module's label can be the longest.
-    // No floor beyond the compact width: the pane holds only items, the search
-    // box lives in the title bar.
-    //
-    // The chrome around a label comes from the left-pane NavigationViewItem
-    // presenter template (WinUI generic.xaml, Windows App SDK 1.6): the item's
-    // 4 px margin each side (NavigationViewItemButtonMargin) around an icon
-    // column of CompactPaneLength minus those 8 px (SmallerIconWidth), so the
-    // two together are CompactPaneLength; the content presenter's 4 + 8 px
-    // (NavigationViewItemContentPresenterMargin); and the content grid's 14 px
-    // right margin. A node adds its 40 px chevron column, pulled 14 px back into
-    // that right margin (NavigationViewItemExpandChevronMargin). A child has no
-    // icon, so its icon column shrinks to 8 px (the IconCollapsed state), and
-    // it is indented 31 px, a constant of the control's code rather than a
-    // theme resource.
-    private const double ItemMargins = 8;
-    private const double ContentPresenterMargins = 4 + 8;
-    private const double ContentGridRightMargin = 14;
-    private const double ChevronColumn = 40 - 14;
-    private const double CollapsedIconColumn = 8;
-    private const double ChildIndentation = 31;
-
-    private void FitPaneToLabels()
-    {
-        double labelChrome = ContentPresenterMargins + ContentGridRightMargin;
-        double widest = Nav.CompactPaneLength;
-
-        foreach (object entry in Nav.MenuItems.Concat(Nav.FooterMenuItems))
-        {
-            if (entry is not NavigationViewItem item) continue;
-
-            double row = Nav.CompactPaneLength + labelChrome + MeasureLabel(item);
-            if (item.MenuItems.Count > 0) row += ChevronColumn;
-            widest = Math.Max(widest, row);
-
-            foreach (NavigationViewItem child in item.MenuItems.OfType<NavigationViewItem>())
-                widest = Math.Max(widest,
-                    ItemMargins + ChildIndentation + CollapsedIconColumn + labelChrome + MeasureLabel(child));
-        }
-
-        Nav.OpenPaneLength = Math.Ceiling(widest);
-    }
-
-    // The item text renders in the control's 14 px body font, the one
-    // BodyTextBlockStyle carries; measured unconstrained, it gives the width
-    // the label needs on one line.
-    private static double MeasureLabel(NavigationViewItem item)
-    {
-        if (item.Content is not string text || text.Length == 0) return 0;
-
-        var probe = new TextBlock
-        {
-            Text = text,
-            Style = Application.Current.Resources["BodyTextBlockStyle"] as Style,
-        };
-        probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-        return Math.Ceiling(probe.DesiredSize.Width);
     }
 
     // ── Breadcrumb ───────────────────────────────────────────────────────────
