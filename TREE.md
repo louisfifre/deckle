@@ -406,6 +406,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── mail/
 │   │   ├── deckle-mail.md
 │   │   └── GLOSSARY.md
+│   ├── movies/
+│   │   ├── deckle-movies.md
+│   │   └── GLOSSARY.md
 │   ├── navigation-pane/
 │   │   ├── deckle-navigation-pane.md
 │   │   └── GLOSSARY.md

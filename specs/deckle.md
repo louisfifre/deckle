@@ -34,6 +34,7 @@
 7. [Light the room with what your screen shows, vivid or realistic, fast or slow](ambient-lighting/deckle-ambient-lighting.md)
 8. [Tell what your home holds in your own words, and keep its whole inventory in your own space](home-inventory/deckle-home-inventory.md)
 9. [Browse the web in a window of your own, with your sites at hand and the ads gone](browser/deckle-browser.md)
+10. [Browse your films by their posters, as they are on your disk, and watch the one you choose](movies/deckle-movies.md)
 
 ### What every window rests on
 
