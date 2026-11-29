@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Deckle.Catalog;
+using Deckle.Shell.WindowChrome;
 
 namespace Deckle.Mail.Hub;
 
@@ -29,12 +30,6 @@ public sealed partial class MailWindow
     private readonly List<(NavigationViewItem Item, RailEntry Entry)> _railItems = [];
     private bool _syncingSelection;
     private string _railShape = "";
-
-    // The open pane fits its longest label between these two widths. Neither
-    // is set by the spec (the current design is 216 px); kept here alone so
-    // the maintainer moves them in one place.
-    private const double MinPaneWidth = 200;
-    private const double MaxPaneWidth = 296;
 
     private void RebuildRail()
     {
@@ -217,46 +212,11 @@ public sealed partial class MailWindow
 
     // ── Rail width ───────────────────────────────────────────────────────────
     //
-    // The open pane is as wide as its longest label needs, as SettingsWindow
-    // measures it (the chrome constants are read there from the WinUI
-    // left-pane item template), plus the badge of an item that wears one,
-    // clamped between the two widths above.
-    private const double ItemMargins = 8;
-    private const double ContentPresenterMargins = 4 + 8;
-    private const double ContentGridRightMargin = 14;
-    private const double ChevronColumn = 40 - 14;
-    private const double CollapsedIconColumn = 8;
-    private const double ChildIndentation = 31;
+    // The shared rule (NavigationPane.FitToLabels), plus the room of a
+    // mailbox's badge, kept whether it shows a number or not, so the pane does
+    // not widen when mail arrives.
     private const double BadgeColumn = 24;
 
-    private void FitPaneToLabels()
-    {
-        double labelChrome = ContentPresenterMargins + ContentGridRightMargin;
-        double widest = MinPaneWidth;
-
-        foreach ((NavigationViewItem item, RailEntry entry) in _railItems)
-        {
-            bool isChild = entry.Kind is RailEntryKind.Inbox or RailEntryKind.Alias;
-            double row = isChild
-                ? ItemMargins + ChildIndentation + CollapsedIconColumn + labelChrome + MeasureLabel(item)
-                : Nav.CompactPaneLength + labelChrome + MeasureLabel(item);
-            if (entry.Kind == RailEntryKind.Group) row += ChevronColumn;
-            if (entry.MailboxId is not null) row += BadgeColumn;
-            widest = Math.Max(widest, row);
-        }
-
-        Nav.OpenPaneLength = Math.Ceiling(Math.Min(widest, MaxPaneWidth));
-    }
-
-    private static double MeasureLabel(NavigationViewItem item)
-    {
-        if (item.Content is not string text || text.Length == 0) return 0;
-        var probe = new TextBlock
-        {
-            Text = text,
-            Style = Application.Current.Resources["BodyTextBlockStyle"] as Style,
-        };
-        probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-        return Math.Ceiling(probe.DesiredSize.Width);
-    }
+    private void FitPaneToLabels() => NavigationPane.FitToLabels(
+        Nav, item => item.Tag is RailEntry { MailboxId: not null } ? BadgeColumn : 0);
 }
