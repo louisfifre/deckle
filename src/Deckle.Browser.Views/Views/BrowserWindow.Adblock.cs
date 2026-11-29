@@ -141,6 +141,13 @@ public sealed partial class BrowserWindow
 
     private void OnWebResourceRequested(PanelItem panel, CoreWebView2WebResourceRequestedEventArgs args)
     {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp(); // instrument: read by the speed measure
+        try { HandleWebResourceRequested(panel, args); }
+        finally { Interlocked.Add(ref _handlerTicks, System.Diagnostics.Stopwatch.GetTimestamp() - started); }
+    }
+
+    private void HandleWebResourceRequested(PanelItem panel, CoreWebView2WebResourceRequestedEventArgs args)
+    {
         BrowserActivity.Request();
         AdblockEngine? engine = BrowserAdblock.Engine;
         if (engine is null || _environment is null) return;
@@ -159,13 +166,25 @@ public sealed partial class BrowserWindow
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
 
         string source = panel.PageUrl.Length > 0 ? panel.PageUrl : url;
-        if (!engine.ShouldBlock(url, source, RequestKind.ToAdblockType(context))) return;
+        long asked = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool block = engine.ShouldBlock(url, source, RequestKind.ToAdblockType(context));
+        Interlocked.Add(ref _engineTicks, System.Diagnostics.Stopwatch.GetTimestamp() - asked);
+        if (!block) return;
 
         args.Response = _environment.CreateWebResourceResponse(null, 403, "Blocked", "");
         panel.BlockedCount++;
         BrowserActivity.Blocked();
-        if (_shown == panel) UpdateShield();
+        if (_shown == panel)
+        {
+            long shield = System.Diagnostics.Stopwatch.GetTimestamp();
+            UpdateShield();
+            Interlocked.Add(ref _shieldTicks, System.Diagnostics.Stopwatch.GetTimestamp() - shield);
+        }
     }
+
+    // What the handler cost on the interface thread since the process began, in Stopwatch ticks:
+    // all of it, the engine's question, the shield's update. Read by the speed measure.
+    private static long _handlerTicks, _engineTicks, _shieldTicks;
 
     // Holds the document's request until the cosmetic script is set, never more
     // than 500 ms; the request then goes on with no response of ours.
@@ -274,6 +293,26 @@ public sealed partial class BrowserWindow
         CoreWebView2Cookie cookie = core.CookieManager.CreateCookie(name, value, domain, "/");
         cookie.IsSecure = true;
         core.CookieManager.AddOrUpdateCookie(cookie);
+    }
+
+    /// <summary>What the request handler cost on the interface thread since the process began, in
+    /// milliseconds: in all, in the engine's question, in the shield's update.</summary>
+    public (double HandlerMs, double EngineMs, double ShieldMs) AdblockCostForReview
+    {
+        get
+        {
+            static double Ms(ref long ticks) => Interlocked.Read(ref ticks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            return (Ms(ref _handlerTicks), Ms(ref _engineTicks), Ms(ref _shieldTicks));
+        }
+    }
+
+    /// <summary>Adds or removes the request filter of the shown page (on: every request goes through
+    /// the handler, as in use; off: none does, the blocker is out of the request path).</summary>
+    public void SetRequestFilterForReview(bool on)
+    {
+        CoreWebView2 core = _shown?.View?.CoreWebView2 ?? throw new InvalidOperationException("No page is shown.");
+        if (on) core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+        else core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
     }
 
     /// <summary>The requests blocked for the shown page so far.</summary>

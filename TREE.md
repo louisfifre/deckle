@@ -952,6 +952,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GesturesWalk.cs
 │   │   ├── HistoryWalk.cs
 │   │   ├── LaunchWalk.cs
+│   │   ├── NavigationSpeedWalk.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs
