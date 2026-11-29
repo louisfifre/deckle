@@ -19,13 +19,12 @@ namespace Deckle.Browser.Views;
 //     (selectors to hide, scriptlets) becomes the script run when the document
 //     is created, replacing the previous navigation's.
 //
-// NavigationStarting offers no deferral in this SDK, so the script cannot be
-// awaited there; it is added while the navigation starts and its task is kept
-// on the panel with the target's address. The top-level document's own request
-// does offer one (WebResourceRequested): when that request is the target's and
-// the script is not yet set, the request waits for it, at most 500 ms, then
-// goes on unchanged. A script still late after 500 ms is a Warning (a count of
-// milliseconds, no address) and that page loads without its cosmetic filters.
+// NavigationStarting offers no deferral in this SDK, so the script is added
+// while the navigation starts, and nothing waits for it. The document's request
+// is never held for it: the add completes only once the navigation's response
+// begins (measured on real sites by NavigationSpeedWalk, 29 November 2026),
+// so a hold on that request waited for an add that waited for the request, ran
+// to its 500 ms limit on every page with cosmetic rules, and won no race.
 //
 // Generic hiding: the engine's cosmetic answer holds the rules of the site and the
 // generic ones without a class or an id, but not the generic rules keyed by a class
@@ -153,13 +152,6 @@ public sealed partial class BrowserWindow
         if (engine is null || _environment is null) return;
 
         string context = args.ResourceContext.ToString();
-        if (args.ResourceContext == CoreWebView2WebResourceContext.Document
-            && panel.CosmeticPending is { IsCompleted: false } pending
-            && string.Equals(WithoutFragment(args.Request.Uri), WithoutFragment(panel.CosmeticTarget), StringComparison.Ordinal))
-        {
-            Interlocked.Increment(ref _cosmeticWaits); // instrument: read by the race walk
-            _ = WaitForCosmeticAsync(args.GetDeferral(), pending);
-        }
         if (RequestKind.IsNeverBlocked(context)) return;
 
         string url = args.Request.Uri;
@@ -186,30 +178,6 @@ public sealed partial class BrowserWindow
     // all of it, the engine's question, the shield's update. Read by the speed measure.
     private static long _handlerTicks, _engineTicks, _shieldTicks;
 
-    // Holds the document's request until the cosmetic script is set, never more
-    // than 500 ms; the request then goes on with no response of ours.
-    private static async Task WaitForCosmeticAsync(Windows.Foundation.Deferral deferral, Task pending)
-    {
-        using (deferral)
-        {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            Task finished = await Task.WhenAny(pending, Task.Delay(CosmeticWaitLimit));
-            if (finished != pending) DeckleBrowserViewsSource.Log.CosmeticScriptLate(clock.ElapsedMilliseconds);
-        }
-    }
-
-    // A request never carries a fragment, a target may: both are compared without.
-    private static string? WithoutFragment(string? address)
-    {
-        if (address is null) return null;
-        int hash = address.IndexOf('#');
-        return hash < 0 ? address : address[..hash];
-    }
-
-    private static long _cosmeticWaits;
-
-    private static readonly TimeSpan CosmeticWaitLimit = TimeSpan.FromMilliseconds(500);
-
     // A top-level navigation starts: the count restarts, and the cosmetic script
     // of the target replaces the previous one.
     private void AdblockNavigationStarting(PanelItem panel, CoreWebView2 core, Uri target, bool redirected)
@@ -220,8 +188,7 @@ public sealed partial class BrowserWindow
             panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
             if (_shown == panel) UpdateShield();
         }
-        panel.CosmeticTarget = target.AbsoluteUri;
-        panel.CosmeticPending = InstallCosmeticAsync(panel, core, target);
+        _ = InstallCosmeticAsync(panel, core, target);
     }
 
     private static async Task InstallCosmeticAsync(PanelItem panel, CoreWebView2 core, Uri target)

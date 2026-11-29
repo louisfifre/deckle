@@ -47,8 +47,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     /// navigation's script from the current one's.</summary>
     public string? CosmeticScriptId { get; set; }
     public int CosmeticTicket { get; set; }
-    public Task? CosmeticPending { get; set; }
-    public string? CosmeticTarget { get; set; }
 
     /// <summary>The engine's cosmetic answer for the current top-level navigation's target
     /// (its exceptions and generichide decide the generic hiding passes); null when none.</summary>

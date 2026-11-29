@@ -3037,10 +3037,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── Deckle.Browser.Adblock.Tests.csproj
 │   ├── Deckle.Browser.App.Tests/
 │   │   ├── AdblockRefreshFailedEventTests.cs
+│   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
-│   │   ├── CosmeticScriptLateEventTests.cs
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
 │   │   └── UboReleaseCheckedEventTests.cs
