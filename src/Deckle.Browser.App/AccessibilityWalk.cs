@@ -224,11 +224,16 @@ internal static class AccessibilityWalk
         _ => null,
     };
 
+    // The name WinUI gives a content control whose content is not text and
+    // declares none: Object.ToString() of the content, which unless overridden
+    // is its type's namespace-qualified name, the spelling Type.ToString() gives.
+    private static string DefaultName(object content) => content.GetType().ToString();
+
     private static string NameOf(Ctl c)
     {
         string name = c.Peer.GetName() ?? "";
         // A line that names itself by its data class's name has no name a person can use.
-        if (c.Element is ContentControl { Content: { } content } && name == content.GetType().FullName) return "";
+        if (c.Element is ContentControl { Content: { } content } && name == DefaultName(content)) return "";
         return name.Trim();
     }
 
@@ -280,7 +285,7 @@ internal static class AccessibilityWalk
         string shownName = shown is null ? "" : NameOf(shown);
         bool matches = shownName.Contains(PageTitle, StringComparison.Ordinal);
         WalkChecks.Write(folder, "d9.8-shown-tab-title-given", matches,
-            shown is null ? "matches=False selected-tab-line=none" : $"matches={matches} selected-tab-line=found name-chars={shownName.Length} name-is-class-name={shown.Element is ContentControl { Content: { } d } && shown.Peer.GetName() == d.GetType().FullName}");
+            shown is null ? "matches=False selected-tab-line=none" : $"matches={matches} selected-tab-line=found name-chars={shownName.Length} name-is-class-name={shown.Element is ContentControl { Content: { } d } && shown.Peer.GetName() == DefaultName(d)}");
 
         await File.WriteAllTextAsync(Path.Combine(folder, "uia-controls.json"),
             JsonSerializer.Serialize(new
@@ -288,7 +293,7 @@ internal static class AccessibilityWalk
                 examined = controls.Count,
                 failingCount = failing.Count,
                 failing,
-                controls = controls.Select(c => new { state = c.State, type = c.Type, id = c.Id, role = c.Peer.GetAutomationControlType().ToString(), named = NameOf(c).Length > 0, nameChars = (c.Peer.GetName() ?? "").Length, nameIsDataClass = c.Element is ContentControl { Content: { } d } && c.Peer.GetName() == d.GetType().FullName, inList = c.InList }),
+                controls = controls.Select(c => new { state = c.State, type = c.Type, id = c.Id, role = c.Peer.GetAutomationControlType().ToString(), named = NameOf(c).Length > 0, nameChars = (c.Peer.GetName() ?? "").Length, nameIsDataClass = c.Element is ContentControl { Content: { } d } && c.Peer.GetName() == DefaultName(d), inList = c.InList }),
             }, Indented));
 
         // ── D9.6 ──
