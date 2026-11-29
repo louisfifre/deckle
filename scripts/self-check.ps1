@@ -10,8 +10,8 @@
     Log window and the small Transcribe and rewrite and Paste to folder
     windows, probes the microphone once and exits (see
     src/Deckle.App/App.SelfCheck.cs for what it composes and why). With -App
-    mail, folders, movies or projects the run is the separate app's own walk
-    (DeckleMail.exe, DeckleFolders.exe, DeckleMovies.exe, DeckleProjects.exe), which the
+    mail, folders, movies, projects or browser the run is the separate app's own walk
+    (DeckleMail.exe, DeckleFolders.exe, DeckleMovies.exe, DeckleProjects.exe, DeckleBrowser.exe), which the
     published Deckle no longer holds.
 
     It runs beside the maintainer's resident Deckle: it takes no mutex of the
@@ -23,17 +23,20 @@
 
     A run fails when the app exits with anything but 0 or 1 (a crash exit code
     such as 0xC00000FD, a stack overflow, is named), when it times out, when no
-    report was written, or when the report says "failed". Exit code of this
-    script: 0 passed, 1 failed.
+    report was written, or when the report says "failed". A run whose report
+    says "void" holds a value that cannot be true (the system's capture of a
+    window is one colour over its interior): it is neither passed nor failed,
+    and its last line is "self-check: VOID". Exit code of this script: 0
+    passed, 1 failed or void (the last line tells which).
 .PARAMETER App
     Which app of the suite: deckle (the published Deckle, the default), mail
-    (DeckleMail.exe), folders (DeckleFolders.exe), movies
-    (DeckleMovies.exe) or projects (DeckleProjects.exe). Each has its own data
-    root, so the fresh root of the run isolates all five alike.
+    (DeckleMail.exe), folders (DeckleFolders.exe), movies (DeckleMovies.exe),
+    projects (DeckleProjects.exe) or browser (DeckleBrowser.exe). Each has its own data
+    root, so the fresh root of the run isolates all six alike.
 .PARAMETER Only
     Check one thing instead of everything: a window (for the published Deckle
     settings, log, transcribe-rewrite, paste-to-folder; for -App folders,
-    folders; for -App movies, movies; for -App mail, mail; for -App projects, projects) or one view
+    folders; for -App movies, movies; for -App mail, mail; for -App projects, projects; for -App browser, browser) or one view
     of Settings, Deckle Folders, Projects or a small window's states, named
     as its image is in a full run: settings/general,
     folders/photos-gallery, projects/p3, paste-to-folder/full (its states:
@@ -42,6 +45,14 @@
     played up to it without pictures and stops there. The other windows and the microphone probe are left out, and
     "passed" then speaks of that target alone. A target that names nothing
     fails the run, with the names it could have been.
+.PARAMETER Capture
+    How the windows are photographed: system (the default), the pixels the
+    system composed for each window (Windows.Graphics.Capture), or render, the
+    framework's own render of each window's content. A run that reads no
+    system-composed pixels need not depend on the system's composition of a
+    window nobody sees, which came back one white colour on 28 November;
+    the system capture is then judged void, never passed. Only the Browser app
+    reads the mode so far.
 .PARAMETER Configuration
     Which build to run. Debug by default, as the repository builds.
 .PARAMETER Target
@@ -71,6 +82,7 @@
     action: Self-check Folders | -App folders
     action: Self-check Movies | -App movies
     action: Self-check Projects | -App projects
+    action: Self-check Browser | -App browser
 #>
 
 [CmdletBinding()]
@@ -79,6 +91,8 @@ param(
     # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [string]$Only,
+    # system or render; checked below like App, for the same reason.
+    [string]$Capture = 'system',
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
     [string]$Target,
@@ -86,20 +100,35 @@ param(
     [int]$TimeoutSeconds = 300,
     [string]$OutputFolder,
     [switch]$LinkModels,
-    [switch]$KeepData
+    [switch]$KeepData,
+    [string]$DataRoot
 )
 
 $ErrorActionPreference = 'Stop'
-if ($App -notin 'deckle', 'mail', 'folders', 'movies', 'projects') { [Console]::Error.WriteLine("-App is deckle, mail, folders, movies or projects, not '$App'."); exit 1 }
+if ($App -notin 'deckle', 'mail', 'folders', 'movies', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, movies, projects or browser, not '$App'."); exit 1 }
+if ($Capture -notin 'system', 'render') { [Console]::Error.WriteLine("-Capture is system or render, not '$Capture'."); exit 1 }
+
+$GivenDataRoot = $false
+if ($DataRoot) {
+    $tempRoot = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) 'deckle-self-check')).TrimEnd('\') + '\'
+    $given = $null
+    try { $given = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd('\') } catch { }
+    if (-not $given -or -not (Test-Path -LiteralPath $given -PathType Container)) { [Console]::Error.WriteLine("-DataRoot must be an existing folder, '$DataRoot' is not."); exit 1 }
+    if (-not ($given + '\').StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or ($given + '\').Length -le $tempRoot.Length) { [Console]::Error.WriteLine("-DataRoot must stand under $tempRoot, '$DataRoot' does not."); exit 1 }
+    $DataRoot = $given
+    $GivenDataRoot = $true
+    $KeepData = [switch]$true
+}
 
 $RepoRoot = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
-# The five executables of the suite: project folder, executable name.
+# The six executables of the suite: project folder, executable name.
 $apps = @{
     deckle   = @{ Project = 'Deckle.App'; Exe = 'Deckle.exe' }
     mail     = @{ Project = 'Deckle.Mail.App'; Exe = 'DeckleMail.exe' }
     folders  = @{ Project = 'Deckle.Folders.App'; Exe = 'DeckleFolders.exe' }
     movies   = @{ Project = 'Deckle.Movies.App'; Exe = 'DeckleMovies.exe' }
     projects = @{ Project = 'Deckle.Projects.App'; Exe = 'DeckleProjects.exe' }
+    browser  = @{ Project = 'Deckle.Browser.App'; Exe = 'DeckleBrowser.exe' }
 }
 $AppProject = $apps[$App].Project
 $ProcessName = [System.IO.Path]::GetFileNameWithoutExtension($apps[$App].Exe)
@@ -114,7 +143,7 @@ if (-not (Test-Path -LiteralPath $ExePath)) {
 # below makes ordinary.
 $RunName = "$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')_$PID"
 $RunRoot = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-self-check\$RunName"
-$DataRoot = Join-Path $RunRoot 'data'
+if (-not $GivenDataRoot) { $DataRoot = Join-Path $RunRoot 'data' }
 if (-not $OutputFolder) { $OutputFolder = Join-Path $RunRoot 'out' }
 New-Item -ItemType Directory -Force -Path $DataRoot, $OutputFolder | Out-Null
 
@@ -145,6 +174,10 @@ $psi.ArgumentList.Add($OutputFolder)
 if ($Only) {
     $psi.ArgumentList.Add('--only')
     $psi.ArgumentList.Add($Only)
+}
+if ($Capture -eq 'render') {
+    $psi.ArgumentList.Add('--capture')
+    $psi.ArgumentList.Add('render')
 }
 $psi.Environment['DECKLE_DATA_ROOT'] = $DataRoot
 
@@ -356,6 +389,12 @@ if (-not $KeepData) {
 }
 
 if ($failures.Count -gt 0) {
+    # Void is a verdict of the report: the app said it measured a value that
+    # cannot be true. A crash or a timeout is failed whatever the report holds.
+    if ($report -and $report.outcome -eq 'void' -and $exitCode -eq 1 -and -not $timedOut) {
+        Write-Host 'self-check: VOID' -ForegroundColor Red
+        exit 1
+    }
     Write-Host 'self-check: FAILED' -ForegroundColor Red
     exit 1
 }

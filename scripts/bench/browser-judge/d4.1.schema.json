@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A judge's findings on rule D4.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["can_judge", "cannot_judge_reason", "findings", "leads"],
+  "properties": {
+    "can_judge": { "type": "boolean", "description": "False when the evidence does not show what the rule asks about." },
+    "cannot_judge_reason": { "type": "string", "description": "Empty string when can_judge is true." },
+    "findings": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "One item per zone of the Deckle panel that differs from Zen's. Empty when none differs.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["zone", "kind", "capture", "box", "zen_capture", "note"],
+        "properties": {
+          "zone": { "type": "string", "enum": ["buttons-row", "address-field", "pinned-sites", "new-tab-and-tabs", "media-card", "foot"] },
+          "kind": { "type": "string", "enum": ["height", "order", "elsewhere", "missing"], "description": "height: its height differs from Zen's by more than a tenth of the panel's height; order: it is not in Zen's place in the top-to-bottom order of the panel; elsewhere: it is outside the panel, or in another region of the window; missing: it is not there." },
+          "capture": { "type": "string", "description": "File name of the Deckle capture where the finding is seen." },
+          "box": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "w", "h"],
+            "description": "Where on that Deckle capture, as fractions 0 to 1 of its width and height, from its top-left corner. For a missing zone, where it would be.",
+            "properties": {
+              "x": { "type": "number", "minimum": 0, "maximum": 1 },
+              "y": { "type": "number", "minimum": 0, "maximum": 1 },
+              "w": { "type": "number", "minimum": 0, "maximum": 1 },
+              "h": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "zen_capture": { "type": "string", "description": "File name of the Zen capture it is compared with." },
+          "note": { "type": "string", "description": "What differs, in one or two sentences, with the heights or positions you read." }
+        }
+      }
+    },
+    "leads": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Anything else you saw that rule D4.1 does not cover and a user would notice. Empty when none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["capture", "box", "note"],
+        "properties": {
+          "capture": { "type": "string" },
+          "box": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": { "type": "number", "minimum": 0, "maximum": 1 },
+              "y": { "type": "number", "minimum": 0, "maximum": 1 },
+              "w": { "type": "number", "minimum": 0, "maximum": 1 },
+              "h": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

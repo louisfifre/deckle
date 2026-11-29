@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+
+  <!-- The window and its panel -->
+  <data name="Window_Title" xml:space="preserve">
+    <value>Deckle Browser</value>
+  </data>
+  <data name="BrowserPaneToggleButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="BrowserPaneToggleButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="BrowserBackButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BrowserBackButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BrowserForwardButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="BrowserForwardButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="BrowserReloadButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="BrowserReloadButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="BrowserAddressBox.PlaceholderText" xml:space="preserve">
+    <value>Search or enter address</value>
+  </data>
+  <data name="BrowserAddressBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="BrowserNewTabText.Text" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserNewTabButton.AutomationProperties.Name" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserUnpinItem.Text" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="BrowserPinItem.Text" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="BrowserCloseItem.Text" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="BrowserCloseTabButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="BrowserCloseTabButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="Tab_Untitled" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Settings (coming later)</value>
+  </data>
+  <data name="BrowserSettingsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+
+  <!-- Security: permissions, downloads, other apps, the web engine -->
+  <data name="BrowserPrivateLabel.Text" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="BrowserSiteSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Site settings</value>
+  </data>
+  <data name="BrowserSiteSettingsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Site settings</value>
+  </data>
+  <data name="BrowserDownloadsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="BrowserDownloadsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Adblock_Blocked" xml:space="preserve">
+    <value>{0} blocked on this page</value>
+  </data>
+  <data name="Adblock_Loading" xml:space="preserve">
+    <value>The ad blocker is getting its lists</value>
+  </data>
+  <data name="Not_Secure" xml:space="preserve">
+    <value>Not secure</value>
+  </data>
+  <data name="Notice_NoHttps" xml:space="preserve">
+    <value>This site does not offer a secure connection.</value>
+  </data>
+  <data name="Notice_ContinueAnyway" xml:space="preserve">
+    <value>Continue anyway</value>
+  </data>
+  <data name="Notice_Crashed" xml:space="preserve">
+    <value>This page stopped working.</value>
+  </data>
+  <data name="Notice_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Engine_OutOfDate" xml:space="preserve">
+    <value>The web engine is out of date.</value>
+  </data>
+  <data name="Engine_Newer" xml:space="preserve">
+    <value>A newer web engine is installed. Restart Deckle Browser to use it.</value>
+  </data>
+  <data name="Permission_Title" xml:space="preserve">
+    <value>Permission request</value>
+  </data>
+  <data name="Permission_Question" xml:space="preserve">
+    <value>{0} wants to {1}.</value>
+  </data>
+  <data name="Permission_Do_Camera" xml:space="preserve">
+    <value>use your camera</value>
+  </data>
+  <data name="Permission_Do_Microphone" xml:space="preserve">
+    <value>use your microphone</value>
+  </data>
+  <data name="Permission_Do_Geolocation" xml:space="preserve">
+    <value>know your location</value>
+  </data>
+  <data name="Permission_Do_Notifications" xml:space="preserve">
+    <value>send you notifications</value>
+  </data>
+  <data name="Permission_Do_ClipboardRead" xml:space="preserve">
+    <value>read your clipboard</value>
+  </data>
+  <data name="Permission_Do_Other" xml:space="preserve">
+    <value>use a feature of your browser</value>
+  </data>
+  <data name="Permission_Name_Camera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Permission_Name_Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="Permission_Name_Geolocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Permission_Name_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Permission_Name_ClipboardRead" xml:space="preserve">
+    <value>Clipboard</value>
+  </data>
+  <data name="Permission_Name_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Permission_Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Permission_Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Permission_Allowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="Permission_Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="Permission_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SiteSettings_Empty" xml:space="preserve">
+    <value>No saved choices for this site.</value>
+  </data>
+  <data name="Download_ExecutableTitle" xml:space="preserve">
+    <value>Download this file?</value>
+  </data>
+  <data name="Download_ExecutableBody" xml:space="preserve">
+    <value>This file can run programs on your computer. Download it?</value>
+  </data>
+  <data name="Download_Confirm" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Download_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Download_AllFiles" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="Download_InProgress" xml:space="preserve">
+    <value>Downloading</value>
+  </data>
+  <data name="Download_Completed" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Download_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Download_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Downloads_Empty" xml:space="preserve">
+    <value>No downloads yet.</value>
+  </data>
+  <data name="External_Question" xml:space="preserve">
+    <value>Open this link in {0}?</value>
+  </data>
+  <data name="External_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="External_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="BrowserMediaTitleButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Show the page that plays</value>
+  </data>
+  <data name="BrowserMediaTitleButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Show the page that plays</value>
+  </data>
+  <data name="BrowserMediaCloseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stop and hide</value>
+  </data>
+  <data name="BrowserMediaCloseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Stop and hide</value>
+  </data>
+  <data name="BrowserMediaPreviousButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="BrowserMediaPreviousButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="BrowserMediaPlayPauseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="BrowserMediaPlayPauseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="BrowserMediaNextButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="BrowserMediaNextButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="BrowserMediaMuteButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="BrowserMediaMuteButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="BrowserMediaPipButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="BrowserMediaPipButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="BrowserFindPreviousButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="BrowserFindPreviousButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="BrowserFindNextButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="BrowserFindNextButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="BrowserFindCloseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close find</value>
+  </data>
+  <data name="BrowserFindCloseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Close find</value>
+  </data>
+  <data name="BrowserFindBox.PlaceholderText" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="BrowserFindBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="Find_Count" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Find_None" xml:space="preserve">
+    <value>No match</value>
+  </data>
+  <data name="Media_Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Media_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Media_Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Media_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Media_Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Media_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+</root>

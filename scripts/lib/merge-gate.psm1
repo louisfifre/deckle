@@ -3,13 +3,14 @@
 # crates a change reaches, how a crate's cargo test went, which checks proved
 # unstable on the same tree, and the three-state table that ends every gate run.
 
-# The five executables of the suite, as scripts/self-check.ps1 names them.
+# The six executables of the suite, as scripts/self-check.ps1 names them.
 $script:GateApps = [ordered]@{
     deckle   = 'Deckle.App'
     folders  = 'Deckle.Folders.App'
     mail     = 'Deckle.Mail.App'
     movies   = 'Deckle.Movies.App'
     projects = 'Deckle.Projects.App'
+    browser  = 'Deckle.Browser.App'
 }
 
 # The project names an app compiles in: its own and every project its
@@ -36,7 +37,7 @@ function Get-GateProjectClosure {
 # A file under src/<Project>/ reaches every app whose closure holds <Project>;
 # a project no app references reaches the published Deckle, the host that
 # composes the modules. A build file at the root of the repository or of src/
-# reaches all five. A Rust crate of the playback core reaches Movies alone (see
+# reaches all six. A Rust crate of the playback core reaches Movies alone (see
 # below). Anything else (tests, scripts, docs) reaches none: the
 # suites cover it, and no window changes.
 function Get-GateTouchedApps {

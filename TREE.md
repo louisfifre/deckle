@@ -139,6 +139,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
+│   ├── Deckle.Browser.Adblock/
+│   │   ├── src/
+│   │   │   └── lib.rs
+│   │   ├── tests/
+│   │   │   └── engine.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
 │   │   ├── patches/
 │   │   │   ├── code_write.cpp
@@ -203,9 +211,22 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── .deckle-scripts/
 │   │   └── manifest.json
 │   ├── bench/
+│   │   ├── browser-judge/
+│   │   │   ├── d4.1-part.md
+│   │   │   ├── d4.1.schema.json
+│   │   │   └── system-prompt.md
+│   │   ├── browser-line-score.ps1  — Score a run of the browser thin line Reads one run folder made by browser-line.ps1 and writes scores.json and scores…
+│   │   ├── browser-line.ps1  — Run the thin line of the browser quality rubric One run of the Deckle Browser quality rubric's instrument on the built DeckleBr…
+│   │   ├── browser-line.psm1
+│   │   ├── browser-log-scan.ps1  — Scan the browser's product code for its timers, its frequent events and its log vocabulary The three code scans of the Deckle Browser quality rubric about time and the lo…
+│   │   ├── browser-test-names-scan.ps1  — Scan the browser's product code for the names its walks use The scan of point 17 of the Deckle Browser quality rubric: outside its walks, t…
+│   │   ├── browser-ui-scan.ps1  — Scan the browser shell's code for animations and texts and icons outside their catalogues The scans of D2.6 and D4.8 of the Deckle Browser quality rubric, over every *.x…
+│   │   ├── browser-uia-client.ps1  — Find the heading, link and button of a page in a window, as a screen reader's client would The UI Automation client of D9.10 of the Deckle Browser quality rubric: a proce…
+│   │   ├── machine-sample.psm1
 │   │   ├── perf-bench.ps1  — Take a performance pass Measures the built Deckle on a separate instance with its own data root, as the…
 │   │   ├── perf-compare.ps1  — Compare two performance passes Reads two files written by perf-bench.ps1 and lists every metric with its chang…
-│   │   └── README.md  — Bench Takes a dated measurement pass of Deckle on a separate instance and compares tw…
+│   │   ├── README.md  — Bench Takes a dated measurement pass of Deckle on a separate instance and compares tw…
+│   │   └── rubric-score.psm1
 │   ├── git/
 │   │   ├── changelog.ps1  — Update the changelog Generates CHANGELOG.md in the Keep a Changelog format from the Conventional Com…
 │   │   ├── git-common.ps1
@@ -308,6 +329,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── dotnet-max-node-response-precedence.json
 │   │   │   └── roslyn-server-escapes-low-priority.json
 │   │   ├── commands/
+│   │   │   ├── browser-line-score.tests.ps1
+│   │   │   ├── browser-log-scan.tests.ps1
+│   │   │   ├── browser-test-names-scan.tests.ps1
+│   │   │   ├── browser-ui-scan.tests.ps1
 │   │   │   ├── build-locked.tests.ps1
 │   │   │   ├── build-server-watchdog.tests.ps1
 │   │   │   ├── BuildServerWatchdogBugNotes.md
@@ -316,10 +341,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── fetch-autocorrect-data.tests.ps1
 │   │   │   ├── inspect-context.tests.ps1
 │   │   │   ├── InspectContextBugNotes.md
+│   │   │   ├── install-browser.tests.ps1
 │   │   │   ├── launch-app.tests.ps1
+│   │   │   ├── machine-sample.tests.ps1
 │   │   │   ├── merge-branch.tests.ps1
 │   │   │   ├── perf-compare.tests.ps1
 │   │   │   ├── read-log.tests.ps1
+│   │   │   ├── rubric-score.tests.ps1
 │   │   │   ├── self-check.tests.ps1
 │   │   │   └── update-readme-stats.tests.ps1
 │   │   └── lib/
@@ -342,6 +370,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── fetch-autocorrect-data.ps1
 │   ├── inspect-context.ps1  — Context inventory Inventory the repository's tracked Markdown context, grouped by loading mode, w…
 │   ├── inspect-processes.ps1  — Show running builds and Deckle instances Lists, read-only, the Deckle instances running on this machine with the folder…
+│   ├── install-browser.ps1  — Install Deckle Browser Copy the Release build of Deckle Browser already made in this checkout to a fol…
 │   ├── INVENTORY.md
 │   ├── launch-app.ps1  — Launch the freshest built app Replace the running Deckle instance with the freshest already-built executable…
 │   ├── menu.ps1
@@ -876,6 +905,92 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── LexicalDomainsPage.xaml.cs
 │   │   ├── ParagraphCorrectionSection.cs
 │   │   └── SettingsSearch.cs
+│   ├── Deckle.Browser/
+│   │   ├── Data/
+│   │   │   └── public_suffix_list.dat
+│   │   ├── AddressInput.cs
+│   │   ├── BrowserItem.cs
+│   │   ├── BrowserSession.cs
+│   │   ├── Deckle.Browser.csproj
+│   │   ├── DownloadSafety.cs
+│   │   ├── FaviconCache.cs
+│   │   ├── FilterDownload.cs
+│   │   ├── FilterLists.cs
+│   │   ├── History.cs
+│   │   ├── HttpsFirst.cs
+│   │   ├── MediaReading.cs
+│   │   ├── RegistrableDomain.cs
+│   │   ├── RequestKind.cs
+│   │   ├── ResourceMerge.cs
+│   │   ├── SessionStore.cs
+│   │   ├── Shortcuts.cs
+│   │   ├── SiteName.cs
+│   │   ├── SitePermissions.cs
+│   │   ├── UboRelease.cs
+│   │   └── WebEngine.cs
+│   ├── Deckle.Browser.Adblock/
+│   │   ├── AdblockEngine.cs
+│   │   ├── Deckle.Browser.Adblock.csproj
+│   │   └── NativeAdblock.cs
+│   ├── Deckle.Browser.App/
+│   │   ├── AccessibilityWalk.cs
+│   │   ├── AdblockProbe.cs
+│   │   ├── AdblockWalk.cs
+│   │   ├── app.manifest
+│   │   ├── App.SelfCheck.cs
+│   │   ├── App.xaml
+│   │   ├── App.xaml.cs
+│   │   ├── BrowserContribution.cs
+│   │   ├── BrowserSelfCheck.cs
+│   │   ├── ComfortWalk.cs
+│   │   ├── Composition.cs
+│   │   ├── CosmeticRaceWalk.cs
+│   │   ├── Deckle.Browser.App.csproj
+│   │   ├── DeckleBrowserAppSource.cs
+│   │   ├── GenericCosmeticWalk.cs
+│   │   ├── GesturesWalk.cs
+│   │   ├── HistoryWalk.cs
+│   │   ├── LaunchWalk.cs
+│   │   ├── PinnedReturnWalk.cs
+│   │   ├── Program.cs
+│   │   ├── RenderedClock.cs
+│   │   ├── RestWalk.cs
+│   │   ├── SecurityWalk.cs
+│   │   ├── TabsWalk.cs
+│   │   ├── TimedWalk.cs
+│   │   ├── TypingWalk.cs
+│   │   ├── UiStallProbe.cs
+│   │   ├── WalkChecks.cs
+│   │   ├── WalkClipboard.cs
+│   │   ├── WalkMeasures.cs
+│   │   └── WindowRender.cs
+│   ├── Deckle.Browser.Views/
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
+│   │   ├── Views/
+│   │   │   ├── BrowserActivity.cs
+│   │   │   ├── BrowserAdblock.cs
+│   │   │   ├── BrowserText.cs
+│   │   │   ├── BrowserWindow.Adblock.cs
+│   │   │   ├── BrowserWindow.ComfortReview.cs
+│   │   │   ├── BrowserWindow.Find.cs
+│   │   │   ├── BrowserWindow.Gestures.cs
+│   │   │   ├── BrowserWindow.Media.cs
+│   │   │   ├── BrowserWindow.RestReview.cs
+│   │   │   ├── BrowserWindow.Security.cs
+│   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.Ubo.cs
+│   │   │   ├── BrowserWindow.xaml
+│   │   │   ├── BrowserWindow.xaml.cs
+│   │   │   ├── PanelItem.cs
+│   │   │   ├── RoundedClip.cs
+│   │   │   ├── SuggestionLine.cs
+│   │   │   ├── ubo-converter.js
+│   │   │   └── WebViewSettings.cs
+│   │   ├── Deckle.Browser.Views.csproj
+│   │   └── DeckleBrowserViewsSource.cs
 │   ├── Deckle.Catalog/
 │   │   ├── Composer/
 │   │   │   ├── AxisTicks.cs
@@ -1348,6 +1463,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── OPERATIONS.md
 │   ├── Deckle.Hosting/
 │   │   ├── SelfCheck/
+│   │   │   ├── CaptureFlatness.cs
 │   │   │   ├── ElementImage.cs
 │   │   │   ├── OffscreenWindow.cs
 │   │   │   ├── SelfCheckCapture.cs
@@ -1783,6 +1899,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Mail.App.csproj
 │   │   ├── DeckleMailAppSource.cs
 │   │   ├── MailContribution.cs
+│   │   ├── MailRestWalk.cs
 │   │   ├── MailSelfCheck.cs
 │   │   └── Program.cs
 │   ├── Deckle.Mail.Hub/
@@ -2493,9 +2610,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CaptionInsetCorrection.cs
 │   │   ├── Deckle.Shell.WindowChrome.csproj
 │   │   ├── NavigationPane.cs
-│   │   ├── NavigationPane.Width.cs
-│   │   ├── NavigationPaneState.cs
-│   │   └── NavigationPaneWidth.cs
+│   │   └── NavigationPaneState.cs
 │   ├── Deckle.Transcription/
 │   │   ├── Corpus/
 │   │   │   ├── CorpusTier.cs
@@ -2909,6 +3024,41 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Autocorrect.Views.Tests/
 │   │   ├── Deckle.Autocorrect.Views.Tests.csproj
 │   │   └── ParagraphCorrectionPageTests.cs
+│   ├── Deckle.Browser.Adblock.Tests/
+│   │   ├── AdblockEngineTests.cs
+│   │   └── Deckle.Browser.Adblock.Tests.csproj
+│   ├── Deckle.Browser.App.Tests/
+│   │   ├── AdblockRefreshFailedEventTests.cs
+│   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserLoggingGuardTests.cs
+│   │   ├── BrowserObservabilityBugNotes.md
+│   │   ├── CosmeticScriptLateEventTests.cs
+│   │   ├── Deckle.Browser.App.Tests.csproj
+│   │   ├── DeckleBrowserAppSourceTests.cs
+│   │   └── UboReleaseCheckedEventTests.cs
+│   ├── Deckle.Browser.Tests/
+│   │   ├── AddressInputTests.cs
+│   │   ├── BrowserSessionTests.cs
+│   │   ├── Deckle.Browser.Tests.csproj
+│   │   ├── DownloadSafetyTests.cs
+│   │   ├── FaviconCacheTests.cs
+│   │   ├── FilterDownloadFailureTests.cs
+│   │   ├── FilterListsTests.cs
+│   │   ├── FilterRefreshIntervalTests.cs
+│   │   ├── HistoryTests.cs
+│   │   ├── HttpsFirstTests.cs
+│   │   ├── MediaReadingTests.cs
+│   │   ├── RegistrableDomainTests.cs
+│   │   ├── RequestKindTests.cs
+│   │   ├── ResourceMergeTests.cs
+│   │   ├── SessionStoreTests.cs
+│   │   ├── ShortcutsTests.cs
+│   │   ├── SiteNameCredentialsTests.cs
+│   │   ├── SiteNameTests.cs
+│   │   ├── SitePermissionsGateTests.cs
+│   │   ├── SitePermissionsTests.cs
+│   │   ├── UboReleaseTests.cs
+│   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/
 │   │   ├── CubicBezierTests.cs
 │   │   ├── CurveEndpointLimitsTests.cs
@@ -3122,6 +3272,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HomeTypedToolCatalogTests.cs
 │   │   └── MessageTemplateDoctrineTests.cs
 │   ├── Deckle.Hosting.Tests/
+│   │   ├── CaptureFlatnessTests.cs
 │   │   ├── Deckle.Hosting.Tests.csproj
 │   │   ├── ProcessVersionTests.cs
 │   │   ├── ResidentInstanceTests.cs
@@ -3584,8 +3735,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── TrayWindowOwnershipTests.cs
 │   ├── Deckle.Shell.WindowChrome.Tests/
 │   │   ├── Deckle.Shell.WindowChrome.Tests.csproj
-│   │   ├── NavigationPaneStateTests.cs
-│   │   └── NavigationPaneWidthTests.cs
+│   │   └── NavigationPaneStateTests.cs
 │   ├── Deckle.TestSupport/
 │   │   ├── Deckle.TestSupport.csproj
 │   │   ├── EventArgsExtensions.cs

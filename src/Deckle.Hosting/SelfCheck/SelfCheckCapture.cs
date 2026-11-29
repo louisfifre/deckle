@@ -51,12 +51,17 @@ public static class SelfCheckCapture
         string? file = null;
         int width = 0, height = 0;
         string? error = null;
+        string? voided = null;
         if (loaded)
         {
             nint hwnd = WindowNative.GetWindowHandle(window);
-            if (await run.CaptureAsync(hwnd, name, page, label) && run.LastFile is { } captured)
+            // In render mode no system capture is taken: the run reads no
+            // system-composed pixel, so it does not depend on the system's
+            // composition of a window nobody sees.
+            if (!RenderOnly && await run.CaptureAsync(hwnd, name, page, label) && run.LastFile is { } captured)
             {
                 file = Path.Combine("captures", captured);
+                voided = await FindVoidAsync(Path.Combine(run.Directory, captured));
             }
             else
             {
@@ -75,7 +80,63 @@ public static class SelfCheckCapture
                 }
             }
         }
-        return new SelfCheckSurface(name, page, label, loaded, ms, file, closed, left, technique, width, height, null, error);
+        return new SelfCheckSurface(name, page, label, loaded, ms, file, closed, left, technique, width, height, null, error, voided);
+    }
+
+    public const string Flag = "--capture";
+    public const string RenderMode = "render";
+
+    // True when the run was asked for `--capture render`: every window is then
+    // taken by the framework's render alone. Set once by the executable before
+    // its walk, from its arguments, so the many places that photograph a window
+    // do not each carry the mode.
+    public static bool RenderOnly { get; set; }
+
+    // The value after --capture, or null when the flag is absent; as
+    // SelfCheckTarget.ReadArgument reads --only.
+    public static string? ReadArgument(string[] args)
+    {
+        int flag = Array.IndexOf(args, Flag);
+        if (flag < 0) return null;
+        return flag + 1 < args.Length ? args[flag + 1] : "";
+    }
+
+    // Reads the mode from the arguments; anything but "render" keeps the system capture.
+    public static void UseArguments(string[] args)
+        => RenderOnly = string.Equals(ReadArgument(args), RenderMode, StringComparison.OrdinalIgnoreCase);
+
+    // Null when the capture can be true; else the sentence that voids the run.
+    // The image is read back from the file the system wrote, because the
+    // capture reports success whatever it holds (28 November: all white).
+    internal static async Task<string?> FindVoidAsync(string path)
+    {
+        try
+        {
+            (byte[] pixels, int width, int height) = await ReadBgraAsync(path);
+            CaptureFlatness.Result flat = CaptureFlatness.Measure(pixels, width, height);
+            if (!flat.IsVoid) return null;
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"the system's capture is one colour ({flat.Hex}) on {flat.Share * 100:0.00} % of its interior, a value that cannot be true");
+        }
+        catch (Exception ex)
+        {
+            return $"the system's capture could not be read back: {ex.GetType().Name}: {ex.Message}";
+        }
+    }
+
+    // A PNG's pixels as BGRA8, not colour managed, with its size.
+    public static async Task<(byte[] Pixels, int Width, int Height)> ReadBgraAsync(string path)
+    {
+        using var file = File.OpenRead(path);
+        using Windows.Storage.Streams.IRandomAccessStream stream = file.AsRandomAccessStream();
+        Windows.Graphics.Imaging.BitmapDecoder decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+        Windows.Graphics.Imaging.PixelDataProvider data = await decoder.GetPixelDataAsync(
+            Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+            Windows.Graphics.Imaging.BitmapAlphaMode.Straight,
+            new Windows.Graphics.Imaging.BitmapTransform(),
+            Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation,
+            Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
+        return (data.DetachPixelData(), (int)decoder.PixelWidth, (int)decoder.PixelHeight);
     }
 
     // A capture shows the page alone. The walk itself leaves transient UI open:

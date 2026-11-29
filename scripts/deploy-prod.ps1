@@ -166,17 +166,18 @@ if ($LASTEXITCODE -ne 0) { throw "The Release build failed (exit code $LASTEXITC
 $output = Join-Path $BuildTree 'artifacts\bin\Deckle.App\release'
 if ((Get-BuildCommit $output) -ne $Commit) { throw "The build output under $output is not commit $Commit." }
 
-# Prod is the published Deckle alone: Mail, Deckle Folders and Deckle Movies are separate apps
-# (DeckleMail.exe, DeckleFolders.exe, DeckleMovies.exe) the maintainer tests from a checkout. The
-# guard test in Deckle.App.Tests (PublishedClosureTests) covers the references;
+# Prod is the published Deckle alone: Mail, Deckle Folders, Deckle Movies and Deckle Browser are
+# separate apps (DeckleMail.exe, DeckleFolders.exe, DeckleMovies.exe, DeckleBrowser.exe) the maintainer
+# tests from a checkout. The guard test in Deckle.App.Tests (PublishedClosureTests) covers the references;
 # this checks the artifact itself, which is what would reach the maintainer.
-# The apps' own assemblies are named DeckleMail, DeckleFolders and DeckleMovies, so the
-# libraries to look for are the Deckle.Mail*, Deckle.Folders* and Deckle.Movies* ones.
+# The apps' own assemblies are named DeckleMail, DeckleFolders, DeckleMovies and DeckleBrowser,
+# so the libraries to look for are the Deckle.Mail*, Deckle.Folders*, Deckle.Movies* and
+# Deckle.Browser* ones.
 $unpublished = @(Get-ChildItem -LiteralPath $output -File |
-    Where-Object { $_.Name -like 'Deckle.Mail*' -or $_.Name -like 'Deckle.Folders*' -or $_.Name -like 'DeckleMail*' -or $_.Name -like 'DeckleFolders*' -or $_.Name -like 'Deckle.Movies*' -or $_.Name -like 'DeckleMovies*' } |
+    Where-Object { $_.Name -like 'Deckle.Mail*' -or $_.Name -like 'Deckle.Folders*' -or $_.Name -like 'DeckleMail*' -or $_.Name -like 'DeckleFolders*' -or $_.Name -like 'Deckle.Movies*' -or $_.Name -like 'DeckleMovies*' -or $_.Name -like 'Deckle.Browser*' -or $_.Name -like 'DeckleBrowser*' } |
     ForEach-Object { $_.Name })
 if ($unpublished.Count -gt 0) {
-    throw "The Release build holds files of an unpublished app: $($unpublished -join ', '). Mail, Deckle Folders and Deckle Movies are not part of the published Deckle; nothing was staged."
+    throw "The Release build holds files of an unpublished app: $($unpublished -join ', '). Mail, Deckle Folders, Deckle Movies and Deckle Browser are not part of the published Deckle; nothing was staged."
 }
 
 if (-not $SkipSelfCheck) {
