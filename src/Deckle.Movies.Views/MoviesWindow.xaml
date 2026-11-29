@@ -48,7 +48,6 @@
                         IsSettingsVisible="False"
                         IsTitleBarAutoPaddingEnabled="False"
                         AlwaysShowHeader="False"
-                        OpenPaneLength="280"
                         SelectionFollowsFocus="Disabled"
                         ItemInvoked="OnNavItemInvoked">
             <!-- Written out in four parts: a keyed Thickness of "1" ends the

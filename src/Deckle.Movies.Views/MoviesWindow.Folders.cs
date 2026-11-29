@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Shell.WindowChrome;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -22,6 +23,9 @@ public sealed partial class MoviesWindow
     // The "..." button's slot at the end of an item, the same on every item,
     // shown or not.
     private const double MoreSlotWidth = 32;
+
+    // Between an item's name and its "..." slot.
+    private const double ItemColumnSpacing = 4;
 
     // The folders the person added, and the films read from them.
     internal FilmFolderStore Store { get; }
@@ -77,6 +81,9 @@ public sealed partial class MoviesWindow
             parts.SetPaneOpen(Nav.IsPaneOpen);
             at++;
         }
+
+        // The shared width rule, plus a folder's "..." slot.
+        NavigationPane.FitToLabels(Nav, item => item.Tag is FilmFolder ? ItemColumnSpacing + MoreSlotWidth : 0);
     }
 
     // One item and what it shows, empty until Show gives it a folder. The
@@ -95,7 +102,7 @@ public sealed partial class MoviesWindow
         };
         Button more = MoreButton();
 
-        var content = new Grid { ColumnSpacing = 4 };
+        var content = new Grid { ColumnSpacing = ItemColumnSpacing };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(MoreSlotWidth) });
         content.Children.Add(name);
