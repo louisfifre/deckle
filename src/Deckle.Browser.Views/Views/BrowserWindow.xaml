@@ -65,39 +65,42 @@
 
                     <!-- The button row: pane toggle, back, forward, reload. It
                          is the window's drag region (SetTitleBar); in the rail
-                         it stands in a column. -->
+                         it stands in a column. The glyphs are 12, Explorer's
+                         size for its back, forward and refresh: at the title
+                         bar's 16 they read as large beside the page (Louis,
+                         2026-11-29). -->
                     <Grid x:Name="ButtonRow" Background="Transparent" MinHeight="40">
                         <StackPanel x:Name="ButtonStack" Orientation="Horizontal" Spacing="2" Margin="4,4,0,4"
                                     HorizontalAlignment="Left">
                             <Button x:Name="PaneToggleButton"
                                     x:Uid="BrowserPaneToggleButton"
                                     Style="{StaticResource SubtleButtonStyle}"
-                                    Width="40" Height="32" Padding="0"
+                                    Width="36" Height="32" Padding="0"
                                     Click="OnPaneToggleClick">
-                                <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="16" />
+                                <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="12" />
                             </Button>
                             <Button x:Name="BackButton"
                                     x:Uid="BrowserBackButton"
                                     Style="{StaticResource SubtleButtonStyle}"
-                                    Width="40" Height="32" Padding="0"
+                                    Width="36" Height="32" Padding="0"
                                     IsEnabled="False"
                                     Click="OnBackClick">
-                                <FontIcon Glyph="{StaticResource Icon.Browser.Back}" FontSize="16" />
+                                <FontIcon Glyph="{StaticResource Icon.Browser.Back}" FontSize="12" />
                             </Button>
                             <Button x:Name="ForwardButton"
                                     x:Uid="BrowserForwardButton"
                                     Style="{StaticResource SubtleButtonStyle}"
-                                    Width="40" Height="32" Padding="0"
+                                    Width="36" Height="32" Padding="0"
                                     IsEnabled="False"
                                     Click="OnForwardClick">
-                                <FontIcon Glyph="{StaticResource Icon.Browser.Forward}" FontSize="16" />
+                                <FontIcon Glyph="{StaticResource Icon.Browser.Forward}" FontSize="12" />
                             </Button>
                             <Button x:Name="ReloadButton"
                                     x:Uid="BrowserReloadButton"
                                     Style="{StaticResource SubtleButtonStyle}"
-                                    Width="40" Height="32" Padding="0"
+                                    Width="36" Height="32" Padding="0"
                                     Click="OnReloadClick">
-                                <FontIcon Glyph="{StaticResource Icon.Refresh}" FontSize="16" />
+                                <FontIcon Glyph="{StaticResource Icon.Refresh}" FontSize="12" />
                             </Button>
                             <TextBlock x:Name="PrivateLabel"
                                        x:Uid="BrowserPrivateLabel"
@@ -170,7 +173,9 @@
                     <!-- The pinned sites: icon tiles, as many columns as the
                          pane's width holds (min 64, stretched). A tile shows
                          its site's icon alone; the selected one an accent
-                         outline; a page that plays sound a speaker. -->
+                         outline; a page that plays sound a speaker. The icon
+                         is 16, the size a site draws its favicon for: at 24
+                         it was enlarged and read blurred (Louis, 2026-11-29). -->
                     <ItemsView x:Name="PinnedGrid"
                                Grid.Row="2"
                                Margin="8,0,8,8"
@@ -200,9 +205,9 @@
                                         </Grid.ContextFlyout>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
                                                Visibility="{x:Bind IconVisibility, Mode=OneWay}"
-                                               Width="24" Height="24"
+                                               Width="16" Height="16"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <FontIcon Glyph="&#xE774;" FontSize="20"
+                                        <FontIcon Glyph="&#xE774;" FontSize="16"
                                                   Visibility="{x:Bind GlyphVisibility, Mode=OneWay}"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -238,9 +243,12 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- The tabs: a line is the icon first, the title, a close
-                         button on hover or selection, and a grip on the right
-                         edge. Dragging a line reorders the session's tabs. -->
+                    <!-- The tabs: a line is the icon first, the title, then on
+                         hover a grip, and the close button at the right edge,
+                         on hover or selection. Dragging a line reorders the
+                         session's tabs. A grip drawn on every line read as an
+                         odd mark and took the close button's place (Louis,
+                         2026-11-29): it shows only under the pointer. -->
                     <ListView x:Name="TabList"
                               Grid.Row="4"
                               Margin="4,0,4,0"
@@ -291,21 +299,22 @@
                                                Text="{x:Bind Tooltip, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
-                                    <Button Grid.Column="2"
+                                    <FontIcon Grid.Column="2"
+                                              Glyph="&#xE784;" FontSize="14"
+                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                              VerticalAlignment="Center"
+                                              Visibility="{x:Bind GripVisibility, Mode=OneWay}" />
+                                    <Button Grid.Column="3"
                                             x:Uid="BrowserCloseTabButton"
                                             Tag="{x:Bind}"
                                             Style="{StaticResource SubtleButtonStyle}"
                                             Width="24" Height="24" Padding="0"
+                                            Margin="0,0,4,0"
                                             VerticalAlignment="Center"
                                             Visibility="{x:Bind CloseVisibility, Mode=OneWay}"
                                             Click="OnCloseTabClick">
                                         <FontIcon Glyph="&#xE711;" FontSize="10" />
                                     </Button>
-                                    <FontIcon Grid.Column="3"
-                                              Glyph="&#xE784;" FontSize="14"
-                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                              VerticalAlignment="Center"
-                                              Margin="0,0,4,0" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>

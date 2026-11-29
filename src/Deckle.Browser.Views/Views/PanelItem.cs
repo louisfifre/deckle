@@ -116,12 +116,17 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         get => _isHovered;
         set
         {
-            if (Set(ref _isHovered, value)) Raise(nameof(CloseVisibility));
+            if (!Set(ref _isHovered, value)) return;
+            Raise(nameof(CloseVisibility));
+            Raise(nameof(GripVisibility));
         }
     }
 
     // The close button of a tab's line shows on hover and on the selected one.
     public Visibility CloseVisibility => _isHovered || _isSelected ? Visibility.Visible : Visibility.Collapsed;
+
+    // The grip that says a line can be dragged shows under the pointer only.
+    public Visibility GripVisibility => _isHovered ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsPlaying
     {
