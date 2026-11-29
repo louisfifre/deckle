@@ -35,7 +35,7 @@ new Promise(function(resolve){
   var fcpEntry=performance.getEntriesByName('first-contentful-paint')[0];
   var lcp=null;
   try{new PerformanceObserver(function(l){var e=l.getEntries();if(e.length)lcp=e[e.length-1].startTime;}).observe({type:'largest-contentful-paint',buffered:true});}catch(e){}
-  setTimeout(function(){resolve(JSON.stringify({ttfb:nav.responseStart||null,fcp:fcpEntry?fcpEntry.startTime:null,dcl:nav.domContentLoadedEventEnd||null,load:nav.loadEventEnd||null,lcp:lcp,cosmeticSheets:(document.adoptedStyleSheets||[]).filter(function(x){return x.cssRules.length>=400&&x.cssRules[0].cssText.indexOf('display: none !important')>=0;}).length}));},100);
+  setTimeout(function(){resolve(JSON.stringify({status:nav.responseStatus||null,ttfb:nav.responseStart||null,fcp:fcpEntry?fcpEntry.startTime:null,dcl:nav.domContentLoadedEventEnd||null,load:nav.loadEventEnd||null,lcp:lcp,cosmeticSheets:(document.adoptedStyleSheets||[]).filter(function(x){return x.cssRules.length>=400&&x.cssRules[0].cssText.indexOf('display: none !important')>=0;}).length}));},100);
 })
 '@
 
@@ -202,7 +202,7 @@ function Find-Zen {
 function ConvertTo-Metrics {
     param([string]$Text, $Row)
     $m = $Text | ConvertFrom-Json
-    foreach ($k in 'ttfb', 'fcp', 'dcl', 'load', 'lcp', 'cosmeticSheets') {
+    foreach ($k in 'status', 'ttfb', 'fcp', 'dcl', 'load', 'lcp', 'cosmeticSheets') {
         $v = if ($m.PSObject.Properties[$k]) { $m.$k } else { $null }
         $Row[$k] = Round1 $v
     }

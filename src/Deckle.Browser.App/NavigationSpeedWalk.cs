@@ -21,11 +21,15 @@ namespace Deckle.Browser.App;
 //
 // A load is timed from Navigate to NavigationCompleted (hostMs, on the app's clock),
 // and read in the page by Navigation Timing and the paint entries (ttfb, fcp, dcl,
-// load, lcp, in ms from the navigation's start; cosmeticSheets, the constructed sheets
+// load, lcp, in ms from the navigation's start; status, the document's HTTP status as
+// the page reads it (Navigation Timing's responseStatus), since a server's error page
+// still loads and paints; cosmeticSheets, the constructed sheets
 // of 400 rules or more that hide, which tells whether the cosmetic script ran): the same script the Edge and Zen
 // runs of scripts/bench/browser-speed-reference.ps1 evaluate. The handler's own cost on the
 // interface thread (all of it, the engine's question, the shield) and the requests it
-// saw are read before and after. One line of speed.jsonl a load; the addresses stay
+// saw are read before and after. ok is NavigationCompleted's IsSuccess, false for a
+// 4xx answer too (a page not found, a site's wall against robots): httpStatus and
+// webError say which. One line of speed.jsonl a load; the addresses stay
 // in that file, which is the maintainer's to read, never in the log.
 internal static class NavigationSpeedWalk
 {
@@ -44,7 +48,7 @@ internal static class NavigationSpeedWalk
           var fcpEntry=performance.getEntriesByName('first-contentful-paint')[0];
           var lcp=null;
           try{new PerformanceObserver(function(l){var e=l.getEntries();if(e.length)lcp=e[e.length-1].startTime;}).observe({type:'largest-contentful-paint',buffered:true});}catch(e){}
-          setTimeout(function(){resolve(JSON.stringify({ttfb:nav.responseStart||null,fcp:fcpEntry?fcpEntry.startTime:null,dcl:nav.domContentLoadedEventEnd||null,load:nav.loadEventEnd||null,lcp:lcp,cosmeticSheets:(document.adoptedStyleSheets||[]).filter(function(x){return x.cssRules.length>=400&&x.cssRules[0].cssText.indexOf('display: none !important')>=0;}).length}));},100);
+          setTimeout(function(){resolve(JSON.stringify({status:nav.responseStatus||null,ttfb:nav.responseStart||null,fcp:fcpEntry?fcpEntry.startTime:null,dcl:nav.domContentLoadedEventEnd||null,load:nav.loadEventEnd||null,lcp:lcp,cosmeticSheets:(document.adoptedStyleSheets||[]).filter(function(x){return x.cssRules.length>=400&&x.cssRules[0].cssText.indexOf('display: none !important')>=0;}).length}));},100);
         })
         """;
 
@@ -124,6 +128,9 @@ internal static class NavigationSpeedWalk
             row["hostMs"] = Math.Round(clock.Elapsed.TotalMilliseconds, 1);
             row["ok"] = finished && navigation.Result;
             row["timedOut"] = !finished;
+            (_, int httpStatus, string webError) = browser.LastNavigationForReview;
+            row["httpStatus"] = httpStatus;
+            row["webError"] = webError;
             await Task.Delay(SettleMs);
 
             (double handler1, double engine1, double shield1) = browser.AdblockCostForReview;
@@ -138,7 +145,7 @@ internal static class NavigationSpeedWalk
             if (JsonNode.Parse(result)?["result"]?["value"]?.GetValue<string>() is { } json
                 && JsonNode.Parse(json) is JsonObject metrics)
             {
-                foreach (string key in new[] { "ttfb", "fcp", "dcl", "load", "lcp", "cosmeticSheets" })
+                foreach (string key in new[] { "status", "ttfb", "fcp", "dcl", "load", "lcp", "cosmeticSheets" })
                     row[key] = metrics[key] is JsonValue v && v.TryGetValue(out double d) ? Math.Round(d, 1) : null;
             }
         }

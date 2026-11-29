@@ -448,6 +448,7 @@ public sealed partial class BrowserWindow : Window
         };
         core.NavigationCompleted += (_, args) =>
         {
+            LastNavigationForReview = (args.IsSuccess, args.HttpStatusCode, args.WebErrorStatus.ToString());
             OnNavigationCompleted(panel, args);
             AdblockNavigationCompleted(panel, core);
             if (args.IsSuccess && !_isPrivate) _history.Record(core.Source, core.DocumentTitle, DateTimeOffset.UtcNow);
@@ -893,6 +894,10 @@ public sealed partial class BrowserWindow : Window
         await panel.Loaded.Task;
         return await panel.View!.CoreWebView2.ExecuteScriptAsync(script);
     }
+
+    /// <summary>How the last top-level navigation of any page of this window ended: its success,
+    /// HTTP status and web error status, as NavigationCompleted gave them. Read by the self-check.</summary>
+    public (bool IsSuccess, int HttpStatusCode, string WebErrorStatus) LastNavigationForReview { get; private set; }
 
     /// <summary>Waits for the shown page to be ready (its environment created
     /// and its first page loaded), then navigates it and waits for the

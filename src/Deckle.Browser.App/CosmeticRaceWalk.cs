@@ -30,9 +30,18 @@ namespace Deckle.Browser.App;
 // waited for the request, on every page with cosmetic rules). On the loopback
 // server the first byte comes in a few milliseconds; a load whose first byte
 // (Navigation Timing's responseStart) comes 250 ms or more after its start fails.
+//
+// Then a page the browser keeps in its cache (cached.html, max-age an hour) is
+// loaded once, and 10 times more, each from about:blank, as a new tab opens it:
+// such a document is created before the script added at its navigation's start
+// is in place (a regression: on those loads the hiding never came). A load
+// passes when the block is hidden within a second of the page's load, as a person sees it;
+// whether it was already hidden at the page's first script is noted, not judged.
 internal static class CosmeticRaceWalk
 {
     private const int Loads = 20;
+    private const int CachedLoads = 10;
+    private const int HiddenWithinMs = 1000;
     private const double HeldAfterMs = 250;
 
     private const string Page =
@@ -54,6 +63,7 @@ internal static class CosmeticRaceWalk
         try
         {
             await LoadAsync(measures, failures, browser, port);
+            await LoadCachedFromBlankAsync(measures, failures, browser, port);
         }
         finally
         {
@@ -109,6 +119,35 @@ internal static class CosmeticRaceWalk
         if (!notHeld) failures.Add($"a document's first byte came {slowestFirstByteMs:0} ms after its start: its request was held");
     }
 
+    private static async Task LoadCachedFromBlankAsync(string measures, List<string> failures, BrowserWindow browser, int port)
+    {
+        var page = new Uri($"http://127.0.0.1:{port}/cached.html");
+        await browser.NavigateAsync(page);
+        int hiddenAfterLoad = 0, hiddenAtParse = 0;
+        double slowestHiddenMs = 0;
+        for (int n = 1; n <= CachedLoads; n++)
+        {
+            await browser.NavigateAsync(new Uri("about:blank"));
+            bool ready = await browser.NavigateAsync(page);
+            // The shell's own run of the script comes a few milliseconds after the load on so small a page.
+            string after = "false";
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (waited.ElapsedMilliseconds < HiddenWithinMs
+                && (after = await browser.ExecuteScriptAsync("getComputedStyle(document.querySelector('.walk-ad')).display==='none'")) != "true")
+                await Task.Delay(20);
+            if (after == "true") slowestHiddenMs = Math.Max(slowestHiddenMs, waited.Elapsed.TotalMilliseconds);
+            string atParse = await browser.ExecuteScriptAsync("window.__adHiddenAtParse");
+            if (ready && after == "true") hiddenAfterLoad++;
+            if (atParse == "true") hiddenAtParse++;
+        }
+
+        bool pass = hiddenAfterLoad == CachedLoads;
+        await File.AppendAllTextAsync(measures,
+            $"a cached page opened from about:blank gets its cosmetic hiding: hidden within {HiddenWithinMs} ms of its load on {hiddenAfterLoad} of {CachedLoads} loads (slowest {slowestHiddenMs:0} ms): {(pass ? "pass" : "FAIL")}"
+            + $" (already hidden at its first script on {hiddenAtParse}, noted)" + Environment.NewLine);
+        if (!pass) failures.Add($"a cached page opened from about:blank was hidden on {hiddenAfterLoad} of {CachedLoads} loads");
+    }
+
     private static async Task ServeAsync(TcpListener listener, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -138,12 +177,13 @@ internal static class CosmeticRaceWalk
 
                 string line = head.ToString().Split("\r\n")[0];
                 string[] parts = line.Split(' ');
-                bool ok = parts.Length >= 2 && parts[0] == "GET"
-                    && (parts[1] == "/race.html" || parts[1].StartsWith("/race.html?", StringComparison.Ordinal));
+                bool cached = parts.Length >= 2 && parts[0] == "GET" && parts[1] == "/cached.html";
+                bool ok = cached || (parts.Length >= 2 && parts[0] == "GET"
+                    && (parts[1] == "/race.html" || parts[1].StartsWith("/race.html?", StringComparison.Ordinal)));
                 byte[] body = ok ? Encoding.UTF8.GetBytes(Page) : Encoding.UTF8.GetBytes("not found");
                 string header = (ok ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found") + "\r\n"
                     + (ok ? "Content-Type: text/html; charset=utf-8" : "Content-Type: text/plain; charset=utf-8") + "\r\n"
-                    + $"Content-Length: {body.Length}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n";
+                    + $"Content-Length: {body.Length}\r\nConnection: close\r\nCache-Control: {(cached ? "max-age=3600" : "no-store")}\r\n\r\n";
                 await stream.WriteAsync(Encoding.ASCII.GetBytes(header), token);
                 await stream.WriteAsync(body, token);
                 await stream.FlushAsync(token);

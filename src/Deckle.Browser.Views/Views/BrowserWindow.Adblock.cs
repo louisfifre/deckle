@@ -26,6 +26,16 @@ namespace Deckle.Browser.Views;
 // so a hold on that request waited for an add that waited for the request, ran
 // to its 500 ms limit on every page with cosmetic rules, and won no race.
 //
+// An add made during a navigation is not sure to reach that navigation's
+// document: WebView2 applies it to future navigations once its task completes.
+// A page from the cache, opened from about:blank (a new tab), is created before
+// it, and its script never ran (BrowserAdblockBugNotes.md). So the script marks
+// the page with its navigation's ticket and does nothing when the mark is
+// already there; at DOMContentLoaded the shell reads the mark and, when it is
+// missing, runs the same script in the page. Run that way it comes after the
+// page's own scripts have parsed: the hiding holds from then on, and the
+// scriptlets act late rather than never.
+//
 // Generic hiding: the engine's cosmetic answer holds the rules of the site and the
 // generic ones without a class or an id, but not the generic rules keyed by a class
 // or an id (##.ad-banner, ###ad-top), most of EasyList's. Those need the names the
@@ -52,8 +62,35 @@ public sealed partial class BrowserWindow
         // of workers, which the two-argument one leaves to the page's document.
         core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
         core.WebResourceRequested += (_, args) => OnWebResourceRequested(panel, args);
-        core.DOMContentLoaded += (_, _) => _ = GenericHidePassAsync(panel, core, panel.CosmeticTicket);
+        core.DOMContentLoaded += (_, _) =>
+        {
+            _ = ApplyCosmeticIfMissedAsync(panel, core, panel.CosmeticTicket);
+            _ = GenericHidePassAsync(panel, core, panel.CosmeticTicket);
+        };
     }
+
+    // The document-created script missed this navigation's document (its mark is absent):
+    // the same script runs in the page now. It guards itself, so a second run does nothing.
+    private static async Task ApplyCosmeticIfMissedAsync(PanelItem panel, CoreWebView2 core, int ticket)
+    {
+        try
+        {
+            if (ticket != panel.CosmeticTicket || panel.CosmeticScript is not { } script || core.IsSuspended) return;
+            string marked = await core.ExecuteScriptAsync(CosmeticMarkCheck(ticket));
+            if (marked == "true" || ticket != panel.CosmeticTicket) return;
+            await core.ExecuteScriptAsync(script);
+            DeckleBrowserViewsSource.Log.CosmeticScriptMissed();
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            // The page went away: the next navigation tries again.
+        }
+    }
+
+    private const string CosmeticMark = "Symbol.for('deckle.cosmetic.ticket')";
+
+    internal static string CosmeticMarkCheck(int ticket) =>
+        "window[" + CosmeticMark + "]===" + ticket.ToString(CultureInfo.InvariantCulture);
 
     // The page finished loading: one pass now, two later; all belong to this navigation.
     private void AdblockNavigationCompleted(PanelItem panel, CoreWebView2 core)
@@ -195,6 +232,7 @@ public sealed partial class BrowserWindow
     {
         int ticket = ++panel.CosmeticTicket;
         panel.CosmeticResources = null;
+        panel.CosmeticScript = null;
         if (panel.CosmeticScriptId is { } previous)
         {
             panel.CosmeticScriptId = null;
@@ -206,7 +244,8 @@ public sealed partial class BrowserWindow
 
         CosmeticResources cosmetic = engine.Cosmetic(target.AbsoluteUri);
         panel.CosmeticResources = cosmetic;
-        string? script = CosmeticScript(cosmetic);
+        string? script = CosmeticScript(cosmetic, ticket);
+        panel.CosmeticScript = script;
         if (script is null) return;
 
         string id = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
@@ -216,12 +255,17 @@ public sealed partial class BrowserWindow
     }
 
     /// <summary>The script that hides the selectors (a constructed stylesheet, which needs no
-    /// element of the page yet) and then runs the scriptlets; null when there is nothing to do.</summary>
-    internal static string? CosmeticScript(CosmeticResources cosmetic)
+    /// element of the page yet) and then runs the scriptlets, once a page: it marks the page with
+    /// the navigation's ticket and does nothing when that mark is already there. Null when there
+    /// is nothing to do.</summary>
+    internal static string? CosmeticScript(CosmeticResources cosmetic, int ticket)
     {
         if (cosmetic.HideSelectors.Count == 0 && cosmetic.InjectedScript.Length == 0) return null;
 
+        string mark = "window[" + CosmeticMark + "]";
         var script = new StringBuilder();
+        script.Append("if(").Append(CosmeticMarkCheck(ticket)).Append("){}else{")
+            .Append(mark).Append('=').Append(ticket.ToString(CultureInfo.InvariantCulture)).Append(";\n");
         if (cosmetic.HideSelectors.Count > 0)
         {
             string css = string.Join("\n", cosmetic.HideSelectors.Select(s => s + " { display: none !important; }"));
@@ -229,7 +273,8 @@ public sealed partial class BrowserWindow
                 .Append(JsonSerializer.Serialize(css))
                 .Append(");document.adoptedStyleSheets=[...document.adoptedStyleSheets,s];}catch(e){}})();\n");
         }
-        if (cosmetic.InjectedScript.Length > 0) script.Append(cosmetic.InjectedScript);
+        if (cosmetic.InjectedScript.Length > 0) script.Append(cosmetic.InjectedScript).Append('\n');
+        script.Append('}');
         return script.ToString();
     }
 

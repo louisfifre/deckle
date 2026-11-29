@@ -2,7 +2,7 @@
 .SYNOPSIS
     Summarize the navigation speed measures of Deckle Browser and its references
 .DESCRIPTION
-    Reads one or more speed.jsonl files (the rows that NavigationSpeedWalk writes for Deckle Browser in its three modes of the blocker, and that browser-speed-reference.ps1 writes for Edge and Zen), leaves out the warm-up round and the failed loads, and prints two tables in Markdown: for each page, browser and mode, cold and warm, the median of the first byte (ttfb), the first contentful paint (fcp), the load event (load) and the largest contentful paint (lcp), with the spread of fcp and load (25th to 75th percentile) and the number of loads (a headless Zen paints nothing, so it has no fcp nor lcp); then, for each browser and mode, the mean over the pages of those medians, and for Deckle the handler's cost on the interface thread. All times in milliseconds from the navigation's start.
+    Reads one or more speed.jsonl files (the rows that NavigationSpeedWalk writes for Deckle Browser in its three modes of the blocker, and that browser-speed-reference.ps1 writes for Edge and Zen), leaves out the warm-up round and the failed loads (no load event, or a document answered with an HTTP status of 400 or more: a page not found or a site's wall against robots still loads and paints, so it is not a measure of the page), then lists the loads left out by page, browser and status, and prints two tables in Markdown: for each page, browser and mode, cold and warm, the median of the first byte (ttfb), the first contentful paint (fcp), the load event (load) and the largest contentful paint (lcp), with the spread of fcp and load (25th to 75th percentile) and the number of loads (a headless Zen paints nothing, so it has no fcp nor lcp); then, for each browser and mode, the mean over the pages of those medians, and for Deckle the handler's cost on the interface thread. All times in milliseconds from the navigation's start.
 .PARAMETER Path
     The speed.jsonl files to read.
 .PARAMETER Output
@@ -32,11 +32,17 @@ function Get-Quantile([double[]]$values, [double]$q) {
 function Format-Ms($value) { if ($null -eq $value) { '–' } else { '{0:0}' -f $value } }
 
 $rows = foreach ($file in $Path) { Get-Content -LiteralPath $file | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } }
-$measured = @($rows | Where-Object { -not $_.warmup -and $_.ok -and $null -ne $_.load })
-$failed = @($rows | Where-Object { -not $_.warmup -and -not ($_.ok -and $null -ne $_.load) })
+function Test-Measured($row) { $row.ok -and $null -ne $row.load -and -not ($row.status -ge 400) }
+$measured = @($rows | Where-Object { -not $_.warmup -and (Test-Measured $_) })
+$failed = @($rows | Where-Object { -not $_.warmup -and -not (Test-Measured $_) })
 
 $lines = [System.Collections.Generic.List[string]]::new()
-$lines.Add("Loads kept: $($measured.Count); left out (failed, timed out or no load event): $($failed.Count).")
+$lines.Add("Loads kept: $($measured.Count); left out (failed, timed out, no load event or an HTTP status of 400 or more): $($failed.Count).")
+foreach ($group in $failed | Group-Object page, browser, status | Sort-Object Name) {
+    $first = $group.Group[0]
+    $status = if ($null -ne $first.status) { "HTTP $($first.status)" } else { 'no status read' }
+    $lines.Add("- left out: $($first.page) · $($first.browser) · $status · $($group.Count) loads")
+}
 $lines.Add('')
 $lines.Add('| page | browser · mode | cache | n | ttfb | fcp (p25–p75) | load (p25–p75) | lcp |')
 $lines.Add('|---|---|---|---|---|---|---|---|')
