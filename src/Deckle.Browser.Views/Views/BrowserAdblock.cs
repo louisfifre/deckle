@@ -35,8 +35,18 @@ public static class BrowserAdblock
     /// <summary>The engine in force, or null while none was built (nothing is blocked).</summary>
     public static AdblockEngine? Engine
     {
-        get { lock (Gate) return _engine; }
+        get { lock (Gate) return _suspended ? null : _engine; }
     }
+
+    /// <summary>For the navigation speed measure only: true makes the blocker act as if no engine
+    /// were built (nothing blocked, no cosmetic script), the engine kept for when it goes back to false.</summary>
+    public static bool SuspendedForReview
+    {
+        get { lock (Gate) return _suspended; }
+        set { lock (Gate) _suspended = value; }
+    }
+
+    private static bool _suspended;
 
     /// <summary>The rule count and the duration in milliseconds of the last build of the
     /// engine from the lists (0 before any): the figures the log line carries.</summary>

@@ -24,9 +24,16 @@ namespace Deckle.Browser.App;
 // script, which reaches the same navigation. A load whose first script saw the
 // block still shown is a load whose document was created before the browser
 // process had the cosmetic script: a miss, and a failure.
+//
+// The same loads pin that the document's request is never held for the script
+// (a regression: a hold of up to 500 ms waited for a script add that itself
+// waited for the request, on every page with cosmetic rules). On the loopback
+// server the first byte comes in a few milliseconds; a load whose first byte
+// (Navigation Timing's responseStart) comes 250 ms or more after its start fails.
 internal static class CosmeticRaceWalk
 {
     private const int Loads = 20;
+    private const double HeldAfterMs = 250;
 
     private const string Page =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>race</title></head><body>"
@@ -60,8 +67,8 @@ internal static class CosmeticRaceWalk
 
     private static async Task LoadAsync(string measures, List<string> failures, BrowserWindow browser, int port)
     {
-        long waitsBefore = browser.CosmeticWaitsForReview;
         int held = 0, missedByShell = 0, missedByPage = 0, unread = 0;
+        double slowestFirstByteMs = 0;
         for (int n = 1; n <= Loads; n++)
         {
             bool byShell = n % 2 == 1;
@@ -77,6 +84,9 @@ internal static class CosmeticRaceWalk
             }
 
             string hidden = await browser.ExecuteScriptAsync("window.__adHiddenAtParse");
+            string firstByte = await browser.ExecuteScriptAsync("(performance.getEntriesByType('navigation')[0]||{}).responseStart||-1");
+            if (double.TryParse(firstByte, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double ms))
+                slowestFirstByteMs = Math.Max(slowestFirstByteMs, ms);
             if (ready && hidden == "true") held++;
             else if (!ready || hidden != "false")
             {
@@ -87,13 +97,16 @@ internal static class CosmeticRaceWalk
             else missedByPage++;
         }
 
-        long waited = browser.CosmeticWaitsForReview - waitsBefore;
         bool pass = held == Loads;
+        bool notHeld = slowestFirstByteMs < HeldAfterMs;
         await File.AppendAllTextAsync(measures,
-            $"cosmetic race: the hide rule held before the page's first script on {held} of {Loads} loads (10 by the shell, 10 by the page): {(pass ? "pass" : "FAIL")}; {waited} of {Loads} document requests waited for the script"
+            $"cosmetic race: the hide rule held before the page's first script on {held} of {Loads} loads (10 by the shell, 10 by the page): {(pass ? "pass" : "FAIL")}"
             + (pass ? "" : $" (missed by the shell {missedByShell}, by the page {missedByPage}, unread {unread})")
+            + Environment.NewLine
+            + $"a page's document is never held for its cosmetic script: slowest first byte {slowestFirstByteMs:0} ms of {Loads} loads (under {HeldAfterMs:0} ms expected): {(notHeld ? "pass" : "FAIL")}"
             + Environment.NewLine);
         if (!pass) failures.Add($"the hide rule held on {held} of {Loads} loads (missed: shell {missedByShell}, page {missedByPage})");
+        if (!notHeld) failures.Add($"a document's first byte came {slowestFirstByteMs:0} ms after its start: its request was held");
     }
 
     private static async Task ServeAsync(TcpListener listener, CancellationToken token)
