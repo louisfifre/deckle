@@ -13,9 +13,9 @@ Assert-True ($errors.Count -eq 0) 'the summary parses'
 $base = Join-Path ([IO.Path]::GetTempPath()) "deckle-speed-summary-$([guid]::NewGuid())"
 $null = New-Item -ItemType Directory -Force -Path $base
 try {
-    function Row($browser, $mode, $round, $fcp, $load, [bool]$ok = $true, $page = 'https://example.com/page') {
+    function Row($browser, $mode, $round, $fcp, $load, [bool]$ok = $true, $page = 'https://example.com/page', $status = 200) {
         [ordered]@{ browser = $browser; mode = $mode; cache = 'cold'; round = $round; warmup = ($round -eq 0); page = $page
-            ok = $ok; ttfb = 10; fcp = $fcp; dcl = 20; load = $load; lcp = $fcp; handlerMs = 1.5; requests = 40 } | ConvertTo-Json -Compress
+            ok = $ok; status = $status; ttfb = 10; fcp = $fcp; dcl = 20; load = $load; lcp = $fcp; handlerMs = 1.5; requests = 40 } | ConvertTo-Json -Compress
     }
     $file = Join-Path $base 'speed.jsonl'
     @(
@@ -25,11 +25,13 @@ try {
         (Row 'deckle' 'blocker' 3 300 700)
         (Row 'deckle' 'blocker' 4 5000 5000 $false)   # a failed load is left out
         (Row 'zen' 'reference' 1 $null 400)           # a headless Zen paints nothing: kept for its load
+        (Row 'edge' 'reference' 1 50 90 $true 'https://example.com/missing' 404)   # an error page loads, but is left out
     ) | Set-Content -LiteralPath $file -Encoding utf8
 
     $out = & pwsh -NoProfile -File $summaryPath -Path $file 2>&1 | Out-String
     Assert-True ($LASTEXITCODE -eq 0) 'the summary exits 0'
-    Assert-True ($out -match 'Loads kept: 4; left out \(failed, timed out or no load event\): 1\.') 'the warm-up round and the failed load are left out'
+    Assert-True ($out -match 'Loads kept: 4; left out \(failed, timed out, no load event or an HTTP status of 400 or more\): 2\.') 'the warm-up round, the failed load and the error page are left out'
+    Assert-True ($out -match '- left out: https://example\.com/missing · edge · HTTP 404 · 1 loads') 'a load left out names its page, browser and status'
     Assert-True ($out -match '\| https://example\.com/page \| deckle · blocker \| cold \| 3 \| 10 \| 200 \(150–250\) \| 500 \(400–600\) \| 200 \|') 'a page row gives the medians and the spread of the kept loads'
     Assert-True ($out -match '\| zen · reference \| cold \| 1 \| 10 \| – \| 400 \|') 'a reference without paint keeps its load and shows no paint'
 }
