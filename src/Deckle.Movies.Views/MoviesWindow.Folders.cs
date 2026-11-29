@@ -178,6 +178,11 @@ public sealed partial class MoviesWindow
                 + "BasedOn=\"{StaticResource DefaultMenuFlyoutPresenterStyle}\">"
                 + "<Setter Property=\"Background\" Value=\"{ThemeResource SolidBackgroundFillColorQuarternaryBrush}\" /></Style>");
             menu.Placement = FlyoutPlacementMode.BottomEdgeAlignedRight;
+            // A tooltip is a popup of its own that ShouldConstrainToRootBounds
+            // does not hold: the menu opened by Invoke gives its first entry the
+            // keyboard focus, which opens that entry's tooltip on the monitor,
+            // in front of the person (tests/Deckle.Movies.App.Tests/MoviesSelfCheckBugNotes.md).
+            foreach (MenuFlyoutItemBase item in menu.Items) ToolTipService.SetToolTip(item, null);
             _reviewMenu = menu;
             menu.ShowAt(anchor);
             return;
