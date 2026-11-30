@@ -154,6 +154,18 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
+│   ├── deckle-playback-ffmpeg/
+│   │   ├── src/
+│   │   │   ├── bin/
+│   │   │   │   └── picture.rs
+│   │   │   ├── annex_b.rs
+│   │   │   ├── lib.rs
+│   │   │   └── y4m.rs
+│   │   ├── tests/
+│   │   │   └── decode.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
 │   ├── Deckle.Browser.Adblock/
 │   │   ├── src/
 │   │   │   └── lib.rs
