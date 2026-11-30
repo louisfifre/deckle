@@ -1527,7 +1527,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TranscriptPanelWindow.Proximity.cs
 │   │   │   ├── TranscriptPanelWindow.Theme.cs
 │   │   │   ├── TranscriptPanelWindow.xaml
-│   │   │   └── TranscriptPanelWindow.xaml.cs
+│   │   │   ├── TranscriptPanelWindow.xaml.cs
+│   │   │   └── TranscriptSubjectBreaks.cs
 │   │   ├── Windows/
 │   │   │   ├── AnimationPreference.cs
 │   │   │   ├── HudOverlayManager.cs
@@ -3333,6 +3334,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingOutlineBugNotes.md
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
+│   │   ├── TranscriptSubjectBreaksTests.cs
 │   │   ├── UtteranceCountdownBugNotes.md
 │   │   ├── UtteranceCountdownCourseTests.cs
 │   │   ├── UtteranceCountdownGeometryTests.cs
