@@ -107,7 +107,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── deckle-playback/
 │   │   ├── src/
 │   │   │   ├── bin/
-│   │   │   │   └── describe.rs
+│   │   │   │   ├── describe.rs
+│   │   │   │   └── key_frame.rs
 │   │   │   ├── ebml/
 │   │   │   │   ├── element.rs
 │   │   │   │   ├── mod.rs
