@@ -22,23 +22,15 @@ Avoid: [extra](#extra), [film folder](#film-folder).
 
 A folder that holds at least one video file: the film, and its extras when it has some. Its cell opens its film page.
 
-Avoid: [genre](#genre).
-
 ### Film page
 
-The page that shows one film folder: its poster, its film and its extras, each with a way to play it.
+The page that shows one film folder: its poster, a large button that plays its film, and its extras, each played by a click.
 
 Avoid: [mosaic](#mosaic).
 
-### Genre
-
-A folder that holds film folders, or other genres, and no video file. Its cell opens its mosaic.
-
-Avoid: [film folder](#film-folder).
-
 ### Mosaic
 
-The page that shows the folders of one folder as a grid of cells, in the order of their names.
+The page that shows the film folders of the folder that holds them as a grid of cells, in the order of their names or grouped by tag.
 
 Avoid: [film page](#film-page).
 
