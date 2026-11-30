@@ -6,7 +6,7 @@
 
 ### Context of use
 
-1. The [user](../GLOSSARY.md#user) works alone on their own computer. They come to their files when they need to know where they stand: what a folder holds, what it weighs, what a photo shows, what can be used or run there. Today that takes the file browser of the [system](../GLOSSARY.md#system), and one [application](../GLOSSARY.md#application) per job. They know the look and the habits of that file browser well. They retouch their photos in an application of their own, and small [agents](../GLOSSARY.md#agent) of theirs run on their computer.
+1. The [user](../GLOSSARY.md#user) works alone on their own computer. They come to their files when they need to know where they stand: what a folder holds, what it weighs, what a photo shows, what can be used or run there. Today that takes the file browser of the [system](../GLOSSARY.md#system), and one [application](../GLOSSARY.md#application) per job. They know the look and the habits of that file browser well. Their photos come from a camera and from their phone. Their films sit side by side on a disk, each in a folder of its own with its [poster](../movies/GLOSSARY.md#poster). They retouch their photos in an application of their own, and small [agents](../GLOSSARY.md#agent) of theirs run on their computer.
 
 ### User need
 
@@ -24,6 +24,10 @@
 8. No photo, and nothing about a photo, leaves the machine.
 9. What can be found without a [model](GLOSSARY.md#model) is found without one, and nothing depends on a large model.
 10. Their agents can do the same jobs, so that no job needs a screen full of fields to fill in.
+11. They recognise a photo, a video or a folder at a glance by its picture.
+12. They read and change what is known of a file where they see it.
+13. They find their files again by the [tags](GLOSSARY.md#tag) they gave them.
+14. They choose a film by its poster and start it from there.
 
 ## Journey
 
@@ -31,8 +35,12 @@
 | --- | --- |
 | bring a folder in | take it as it is, ask nothing, and find by itself the photos, the documents, the code and the [scripts](../GLOSSARY.md#script) it holds |
 | move among their folders and their jobs | keep the same folder whatever the job, and behave like the file browser they know |
+| recognise a file or a folder at a glance | show a photo or a video by its picture, and a folder by its [poster](../movies/GLOSSARY.md#poster) |
+| know and note what a file is | show what is known of it for its type, and let them change it |
+| group files their own way | let them give a file [tags](GLOSSARY.md#tag), then filter and sort by tag |
 | sort the photos of a shoot | show them large with what the camera recorded and a [description](GLOSSARY.md#description), take one [mark](GLOSSARY.md#mark) per photo, and apply all the marks in one step that first shows what will happen |
 | hand the photos over for retouching | open their retouching [application](../GLOSSARY.md#application) on that folder, once the sorting and the notes are done |
+| watch a film | open its [film page](../movies/GLOSSARY.md#film-page) from its poster |
 | find a photo later | search everything they added from what they remember |
 | free some space | show what weighs the most beneath a folder, and where it is |
 | picture what a folder of their work holds | list what can be used or run there, its [links](GLOSSARY.md#link), and what it weighs |
@@ -71,30 +79,43 @@ When it goes well:
 1. The [user](../GLOSSARY.md#user) moves among their folders as in the file browser they know: back, forward, up, and by the path of the folder they are in, one part of it at a time.
 2. From any part of the path, they reach the folders beside it; they can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
 3. Every job looks at the same folder: changing job keeps the folder and what is selected.
-4. They choose how the content of a folder shows: a compact list, large rows, or large previews. Large previews are not only for photos: documents show large too.
-5. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the job.
-6. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
-7. One [gesture](../GLOSSARY.md#gesture) runs the current job again on the current folder, whatever the job.
+4. They are in one job at a time and see which one. They change job by choosing another, never by unticking the one they are in.
+5. They choose how the content of a folder shows: List, Large rows or Gallery. The gallery is not only for photos: documents show large too.
+6. In every view, pointing at an item and selecting it look as they look in the file browser of the system.
+7. A file or a folder opens with the click the user chose for their system: one click when they set one click.
+8. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the job.
+9. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
+10. One [gesture](../GLOSSARY.md#gesture) runs the current job again on the current folder, whatever the job.
 
 ### Looking at files
 
 When it goes well:
 
 1. The plain view of a folder lists its files with their name, the date they were last changed and their size.
-2. Every file shows its type by its icon, whatever the type.
+2. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
 3. On a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
-4. A file selected shows its size, the date it was last changed and where it is. A photo selected shows what the sorting of photos shows of it.
+4. A file selected shows in the Details pane its size, the date it was last changed and where it is, then what is known of it for its type: a photo shows what the sorting of photos shows of it. Each [property](GLOSSARY.md#property) shows only once it has a value.
+5. In the Details pane, they change the [description](GLOSSARY.md#description) and the properties of the file, and give a value to a property that does not show yet.
+6. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
+
+### Tagging files
+
+When it goes well:
+
+1. On a file, the [user](../GLOSSARY.md#user) gives it a [tag](GLOSSARY.md#tag): one they already have, offered from the list of all their tags, or a new one they create there. They remove a tag the same way.
+2. One list holds every tag, for every kind of file, and is offered wherever a tag is given.
+3. They filter the files by a tag, and sort them by tag. Sorted by tag, the files show in one section per tag, and a file with two tags shows in both sections.
 
 ### Sorting photos
 
 When it goes well:
 
-1. The [user](../GLOSSARY.md#user) sees the photos of the folder they are in, large, to see, sort and select them.
+1. The [user](../GLOSSARY.md#user) sees every photo beneath the folder they are in, those of its folders included, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
 2. They see how many photos have no [mark](GLOSSARY.md#mark), how many are to keep and how many are to delete.
 3. A photo selected shows its mark, what the camera recorded (the date it was taken, the camera, the lens, the exposure, and the place when the file holds one), the people recognised in it, and its [description](GLOSSARY.md#description).
-4. They mark a photo with one [gesture](../GLOSSARY.md#gesture), to keep it or to delete it. Marking a photo changes nothing on the disk.
+4. They mark a photo with one [gesture](../GLOSSARY.md#gesture) on large buttons: to keep it or not to keep it. A photo can stay without a mark. Marking a photo changes nothing on the disk.
 5. On one gesture, a [model](GLOSSARY.md#model) on the machine describes one photo, or every photo of the folder.
-6. A description says that a model on this computer wrote it, and the user can ask for it again.
+6. A description a model wrote says that a model on this computer wrote it, and the user can ask for it again.
 7. While a description is written, the [product](../GLOSSARY.md#product) says so, with how many photos are described out of how many when it describes the folder, and the user can stop it. Every other job stays usable meanwhile, the description of another photo included.
 8. They see a photo large inside the product, with what it shows of it, its rank in the folder, and its neighbours one gesture away.
 9. Before the marks are applied, the product says how many photos go to the bin of the [system](../GLOSSARY.md#system) and what they weigh, that they can be recovered until the bin is emptied, and that the kept and unmarked photos do not change. The user confirms or cancels.
@@ -150,6 +171,7 @@ When it goes well:
 2. The commands take a picture of the screen, describe photos, rename and sort.
 3. A job that would need a screen full of fields to fill in and things to drag, such as a rich renaming, is done through these commands: the user asks an agent, and the agent calls the command. The product grows no form for it.
 4. A command does its work without a [model](GLOSSARY.md#model) wherever it can.
+5. An agent reads and writes the [tags](GLOSSARY.md#tag), the [description](GLOSSARY.md#description) and the [properties](GLOSSARY.md#property) of a file through these commands, in a form plain to read and to write.
 
 ## How Deckle answers, a sample on two lines
 
