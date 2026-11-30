@@ -37,6 +37,20 @@ internal sealed record RewriteStepPlan(
             ? chars
             : DictationRewriteSettings.DefaultBlockChars;
 
+    // The length at which rewriting starts in the person's settings: the
+    // FromChars of the first step whose profile exists, 0 when there is none
+    // or when the take is forced (it rewrites whatever the length).
+    public int StartChars
+    {
+        get
+        {
+            if (Forced is not null) return 0;
+            foreach (PlannedStep step in Steps)
+                if (step.Profile is not null) return step.FromChars;
+            return 0;
+        }
+    }
+
     // The highest step rawChars reaches whose profile exists, or null below
     // the first one: the step that takes the dictation, and while the person
     // speaks the one rewriting.

@@ -272,9 +272,14 @@ public sealed partial class TranscriptionEngine : IDisposable
     //   _stopToPipelineSw     — RequestToggle's Stop branch → the backend
     //                           handoff (monolithic) or the end of the
     //                           consumer drain (streaming).
+    //   _stopTimestamp        — Stopwatch.GetTimestamp() at the same Stop
+    //                           press, read at the first copy and at the
+    //                           delivered text (StopWait); 0 = no Stop press
+    //                           (cap hit, file run).
     private System.Diagnostics.Stopwatch? _hotkeySw;
     private System.TimeSpan _recordDrainDuration;
     private System.Diagnostics.Stopwatch? _stopToPipelineSw;
+    private long _stopTimestamp;
 
     private volatile bool _disposed;
 

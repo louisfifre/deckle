@@ -14,6 +14,7 @@ public sealed class SummaryTagTests
     [Theory]
     [InlineData(nameof(DeckleWhispSource.PipelineTimings))]
     [InlineData(nameof(DeckleWhispSource.PipelineOutputs))]
+    [InlineData(nameof(DeckleWhispSource.StopWait))]
     [InlineData(nameof(DeckleWhispSource.StreamingDrainedDetail))]
     [InlineData(nameof(DeckleWhispSource.StreamingHeartbeat))]
     public void ATakeSummaryCarriesTheSummaryTag(string eventName)
