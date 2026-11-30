@@ -22,9 +22,9 @@ namespace Deckle.Hud;
 // proximity fade subclass, lifecycle. All visual logic lives in the
 // controls.
 //
-// The HUD is fully opaque — no transparency, no SystemBackdrop. The card
-// visual is the hosted UserControl's Border (fill + corner radius from
-// theme resources). The HWND itself is rounded by DWM via
+// The HUD wears Mica, kept active although the window never is
+// (ActiveMicaBackdrop): the hosted UserControl draws on it with no fill of
+// its own. The HWND itself is rounded by DWM via
 // DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUND so the sliver between the
 // card's rounded corners and the HWND rectangle is never visible — DWM
 // clips the compositor output to a rounded shape.
@@ -103,11 +103,8 @@ public sealed partial class HudWindow : Window
 
         _dpiScale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
 
-        // Explicit null defeats any auto-applied Mica / Acrylic backdrop on
-        // recent WindowsAppSDK versions. Paired with DWMWA_SYSTEMBACKDROP_TYPE
-        // = DWMSBT_NONE below as belt-and-suspenders — one is the WinUI API
-        // surface, the other is the DWM Win32 guarantee.
-        SystemBackdrop = null;
+        // Mica, kept active although the HUD never is (ActiveMicaBackdrop).
+        SystemBackdrop = new ActiveMicaBackdrop();
 
         // Title is not visible (no title bar) but surfaces in Task View and
         // debuggers.
@@ -123,8 +120,7 @@ public sealed partial class HudWindow : Window
         AppWindow.SetPresenter(presenter);
 
         // Round the HWND at the DWM level, request the system default accent
-        // border stroke, and force DWMSBT_NONE on the backdrop so DWM paints
-        // nothing behind our opaque content. DWMWCP_ROUND matches Windows 11's
+        // border stroke. DWMWCP_ROUND matches Windows 11's
         // standard radius; DWMWA_COLOR_DEFAULT on DWMWA_BORDER_COLOR tells DWM
         // to paint the 1-dip system-native frame stroke around the rounded
         // HWND silhouette (tracks theme/accent) — this is the "Windows default
@@ -137,10 +133,6 @@ public sealed partial class HudWindow : Window
         NativeMethods.DwmSetWindowAttribute(
             _hwnd, NativeMethods.DWMWA_BORDER_COLOR,
             ref borderColor, sizeof(uint));
-        uint backdropType = NativeMethods.DWMSBT_NONE;
-        NativeMethods.DwmSetWindowAttribute(
-            _hwnd, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE,
-            ref backdropType, sizeof(uint));
 
         // WS_EX_LAYERED is the precondition for SetLayeredWindowAttributes.
         // WS_EX_TOOLWINDOW keeps the HUD out of alt-tab. WS_EX_NOACTIVATE

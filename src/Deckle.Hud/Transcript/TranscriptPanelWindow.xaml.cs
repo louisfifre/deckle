@@ -104,7 +104,7 @@ public sealed partial class TranscriptPanelWindow : Window
 
         // Same shell as HudOverlayWindow, in the same order. Title is not
         // visible (no title bar) but surfaces in Task View and debuggers.
-        SystemBackdrop = null;
+        SystemBackdrop = new ActiveMicaBackdrop();
         Title = Loc.Get("TranscriptPanel_WindowTitle");
         IconAssets.ApplyToWindow(AppWindow);
 
@@ -117,7 +117,7 @@ public sealed partial class TranscriptPanelWindow : Window
         AppWindow.SetPresenter(presenter);
 
         // DWM: rounded silhouette, the system 1-dip frame stroke the HUD cards
-        // wear, no Mica/Acrylic. DWMWA_NCRENDERING_POLICY is left alone:
+        // wear. DWMWA_NCRENDERING_POLICY is left alone:
         // disabling it also kills the frame stroke.
         uint cornerPref = NativeMethods.DWMWCP_ROUND;
         NativeMethods.DwmSetWindowAttribute(
@@ -127,10 +127,6 @@ public sealed partial class TranscriptPanelWindow : Window
         NativeMethods.DwmSetWindowAttribute(
             _hwnd, NativeMethods.DWMWA_BORDER_COLOR,
             ref borderColor, sizeof(uint));
-        uint backdropType = NativeMethods.DWMSBT_NONE;
-        NativeMethods.DwmSetWindowAttribute(
-            _hwnd, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE,
-            ref backdropType, sizeof(uint));
 
         // LAYERED carries the alpha, TOOLWINDOW keeps it out of alt-tab,
         // NOACTIVATE makes the no-focus contract native, TRANSPARENT lets every
@@ -349,7 +345,7 @@ public sealed partial class TranscriptPanelWindow : Window
         TranscriptText.Measure(new Size(TEXT_WIDTH_DIP, double.PositiveInfinity));
         int contentLines = (int)Math.Round(TranscriptText.DesiredSize.Height / _lineHeightDip);
 
-        var workArea = DisplayArea.Primary.WorkArea;
+        var workArea = HudWindow.WorkArea();
         int workAreaHeightDip = (int)Math.Floor(workArea.Height / _dpiScale);
         int maxLines = TranscriptPanelLayout.MaxVisibleLines(
             workAreaHeightDip, EDGE_MARGIN_DIP, VERTICAL_PADDING_DIP, _lineHeightDip);

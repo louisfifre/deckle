@@ -9,8 +9,8 @@ internal static class SelfCheckWindowCatalog
 {
     public static readonly SelfCheckWindows Published = new(
         Windows:
-            ["settings", "log", "transcribe-rewrite", "paste-to-folder"],
+            ["settings", "log", "transcribe-rewrite", "paste-to-folder", "hud"],
         // The windows whose walk shows more than one view.
         WithViews:
-            ["settings", "transcribe-rewrite", "paste-to-folder"]);
+            ["settings", "transcribe-rewrite", "paste-to-folder", "hud"]);
 }

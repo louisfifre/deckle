@@ -11,8 +11,7 @@
          the newest line sits at the bottom and older lines leave through the
          top. The bars are Hidden, not Disabled: Disabled would constrain the
          TextBlock to the viewport height and leave nothing to scroll. -->
-    <Grid x:Name="RootGrid"
-          Background="{ThemeResource LayerFillColorDefaultBrush}">
+    <Grid x:Name="RootGrid">
         <!-- Start of the "more above" fade: the primary text colour with zero
              alpha, so the gradient only ramps alpha and never shifts hue
              mid-way. High Contrast keeps the text solid: no fade there. -->
@@ -31,9 +30,6 @@
                 </ResourceDictionary.ThemeDictionaries>
             </ResourceDictionary>
         </Grid.Resources>
-
-        <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                CornerRadius="{ThemeResource OverlayCornerRadius}" />
 
         <Grid Padding="16,12,16,12">
             <ScrollViewer x:Name="TranscriptScroller"
