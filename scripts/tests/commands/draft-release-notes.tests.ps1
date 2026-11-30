@@ -109,7 +109,9 @@ exit 0
     }
     # Nothing but the given lines: no merge body, no repository address, no
     # path of this machine, no address.
-    foreach ($forbidden in 'Secret.cs', 'Conflicts', 'github.com', $root, [Environment]::UserName, '@', '## [0.2.0]') {
+    # The profile folder, not the bare user name: a name such as "main" is
+    # also an ordinary word of the prompt.
+    foreach ($forbidden in 'Secret.cs', 'Conflicts', 'github.com', $root, [Environment]::GetFolderPath('UserProfile'), '@', '## [0.2.0]') {
         if ($prompt -like "*$forbidden*") { throw "The prompt holds '$forbidden'." }
     }
     $cwd = (Get-Content -Raw -LiteralPath (Join-Path $recordDir 'cwd.txt')).Trim()
