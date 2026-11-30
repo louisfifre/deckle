@@ -383,6 +383,12 @@ public sealed partial class TranscriptionEngine
     // success path.
     private void WorkerRun()
     {
+        // The computer does not go to sleep by itself while the dictation runs:
+        // held from the worker's first line to its last, so every end of the
+        // take, a stop, an error, a lost microphone or Dispose joining the
+        // worker, lets it go, after SettleWorkerToIdle. A file batch runs on
+        // FileWorkerRun and holds nothing: the rule is the dictation's.
+        using var awake = _systemAwake.Hold();
         using var activity = TranscriptionActivityScope.Open();
         // Paired with WorkerStopped in SettleWorkerToIdle, which every exit reaches.
         DeckleWhispSource.Log.WorkerStarted("dictation");

@@ -68,10 +68,11 @@ When it goes well:
 3. Only their [voice](GLOSSARY.md#voice) adds text: no other sound around them does.
 4. Nothing the [product](../GLOSSARY.md#product) shows presses them or asks for a [gesture](../GLOSSARY.md#gesture).
 5. An hour goes as two minutes: the same gestures, nothing slows down.
+6. The computer does not go to sleep by itself while the dictation runs: the screen may turn off, and the dictation goes on.
 
 Otherwise:
 
-6. The product hears no voice from them in the first seconds of the dictation: it tells them once, and the dictation goes on.
+7. The product hears no voice from them in the first seconds of the dictation: it tells them once, and the dictation goes on.
 
 ### Finding the thread
 

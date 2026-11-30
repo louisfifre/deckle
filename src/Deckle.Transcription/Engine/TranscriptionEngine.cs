@@ -321,6 +321,10 @@ public sealed partial class TranscriptionEngine : IDisposable
     // Null switches it off.
     private readonly DictationRecoveryStore? _recovery;
 
+    // Keeps the computer from sleeping on its idle timer while a dictation
+    // runs (WorkerRun). Nothing by default in the test constructor.
+    private readonly ISystemAwakeRequest _systemAwake;
+
     // Silero VAD lifecycle, owned by Deckle.Vad. Resolved lazily per segmented
     // session.
     private readonly VadService _vadService;
@@ -338,7 +342,8 @@ public sealed partial class TranscriptionEngine : IDisposable
             Win32ClipboardWriter.Instance,
             rewrite,
             recovery,
-            takeAudio)
+            takeAudio,
+            PowerSystemAwakeRequest.Instance)
     {
     }
 
@@ -349,7 +354,8 @@ public sealed partial class TranscriptionEngine : IDisposable
         IClipboardWriter clipboard,
         IRewriteService? rewrite = null,
         DictationRecoveryStore? recovery = null,
-        TakeAudioRecoveryStore? takeAudio = null)
+        TakeAudioRecoveryStore? takeAudio = null,
+        ISystemAwakeRequest? systemAwake = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(backend);
@@ -362,6 +368,7 @@ public sealed partial class TranscriptionEngine : IDisposable
         _clipboard = clipboard;
         _recovery = recovery;
         _takeAudio = takeAudio;
+        _systemAwake = systemAwake ?? NoSystemAwakeRequest.Instance;
         _vadService = new VadService(_host.ResolveModelsDirectory);
 
         _rewrite = rewrite ?? new RewriteService();
