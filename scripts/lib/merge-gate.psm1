@@ -1,7 +1,8 @@
 # The decisions of the merge gate (scripts/merge-branch.ps1), kept apart from
 # the runs so its tests can feed them plain values: which apps and which Rust
 # crates a change reaches, how a crate's cargo test went, which checks proved
-# unstable on the same tree, and the three-state table that ends every gate run.
+# unstable on the same tree, whether a self-check measured anything, and the
+# table that ends every gate run.
 
 # The six executables of the suite, as scripts/self-check.ps1 names them.
 $script:GateApps = [ordered]@{
@@ -153,6 +154,22 @@ function Invoke-GateCrateTests {
     return [pscustomobject]@{ Check = $check; Proof = "$proof, log $Log"; State = 'red'; Ran = $true; Failed = $failed; Details = $details }
 }
 
+# What a self-check run says, from its exit code and its log: green, red, or
+# not measured. self-check.ps1 ends a run whose system captures are one colour
+# with the line "self-check: VOID" (exit 1): the app could not see its windows,
+# as when the screen is off or the session is locked (2026-11-30, 15:43 to
+# 17:16, every capture plain white). Such a run says nothing of the code, so it
+# is neither red nor green: it must not count in the stability record, and it
+# still refuses the merge, since nothing was seen.
+function Get-GateSelfCheckState {
+    param([Parameter(Mandatory)][int]$ExitCode, [string[]]$Log = @())
+
+    if ($ExitCode -eq 0) { return 'green' }
+    $last = @($Log | Where-Object { $_.Trim() } | Select-Object -Last 1)
+    if ($ExitCode -eq 1 -and $last.Count -eq 1 -and $last[0].Trim() -eq 'self-check: VOID') { return 'not measured' }
+    return 'red'
+}
+
 # The checks that proved unstable on this tree: a check is unstable when it
 # failed in one run of the tree and passed in another. A run records the steps
 # it reached (Ran) and the checks that failed (Failed, each "<step>: <name>"),
@@ -177,7 +194,7 @@ function Get-GateUnstableChecks {
 
 # The table that ends a gate run, in Markdown so an agent pastes it as is into
 # its report. Each row is a check with its proof and one of three states:
-# green, red, never seen.
+# green, red, not measured, never seen.
 function Format-GateTable {
     param([Parameter(Mandatory)][object[]]$Rows)
 
@@ -185,10 +202,10 @@ function Format-GateTable {
     $lines.Add('| Check | How it was checked | State |')
     $lines.Add('| --- | --- | --- |')
     foreach ($row in $Rows) {
-        if ($row.State -notin 'green', 'red', 'never seen') { throw "A gate row's state is green, red or never seen, not '$($row.State)'." }
+        if ($row.State -notin 'green', 'red', 'not measured', 'never seen') { throw "A gate row's state is green, red, not measured or never seen, not '$($row.State)'." }
         $lines.Add("| $($row.Check) | $($row.Proof -replace '\|', '/') | $($row.State) |")
     }
     return @($lines)
 }
 
-Export-ModuleMember -Function Get-GateTouchedApps, Get-GateTouchedCrates, Invoke-GateCrateTests, Get-GateUnstableChecks, Format-GateTable
+Export-ModuleMember -Function Get-GateTouchedApps, Get-GateTouchedCrates, Invoke-GateCrateTests, Get-GateUnstableChecks, Get-GateSelfCheckState, Format-GateTable
