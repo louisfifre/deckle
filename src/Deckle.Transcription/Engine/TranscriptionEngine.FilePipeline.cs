@@ -19,6 +19,10 @@ public sealed partial class TranscriptionEngine
     // the exact segmented session used by live capture.
     private void FileWorkerRun(FileTranscriptionBatch batch)
     {
+        // The computer does not go to sleep by itself while the files are
+        // transcribed, as during a dictation (WorkerRun): a batch of long
+        // recordings can outlast the idle timer.
+        using var awake = _systemAwake.Hold();
         using var activity = TranscriptionActivityScope.Open();
         CancellationTokenSource recordCts = _recordCts
             ?? throw new InvalidOperationException("File producer cancellation was not published before worker start.");

@@ -2671,6 +2671,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PreparedFileProducer.cs
 │   │   │   ├── RewriteProfileSelection.cs
 │   │   │   ├── SampleLevels.cs
+│   │   │   ├── SystemAwakeRequest.cs
 │   │   │   ├── SystemMemorySnapshot.cs
 │   │   │   ├── TextMetrics.cs
 │   │   │   ├── TrailingNoisePad.cs
@@ -3857,6 +3858,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── StreamingBackendAudioTests.cs
 │   │   ├── StreamingStepsRewriteTests.cs
 │   │   ├── SummaryTagTests.cs
+│   │   ├── SystemAwakeDuringTranscriptionTests.cs
 │   │   ├── TakeAudioRecoveryBugNotes.md
 │   │   ├── TakeAudioRecoveryEngineTests.cs
 │   │   ├── TakeAudioRecoveryStoreTests.cs
