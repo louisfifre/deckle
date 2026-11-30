@@ -82,6 +82,7 @@ fn error_kind(error: &Error) -> &'static str {
         Error::TracksNotFound => "tracks_not_found",
         Error::NotHeif { .. } => "not_heif",
         Error::Unsupported { .. } => "unsupported",
+        Error::Decode { .. } => "decode",
     }
 }
 
