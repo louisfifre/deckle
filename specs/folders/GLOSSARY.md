@@ -10,6 +10,14 @@ A folder of the user's computer that they brought into the product, so that the 
 
 A text that says what a file shows or holds, such as what a photo shows or what a film tells. A model on the machine can write the description of a photo; the user writes or changes any description.
 
+### Details pane
+
+The side of the window that shows what is known of the file or the folder selected, and where its properties are filled or changed.
+
+### Folder tree
+
+The folders of the added folders, shown nested beside the content, with the folder the user is in marked.
+
 ### Link
 
 The relation between two files when one of them cites the other.
@@ -26,12 +34,16 @@ A program trained on a large amount of text, which writes text and reads text or
 
 ### Property
 
-One thing known of a file, with its name and its value, such as the date a photo was taken. A property without a value does not show.
+One thing known of a file or a folder, with its name and one or more values, such as the date a photo was taken or the actors of a film. Some are held by the format of the file; the product keeps the others. A property without a value shows only while the user edits.
 
-Avoid: [tag](#tag), [description](#description).
+Avoid: [description](#description).
+
+### Property group
+
+Properties shown together under one name, such as the information of a film.
 
 ### Tag
 
-A word the user gives a file to find it again with the other files that carry it. A file carries any number of tags, and one list holds them all, for every kind of file.
+A property of words the user gives a file or a folder to find it again with the others that carry it. It holds any number of words, and one list holds them all, for every kind of file and for folders.
 
 Avoid: [mark](#mark), category.

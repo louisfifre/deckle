@@ -25,7 +25,7 @@
 9. What can be found without a [model](GLOSSARY.md#model) is found without one, and nothing depends on a large model.
 10. Their agents can do the same jobs, so that no job needs a screen full of fields to fill in.
 11. They recognise a photo, a video or a folder at a glance by its picture.
-12. They read and change what is known of a file where they see it.
+12. They read and change what is known of a file or a folder where they see it, in one place.
 13. They find their files again by the [tags](GLOSSARY.md#tag) they gave them.
 14. They choose a film by its poster and start it from there.
 
@@ -34,10 +34,10 @@
 | The user wants to | The product must |
 | --- | --- |
 | bring a folder in | take it as it is, ask nothing, and find by itself the photos, the documents, the code and the [scripts](../GLOSSARY.md#script) it holds |
-| move among their folders and their jobs | keep the same folder whatever the job, and behave like the file browser they know |
+| move among their folders and their jobs | always show where they are in their folders, keep the same folder whatever the job, and behave like the file browser they know |
 | recognise a file or a folder at a glance | show a photo or a video by its picture, and a folder by its [poster](../movies/GLOSSARY.md#poster) |
-| know and note what a file is | show what is known of it for its type, and let them change it |
-| group files their own way | let them give a file [tags](GLOSSARY.md#tag), then filter and sort by tag |
+| know and note what a file or a folder is | show its [properties](GLOSSARY.md#property) that have a value, and on one gesture all of them, to fill or change |
+| group files their own way | let them give a file or a folder [tags](GLOSSARY.md#tag), then filter and sort by tag |
 | sort the photos of a shoot | show them large with what the camera recorded and a [description](GLOSSARY.md#description), take one [mark](GLOSSARY.md#mark) per photo, and apply all the marks in one step that first shows what will happen |
 | hand the photos over for retouching | open their retouching [application](../GLOSSARY.md#application) on that folder, once the sorting and the notes are done |
 | watch a film | open its [film page](../movies/GLOSSARY.md#film-page) from its poster |
@@ -76,16 +76,17 @@ Otherwise:
 
 When it goes well:
 
-1. The [user](../GLOSSARY.md#user) moves among their folders as in the file browser they know: back, forward, up, and by the path of the folder they are in, one part of it at a time.
-2. From any part of the path, they reach the folders beside it; they can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
-3. Every job looks at the same folder: changing job keeps the folder and what is selected.
-4. They are in one job at a time and see which one. They change job by choosing another, never by unticking the one they are in.
+1. Beside the content, the [folder tree](GLOSSARY.md#folder-tree) always shows the folder the [user](../GLOSSARY.md#user) is in, so that they know where they are at a glance.
+2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time.
+3. From any part of the path, they reach the folders beside it; they can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
+4. Every job looks at the same folder: changing job keeps the folder and what is selected.
 5. They choose how the content of a folder shows: List, Large rows or Gallery. The gallery is not only for photos: documents show large too.
 6. In every view, pointing at an item and selecting it look as they look in the file browser of the system.
-7. A file or a folder opens with the click the user chose for their system: one click when they set one click.
-8. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the job.
-9. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
-10. One [gesture](../GLOSSARY.md#gesture) runs the current job again on the current folder, whatever the job.
+7. The filters are the same in every view and every job.
+8. A file or a folder opens with the click the user chose for their system: one click when they set one click.
+9. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the job.
+10. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
+11. One [gesture](../GLOSSARY.md#gesture) runs the current job again on the current folder, whatever the job.
 
 ### Looking at files
 
@@ -94,16 +95,19 @@ When it goes well:
 1. The plain view of a folder lists its files with their name, the date they were last changed and their size.
 2. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
 3. On a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
-4. A file selected shows in the Details pane its size, the date it was last changed and where it is, then what is known of it for its type: a photo shows what the sorting of photos shows of it. Each [property](GLOSSARY.md#property) shows only once it has a value.
-5. In the Details pane, they change the [description](GLOSSARY.md#description) and the properties of the file, and give a value to a property that does not show yet.
-6. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
+4. A file or a folder selected shows in the [Details pane](GLOSSARY.md#details-pane) its size, the date it was last changed and where it is, then its [properties](GLOSSARY.md#property) that have a value, by [group](GLOSSARY.md#property-group). A property without a value does not show.
+5. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
+6. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
+7. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
+8. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
+9. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
 
 ### Tagging files
 
 When it goes well:
 
-1. On a file, the [user](../GLOSSARY.md#user) gives it a [tag](GLOSSARY.md#tag): one they already have, offered from the list of all their tags, or a new one they create there. They remove a tag the same way.
-2. One list holds every tag, for every kind of file, and is offered wherever a tag is given.
+1. A [tag](GLOSSARY.md#tag) is a [property](GLOSSARY.md#property) like the others. In the [Details pane](GLOSSARY.md#details-pane) of a file or a folder, the [user](../GLOSSARY.md#user) gives it a tag: one they already have, offered from the list of all their tags, or a new one they create there. They remove a tag the same way.
+2. One list holds every tag, for every kind of file and for folders, and is offered wherever a tag is given.
 3. They filter the files by a tag, and sort them by tag. Sorted by tag, the files show in one section per tag, and a file with two tags shows in both sections.
 
 ### Sorting photos
