@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Foundation;
@@ -335,8 +336,7 @@ public sealed partial class TranscriptPanelWindow : Window
     private void Render()
     {
         EnsureLineHeight();
-        TranscriptText.Text = _text;
-        TranscriptFadeText.Text = _text;
+        ApplyBlocks();
 
         // The text column width, set on the TextBlock so the layout wraps at
         // exactly the width the line count below is measured at. Redundant
@@ -371,14 +371,66 @@ public sealed partial class TranscriptPanelWindow : Window
         }
     }
 
-    // Measured once from a one-line TextBlock of the same style, then pinned
-    // with BlockLineHeight so every line, blank paragraph lines included, has
-    // exactly this height and the line count is a plain division.
+    // Three bullets separated by em spaces: the panel's rendering of a change
+    // of subject (a line of `---`, see TranscriptSubjectBreaks). A glyph, not
+    // words, so it has no entry in the string catalogue.
+    private const string SeparatorGlyphs = "• • •";
+
+    // Builds both copies from the text: a text block is one left-aligned
+    // paragraph whose lines are Runs joined by LineBreaks (blank lines kept, so
+    // the line count is the text's own); a subject break is one centred
+    // paragraph of dots, one line tall. The solid copy dots wear the secondary
+    // text brush; the faded copy's dots keep the inherited gradient. Also
+    // called on a theme change, since a Run's Foreground set in code is not
+    // re-resolved by it.
+    private void ApplyBlocks()
+    {
+        var blocks = TranscriptSubjectBreaks.Split(_text);
+        FillBlocks(TranscriptText, blocks, SeparatorBrushSource.Foreground);
+        FillBlocks(TranscriptFadeText, blocks, null);
+    }
+
+    private static void FillBlocks(
+        RichTextBlock target, IReadOnlyList<TranscriptBlock> blocks, Brush? separatorBrush)
+    {
+        target.Blocks.Clear();
+        foreach (TranscriptBlock block in blocks)
+        {
+            var paragraph = new Paragraph { Margin = new Thickness(0) };
+            if (block.IsBreak)
+            {
+                paragraph.TextAlignment = TextAlignment.Center;
+                var dots = new Run { Text = SeparatorGlyphs };
+                if (separatorBrush is not null) dots.Foreground = separatorBrush;
+                paragraph.Inlines.Add(dots);
+            }
+            else
+            {
+                paragraph.TextAlignment = TextAlignment.Left;
+                for (int i = 0; i < block.Lines.Count; i++)
+                {
+                    if (i > 0) paragraph.Inlines.Add(new LineBreak());
+                    paragraph.Inlines.Add(new Run { Text = block.Lines[i] });
+                }
+            }
+            target.Blocks.Add(paragraph);
+        }
+    }
+
+    // Measured once from a one-line TextBlock of the body style (a
+    // RichTextBlock cannot wear a TextBlock style; the two body styles share
+    // font and size), then pinned with BlockLineHeight so every line, blank
+    // paragraph lines included, has exactly this height and the line count is
+    // a plain division.
     private void EnsureLineHeight()
     {
         if (_lineHeightDip > 0) return;
 
-        var probe = new TextBlock { Style = TranscriptText.Style, Text = "Ag" };
+        var probe = new TextBlock
+        {
+            Style = (Style)Application.Current.Resources["BodyTextBlockStyle"],
+            Text = "Ag",
+        };
         probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double measured = probe.DesiredSize.Height;
         // A detached measure should never return 0; if it does, the font size
