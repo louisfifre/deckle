@@ -11,6 +11,7 @@
 
 pub mod ebml;
 mod error;
+pub mod heif;
 pub mod hevc;
 mod key_frame;
 pub mod matroska;

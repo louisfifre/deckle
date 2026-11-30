@@ -112,6 +112,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── element.rs
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── vint.rs
+│   │   │   ├── heif/
+│   │   │   │   └── reader.rs
 │   │   │   ├── matroska/
 │   │   │   │   ├── description.rs
 │   │   │   │   ├── ids.rs
@@ -119,6 +121,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── track.rs
 │   │   │   ├── error.rs
+│   │   │   ├── heif.rs
 │   │   │   ├── hevc.rs
 │   │   │   ├── key_frame.rs
 │   │   │   └── lib.rs
@@ -132,6 +135,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── support/
 │   │   │   │   └── mod.rs
 │   │   │   ├── describe.rs
+│   │   │   ├── heif.rs
 │   │   │   └── key_frame.rs
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
