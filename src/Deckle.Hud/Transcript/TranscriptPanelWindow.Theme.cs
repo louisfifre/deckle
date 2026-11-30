@@ -30,6 +30,9 @@ public sealed partial class TranscriptPanelWindow
         _lastTheme = to;
 
         ApplyFadeBrush();
+        // The separator dots' brush is set on Runs in code: re-apply the text
+        // so they wear the new theme's secondary colour.
+        if (_text.Length > 0) ApplyBlocks();
     }
 
     // The "more above" copy of the text wears a gradient brush whose stops were
