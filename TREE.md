@@ -3252,6 +3252,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HeaviestFilesTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
+│   │   ├── NoBackupPrivilege.cs
 │   │   ├── PathRulesTests.cs
 │   │   ├── ScratchFolder.cs
 │   │   ├── SelectionSummaryTests.cs
