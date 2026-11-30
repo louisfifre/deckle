@@ -208,6 +208,17 @@ public sealed partial class FrameSampler
             int srvHr = createSrv(_d3dDevice, capturedTex, null, &srv);
             if (srvHr != 0)
             {
+                // A lost device refuses every call, so its refusal says
+                // nothing of the texture: falling back on it left the legacy
+                // path without its textures. The capture loop stops on the
+                // lost device at its next acquire.
+                if (srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_REMOVED
+                    || srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_HUNG)
+                {
+                    Volatile.Write(ref _lastFailure, new FrameFailure("sampler_srv", srvHr, "", ""));
+                    return ReduceOutcome.Failed;
+                }
+
                 LogPathFallback(srvHr, "desktop_texture_not_shader_readable");
                 return ReduceOutcome.Unsupported;
             }
@@ -352,28 +363,27 @@ public sealed partial class FrameSampler
         return false;
     }
 
-    // Finishes a frame whose read was left for later. Called by readers of
-    // LatestSample so that the last frame before the screen goes still is
-    // not stranded in the ring: DXGI delivers nothing more until something
-    // changes, so no later Process would ever pick it up. Never blocks: if
-    // Process holds the lock, it is already doing the same work.
-    private void CompletePending()
+    /// <summary>Finishes a frame whose read was left for later, so the last
+    /// frame before the screen goes still is not stranded in the ring: DXGI
+    /// delivers nothing more until something changes, so no later Process
+    /// would pick it up. Call it on the capture loop's thread only, as
+    /// <see cref="ScreenCaptureService.FrameWaitTimedOut"/> is raised; it
+    /// never waits for the GPU.</summary>
+    public void CompletePending()
     {
         if (Volatile.Read(ref _hasPending) == 0) return;
-        if (!Monitor.TryEnter(_lock)) return;
-        try
+        lock (_lock)
         {
             if (_disposed || _path != FrameSamplerPath.GpuReduction) return;
-            DrainRing(wait: false);
-        }
-        catch (Exception ex)
-        {
-            Volatile.Write(ref _lastFailure, new FrameFailure(
-                "sampler_process", ex.HResult, ex.GetType().Name, ex.Message));
-        }
-        finally
-        {
-            Monitor.Exit(_lock);
+            try
+            {
+                DrainRing(wait: false);
+            }
+            catch (Exception ex)
+            {
+                Volatile.Write(ref _lastFailure, new FrameFailure(
+                    "sampler_process", ex.HResult, ex.GetType().Name, ex.Message));
+            }
         }
     }
 

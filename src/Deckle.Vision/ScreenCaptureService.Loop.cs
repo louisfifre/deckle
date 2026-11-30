@@ -118,6 +118,20 @@ public sealed partial class ScreenCaptureService
                     long timeoutTicks = Stopwatch.GetTimestamp();
                     incidents.AcquireReadable(timeoutTicks);
                     incidents.Healthy(timeoutTicks);
+                    try
+                    {
+                        FrameWaitTimedOut?.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        Volatile.Write(ref _lastFrameFailure, new FrameFailure(
+                            "frame_consumer", ex.HResult, ex.GetType().Name, ex.Message));
+                        if (captureDetailOpen)
+                        {
+                            DeckleVisionSource.Log.FrameConsumerThrewDetail(
+                                ex.GetType().Name, ex.Message);
+                        }
+                    }
                     continue;
                 }
 

@@ -35,10 +35,12 @@ public sealed partial class ScreenCaptureService : IDisposable
 
     private readonly int _targetFrameRateHz;
 
-    // Bounds how quickly Stop is honoured on a static screen without
-    // spinning the CPU. It does not cap the delivery rate: AcquireNextFrame
-    // returns as soon as a desktop update exists.
-    private const uint AcquireTimeoutMs = 200;
+    // Bounds how quickly Stop is honoured on a static screen, and how late
+    // the consumer finishes a frame it left in flight once the screen goes
+    // still (FrameWaitTimedOut): one push interval of the lamps at 50 Hz.
+    // It does not cap the delivery rate: AcquireNextFrame returns as soon
+    // as a desktop update exists.
+    private const uint AcquireTimeoutMs = 20;
 
     // Keeps a transient driver error from busy-looping the generic failure
     // branch of the capture loop.
@@ -177,6 +179,14 @@ public sealed partial class ScreenCaptureService : IDisposable
     /// The frame's TexturePtr is valid only during the handler.
     /// </summary>
     public event Action<CapturedFrame>? FrameArrived;
+
+    /// <summary>
+    /// Raised on the thread that raises <see cref="FrameArrived"/> each time
+    /// the wait for a frame ends without one: the screen is still. The
+    /// consumer finishes there the GPU work it left in flight, on the only
+    /// thread allowed into the device context.
+    /// </summary>
+    public event Action? FrameWaitTimedOut;
 
     /// <summary>
     /// Raised when a captured frame cannot reach or complete consumer

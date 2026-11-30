@@ -175,6 +175,7 @@ public sealed partial class AmbientEngine
     private void AttachScanHandlers(ScreenCaptureService capture)
     {
         capture.FrameArrived += OnScanFrameArrived;
+        capture.FrameWaitTimedOut += OnFrameWaitTimedOut;
         capture.FrameProcessingFailed += OnFrameProcessingFailed;
         capture.Stopped += OnScanCaptureStopped;
         capture.FormatChanged += OnCaptureFormatChanged;
@@ -183,6 +184,7 @@ public sealed partial class AmbientEngine
     private void DetachScanHandlers(ScreenCaptureService capture)
     {
         capture.FrameArrived -= OnScanFrameArrived;
+        capture.FrameWaitTimedOut -= OnFrameWaitTimedOut;
         capture.FrameProcessingFailed -= OnFrameProcessingFailed;
         capture.Stopped -= OnScanCaptureStopped;
         capture.FormatChanged -= OnCaptureFormatChanged;

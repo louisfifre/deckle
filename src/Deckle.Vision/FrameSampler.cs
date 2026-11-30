@@ -28,9 +28,13 @@ namespace Deckle.Vision;
 // immediate context pulled from it are AddRef'd and released in
 // DisposeAsync; the WinRT wrapper is never closed here.
 //
-// Threading: Process() is serialised by _lock so successive frames never
-// interleave their Map / Unmap. LatestSample is published and read with
-// volatile accesses.
+// Threading: the device context belongs to the capture loop's thread, and
+// only that thread may call into it: Process() and CompletePending(). A
+// D3D11 immediate context takes one thread at a time, and the duplication's
+// AcquireNextFrame / ReleaseFrame use it on that thread outside _lock; a Map
+// from another thread raced them and crashed the process (2026-11-30).
+// _lock only keeps DisposeAsync out of a frame in progress. LatestSample is
+// published and read with volatile accesses, from any thread.
 public sealed partial class FrameSampler : IAsyncDisposable
 {
     private readonly int _sourceWidth;
@@ -91,17 +95,8 @@ public sealed partial class FrameSampler : IAsyncDisposable
 
     private FrameFailure? _lastFailure;
 
-    // On the shader path a frame is read one call late; reading the sample
-    // first finishes any frame the GPU has completed since, so the newest
-    // frame is never left in the ring on a still screen.
-    public SampledFrame? LatestSample
-    {
-        get
-        {
-            CompletePending();
-            return Volatile.Read(ref _latestSample);
-        }
-    }
+    // A plain read: it never touches the device context (see Threading).
+    public SampledFrame? LatestSample => Volatile.Read(ref _latestSample);
 
     // Last cause behind a false Process(), for the consumer's incident
     // milestone; the per-frame failure itself stays a governed Verbose.
