@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml;
@@ -12,13 +13,20 @@ namespace Deckle.Llm.Rewrite.Views;
 // ─── Dictation section of LlmPage: the dictation steps ─────────────────────
 //
 // specs/dictation/deckle-dictation.md. "Rewrite dictations" alone;
-// while it is on, "Rewrite while I speak" (one switch for every step, on
-// streaming transcription only), the timeline (RewriteStepTimeline, which
-// shows and never writes), one card per step (LlmSettings.Dictation.Steps),
-// then "Add a step". A step card holds its profile, its length and, while
-// rewriting as the person speaks, its block size. Every card reads "From" and
-// a length, the first one too (0: from the beginning); the first has no
-// remove button, since it always exists.
+// while it is on, one fold whose header holds "Rewrite while I speak" (one
+// switch for every step, on streaming transcription only) and whose rows are
+// the timeline (RewriteStepTimeline, which shows and never writes), one row
+// per step (LlmSettings.Dictation.Steps), then "Add a step". A step row holds
+// its profile, its length and, while rewriting as the person speaks, its
+// block size. Every row reads "From" and a length, the first one too (0: from
+// the beginning).
+//
+// The steps are kept in the order of their lengths, and that order is the
+// only one: nothing moves a step by hand. Any step can be removed while two
+// or more exist; the others keep their own lengths, so removing the first
+// makes the next one the first, from where it already started (a dictation
+// shorter than it is no longer rewritten, which its "From" and the timeline
+// say). A single step has no remove button, since one step always exists.
 //
 // The lists depend on the defined profiles: the host must call Reload() after
 // any mutation of the Profiles section so added, renamed or removed profiles
@@ -37,7 +45,7 @@ public sealed partial class LlmDictationSection : UserControl
     // as a text.
     private const int SecondStepChars = 2000;
 
-    private const double ProfileColumnWidth = 180;
+    private const double ProfileColumnWidth = 120;
 
     private bool _loading;
 
@@ -54,9 +62,21 @@ public sealed partial class LlmDictationSection : UserControl
     // rewrite as the person speaks, hidden and kept otherwise (Page 6).
     private readonly List<FrameworkElement> _blockFields = new();
 
+    // The fold's header as its x:Uid gives it, "Rewrite while I speak": put
+    // back when transcription streams again.
+    private readonly object _whileSpeakingHeader;
+
+    // The fold's rows. Its Items list tells the fold nothing when it changes,
+    // so a removed or added step would not show: the rows go through an
+    // ItemsSource that does, starting from the two rows the XAML declares.
+    private readonly ObservableCollection<object> _rows;
+
     public LlmDictationSection()
     {
         InitializeComponent();
+        _whileSpeakingHeader = StepsExpander.Header;
+        _rows = new ObservableCollection<object>(StepsExpander.Items);
+        StepsExpander.ItemsSource = _rows;
     }
 
     private static LlmSettings Settings => LlmSettingsService.Instance.Current;
@@ -100,38 +120,58 @@ public sealed partial class LlmDictationSection : UserControl
 
     private void AddStep_Click(object sender, RoutedEventArgs e)
     {
-        if (NextStepChars() is not { } chars || Settings.Profiles.Count == 0) return;
+        if (NextStep() is not var (index, chars)) return;
 
         // Taken by the first profile no step names yet (else the first
-        // profile), with the block size of the step before it: the fields and
-        // the list move it from there.
+        // profile, or none while no profile exists), with the block size of
+        // the step before it: the fields and the list move it from there.
         List<RewriteStep> steps = Dictation.Steps;
-        RewriteProfile profile = Settings.Profiles.FirstOrDefault(p => !steps.Any(step => step.ProfileId == p.Id))
-            ?? Settings.Profiles[0];
-        steps.Add(new RewriteStep { ProfileId = profile.Id, FromChars = chars, BlockChars = steps[^1].BlockChars });
+        string profileId = (Settings.Profiles.FirstOrDefault(p => !steps.Any(step => step.ProfileId == p.Id))
+            ?? Settings.Profiles.FirstOrDefault())?.Id ?? "";
+        steps.Insert(index, new RewriteStep { ProfileId = profileId, FromChars = chars, BlockChars = steps[index - 1].BlockChars });
         LlmSettingsService.Instance.Save();
         RebuildSteps();
     }
 
-    // A new step lands at twice the last one's start (SecondStepChars after a
-    // first step from the beginning). Doubling keeps the steps growing apart
-    // as dictations lengthen. Null once the last one is at the maximum.
-    private static int? NextStepChars()
+    // Where a new step lands, as its place in the list and its length. After
+    // the last one, at twice its start (SecondStepChars after a first step
+    // from the beginning): doubling keeps the steps growing apart as
+    // dictations lengthen. Once the last one is at the maximum, halfway
+    // through the widest gap between two steps, so "Add a step" still adds
+    // one. Null only when no length is left between any two steps.
+    private static (int Index, int Chars)? NextStep()
     {
-        int last = Dictation.Steps[^1].FromChars;
-        if (last == 0) return SecondStepChars;
-        if (last >= DictationRewriteSettings.MaxChars) return null;
-        return DictationRewriteSettings.Snap(last * 2);
+        List<RewriteStep> steps = Dictation.Steps;
+        int last = steps[^1].FromChars;
+        if (last == 0) return (steps.Count, SecondStepChars);
+        if (last < DictationRewriteSettings.MaxChars) return (steps.Count, DictationRewriteSettings.Snap(last * 2));
+
+        (int Index, int Chars)? widest = null;
+        int widestGap = 0;
+        for (int i = 1; i < steps.Count; i++)
+        {
+            int low = steps[i - 1].FromChars, high = steps[i].FromChars;
+            int chars = DictationRewriteSettings.Snap((low + high) / 2.0);
+            if (chars > low && chars < high && high - low > widestGap)
+            {
+                widest = (i, chars);
+                widestGap = high - low;
+            }
+        }
+        return widest;
     }
 
+    // The fold's rows: the timeline first, then the steps, then "Add a step".
     private void RebuildSteps()
     {
-        StepsHost.Children.Clear();
+        _rows.Clear();
         _lengthBoxes.Clear();
         _blockFields.Clear();
+        _rows.Add(TimelineRow);
         List<RewriteStep> steps = Dictation.Steps;
         for (int i = 0; i < steps.Count; i++)
-            StepsHost.Children.Add(BuildStepCard(i));
+            _rows.Add(BuildStepCard(i));
+        _rows.Add(AddStepRow);
 
         UpdateLengthBounds();
         ApplyState();
@@ -139,11 +179,14 @@ public sealed partial class LlmDictationSection : UserControl
 
     private void ApplyState()
     {
-        StepsPanel.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
-        WhileSpeakingCard.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
+        StepsExpander.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        // Page 3: without streaming transcription the switch does not apply
+        // and is hidden; the fold stays, named for the steps it holds.
+        WhileSpeakingToggle.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
+        StepsExpander.Header = TranscriptionStreams ? _whileSpeakingHeader : Loc.GetFrom(Module, "LlmTimeline_Name");
         Visibility blocks = RewritesWhileSpeaking ? Visibility.Visible : Visibility.Collapsed;
         foreach (FrameworkElement field in _blockFields) field.Visibility = blocks;
-        AddStepButton.IsEnabled = NextStepChars() is not null && Settings.Profiles.Count > 0;
+        AddStepButton.IsEnabled = NextStep() is not null;
         RefreshTimeline();
     }
 
@@ -185,7 +228,7 @@ public sealed partial class LlmDictationSection : UserControl
     private SettingsCard BuildStepCard(int index)
     {
         RewriteStep step = Dictation.Steps[index];
-        bool first = index == 0;
+        bool alone = Dictation.Steps.Count == 1;
 
         var profileCombo = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(profileCombo, Loc.GetFrom(Module, "LlmStep_ProfileName"));
@@ -220,47 +263,46 @@ public sealed partial class LlmDictationSection : UserControl
         blocks.Children.Add(BuildBlockBox(step));
         _blockFields.Add(blocks);
 
-        // The first card keeps the room of the remove button, laid out but
-        // not shown, so every card's fields line up on the same edges.
+        // A step alone cannot be removed: its row keeps the room of the
+        // button, laid out but not shown, so its fields stay on the same
+        // edges as when a second step comes.
         var remove = new Button
         {
             Content = new FontIcon { Glyph = (string)Application.Current.Resources["Icon.Delete"], FontSize = 14 },
             VerticalAlignment = VerticalAlignment.Center,
-            Opacity = first ? 0 : 1,
-            IsHitTestVisible = !first,
-            IsTabStop = !first,
+            Opacity = alone ? 0 : 1,
+            IsHitTestVisible = !alone,
+            IsTabStop = !alone,
         };
-        if (first) AutomationProperties.SetAccessibilityView(remove, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        if (alone) AutomationProperties.SetAccessibilityView(remove, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         string removeName = Loc.GetFrom(Module, "LlmStep_RemoveName");
         AutomationProperties.SetName(remove, removeName);
         ToolTipService.SetToolTip(remove, removeName);
         remove.Click += (_, _) =>
         {
+            if (Dictation.Steps.Count < 2) return;
             Dictation.Steps.Remove(step);
             LlmSettingsService.Instance.Save();
             RebuildSteps();
         };
-        // A card laid out with its content on the left does not stretch it,
-        // so a star column would shrink to its content: the profile takes a
-        // fixed width and the other columns size to their content, the same
-        // on every card, so the columns line up and the remove button always
-        // fits, even with the block fields shown.
-        var row = new Grid { ColumnSpacing = 16 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ProfileColumnWidth) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Place(row, profileCombo, 0);
+        // The fields sit where a card's header goes and the remove button
+        // where its content goes, against the right edge: the row of a fold
+        // is indented, and the button stays in view however narrow it is.
+        // The profile takes a fixed width and the other columns size to
+        // their content, the same on every row, so the columns line up.
+        var fields = new Grid { ColumnSpacing = 12 };
+        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ProfileColumnWidth) });
+        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Place(fields, profileCombo, 0);
         profileCombo.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Place(row, length, 1);
-        Place(row, blocks, 2);
-        Place(row, remove, 3);
+        Place(fields, length, 1);
+        Place(fields, blocks, 2);
 
         return new SettingsCard
         {
-            ContentAlignment = ContentAlignment.Left,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = row,
+            Header = fields,
+            Content = remove,
         };
 
         static void Place(Grid grid, FrameworkElement element, int column)
