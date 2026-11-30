@@ -15,12 +15,17 @@ namespace Deckle.Hud;
 // delayed z-order diagnostic emit.
 public sealed partial class HudWindow : Window
 {
+    // The work area the HUD and the transcript panel are placed in: the primary
+    // monitor's. The self-check puts it off every monitor, so both windows
+    // show and are photographed without appearing on the person's desktop.
+    public static Func<Windows.Graphics.RectInt32> WorkArea { get; set; } = () => DisplayArea.Primary.WorkArea;
+
     // Pixel rect the HUD would occupy at the current DPI + work area +
     // Overlay.Position setting, regardless of visibility. HudOverlayManager
     // reads this to lay out the stack even when the HUD itself is hidden.
     public Windows.Graphics.RectInt32 GetRectPx()
     {
-        var wa = DisplayArea.Primary.WorkArea;
+        var wa = WorkArea();
 
         uint dpi = NativeMethods.GetDpiForWindow(_hwnd);
         double scale = Dpi.ScaleOf(dpi);

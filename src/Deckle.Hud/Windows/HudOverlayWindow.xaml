@@ -4,12 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Deckle.Hud">
     <!-- Overlay card hosted by HudOverlayManager. Same technical shell as
-         HudWindow (fixed 272x78, opaque card painted by LayerFillColorDefaultBrush,
+         HudWindow (fixed 272x78, Mica with no card fill,
          DWM round + default stroke in code-behind) and the same proximity fade,
          sourced from the shared CursorMovementSignal (Deckle.Shell). Differs
          only in being transient, with no Closing intercept. -->
-    <Grid x:Name="RootGrid"
-          Background="{ThemeResource LayerFillColorDefaultBrush}">
+    <Grid x:Name="RootGrid">
         <controls:HudMessage x:Name="Message" />
     </Grid>
 </Window>
