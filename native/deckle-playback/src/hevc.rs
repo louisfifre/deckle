@@ -6,7 +6,9 @@
 //! opens with a fixed part of 23 bytes that sums the stream up, then lists the
 //! parameter sets themselves. This module reads the fixed part only.
 //!
-//! Specification: ISO/IEC 14496-15, section 8.3.3.
+//! Specification: ISO/IEC 14496-15, not read here; the layout follows the
+//! one FFmpeg writes (`hvcc_write` in libavformat/hevc.c), and the films of
+//! the maintainer's drive confirm it: their 10-bit tracks read as 10 bits.
 
 use crate::{Error, Result};
 
