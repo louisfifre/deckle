@@ -92,6 +92,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── research--installation-portability--2026-11-22.md
 │   ├── anytype-space-plan-coverage.md  — Everything an Anytype space is made of, one row per element, with what Deckle's…
 │   ├── hud-tuning-reference.md  — Every HUD tunable the Playground exposed until its removal on 2026-11-13, group…
+│   ├── playback-decoded-picture.md  — Explains, in French, the second brick of Deckle's playback core — decoding one…
 │   ├── playback-key-frame.md  — Explains, in French, the first brick of Deckle's playback core (crate deckle-pl…
 │   └── transcription-audio-chain.md  — How a dictation travels from the hotkey to the clipboard — vocabulary, three di…
 ├── logo/
@@ -126,7 +127,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── heif.rs
 │   │   │   ├── hevc.rs
 │   │   │   ├── key_frame.rs
-│   │   │   └── lib.rs
+│   │   │   ├── lib.rs
+│   │   │   └── picture.rs
 │   │   ├── tests/
 │   │   │   ├── fixtures/
 │   │   │   │   ├── avc.key-frame.bin
@@ -150,6 +152,18 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── support/
 │   │   │   │   └── mod.rs
 │   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
+│   ├── deckle-playback-ffmpeg/
+│   │   ├── src/
+│   │   │   ├── bin/
+│   │   │   │   └── picture.rs
+│   │   │   ├── annex_b.rs
+│   │   │   ├── lib.rs
+│   │   │   └── y4m.rs
+│   │   ├── tests/
+│   │   │   └── decode.rs
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml

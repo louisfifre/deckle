@@ -1,0 +1,12 @@
+[package]
+name = "deckle-playback-ffmpeg"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Decodes a key frame into a picture by running the ffmpeg program: the reference a decoder written in Rust is compared with."
+publish = false
+
+# FFmpeg is not linked: the ffmpeg program found on PATH is run as a separate
+# process, so the playback core keeps building with no C dependency at all.
+[dependencies]
+deckle-playback = { path = "../deckle-playback" }
