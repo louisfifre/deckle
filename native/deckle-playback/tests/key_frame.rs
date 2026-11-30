@@ -88,12 +88,45 @@ fn video_that_is_neither_hevc_nor_avc_is_unsupported() {
     assert!(matches!(first_key_frame(Cursor::new(file)), Err(Error::Unsupported { .. })));
 }
 
+/// A track whose frames went through one compression of the given algorithm.
+fn compressed(algorithm: u64, settings: &[u8]) -> Vec<u8> {
+    parent(
+        CONTENT_ENCODINGS,
+        &[parent(
+            CONTENT_ENCODING,
+            &[parent(
+                CONTENT_COMPRESSION,
+                &[unsigned(CONTENT_COMP_ALGO, algorithm), element(CONTENT_COMP_SETTINGS, settings)],
+            )],
+        )],
+    )
+}
+
 #[test]
-fn video_with_content_encodings_is_unsupported() {
-    let encodings = parent(CONTENT_ENCODINGS, &[]);
-    let file = matroska_file(&[parent(TRACKS, &[video_track("V_MPEGH/ISO/HEVC", &[encodings])])]);
+fn video_compressed_with_zlib_is_unsupported() {
+    let file = matroska_file(&[parent(
+        TRACKS,
+        &[video_track("V_MPEGH/ISO/HEVC", &[compressed(0, &[])])],
+    )]);
 
     assert!(matches!(first_key_frame(Cursor::new(file)), Err(Error::Unsupported { .. })));
+}
+
+/// A film found on the maintainer's drive stores each frame without its
+/// first byte, a zero, written once in the track: the frame is whole again
+/// with that byte in front.
+#[test]
+fn stripped_header_is_put_back_in_front_of_the_frame() {
+    let tracks = parent(TRACKS, &[video_track("V_MPEG4/ISO/AVC", &[compressed(3, &[0x00])])]);
+    let cluster = parent(
+        CLUSTER,
+        &[unsigned(CLUSTER_TIMESTAMP, 0), element(SIMPLE_BLOCK, &block_content(1, 0, 0x80, &[0, 0, 5]))],
+    );
+    let file = matroska_file(&[tracks, cluster]);
+
+    let found = first_key_frame(Cursor::new(file)).unwrap();
+
+    assert_eq!(found.frame.data, [0, 0, 0, 5]);
 }
 
 /// Films FFmpeg wrote, each beside the first frame FFmpeg itself takes out of

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::description::{DEFAULT_TIMESTAMP_SCALE, find_segment, read_ebml_header, read_info};
 use super::ids;
-use super::track::{TrackKind, read_tracks};
+use super::track::{ContentEncoding, TrackKind, read_tracks};
 use crate::ebml::{ElementHeader, ElementReader, announced_length, size_value};
 use crate::{Codec, Error, KeyFrame, Result};
 
@@ -72,6 +72,9 @@ struct VideoTrack {
     number: u64,
     codec: Codec,
     decoder_config: Vec<u8>,
+    /// The bytes a header stripping removed from the front of each frame;
+    /// empty when the frames are stored whole.
+    stripped_header: Vec<u8>,
 }
 
 fn read_video_track<R: Read + Seek>(
@@ -89,17 +92,21 @@ fn read_video_track<R: Read + Seek>(
         "V_MPEG4/ISO/AVC" => Codec::Avc,
         _ => return Err(Error::Unsupported { reason: "the video track is neither HEVC nor AVC" }),
     };
-    if track.content_encoded {
-        return Err(Error::Unsupported {
-            reason: "the video track's frames are compressed or encrypted",
-        });
-    }
+    let stripped_header = match track.content_encoding {
+        None => Vec::new(),
+        Some(ContentEncoding::HeaderStripping(bytes)) => bytes,
+        Some(ContentEncoding::Other) => {
+            return Err(Error::Unsupported {
+                reason: "the video track's frames are compressed or encrypted",
+            });
+        }
+    };
     let decoder_config = track.codec_private.ok_or(Error::Malformed {
         offset: segment_start,
         reason: "the video track has no decoder configuration",
     })?;
 
-    Ok(VideoTrack { number: track.number, codec, decoder_config })
+    Ok(VideoTrack { number: track.number, codec, decoder_config, stripped_header })
 }
 
 /// Looks for the first key frame of the video track in one Cluster, the
@@ -144,7 +151,7 @@ fn search_cluster<R: Read + Seek>(
             frame: KeyFrame {
                 codec: video.codec,
                 decoder_config: video.decoder_config.clone(),
-                data: block.frame,
+                data: [video.stripped_header.as_slice(), &block.frame].concat(),
             },
         }));
     }
