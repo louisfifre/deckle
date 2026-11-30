@@ -3862,6 +3862,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Vision.Tests.csproj
 │   │   ├── DeckleVisionSourceTests.cs
 │   │   ├── FrameReductionTests.cs
+│   │   ├── FrameSamplerBugNotes.md
 │   │   ├── InterfaceCaptureNamesTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
