@@ -11,6 +11,8 @@
 
 pub mod ebml;
 mod error;
+mod key_frame;
 pub mod matroska;
 
 pub use error::{Error, Result};
+pub use key_frame::{Codec, KeyFrame};

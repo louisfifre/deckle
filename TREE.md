@@ -118,6 +118,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── track.rs
 │   │   │   ├── error.rs
+│   │   │   ├── key_frame.rs
 │   │   │   └── lib.rs
 │   │   ├── tests/
 │   │   │   ├── fixtures/
