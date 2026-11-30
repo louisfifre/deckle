@@ -131,17 +131,34 @@ try {
     $unstable = @(Get-GateUnstableChecks -Tree 't1' -History @($stoppedEarly) -Current $reachedFurther)
     Assert-True ($unstable.Count -eq 0) 'a step a run never reached counts as neither passed nor failed there'
 
+    # --- A self-check that saw nothing ----------------------------------------
+    Assert-True ((Get-GateSelfCheckState -ExitCode 0 -Log @('self-check: passed')) -eq 'green') 'a passed self-check is green'
+    Assert-True ((Get-GateSelfCheckState -ExitCode 1 -Log @('FAILED: movies: did not load', 'self-check: FAILED')) -eq 'red') 'a failed self-check is red'
+    $blank = @('FAILED: movies/library: the system''s capture is one colour (#FFFFFF) on 100.00 % of its interior, a value that cannot be true', 'report: x', 'self-check: VOID', '')
+    Assert-True ((Get-GateSelfCheckState -ExitCode 1 -Log $blank) -eq 'not measured') 'a self-check whose captures were blank is not measured, not red'
+    Assert-True ((Get-GateSelfCheckState -ExitCode -1073741571 -Log @('self-check: VOID')) -eq 'red') 'a crash is red whatever the log says'
+    Assert-True ((Get-GateSelfCheckState -ExitCode 1 -Log @('self-check: VOID', 'self-check: FAILED')) -eq 'red') 'only the last line of the run gives its verdict'
+    Assert-True ((Get-GateSelfCheckState -ExitCode 1) -eq 'red') 'a run with no log is red'
+
+    # A not-measured self-check leaves the record as a step never reached: the
+    # 15:49 run of 2026-11-30 (screen off) beside a green run of the same tree.
+    $screenOff = [pscustomobject]@{ tree = 't1'; ran = @('tests'); failed = @() }
+    $screenOn = [pscustomobject]@{ tree = 't1'; ran = @('tests', 'self-check movies'); failed = @() }
+    $unstable = @(Get-GateUnstableChecks -Tree 't1' -History @($screenOff) -Current $screenOn)
+    Assert-True ($unstable.Count -eq 0) 'a self-check not measured once and green once on the same tree is not unstable'
+
     # --- The table -----------------------------------------------------------
     $table = @(Format-GateTable -Rows @(
             [pscustomobject]@{ Check = 'Build'; Proof = '12 s'; State = 'green' },
             [pscustomobject]@{ Check = 'Tests'; Proof = 'a | b'; State = 'red' },
-            [pscustomobject]@{ Check = 'Self-check'; Proof = 'not run'; State = 'never seen' }))
+            [pscustomobject]@{ Check = 'Self-check'; Proof = 'not run'; State = 'never seen' },
+            [pscustomobject]@{ Check = 'Self-check of movies'; Proof = 'blank'; State = 'not measured' }))
     Assert-True ($table[0] -eq '| Check | How it was checked | State |') 'the table has its three columns'
-    Assert-True ($table.Count -eq 5 -and $table[4] -eq '| Self-check | not run | never seen |') 'one line per check, after the header'
+    Assert-True ($table.Count -eq 6 -and $table[4] -eq '| Self-check | not run | never seen |' -and $table[5] -eq '| Self-check of movies | blank | not measured |') 'one line per check, after the header'
     Assert-True ($table[3] -eq '| Tests | a / b | red |') 'a pipe in a proof does not break the table'
     $threw = $false
     try { Format-GateTable -Rows @([pscustomobject]@{ Check = 'x'; Proof = 'y'; State = 'flaky' }) | Out-Null } catch { $threw = $true }
-    Assert-True $threw 'a state other than green, red or never seen is refused'
+    Assert-True $threw 'a state other than green, red, not measured or never seen is refused'
 
     # --- Refusals before anything is built -----------------------------------
     # A repository with origin, its main checkout and a branch in a worktree of
