@@ -1,4 +1,9 @@
 $ErrorActionPreference = 'Stop'
+# Keep the machine's global git configuration (and any hook it declares) and an
+# identity set in the environment out of the scratch repositories, so their
+# commits are the same on every machine.
+$env:GIT_CONFIG_GLOBAL = '/dev/null'
+foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $LibDir = Join-Path $ScriptsDir 'lib'
 
