@@ -87,7 +87,13 @@ public sealed partial class TranscriptionEngine
             result.PromptTokens,
             result.EvalTokens,
             result.CacheWriteTokens,
-            result.CacheReadTokens);
+            result.CacheReadTokens,
+            StopWaitPaths.Whole,
+            Waited: 1,
+            Queued: 0,
+            Resent: 0,
+            WaitLoadMs: result.LoadMs,
+            TailChars: rawText.Length);
     }
 
     // LlmPromptTokens is the input billed at the plain price. A streamed take
@@ -104,7 +110,13 @@ public sealed partial class TranscriptionEngine
         int LlmPromptTokens,
         int LlmEvalTokens,
         int LlmCacheWriteTokens = 0,
-        int LlmCacheReadTokens = 0)
+        int LlmCacheReadTokens = 0,
+        string WaitPath = StopWaitPaths.None,
+        int Waited = 0,
+        int Queued = 0,
+        int Resent = 0,
+        long WaitLoadMs = 0,
+        int TailChars = 0)
     {
         public static FinalizeRewrite Verbatim(string text) =>
             new(text, null, 0, 0, 0, 0, 0, 0);

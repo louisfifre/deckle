@@ -307,6 +307,10 @@ Reading: in Streaming, `stop_to_pipeline_ms` is the delay you feel after the sec
 
 `PipelineTimings` is part of the transcription summary: it is written to `diagnostics/log.jsonl` on every take, with no setting. The separate `latency.jsonl` file and its toggle were removed on 2026-11-13.
 
+`StopWait` is the summary event of the wait the person felt at Stop, written once per dictation, never for a file run (`RecordPipelineMetrics`). `stop_to_text_ms` is the Stop press to the first copy, `stop_to_delivered_ms` the Stop press to the final text, `rewrite_wait_ms` the rewrite's share of it; both stop-relative values are 0 without a Stop press (cap hit).
+`path` says what the person waited on: `none` (nothing to rewrite), `whole` (the whole text, one request), `last_block` (only the block left open at Stop), `step_change` (a step took over and sent blocks again). `waited`, `queued` and `resent` count the requests still out at Stop, those of them not yet sent, and those sent again; `load_ms` is the model load inside the wait.
+Read `rewrite_wait_ms` for the wait, not `llm_ms`, which on a block take sums every request over the whole take; `tail_chars` against `start_chars` shows how much was left to rewrite compared with the length at which rewriting starts.
+
 No timing of the dummy inference is quoted here: the prime's own duration is the `PrimeOverlap` event of a cold take.
 
 ### Delays built into the code

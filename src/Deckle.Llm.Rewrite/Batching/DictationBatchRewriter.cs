@@ -67,6 +67,10 @@ public sealed class DictationBatchRewriter
     // one that writes it. Guarded by _gate.
     Task? _cacheWriter;
 
+    // The raw length of the block the last Complete flushed, 0 when it
+    // flushed nothing. Guarded by _gate.
+    int _flushedChars;
+
     // blockChars: the size blocks close at before any step is reached, the
     // first step's, so that reaching it finds the text already cut its way.
     public DictationBatchRewriter(IRewriteService service, int blockChars)
@@ -124,7 +128,7 @@ public sealed class DictationBatchRewriter
             DictationDocument.Block[] cut = _document.Regroup(size);
             DeckleLlmSource.Log.BatchRewriteProfileChanged();
             DeckleLlmSource.Log.BatchRewriteProfileChangedDetail(_generation, profile.Name, cut.Length, size);
-            foreach (DictationDocument.Block block in cut) Send(block, flushed: false);
+            foreach (DictationDocument.Block block in cut) Send(block, SendReason.Resent);
         }
     }
 
@@ -139,6 +143,7 @@ public sealed class DictationBatchRewriter
         lock (_gate)
         {
             DictationBatch? batch = _batcher.Flush();
+            _flushedChars = batch?.Text.Length ?? 0;
             if (batch is not null) Close(batch, flushed: true);
             _document.SetOpen("");
         }
@@ -162,6 +167,8 @@ public sealed class DictationBatchRewriter
 
         Request[] latest;
         int generation;
+        Request[] waited;
+        int queued, resent, tailChars;
         lock (_gate)
         {
             latest = _document.Blocks()
@@ -169,6 +176,12 @@ public sealed class DictationBatchRewriter
                 .OfType<Request>()
                 .ToArray();
             generation = _generation;
+
+            // The wait at Stop: what is still out right now.
+            waited = latest.Where(r => !r.Task.IsCompleted).ToArray();
+            queued = waited.Count(r => r.BehindCacheWriter && !r.Started);
+            resent = waited.Count(r => r.Reason == SendReason.Resent);
+            tailChars = _flushedChars;
         }
 
         foreach (Request request in latest)
@@ -186,6 +199,10 @@ public sealed class DictationBatchRewriter
                     request.Block.Index, "task_faulted", ex.GetType().Name, ex.Message);
             }
         }
+
+        long waitLoadMs = 0;
+        foreach (Request request in waited)
+            if (request.Outcome is { } waitedOutcome) waitLoadMs += waitedOutcome.Result.LoadMs;
 
         Request[] all;
         lock (_gate) all = _requests.ToArray();
@@ -213,7 +230,8 @@ public sealed class DictationBatchRewriter
         return new DictationBatchResult(
             _document.Snapshot(), shown.Length, fallbacks,
             llmMs, loadMs, promptEvalMs, evalMs, promptTokens, evalTokens,
-            cacheWriteTokens, cacheReadTokens);
+            cacheWriteTokens, cacheReadTokens,
+            waited.Length, queued, resent, waitLoadMs, tailChars);
     }
 
     // Called under _gate, so blocks enter the document in speech order. The
@@ -222,19 +240,25 @@ public sealed class DictationBatchRewriter
     void Close(DictationBatch batch, bool flushed)
     {
         DictationDocument.Block block = _document.Add(batch.Text, batch.EndsOnPause);
-        if (_profile is not null) Send(block, flushed);
+        if (_profile is not null) Send(block, flushed ? SendReason.Flushed : SendReason.Closed);
     }
+
+    // Why a request was sent, for the figures of the wait at Stop: a block
+    // closed by speech, the block Complete flushed at Stop, or a block sent
+    // again by a step taking over.
+    enum SendReason { Closed, Flushed, Resent }
 
     // Called under _gate, with a profile set.
     //
-    // flushed: the passage was closed by Complete, at Stop, and not by the
-    // speech going on. See the class comment for what it changes.
-    void Send(DictationDocument.Block block, bool flushed)
+    // reason Flushed: the passage was closed by Complete, at Stop, and not by
+    // the speech going on. See the class comment for what it changes.
+    void Send(DictationDocument.Block block, SendReason reason)
     {
+        bool flushed = reason == SendReason.Flushed;
         // A take that ends as one block has no second request to read the
         // prompt back: caching it would only pay the write.
         bool cached = !(flushed && _document.BlockCount == 1);
-        var request = new Request(block, _generation, _profile!);
+        var request = new Request(block, _generation, _profile!, reason);
         _requests.Add(request);
         _latest[block] = request;
 
@@ -242,6 +266,7 @@ public sealed class DictationBatchRewriter
         {
             // Runs whatever the writer's outcome: a failed first request must
             // not hold the others back, and the next one then writes the cache.
+            request.BehindCacheWriter = true;
             request.Task = writer.ContinueWith(
                 _ => RewriteOne(request, cached),
                 CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -254,6 +279,7 @@ public sealed class DictationBatchRewriter
 
     BatchOutcome RewriteOne(Request request, bool cached)
     {
+        request.Started = true;
         DictationDocument.Block batch = request.Block;
         // Logged here, where the request really leaves: one that waited for
         // the cache writer's answer would otherwise read as sent while it
@@ -309,8 +335,16 @@ public sealed class DictationBatchRewriter
     // One rewrite of one block, with the generation and profile it left
     // with. Task is set under _gate right after the request is listed;
     // Outcome once it has returned.
-    sealed class Request(DictationDocument.Block block, int generation, RewriteProfile profile)
+    sealed class Request(DictationDocument.Block block, int generation, RewriteProfile profile, SendReason reason)
     {
+        public SendReason Reason { get; } = reason;
+        // Set under _gate before Task: the request waits for the cache
+        // writer's answer before it leaves.
+        public bool BehindCacheWriter { get; set; }
+        // True from the first statement of RewriteOne: the request has left
+        // (or is leaving). Queued at Stop = behind the writer and not started;
+        // a request just handed to the thread pool is not counted as queued.
+        public volatile bool Started;
         public DictationDocument.Block Block { get; } = block;
         public int Generation { get; } = generation;
         public RewriteProfile Profile { get; } = profile;

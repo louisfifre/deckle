@@ -70,6 +70,11 @@ public sealed class DictationTableTemplateTests
             [9999.9, 999999L, 99999L, 99999L, 999999L, 999999L, 999999L, 999999L, 99999L, 99999L]
         },
         {
+            nameof(DeckleWhispSource.StopWait),
+            [0L, 0L, 0L, "none", 0, 0, 0, 0L, 0, 0],
+            [999999L, 999999L, 999999L, "step_change", 999, 999, 999, 999999L, 999999, 999999]
+        },
+        {
             nameof(DeckleWhispSource.PipelineLlmMetrics),
             [0L, 0L, 0L, 0, 0],
             [999999L, 999999L, 999999L, 999999, 999999]
