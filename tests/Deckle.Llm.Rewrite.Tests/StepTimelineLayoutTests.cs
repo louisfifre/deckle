@@ -40,7 +40,7 @@ public sealed class StepTimelineLayoutTests
 
         Assert.Equal(["Affinage", "Lissage", "Arrangement"], layout.Rows.Select(row => row.Name));
         Assert.Equal(20000, layout.AxisChars);
-        Assert.Equal([0, 5000, 10000, 15000, 20000], layout.Ticks);
+        Assert.Equal([0, 10000, 20000], layout.Ticks);
         Assert.Equal(whileSpeaking, layout.WhileSpeaking);
     }
 

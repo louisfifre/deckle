@@ -7,11 +7,14 @@
     xmlns:catalog="using:Deckle.Catalog">
 
     <!-- The dictation steps (specs/dictation/deckle-dictation.md): the
-         switch alone, then, while it is on, "Rewrite while I speak" (on
-         streaming transcription only), the timeline, one card per step and
-         "Add a step". No caption and no step card description: the section
-         carries as few words as it can. The reset is a command (the steps
-         back to one), not a dirty-tracked value, so the wheel stays enabled. -->
+         switch alone, then, while it is on, one fold: "Rewrite while I speak"
+         in its header (on streaming transcription only), and inside it the
+         timeline, one row per step and "Add a step". The rows are the fold's
+         own items, so neither the timeline nor a step has a frame of its own.
+         The fold opens whatever its switch says: the steps also rewrite at
+         Stop. No caption and no step description: the section carries as few
+         words as it can. The reset is a command (the steps back to one), not
+         a dirty-tracked value, so the wheel stays enabled. -->
     <catalog:SettingsSection x:Uid="LlmDictationBlock"
                              Tag="LlmDictationSection"
                              HasReset="True"
@@ -24,26 +27,27 @@
                               Toggled="EnableToggle_Toggled" />
             </controls:SettingsCard>
 
-            <StackPanel x:Name="StepsPanel"
-                        Spacing="{StaticResource SettingsCardSpacing}"
-                        Visibility="Collapsed">
-                <controls:SettingsCard x:Name="WhileSpeakingCard"
+            <controls:SettingsExpander x:Name="StepsExpander"
                                        x:Uid="LlmDictationWhileSpeakingCard"
-                                       Tag="LlmDictationWhileSpeakingCard">
-                    <ToggleSwitch x:Name="WhileSpeakingToggle"
-                                  Toggled="WhileSpeakingToggle_Toggled" />
-                </controls:SettingsCard>
-                <catalog:PreviewBlock IsLive="True">
-                    <llm:RewriteStepTimeline x:Name="Timeline"
-                                             VerticalAlignment="Center" />
-                </catalog:PreviewBlock>
-                <StackPanel x:Name="StepsHost"
-                            Spacing="{StaticResource SettingsCardSpacing}" />
-                <Button x:Name="AddStepButton"
-                        x:Uid="LlmAddStepButton"
-                        Click="AddStep_Click"
-                        Margin="0,4,0,0" />
-            </StackPanel>
+                                       Tag="LlmDictationWhileSpeakingCard"
+                                       Visibility="Collapsed">
+                <ToggleSwitch x:Name="WhileSpeakingToggle"
+                              Toggled="WhileSpeakingToggle_Toggled" />
+                <controls:SettingsExpander.Items>
+                    <controls:SettingsCard x:Name="TimelineRow"
+                                           ContentAlignment="Vertical"
+                                           HorizontalContentAlignment="Stretch">
+                        <llm:RewriteStepTimeline x:Name="Timeline"
+                                                 HorizontalAlignment="Stretch" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard x:Name="AddStepRow"
+                                           ContentAlignment="Left">
+                        <Button x:Name="AddStepButton"
+                                x:Uid="LlmAddStepButton"
+                                Click="AddStep_Click" />
+                    </controls:SettingsCard>
+                </controls:SettingsExpander.Items>
+            </controls:SettingsExpander>
         </StackPanel>
     </catalog:SettingsSection>
 </UserControl>

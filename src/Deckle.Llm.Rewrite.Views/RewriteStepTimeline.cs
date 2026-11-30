@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Deckle.Localization;
 
@@ -104,26 +105,20 @@ public sealed partial class RewriteStepTimeline : UserControl
             .SelectMany(span => new[] { span.FromChars, span.ToChars })
             .Append(0).Append(layout.AxisChars)
             .Distinct().Order().ToArray();
-        var track = new Grid
-        {
-            Height = TrackHeight,
-            VerticalAlignment = VerticalAlignment.Center,
-            Background = Resource<Brush>("ControlStrongFillColorDisabledBrush"),
-            CornerRadius = new CornerRadius(TrackHeight / 4),
-        };
+        var track = Themed<Grid>("Grid", "Background", "ControlStrongFillColorDisabledBrush");
+        track.Height = TrackHeight;
+        track.VerticalAlignment = VerticalAlignment.Center;
+        track.CornerRadius = new CornerRadius(TrackHeight / 4);
         for (int i = 0; i + 1 < edges.Length; i++)
             track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(edges[i + 1] - edges[i], GridUnitType.Star) });
 
         foreach (TimelineSpan span in row.Spans)
         {
-            var block = new Border
-            {
-                Background = Resource<Brush>("AccentFillColorDefaultBrush"),
-                Opacity = span.Pale ? PaleOpacity : 1,
-                CornerRadius = track.CornerRadius,
-                // Neighbouring blocks read as blocks; a range alone needs no gap.
-                Margin = layout.WhileSpeaking ? new Thickness(BlockGap, 0, BlockGap, 0) : new Thickness(0),
-            };
+            var block = Themed<Border>("Border", "Background", "AccentFillColorDefaultBrush");
+            block.Opacity = span.Pale ? PaleOpacity : 1;
+            block.CornerRadius = track.CornerRadius;
+            // Neighbouring blocks read as blocks; a range alone needs no gap.
+            block.Margin = layout.WhileSpeaking ? new Thickness(BlockGap, 0, BlockGap, 0) : new Thickness(0);
             int from = Array.IndexOf(edges, span.FromChars);
             Grid.SetColumn(block, from);
             Grid.SetColumnSpan(block, Array.IndexOf(edges, span.ToChars) - from);
@@ -179,13 +174,14 @@ public sealed partial class RewriteStepTimeline : UserControl
         _grid.Children.Add(scale);
     }
 
-    private static TextBlock Caption(string text) => new()
+    private static TextBlock Caption(string text)
     {
-        Text = text,
-        Style = Resource<Style>("CaptionTextBlockStyle"),
-        Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
-        TextWrapping = TextWrapping.NoWrap,
-    };
+        var caption = Themed<TextBlock>("TextBlock", "Foreground", "TextFillColorSecondaryBrush");
+        caption.Text = text;
+        caption.Style = Resource<Style>("CaptionTextBlockStyle");
+        caption.TextWrapping = TextWrapping.NoWrap;
+        return caption;
+    }
 
     // "12,000 ≈ 17 min": the length as the fields hold it, then the
     // speaking time it takes on average (DictationRewriteSettings.
@@ -207,4 +203,16 @@ public sealed partial class RewriteStepTimeline : UserControl
             name, a.ToString("N0", CultureInfo.CurrentCulture), b.ToString("N0", CultureInfo.CurrentCulture));
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
+
+    // An element whose brush follows the theme of the window it is in. A brush
+    // read from the application's resources in code is resolved against the
+    // application's theme, the system's, and frozen: on a light Settings window
+    // over a dark system the tracks and labels came out dark-theme colours,
+    // invisible on white (seen 2026-11-30). XAML's {ThemeResource} resolves
+    // against the element's own theme and again when it changes, and code can
+    // only write one by parsing it, as Deckle.Projects.Views' Themed does. A
+    // Style needs none of this: its setters carry their own ThemeResource.
+    private static T Themed<T>(string element, string property, string brushKey) where T : FrameworkElement =>
+        (T)XamlReader.Load(
+            $"<{element} xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" {property}=\"{{ThemeResource {brushKey}}}\" />");
 }

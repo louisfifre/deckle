@@ -110,6 +110,10 @@ Otherwise:
 ### Choosing the rewriting
 
 1. The [user](../GLOSSARY.md#user) chooses once whether their [dictations](../GLOSSARY.md#dictation) are [rewritten](../GLOSSARY.md#rewrite), and how, by their length. The choice holds for every dictation until they change it.
+2. The choice is a list of [steps](../GLOSSARY.md#step). Each step starts from the length the user gives it, and a step from 0 starts at the first word. A dictation shorter than the first step stays as said.
+3. The steps follow their lengths: the user never orders them by hand.
+4. The user can always add a step. They can remove any step while there are two or more; the other steps keep the lengths they start from. One step always remains.
+5. The steps sit in one [fold](../GLOSSARY.md#fold), under the choice to rewrite dictations, with the choice to rewrite while the user speaks in its header. The fold opens whatever that choice is, since the steps also rewrite when the user stops.
 
 ## How Deckle answers, a sample on two lines
 
