@@ -1,5 +1,6 @@
 // Deckle logo generator. Run `node logo/generate.mjs` to rewrite the SVG files
-// and the sheet beside it, and the app's icons under src/Deckle.App/Assets/Icons.
+// and the sheet beside it, the app's icons under src/Deckle.App/Assets/Icons,
+// and favicon.svg at the repository root.
 //
 // The mark is a stack of sheets (d in front, a at the back) plus a flat blade (e).
 // A rear sheet shows only what the sheet in front leaves visible, minus a gap: the
@@ -470,6 +471,9 @@ const iconFile = name => fileURLToPath(new URL(`../src/Deckle.App/Assets/Icons/$
 for (const [state, lit] of Object.entries(STATES)) {
   const suffix = state === 'rest' ? '' : `-${state}`, title = state === 'rest' ? 'Deckle' : `Deckle, ${state}`;
   writeFileSync(beside(`deckle${suffix}.svg`), svg(blades, title, lit));
+  // The repository's own icon: tools that show a project, T3 Code among them,
+  // look for a favicon at its root before any file of their own.
+  if (state === 'rest') writeFileSync(beside('../favicon.svg'), svg(blades, title, lit));
 
   // The tray, and without the incident dot a window (taskbar, Alt+Tab) and
   // Deckle.exe itself: the bare mark, so it takes the whole height.
