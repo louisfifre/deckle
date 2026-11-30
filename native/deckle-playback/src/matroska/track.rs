@@ -49,7 +49,32 @@ pub struct Track {
     pub written_forced: Option<bool>,
     pub video: Option<VideoSettings>,
     pub audio: Option<AudioSettings>,
+    /// What the codec needs before the first frame; for HEVC and AVC, the
+    /// decoder configuration record.
+    pub codec_private: Option<Vec<u8>>,
+    /// How the track's frames were changed before being stored, when they
+    /// were. See [`ContentEncoding`].
+    pub content_encoding: Option<ContentEncoding>,
 }
+
+/// A change a writer made to every frame of a track before storing it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ContentEncoding {
+    /// The bytes every frame of the track opens with are written once, here,
+    /// and removed from each frame to save room ("header stripping"). A
+    /// reader puts them back in front of each frame.
+    HeaderStripping(Vec<u8>),
+    /// A real compression (zlib, bzlib, LZO), an encryption, or several
+    /// changes in a row: the frames cannot be handed on as stored.
+    Other,
+}
+
+/// The ContentCompAlgo value of a header stripping.
+const HEADER_STRIPPING: u64 = 3;
+
+/// The longest CodecPrivate this reader accepts: a decoder configuration
+/// record takes a few hundred bytes.
+const MAX_CODEC_PRIVATE_LENGTH: u64 = 1024 * 1024;
 
 impl Track {
     /// The track's language. A file that writes none is read as English:
@@ -145,6 +170,8 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
     let mut written_forced = None;
     let mut video = None;
     let mut audio = None;
+    let mut codec_private = None;
+    let mut content_encoding = None;
 
     while reader.position() < entry.end {
         let child = reader.read_header(entry.end)?;
@@ -159,6 +186,12 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
             ids::FLAG_FORCED => written_forced = Some(reader.read_unsigned(&child)? != 0),
             ids::VIDEO => video = Some(read_video(reader, &child)?),
             ids::AUDIO => audio = Some(read_audio(reader, &child)?),
+            ids::CODEC_PRIVATE => {
+                codec_private = Some(reader.read_bytes(&child, MAX_CODEC_PRIVATE_LENGTH)?)
+            }
+            ids::CONTENT_ENCODINGS => {
+                content_encoding = Some(read_content_encodings(reader, &child)?)
+            }
             _ => reader.skip(&child)?,
         }
     }
@@ -179,7 +212,67 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
         written_forced,
         video,
         audio,
+        codec_private,
+        content_encoding,
     })
+}
+
+/// Reads the changes made to a track's frames. Only one change, a header
+/// stripping, is something this crate undoes; anything else is `Other`.
+fn read_content_encodings<R: Read + Seek>(
+    reader: &mut ElementReader<R>,
+    encodings: &ElementHeader,
+) -> Result<ContentEncoding> {
+    let mut found = Vec::new();
+    while reader.position() < encodings.end {
+        let child = reader.read_header(encodings.end)?;
+        if child.id == ids::CONTENT_ENCODING {
+            found.push(read_content_encoding(reader, &child)?);
+        } else {
+            reader.skip(&child)?;
+        }
+    }
+    match found.as_slice() {
+        [single] => Ok(single.clone()),
+        _ => Ok(ContentEncoding::Other),
+    }
+}
+
+fn read_content_encoding<R: Read + Seek>(
+    reader: &mut ElementReader<R>,
+    encoding: &ElementHeader,
+) -> Result<ContentEncoding> {
+    let mut stripped = None;
+    while reader.position() < encoding.end {
+        let child = reader.read_header(encoding.end)?;
+        if child.id == ids::CONTENT_COMPRESSION {
+            stripped = read_stripped_header(reader, &child)?;
+        } else {
+            reader.skip(&child)?;
+        }
+    }
+    Ok(stripped.map_or(ContentEncoding::Other, ContentEncoding::HeaderStripping))
+}
+
+/// The bytes a header stripping removed, or `None` for another compression.
+fn read_stripped_header<R: Read + Seek>(
+    reader: &mut ElementReader<R>,
+    compression: &ElementHeader,
+) -> Result<Option<Vec<u8>>> {
+    // The format reads a missing algorithm as 0, zlib.
+    let mut algorithm = 0;
+    let mut settings = Vec::new();
+    while reader.position() < compression.end {
+        let child = reader.read_header(compression.end)?;
+        match child.id {
+            ids::CONTENT_COMP_ALGO => algorithm = reader.read_unsigned(&child)?,
+            ids::CONTENT_COMP_SETTINGS => {
+                settings = reader.read_bytes(&child, MAX_CODEC_PRIVATE_LENGTH)?
+            }
+            _ => reader.skip(&child)?,
+        }
+    }
+    Ok((algorithm == HEADER_STRIPPING).then_some(settings))
 }
 
 fn read_video<R: Read + Seek>(

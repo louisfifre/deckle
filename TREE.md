@@ -92,6 +92,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── research--installation-portability--2026-11-22.md
 │   ├── anytype-space-plan-coverage.md  — Everything an Anytype space is made of, one row per element, with what Deckle's…
 │   ├── hud-tuning-reference.md  — Every HUD tunable the Playground exposed until its removal on 2026-11-13, group…
+│   ├── playback-key-frame.md  — Explains, in French, the first brick of Deckle's playback core (crate deckle-pl…
 │   └── transcription-audio-chain.md  — How a dictation travels from the hotkey to the clipboard — vocabulary, three di…
 ├── logo/
 │   ├── deckle-recording.svg
@@ -107,24 +108,37 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── deckle-playback/
 │   │   ├── src/
 │   │   │   ├── bin/
-│   │   │   │   └── describe.rs
+│   │   │   │   ├── describe.rs
+│   │   │   │   └── key_frame.rs
 │   │   │   ├── ebml/
 │   │   │   │   ├── element.rs
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── vint.rs
+│   │   │   ├── heif/
+│   │   │   │   └── reader.rs
 │   │   │   ├── matroska/
 │   │   │   │   ├── description.rs
 │   │   │   │   ├── ids.rs
+│   │   │   │   ├── key_frame.rs
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── track.rs
 │   │   │   ├── error.rs
+│   │   │   ├── heif.rs
+│   │   │   ├── hevc.rs
+│   │   │   ├── key_frame.rs
 │   │   │   └── lib.rs
 │   │   ├── tests/
 │   │   │   ├── fixtures/
+│   │   │   │   ├── avc.key-frame.bin
+│   │   │   │   ├── avc.mkv
+│   │   │   │   ├── hevc-10bit.key-frame.bin
+│   │   │   │   ├── hevc-10bit.mkv
 │   │   │   │   └── three-tracks.mkv
 │   │   │   ├── support/
 │   │   │   │   └── mod.rs
-│   │   │   └── describe.rs
+│   │   │   ├── describe.rs
+│   │   │   ├── heif.rs
+│   │   │   └── key_frame.rs
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml

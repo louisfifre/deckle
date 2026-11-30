@@ -20,6 +20,14 @@ pub enum Error {
     /// may legally keep the list at its end; this reader does not look there
     /// yet.
     TracksNotFound,
+
+    /// The file is not an HEIF file (HEIC is HEIF holding HEVC pictures).
+    /// `found` is the brand it declares instead, when it declares one.
+    NotHeif { found: Option<String> },
+
+    /// The file is well formed, but holds something this crate does not read
+    /// yet: another codec, a compressed track, a construction it skips.
+    Unsupported { reason: &'static str },
 }
 
 impl fmt::Display for Error {
@@ -36,6 +44,11 @@ impl fmt::Display for Error {
             Error::TracksNotFound => {
                 write!(f, "the file holds no track list before its media")
             }
+            Error::NotHeif { found: Some(found) } => {
+                write!(f, "the file declares the brand '{found}', not HEIF")
+            }
+            Error::NotHeif { found: None } => write!(f, "the file is not an HEIF file"),
+            Error::Unsupported { reason } => write!(f, "this file is not read yet: {reason}"),
         }
     }
 }

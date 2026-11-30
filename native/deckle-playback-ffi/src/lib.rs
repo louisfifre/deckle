@@ -80,6 +80,8 @@ fn error_kind(error: &Error) -> &'static str {
         Error::NotMatroska { .. } => "not_matroska",
         Error::Malformed { .. } => "malformed",
         Error::TracksNotFound => "tracks_not_found",
+        Error::NotHeif { .. } => "not_heif",
+        Error::Unsupported { .. } => "unsupported",
     }
 }
 

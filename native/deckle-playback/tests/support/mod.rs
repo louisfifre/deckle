@@ -29,6 +29,17 @@ pub const OUTPUT_SAMPLING_FREQUENCY: &[u8] = &[0x78, 0xB5];
 pub const CHANNELS: &[u8] = &[0x9F];
 pub const BIT_DEPTH: &[u8] = &[0x62, 0x64];
 pub const CLUSTER: &[u8] = &[0x1F, 0x43, 0xB6, 0x75];
+pub const CODEC_PRIVATE: &[u8] = &[0x63, 0xA2];
+pub const CONTENT_ENCODINGS: &[u8] = &[0x6D, 0x80];
+pub const CONTENT_ENCODING: &[u8] = &[0x62, 0x40];
+pub const CONTENT_COMPRESSION: &[u8] = &[0x50, 0x34];
+pub const CONTENT_COMP_ALGO: &[u8] = &[0x42, 0x54];
+pub const CONTENT_COMP_SETTINGS: &[u8] = &[0x42, 0x55];
+pub const CLUSTER_TIMESTAMP: &[u8] = &[0xE7];
+pub const SIMPLE_BLOCK: &[u8] = &[0xA3];
+pub const BLOCK_GROUP: &[u8] = &[0xA0];
+pub const BLOCK: &[u8] = &[0xA1];
+pub const REFERENCE_BLOCK: &[u8] = &[0xFB];
 pub const VOID: &[u8] = &[0xEC];
 
 /// The size "unknown", on one byte.
@@ -72,6 +83,16 @@ pub fn header(doc_type: &str) -> Vec<u8> {
 /// A whole file: the Matroska header, then a Segment holding `children`.
 pub fn matroska_file(children: &[Vec<u8>]) -> Vec<u8> {
     [header("matroska"), parent(SEGMENT, children)].concat()
+}
+
+/// The content of a SimpleBlock or a Block: the track number (below 127, on
+/// one byte), the timestamp relative to the Cluster, the flags, the frame.
+pub fn block_content(track_number: u8, relative_timestamp: i16, flags: u8, frame: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![0x80 | track_number];
+    bytes.extend_from_slice(&relative_timestamp.to_be_bytes());
+    bytes.push(flags);
+    bytes.extend_from_slice(frame);
+    bytes
 }
 
 /// The three elements every track must write.
