@@ -3886,11 +3886,11 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── Directory.Build.rsp
 ├── Directory.Build.targets
 ├── Directory.Packages.props
+├── favicon.svg
 ├── global.json
 ├── GLOSSARY-MAP.md  — glossary-map-deckle Index of Deckle's bounded-context glossaries — where each module's GLOSSARY.md…
 ├── LICENSE
 ├── NOTICE.md
 ├── README.md
-├── t3.json
 └── TREE.md
 ```
