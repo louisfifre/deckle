@@ -208,6 +208,17 @@ public sealed partial class FrameSampler
             int srvHr = createSrv(_d3dDevice, capturedTex, null, &srv);
             if (srvHr != 0)
             {
+                // A lost device refuses every call, so its refusal says
+                // nothing of the texture: falling back on it left the legacy
+                // path without its textures. The capture loop stops on the
+                // lost device at its next acquire.
+                if (srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_REMOVED
+                    || srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_HUNG)
+                {
+                    Volatile.Write(ref _lastFailure, new FrameFailure("sampler_srv", srvHr, "", ""));
+                    return ReduceOutcome.Failed;
+                }
+
                 LogPathFallback(srvHr, "desktop_texture_not_shader_readable");
                 return ReduceOutcome.Unsupported;
             }
