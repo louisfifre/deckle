@@ -169,12 +169,14 @@ public sealed class FrameReductionTests
             Assert.True(sampler.Process(new CapturedFrame(red, width, height, 1 + i)));
         Assert.True(sampler.Process(new CapturedFrame(blue, width, height, 100)));
 
-        // No further Process: reading the sample alone must reach the last
-        // frame, within a few attempts while the GPU finishes.
+        // No further Process: the capture thread's wake on a still screen
+        // must reach the last frame, within a few wakes while the GPU
+        // finishes.
         var deadline = DateTime.UtcNow.AddSeconds(5);
         Color last;
         do
         {
+            sampler.CompletePending();
             last = sampler.LatestSample!.Grid[0];
             if (last == Color.FromArgb(255, 0, 0, 255)) break;
             await Task.Delay(5, TestContext.Current.CancellationToken);
