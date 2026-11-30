@@ -3835,6 +3835,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RewriteAvailabilityTests.cs
 │   │   ├── RewriteProfileSelectionTests.cs
 │   │   ├── SegmentedTranscriptionSessionTests.cs
+│   │   ├── StopWaitTests.cs
 │   │   ├── StreamingBackendAudioTests.cs
 │   │   ├── StreamingStepsRewriteTests.cs
 │   │   ├── SummaryTagTests.cs
