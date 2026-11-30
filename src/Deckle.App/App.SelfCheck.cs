@@ -302,12 +302,18 @@ public partial class App
                 });
             if (onlyPage is not null && !offered.Contains(onlyPage)) report.Views = offered;
 
-            // The same page with "Rewrite while I speak" off, when the run
-            // walks every page or targets the Rewriting one.
+            // The same page with the steps' fold open, "Rewrite while I
+            // speak" on then off, when the run walks every page or targets
+            // the Rewriting one.
             if (onlyPage is null or "llm")
             {
+                Step("settings/llm-open");
+                await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
+                    whileSpeaking: true, "llm-open", "Rewriting (steps open)");
                 Step("settings/llm-at-stop");
-                await CaptureRewritingAtStopAsync(report, settings, outputFolder, captures);
+                await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
+                    whileSpeaking: false, "llm-at-stop", "Rewriting (at Stop, first step removed, a step added)",
+                    RemoveFirstStepThenAddOne);
             }
 
             // The Diagnostics page again with every opt-in on and every fold

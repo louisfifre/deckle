@@ -2,6 +2,10 @@ using Deckle.App.SelfCheck;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Llm.Rewrite;
 using Deckle.Vision;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.App;
 
@@ -12,9 +16,10 @@ namespace Deckle.App;
 // never be seen by a review pass. So the run writes example settings of the
 // dictation steps (specs/dictation/deckle-dictation.md) into its own root
 // before the walk, with "Rewrite while I speak" on, which the walk
-// photographs; then it switches the mode off and photographs the page again
-// (settings-llm-at-stop). Only
-// this run's root is written, never the maintainer's.
+// photographs with the steps' fold closed; then it photographs the page with
+// the fold open (settings-llm-open), and again with the mode off after two
+// gestures on the steps (settings-llm-at-stop): the first step removed, then
+// a step added. Only this run's root is written, never the maintainer's.
 public partial class App
 {
     // The spec's example: a first step from 1,000 in blocks of 600, a second
@@ -46,36 +51,39 @@ public partial class App
         LlmSettingsService.Instance.Save();
     }
 
-    // The page again with the mode off, after the walk left it.
-    private static async Task CaptureRewritingAtStopAsync(
-        SelfCheckReport report, Settings.SettingsWindow settings, string outputFolder, string captures)
+    // The page again after the walk left it, seeded with the mode asked,
+    // every fold open (CaptureOpenPageAsync).
+    private static async Task CaptureRewritingOpenAsync(
+        SelfCheckReport report, Settings.SettingsWindow settings, string outputFolder, string captures,
+        bool whileSpeaking, string slug, string title, Func<FrameworkElement, Task>? act = null)
     {
-        SeedRewritingSample(whileSpeaking: false);
+        SeedRewritingSample(whileSpeaking);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         bool loaded = await settings.ShowPageAsync(typeof(Llm.Rewrite.Views.LlmPage));
-        const string slug = "llm-at-stop";
-        SelfCheckSurface surface = new("settings", slug, "Rewriting (at Stop)", loaded, clock.ElapsedMilliseconds,
-            null, 0, 0, "page-render");
-        if (loaded && settings.CurrentPage is { } page)
+        long elapsed = clock.ElapsedMilliseconds;
+        // The page may already be current, so the navigation above did not
+        // reload it: reload the section, so it reads the seeded mode.
+        if (settings.CurrentPage is { } page)
+            foreach (Llm.Rewrite.Views.LlmDictationSection section in Descendants<Llm.Rewrite.Views.LlmDictationSection>(page))
+                section.Reload();
+
+        await CaptureOpenPageAsync(report, settings, outputFolder, captures, loaded, elapsed, slug, title, act);
+    }
+
+    // The gestures the person makes, through the buttons' automation peers:
+    // the first step's remove button, then "Add a step". From the sample's
+    // 1,000, 4,000 and 12,000, the picture must show 4,000 and 12,000, each
+    // keeping its own length, then a new step from 24,000.
+    private static async Task RemoveFirstStepThenAddOne(FrameworkElement page)
+    {
+        string removeName = Deckle.Localization.Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmStep_RemoveName");
+        foreach (Llm.Rewrite.Views.LlmDictationSection section in Descendants<Llm.Rewrite.Views.LlmDictationSection>(page))
         {
-            try
-            {
-                ElementImage.Result image = await ElementImage.CapturePageAsync(
-                    page, Path.Combine(captures, $"settings-{slug}"));
-                string[] files = [.. image.Files.Select(f => Path.GetRelativePath(outputFolder, f))];
-                surface = surface with
-                {
-                    Png = files[0],
-                    Parts = files.Length > 1 ? files : null,
-                    Width = image.Width,
-                    Height = image.Height,
-                };
-            }
-            catch (Exception ex)
-            {
-                surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
-            }
+            Button? remove = Descendants<Button>(section)
+                .FirstOrDefault(button => AutomationProperties.GetName(button) == removeName);
+            if (remove is not null) new ButtonAutomationPeer(remove).Invoke();
+            await Task.Delay(300);
+            if (section.FindName("AddStepButton") is Button add) new ButtonAutomationPeer(add).Invoke();
         }
-        report.Surfaces.Add(surface);
     }
 }
