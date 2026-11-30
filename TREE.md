@@ -126,7 +126,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── heif.rs
 │   │   │   ├── hevc.rs
 │   │   │   ├── key_frame.rs
-│   │   │   └── lib.rs
+│   │   │   ├── lib.rs
+│   │   │   └── picture.rs
 │   │   ├── tests/
 │   │   │   ├── fixtures/
 │   │   │   │   ├── avc.key-frame.bin
