@@ -134,6 +134,21 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(String::from_utf8_lossy(&bytes[..text_end]).into_owned())
     }
 
+    /// Reads the content of an element as it is. An element longer than
+    /// `max_length` is refused: a size far beyond what the caller expects comes
+    /// from a damaged file, and must not become a memory request.
+    pub fn read_bytes(&mut self, header: &ElementHeader, max_length: u64) -> Result<Vec<u8>> {
+        let length = header.content_length();
+        if length > max_length {
+            return Err(
+                self.malformed_at(header.start, "an element is longer than the reader accepts")
+            );
+        }
+        let mut bytes = vec![0u8; length as usize];
+        self.read_exact(&mut bytes)?;
+        Ok(bytes)
+    }
+
     /// Reads one variable-size integer into `buffer` and answers its length.
     /// The buffer's size is the longest length the caller accepts.
     fn read_vint(&mut self, buffer: &mut [u8], too_long: &'static str) -> Result<usize> {

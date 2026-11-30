@@ -49,7 +49,17 @@ pub struct Track {
     pub written_forced: Option<bool>,
     pub video: Option<VideoSettings>,
     pub audio: Option<AudioSettings>,
+    /// What the codec needs before the first frame; for HEVC and AVC, the
+    /// decoder configuration record.
+    pub codec_private: Option<Vec<u8>>,
+    /// Whether the track holds ContentEncodings: the frames are compressed or
+    /// encrypted and cannot be handed to a decoder as stored.
+    pub content_encoded: bool,
 }
+
+/// The longest CodecPrivate this reader accepts: a decoder configuration
+/// record takes a few hundred bytes.
+const MAX_CODEC_PRIVATE_LENGTH: u64 = 1024 * 1024;
 
 impl Track {
     /// The track's language. A file that writes none is read as English:
@@ -145,6 +155,8 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
     let mut written_forced = None;
     let mut video = None;
     let mut audio = None;
+    let mut codec_private = None;
+    let mut content_encoded = false;
 
     while reader.position() < entry.end {
         let child = reader.read_header(entry.end)?;
@@ -159,6 +171,13 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
             ids::FLAG_FORCED => written_forced = Some(reader.read_unsigned(&child)? != 0),
             ids::VIDEO => video = Some(read_video(reader, &child)?),
             ids::AUDIO => audio = Some(read_audio(reader, &child)?),
+            ids::CODEC_PRIVATE => {
+                codec_private = Some(reader.read_bytes(&child, MAX_CODEC_PRIVATE_LENGTH)?)
+            }
+            ids::CONTENT_ENCODINGS => {
+                content_encoded = true;
+                reader.skip(&child)?
+            }
             _ => reader.skip(&child)?,
         }
     }
@@ -179,6 +198,8 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
         written_forced,
         video,
         audio,
+        codec_private,
+        content_encoded,
     })
 }
 

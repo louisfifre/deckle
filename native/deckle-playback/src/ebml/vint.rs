@@ -13,7 +13,7 @@ pub(super) const MAX_SIZE_LENGTH: usize = 8;
 
 /// The length in bytes that a first byte announces, or `None` when the byte
 /// holds no marker at all (it is zero), which means a length over eight.
-pub(super) fn announced_length(first_byte: u8) -> Option<usize> {
+pub(crate) fn announced_length(first_byte: u8) -> Option<usize> {
     if first_byte == 0 {
         None
     } else {
@@ -33,7 +33,7 @@ pub(super) fn id_value(bytes: &[u8]) -> u32 {
 /// unknown. A size drops its length marker. All remaining bits set to one is
 /// the reserved way to write "unknown": a writer that streams a file cannot
 /// know how long the content will be.
-pub(super) fn size_value(bytes: &[u8]) -> Option<u64> {
+pub(crate) fn size_value(bytes: &[u8]) -> Option<u64> {
     debug_assert!(!bytes.is_empty() && bytes.len() <= MAX_SIZE_LENGTH);
     let length = bytes.len();
     let marker_removed = u64::from(bytes[0]) & (0xFF >> length);
