@@ -4,7 +4,8 @@ namespace Deckle.Transcription;
 
 // Keeps the computer from going to sleep on its idle timer while something
 // holds it; the screen stays free to turn off. The engine holds it for the
-// life of a dictation's worker (TranscriptionEngine.StateMachine.cs, WorkerRun).
+// life of a dictation's worker and of a file batch's worker (WorkerRun,
+// FileWorkerRun).
 internal interface ISystemAwakeRequest
 {
     // Held until the returned object is disposed.
@@ -26,7 +27,7 @@ internal sealed class PowerSystemAwakeRequest : ISystemAwakeRequest
     public static readonly PowerSystemAwakeRequest Instance = new();
 
     // The non-localizable simple string of REASON_CONTEXT, as Windows shows it.
-    internal const string Reason = "Deckle: a dictation is running";
+    internal const string Reason = "Deckle: a transcription is running";
 
     private PowerSystemAwakeRequest() { }
 

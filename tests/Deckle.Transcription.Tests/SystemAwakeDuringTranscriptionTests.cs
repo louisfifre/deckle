@@ -5,16 +5,27 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 namespace Deckle.Transcription.Tests;
 
 // The computer does not go to sleep by itself while a dictation runs
-// (specs/dictation/deckle-dictation.md, Speaking 6): the engine holds the
-// request for the whole take and lets it go however the take ends, and never
-// outside one. The fakes are the ones of the live pipeline tests.
+// (specs/dictation/deckle-dictation.md, Speaking 6) or while a recording is
+// transcribed (specs/transcribe-and-rewrite/deckle-transcribe-and-rewrite.md,
+// intended outcome 9): the engine holds the request for the whole run and lets
+// it go however the run ends, and never outside one. The fakes are the ones of
+// the live pipeline tests.
 //
 // In the observability collection because the engine writes Whisp events and
 // the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
-public sealed class SystemAwakeDuringDictationTests
+public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
 {
+    private readonly string _root =
+        Path.Combine(AppContext.BaseDirectory, $"system-awake-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
+
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     [Fact]
@@ -93,6 +104,52 @@ public sealed class SystemAwakeDuringDictationTests
         Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
 
         Assert.Equal(0, awake.Holds);
+    }
+
+    [Fact]
+    public async Task TheRequestIsHeldWhileAFileIsTranscribedAndLetGoAfter()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string wav = Path.Combine(_root, "source.wav");
+        ToneWav.Write(wav);
+        var awake = new CountingAwakeRequest();
+        using var engine = new TranscriptionEngine(
+            new StreamingHost(),
+            new SequencedBackend([TestInference, "bonjour", "deux", "trois"]),
+            new ScriptedMicrophoneCapture(utteranceCount: 0),
+            new RecordingClipboardWriter(), systemAwake: awake);
+        int activeWhileTranscribing = -1;
+
+        string? text = await engine
+            .TranscribeFileToTextAsync(wav, _ => Volatile.Write(ref activeWhileTranscribing, awake.Active))
+            .WaitAsync(Wait, ct);
+        await awake.Released.Task.WaitAsync(Wait, ct);
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.Equal(1, Volatile.Read(ref activeWhileTranscribing));
+        Assert.Equal(0, awake.Active);
+        Assert.Equal(1, awake.Holds);
+    }
+
+    [Fact]
+    public async Task TheRequestIsLetGoWhenAFileCannotBeRead()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var awake = new CountingAwakeRequest();
+        using var engine = new TranscriptionEngine(
+            new StreamingHost(),
+            new SequencedBackend([TestInference]),
+            new ScriptedMicrophoneCapture(utteranceCount: 0),
+            new RecordingClipboardWriter(), systemAwake: awake);
+
+        string? text = await engine
+            .TranscribeFileToTextAsync(Path.Combine(_root, "missing.wav"))
+            .WaitAsync(Wait, ct);
+        await awake.Released.Task.WaitAsync(Wait, ct);
+
+        Assert.Null(text);
+        Assert.Equal(0, awake.Active);
+        Assert.Equal(1, awake.Holds);
     }
 
     // The real Windows power request: created, set, then cleared. It holds the

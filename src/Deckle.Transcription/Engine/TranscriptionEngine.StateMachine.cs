@@ -386,8 +386,8 @@ public sealed partial class TranscriptionEngine
         // The computer does not go to sleep by itself while the dictation runs:
         // held from the worker's first line to its last, so every end of the
         // take, a stop, an error, a lost microphone or Dispose joining the
-        // worker, lets it go, after SettleWorkerToIdle. A file batch runs on
-        // FileWorkerRun and holds nothing: the rule is the dictation's.
+        // worker, lets it go, after SettleWorkerToIdle. A file batch holds it
+        // the same way on FileWorkerRun.
         using var awake = _systemAwake.Hold();
         using var activity = TranscriptionActivityScope.Open();
         // Paired with WorkerStopped in SettleWorkerToIdle, which every exit reaches.

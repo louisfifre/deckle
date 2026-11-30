@@ -3858,7 +3858,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── StreamingBackendAudioTests.cs
 │   │   ├── StreamingStepsRewriteTests.cs
 │   │   ├── SummaryTagTests.cs
-│   │   ├── SystemAwakeDuringDictationTests.cs
+│   │   ├── SystemAwakeDuringTranscriptionTests.cs
 │   │   ├── TakeAudioRecoveryBugNotes.md
 │   │   ├── TakeAudioRecoveryEngineTests.cs
 │   │   ├── TakeAudioRecoveryStoreTests.cs

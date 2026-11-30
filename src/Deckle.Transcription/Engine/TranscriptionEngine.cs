@@ -321,8 +321,9 @@ public sealed partial class TranscriptionEngine : IDisposable
     // Null switches it off.
     private readonly DictationRecoveryStore? _recovery;
 
-    // Keeps the computer from sleeping on its idle timer while a dictation
-    // runs (WorkerRun). Nothing by default in the test constructor.
+    // Keeps the computer from sleeping on its idle timer while a dictation or
+    // a file batch runs (WorkerRun, FileWorkerRun). Nothing by default in the
+    // test constructor.
     private readonly ISystemAwakeRequest _systemAwake;
 
     // Silero VAD lifecycle, owned by Deckle.Vad. Resolved lazily per segmented
