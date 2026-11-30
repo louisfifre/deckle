@@ -403,7 +403,8 @@ Assert-True ((-not $wr.void) -and $wr.worst -eq 1.8) 'the worst of three reading
 $wr = Get-WorstReading -Values @(0.4, 1.8)
 Assert-True ($wr.void -and $wr.voidReasons -match '2 readings of the 3') 'two readings void the measure'
 $rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6, 80e6, 80e6)
-Assert-True ((-not $rm.void) -and $rm.worst -eq 150 -and (@($rm.values) -join ',') -eq '125,150,137.5') 'each browser reading as a percent of the mean of Mail''s; the worst ratio stands'
+# [string] writes a number the same under every culture; -join alone does not.
+Assert-True ((-not $rm.void) -and $rm.worst -eq 150 -and (@($rm.values | ForEach-Object { [string]$_ }) -join ',') -eq '125,150,137.5') 'each browser reading as a percent of the mean of Mail''s; the worst ratio stands'
 $rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6)
 Assert-True ($rm.void -and $rm.voidReasons -match '1 Mail readings') 'one Mail reading voids D3.3'
 $hm = Get-HiddenMemoryMeasure -Lines @(
