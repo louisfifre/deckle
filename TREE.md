@@ -676,6 +676,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.Autocorrect.cs
 │   │   ├── App.SelfCheck.cs
 │   │   ├── App.SelfCheck.Diagnostics.cs
+│   │   ├── App.SelfCheck.Hud.cs
 │   │   ├── App.SelfCheck.Icons.cs
 │   │   ├── App.SelfCheck.Perf.cs
 │   │   ├── App.SelfCheck.Rewriting.cs

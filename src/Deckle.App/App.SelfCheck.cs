@@ -48,6 +48,7 @@ public partial class App
         "settings surface: host hooks and every module's pages and search entries, as the resident app registers them",
         "theme from the settings of the run's own root",
         "windows: Settings, Log, Transcribe and rewrite, Paste to folder, created by the same lazy paths the tray uses",
+        "HUD and transcript panel, placed off every monitor, with a message-only host and a cursor signal of their own (App.SelfCheck.Hud.cs)",
         "microphone: one shared open and close through MicrophoneCapture.Probe",
         "interface capture: the walk and the WindowSnapshot of the interface capture",
     ];
@@ -76,10 +77,10 @@ public partial class App
             "A WMI subscription on process starts."),
         new("Anytype backend and MCP",
             "Starts a local server and opens the maintainer's space."),
-        new("hotkeys, tray icon and menus, message-only host, cursor signal",
+        new("hotkeys, tray icon and menus, and the resident's message-only host and cursor signal",
             "Global hotkeys and the shell icon belong to the resident app: a second set would answer every press twice."),
-        new("HUD, overlays, transcript panel",
-            "Topmost windows driven by the engine and the cursor signal, neither composed."),
+        new("HUD overlay cards",
+            "Transient cards the overlay manager stacks above the HUD; they share the HUD's shell, which the HUD step photographs."),
         new("update checks",
             "They reach the network, and a toast would follow."),
         new("notifications dispatcher and toast channel",
@@ -425,6 +426,12 @@ public partial class App
                 if (states.Count > 0) paste.ShowStateForCapture(states[0]);
             }
             report.Save(outputFolder);
+        }
+
+        if (Wants("hud"))
+        {
+            Step("hud");
+            await CaptureHudAsync(report, run, outputFolder);
         }
 
         // What the taskbar is handed, once every window has been opened
