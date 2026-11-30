@@ -81,6 +81,7 @@ public sealed partial class TranscriptionEngine
         var clipboardStopwatch = System.Diagnostics.Stopwatch.StartNew();
         bool rawCopySucceeded = CopyToClipboard(firstCopy);
         clipboardStopwatch.Stop();
+        long stopToTextMs = MsSinceStop();
         if (!rawCopySucceeded)
         {
             // The clipboard event says why the copy failed; this says the take
@@ -98,7 +99,12 @@ public sealed partial class TranscriptionEngine
         // in the rewrite cannot leave a stale file behind.
         ClearRecovery();
 
+        var rewriteWatch = System.Diagnostics.Stopwatch.StartNew();
         FinalizeRewrite rewrite = ApplyRewrite(rawText, firstCopy, isFileRun, production.StreamingRewrite);
+        rewriteWatch.Stop();
+        long stopToDeliveredMs = MsSinceStop();
+        RewriteStepPlan plan = production.StreamingRewrite?.Plan
+            ?? RewriteProfileSelection.ForTake(_host.Llm, TakeProfileId, streamingTranscription: false);
         // The surfaces showing the live text learn the final text before the
         // delivery, so what they show when the HUD says Copied is
         // what landed. A streamed take already showed each passage; its final
@@ -114,10 +120,20 @@ public sealed partial class TranscriptionEngine
             delivered,
             clipboardStopwatch.ElapsedMilliseconds,
             isFileRun,
-            recordingDurationSec);
+            recordingDurationSec,
+            new StopWaitTimings(stopToTextMs, rewriteWatch.ElapsedMilliseconds, stopToDeliveredMs, plan.StartChars));
         if (announceCompletion)
             FinishTake(delivered.Outcome);
         return delivered.Outcome;
+    }
+
+    // Milliseconds since the Stop press, 0 when there was none (cap hit).
+    private long MsSinceStop()
+    {
+        long stamp = _stopTimestamp;
+        return stamp == 0
+            ? 0
+            : (long)Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(stamp).TotalMilliseconds);
     }
 
     // A dictation's delivery is the clipboard copy already made: the text is

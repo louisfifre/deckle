@@ -272,6 +272,7 @@ public sealed partial class DeckleWhispSource : DeckleEventSource
     public const int EvtCorpusRecordSkipped              = 259;
     public const int EvtFileDecodeFailedDetail           = 260;
     public const int EvtFileTranscriptionEmptyDetail     = 261;
+    public const int EvtStopWait                         = 262;
 
     // ── Per-provider keywords ───────────────────────────────────────────
     // Bits 0x400+ are provider-local (Deckle.Diagnostics.Keywords). No live

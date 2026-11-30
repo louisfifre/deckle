@@ -12,8 +12,29 @@ internal static class CorpusSkipReasons
     public const string NoProfile = "no_profile";
 }
 
+// Closed `path` vocabulary of StopWait: what the person waited on after Stop.
+//   None: nothing; the take was delivered as transcribed (no rewrite at the
+//     length reached, or none configured).
+//   Whole: the whole raw text was rewritten at Stop, one request.
+//   LastBlock: the take was rewritten while spoken; only the block left open
+//     at Stop, or requests still out, were waited for.
+//   StepChange: a step took over and sent blocks again; the wait includes
+//     rewriting the beginning of the take once more.
+internal static class StopWaitPaths
+{
+    public const string None = "none";
+    public const string Whole = "whole";
+    public const string LastBlock = "last_block";
+    public const string StepChange = "step_change";
+}
+
 public sealed partial class TranscriptionEngine
 {
+    // The three moments of a dictation's wait after Stop, in ms from the Stop
+    // press (0 when there was none), and the length rewriting starts at.
+    private readonly record struct StopWaitTimings(
+        long StopToTextMs, long RewriteWaitMs, long StopToDeliveredMs, int StartChars);
+
     private void RecordPipelineMetrics(
         PipelineProduction production,
         string rawText,
@@ -21,7 +42,8 @@ public sealed partial class TranscriptionEngine
         FinalizeDelivery delivery,
         long clipboardMs,
         bool isFileRun,
-        double recordingDurationSec)
+        double recordingDurationSec,
+        StopWaitTimings stopWait = default)
     {
         int finalWordCount = TextMetrics.CountWords(rewrite.Text);
         long hotkeyToCaptureMs = _hotkeySw?.ElapsedMilliseconds ?? 0;
@@ -59,6 +81,20 @@ public sealed partial class TranscriptionEngine
             strategyLabel,
             rewrite.Profile?.Name ?? "(none)",
             delivery.Outcome.ToString());
+        if (!isFileRun)
+        {
+            DeckleWhispSource.Log.StopWait(
+                stopWait.StopToTextMs,
+                stopWait.StopToDeliveredMs,
+                stopWait.RewriteWaitMs,
+                rewrite.WaitPath,
+                rewrite.Waited,
+                rewrite.Queued,
+                rewrite.Resent,
+                rewrite.WaitLoadMs,
+                rewrite.TailChars,
+                stopWait.StartChars);
+        }
 
         _recordingSw?.Stop();
 

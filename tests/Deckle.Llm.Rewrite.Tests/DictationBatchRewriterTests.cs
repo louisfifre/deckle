@@ -482,6 +482,82 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(3, service.Calls.Length);
     }
 
+    // ── The wait at Stop ────────────────────────────────────────────────────
+
+    [Fact]
+    public void TheStopWaitsOnlyForTheBlockLeftOpen()
+    {
+        const string closed = "Première phrase ici.";
+        const string tail = "Fin de la prise.";
+        using var gate = new ManualResetEventSlim();
+        var service = new FakeRewriteService(text =>
+        {
+            if (text == tail) gate.Wait(TimeSpan.FromSeconds(10));
+            return text.ToUpperInvariant();
+        });
+        var rewriter = Streaming(service);
+        rewriter.Push(closed, endedOnSilence: true);
+        Assert.True(SpinWait.SpinUntil(
+            () => rewriter.Snapshot() == closed.ToUpperInvariant(), TimeSpan.FromSeconds(5)));
+        rewriter.Push(tail, endedOnSilence: false);
+
+        Task<DictationBatchResult> assembling = Task.Run(rewriter.Assemble);
+        // The tail is held: Assemble has taken its figures by the time the
+        // wait has gone on a while.
+        Assert.False(assembling.Wait(200));
+        gate.Set();
+        DictationBatchResult result = assembling.GetAwaiter().GetResult();
+
+        Assert.Equal(1, result.WaitedRequests);
+        Assert.Equal(0, result.ResentRequests);
+        Assert.Equal(tail.Length, result.TailChars);
+    }
+
+    [Fact]
+    public void AStepTakingOverMakesTheStopWaitOnRequestsSentAgain()
+    {
+        using var strongAnswers = new ManualResetEventSlim();
+        var service = new ProfileRewriteService(hold: profile => profile.Id == "strong" ? strongAnswers : null);
+        var rewriter = new DictationBatchRewriter(service, 20);
+        rewriter.Use(Light);
+        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        Assert.True(SpinWait.SpinUntil(() => service.Answered == 2, TimeSpan.FromSeconds(5)));
+
+        rewriter.Use(Strong);
+        Task<DictationBatchResult> assembling = Task.Run(rewriter.Assemble);
+        Assert.False(assembling.Wait(200));
+        strongAnswers.Set();
+        DictationBatchResult result = assembling.GetAwaiter().GetResult();
+
+        Assert.True(result.ResentRequests > 0, $"ResentRequests = {result.ResentRequests}");
+        Assert.Equal(result.BatchCount, result.ResentRequests);
+        Assert.Equal(result.ResentRequests, result.WaitedRequests);
+        // The first request of the new step writes the prompt cache; the
+        // others wait for its answer, so they had not left at Stop.
+        Assert.Equal(result.ResentRequests - 1, result.QueuedRequests);
+        Assert.Equal(0, result.TailChars);
+    }
+
+    [Fact]
+    public void ATakeWhoseRequestsAllReturnedBeforeStopHasNothingToWaitFor()
+    {
+        const string closed = "Première phrase ici.";
+        var rewriter = Streaming(new FakeRewriteService(text => text.ToUpperInvariant()));
+        rewriter.Push(closed, endedOnSilence: true);
+        Assert.True(SpinWait.SpinUntil(
+            () => rewriter.Snapshot() == closed.ToUpperInvariant(), TimeSpan.FromSeconds(5)));
+        // The request has answered; give its task the moment it needs to end.
+        Assert.True(SpinWait.SpinUntil(() => rewriter.Assemble().WaitedRequests == 0, TimeSpan.FromSeconds(5)));
+
+        DictationBatchResult result = rewriter.Assemble();
+
+        Assert.Equal(0, result.WaitedRequests);
+        Assert.Equal(0, result.QueuedRequests);
+        Assert.Equal(0, result.ResentRequests);
+        Assert.Equal(0, result.TailChars);
+    }
+
     // Answers "<profile name>(<text>)", records each call, and can hold or
     // fail the calls of a profile.
     private sealed class ProfileRewriteService(
