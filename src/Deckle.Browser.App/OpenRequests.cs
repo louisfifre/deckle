@@ -21,11 +21,14 @@ internal static class OpenRequests
     private static readonly string PipeName = $"Deckle.Browser.Open.{System.Diagnostics.Process.GetCurrentProcess().SessionId}";
 
     /// <summary>Hands a request to the running copy. False when none answers.</summary>
-    public static bool TrySend(string line)
+    public static bool TrySend(string line) => TrySend(PipeName, line);
+
+    // The pipe's name is the tests' seam: a test never speaks to a running copy.
+    internal static bool TrySend(string pipeName, string line)
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(ConnectTimeout);
             byte[] bytes = Encoding.UTF8.GetBytes(line + "\n");
             pipe.Write(bytes);
@@ -40,19 +43,26 @@ internal static class OpenRequests
 
     /// <summary>Takes the requests of later copies until the process ends; each
     /// line goes to <paramref name="received"/>, on the pipe's thread.</summary>
-    public static void Listen(Action<string> received) => _ = Task.Run(() => ListenAsync(received));
+    public static void Listen(Action<string> received) => Listen(PipeName, received, CancellationToken.None);
 
-    private static async Task ListenAsync(Action<string> received)
+    internal static void Listen(string pipeName, Action<string> received, CancellationToken stop) =>
+        _ = Task.Run(() => ListenAsync(pipeName, received, stop));
+
+    private static async Task ListenAsync(string pipeName, Action<string> received, CancellationToken stop)
     {
-        while (true)
+        while (!stop.IsCancellationRequested)
         {
             try
             {
                 await using var pipe = new NamedPipeServerStream(
-                    PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte,
+                    pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte,
                     PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-                await pipe.WaitForConnectionAsync();
+                await pipe.WaitForConnectionAsync(stop);
                 if (await ReadLineAsync(pipe) is { } line) received(line);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

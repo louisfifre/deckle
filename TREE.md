@@ -3086,6 +3086,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
+│   │   ├── OpenRequestsTests.cs
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
