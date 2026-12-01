@@ -963,6 +963,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
 │   │   ├── UboRelease.cs
+│   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
 │   │   ├── AdblockEngine.cs
@@ -3104,6 +3105,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
+│   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/
 │   │   ├── CubicBezierTests.cs
