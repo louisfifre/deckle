@@ -977,6 +977,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.cs
 │   │   ├── App.xaml
 │   │   ├── App.xaml.cs
+│   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
 │   │   ├── ComfortWalk.cs
