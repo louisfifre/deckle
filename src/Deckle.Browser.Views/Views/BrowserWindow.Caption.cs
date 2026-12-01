@@ -59,7 +59,8 @@ public sealed partial class BrowserWindow
 
     private void ShowCaptionButtons(bool shown)
     {
-        if (shown == _captionShown) return;
+        // An app's window keeps Windows' own title bar and its buttons.
+        if (_app is not null || shown == _captionShown) return;
         _captionShown = shown;
         AppWindow.TitleBar.PreferredHeightOption = shown ? TitleBarHeightOption.Standard : TitleBarHeightOption.Collapsed;
         CaptionCorner.Visibility = shown || _fullScreen ? Visibility.Collapsed : Visibility.Visible;

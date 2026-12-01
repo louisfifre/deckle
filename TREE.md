@@ -989,6 +989,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryWalk.cs
 │   │   ├── LaunchWalk.cs
 │   │   ├── NavigationSpeedWalk.cs
+│   │   ├── OpenRequests.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs
@@ -1023,12 +1024,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
+│   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── ubo-converter.js
+│   │   │   ├── WebAppShell.cs
 │   │   │   └── WebViewSettings.cs
 │   │   ├── Deckle.Browser.Views.csproj
 │   │   └── DeckleBrowserViewsSource.cs

@@ -46,6 +46,7 @@ public enum BrowserGesture
     Print,
     CopyAddress,
     FullScreen,
+    InstallApp,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

@@ -34,7 +34,8 @@ public sealed partial class BrowserWindow
         if (e.Key == VirtualKey.Escape) OnFullScreenEscape();
 
         var gesture = new KeyGesture(e.Key.ToString(), IsDown(VirtualKey.Control), IsDown(VirtualKey.Shift), IsDown(VirtualKey.Menu));
-        if (Shortcuts.Find(gesture) is not { } command) return;
+        // In an app's window, a key that means tabs or the panel stays the page's.
+        if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return;
         e.Handled = true;
         RunShortcut(command);
     }
