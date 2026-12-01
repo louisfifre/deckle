@@ -37,7 +37,7 @@
 | listen to something while they do something else | show what plays in a [media card](GLOSSARY.md#media-card), with its controls |
 | browse without ads | block the [ads](GLOSSARY.md#ad) of every site |
 | give a site more room | let them [close](../GLOSSARY.md#closed-navigation) the navigation, as in every Deckle window |
-| use a site as an application of its own | open it in a window of its own, with its own icon |
+| use a site as an application of its own | let them install it, and open it in a window of its own with only the site in it, with its own icon |
 
 ## Rules
 
@@ -94,4 +94,6 @@ When it goes well:
 
 When it goes well:
 
-1. A [site](GLOSSARY.md#site) opens in a [window](../GLOSSARY.md#window) of its own, with its own icon in the taskbar.
+1. The [user](../GLOSSARY.md#user) installs a [site](GLOSSARY.md#site) as an application.
+2. It opens in a [window](../GLOSSARY.md#window) of its own with only the site in it: no [tabs](GLOSSARY.md#tab), no [address field](GLOSSARY.md#address-field).
+3. The window has its own icon in the taskbar.
