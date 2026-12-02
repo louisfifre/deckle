@@ -18,6 +18,15 @@ public enum ShortcutCommand
     CopyAddress,
     FullScreen,
     TogglePanel,
+    ShowItem1,
+    ShowItem2,
+    ShowItem3,
+    ShowItem4,
+    ShowItem5,
+    ShowItem6,
+    ShowItem7,
+    ShowItem8,
+    ShowItem9,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -54,6 +63,15 @@ public static class Shortcuts
         (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
         (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
+        (new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
+        (new KeyGesture("Number2", Ctrl: true), ShortcutCommand.ShowItem2),
+        (new KeyGesture("Number3", Ctrl: true), ShortcutCommand.ShowItem3),
+        (new KeyGesture("Number4", Ctrl: true), ShortcutCommand.ShowItem4),
+        (new KeyGesture("Number5", Ctrl: true), ShortcutCommand.ShowItem5),
+        (new KeyGesture("Number6", Ctrl: true), ShortcutCommand.ShowItem6),
+        (new KeyGesture("Number7", Ctrl: true), ShortcutCommand.ShowItem7),
+        (new KeyGesture("Number8", Ctrl: true), ShortcutCommand.ShowItem8),
+        (new KeyGesture("Number9", Ctrl: true), ShortcutCommand.ShowItem9),
     ];
 
     /// <summary>Whether a command has a meaning in an app's window, which has

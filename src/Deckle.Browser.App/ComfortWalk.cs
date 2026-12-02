@@ -264,6 +264,23 @@ internal static class ComfortWalk
             browser.RunShortcutForReview(ShortcutCommand.TogglePanel);
             await WaitUntil(() => browser.PaneOpenForReview, "the panel open again");
         });
+        await Gesture("shortcut-show-by-number", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            IReadOnlyList<Guid> order = browser.PanelOrderForReview;
+            Check(order.Count >= 2, "fewer than two items in the panel");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ShowItem2);
+            await WaitUntil(() => browser.Session.SelectedId == order[1], "the second item shown");
+            browser.RunShortcutForReview(ShortcutCommand.ShowItem1);
+            await WaitUntil(() => browser.Session.SelectedId == order[0], "the first item shown");
+            if (order.Count < 9)
+            {
+                browser.RunShortcutForReview(ShortcutCommand.ShowItem9);
+                await Task.Delay(200);
+                Check(browser.Session.SelectedId == order[0], "a number past the list changed the shown item");
+            }
+        });
 
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
@@ -337,7 +354,7 @@ internal static class ComfortWalk
             ("Forward", new KeyGesture("Right", Alt: true), ShortcutCommand.Forward),
             ("NextTab", new KeyGesture("Tab", Ctrl: true), ShortcutCommand.NextTab),
             ("PreviousTab", new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
-            ("TabByNumber", new KeyGesture("Number1", Ctrl: true), null),
+            ("TabByNumber", new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
             ("ZoomIn", new KeyGesture("Add", Ctrl: true), null),
             ("ZoomOut", new KeyGesture("Subtract", Ctrl: true), null),
             ("ZoomReset", new KeyGesture("Number0", Ctrl: true), null),

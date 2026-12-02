@@ -37,6 +37,8 @@ public sealed class ShortcutsTests
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
+    [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
+    [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
 

@@ -113,6 +113,9 @@ public sealed partial class BrowserWindow
 
     public bool AddressFocusedForReview => AddressFocused;
 
+    /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
+    public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
+
     // ── The media card ───────────────────────────────────────────────────
 
     public bool MediaCardShownForReview => MediaCard.Visibility == Visibility.Visible;

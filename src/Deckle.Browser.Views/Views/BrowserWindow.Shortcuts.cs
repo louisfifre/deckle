@@ -60,6 +60,9 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
+            case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
+                ShowItemAt(command - ShortcutCommand.ShowItem1);
+                break;
         }
     }
 
@@ -141,6 +144,21 @@ public sealed partial class BrowserWindow
     {
         using var gesture = new GestureScope(BrowserGesture.PaneToggle);
         _pane.Toggle();
+    }
+
+    // Ctrl+1 to Ctrl+9 show the pinned sites in their order, then the tabs that
+    // follow them, as the spec says. A number past the list changes nothing.
+    private void ShowItemAt(int index)
+    {
+        List<PanelItem> order = [.. _pinnedItems, .. _tabItems];
+        bool inRange = index >= 0 && index < order.Count;
+        using var gesture = new GestureScope(inRange && order[index].Item.IsPinned ? BrowserGesture.SelectPinned : BrowserGesture.SelectTab);
+        if (!inRange)
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        SelectItem(order[index]);
     }
 
     // Ctrl+Tab and Ctrl+Shift+Tab walk the pinned sites then the tabs, as the
