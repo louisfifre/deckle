@@ -57,6 +57,7 @@
 7. The product sorts and notes photos; it never retouches them.
 8. Exploring the folders is the base of the product and works on its own: the [user](../GLOSSARY.md#user) explores in [Files](GLOSSARY.md#mode), and Media, Sizes and Map are [modes](GLOSSARY.md#mode) laid on top of it.
 9. What takes time to load, such as the size of a folder being measured, shows a grey shape in its place until it is there; then only that place fills, and nothing else in the window moves. Loading takes longer on a slow computer, and the product is made for one.
+10. The product has no settings. Settings it gains later sit where [Deckle Browser](../browser/deckle-browser.md) keeps its own, at the foot of the [navigation](../GLOSSARY.md#navigation).
 
 ## Workflow
 
