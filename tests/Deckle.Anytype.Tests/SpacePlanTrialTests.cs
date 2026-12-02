@@ -162,6 +162,27 @@ public sealed class SpacePlanTrialTests
         Write("SECOND APPLY\n" + second);
     }
 
+    // The cleaning of a fresh THROWAWAY space, end to end: preview, apply, then a
+    // preview that must list nothing. Run it with the owner's key.
+    [Fact(Explicit = true)]
+    public async Task CleanTrialSpace()
+    {
+        var trial = TrialGestures();
+        Assert.SkipWhen(trial is null, $"Not run: set {SpaceIdVariable} and {UseVaultVariable}=1, or {ApiUrlVariable} and {KeyFileVariable}.");
+        using AnytypeApiClient api = trial!.Value.Api;
+        var clean = new SpaceCleanGestures(api, new AnytypeSpaceAliases(
+            new Dictionary<string, string> { [TrialAlias] = Variable(SpaceIdVariable)! }));
+
+        SpaceCleanPreview preview = await clean.PreviewAsync(TrialAlias, keep: null, Ct);
+        Write("PREVIEW\n" + preview.Rendered);
+        string outcome = await clean.ApplyAsync(TrialAlias, preview.PreviewId, keep: null, confirm: true, Ct);
+        Write("APPLY\n" + outcome);
+
+        SpaceCleanPreview again = await clean.PreviewAsync(TrialAlias, keep: null, Ct);
+        Write("SECOND PREVIEW\n" + again.Rendered);
+        Assert.Empty(again.Removals);
+    }
+
     [Fact(Explicit = true)]
     public async Task CheckPlanOnTrialSpace()
     {

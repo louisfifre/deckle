@@ -39,6 +39,18 @@ The space plan engine is `src/Deckle.Anytype/Plan/` plus the schema stage in `sr
 
 `DELETE objects/{id}` bins only objects the deleting key created. Templates, collections and queries made in the app, or before the API recorded a creator, answer 403. The prune reports each refusal (403, 404 or 409) and goes on with the others, and the next preview lists it again: the space still holds it, so a check keeps reporting a difference until it is archived in the app. Any other failure (a 5xx, a dropped connection) stops the run like any write. A removal targets an object by its kind and name, so a query and a collection of the same name are never confused.
 
+## Cleaning a fresh space
+
+The prune above never touches what Anytype ships. A separate pair of tools on the schema-admin surface does: `space_clean_preview` lists the example templates the app made (recognised by their `import_type`), the type `note` and the example properties (camera, aperture, exposure, album, artist, assignee, linked projects, status, due date…); `space_clean_apply`, on that preview id and `confirm: true`, removes them and reads the space again. It names only keys a proof saw leave, so it cannot remove what a plan or a person created. It keeps `project`, `task` and `tag` unless `keep` says otherwise: Deckle's plans use them, and their key never comes back once removed.
+
+What the proof of 2026-12-02 established, on a throwaway space the bot owned (the Anytype document « Preuve : ce que le propriétaire d'un espace Anytype neuf peut supprimer »):
+
+- Only the owner removes them; the server keeps 11 types (page, collection, set, template, participant, the media types, bookmark, chat) and 22 system properties, and answers 200 all the same. A dry run does not tell either, so the apply reads the space again and names what stayed.
+- A removed type or property is not restored through the API (400, "restore it from the Bin in the Anytype app"; the app was not seen). A removed type's key is reserved for ever (`task` comes back as `task_2`). `status` and `due_date` come back under their key; `tag` does not.
+- The PM plan builds on a cleaned space; its first pass left the task view « To do » with another column order, the second pass converged.
+
+Not covered: example objects a space made in the app or from a gallery template may hold; neither was seen.
+
 ## The proof
 
 On 2026-11-14, on a throwaway space the bot created (`plan-trial-2026-11-14-prune`):
