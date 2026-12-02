@@ -31,6 +31,15 @@ public sealed partial class FoldersWindow
     // shown or not, so no name shifts when the button appears.
     private const double MoreSlotWidth = 32;
 
+    // How far a folder item's content reaches past the right edge
+    // NavigationViewItem gives it: its template keeps 14 px for the expand
+    // chevron and 8 px of the content's own margin on every item, so on a
+    // folder, which has no chevron, the "..." stood 22 px from the item's
+    // edge (Louis, 2026-12-02: "pas vraiment calés à droite"). The content
+    // takes 18 of them back and the button ends 4 px from the edge. A group
+    // keeps them: its chevron sits there.
+    private const double FolderTrailingInset = 18;
+
 
     private readonly AddedFolderStore _folders;
 
@@ -132,7 +141,7 @@ public sealed partial class FoldersWindow
     // column folded away (GroupItem.SetPaneOpen).
     private void FitPaneToLabels() => NavigationPane.FitToLabels(Nav, item => item.Tag switch
     {
-        AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth,
+        AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth - FolderTrailingInset,
         FolderGroup => MoreSlotWidth,
         _ => 0,
     });
@@ -213,6 +222,7 @@ public sealed partial class FoldersWindow
 
         Button more = MoreButton();
         Grid content = FolderItemContent(out IconChoiceView icon, name);
+        content.Margin = new Thickness(0, 0, -FolderTrailingInset, 0);
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(MoreSlotWidth) });
         Grid.SetColumn(more, 2);
         content.Children.Add(more);
