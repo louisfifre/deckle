@@ -3586,6 +3586,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleOrchestrationSourceTests.cs
 │   │   ├── DetectionStatusTests.cs
 │   │   ├── DisplayConfigLayoutTests.cs
+│   │   ├── EntryStory.cs
 │   │   ├── ExecutableIconTests.cs
 │   │   ├── ExecutableLocatorTests.cs
 │   │   ├── Fixture.cs

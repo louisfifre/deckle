@@ -38,7 +38,9 @@ definition.
    neither is in a collection that runs alone), it is a race: put the writer in
    the counter's collection, or make the collection run alone.
 4. A filter on a value only this test writes (a fresh `Guid`, an entry id)
-   keeps the count safe without a collection.
+   keeps the count safe without a collection, if the filter itself holds
+   against any event of the source: an event can carry no payload at all, and
+   reading `Payload[0]` on it throws. Check the payload's length first.
 
 ## Verdicts, 28 November 2026
 
@@ -61,7 +63,7 @@ that had no definition.
 | Deckle.Llm.Tests, `LlmUsageLogTests` | Its filter is a profile made of a fresh `Guid`; it is the only class of the assembly that sets `OperationalLogAdmission`. |
 | Deckle.Setup.Tests, `DeckleSetupSourceTests`, `SetupCancellationLogTests`, `UpdatePredecessorTests` | The events counted are written by the pages of the setup window, never run, and by `UpdatePredecessor`, which only `UpdatePredecessorTests` calls. |
 | Deckle.Shell.Tests, `TrayIconFallbackObservabilityTests` | `TrayIconFallback` is written by `TrayIconManager.LoadIconFromFile`, which no other class calls. |
-| Deckle.Orchestration.Tests, `OrchestrationAppNameTests`, `OrchestrationIncidentTests` | The session tests filter on the entry's fresh id. The other writers of the incident events (`RuntimeRulesTests`, `DeckleOrchestrationSourceTests`) are in `OrchestrationObservabilityCollection`, which runs alone. |
+| Deckle.Orchestration.Tests, `OrchestrationAppNameTests`, `OrchestrationIncidentTests` | The session tests filter on the entry's fresh id, through `EntryStory.Of`, which skips an event without a payload (the race of 2 December 2026, in `OrchestrationBugNotes.md`). The other writers of the incident events (`RuntimeRulesTests`, `DeckleOrchestrationSourceTests`) are in `OrchestrationObservabilityCollection`, which runs alone. |
 | Deckle.Diagnostics.Telemetry.Tests | One test class in the assembly. |
 | Deckle.Diagnostics.Tests, the source tests of Cancellation, Resource, SettingsUx, Theme, Threading, and `LoopPulseTests` | The assembly references only Deckle.Diagnostics, whose own code never writes these sources; each is written by its own test class, and by `PathRedactionTests` for SettingsUx, which runs alone. |
 | Deckle.Diagnostics.Tests, `DispatchEventListenerTests` | Its sinks keep only its private source, `Deckle-DispatchTests`. |
