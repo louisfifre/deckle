@@ -189,15 +189,14 @@ When it goes well:
 4. They keep in view only the files that an agent always reads, and see what these weigh in total.
 5. They filter the files by their type. The types start broad, such as images, sounds and videos, and grow finer; one type gathers the formats of one family, such as HTML and HTM.
 6. A file selected shows in the [Details pane](GLOSSARY.md#details-pane), apart from one another: its [header](GLOSSARY.md#header); what is measured of it: its length, what it weighs for a model and the date it was last changed; then, last, its Links: what it cites and what cites it, each with how many. Either side shows only when it holds a file. The words say what the links show, and a link both ways is marked as such.
-7. Links shows the links as a small picture or as a list, by a toggle beside the button that enlarges the picture.
+7. Links shows the links as a small picture or as a list, by a toggle at the top of Links.
 8. Each property shows under a short name, such as Read, with one of a few short values.
 9. A file in Map opens as it opens anywhere in the [product](../GLOSSARY.md#product).
-10. They enlarge the picture of the links, and come back from it. In it, a file chosen shows what it is, and it and its neighbours stand out.
-11. The picture of the links serves to see where things stand and to wander; the user does not work in it.
+10. The picture of the links serves to see where things stand and to wander; the user does not work in it.
 
 Otherwise:
 
-12. The folder holds nothing of this kind: the [product](../GLOSSARY.md#product) says so, and what it looked for.
+11. The folder holds nothing of this kind: the [product](../GLOSSARY.md#product) says so, and what it looked for.
 
 ### Through agents
 
