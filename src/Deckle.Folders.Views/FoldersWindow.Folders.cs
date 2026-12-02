@@ -266,7 +266,7 @@ public sealed partial class FoldersWindow
     //   Change icon…
     //   Group                         ▸ No group / each group / New group…
     //   ─────────
-    //   Remove from Deckle Folders    tooltip "The folder stays on the disk"
+    //   Remove                        tooltip "The folder stays on the disk"
     //
     // There is no "Open": a click on the item does that, as on a project card.
     // Removing asks nothing: nothing on the disk changes, and adding the
