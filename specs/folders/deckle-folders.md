@@ -82,9 +82,9 @@ When it goes well:
 2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time. Entering a folder shows its content at once, with no animation.
 3. The path behaves as the one of the file browser of the [system](../GLOSSARY.md#system): each part of it stands out under the pointer, a click on a part goes back to that folder, and from any part a menu lists the folders beside it. They can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
 4. Every [mode](GLOSSARY.md#mode) looks at the same folder: changing mode keeps the folder and what is selected.
-5. They choose how the content of a folder shows: List, Large rows or Gallery. The gallery is not only for photos: documents show large too.
+5. They choose how the content of a folder shows: List, Large rows or Gallery.
 6. In every view, pointing at an item and selecting it look as they look in the file browser of the system.
-7. The filters are the same in every view and every mode.
+7. The choice of the view, the filters, the sort and the grouping sit together at the top of the content, in the same place and the same in every view and every mode. The user sorts by the type of file, and groups the items by a [property](GLOSSARY.md#property) they choose.
 8. A file or a folder opens with the click the user chose for their system: one click when they set one click. Its name is not underlined: pointing at it shows only the effect of pointing, and selects nothing.
 9. Ctrl and a click selects a file or a folder without opening it, and adds it to what is already selected, so that they select one or several. A click on an empty place clears the selection.
 10. On a file or a folder, a button of three dots opens the same menu as the right click, so that the menu is reached by touch as well.
@@ -96,15 +96,17 @@ When it goes well:
 
 When it goes well:
 
-1. The plain view of a folder lists its files with their name, the date they were last changed and their size.
-2. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
-3. From the menu of a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
-4. A file or a folder selected shows in the [Details pane](GLOSSARY.md#details-pane) its size, the date it was last changed and where it is, then its [properties](GLOSSARY.md#property) that have a value, by [group](GLOSSARY.md#property-group). A property without a value does not show.
-5. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
-6. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
-7. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
-8. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
-9. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
+1. List shows the folders and the files one after the other, with their name and the [properties](GLOSSARY.md#property) the [user](../GLOSSARY.md#user) chose to show; every other property is in the [Details pane](GLOSSARY.md#details-pane).
+2. Large rows show the name of each item, and beneath it the properties the user chose to show, on one line: what does not fit is cut by an ellipsis, and the line never wraps.
+3. Gallery shows each item by a picture: a photo or a video by its own, any other file by a preview of its content wherever the product can make one, as for a Markdown file. The gallery is not only for photos: documents show large too. One option hides the extension of the names in the gallery.
+4. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
+5. From the menu of a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
+6. A file or a folder selected shows in the [Details pane](GLOSSARY.md#details-pane) its size, the date it was last changed and where it is, then its [properties](GLOSSARY.md#property) that have a value, by [group](GLOSSARY.md#property-group). A property without a value does not show.
+7. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
+8. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
+9. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
+10. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
+11. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
 
 ### Tagging files
 
