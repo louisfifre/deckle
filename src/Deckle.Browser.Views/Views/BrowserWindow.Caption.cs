@@ -32,6 +32,7 @@ public sealed partial class BrowserWindow
     private DateTime _captionLeftAt;
     private bool _captionShown = true;
     private bool? _reviewPointerInCorner;
+    private bool _captionClosed;
 
     // The buttons' rectangle as the title bar gave it while they showed, in
     // physical pixels from the window's top right corner.
@@ -47,6 +48,18 @@ public sealed partial class BrowserWindow
         _captionPoll.Interval = CaptionPoll;
         _captionPoll.IsRepeating = true;
         _captionPoll.Tick += (_, _) => OnCaptionPoll();
+        // Trap: closing by the caption's own button leaves the timer running,
+        // the pointer having just shown the buttons, and can leave their
+        // measure queued. Either one then reads or writes the title bar of a
+        // closed window, and an exception in a timer's tick or a queued call
+        // ends the whole process (0xC000027B): with an app's window open,
+        // closing the browser closed the app too
+        // (tests/Deckle.Browser.App.Tests/BrowserWindowLifetimeBugNotes.md).
+        Closed += (_, _) =>
+        {
+            _captionClosed = true;
+            _captionPoll.Stop();
+        };
         CaptionCorner.PointerEntered += OnCaptionCornerEntered;
         RootGrid.Loaded += (_, _) =>
         {
@@ -68,7 +81,10 @@ public sealed partial class BrowserWindow
         {
             _captionLeftAt = DateTime.MaxValue;
             _captionPoll!.Start();
-            DispatcherQueue.TryEnqueue(MeasureCaptionButtons);
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_captionClosed) MeasureCaptionButtons();
+            });
         }
         else
         {
