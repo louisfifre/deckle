@@ -75,8 +75,11 @@ public sealed partial class FoldersWindow
         await NavigateTo(place);
     }
 
-    // The address field's full form as a click on it opens it, and a chevron's
-    // list in it, by the index of the segment it follows.
+    // Whether the address field shows the whole path now; its full form as a
+    // click on a narrow window's field opens it; and a chevron's list in it,
+    // by the index of the segment it follows.
+    public bool AddressShowsFullPathForReview => Address.IsFull;
+
     public bool OpenAddressFullForReview()
     {
         Address.OpenFull();
