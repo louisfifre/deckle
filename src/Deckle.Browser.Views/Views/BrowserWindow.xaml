@@ -201,6 +201,7 @@
                                         <Grid.ContextFlyout>
                                             <MenuFlyout>
                                                 <MenuFlyoutItem x:Uid="BrowserUnpinItem" AutomationProperties.AutomationId="TileMenu_Unpin" Tag="{x:Bind}" Click="OnUnpinClick" />
+                                                <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TileMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
                                             </MenuFlyout>
                                         </Grid.ContextFlyout>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
@@ -284,6 +285,7 @@
                                     <Grid.ContextFlyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Uid="BrowserPinItem" AutomationProperties.AutomationId="TabMenu_Pin" Tag="{x:Bind}" Click="OnPinClick" />
+                                            <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TabMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
                                             <MenuFlyoutItem x:Uid="BrowserCloseItem" AutomationProperties.AutomationId="TabMenu_Close" Tag="{x:Bind}" Click="OnCloseTabClick" />
                                         </MenuFlyout>
                                     </Grid.ContextFlyout>

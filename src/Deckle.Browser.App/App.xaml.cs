@@ -1,7 +1,9 @@
+using Deckle.Browser.Views;
 using Deckle.Contributions;
 using Deckle.Core;
 using Deckle.Diagnostics;
 using Deckle.Hosting;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace Deckle.Browser.App;
@@ -12,11 +14,13 @@ namespace Deckle.Browser.App;
 // host kit (Deckle.Hosting) the published Deckle is built on, so the
 // maintainer can try it without the published Deckle carrying any of it.
 //
-// What it is: one window, on its built-in sample. The app owns its identity
+// What it is: the browser's window, and the windows of the sites installed as
+// apps (DeckleBrowser.exe --app <address>), in one process. The app owns its identity
 // ("browser": Program.cs), hence its own data root (<suite root>\appsrowser), its
 // own log folder (<suite root>\diagnosticsrowser) and its own resident mutex,
 // so it runs beside the maintainer's Deckle and touches none of its files.
-// Closing the window ends the app.
+// One copy runs at a time: a second one hands its request to it (OpenRequests)
+// and exits. Closing the last window, the browser's or an app's, ends the app.
 //
 // What it does not have yet, on purpose, for a first cut: a tray icon, a
 // crash supervisor, the hand-off of a prod update, a Settings window (the
@@ -43,6 +47,8 @@ public partial class App : Application
 
     private ResidentInstance? _resident;
     private ContributionHost? _host;
+    private DispatcherQueue? _ui;
+    private readonly List<BrowserWindow> _appWindows = [];
     private bool _diagnosticsStarted;
 
     public App()
@@ -81,26 +87,83 @@ public partial class App : Application
             return;
         }
 
-        // One copy at a time. The copy turned away has no sink (the resident
-        // one holds the log open), so it leaves a note beside it.
+        Uri? app = WebApps.AddressFromArguments(cli);
+
+        // One copy at a time. The copy turned away hands its request to the
+        // running one; it has no sink (the resident one holds the log open),
+        // so it leaves a note beside it.
         _resident = ResidentInstance.TryAcquire(AppIdentity.Current, out string? residentFailure);
         if (_resident is null)
         {
+            bool handed = residentFailure is null && OpenRequests.TrySend(app?.AbsoluteUri ?? "");
             NoteFile.Append(
                 Path.Combine(AppPaths.DiagnosticsDirectory, SecondInstanceFileName),
-                $"pid={Environment.ProcessId} | {(residentFailure is null ? "Deckle Browser is already running" : $"the resident gate could not be created ({residentFailure})")}, this copy exits",
+                $"pid={Environment.ProcessId} | {(residentFailure is null ? "Deckle Browser is already running" : $"the resident gate could not be created ({residentFailure})")}, {(handed ? "the request went to it and " : "")}this copy exits",
                 DateTimeOffset.Now);
             Exit();
             return;
         }
 
         StartDiagnostics();
-        ContributionHost host = EnsureHost();
-        host.Compose();
+        EnsureHost().Compose();
 
+        _ui = DispatcherQueue.GetForCurrentThread();
+        BrowserWindow.OpenApp = OpenApp;
+        BrowserWindow.ShowBrowser = ShowBrowser;
+        OpenRequests.Listen(line => _ui.TryEnqueue(() => OnRequest(line)));
+
+        if (app is null) ShowBrowser();
+        else OpenApp(app);
+    }
+
+    // A later copy's request: an empty line asks for the browser, an address
+    // for its app.
+    private void OnRequest(string line)
+    {
+        if (line.Length == 0) ShowBrowser();
+        else if (WebApps.IsAppAddress(line, out Uri? address) && address is not null) OpenApp(address);
+    }
+
+    // The browser's window, opened and brought forward.
+    private BrowserWindow? ShowBrowser()
+    {
+        ContributionHost host = EnsureHost();
+        bool wasOpen = host.IsOpen("browser");
         Window window = host.Ensure("browser");
-        window.Closed += (_, _) => Quit();
+        // The host forgets the window first (it hooked Closed when it made it).
+        if (!wasOpen) window.Closed += (_, _) => QuitIfNoWindow();
         host.Open("browser");
+        return window as BrowserWindow;
+    }
+
+    // An app's window, or the one already open for the same site, brought
+    // forward. Its place on the screen is kept per site.
+    private void OpenApp(Uri address)
+    {
+        string key = WebApps.Key(address);
+        if (_appWindows.FirstOrDefault(w => WebApps.Key(w.AppAddress!) == key) is { } open)
+        {
+            open.ShowAndActivate();
+            return;
+        }
+
+        BrowserWindow window = WindowLifecycle.CreateOrLog("app", () => new BrowserWindow(address));
+        _appWindows.Add(window);
+        string placement = "app-" + key;
+        WindowPlacement.Restore(window, placement);
+        window.AppWindow.Closing += (_, _) => WindowPlacement.Save(window, placement);
+        WindowTheme.Apply(window);
+        window.Closed += (_, _) =>
+        {
+            _appWindows.Remove(window);
+            QuitIfNoWindow();
+        };
+        window.ShowAndActivate();
+    }
+
+    private void QuitIfNoWindow()
+    {
+        if (_appWindows.Count == 0 && _host?.IsOpen("browser") != true) Quit();
     }
 
     // The local log files and the boot record, before anything else logs.

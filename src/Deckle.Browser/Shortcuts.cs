@@ -52,6 +52,12 @@ public static class Shortcuts
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
     ];
 
+    /// <summary>Whether a command has a meaning in an app's window, which has
+    /// one page and no panel: no tabs, no address field, no private window.</summary>
+    public static bool WorksInApp(ShortcutCommand command) => command is
+        ShortcutCommand.Find or ShortcutCommand.Reload or ShortcutCommand.Back or ShortcutCommand.Forward
+        or ShortcutCommand.Print or ShortcutCommand.CopyAddress or ShortcutCommand.FullScreen;
+
     /// <summary>The command a gesture runs, none when it is not a shortcut.</summary>
     public static ShortcutCommand? Find(KeyGesture gesture)
     {

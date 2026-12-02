@@ -963,6 +963,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
 │   │   ├── UboRelease.cs
+│   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
 │   │   ├── AdblockEngine.cs
@@ -976,6 +977,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.cs
 │   │   ├── App.xaml
 │   │   ├── App.xaml.cs
+│   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
 │   │   ├── ComfortWalk.cs
@@ -988,6 +990,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryWalk.cs
 │   │   ├── LaunchWalk.cs
 │   │   ├── NavigationSpeedWalk.cs
+│   │   ├── OpenRequests.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs
@@ -1022,12 +1025,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
+│   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── ubo-converter.js
+│   │   │   ├── WebAppShell.cs
 │   │   │   └── WebViewSettings.cs
 │   │   ├── Deckle.Browser.Views.csproj
 │   │   └── DeckleBrowserViewsSource.cs
@@ -3081,6 +3086,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
+│   │   ├── OpenRequestsTests.cs
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
@@ -3104,6 +3110,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
+│   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/
 │   │   ├── CubicBezierTests.cs

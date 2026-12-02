@@ -54,6 +54,7 @@ internal sealed class BrowserWalkContext(
 //   caption       the caption buttons, shown under the pointer (WindowWalk.cs)
 //   fullscreen    the window in full screen (F11)
 //   tab-hover     a tab's line under the pointer, its grip drawn
+//   app           the local page as an installed app's window (AppWindowWalk.cs)
 //
 // The gestures walk (GesturesWalk.cs) presses the window's gestures through
 // their controls and times each; at the end of a full run the measures of every
@@ -67,7 +68,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", .. WindowWalk.Slugs];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", AppWindowWalk.Slug, .. WindowWalk.Slugs];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -296,6 +297,12 @@ internal static class BrowserSelfCheck
             {
                 Step("browser/window-frame");
                 await Isolated("browser/window-frame", () => WindowWalk.RunAsync(context, browser, loaded));
+            }
+
+            if (only is null or AppWindowWalk.Slug)
+            {
+                Step("browser/app");
+                await Isolated("browser/app", () => AppWindowWalk.RunAsync(context, browser, new Uri(file), loaded));
             }
 
             if (only is null || only is "tabs" or "tabs-rail")
