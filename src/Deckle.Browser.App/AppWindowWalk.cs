@@ -14,7 +14,10 @@ namespace Deckle.Browser.App;
 //      the app's window, hidden as a minimized one is, still answers at once;
 //   4. installing writes the Start menu entry, here in a folder of the run:
 //      the walk never writes the real Start menu;
-//   5. photographed (app).
+//   5. photographed (app);
+//   6. a browser's window closed by its caption's close button, the pointer
+//      having shown the buttons, leaves the app's window open and answering:
+//      the process outlives the browser's window.
 // Each check is a line of checks.jsonl; a check that fails fails the walk.
 internal static class AppWindowWalk
 {
@@ -22,6 +25,10 @@ internal static class AppWindowWalk
 
     // Long enough for a suspend to land, as the browser's own takes well under it.
     private static readonly TimeSpan HiddenFor = TimeSpan.FromSeconds(2);
+
+    // Several times the caption's linger (600 ms) after the close, when the
+    // fault used to strike.
+    private static readonly TimeSpan BrowserClosedFor = TimeSpan.FromSeconds(2);
 
     // A page that is awake answers a script within this.
     private const int AwakeAnswerMs = 1000;
@@ -79,6 +86,20 @@ internal static class AppWindowWalk
                 context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                     context.Run, app, "browser", Slug, "A site as an app", loaded, 0));
             }
+
+            // 6. A browser's window of its own, so the walks after this one
+            // keep theirs: the pointer shows its caption buttons, the window
+            // closes as their close button closes it, and the pointer is then
+            // elsewhere. Before the fix, the process ended here (0xC000027B).
+            var closing = new BrowserWindow();
+            OffscreenWindow.ShowInactive(closing);
+            await closing.ExecuteScriptAsync("1+1");
+            closing.CaptionPointerForReview(true);
+            closing.Close();
+            closing.CaptionPointerForReview(false);
+            await Task.Delay(BrowserClosedFor);
+            string after = await app.ExecuteScriptAsync("1+1");
+            Check("app-outlives-the-browser-window", after == "2", $"answer={after}");
         }
         finally
         {
