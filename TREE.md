@@ -3084,6 +3084,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
+│   │   ├── BrowserWindowLifetimeBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
 │   │   ├── OpenRequestsTests.cs
