@@ -27,7 +27,7 @@ internal static class IconSymbolGlyphs
         IconSymbol.Intelligence => "",
         IconSymbol.Terminal => "",     // CommandPrompt
         IconSymbol.Settings => "",     // Settings
-        IconSymbol.Bug => "",          // Bug
+        IconSymbol.Web => "",          // Globe
         IconSymbol.Test => "",         // Beaker
         IconSymbol.Important => "",    // Important
         IconSymbol.Flag => "",         // Flag

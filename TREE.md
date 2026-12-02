@@ -1305,7 +1305,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
-│   │   │   ├── Darktable.cs
 │   │   │   ├── DeckleFoldersSource.PhotoDescriptions.cs
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
@@ -1441,7 +1440,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
-│   │   │   │   ├── PhotosView.Darktable.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Review.cs
@@ -3257,7 +3255,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── ShellFileLauncherTests.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
-│   │   │   ├── DarktableTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
