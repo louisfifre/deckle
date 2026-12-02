@@ -328,8 +328,11 @@ public sealed class AddedFolderStore
             Group = folder.GroupId,
         };
 
+        // "Bug" is the name Web had before the globe took the insect's place
+        // (IconSymbol): a folder that wore it keeps its place in the picker.
         public IconChoice ToIcon() => new(
-            Enum.TryParse(Icon, ignoreCase: false, out IconSymbol symbol) && Enum.IsDefined(symbol) ? symbol : IconChoice.Default.Symbol,
+            Icon == "Bug" ? IconSymbol.Web
+            : Enum.TryParse(Icon, ignoreCase: false, out IconSymbol symbol) && Enum.IsDefined(symbol) ? symbol : IconChoice.Default.Symbol,
             Enum.TryParse(Tint, ignoreCase: false, out IconTint tint) && Enum.IsDefined(tint) ? tint : IconChoice.Default.Tint,
             IconBackground);
     }

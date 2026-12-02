@@ -129,19 +129,16 @@ internal static partial class FoldersSelfCheck
 
         await WalkFoldersMapAsync(window, sample, Capture);
 
-        // The field's three forms, three folders down: at rest, after the click
-        // that opens the full path, with a chevron's list open (a popup, which
-        // this image keeps), then the text form.
+        // The field three folders down: at rest, the whole path with no
+        // ellipsis while it fits (Louis, 2026-12-02); with a chevron's list
+        // open (a popup, which this image keeps); then the text form. A
+        // narrow window's short form is in the widths' walk.
         string deep = Path.Combine(sample, "Photos", "2026", "2026-06-14 Mariage");
-        await Capture("address-short", async () =>
+        await Capture("address-rest", async () =>
         {
             await window.ShowToolForReviewAsync("files");
             await window.OpenPathForReviewAsync(deep);
-        });
-        await Capture("address-full", () =>
-        {
-            Check(window.OpenAddressFullForReview(), "The address field did not open its full form.");
-            return Task.CompletedTask;
+            Check(window.AddressShowsFullPathForReview, "At rest, the address field folded a path that fits.");
         });
         await CaptureState("address-chevron", () =>
         {

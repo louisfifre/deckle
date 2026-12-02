@@ -1305,7 +1305,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
-│   │   │   ├── Darktable.cs
 │   │   │   ├── DeckleFoldersSource.PhotoDescriptions.cs
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
@@ -1401,6 +1400,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
+│   │   ├── Themes/
+│   │   │   └── Generic.xaml
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
@@ -1429,6 +1430,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
 │   │   │   │   ├── MapView.LargeGraph.cs
+│   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
@@ -1441,7 +1443,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
-│   │   │   │   ├── PhotosView.Darktable.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Review.cs
@@ -1475,7 +1476,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
-│   │   └── FoldersWindow.xaml.cs
+│   │   ├── FoldersWindow.xaml.cs
+│   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/
 │   │   │   └── home.space-plan.json
@@ -3257,7 +3259,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── ShellFileLauncherTests.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
-│   │   │   ├── DarktableTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
@@ -3781,8 +3782,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GlobalHotkeyBindingsTests.cs
 │   │   ├── HotkeyBugNotes.md
 │   │   ├── HotkeyDesktopPolicyTests.cs
-│   │   ├── MessageOnlyHostBugNotes.md
-│   │   ├── MessageOnlyHostTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── SessionEndSignalTests.cs

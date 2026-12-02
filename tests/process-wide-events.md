@@ -67,7 +67,7 @@ that had no definition.
 | Deckle.Diagnostics.Telemetry.Tests | One test class in the assembly. |
 | Deckle.Diagnostics.Tests, the source tests of Cancellation, Resource, SettingsUx, Theme, Threading, and `LoopPulseTests` | The assembly references only Deckle.Diagnostics, whose own code never writes these sources; each is written by its own test class, and by `PathRedactionTests` for SettingsUx, which runs alone. |
 | Deckle.Diagnostics.Tests, `DispatchEventListenerTests` | Its sinks keep only its private source, `Deckle-DispatchTests`. |
-| Deckle.Folders.Tests, collection `FoldersProviderCollection` | No class outside it writes on Deckle-Folders: `DarktableTests` never opens darktable, and `RawReadingMaintenanceTests` is explicit. |
+| Deckle.Folders.Tests, collection `FoldersProviderCollection` | No class outside it writes on Deckle-Folders: `RawReadingMaintenanceTests` is explicit. |
 | Deckle.Hud.Tests, collection `HudObservabilityCollection` | Outside it, `HudMessageFitTests` reads a constant of the overlay window and writes nothing. |
 | Deckle.Paste.Tests, collection `PasteProviderCollection` | No class outside it calls the store, the saver or the window log. |
 | Deckle.Projects.Tests, collection `ProjectsProviderCollection` | Outside it, `ManifestParsersTests` calls `ManifestVersions.Parse`, which writes nothing; only `Read` does. |

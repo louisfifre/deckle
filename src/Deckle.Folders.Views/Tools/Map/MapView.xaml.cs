@@ -15,7 +15,9 @@ namespace Deckle.Folders.Views;
 // Type column; by sections, by a title per kind. The same filters and the same
 // total serve both: only the order of the rows and the Type column change.
 //
-// A click selects a row and opens the panel (spec, Behaviours). The boxes
+// A click selects a row and opens the panel (spec, Behaviours); a
+// double-click or Enter opens the item's file in its default application, as
+// the file tool opens a file (MapView.Open.cs). The boxes
 // filter the rows already read; ticking one never walks the disk again.
 // The large graph takes the list's place under the same boxes
 // (MapView.LargeGraph.cs).
@@ -42,9 +44,10 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     // the file tool keeps its own (spec silent). Not saved across starts.
     private bool _bySections;
 
-    public MapView(IFoldersToolHost host)
+    public MapView(IFoldersToolHost host, IFileLauncher launcher)
     {
         _host = host;
+        _launcher = launcher;
         InitializeComponent();
         MapReview.Register(host, this);
 

@@ -19,8 +19,8 @@ namespace Deckle.Folders.Views;
 // tiles on screen, so a folder of thousands of photos scrolls as one of ten.
 //
 // This file holds the gallery and the selection; the photo seen large, the
-// description of the folder, the application of the marks and darktable each
-// have their partial file.
+// description of the folder, and the application of the marks each have
+// their partial file.
 internal sealed partial class PhotosView : UserControl, IFoldersToolView
 {
     private readonly IFoldersToolHost _host;
@@ -64,13 +64,13 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         // One step of the mark queue: it reads the store after any write
         // still pending for this folder, and builds the tiles off the UI thread.
-        (PhotoFolderResult listing, PhotoMarkStore store, List<PhotoTile> tiles, DarktableInstall? darktable) =
+        (PhotoFolderResult listing, PhotoMarkStore store, List<PhotoTile> tiles) =
             await _queue.Run(() =>
             {
                 PhotoFolderResult l = PhotoFolder.List(folder);
                 var s = new PhotoMarkStore(_moduleDirectory, folder);
                 List<PhotoTile> t = [.. l.Photos.Select(p => new PhotoTile(p, s.MarkOf(p.Name)))];
-                return (l, s, t, Darktable.Find());
+                return (l, s, t);
             });
         if (cancellation.IsCancellationRequested || version != _showVersion) return;
 
@@ -78,7 +78,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         _place = place;
         _store = store;
         _tiles = tiles;
-        _darktable = darktable;
         LeaveLarge(restoreFocus: false);
 
         _filling = true;
@@ -108,7 +107,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         ShowCounts();
         ShowDescribing();
-        ShowDarktable(listing.Succeeded);
         await ShowPanelAsync();
     }
 
@@ -127,8 +125,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     // "215 unmarked · 160 to keep · 37 to delete" (12.4). What is left
     // to sort leads, in the stronger weight the board gives it. Applying is
-    // the main command while there is something to delete; once nothing is,
-    // darktable is (12.22, Open 21 drawn: one accent fill).
+    // the main command while there is something to delete.
     private void ShowCounts()
     {
         MarkCounts counts = Counts();
@@ -137,14 +134,13 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         DeleteRun.Text = FoldersText.Format("Photos_Count_Delete_Format", counts.Delete);
         Counters.Visibility = _tiles.Count == 0 || _applying ? Visibility.Collapsed : Visibility.Visible;
 
-        // A folder with no photo has nothing to apply nor to hand to darktable:
+        // A folder with no photo has nothing to apply:
         // the row is empty and the message below says why (Open 33).
         Commands.Visibility = _tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         bool somethingToApply = counts.Delete > 0;
         ApplyButton.IsEnabled = somethingToApply && !_applying;
         ApplyButton.Style = ButtonStyle(somethingToApply ? "AccentButtonStyle" : "DefaultButtonStyle");
-        DarktableButton.Style = ButtonStyle(somethingToApply ? "DefaultButtonStyle" : "AccentButtonStyle");
     }
 
     // ── Selection and the panel ───────────────────────────────────────────
@@ -304,7 +300,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         DescribeButton.Content = FoldersText.Get("Photos_Describe_Folder");
         ApplyButton.Content = FoldersText.Get("Photos_Apply");
-        DarktableButton.Content = FoldersText.Get("Photos_Darktable");
         AutomationProperties.SetName(Gallery, FoldersText.Get("Photos_Gallery"));
         Label(StopDescribingButton, "Photos_Describe_Stop");
         Label(LeaveLargeButton, "Photos_LeaveLarge");

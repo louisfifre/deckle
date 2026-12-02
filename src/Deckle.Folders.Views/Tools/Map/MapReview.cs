@@ -34,6 +34,12 @@ public static class MapReview
         if (Views.TryGetValue(window, out MapView? view)) view.SetBySectionsForReview(bySections);
     }
 
+    // Opens the selected item as a double-click or Enter does, through this
+    // launcher instead of the window's own, so nothing leaves the app. False
+    // when no row is selected.
+    public static bool OpenSelected(FoldersWindow window, Deckle.Folders.IFileLauncher launcher) =>
+        Views.TryGetValue(window, out MapView? view) && view.OpenSelectedForReview(launcher);
+
     // Opens the large graph (12.9) the way the panel's enlarge button does,
     // or leaves it the way "Quitter le grand graphe" does.
     public static void SetLargeGraph(FoldersWindow window, bool open)

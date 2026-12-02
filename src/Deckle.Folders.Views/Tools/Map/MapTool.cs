@@ -10,5 +10,5 @@ internal sealed class MapTool : IFoldersTool
     public string Name => FoldersText.Get("Tool_Map");
     public string Glyph => FoldersGlyphs.MapTool;
 
-    public IFoldersToolView CreateView(IFoldersToolHost host) => new MapView(host);
+    public IFoldersToolView CreateView(IFoldersToolHost host) => new MapView(host, new ShellFileLauncher());
 }

@@ -2,15 +2,17 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// What the address field shows at rest (boards 24/11, C1, B1): the drive, an
-// ellipsis standing for the folders between the added folder and here, and
-// the current folder's name. Pure, so the rule is tested without a window.
+// The drive and the current folder's name the address field shows (boards
+// 24/11, C1, B1): the drive before the segments of the full form, the name
+// alone in a narrow window's short form. Pure, so the rule is tested without
+// a window. The ellipsis that stood for the folders in between is gone: the
+// field shows the whole path whenever it fits (Louis, 2026-12-02).
 //
 // DriveLabel is the root of the added folder's path without its trailing
 // separator ("D:", "\server\share"). It is null when the added folder is that
 // root itself, because its own name already reads "D:" and the field would say
 // "D: > D:".
-public sealed record AddressShortForm(string? DriveLabel, bool HidesSegments, string CurrentName)
+public sealed record AddressShortForm(string? DriveLabel, string CurrentName)
 {
     public static AddressShortForm Of(FolderPlace place)
     {
@@ -20,6 +22,6 @@ public sealed record AddressShortForm(string? DriveLabel, bool HidesSegments, st
         string? drive = driveRoot.Length == 0 || addedFolderIsDrive
             ? null
             : driveRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-        return new AddressShortForm(drive, !place.IsRoot, place.Name);
+        return new AddressShortForm(drive, place.Name);
     }
 }

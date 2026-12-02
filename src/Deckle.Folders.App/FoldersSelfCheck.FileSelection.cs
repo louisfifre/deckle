@@ -25,6 +25,9 @@ internal static partial class FoldersSelfCheck
             () => FilesReview.ShowDisplayAsync(window, FileListDisplay.LargeRows));
         await capture("files-several-selected-gallery",
             () => FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery));
+        // A click on the empty part between the tiles clears it, the panel
+        // back to its one line.
+        await capture("files-deselected", () => FilesReview.TapEmptyAsync(window));
 
         async Task LongName(FileListDisplay display)
         {

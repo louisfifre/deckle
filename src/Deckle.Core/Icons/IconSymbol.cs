@@ -7,7 +7,9 @@ namespace Deckle.Core;
 // the third row, marks on the fourth.
 //
 // Persisted by name: a member is never renamed, and a new one is added at the
-// end of a row, never in place of another.
+// end of a row, never in place of another. One exception: Web took the place
+// of Bug, a globe for a website instead of the insect (Louis, 2026-12-02); a
+// stored "Bug" is read as Web (AddedFolderStore).
 public enum IconSymbol
 {
     Folder,
@@ -27,7 +29,7 @@ public enum IconSymbol
     Intelligence,
     Terminal,
     Settings,
-    Bug,
+    Web,
     Test,
 
     Important,

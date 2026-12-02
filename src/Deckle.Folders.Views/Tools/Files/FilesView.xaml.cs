@@ -65,6 +65,9 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         AutomationProperties.SetName(Rows, FoldersText.Get("Display_List"));
         AutomationProperties.SetName(LargeRows, FoldersText.Get("Display_LargeRows"));
         AutomationProperties.SetName(Gallery, FoldersText.Get("Display_Gallery"));
+        // Handled too: the list's scroll viewer handles the pointer it is
+        // pressed with on the empty part below the rows.
+        AddHandler(TappedEvent, new TappedEventHandler(OnViewTapped), true);
     }
 
     FrameworkElement IFoldersToolView.Content => this;
@@ -282,6 +285,23 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         if (IsPhoto(row)) return ShowPhotoDetailsAsync(row);
         _host.Select(row.Entry.Path, FileDetails.For(row.Entry));
         return Task.CompletedTask;
+    }
+
+    // A click on the view's empty part (below the rows, between the tiles, on
+    // the header) clears the selection, as in File Explorer (Louis,
+    // 2026-12-02: "on ne peut pas désélectionner"). A click on an item, a
+    // button, a scroll bar or the bar above the list keeps it.
+    private void OnViewTapped(object sender, TappedRoutedEventArgs e) =>
+        ClearSelectionUnlessOn(e.OriginalSource as DependencyObject);
+
+    private bool ClearSelectionUnlessOn(DependencyObject? source)
+    {
+        for (DependencyObject? d = source; d is not null && !ReferenceEquals(d, this); d = VisualTreeHelper.GetParent(d))
+            if (d is SelectorItem or ButtonBase or ScrollBar or InfoBar) return false;
+        ListViewBase items = ItemsOf(Display);
+        if (items.SelectedRanges.Count == 0) return false;
+        items.DeselectRange(new ItemIndexRange(0, (uint)_rows.Count));
+        return true;
     }
 
     // ── Activation and keys ───────────────────────────────────────────────

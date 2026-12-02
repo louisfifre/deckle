@@ -131,6 +131,28 @@ public sealed class AddedFolderStoreTests
         Assert.Equal(new IconChoice(IconSymbol.Folder, IconTint.Green, true), read.Icon);
     }
 
+    // The globe took the insect's place in the picker (2026-12-02): a folder
+    // saved with the old "Bug" wears the globe, not the default folder.
+    [Fact]
+    public void AFolderSavedWithTheBugIconWearsTheGlobe()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        string folder = scratch.Folder("A");
+        string json = $$"""
+            {
+              "Version": 2,
+              "Folders": [ { "Path": {{System.Text.Json.JsonSerializer.Serialize(folder)}}, "AddedAt": "2026-11-10T09:00:00+00:00",
+                             "Icon": "Bug", "Tint": "Green", "IconBackground": true } ]
+            }
+            """;
+        File.WriteAllText(Path.Combine(data, AddedFolderStore.FileName), json);
+
+        AddedFolder read = new AddedFolderStore(data).Folders.Single();
+
+        Assert.Equal(new IconChoice(IconSymbol.Web, IconTint.Green, true), read.Icon);
+    }
+
     [Fact]
     public void AToolChosenForAFolderIsThereWhenTheStoreIsReadAgain()
     {

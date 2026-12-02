@@ -7,8 +7,7 @@ namespace Deckle.Folders.Views;
 // "Describe the folder" (spec, Photos; boards 12.4, 12.19): a model on this
 // computer goes through the folder's photos and describes each one that has
 // none. While it runs, the command gives way to "126 of 412 described", a
-// progress bar and a way to stop; "Apply marks…" and "Open in
-// darktable" stay usable, and so does "Describe this photo" in the panel
+// progress bar and a way to stop; "Apply marks…" stays usable, and so does "Describe this photo" in the panel
 // (Open 27, drawn: the queue puts that photo first).
 //
 // The run belongs to the app (PhotoDescriptions): leaving the folder or

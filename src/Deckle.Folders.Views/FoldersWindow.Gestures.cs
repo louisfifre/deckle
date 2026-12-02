@@ -161,7 +161,7 @@ public sealed partial class FoldersWindow
             e switch { MenuFlyoutItem item => item.Text, MenuFlyoutSubItem sub => sub.Text, _ => "" },
             e.IsEnabled,
             e.ActualHeight > 0 && e.Visibility == Visibility.Visible,
-            e switch { RadioMenuFlyoutItem radio => (bool?)radio.IsChecked, ToggleMenuFlyoutItem toggle => toggle.IsChecked, _ => null },
+            e switch { RadioMenuFlyoutItem radio => (bool?)radio.IsChecked, RadioChoiceMenuItem choice => (bool?)choice.IsChecked, ToggleMenuFlyoutItem toggle => toggle.IsChecked, _ => null },
             e is MenuFlyoutSubItem)),
     ];
 

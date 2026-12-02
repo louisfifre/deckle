@@ -108,13 +108,19 @@
             </StackPanel>
         </Grid>
 
-        <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
-        <InfoBar x:Name="Truncated"
-                 Grid.Row="1"
-                 Margin="4,0,4,8"
-                 Severity="Informational"
-                 IsClosable="False"
-                 IsOpen="False" />
+        <StackPanel Grid.Row="1">
+            <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
+            <InfoBar x:Name="Truncated"
+                     Margin="4,0,4,8"
+                     Severity="Informational"
+                     IsClosable="False"
+                     IsOpen="False" />
+            <!-- What Windows did not do when an item was opened. -->
+            <InfoBar x:Name="Notice"
+                     Margin="4,0,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
+        </StackPanel>
 
         <Grid x:Name="Header"
               Grid.Row="2"
@@ -155,7 +161,15 @@
                   VerticalAlignment="Top"
                   SelectionMode="Single"
                   IsItemClickEnabled="False"
-                  SelectionChanged="OnSelectionChanged">
+                  SelectionChanged="OnSelectionChanged"
+                  DoubleTapped="OnRowsDoubleTapped"
+                  KeyDown="OnRowsKeyDown">
+            <!-- No transitions: entering a folder or a new list shows its rows at
+                 once, as File Explorer does, without the rows' fold and rise
+                 (Louis, 2026-12-02). -->
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
             <!-- Group titles scroll with their rows, as in File Explorer: a
                  title held at the top would pass over the rows under it. -->
             <ListView.ItemsPanel>

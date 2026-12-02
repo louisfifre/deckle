@@ -68,7 +68,6 @@
                     </Button>
                 </StackPanel>
                 <Button x:Name="ApplyButton" Click="OnApplyClick" IsEnabled="False" />
-                <Button x:Name="DarktableButton" Click="OnDarktableClick" />
             </StackPanel>
         </Grid>
 
@@ -92,6 +91,12 @@
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnGalleryDoubleTapped"
                   ContainerContentChanging="OnContainerContentChanging">
+            <!-- No transitions: entering a folder or a new list shows its rows at
+                 once, as File Explorer does, without the rows' fold and rise
+                 (Louis, 2026-12-02). -->
+            <GridView.ItemContainerTransitions>
+                <TransitionCollection />
+            </GridView.ItemContainerTransitions>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid Orientation="Horizontal" />
@@ -214,11 +219,5 @@
             </Button>
         </Grid>
 
-        <!-- darktable missing, or the folder gone (Open 33): said at the
-             button, with the way out. -->
-        <TeachingTip x:Name="DarktableTip"
-                     Target="{x:Bind DarktableButton}"
-                     PreferredPlacement="BottomLeft"
-                     ActionButtonClick="OnDarktableTipAction" />
     </Grid>
 </UserControl>
