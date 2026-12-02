@@ -103,11 +103,13 @@ When it goes well:
 4. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
 5. From the menu of a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
 6. A file or a folder selected shows in the [Details pane](GLOSSARY.md#details-pane) its size, the date it was last changed and where it is, then its [properties](GLOSSARY.md#property) that have a value, by [group](GLOSSARY.md#property-group). A property without a value does not show.
-7. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
-8. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
-9. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
-10. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
-11. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
+7. The Details pane keeps one width, which the user does not change. Its sections follow one another, and Links, when the item has [links](GLOSSARY.md#link), comes last.
+8. A file that declares a [header](GLOSSARY.md#header), such as the name, the description and the version at the top of a skill, shows it in the Details pane in every mode.
+9. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
+10. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
+11. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
+12. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
+13. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
 
 ### Tagging files
 
@@ -121,14 +123,14 @@ When it goes well:
 
 When it goes well:
 
-1. In [Media](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees every photo beneath the folder they are in, those of its folders included, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
+1. In [Media](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees every photo and every video beneath the folder chosen in the [folder tree](GLOSSARY.md#folder-tree), those of its folders included, and no more of the added folder, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
 2. They see how many photos have no [mark](GLOSSARY.md#mark), how many are to keep and how many are to delete.
 3. A photo selected shows its mark, what the camera recorded (the date it was taken, the camera, the lens, the exposure, and the place when the file holds one), the people recognised in it, and its [description](GLOSSARY.md#description).
 4. They mark a photo with one [gesture](../GLOSSARY.md#gesture) on large buttons: to keep it or not to keep it. A photo can stay without a mark. Marking a photo changes nothing on the disk.
 5. On one gesture, a [model](GLOSSARY.md#model) on the machine describes one photo, or every photo of the folder.
 6. A description a model wrote says that a model on this computer wrote it, and the user can ask for it again.
 7. While a description is written, the [product](../GLOSSARY.md#product) says so, with how many photos are described out of how many when it describes the folder, and the user can stop it. Everything else stays usable meanwhile, the description of another photo included.
-8. They see a photo large inside the product, with what it shows of it, its rank in the folder, and its neighbours one gesture away.
+8. A click on a photo shows it large inside the product, with the other photos in a strip beneath it, what it shows of it, its rank in the folder, and its neighbours one gesture away.
 9. Before the marks are applied, the product says how many photos go to the bin of the [system](../GLOSSARY.md#system) and what they weigh, that they can be recovered until the bin is emptied, and that the kept and unmarked photos do not change. The user confirms or cancels.
 10. Once the marks are applied, the deleted photos have left the folder, nothing is left to delete, and the next thing offered is to open the folder in their retouching [application](../GLOSSARY.md#application).
 11. They rename several files in one step. A renamed photo has a name that starts with the date it was taken, year then month then day, so that the names sort by time.

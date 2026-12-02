@@ -24,6 +24,10 @@ Avoid: [property group](#property-group).
 
 The folders of the added folder the user is in, and only those, shown nested in the navigation, with the folder the user is in marked.
 
+### Header
+
+What a file declares of itself at its top, such as the name, the description and the version of a skill. It is read from the file, apart from what is measured of the file, such as its length or the date it was last changed.
+
 ### Link
 
 The relation between two files when one of them cites the other.
