@@ -121,7 +121,7 @@ public sealed partial class BrowserWindow
         tab.Title = closed.Title;
     }
 
-    // Ctrl+L and Alt+D: the field takes the focus and selects the address. The
+    // Ctrl+L, Alt+D, Ctrl+K and Ctrl+E: the field takes the focus and selects the address. The
     // field is not there in the rail, so the panel opens first.
     private void FocusAddress()
     {

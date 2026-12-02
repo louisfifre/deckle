@@ -27,6 +27,8 @@ public sealed class ShortcutsTests
     [InlineData("T", true, true, false, ShortcutCommand.ReopenClosedTab)]
     [InlineData("L", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("D", false, false, true, ShortcutCommand.FocusAddress)]
+    [InlineData("K", true, false, false, ShortcutCommand.FocusAddress)]
+    [InlineData("E", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("F5", false, false, false, ShortcutCommand.Reload)]
     [InlineData("R", true, false, false, ShortcutCommand.Reload)]
     [InlineData("Left", false, false, true, ShortcutCommand.Back)]

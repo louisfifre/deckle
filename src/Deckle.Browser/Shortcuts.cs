@@ -29,7 +29,7 @@ public readonly record struct KeyGesture(string Key, bool Ctrl = false, bool Shi
 
 // The browser's shortcuts as data: a gesture and the command it runs. Two
 // commands never share a gesture (a test holds it), and one command may have
-// several gestures (reload has F5 and Ctrl+R, the address field Ctrl+L and Alt+D).
+// several gestures (reload has F5 and Ctrl+R, the address field Ctrl+L, Alt+D, Ctrl+K and Ctrl+E).
 public static class Shortcuts
 {
     public static IReadOnlyList<(KeyGesture Gesture, ShortcutCommand Command)> All { get; } =
@@ -39,6 +39,8 @@ public static class Shortcuts
         (new KeyGesture("T", Ctrl: true, Shift: true), ShortcutCommand.ReopenClosedTab),
         (new KeyGesture("L", Ctrl: true), ShortcutCommand.FocusAddress),
         (new KeyGesture("D", Alt: true), ShortcutCommand.FocusAddress),
+        (new KeyGesture("K", Ctrl: true), ShortcutCommand.FocusAddress),
+        (new KeyGesture("E", Ctrl: true), ShortcutCommand.FocusAddress),
         (new KeyGesture("F", Ctrl: true), ShortcutCommand.Find),
         (new KeyGesture("F5"), ShortcutCommand.Reload),
         (new KeyGesture("R", Ctrl: true), ShortcutCommand.Reload),
