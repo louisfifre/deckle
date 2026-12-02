@@ -550,6 +550,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PlanViews.cs
 │   │   │   ├── PlanViewsDiff.cs
 │   │   │   ├── pm.space-plan.json
+│   │   │   ├── SpaceCleanGestures.cs
 │   │   │   ├── SpacePlan.cs
 │   │   │   ├── SpacePlanExecutor.cs
 │   │   │   ├── SpacePlanFragments.cs
@@ -2947,6 +2948,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SchemaAdminGesturesTests.cs
 │   │   ├── SessionGesturesBugNotes.md
 │   │   ├── SessionGesturesTests.cs
+│   │   ├── SpaceCleanGesturesTests.cs
 │   │   ├── SpacePlanBugNotes.md
 │   │   ├── SpacePlanFragmentsTests.cs
 │   │   ├── SpacePlanTests.cs
@@ -3086,6 +3088,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
+│   │   ├── BrowserWindowLifetimeBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
 │   │   ├── OpenRequestsTests.cs
@@ -3778,6 +3781,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GlobalHotkeyBindingsTests.cs
 │   │   ├── HotkeyBugNotes.md
 │   │   ├── HotkeyDesktopPolicyTests.cs
+│   │   ├── MessageOnlyHostBugNotes.md
+│   │   ├── MessageOnlyHostTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── SessionEndSignalTests.cs
