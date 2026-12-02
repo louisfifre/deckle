@@ -40,7 +40,7 @@
 | group files their own way | let them give a file or a folder [labels](GLOSSARY.md#label), in [Tags](GLOSSARY.md#tag) or in a property of their own, then filter and group by them |
 | decide what to keep among any files | take a [mark](GLOSSARY.md#mark) on any file, and apply the marks in one step that first shows what will happen |
 | sort the photos of a shoot | show them large with what the camera recorded and a [description](GLOSSARY.md#description), and take a [mark](GLOSSARY.md#mark) on each photo with one gesture |
-| hand the photos over for retouching | open their retouching [application](../GLOSSARY.md#application) on that folder, once the sorting and the notes are done |
+| hand the photos over for retouching | leave the folder sorted and noted, so that their retouching [application](../GLOSSARY.md#application), which they open themselves, finds only the photos kept |
 | watch a film | open its [film page](../movies/GLOSSARY.md#film-page) from its poster |
 | find a photo later | search everything they added from what they remember |
 | free some space | show what weighs the most beneath a folder, and where it is |
@@ -122,6 +122,21 @@ When it goes well:
 3. At the end of Edit, Add a property creates a property of their own, such as Seen for a film: they name it, and it holds labels. From then on it is offered on every file and every folder, and they fill it where they need it.
 4. They filter the files by a label, and group them by a property: one section per label, a file with two labels shows in both sections, and the files with no label in that property show in a last section.
 
+### Marking files to keep or delete
+
+When it goes well:
+
+1. Any file, of any type, can carry a [mark](GLOSSARY.md#mark): Keep or Delete. A file without a mark shows nothing of it.
+2. The [user](../GLOSSARY.md#user) marks a file from its menu, or in the [Details pane](GLOSSARY.md#details-pane) like any [property](GLOSSARY.md#property). From the menu, the mark goes to every file selected. Marking a file changes nothing on the disk.
+3. In every view, a file that carries a mark shows it by a small sign beside its name or on its picture, with its word for whoever cannot see the sign.
+4. When the files the current view shows include some marked Delete, Apply marks sits beside the view, the filters, the sort and the grouping, in every [mode](GLOSSARY.md#mode). It acts on those files and on no other.
+5. Before the marks are applied, the [product](../GLOSSARY.md#product) says how many files go to the bin of the [system](../GLOSSARY.md#system) and what they weigh, that they can be recovered until the bin is emptied, and that the files kept and those without a mark do not change. The user confirms or cancels.
+6. Once the marks are applied, the deleted files have left their folder, and nothing is left to delete.
+
+Otherwise:
+
+7. A file cannot go to the bin: it stays in its folder with its mark, and the product says which one and why.
+
 ### Sorting photos
 
 When it goes well:
@@ -129,14 +144,13 @@ When it goes well:
 1. In [Media](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees every photo and every video beneath the folder chosen in the [folder tree](GLOSSARY.md#folder-tree), those of its folders included, and no more of the added folder, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
 2. They see how many photos have no [mark](GLOSSARY.md#mark), how many are to keep and how many are to delete.
 3. A photo selected shows its mark, what the camera recorded (the date it was taken, the camera, the lens, the exposure, and the place when the file holds one), the people recognised in it, and its [description](GLOSSARY.md#description).
-4. They mark a photo with one [gesture](../GLOSSARY.md#gesture) on large buttons: to keep it or not to keep it. A photo can stay without a mark. Marking a photo changes nothing on the disk.
+4. They mark a photo with one [gesture](../GLOSSARY.md#gesture): a key, or one of the two buttons Keep and Delete that sit on one line above the photo shown large. A photo can stay without a mark.
 5. On one gesture, a [model](GLOSSARY.md#model) on the machine describes one photo, or every photo of the folder.
 6. A description a model wrote says that a model on this computer wrote it, and the user can ask for it again.
 7. While a description is written, the [product](../GLOSSARY.md#product) says so, with how many photos are described out of how many when it describes the folder, and the user can stop it. Everything else stays usable meanwhile, the description of another photo included.
 8. A click on a photo shows it large inside the product, with the other photos in a strip beneath it, what it shows of it, its rank in the folder, and its neighbours one gesture away.
-9. Before the marks are applied, the product says how many photos go to the bin of the [system](../GLOSSARY.md#system) and what they weigh, that they can be recovered until the bin is emptied, and that the kept and unmarked photos do not change. The user confirms or cancels.
-10. Once the marks are applied, the deleted photos have left the folder, nothing is left to delete, and the next thing offered is to open the folder in their retouching [application](../GLOSSARY.md#application).
-11. They rename several files in one step. A renamed photo has a name that starts with the date it was taken, year then month then day, so that the names sort by time.
+9. They apply the marks as for any file, and the photos left are ready for their retouching [application](../GLOSSARY.md#application), which they open themselves.
+10. They rename several files in one step. A renamed photo has a name that starts with the date it was taken, year then month then day, so that the names sort by time.
 
 ### Finding a photo later
 
@@ -197,9 +211,9 @@ When it goes well:
 
 ### 1.3.3 Nothing changes on the disk until they have seen what will happen
 
-1. The [product](../GLOSSARY.md#product) keeps each [mark](GLOSSARY.md#mark) in its own store, never beside the photo, so that marking touches nothing on the disk.
-2. When the [user](../GLOSSARY.md#user) asks to apply the marks, the product counts the photos marked to delete, adds up what they weigh, and shows it before anything moves.
-3. Only once they confirm does it move those photos to the bin of the [system](../GLOSSARY.md#system), so that each one can still be recovered; the kept and unmarked photos are not touched.
+1. The [product](../GLOSSARY.md#product) keeps each [mark](GLOSSARY.md#mark) in its own store, never beside the file, so that marking touches nothing on the disk.
+2. When the [user](../GLOSSARY.md#user) asks to apply the marks, the product counts the files of the current view marked Delete, adds up what they weigh, and shows it before anything moves.
+3. Only once they confirm does it move those files to the bin of the [system](../GLOSSARY.md#system), so that each one can still be recovered; the files kept and those without a mark are not touched.
 
 ### 1.3.6 They find what weighs the most
 
