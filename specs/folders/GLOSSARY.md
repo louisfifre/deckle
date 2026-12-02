@@ -28,6 +28,12 @@ The user's decision on one photo: to keep it or not to keep it. A photo not kept
 
 Avoid: [tag](#tag).
 
+### Mode
+
+One of the ways the window shows the folder the user is in: Files, Media, Sizes or Map. Files explores the folders; Media shows the photos and the other media beneath a folder, to see and sort them; Sizes measures what the folders weigh; Map pictures what a folder holds for its tools and its agents. Every mode keeps the folder and what is selected.
+
+Avoid: job, tool, Photos.
+
 ### Model
 
 A program trained on a large amount of text, which writes text and reads text or images.

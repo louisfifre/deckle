@@ -34,7 +34,7 @@
 | The user wants to | The product must |
 | --- | --- |
 | bring a folder in | take it as it is, ask nothing, and find by itself the photos, the documents, the code and the [scripts](../GLOSSARY.md#script) it holds |
-| move among their folders and their jobs | always show where they are in their folders, keep the same folder whatever the job, and behave like the file browser they know |
+| move among their folders and their jobs | always show where they are in their folders, keep the same folder whatever the [mode](GLOSSARY.md#mode), and behave like the file browser they know |
 | recognise a file or a folder at a glance | show a photo or a video by its picture, and a folder by its [poster](../movies/GLOSSARY.md#poster) |
 | know and note what a file or a folder is | show its [properties](GLOSSARY.md#property) that have a value, and on one gesture all of them, to fill or change |
 | group files their own way | let them give a file or a folder [tags](GLOSSARY.md#tag), then filter and sort by tag |
@@ -55,6 +55,7 @@
 5. What can be found without a [model](GLOSSARY.md#model) is found without one: a model is used as little as possible, and never to sort or to show what can be sorted or shown without it.
 6. What the [product](../GLOSSARY.md#product) shows is made for the [user](../GLOSSARY.md#user) who reads it, not for a model: a small model on the machine helps in a few places, and nothing depends on a large one.
 7. The product sorts and notes photos; it never retouches them.
+8. Exploring the folders is the base of the product and works on its own: the [user](../GLOSSARY.md#user) explores in [Files](GLOSSARY.md#mode), and Media, Sizes and Map are [modes](GLOSSARY.md#mode) laid on top of it.
 
 ## Workflow
 
@@ -79,14 +80,14 @@ When it goes well:
 1. Beside the content, the [folder tree](GLOSSARY.md#folder-tree) always shows the folder the [user](../GLOSSARY.md#user) is in, so that they know where they are at a glance.
 2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time.
 3. From any part of the path, they reach the folders beside it; they can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
-4. Every job looks at the same folder: changing job keeps the folder and what is selected.
+4. Every [mode](GLOSSARY.md#mode) looks at the same folder: changing mode keeps the folder and what is selected.
 5. They choose how the content of a folder shows: List, Large rows or Gallery. The gallery is not only for photos: documents show large too.
 6. In every view, pointing at an item and selecting it look as they look in the file browser of the system.
-7. The filters are the same in every view and every job.
+7. The filters are the same in every view and every mode.
 8. A file or a folder opens with the click the user chose for their system: one click when they set one click.
-9. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the job.
+9. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the mode.
 10. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
-11. One [gesture](../GLOSSARY.md#gesture) runs the current job again on the current folder, whatever the job.
+11. One [gesture](../GLOSSARY.md#gesture) runs the current mode again on the current folder, whatever the mode.
 
 ### Looking at files
 
@@ -114,13 +115,13 @@ When it goes well:
 
 When it goes well:
 
-1. The [user](../GLOSSARY.md#user) sees every photo beneath the folder they are in, those of its folders included, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
+1. In [Media](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees every photo beneath the folder they are in, those of its folders included, large and as a mosaic, to see, sort and select them. They keep moving among folders from there.
 2. They see how many photos have no [mark](GLOSSARY.md#mark), how many are to keep and how many are to delete.
 3. A photo selected shows its mark, what the camera recorded (the date it was taken, the camera, the lens, the exposure, and the place when the file holds one), the people recognised in it, and its [description](GLOSSARY.md#description).
 4. They mark a photo with one [gesture](../GLOSSARY.md#gesture) on large buttons: to keep it or not to keep it. A photo can stay without a mark. Marking a photo changes nothing on the disk.
 5. On one gesture, a [model](GLOSSARY.md#model) on the machine describes one photo, or every photo of the folder.
 6. A description a model wrote says that a model on this computer wrote it, and the user can ask for it again.
-7. While a description is written, the [product](../GLOSSARY.md#product) says so, with how many photos are described out of how many when it describes the folder, and the user can stop it. Every other job stays usable meanwhile, the description of another photo included.
+7. While a description is written, the [product](../GLOSSARY.md#product) says so, with how many photos are described out of how many when it describes the folder, and the user can stop it. Everything else stays usable meanwhile, the description of another photo included.
 8. They see a photo large inside the product, with what it shows of it, its rank in the folder, and its neighbours one gesture away.
 9. Before the marks are applied, the product says how many photos go to the bin of the [system](../GLOSSARY.md#system) and what they weigh, that they can be recovered until the bin is emptied, and that the kept and unmarked photos do not change. The user confirms or cancels.
 10. Once the marks are applied, the deleted photos have left the folder, nothing is left to delete, and the next thing offered is to open the folder in their retouching [application](../GLOSSARY.md#application).
@@ -141,21 +142,21 @@ Otherwise:
 
 When it goes well:
 
-1. The [user](../GLOSSARY.md#user) sees the size of every folder beneath the folder they are in, as a list, each with its share of the total: first the files of the folder itself, then each folder beneath it.
+1. In [Sizes](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees the size of every folder beneath the folder they are in, as a list, each with its share of the total: first the files of the folder itself, then each folder beneath it.
 2. Whatever is selected, they see the total of the folder they are in, and its heaviest files, each with the folder beneath it that holds it.
 3. One [gesture](../GLOSSARY.md#gesture) on one of the heaviest files shows where it is.
-4. They measure again with the gesture that runs any job again, and see when the last measure ran.
-5. The same job serves to clean a whole computer.
+4. They measure again with the gesture that runs any mode again, and see when the last measure ran.
+5. The same mode serves to clean a whole computer.
 
 Otherwise:
 
-6. Measuring takes time: they see how much is measured so far and can stop it, a folder not measured yet says so in place of its size, and the other jobs stay usable.
+6. Measuring takes time: they see how much is measured so far and can stop it, a folder not measured yet says so in place of its size, and the other modes stay usable.
 
 ### Picturing what a folder holds
 
 When it goes well:
 
-1. The [user](../GLOSSARY.md#user) sees what can be used or run in the folder: [scripts](../GLOSSARY.md#script), files of [context](../GLOSSARY.md#context), skills, servers for [agents](../GLOSSARY.md#agent), the standard files of a repository, and the [links](GLOSSARY.md#link) between them. It is not only about what a [model](GLOSSARY.md#model) reads.
+1. In [Map](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees what can be used or run in the folder: [scripts](../GLOSSARY.md#script), files of [context](../GLOSSARY.md#context), skills, servers for [agents](../GLOSSARY.md#agent), the standard files of a repository, and the [links](GLOSSARY.md#link) between them. It is not only about what a [model](GLOSSARY.md#model) reads.
 2. What the folder holds is found without a model.
 3. Each file listed shows its name, its links, its length, what it weighs for a model, and the date it was last changed. The kinds of files are told apart at a glance.
 4. They keep in view only the files that an agent always reads, and see what these weigh in total.
