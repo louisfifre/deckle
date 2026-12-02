@@ -60,6 +60,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
+            case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
             case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
                 ShowItemAt(command - ShortcutCommand.ShowItem1);
                 break;
@@ -144,6 +145,19 @@ public sealed partial class BrowserWindow
     {
         using var gesture = new GestureScope(BrowserGesture.PaneToggle);
         _pane.Toggle();
+    }
+
+    // Ctrl+J: the downloads flyout opens from its button, which the rail does
+    // not show, so the panel opens first. The flyout logs its own gesture.
+    private void OpenDownloads()
+    {
+        if (!_pane.IsOpen)
+        {
+            _pane.SetOpen(true);
+            DispatcherQueue.TryEnqueue(ShowDownloads);
+            return;
+        }
+        ShowDownloads();
     }
 
     // Ctrl+1 to Ctrl+9 show the pinned sites in their order, then the tabs that

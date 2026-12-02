@@ -281,6 +281,15 @@ internal static class ComfortWalk
                 Check(browser.Session.SelectedId == order[0], "a number past the list changed the shown item");
             }
         });
+        await Gesture("shortcut-show-downloads", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            s.Mark();
+            browser.ShowDownloadsForReview();
+            await WaitUntil(() => browser.DownloadsFlyoutOpenForReview, "the downloads flyout open");
+            browser.HideDownloads();
+            await WaitUntil(() => !browser.DownloadsFlyoutOpenForReview, "the downloads flyout closed");
+        });
 
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
