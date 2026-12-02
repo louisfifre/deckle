@@ -101,6 +101,12 @@
                       SelectionChanged="OnSelectionChanged"
                       DoubleTapped="OnRowsDoubleTapped"
                       KeyDown="OnRowsKeyDown">
+                <!-- No transitions: entering a folder or a new list shows its rows at
+                     once, as File Explorer does, without the rows' fold and rise
+                     (Louis, 2026-12-02). -->
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
                 <!-- A row's bar is read for its length, so its track is as
                      thick as its fill, the way Settings > System > Storage
                      draws a category's share; ProgressBar's own 1 px track is

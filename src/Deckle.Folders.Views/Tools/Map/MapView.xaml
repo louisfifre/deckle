@@ -164,6 +164,12 @@
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnRowsDoubleTapped"
                   KeyDown="OnRowsKeyDown">
+            <!-- No transitions: entering a folder or a new list shows its rows at
+                 once, as File Explorer does, without the rows' fold and rise
+                 (Louis, 2026-12-02). -->
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
             <!-- Group titles scroll with their rows, as in File Explorer: a
                  title held at the top would pass over the rows under it. -->
             <ListView.ItemsPanel>

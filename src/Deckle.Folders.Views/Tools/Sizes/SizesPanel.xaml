@@ -29,6 +29,12 @@
                       SelectionMode="Single"
                       ContainerContentChanging="OnHeaviestContainerContentChanging"
                       SelectionChanged="OnHeaviestSelectionChanged">
+                <!-- No transitions: entering a folder or a new list shows its rows at
+                     once, as File Explorer does, without the rows' fold and rise
+                     (Louis, 2026-12-02). -->
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                         <Setter Property="Padding" Value="12,4" />
