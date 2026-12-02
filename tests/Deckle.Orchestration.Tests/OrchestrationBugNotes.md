@@ -41,3 +41,12 @@
 - Recurrence cue: a session started for an entry whose `ExecutablePath` is not the path of the process that triggered it.
 - Guard: `AppMatcherTests.ProcessNameDoesNotMatchAnEntryWhoseKnownPathIsAnotherFile`, `ProcessNamePicksTheEntryWithoutAPathWhenAnotherNamesAnotherFile` and `AppMovedOutsideItsInstallDirectoryDoesNotMatchByName`; `AppMovedToAVersionedFolderStillMatchesThroughItsInstallDirectory` pins the case the fix must keep.
 - Interpretation: an entry with a path and a process whose path could not be read still matches by name. That was kept on purpose, since an unreadable path proves nothing against the entry; it was not measured how often that happens.
+## A test that read an entry's story threw on another class's payload-less milestone
+
+- Trigger: `OrchestrationAppNameTests` and `OrchestrationIncidentTests` run at the same time, as xUnit runs two classes outside any collection, and `AnExitHandlerThatKeepsFailingIsOneWarningAndItsSuccessIsTheRecovery` writes `ExitWatchCallbackRecovered` while the listener of `AStartedSessionNamesNoAppOnAnyEventTheLogKeeps` is alive.
+- Symptom: `AStartedSessionNamesNoAppOnAnyEventTheLogKeeps` failed now and then with `ArgumentOutOfRangeException` at the filter on the entry's id. The merge gate marked it unstable on 2 December 2026 (it passed at 14:37 and failed at 15:28 on the same tree) and refused the merge.
+- Cause: the filter kept every milestone of the provider, then read `e.Payload?[0]`. `ExitWatchCallbackRecovered` is a milestone with no payload; its payload is an empty collection, not null, so the read threw. Established by the gate's stack trace and reproduced by writing that milestone inside the listener's life.
+- Violated invariant: a test that listens to a process-wide source holds against any event of that source, including one with no payload. The filter on a fresh id kept the count safe (`tests/process-wide-events.md`), but the filter itself must not assume a payload.
+- Fix: `EntryStory.Of` selects an entry's events and skips an event without a payload; both tests that read an entry's story use it.
+- Recurrence cue: an `ArgumentOutOfRangeException` or `IndexOutOfRangeException` in a `Where` over `listener.Events`, in a test that passes alone.
+- Guard: `OrchestrationIncidentTests.AnEntrysStoryInTheLogSkipsAMilestoneThatCarriesNoPayload`. It lives in the class that writes `ExitWatchCallbackRecovered`, so its own write races with no count of that event.
