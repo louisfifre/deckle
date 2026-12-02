@@ -65,19 +65,20 @@ When it goes well:
 
 1. The [user](../GLOSSARY.md#user) adds a folder, and the [product](../GLOSSARY.md#product) asks nothing about what it holds: it finds by itself the photos, the documents, the code and the [scripts](../GLOSSARY.md#script) in it.
 2. The product shows only the [added folders](GLOSSARY.md#added-folder): each one is a [place](../GLOSSARY.md#place) of the [window](../GLOSSARY.md#window), with its name and where it is on the disk.
-3. A folder just added comes last among the others, and opens on its files, with nothing selected.
-4. Each added folder has an icon and a colour, which the product picks when the folder is added and which the user changes at any time, so that folders shown by their icons alone can still be told apart. A choice applies at once.
-5. From an added folder, the user opens it in the file browser of the [system](../GLOSSARY.md#system), changes its icon, or removes it from the product with Remove. Removing asks nothing: the folder stays on the disk.
+3. A folder just added opens on its files, with nothing selected.
+4. The user gathers added folders in [folder groups](GLOSSARY.md#folder-group) they name, such as one for all their projects. The groups show in alphabetical order, and the user does not move them by hand.
+5. Each added folder has an icon and a colour, which the product picks when the folder is added and which the user changes at any time, so that folders shown by their icons alone can still be told apart. A choice applies at once.
+6. From an added folder, the user opens it in the file browser of the [system](../GLOSSARY.md#system), changes its icon, or removes it from the product with Remove. Removing asks nothing: the folder stays on the disk.
 
 Otherwise:
 
-6. No folder is added yet: the only thing to do is to add one, and nothing fills itself from the disk.
+7. No folder is added yet: the only thing to do is to add one, and nothing fills itself from the disk.
 
 ### Moving among folders
 
 When it goes well:
 
-1. Beside the content, the [folder tree](GLOSSARY.md#folder-tree) always shows the folder the [user](../GLOSSARY.md#user) is in, so that they know where they are at a glance.
+1. In the [navigation](../GLOSSARY.md#navigation), under a line beneath the added folders, the [folder tree](GLOSSARY.md#folder-tree) shows the folders of the added folder the [user](../GLOSSARY.md#user) is in, and only those, with the folder they are in marked, so that they know where they are at a glance.
 2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time. Entering a folder shows its content at once, with no animation.
 3. The path behaves as the one of the file browser of the [system](../GLOSSARY.md#system): each part of it stands out under the pointer, a click on a part goes back to that folder, and from any part a menu lists the folders beside it. They can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
 4. Every [mode](GLOSSARY.md#mode) looks at the same folder: changing mode keeps the folder and what is selected.

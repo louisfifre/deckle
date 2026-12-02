@@ -14,9 +14,15 @@ A text that says what a file shows or holds, such as what a photo shows or what 
 
 The side of the window that shows what is known of the file or the folder selected, and where its properties are filled or changed.
 
+### Folder group
+
+A set of added folders that the user names and gathers under that name in the navigation, such as their projects.
+
+Avoid: [property group](#property-group).
+
 ### Folder tree
 
-The folders of the added folders, shown nested beside the content, with the folder the user is in marked.
+The folders of the added folder the user is in, and only those, shown nested in the navigation, with the folder the user is in marked.
 
 ### Link
 
