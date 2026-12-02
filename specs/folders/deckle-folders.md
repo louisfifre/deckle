@@ -56,6 +56,7 @@
 6. What the [product](../GLOSSARY.md#product) shows is made for the [user](../GLOSSARY.md#user) who reads it, not for a model: a small model on the machine helps in a few places, and nothing depends on a large one.
 7. The product sorts and notes photos; it never retouches them.
 8. Exploring the folders is the base of the product and works on its own: the [user](../GLOSSARY.md#user) explores in [Files](GLOSSARY.md#mode), and Media, Sizes and Map are [modes](GLOSSARY.md#mode) laid on top of it.
+9. What takes time to load, such as the size of a folder being measured, shows a grey shape in its place until it is there; then only that place fills, and nothing else in the window moves. Loading takes longer on a slow computer, and the product is made for one.
 
 ## Workflow
 
@@ -147,7 +148,7 @@ Otherwise:
 
 When it goes well:
 
-1. In [Sizes](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees the size of every folder beneath the folder they are in, as a list, each with its share of the total: first the files of the folder itself, then each folder beneath it.
+1. In [Sizes](GLOSSARY.md#mode), the [user](../GLOSSARY.md#user) sees the folder they are in as in List, with the same view, filters, sort and grouping at the top as when they explore. Sizes measures it: every folder in it shows its size, and every item its share of the total, as a bar.
 2. Whatever is selected, they see the total of the folder they are in, and its heaviest files, each with the folder beneath it that holds it.
 3. One [gesture](../GLOSSARY.md#gesture) on one of the heaviest files shows where it is.
 4. They measure again with the gesture that runs any mode again, and see when the last measure ran.
@@ -155,7 +156,7 @@ When it goes well:
 
 Otherwise:
 
-6. Measuring takes time: they see how much is measured so far and can stop it, a folder not measured yet says so in place of its size, and the other modes stay usable.
+6. Measuring takes time: they see how much is measured so far and can stop it, a folder not measured yet shows a grey shape in place of its size, and the other modes stay usable.
 
 ### Picturing what a folder holds
 
