@@ -27,8 +27,11 @@ public partial class App
             1920, 1080);
         HudWindow.WorkArea = () => offscreen;
 
-        var host = new MessageOnlyHost();
-        var signal = new CursorMovementSignal(host.Hwnd);
+        // Both are disposed at the end of the step: the signal's raw-input sink
+        // and the host's window would otherwise outlive it, still taking the
+        // mouse's WM_INPUT (MessageOnlyHostBugNotes.md).
+        using var host = new MessageOnlyHost();
+        using var signal = new CursorMovementSignal(host.Hwnd);
         var hud = new HudWindow(signal);
         var panel = new TranscriptPanelWindow(signal);
         // The theme of this run's settings, as the resident app gives its own HUD.

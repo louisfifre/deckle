@@ -30,9 +30,11 @@ public sealed class MessageOnlyHost : IDisposable
     private readonly ushort _classAtom;
     private readonly IntPtr _hwnd;
 
-    // The WndProc delegate must live in a field for the GC not to collect it
-    // while native code holds its function pointer.
-    private readonly NativeMethods.WndProc _wndProcDelegate;
+    // The class's window procedure lives as long as the class, not as long as
+    // one instance: a host dropped without Dispose leaves its window alive, and
+    // an instance field let the GC collect the procedure under it
+    // (MessageOnlyHostBugNotes.md). Static, it is never collected.
+    private static readonly NativeMethods.WndProc WndProcDelegate = WndProc;
 
     private bool _disposed;
 
@@ -45,12 +47,10 @@ public sealed class MessageOnlyHost : IDisposable
             throw new InvalidOperationException(
                 $"GetModuleHandle failed (Win32 err {Marshal.GetLastWin32Error()})");
 
-        _wndProcDelegate = WndProc;
-
         var wc = new WNDCLASSEX
         {
             cbSize        = (uint)Marshal.SizeOf<WNDCLASSEX>(),
-            lpfnWndProc   = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate),
+            lpfnWndProc   = Marshal.GetFunctionPointerForDelegate(WndProcDelegate),
             hInstance     = _hInstance,
             lpszClassName = ClassName,
         };
@@ -82,7 +82,7 @@ public sealed class MessageOnlyHost : IDisposable
         DeckleShellSource.Log.MessageOnlyHostCreated(_hwnd.ToInt64());
     }
 
-    private IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
+    private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
         => NativeMethods.DefWindowProc(hWnd, msg, wParam, lParam);
 
     public void Dispose()
