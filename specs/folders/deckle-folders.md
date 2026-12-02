@@ -37,8 +37,9 @@
 | move among their folders and their jobs | always show where they are in their folders, keep the same folder whatever the [mode](GLOSSARY.md#mode), and behave like the file browser they know |
 | recognise a file or a folder at a glance | show a photo or a video by its picture, and a folder by its [poster](../movies/GLOSSARY.md#poster) |
 | know and note what a file or a folder is | show its [properties](GLOSSARY.md#property) that have a value, and on one gesture all of them, to fill or change |
-| group files their own way | let them give a file or a folder [tags](GLOSSARY.md#tag), then filter and sort by tag |
-| sort the photos of a shoot | show them large with what the camera recorded and a [description](GLOSSARY.md#description), take one [mark](GLOSSARY.md#mark) per photo, and apply all the marks in one step that first shows what will happen |
+| group files their own way | let them give a file or a folder [labels](GLOSSARY.md#label), in [Tags](GLOSSARY.md#tag) or in a property of their own, then filter and group by them |
+| decide what to keep among any files | take a [mark](GLOSSARY.md#mark) on any file, and apply the marks in one step that first shows what will happen |
+| sort the photos of a shoot | show them large with what the camera recorded and a [description](GLOSSARY.md#description), and take a [mark](GLOSSARY.md#mark) on each photo with one gesture |
 | hand the photos over for retouching | open their retouching [application](../GLOSSARY.md#application) on that folder, once the sorting and the notes are done |
 | watch a film | open its [film page](../movies/GLOSSARY.md#film-page) from its poster |
 | find a photo later | search everything they added from what they remember |
@@ -107,18 +108,19 @@ When it goes well:
 7. The Details pane keeps one width, which the user does not change. Its sections follow one another, and Links, when the item has [links](GLOSSARY.md#link), comes last.
 8. A file that declares a [header](GLOSSARY.md#header), such as the name, the description and the version at the top of a skill, shows it in the Details pane in every mode.
 9. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
-10. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
-11. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description) and its [tags](GLOSSARY.md#tag). A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
-12. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others are kept by the product.
+10. A property can hold several values, added one at a time, such as two actors or two genres. A value the user gives is a [label](GLOSSARY.md#label): one already given anywhere is offered again when the same property is filled, and a new one is created there. In the Details pane, labels show side by side after the name of their property, on as few lines as they need.
+11. The groups depend on what is selected. Every file and folder has its [description](GLOSSARY.md#description), its [Tags](GLOSSARY.md#tag) and the properties the user added; every file has its [Mark](GLOSSARY.md#mark). These come first, then the groups of the type of the file. A photo adds what the camera recorded; a song adds what its format holds, such as its title, its artist and its album; a [film folder](../movies/GLOSSARY.md#film-folder) adds the information of the film: its title, its original title, its synopsis, its main actors and its writers.
+12. A property that the format of the file holds, such as what the camera recorded in a photo or the artist of a song, is changed in the file itself. The others, labels and marks included, are kept by the product and never written beside the file.
 13. Opening a [film folder](../movies/GLOSSARY.md#film-folder) shows its [film page](../movies/GLOSSARY.md#film-page), from which the film starts, as [Deckle Movies](../movies/deckle-movies.md) says.
 
-### Tagging files
+### Giving labels and properties
 
 When it goes well:
 
-1. A [tag](GLOSSARY.md#tag) is a [property](GLOSSARY.md#property) like the others. In the [Details pane](GLOSSARY.md#details-pane) of a file or a folder, the [user](../GLOSSARY.md#user) gives it a tag: one they already have, offered from the list of all their tags, or a new one they create there. They remove a tag the same way.
-2. One list holds every tag, for every kind of file and for folders, and is offered wherever a tag is given.
-3. They filter the files by a tag, and sort them by tag. Sorted by tag, the files show in one section per tag, and a file with two tags shows in both sections.
+1. [Tags](GLOSSARY.md#tag) and [Mark](GLOSSARY.md#mark) are [properties](GLOSSARY.md#property) like the others, and the user gives them the same way: in the [Details pane](GLOSSARY.md#details-pane), after Edit, they pick a [label](GLOSSARY.md#label) already given, offered from the list of that property, or type a new one. They remove a label the same way.
+2. Each property keeps one list of its labels, for every kind of file and for folders, and offers it wherever that property is filled.
+3. At the end of Edit, Add a property creates a property of their own, such as Seen for a film: they name it, and it holds labels. From then on it is offered on every file and every folder, and they fill it where they need it.
+4. They filter the files by a label, and group them by a property: one section per label, a file with two labels shows in both sections, and the files with no label in that property show in a last section.
 
 ### Sorting photos
 
