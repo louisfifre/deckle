@@ -18,6 +18,7 @@ internal static class WebViewSettings
         // The browser's own accelerator keys (Ctrl+F, F5, Ctrl+W...) would be
         // taken by the page's process: off, the window's own key handling
         // (BrowserWindow.Shortcuts) runs the shortcuts, with the page focused too.
+        // The zoom keys alone turn them on while they pass (EngineZoomKeys).
         settings.AreBrowserAcceleratorKeysEnabled = false;
 #if DEBUG
         settings.AreDevToolsEnabled = true;

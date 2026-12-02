@@ -84,6 +84,18 @@ public sealed partial class BrowserWindow
         return await panel.View!.CoreWebView2.CallDevToolsProtocolMethodAsync(method, parametersJson);
     }
 
+    // ── Zoom keys ───────────────────────────────────────────────────────
+
+    /// <summary>Gives the shown page the keyboard focus, as a click in it does.</summary>
+    public void FocusPageForReview() => _shown?.View?.Focus(FocusState.Programmatic);
+
+    /// <summary>Whether the engine's own shortcuts are on for the shown page: off, except while a zoom key
+    /// passes (EngineZoomKeys).</summary>
+    public bool? EngineShortcutsOnForReview => ShownCore?.Settings.AreBrowserAcceleratorKeysEnabled;
+
+    /// <summary>How many engine input windows carry the zoom keys.</summary>
+    public int ZoomKeyWindowsForReview => EngineZoomKeys.HookedCount;
+
     // ── Find ─────────────────────────────────────────────────────────────
 
     /// <summary>What Ctrl+F runs: the bar opens. Not a key.</summary>
