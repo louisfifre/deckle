@@ -119,7 +119,7 @@ When it goes well:
 
 When it goes well:
 
-1. [Tags](GLOSSARY.md#tag) and [Mark](GLOSSARY.md#mark) are [properties](GLOSSARY.md#property) like the others, and the user gives them the same way: in the [Details pane](GLOSSARY.md#details-pane), after Edit, they pick a [label](GLOSSARY.md#label) already given, offered from the list of that property, or type a new one. They remove a label the same way.
+1. [Tags](GLOSSARY.md#tag) and [Mark](GLOSSARY.md#mark) are [properties](GLOSSARY.md#property) like the others, and the user gives them the same way: in the [Details pane](GLOSSARY.md#details-pane), after Edit, they pick a [label](GLOSSARY.md#label) already given, offered from the list of that property, or type a new one. They remove a label the same way. Mark is the one exception: it holds one label at most, Keep or Delete, and takes no other.
 2. Each property keeps one list of its labels, for every kind of file and for folders, and offers it wherever that property is filled.
 3. At the end of Edit, Add a property creates a property of their own, such as Seen for a film: they name it, and it holds labels. From then on it is offered on every file and every folder, and they fill it where they need it.
 4. They filter the files by a label, and group them by a property: one section per label, a file with two labels shows in both sections, and the files with no label in that property show in a last section.
