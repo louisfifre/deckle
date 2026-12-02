@@ -550,7 +550,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PlanViews.cs
 │   │   │   ├── PlanViewsDiff.cs
 │   │   │   ├── pm.space-plan.json
-│   │   │   ├── SpaceCleanGestures.cs
 │   │   │   ├── SpacePlan.cs
 │   │   │   ├── SpacePlanExecutor.cs
 │   │   │   ├── SpacePlanFragments.cs
@@ -986,6 +985,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CosmeticRaceWalk.cs
 │   │   ├── Deckle.Browser.App.csproj
 │   │   ├── DeckleBrowserAppSource.cs
+│   │   ├── EngineKeys.cs
 │   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
 │   │   ├── HistoryWalk.cs
@@ -1029,6 +1029,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
+│   │   │   ├── EngineZoomKeys.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
@@ -2946,7 +2947,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SchemaAdminGesturesTests.cs
 │   │   ├── SessionGesturesBugNotes.md
 │   │   ├── SessionGesturesTests.cs
-│   │   ├── SpaceCleanGesturesTests.cs
 │   │   ├── SpacePlanBugNotes.md
 │   │   ├── SpacePlanFragmentsTests.cs
 │   │   ├── SpacePlanTests.cs

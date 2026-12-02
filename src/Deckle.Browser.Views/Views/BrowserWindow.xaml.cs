@@ -426,6 +426,8 @@ public sealed partial class BrowserWindow : Window
         {
             WebView2 view = panel.View!;
             await EnsureCoreAsync(view);
+            // The engine's input window for this page now exists: the zoom keys reach the engine through it.
+            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore);
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
             Wire(panel, view.CoreWebView2);

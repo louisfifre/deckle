@@ -94,6 +94,21 @@ public static class Shortcuts
     }
 }
 
+// The zoom keys are the engine's own, not the window's: Ctrl+Plus, Ctrl+Minus
+// and Ctrl+0 change the page's scale by the engine's steps, as Ctrl+wheel does.
+// The window keeps the engine's other shortcuts off and lets it run these
+// (EngineZoomKeys in the views). Shift does not matter: Ctrl+Shift+= is Ctrl++.
+public static class ZoomKeys
+{
+    /// <summary>The virtual-key codes, as Windows numbers them: =/+, - and 0 of the
+    /// main row (VK_OEM_PLUS, VK_OEM_MINUS, '0'), then the keypad's +, - and 0.</summary>
+    public static IReadOnlyList<int> VirtualKeys { get; } = [0xBB, 0xBD, 0x30, 0x6B, 0x6D, 0x60];
+
+    /// <summary>Whether a key pressed with these modifiers is one of the zoom keys.</summary>
+    public static bool IsZoomChord(int virtualKey, bool ctrl, bool alt) =>
+        ctrl && !alt && VirtualKeys.Contains(virtualKey);
+}
+
 // The tabs closed in this window, most recent last, so Ctrl+Shift+T opens the
 // last one again. Memory only, never saved, and small.
 public sealed class ClosedTabs(int capacity = 20)
