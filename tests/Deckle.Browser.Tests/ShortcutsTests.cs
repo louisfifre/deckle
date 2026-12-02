@@ -90,3 +90,34 @@ public sealed class ShortcutsTests
         Assert.Equal("https://b.test/", closed.Pop()!.Value.Url);
     }
 }
+
+[Trait("Category", "unit")]
+public sealed class ZoomKeysTests
+{
+    [Theory]
+    [InlineData(0xBB, true, false, true)]   // Ctrl+= (Ctrl+Plus on the main row)
+    [InlineData(0xBD, true, false, true)]   // Ctrl+-
+    [InlineData(0x30, true, false, true)]   // Ctrl+0
+    [InlineData(0x6B, true, false, true)]   // Ctrl+keypad +
+    [InlineData(0x6D, true, false, true)]   // Ctrl+keypad -
+    [InlineData(0x60, true, false, true)]   // Ctrl+keypad 0
+    [InlineData(0xBB, false, false, false)] // = alone types in the page
+    [InlineData(0xBB, true, true, false)]   // Ctrl+Alt+= is AltGr+=, a character
+    [InlineData(0x53, true, false, false)]  // Ctrl+S stays the page's
+    [InlineData(0x31, true, false, false)]  // Ctrl+1 is the window's
+    public void OnlyCtrlWithAZoomKeyIsAZoomChord(int virtualKey, bool ctrl, bool alt, bool zoom) =>
+        Assert.Equal(zoom, ZoomKeys.IsZoomChord(virtualKey, ctrl, alt));
+
+    [Fact]
+    public void NoZoomKeyIsAWindowShortcut()
+    {
+        // The names the window's table uses for the same virtual keys.
+        var names = new Dictionary<int, string>
+        {
+            [0xBB] = "187", [0xBD] = "189", [0x30] = "Number0", [0x6B] = "Add", [0x6D] = "Subtract", [0x60] = "NumberPad0",
+        };
+        foreach (int key in ZoomKeys.VirtualKeys)
+            foreach (bool shift in new[] { false, true })
+                Assert.Null(Shortcuts.Find(new KeyGesture(names[key], Ctrl: true, Shift: shift)));
+    }
+}
