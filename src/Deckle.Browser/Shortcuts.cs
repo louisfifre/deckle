@@ -17,6 +17,7 @@ public enum ShortcutCommand
     Print,
     CopyAddress,
     FullScreen,
+    TogglePanel,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -52,6 +53,7 @@ public static class Shortcuts
         (new KeyGesture("P", Ctrl: true), ShortcutCommand.Print),
         (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
+        (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
     ];
 
     /// <summary>Whether a command has a meaning in an app's window, which has

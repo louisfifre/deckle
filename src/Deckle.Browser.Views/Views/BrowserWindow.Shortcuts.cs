@@ -59,6 +59,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
+            case ShortcutCommand.TogglePanel: TogglePanel(); break;
         }
     }
 
@@ -133,6 +134,13 @@ public sealed partial class BrowserWindow
             return;
         }
         AddressBox.Focus(FocusState.Programmatic);
+    }
+
+    // Ctrl+B and the toggle button: the panel opens or folds to the rail.
+    private void TogglePanel()
+    {
+        using var gesture = new GestureScope(BrowserGesture.PaneToggle);
+        _pane.Toggle();
     }
 
     // Ctrl+Tab and Ctrl+Shift+Tab walk the pinned sites then the tabs, as the

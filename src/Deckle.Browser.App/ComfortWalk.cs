@@ -254,6 +254,16 @@ internal static class ComfortWalk
             browser.RunShortcutForReview(ShortcutCommand.FocusAddress);
             await WaitUntil(() => browser.AddressFocusedForReview, "the address field focused");
         });
+        await Gesture("shortcut-toggle-panel", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Check(browser.PaneOpenForReview, "the panel is not open at the start");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.TogglePanel);
+            await WaitUntil(() => !browser.PaneOpenForReview, "the panel folded");
+            browser.RunShortcutForReview(ShortcutCommand.TogglePanel);
+            await WaitUntil(() => browser.PaneOpenForReview, "the panel open again");
+        });
 
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
