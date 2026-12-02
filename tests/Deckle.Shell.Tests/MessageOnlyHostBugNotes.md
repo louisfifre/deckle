@@ -1,0 +1,11 @@
+# Message-only host bug notes
+
+## The self-check ended in the HUD step: a window procedure called after the GC collected it
+
+- Trigger: `scripts/deploy-prod.ps1` runs Deckle's self-check in Release; the HUD step is reached after some forty other pages and windows, and the mouse moves during it. Seen on 2026-12-02 at 13:49 (0.172.0) and at 17:31 (0.175.0). The HUD step run alone passed.
+- Symptom: the process ends with exit code 0x80131623 and `A callback was made on a garbage collected delegate of type 'Deckle.Core!Deckle.Core.NativeMethods+WndProc::Invoke'`, at `DefSubclassProc` called from `CursorMovementSignal.SubclassCallback`. The self-check report says only that the run did not reach its end and was in `hud`; the stack is in the Windows Application log (.NET Runtime, event 1025).
+- Cause: `App.SelfCheck.Hud.cs` kept its `MessageOnlyHost` in a local that nothing used after `new CursorMovementSignal(host.Hwnd)`. In Release, such a local of an async method is not kept across an await, so the host object became unreachable. The class's window procedure was a delegate held by an instance field of that host, so the GC collected it while the window still existed. The next mouse `WM_INPUT` went through the cursor signal's subclass to the class procedure and hit the collected delegate. Inferred, not observed: the long walk before the HUD step makes a GC during the step likely, and the step alone rarely gets one; a run without mouse movement does not crash.
+- Violated invariant: a native window procedure lives as long as the window class that points to it, whatever happens to the object that registered it. It is now a static delegate (`MessageOnlyHost.WndProcDelegate`, comment at that line).
+- Fix: the static delegate in `MessageOnlyHost`; the self-check's HUD step also disposes its signal and its host at its end, so that no raw-input sink and no window outlive the step.
+- Recurrence cue: exit code 0x80131623 or `garbage collected delegate` in the Application log; a delegate passed to `RegisterClassEx`, `SetWindowLongPtr(GWLP_WNDPROC)` or `SetWindowSubclass` that is held by an object nothing else holds.
+- Guard: `MessageOnlyHostTests.TheWindowStillAnswersAfterItsHostObjectIsCollected`, which drops a host, forces a collection and sends its window a message. Before the fix, it ends the test process with the same exit code.
