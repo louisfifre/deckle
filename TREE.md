@@ -1400,6 +1400,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
+│   │   ├── Themes/
+│   │   │   └── Generic.xaml
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
@@ -1428,6 +1430,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
 │   │   │   │   ├── MapView.LargeGraph.cs
+│   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
@@ -1473,7 +1476,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
-│   │   └── FoldersWindow.xaml.cs
+│   │   ├── FoldersWindow.xaml.cs
+│   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/
 │   │   │   └── home.space-plan.json
