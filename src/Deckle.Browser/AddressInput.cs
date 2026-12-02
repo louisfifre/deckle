@@ -5,7 +5,7 @@ public static class AddressInput
 {
     // The search the text goes to when it is not an address. One constant,
     // {0} being the escaped text, so changing the engine is one line.
-    public const string SearchTemplate = "https://duckduckgo.com/?q={0}";
+    public const string SearchTemplate = "https://www.google.com/search?q={0}";
 
     private static readonly string[] OpenSchemes = ["http", "https", "file", "about"];
 

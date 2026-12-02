@@ -43,12 +43,14 @@ public sealed class AddressInputTests
     }
 
     [Theory]
-    [InlineData("hello world", "https://duckduckgo.com/?q=hello%20world")]
-    [InlineData("weather", "https://duckduckgo.com/?q=weather")]
-    [InlineData("what is example.com", "https://duckduckgo.com/?q=what%20is%20example.com")]
-    public void AnythingElseIsASearch(string typed, string expected)
+    [InlineData("hello world", "hello%20world")]
+    [InlineData("weather", "weather")]
+    [InlineData("what is example.com", "what%20is%20example.com")]
+    public void AnythingElseIsASearch(string typed, string escaped)
     {
-        Assert.Equal(new Uri(expected), AddressInput.Resolve(typed));
+        Uri expected = new(string.Format(AddressInput.SearchTemplate, escaped));
+
+        Assert.Equal(expected, AddressInput.Resolve(typed));
     }
 
     [Fact]
@@ -69,7 +71,7 @@ public sealed class AddressInputTests
 
         Assert.NotNull(uri);
         Assert.Equal("https", uri.Scheme);
-        Assert.Equal("duckduckgo.com", uri.Host);
+        Assert.Equal("www.google.com", uri.Host);
     }
 
     [Fact]

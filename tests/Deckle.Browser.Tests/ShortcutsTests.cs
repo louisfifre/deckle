@@ -27,6 +27,8 @@ public sealed class ShortcutsTests
     [InlineData("T", true, true, false, ShortcutCommand.ReopenClosedTab)]
     [InlineData("L", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("D", false, false, true, ShortcutCommand.FocusAddress)]
+    [InlineData("K", true, false, false, ShortcutCommand.FocusAddress)]
+    [InlineData("E", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("F5", false, false, false, ShortcutCommand.Reload)]
     [InlineData("R", true, false, false, ShortcutCommand.Reload)]
     [InlineData("Left", false, false, true, ShortcutCommand.Back)]
@@ -34,6 +36,11 @@ public sealed class ShortcutsTests
     [InlineData("N", true, true, false, ShortcutCommand.PrivateWindow)]
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
+    [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
+    [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
+    [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
+    [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
+    [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
 
@@ -46,6 +53,14 @@ public sealed class ShortcutsTests
     {
         Assert.Null(Shortcuts.Find(new KeyGesture("T")));
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
+    }
+
+    // Ctrl+Q must never close the browser; Ctrl+S waits for the maintainer.
+    [Fact]
+    public void CtrlQAndCtrlSAreBoundToNothing()
+    {
+        Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
+        Assert.Null(Shortcuts.Find(new KeyGesture("S", Ctrl: true)));
     }
 
     [Fact]
