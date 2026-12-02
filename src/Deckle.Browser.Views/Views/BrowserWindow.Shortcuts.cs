@@ -61,6 +61,9 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
             case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
+            // The same as the window's close button, so the tabs are saved and come
+            // back at the next start; with no app window left the process ends.
+            case ShortcutCommand.Quit: Close(); break;
             case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
                 ShowItemAt(command - ShortcutCommand.ShowItem1);
                 break;

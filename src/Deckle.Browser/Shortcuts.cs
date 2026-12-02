@@ -19,6 +19,7 @@ public enum ShortcutCommand
     FullScreen,
     TogglePanel,
     ShowDownloads,
+    Quit,
     ShowItem1,
     ShowItem2,
     ShowItem3,
@@ -65,6 +66,8 @@ public static class Shortcuts
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
         (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
         (new KeyGesture("J", Ctrl: true), ShortcutCommand.ShowDownloads),
+        // Ctrl+Q alone stays unbound: no slip of Ctrl+Q closes the browser.
+        (new KeyGesture("Q", Ctrl: true, Shift: true), ShortcutCommand.Quit),
         (new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
         (new KeyGesture("Number2", Ctrl: true), ShortcutCommand.ShowItem2),
         (new KeyGesture("Number3", Ctrl: true), ShortcutCommand.ShowItem3),

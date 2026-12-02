@@ -38,6 +38,7 @@ public sealed class ShortcutsTests
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
+    [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
     [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
     [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
@@ -52,6 +53,14 @@ public sealed class ShortcutsTests
     {
         Assert.Null(Shortcuts.Find(new KeyGesture("T")));
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
+    }
+
+    // Ctrl+Q must never close the browser; Ctrl+S waits for the maintainer.
+    [Fact]
+    public void CtrlQAndCtrlSAreBoundToNothing()
+    {
+        Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
+        Assert.Null(Shortcuts.Find(new KeyGesture("S", Ctrl: true)));
     }
 
     [Fact]
