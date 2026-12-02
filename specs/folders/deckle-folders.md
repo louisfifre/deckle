@@ -67,7 +67,7 @@ When it goes well:
 2. The product shows only the [added folders](GLOSSARY.md#added-folder): each one is a [place](../GLOSSARY.md#place) of the [window](../GLOSSARY.md#window), with its name and where it is on the disk.
 3. A folder just added comes last among the others, and opens on its files, with nothing selected.
 4. Each added folder has an icon and a colour, which the product picks when the folder is added and which the user changes at any time, so that folders shown by their icons alone can still be told apart. A choice applies at once.
-5. From an added folder, the user opens it in the file browser of the [system](../GLOSSARY.md#system), changes its icon, or removes it from the product. Removing asks nothing: the folder stays on the disk.
+5. From an added folder, the user opens it in the file browser of the [system](../GLOSSARY.md#system), changes its icon, or removes it from the product with Remove. Removing asks nothing: the folder stays on the disk.
 
 Otherwise:
 
@@ -78,16 +78,18 @@ Otherwise:
 When it goes well:
 
 1. Beside the content, the [folder tree](GLOSSARY.md#folder-tree) always shows the folder the [user](../GLOSSARY.md#user) is in, so that they know where they are at a glance.
-2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time.
-3. From any part of the path, they reach the folders beside it; they can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
+2. They move among their folders as in the file browser they know: by the folder tree, back, forward, up, and by the path of the folder they are in, one part of it at a time. Entering a folder shows its content at once, with no animation.
+3. The path behaves as the one of the file browser of the [system](../GLOSSARY.md#system): each part of it stands out under the pointer, a click on a part goes back to that folder, and from any part a menu lists the folders beside it. They can also type a path, and the [product](../GLOSSARY.md#product) completes what they type.
 4. Every [mode](GLOSSARY.md#mode) looks at the same folder: changing mode keeps the folder and what is selected.
 5. They choose how the content of a folder shows: List, Large rows or Gallery. The gallery is not only for photos: documents show large too.
 6. In every view, pointing at an item and selecting it look as they look in the file browser of the system.
 7. The filters are the same in every view and every mode.
-8. A file or a folder opens with the click the user chose for their system: one click when they set one click.
-9. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the mode.
-10. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
-11. One [gesture](../GLOSSARY.md#gesture) runs the current mode again on the current folder, whatever the mode.
+8. A file or a folder opens with the click the user chose for their system: one click when they set one click. Its name is not underlined: pointing at it shows only the effect of pointing, and selects nothing.
+9. Ctrl and a click selects a file or a folder without opening it, and adds it to what is already selected, so that they select one or several. A click on an empty place clears the selection.
+10. On a file or a folder, a button of three dots opens the same menu as the right click, so that the menu is reached by touch as well.
+11. Selecting a file or a folder shows what they need of it at a glance, and nothing else; it does not open it. What it shows depends on what is selected and on the mode.
+12. For a file that has [links](GLOSSARY.md#link), what it is and what it links to are shown apart.
+13. One [gesture](../GLOSSARY.md#gesture) runs the current mode again on the current folder, whatever the mode.
 
 ### Looking at files
 
@@ -95,7 +97,7 @@ When it goes well:
 
 1. The plain view of a folder lists its files with their name, the date they were last changed and their size.
 2. Every file shows its type by its icon, whatever the type. In Large rows and Gallery, a photo, a photo from a phone included, and a video show their picture instead, and a folder that holds a [poster](../movies/GLOSSARY.md#poster) shows the poster, as in the file browser of the system.
-3. On a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
+3. From the menu of a file, the [user](../GLOSSARY.md#user) shows it in the file browser of the [system](../GLOSSARY.md#system), or moves it to the bin of the system, from which it can be recovered.
 4. A file or a folder selected shows in the [Details pane](GLOSSARY.md#details-pane) its size, the date it was last changed and where it is, then its [properties](GLOSSARY.md#property) that have a value, by [group](GLOSSARY.md#property-group). A property without a value does not show.
 5. At the top of the Details pane, one button, Edit, shows every group of the file or the folder, empty properties included, for the user to fill or change them there. The pane scrolls when they are many.
 6. A property can hold several values, added one at a time, such as two actors or two genres. A value already given anywhere is offered again when the same property is filled.
