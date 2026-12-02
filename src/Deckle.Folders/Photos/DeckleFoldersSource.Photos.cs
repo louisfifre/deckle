@@ -21,8 +21,8 @@ public sealed partial class DeckleFoldersSource
     // serves every tool, and its events keep their numbers in
     // Recycling/DeckleFoldersSource.Recycling.cs.
     public const int EvtPhotoRenameFailed     = 107;
-    public const int EvtDarktableOpened       = 108;
-    public const int EvtDarktableNotOpened    = 109;
+    // 108 and 109 were darktable's, opened from the photo tool until Louis
+    // took that command out (2026-12-02): retired, never reused.
 
     // One photo whose capture data could not be read: the panel shows the
     // photo without its "Prise de vue" rows. Verbose, because a folder of a
@@ -83,25 +83,5 @@ public sealed partial class DeckleFoldersSource
     public void PhotoRenameFailed(string reason, string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtPhotoRenameFailed, reason, ex_type);
-    }
-
-    [Event(EvtDarktableOpened,
-           Level = EventLevel.Informational,
-           Keywords = (EventKeywords)Keywords.Lifecycle,
-           Tags = ObservationTags.Milestone,
-           Message = "darktable was opened on a folder")]
-    public void DarktableOpened(string found_by)
-    {
-        if (IsEnabled()) WriteEvent(EvtDarktableOpened, found_by);
-    }
-
-    [Event(EvtDarktableNotOpened,
-           Level = EventLevel.Informational,
-           Keywords = (EventKeywords)Keywords.Lifecycle,
-           Tags = ObservationTags.Milestone,
-           Message = "darktable was not opened")]
-    public void DarktableNotOpened(string reason)
-    {
-        if (IsEnabled()) WriteEvent(EvtDarktableNotOpened, reason);
     }
 }

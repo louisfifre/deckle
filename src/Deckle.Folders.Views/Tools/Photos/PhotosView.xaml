@@ -68,7 +68,6 @@
                     </Button>
                 </StackPanel>
                 <Button x:Name="ApplyButton" Click="OnApplyClick" IsEnabled="False" />
-                <Button x:Name="DarktableButton" Click="OnDarktableClick" />
             </StackPanel>
         </Grid>
 
@@ -214,11 +213,5 @@
             </Button>
         </Grid>
 
-        <!-- darktable missing, or the folder gone (Open 33): said at the
-             button, with the way out. -->
-        <TeachingTip x:Name="DarktableTip"
-                     Target="{x:Bind DarktableButton}"
-                     PreferredPlacement="BottomLeft"
-                     ActionButtonClick="OnDarktableTipAction" />
     </Grid>
 </UserControl>
