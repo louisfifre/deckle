@@ -113,6 +113,16 @@ public sealed partial class BrowserWindow
 
     public bool AddressFocusedForReview => AddressFocused;
 
+    /// <summary>The downloads shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowDownloadsForReview()
+    {
+        DownloadsFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowDownloads);
+    }
+
+    /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
+    public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
+
     // ── The media card ───────────────────────────────────────────────────
 
     public bool MediaCardShownForReview => MediaCard.Visibility == Visibility.Visible;

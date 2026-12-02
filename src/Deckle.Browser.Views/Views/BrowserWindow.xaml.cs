@@ -204,11 +204,7 @@ public sealed partial class BrowserWindow : Window
 
     // ── Pane ─────────────────────────────────────────────────────────────────
 
-    private void OnPaneToggleClick(object sender, RoutedEventArgs e)
-    {
-        using var gesture = new GestureScope(BrowserGesture.PaneToggle);
-        _pane.Toggle();
-    }
+    private void OnPaneToggleClick(object sender, RoutedEventArgs e) => TogglePanel();
 
     // The rail shows the icons: the button row in a column, the tiles and the
     // lines as far as they fit; the address field needs the open pane. A

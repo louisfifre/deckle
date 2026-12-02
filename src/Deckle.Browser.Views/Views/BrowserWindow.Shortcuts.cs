@@ -59,6 +59,14 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
+            case ShortcutCommand.TogglePanel: TogglePanel(); break;
+            case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
+            // The same as the window's close button, so the tabs are saved and come
+            // back at the next start; with no app window left the process ends.
+            case ShortcutCommand.Quit: Close(); break;
+            case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
+                ShowItemAt(command - ShortcutCommand.ShowItem1);
+                break;
         }
     }
 
@@ -121,7 +129,7 @@ public sealed partial class BrowserWindow
         tab.Title = closed.Title;
     }
 
-    // Ctrl+L and Alt+D: the field takes the focus and selects the address. The
+    // Ctrl+L, Alt+D, Ctrl+K and Ctrl+E: the field takes the focus and selects the address. The
     // field is not there in the rail, so the panel opens first.
     private void FocusAddress()
     {
@@ -133,6 +141,41 @@ public sealed partial class BrowserWindow
             return;
         }
         AddressBox.Focus(FocusState.Programmatic);
+    }
+
+    // Ctrl+B and the toggle button: the panel opens or folds to the rail.
+    private void TogglePanel()
+    {
+        using var gesture = new GestureScope(BrowserGesture.PaneToggle);
+        _pane.Toggle();
+    }
+
+    // Ctrl+J: the downloads flyout opens from its button, which the rail does
+    // not show, so the panel opens first. The flyout logs its own gesture.
+    private void OpenDownloads()
+    {
+        if (!_pane.IsOpen)
+        {
+            _pane.SetOpen(true);
+            DispatcherQueue.TryEnqueue(ShowDownloads);
+            return;
+        }
+        ShowDownloads();
+    }
+
+    // Ctrl+1 to Ctrl+9 show the pinned sites in their order, then the tabs that
+    // follow them, as the spec says. A number past the list changes nothing.
+    private void ShowItemAt(int index)
+    {
+        List<PanelItem> order = [.. _pinnedItems, .. _tabItems];
+        bool inRange = index >= 0 && index < order.Count;
+        using var gesture = new GestureScope(inRange && order[index].Item.IsPinned ? BrowserGesture.SelectPinned : BrowserGesture.SelectTab);
+        if (!inRange)
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        SelectItem(order[index]);
     }
 
     // Ctrl+Tab and Ctrl+Shift+Tab walk the pinned sites then the tabs, as the
