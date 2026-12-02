@@ -37,6 +37,15 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
+    // A click on the empty part of the list, which clears the selection, as
+    // in File Explorer. Throws when nothing was selected or something stays.
+    public static async Task TapEmptyAsync(Window window)
+    {
+        if (!Find(window).TapEmptyForReview())
+            throw new InvalidOperationException("A click on the empty part of the file tool left its selection as it was.");
+        await Task.Delay(200);
+    }
+
     // Throws when the name of that item, on screen in the shown display, has
     // no tooltip with its full text, so the image of a long name fails
     // without one: a tooltip is a popup, which no image keeps open.

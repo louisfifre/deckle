@@ -48,6 +48,10 @@ internal sealed partial class FilesView
         return true;
     }
 
+    // A click on the empty part of the shown display, below its rows. True
+    // when it cleared a selection and none is left.
+    internal bool TapEmptyForReview() => ClearSelectionUnlessOn(ItemsOf(Display)) && SelectedRows().Count == 0;
+
     // Null when the item's name, on screen in the shown display, follows the
     // rule: in the list and the large rows, a tooltip with the full text when
     // the ellipsis cuts it and none when it is whole; in the gallery, the
