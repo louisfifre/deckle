@@ -15,7 +15,7 @@ public static class SpacePlanToolCatalog
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static IReadOnlyList<ToolDescriptor> Build(SpacePlanGestures plans)
+    public static IReadOnlyList<ToolDescriptor> Build(SpacePlanGestures plans, SpaceCleanGestures clean)
     {
         return new ToolDescriptor[]
         {
@@ -118,8 +118,49 @@ public static class SpacePlanToolCatalog
                     await plans.ApplyTypeAsync(
                         Str(args, "space"), Str(args, "preview_id"), Obj(args, "type"), Bool(args, "confirm"), ct),
                 ToolExecutionContract.AdditiveVerifiableWithStableTarget),
+
+            new(
+                "space_clean_preview",
+                "Preview the cleaning of a fresh space, read only: what Anytype ships in it and the owner can remove, so a plan starts from a clean base. It lists the example templates the app made, the types note, project and task, and the example properties (camera, aperture, exposure, album, artist, assignee, linked projects, status, due date, tag...). It never names a key it does not know, so nothing a plan or a person created is listed. What the server keeps for the app (page, collection, template, space member, the media types; creator, description, done...) and what `keep` keeps are said, not listed. Types and properties removed cannot be restored through the API and a removed type's key never serves again; templates go to the bin. Returns a preview id for space_clean_apply.",
+                Schema(
+                    required: [Prop("space", "string", "Configured space alias, for example home-next.")],
+                    optional: [KeepProp()]),
+                async (args, ct) =>
+                {
+                    SpaceCleanPreview preview = await clean.PreviewAsync(Str(args, "space"), Keep(args), ct);
+                    return preview.Rendered + "\npreview_id: " + preview.PreviewId;
+                },
+                ToolExecutionContract.ReadOnly),
+
+            new(
+                "space_clean_apply",
+                "Apply a previous space_clean_preview: repeat the same space and keep, with the preview_id; the space must still be as reviewed. Removes each listed item, then reads the space again and says what the server kept although it answered 200 (it never reports such a refusal otherwise). Run it with the space owner's key: an editor's removals are refused 403 and reported. Cannot be undone for types and properties. Requires confirm:true.",
+                Schema(
+                    required:
+                    [
+                        Prop("space", "string", "Configured space alias used by the preview."),
+                        Prop("preview_id", "string", "Preview id returned by space_clean_preview."),
+                        Prop("confirm", "boolean", "Must be true; omit or false refuses the write."),
+                    ],
+                    optional: [KeepProp()]),
+                async (args, ct) =>
+                    await clean.ApplyAsync(Str(args, "space"), Str(args, "preview_id"), Keep(args), Bool(args, "confirm"), ct),
+                ToolExecutionContract.DestructiveVerifiable),
         };
     }
+
+    private static (string, JsonObject) KeepProp() =>
+        ("keep", new JsonObject
+        {
+            ["type"] = "array",
+            ["description"] = "Type and property keys to keep. Omitted, it is project, task and tag: Deckle's project-management plan and gestures use them, and their key never comes back once removed. Given, it replaces that list: [] removes them too.",
+            ["items"] = new JsonObject { ["type"] = "string" },
+        });
+
+    private static IReadOnlyCollection<string>? Keep(JsonObject? args) =>
+        args?["keep"] is JsonArray array
+            ? array.Select(n => n?.GetValue<string>() ?? "").Where(k => k.Length > 0).ToArray()
+            : null;
 
     private static JsonObject TypeProp() => new()
     {
