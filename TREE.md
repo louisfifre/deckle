@@ -1323,7 +1323,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
-│   │   │   └── PhotoSidecars.cs
+│   │   │   ├── PhotoSidecars.cs
+│   │   │   └── VideoDuration.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -3270,7 +3271,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs
 │   │   │   ├── RawReadingMaintenanceTests.cs
-│   │   │   └── SamplePhotosTests.cs
+│   │   │   ├── SamplePhotosTests.cs
+│   │   │   └── VideoDurationTests.cs
 │   │   ├── Recycling/
 │   │   │   ├── RecycleOutcomeTests.cs
 │   │   │   └── ShellRecycleBinTests.cs

@@ -1,6 +1,6 @@
 namespace Deckle.Folders;
 
-// Which files the photo tool counts as photos, by extension.
+// Which files the photo tool counts as photos, and which as videos, by extension.
 //
 // Source: darktable's own list of what it imports, the photo editor the
 // photo tool was first made to sort shoots for (data/supported_extensions.cmake on darktable's
@@ -31,6 +31,14 @@ public static class PhotoFormats
         ".jpg", ".jpeg", ".jfif", ".tif", ".tiff", ".heic", ".heif", ".hif", ".avif", ".webp", ".jxl",
     };
 
+    // The videos Media shows beside the photos: what a computer, a camera or
+    // a phone records, and the containers Windows plays (spec, Sorting photos).
+    // 3gp and 3g2 are the phone formats.
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".3gp", ".3g2",
+    };
+
     public static IReadOnlyCollection<string> Raw => RawExtensions;
 
     public static IReadOnlyCollection<string> Developed => DevelopedExtensions;
@@ -40,6 +48,13 @@ public static class PhotoFormats
         string ext = Path.GetExtension(path);
         return RawExtensions.Contains(ext) || DevelopedExtensions.Contains(ext);
     }
+
+    public static IReadOnlyCollection<string> Videos => VideoExtensions;
+
+    public static bool IsVideo(string path) => VideoExtensions.Contains(Path.GetExtension(path));
+
+    // What Media lists: a photo or a video.
+    public static bool IsMedia(string path) => IsPhoto(path) || IsVideo(path);
 
     public static bool IsRaw(string path) => RawExtensions.Contains(Path.GetExtension(path));
 }

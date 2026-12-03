@@ -25,6 +25,7 @@ public sealed partial class DeckleFoldersSource
     // took that command out (2026-12-02): retired, never reused.
     // 110-125 are the descriptions' (DeckleFoldersSource.PhotoDescriptions.cs).
     public const int EvtMarksApplyFailed      = 126;
+    public const int EvtVideoDurationReadFailed = 127;
 
     // One photo whose capture data could not be read: the panel shows the
     // photo without its "Prise de vue" rows. Verbose, because a folder of a
@@ -96,5 +97,17 @@ public sealed partial class DeckleFoldersSource
     public void PhotoRenameFailed(string reason, string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtPhotoRenameFailed, reason, ex_type);
+    }
+
+    // One video whose length Windows could not read: its tile shows no length.
+    // Verbose, like the capture data, since a folder of a container Windows has
+    // no reader for would otherwise write one warning per file.
+    [Event(EvtVideoDurationReadFailed,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "extension={0} | ex_type={1}")]
+    public void VideoDurationReadFailed(string extension, string ex_type)
+    {
+        if (IsEnabled()) WriteEvent(EvtVideoDurationReadFailed, extension, ex_type);
     }
 }
