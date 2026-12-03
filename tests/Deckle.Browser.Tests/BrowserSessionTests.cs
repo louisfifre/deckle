@@ -83,6 +83,33 @@ public sealed class BrowserSessionTests
     }
 
     [Fact]
+    public void MovingATabByOnePlaceSwapsItWithItsNeighbourAndKeepsTheSelection()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        var c = s.OpenTab("c");
+        s.Select(b.Id);
+        s.Move(b.Id, 0);
+        Assert.Equal([b, a, c], s.Tabs);
+        s.Move(b.Id, 1);
+        Assert.Equal([a, b, c], s.Tabs);
+        Assert.Equal(b.Id, s.SelectedId);
+    }
+
+    [Fact]
+    public void MovingATabPastTheEndsKeepsItAtTheEnd()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        s.Move(b.Id, 5);
+        Assert.Equal([a, b], s.Tabs);
+        s.Move(a.Id, -1);
+        Assert.Equal([a, b], s.Tabs);
+    }
+
+    [Fact]
     public void PinningMakesTheTabAPinnedSiteAtTheEndKeepingItsId()
     {
         var s = new BrowserSession();

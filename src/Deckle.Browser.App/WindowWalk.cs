@@ -20,7 +20,10 @@ namespace Deckle.Browser.App;
 //   4. a page longer than the window shows the engine's overlay scroll bars:
 //      they take no width from the page;
 //   5. a tab's line draws no grip at rest and draws it under the pointer;
-//      photographed with the pointer over a line (tab-hover).
+//      photographed with the pointer over a line (tab-hover);
+//   6. at rest the window does no work more often than once a second (the
+//      quality rubric's D3.9): the 100 ms stall watch stops once nothing has
+//      happened for 5 s, and a gesture starts it again.
 // The presenter switch itself is recorded, never made (Presenter below): it
 // would cover the maintainer's monitor. Each check is a line of checks.jsonl;
 // a check that fails fails the walk with its words.
@@ -87,6 +90,10 @@ internal static class WindowWalk
             context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "fullscreen", "Full screen (F11)", loaded, 0));
         }
+        // F11 again in a later layout, as a person's second press always is: pressed
+        // twice in one layout (the walk without its capture), the control leaves the
+        // pane as wide as its rail (the trap told in BrowserWindow.FullScreen).
+        await Task.Delay(100);
         browser.RunShortcut(ShortcutCommand.FullScreen);
         Check("fullscreen-key-leaves",
             !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview && !browser.PageCardFlushForReview,
@@ -137,6 +144,25 @@ internal static class WindowWalk
                 context.Run, browser, "browser", "tab-hover", "A tab's line under the pointer", loaded, 0));
         }
         browser.HoverTabForReview(tab, false);
+
+        // 6. The stall watch at rest, then after a gesture (Ctrl+B twice: the
+        // panel folds and opens again, as it was). The two presses are apart:
+        // pressed within one layout, the control keeps the open pane as wide
+        // as the rail (as in step 3), and every later walk saw a rail's
+        // content in an open pane.
+        string paneBeforeToggle = browser.PaneStateForReview;
+        var rest = Stopwatch.StartNew();
+        bool stoppedAtRest = await WaitUntil(() => !browser.StallWatchRunningForReview, 9000);
+        Check("d3.9-stall-watch-stops-at-rest", stoppedAtRest,
+            $"running={browser.StallWatchRunningForReview}; waitedMs={rest.ElapsedMilliseconds}");
+        browser.RunShortcut(ShortcutCommand.TogglePanel);
+        bool runsAfterGesture = browser.StallWatchRunningForReview;
+        await Task.Delay(300);
+        browser.RunShortcut(ShortcutCommand.TogglePanel);
+        await Task.Delay(300);
+        Check("d3.9-stall-watch-runs-after-gesture", runsAfterGesture, $"running={runsAfterGesture}");
+        Check("toggle-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBeforeToggle,
+            $"before: {paneBeforeToggle} | after: {browser.PaneStateForReview}");
 
         await File.AppendAllTextAsync(Path.Combine(folder, "measures.txt"),
             string.Create(CultureInfo.InvariantCulture, $"window frame: {failures.Count} failed check(s){Environment.NewLine}"));

@@ -946,6 +946,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Data/
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
+│   │   ├── BlockerOffSites.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── Deckle.Browser.csproj
@@ -1026,11 +1027,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── EngineZoomKeys.cs
+│   │   │   ├── FlyoutButton.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
@@ -1249,8 +1252,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
 │   │   ├── MapFolderWalk.cs
-│   │   ├── MapHeader.cs
-│   │   ├── MapHeaderReader.cs
+│   │   ├── MapGraphLayout.cs
 │   │   ├── MapInventory.cs
 │   │   ├── MapInventoryBuilder.cs
 │   │   ├── MapItem.cs
@@ -1297,10 +1299,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueue.cs
 │   │   │   └── TextPreviewReader.cs
 │   │   ├── Launching/
-│   │   │   ├── ClickSetting.cs
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
+│   │   ├── MapGraph/
+│   │   │   └── DeckleFoldersSource.MapGraph.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
@@ -1355,8 +1358,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
 │   │   ├── Deckle.Folders.csproj
-│   │   ├── DeckleFoldersSource.cs
-│   │   └── DeckleFoldersSource.SilentFailures.cs
+│   │   └── DeckleFoldersSource.cs
 │   ├── Deckle.Folders.App/
 │   │   ├── app.manifest
 │   │   ├── App.SelfCheck.cs
@@ -1419,6 +1421,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
+│   │   │   │   ├── IMapGraphDrawing.cs
+│   │   │   │   ├── MapColumnGraphDrawing.cs
 │   │   │   │   ├── MapDetails.cs
 │   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
@@ -1428,6 +1432,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
+│   │   │   │   ├── MapView.LargeGraph.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
@@ -3086,6 +3091,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── BrowserWindowLifetimeBugNotes.md
@@ -3095,6 +3101,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
+│   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
@@ -3229,7 +3236,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
-│   │   ├── MapHeaderReaderTests.cs
+│   │   ├── MapGraphLayoutTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
 │   │   ├── MapListOrderTests.cs
@@ -3254,7 +3261,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueueTests.cs
 │   │   │   └── TextPreviewReaderTests.cs
 │   │   ├── Launching/
-│   │   │   ├── ClickSettingTests.cs
 │   │   │   └── ShellFileLauncherTests.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
