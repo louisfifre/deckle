@@ -377,8 +377,8 @@ internal static class ComfortWalk
             ("ZoomIn", new KeyGesture("Add", Ctrl: true), null),
             ("ZoomOut", new KeyGesture("Subtract", Ctrl: true), null),
             ("ZoomReset", new KeyGesture("Number0", Ctrl: true), null),
-            // F6 moves the focus to the address field in Edge: the table's FocusAddress has Ctrl+L and Alt+D only.
-            ("F6", new KeyGesture("F6"), ShortcutCommand.FocusAddress),
+            // Edge documents F6 as "switch focus to next pane"; from the page the next pane is the address field.
+            ("F6", new KeyGesture("F6"), ShortcutCommand.NextPane),
         ];
         // The zoom keys are the engine's own (ZoomKeys, EngineZoomKeys), not the table's.
         var engineZoom = new Dictionary<string, int> { ["Add"] = 0x6B, ["Subtract"] = 0x6D, ["Number0"] = 0x30 };
@@ -393,6 +393,28 @@ internal static class ComfortWalk
             browser.CloseTab(id);
         await browser.SelectAsync(home);
         await Task.Delay(300);
+
+        // ── D9.3: F6 and Shift+F6 move the focus between the panes ──
+        // From the page: the address field, the tab list, the page again; Shift+F6 from the page goes to the
+        // tab list. The command is run by the handler (no key is pressed); the detail tells where the focus was.
+        {
+            async Task<string> Step(ShortcutCommand? run, string expected)
+            {
+                if (run is { } c) browser.RunShortcutForReview(c);
+                await Until(() => browser.FocusedPaneForReview == expected, 2000);
+                return browser.FocusedPaneForReview;
+            }
+            browser.FocusPageForReview();
+            string start = await Step(null, "page");
+            string first = await Step(ShortcutCommand.NextPane, "address");
+            string second = await Step(ShortcutCommand.NextPane, "tabs");
+            string third = await Step(ShortcutCommand.NextPane, "page");
+            string back = await Step(ShortcutCommand.PreviousPane, "tabs");
+            WalkChecks.Write(context.OutputFolder, "f6-moves-between-panes",
+                start == "page" && first == "address" && second == "tabs" && third == "page" && back == "tabs",
+                $"from the page, F6 put the focus in: {first}, then {second}, then {third}; Shift+F6 from the page: {back} (start: {start})");
+            browser.FocusPageForReview();
+        }
 
         // ── The zoom keys ────────────────────────────────────────────────
         // Ctrl+Plus, Ctrl+Minus and Ctrl+0 with the page focused: the keys are posted to the engine's input

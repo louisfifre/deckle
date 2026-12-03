@@ -48,6 +48,8 @@ public enum BrowserGesture
     CopyAddress,
     FullScreen,
     InstallApp,
+    NextPane,
+    PreviousPane,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────
