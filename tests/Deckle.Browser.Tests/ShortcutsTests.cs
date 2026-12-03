@@ -38,6 +38,7 @@ public sealed class ShortcutsTests
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
+    [InlineData("H", true, false, false, ShortcutCommand.ShowHistory)]
     [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
     [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
     [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
