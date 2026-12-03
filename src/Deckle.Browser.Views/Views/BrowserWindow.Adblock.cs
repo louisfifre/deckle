@@ -57,19 +57,24 @@ namespace Deckle.Browser.Views;
 // The person turns the blocker off for one site, and back on, with a switch in
 // the site settings (BlockerOffSites): on that site no request is put to the
 // engine and no cosmetic script is added, and the shield says the blocker is
-// off there. The list is saved, except from a private window, which reads it
-// and keeps its own changes in memory. The engine's tracking prevention is the
-// profile's, the same for every site: it stays on.
+// off there. The windows of the process share one list, so a choice made in
+// one holds in the others and no window saves over another's. A private window
+// reads the list once and keeps its own changes in memory, never saved. The
+// engine's tracking prevention is the profile's, the same for every site: it
+// stays on.
 //
 // The shield is a state, not a toggle. Nothing here logs an address: the count
 // shown is a number.
 public sealed partial class BrowserWindow
 {
-    private BlockerOffSites? _blockerOffStore;
+    private static BlockerOffSites? _sharedBlockerOff;
+    private BlockerOffSites? _privateBlockerOff;
 
     private static string BlockerOffPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "blocker-off.json");
 
-    private BlockerOffSites BlockerOff => _blockerOffStore ??= BlockerOffSites.Load(BlockerOffPath);
+    private BlockerOffSites BlockerOff => _isPrivate
+        ? _privateBlockerOff ??= BlockerOffSites.Load(BlockerOffPath)
+        : _sharedBlockerOff ??= BlockerOffSites.Load(BlockerOffPath);
 
     // The site settings' switch: the blocker goes off or back on for the shown
     // page's site, and the page reloads so that it shows at once.
