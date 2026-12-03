@@ -93,6 +93,21 @@ public sealed class SessionStoreTests : IDisposable
     }
 
     [Fact]
+    public void TheCopyAsideHoldsTheLatestDamagedText()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "session.json");
+        File.WriteAllText(path, "first damage");
+        SessionStore.Load(path, out _);
+        File.WriteAllText(path, "second damage");
+
+        SessionStore.Load(path, out bool setAside);
+
+        Assert.True(setAside);
+        Assert.Equal("second damage", File.ReadAllText(path + ".bad"));
+    }
+
+    [Fact]
     public void ASoundOrMissingFileIsNotReportedAsSetAside()
     {
         string path = Path.Combine(_folder, "session.json");

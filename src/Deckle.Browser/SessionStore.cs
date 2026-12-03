@@ -67,7 +67,9 @@ public static class SessionStore
         }
     }
 
-    // The damaged file is copied, never moved, as the other stores do.
+    // The damaged file is copied, never moved, as the other stores do, and as
+    // they do it replaces an earlier copy: one backup, the latest damaged text
+    // (JsonSettingsStore). The banner's "was kept" speaks of this one.
     private static bool SetAside(string path)
     {
         try
