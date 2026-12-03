@@ -1,6 +1,6 @@
 # Know where you stand in your folders, and sort, clean and picture them in one familiar place
 
-> Not reviewed.
+> Pre-reviewed by Louis on 3 December 2026, not validated: read fast, to build from and to improve.
 
 ## Need
 
