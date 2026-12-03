@@ -1471,6 +1471,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs
 │   │   ├── FoldersWindow.Folders.cs
+│   │   ├── FoldersWindow.FolderTree.cs
 │   │   ├── FoldersWindow.Gestures.cs
 │   │   ├── FoldersWindow.Groups.cs
 │   │   ├── FoldersWindow.Home.cs
@@ -1480,6 +1481,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
 │   │   ├── FoldersWindow.xaml.cs
+│   │   ├── FolderTreeEntry.cs
 │   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/

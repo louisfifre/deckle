@@ -132,6 +132,7 @@ public sealed partial class FoldersWindow
         foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
 
         FitPaneToLabels();
+        FitFolderTreeHeightSoon();
         if (Place is { } place) SelectFolderItem(place.Root);
         // The tiles of Home follow the store as the pane does.
         else if (AtHome) ShowHome();
@@ -374,8 +375,16 @@ public sealed partial class FoldersWindow
         Nav.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler(OnPanePointerLeft), true);
         Nav.PaneOpening += (_, _) => OnPaneTransition();
         Nav.PaneClosing += (_, _) => OnPaneTransition();
-        Nav.Expanding += (_, args) => OnGroupExpansionChanged(args.ExpandingItemContainer, true);
-        Nav.Collapsed += (_, args) => OnGroupExpansionChanged(args.CollapsedItemContainer, false);
+        Nav.Expanding += (_, args) =>
+        {
+            OnGroupExpansionChanged(args.ExpandingItemContainer, true);
+            FitFolderTreeHeightSoon();
+        };
+        Nav.Collapsed += (_, args) =>
+        {
+            OnGroupExpansionChanged(args.CollapsedItemContainer, false);
+            FitFolderTreeHeightSoon();
+        };
     }
 
     // NavigationView's own change is done once the dispatcher gets to this.
@@ -400,6 +409,8 @@ public sealed partial class FoldersWindow
     private void SetItemsPaneOpen(bool open)
     {
         ShowAddAffordance(open);
+        UpdateFolderTreeVisibility();
+        FitFolderTreeHeightSoon();
         foreach (PaneItem item in PaneItems) item.SetPaneOpen(open);
         // NavigationView folds the groups as the rail takes the pane; the
         // opened pane shows each as the person left it.

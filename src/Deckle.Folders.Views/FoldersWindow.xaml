@@ -241,6 +241,31 @@
                 </NavigationViewItemHeader>
             </NavigationView.MenuItems>
 
+            <!-- The folder tree of the added folder the window is in, under
+                 a line beneath the added folders (spec, Moving among folders
+                 1). It sits in the pane's footer so the added folders above
+                 stay in view; the tree scrolls on its own, its height capped
+                 in code to what the pane leaves (FoldersWindow.FolderTree.cs).
+                 Hidden at Home and in the rail. -->
+            <NavigationView.PaneFooter>
+                <StackPanel x:Name="FolderTreeHost" Visibility="Collapsed">
+                    <Rectangle Height="1" Margin="12,4,12,4" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    <TreeView x:Name="FolderTree"
+                              SelectionMode="Single"
+                              Expanding="OnFolderTreeExpanding"
+                              ItemInvoked="OnFolderTreeItemInvoked">
+                        <TreeView.ItemTemplate>
+                            <DataTemplate x:DataType="local:FolderTreeEntry">
+                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind Reason, Mode=OneWay}">
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                                    <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </StackPanel>
+            </NavigationView.PaneFooter>
+
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

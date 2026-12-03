@@ -76,6 +76,7 @@ public sealed partial class FoldersWindow
         ForwardButton.IsEnabled = _history.CanGoForward;
         UpButton.IsEnabled = place.Parent is not null;
         SelectFolderItem(place.Root);
+        _treeShown = ShowFolderTreeAsync(place);
         _ = Address.ShowAsync(place);
 
         AddedFolderReachability reach = await Task.Run(() => AddedFolderReach.Check(place.Root.Path));
@@ -108,6 +109,7 @@ public sealed partial class FoldersWindow
         MarkActiveTool();
         SetTopRowEnabled(false);
         SelectHomeItem();
+        _treeShown = ShowFolderTreeAsync(null);
         Address.ShowHome();
 
         if (_folders.Folders.Count == 0)
