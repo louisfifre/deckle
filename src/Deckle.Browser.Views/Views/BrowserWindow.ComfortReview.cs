@@ -154,7 +154,7 @@ public sealed partial class BrowserWindow
     /// the field shows for its address (empty when the page is not on the web). Empty list for an unknown item.</summary>
     public IReadOnlyList<string> PanelLabelsForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
-            ? [panel.Tooltip, SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null)]
+            ? [panel.Tooltip, PanelSiteLabel(panel)]
             : [];
 
     /// <summary>Whether the media the card read last was paused (true when it read nothing).</summary>
