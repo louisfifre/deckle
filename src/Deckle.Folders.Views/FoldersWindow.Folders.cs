@@ -662,14 +662,23 @@ public sealed partial class FoldersWindow
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         DropFoldersOnly.Visibility = Visibility.Collapsed;
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-        string[] folders = [.. items.OfType<StorageFolder>().Where(f => !string.IsNullOrEmpty(f.Path)).Select(f => f.Path)];
+        await AddDroppedAsync(
+            [.. items.OfType<StorageFolder>().Where(f => !string.IsNullOrEmpty(f.Path)).Select(f => f.Path)],
+            items.Count);
+    }
+
+    // What follows the reading of the drop, apart from it so the self-check
+    // (which cannot build a DragEventArgs) runs the same code: the folders
+    // among the dropped items, and how many items were dropped in all.
+    private async Task AddDroppedAsync(string[] folders, int itemCount)
+    {
         // Files dropped with folders are left aside without a word; a drop
         // that holds no folder at all was accepted at DragOver, so it is
         // answered here rather than ignored.
         if (folders.Length == 0)
         {
             DropFoldersOnly.Visibility = Visibility.Visible;
-            DeckleFoldersSource.Log.DropHadNoFolder(items.Count);
+            DeckleFoldersSource.Log.DropHadNoFolder(itemCount);
             return;
         }
         foreach (string path in folders) await AddAndOpen(path);
