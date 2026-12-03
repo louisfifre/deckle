@@ -350,11 +350,25 @@ internal static class MapInventoryBuilder
         ids.Add(id);
     }
 
+    private static long? LengthOf(string path)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            return file.Exists ? file.Length : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static MapItem Finish(Draft d, List<MapSkip> skipped)
     {
         int? lines = null, tokens = null;
         MapHeader? header = null;
         DateTime modified = File.GetLastWriteTime(d.Path);
+        long? size = d.Kind == MapItemKind.McpServer ? null : LengthOf(d.Path);
         if (d.Facts is { } f)
         {
             if (f.Text is { } text)
@@ -388,6 +402,7 @@ internal static class MapInventoryBuilder
             Lines = lines,
             EstimatedTokens = tokens,
             Modified = modified,
+            Size = size,
             Loading = d.Loading,
             ReadAtStartBy = d.Loading == MapLoading.AtSessionStart ? d.Readers : MapReaders.None,
             EstimatedStartupTokens = startup,
