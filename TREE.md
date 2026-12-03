@@ -1461,6 +1461,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── ClickToOpen.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
 │   │   │   └── ToolPlaceholderView.cs

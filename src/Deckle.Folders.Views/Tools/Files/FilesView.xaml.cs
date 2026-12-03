@@ -379,15 +379,14 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // The row is the source's own, unless the caller (the self-check) names it.
     private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
     {
-        if (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift)) return;
-        if (IsInButton(source, items)) return;
+        if (!ClickToOpen.OpensOnTap(true, source, items)) return;
         row ??= (source as FrameworkElement)?.DataContext as FileRow;
         if (row is not null) Activate(row);
     }
 
     // The click mode Windows is set to; the self-check forces it to see the
     // single click without changing the machine's setting.
-    private bool IsSingleClick() => SingleClickForReview ?? ClickSetting.IsSingleClick();
+    private bool IsSingleClick() => ClickToOpen.IsSingleClick(SingleClickForReview);
 
     // Enter opens what is selected; Delete sends it to the Recycle Bin, as in
     // File Explorer, but Shift+Delete, which Explorer uses to delete for good,
@@ -434,18 +433,9 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         if (_place is not null) _host.Open(_place.Enter(row.Entry.Path));
     }
 
-    private static bool IsDown(VirtualKey key) =>
-        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
-            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+    private static bool IsDown(VirtualKey key) => ClickToOpen.IsDown(key);
 
-    private static bool IsInButton(DependencyObject? element, DependencyObject stop)
-    {
-        for (DependencyObject? e = element; e is not null && !ReferenceEquals(e, stop); e = VisualTreeHelper.GetParent(e))
-        {
-            if (e is ButtonBase) return true;
-        }
-        return false;
-    }
+    private static bool IsInButton(DependencyObject? element, DependencyObject stop) => ClickToOpen.IsInButton(element, stop);
 
     private static void Label(FrameworkElement element, string key)
     {
