@@ -10,6 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\src\PenpotMcp\PenpotMcp.csproj" />
   </ItemGroup>
   <ItemGroup>

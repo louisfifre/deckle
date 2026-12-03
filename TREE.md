@@ -243,6 +243,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── Proof3-Export.ps1
 │   ├── src/
 │   │   └── PenpotMcp/
+│   │       ├── Hosting/
+│   │       │   ├── McpProtocolAdapter.cs
+│   │       │   ├── PenpotMcpHost.cs
+│   │       │   └── PenpotMcpSettings.cs
 │   │       ├── Layout/
 │   │       │   ├── FileLayout.cs
 │   │       │   └── PageNames.cs
@@ -252,6 +256,22 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── PageCopy.cs
 │   │       │   ├── PenpotApi.cs
 │   │       │   └── Shapes.cs
+│   │       ├── Tools/
+│   │       │   ├── Args.cs
+│   │       │   ├── Instructions.cs
+│   │       │   ├── ToolCatalog.cs
+│   │       │   └── ToolDescriptor.cs
+│   │       ├── Work/
+│   │       │   ├── ClientProfile.cs
+│   │       │   ├── Draw.cs
+│   │       │   ├── FindDesigns.cs
+│   │       │   ├── IBoardImages.cs
+│   │       │   ├── NewApplication.cs
+│   │       │   ├── OpenExploration.cs
+│   │       │   ├── PageOrder.cs
+│   │       │   ├── PutInReference.cs
+│   │       │   ├── ShowBoards.cs
+│   │       │   └── Workspace.cs
 │   │       ├── PenpotMcp.csproj
 │   │       └── Program.cs
 │   ├── tests/
@@ -264,15 +284,20 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── update-file.error.json
 │   │       │   └── update-file.json
 │   │       ├── BuildersTests.cs
+│   │       ├── FakePenpot.cs
+│   │       ├── HostTests.cs
 │   │       ├── PenpotApiTests.cs
 │   │       ├── PenpotMcp.Tests.csproj
-│   │       └── Support.cs
+│   │       ├── Support.cs
+│   │       └── ToolBehaviourTests.cs
 │   ├── .gitignore
 │   ├── Directory.Build.props
 │   ├── Directory.Build.rsp
 │   ├── Directory.Build.targets
 │   ├── Directory.Packages.props
-│   └── PenpotMcp.slnx
+│   ├── Dockerfile
+│   ├── PenpotMcp.slnx
+│   └── README.md
 ├── scripts/
 │   ├── .deckle-scripts/
 │   │   └── manifest.json

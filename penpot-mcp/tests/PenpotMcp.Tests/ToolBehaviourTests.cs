@@ -1,0 +1,354 @@
+using System.Text.Json.Nodes;
+using PenpotMcp.Layout;
+using PenpotMcp.Penpot;
+using PenpotMcp.Work;
+using Xunit;
+
+namespace PenpotMcp.Tests;
+
+[Trait("Category", "unit")]
+public class ToolBehaviourTests
+{
+    private const string TaskId = "bafyreitask1";
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed class World
+    {
+        public FakePenpot Fake { get; } = new();
+        public Guid Project { get; }
+        public FakePenpot.FakeFile App { get; }
+        public FakePenpot.FakeFile Design { get; }
+        public FakePenpot.FakePage Launcher { get; }
+        public PenpotApi Api => Fake.Api();
+
+        public World()
+        {
+            Project = Fake.AddProject("Deckle");
+            App = Fake.AddApplication(Project, "Outpost Tools");
+            Launcher = Fake.AddPageAfter(App, PageNames.References, "Launcher");
+            var board = Fake.AddBoard(App, Launcher, "Main window", new Rect(0, 0, 800, 600));
+            Fake.AddRectangle(Launcher, "Sidebar", new Rect(0, 0, 200, 600), board);
+            Design = Fake.AddFile(Project, "Design System", shared: true);
+            Fake.AddComponent(Design, "Button", new Rect(1000, 1000, 120, 40));
+            App.Libraries.Add(Design.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Find_designs_finds_application_page_with_section_and_board_without_accents_or_case()
+    {
+        var w = new World();
+        var text = await new FindDesigns(w.Api).RunAsync("OUTPOST", Ct);
+        Assert.Contains("application « Outpost Tools » · project « Deckle »", text);
+
+        text = await new FindDesigns(w.Api).RunAsync("launcher", Ct);
+        Assert.Contains("page « Launcher » · references · « Outpost Tools »", text);
+
+        text = await new FindDesigns(w.Api).RunAsync("MAIN Window", Ct);
+        Assert.Contains("board « Main window » · page « Launcher » · « Outpost Tools »", text);
+    }
+
+    [Fact]
+    public async Task Find_designs_folds_accents()
+    {
+        var w = new World();
+        var text = await new FindDesigns(w.Api).RunAsync("couverture", Ct);
+        Assert.Contains("· cover · « Outpost Tools »", text);
+        text = await new FindDesigns(w.Api).RunAsync("COUVERTURE", Ct);
+        Assert.DoesNotContain("Nothing is named", text);
+    }
+
+    [Fact]
+    public async Task Find_designs_says_what_exists_when_nothing_matches()
+    {
+        var w = new World();
+        var text = await new FindDesigns(w.Api).RunAsync("zzz", Ct);
+        Assert.Equal("Nothing is named like « zzz ». Applications: « Outpost Tools », « Design System ».", text);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("task-123")]
+    public async Task Open_exploration_refuses_an_empty_or_non_anytype_task_id(string id)
+    {
+        var w = new World();
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            new OpenExploration(w.Api, true).RunAsync("Outpost Tools", id, "Task", null, Ct));
+        Assert.Equal(0, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Open_exploration_puts_the_page_at_the_end_of_work_in_progress_and_copies_the_reference()
+    {
+        var w = new World();
+        var first = w.Fake.AddPageAfter(w.App, PageNames.WorkInProgress, "Older task");
+        var text = await new OpenExploration(w.Api, true).RunAsync("outpost tools", TaskId, "New task", "Launcher", Ct);
+
+        Assert.Equal(
+            ["page « New task » · work in progress · « Outpost Tools »", "copied from « Launcher »: 2 shapes"],
+            text.Split('\n'));
+        var names = w.Fake.PageList(w.App).ToList();
+        var wip = names.IndexOf(PageNames.WorkInProgress);
+        Assert.Equal(["Older task", "New task", PageNames.Separator, PageNames.Archives], names.Skip(wip + 1).ToArray());
+        var page = w.Fake.PageNamed(w.App, "New task");
+        Assert.Equal(["Main window", "Sidebar"], w.Fake.ObjectNames(page).Order().ToArray());
+        Assert.NotNull(first);
+    }
+
+    [Fact]
+    public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
+    {
+        var w = new World();
+        var board = w.Launcher.Objects.Values.First(o => o["name"]?.GetValue<string>() == "Main window");
+        board["useForThumbnail"] = true;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "T", "Launcher", Ct);
+        var copy = w.Fake.PageNamed(w.App, "T").Objects.Values.First(o => o["name"]?.GetValue<string>() == "Main window");
+        Assert.Null(copy["useForThumbnail"]);
+    }
+
+    [Fact]
+    public async Task Open_exploration_without_reference_makes_an_empty_page()
+    {
+        var w = new World();
+        var text = await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Empty one", null, Ct);
+        Assert.EndsWith("empty page", text);
+        Assert.Empty(w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Empty one")));
+    }
+
+    [Fact]
+    public async Task Open_exploration_returns_the_existing_page_on_a_second_call_without_a_write()
+    {
+        var w = new World();
+        var open = new OpenExploration(w.Api, true);
+        await open.RunAsync("Outpost Tools", TaskId, "Once", "Launcher", Ct);
+        var updates = w.Fake.UpdateCount;
+        var pages = w.App.Pages.Count;
+
+        var text = await open.RunAsync("Outpost Tools", TaskId, "Once", "Launcher", Ct);
+
+        Assert.Equal(["page « Once » · work in progress · « Outpost Tools »", "already open"], text.Split('\n'));
+        Assert.Equal(updates, w.Fake.UpdateCount);
+        Assert.Equal(pages, w.App.Pages.Count);
+    }
+
+    [Fact]
+    public async Task Open_exploration_refuses_a_reference_page_that_is_not_in_references()
+    {
+        var w = new World();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "T", PageNames.WorkInProgress, Ct));
+    }
+
+    [Fact]
+    public async Task Open_exploration_refuses_a_copy_when_drawing_through_the_api_is_off()
+    {
+        var w = new World();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenExploration(w.Api, false).RunAsync("Outpost Tools", TaskId, "T", "Launcher", Ct));
+    }
+
+    [Fact]
+    public async Task An_unknown_application_lists_the_application_names()
+    {
+        var w = new World();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenExploration(w.Api, true).RunAsync("Nope", TaskId, "T", null, Ct));
+        Assert.Contains("« Outpost Tools »", e.Message);
+    }
+
+    [Fact]
+    public async Task A_file_without_the_section_pages_is_refused()
+    {
+        var w = new World();
+        var plain = w.Fake.AddFile(w.Project, "Plain");
+        w.Fake.AddPage(plain, "Page 1");
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenExploration(w.Api, true).RunAsync("Plain", TaskId, "T", null, Ct));
+        Assert.StartsWith("« Plain » lacks the section pages", e.Message);
+        Assert.Contains("it was not made by new_application; ask the person how to arrange it.", e.Message);
+    }
+
+    [Fact]
+    public async Task Draw_refuses_a_reference_page_for_the_session_and_accepts_it_for_the_manager()
+    {
+        var w = new World();
+        var shapes = new[] { new ShapeSpec("rectangle", "Patch", 10, 10, 50, 50) };
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Launcher", shapes, Ct));
+        Assert.Equal("« Launcher » is a reference page: open an exploration for the task and draw there.", e.Message);
+        Assert.Equal(0, w.Fake.UpdateCount);
+
+        var text = await new Draw(w.Api, ClientProfile.Manager).RunAsync("Outpost Tools", "Launcher", shapes, Ct);
+        Assert.Equal(["drew 1 shapes on « Launcher »", "rectangle « Patch » at 10,10, 50×50"], text.Split('\n'));
+        Assert.Contains("Patch", w.Fake.ObjectNames(w.Launcher));
+        Assert.Equal(1, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_nests_shapes_inside_a_board_drawn_in_the_same_call()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var text = await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeSpec("board", "Card", 0, 0, 300, 200, Fill: "#112233"),
+            new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Hello", FontSize: 20),
+            new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card", Fill: "#FF0000"),
+        ], Ct);
+
+        Assert.StartsWith("drew 3 shapes on « Work »", text);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var card = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Card");
+        var kids = card["shapes"]!.AsArray().Select(n => page.Objects[Guid.Parse(n!.GetValue<string>())]["name"]!.GetValue<string>());
+        Assert.Equal(["Title", "Bar"], kids.ToArray());
+        var title = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Title");
+        Assert.Equal(card["id"]!.GetValue<string>(), title["parentId"]!.GetValue<string>());
+        Assert.Equal(1, w.Fake.UpdateCount - 1);
+    }
+
+    [Fact]
+    public async Task Draw_names_the_boards_when_inside_is_unknown_and_writes_nothing()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var before = w.Fake.UpdateCount;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+                [new ShapeSpec("rectangle", "R", 0, 0, 5, 5, Inside: "Ghost")], Ct));
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_places_a_component_instance_from_the_linked_library()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var text = await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Go", 40, 50, 1, 1, Component: "Button")], Ct);
+        Assert.EndsWith("component « Go » at 40,50, 120×40", text);
+        var go = w.Fake.PageNamed(w.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
+        Assert.Equal(40, go["x"]!.GetValue<double>());
+        Assert.Equal(w.Design.Id.ToString(), go["componentFile"]!.GetValue<string>());
+        Assert.True(go["componentRoot"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Put_in_reference_replaces_the_reference_and_archives_both_without_any_delete()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Redo launcher", "Launcher", Ct);
+        await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Redo launcher",
+            [new ShapeSpec("rectangle", "Fresh", 1, 1, 10, 10)], Ct);
+
+        var text = await new PutInReference(w.Api).RunAsync("Outpost Tools", "Redo launcher", "Launcher", Ct);
+
+        Assert.Equal(
+            ["reference « Launcher » now holds « Redo launcher »",
+             "archives: « Redo launcher », then « Launcher (avant « Redo launcher ») »"],
+            text.Split('\n'));
+        Assert.Equal(
+            [PageNames.Cover, PageNames.Separator, PageNames.References, "Launcher", PageNames.Separator,
+             PageNames.WorkInProgress, PageNames.Separator, PageNames.Archives,
+             "Redo launcher", "Launcher (avant « Redo launcher »)"],
+            w.Fake.PageList(w.App).ToArray());
+        var reference = w.App.Pages[3];
+        Assert.Contains("Fresh", w.Fake.ObjectNames(reference));
+        Assert.Equal(w.Launcher.Id, w.App.Pages[^1].Id);
+        Assert.Contains("Sidebar", w.Fake.ObjectNames(w.Launcher));
+        Assert.DoesNotContain(w.Fake.AllChanges, c => c["type"]!.GetValue<string>().StartsWith("del-"));
+    }
+
+    [Fact]
+    public async Task Put_in_reference_adds_a_new_screen_at_the_end_of_references()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "About", null, Ct);
+        await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "About",
+            [new ShapeSpec("board", "About box", 0, 0, 100, 100)], Ct);
+
+        var text = await new PutInReference(w.Api).RunAsync("Outpost Tools", "About", null, Ct);
+
+        Assert.Equal(["reference « About » now holds « About »", "archives: « About »"], text.Split('\n'));
+        Assert.Equal(
+            [PageNames.Cover, PageNames.Separator, PageNames.References, "Launcher", "About", PageNames.Separator,
+             PageNames.WorkInProgress, PageNames.Separator, PageNames.Archives, "About"],
+            w.Fake.PageList(w.App).ToArray());
+        Assert.Contains("About box", w.Fake.ObjectNames(w.App.Pages[4]));
+        Assert.Contains("About box", w.Fake.ObjectNames(w.App.Pages[^1]));
+    }
+
+    [Fact]
+    public async Task Put_in_reference_refuses_a_page_that_is_not_an_exploration()
+    {
+        var w = new World();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new PutInReference(w.Api).RunAsync("Outpost Tools", "Launcher", null, Ct));
+        Assert.Equal(0, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task New_application_builds_pages_in_order_flags_the_cover_and_links_the_library()
+    {
+        var w = new World();
+        var text = await new NewApplication(w.Api).RunAsync("Fresh App", "deckle", "Design System", Ct);
+
+        var file = w.Fake.FileNamed("Fresh App");
+        Assert.Equal(
+            [PageNames.Cover, PageNames.Separator, PageNames.References, PageNames.Separator,
+             PageNames.WorkInProgress, PageNames.Separator, PageNames.Archives],
+            w.Fake.PageList(file).ToArray());
+        var cover = file.Pages[0];
+        var board = cover.Objects.Values.Single(o => o["name"]?.GetValue<string>() == "Couverture");
+        Assert.True(board["useForThumbnail"]!.GetValue<bool>());
+        Assert.Equal(1280, board["width"]!.GetValue<double>());
+        Assert.Equal(720, board["height"]!.GetValue<double>());
+        Assert.Contains("Fresh App", w.Fake.ObjectNames(cover));
+        Assert.Equal([w.Design.Id], file.Libraries);
+        Assert.True(new FileLayout(file.Pages.Select(p => new PageInfo(p.Id, p.Name)).ToList()).IsWellFormed);
+        Assert.Equal(
+            ["application « Fresh App » · project « Deckle »",
+             "pages: « 🖼️ Couverture », « ——— », « 📐 Références », « ——— », « 🚧 Travail en cours », « ——— », « 🗄️ Archives »",
+             "cover: board « Couverture », used as the file thumbnail",
+             "library: « Design System »"],
+            text.Split('\n'));
+    }
+
+    [Fact]
+    public async Task New_application_refuses_an_existing_name_and_creates_nothing()
+    {
+        var w = new World();
+        var files = w.Fake.Files.Count;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new NewApplication(w.Api).RunAsync("outpost tools", "Deckle", "Design System", Ct));
+        Assert.Equal(files, w.Fake.Files.Count);
+    }
+
+    [Fact]
+    public async Task Show_boards_answers_the_not_proven_message()
+    {
+        var w = new World();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ShowBoards(w.Api, new NotProvenBoardImages()).RunAsync("Outpost Tools", "Launcher", null, Ct));
+        Assert.Equal(
+            "Export through the API is not proven yet: use export_shape of Penpot's own MCP, with the file open in a tab.",
+            e.Message);
+    }
+
+    private sealed class OneImage : IBoardImages
+    {
+        public Task<IReadOnlyList<(string Board, byte[] Png)>> ExportAsync(
+            PenpotFile file, Guid pageId, IReadOnlyList<Guid> boardIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<(string, byte[])>>([("Main window", [1, 2, 3])]);
+    }
+
+    [Fact]
+    public async Task Show_boards_returns_a_text_line_and_the_png_per_board()
+    {
+        var w = new World();
+        var (text, images) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Launcher", "main window", Ct);
+        Assert.Equal("board « Main window » · page « Launcher » · « Outpost Tools »", text);
+        Assert.Equal([[1, 2, 3]], images);
+    }
+}

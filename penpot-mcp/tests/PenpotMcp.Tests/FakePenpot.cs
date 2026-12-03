@@ -1,0 +1,303 @@
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using PenpotMcp.Layout;
+using PenpotMcp.Penpot;
+using PenpotMcp.Work;
+
+namespace PenpotMcp.Tests;
+
+/// <summary>
+/// An in-memory Penpot behind the HttpMessageHandler seam. It applies update-file changes
+/// (add-page, mod-page, mov-page, add-obj, mod-obj set) and rejects any del-* change with 400.
+/// </summary>
+public sealed class FakePenpot : HttpMessageHandler
+{
+    public sealed class FakePage
+    {
+        public Guid Id { get; init; }
+        public string Name { get; set; } = "";
+        public Dictionary<Guid, JsonObject> Objects { get; } = new();
+    }
+
+    public sealed class FakeFile
+    {
+        public Guid Id { get; init; }
+        public string Name { get; set; } = "";
+        public Guid ProjectId { get; init; }
+        public bool IsShared { get; set; }
+        public long Revn { get; set; }
+        public List<FakePage> Pages { get; } = [];
+        public List<Guid> Libraries { get; } = [];
+        public Dictionary<Guid, JsonObject> Components { get; } = new();
+    }
+
+    public Dictionary<Guid, (string Name, Guid TeamId)> Projects { get; } = new();
+    public Dictionary<Guid, FakeFile> Files { get; } = new();
+    public List<string> Commands { get; } = [];
+    public List<JsonObject> AllChanges { get; } = [];
+    public int UpdateCount => Commands.Count(c => c == "update-file");
+
+    public PenpotApi Api() => new(new HttpClient(this) { BaseAddress = new Uri("http://penpot.test/") }, "token");
+
+    public Guid AddProject(string name)
+    {
+        var id = Guid.NewGuid();
+        Projects[id] = (name, Guid.NewGuid());
+        return id;
+    }
+
+    public FakeFile AddFile(Guid projectId, string name, bool shared = false)
+    {
+        var file = new FakeFile { Id = Guid.NewGuid(), Name = name, ProjectId = projectId, IsShared = shared };
+        Files[file.Id] = file;
+        return file;
+    }
+
+    public FakePage AddPage(FakeFile file, string name)
+    {
+        var page = new FakePage { Id = Guid.NewGuid(), Name = name };
+        page.Objects[Shapes.Root] = RootFrame();
+        file.Pages.Add(page);
+        return page;
+    }
+
+    /// <summary>A file with the six section pages in the plan's order (cover first).</summary>
+    public FakeFile AddApplication(Guid projectId, string name)
+    {
+        var file = AddFile(projectId, name);
+        foreach (var n in new[]
+                 {
+                     PageNames.Cover, PageNames.Separator, PageNames.References, PageNames.Separator,
+                     PageNames.WorkInProgress, PageNames.Separator, PageNames.Archives,
+                 })
+            AddPage(file, n);
+        return file;
+    }
+
+    /// <summary>Inserts a page just after the page of that name.</summary>
+    public FakePage AddPageAfter(FakeFile file, string after, string name)
+    {
+        var page = AddPage(file, name);
+        file.Pages.Remove(page);
+        file.Pages.Insert(file.Pages.FindIndex(p => p.Name == after) + 1, page);
+        return page;
+    }
+
+    public Guid AddBoard(FakeFile file, FakePage page, string name, Rect rect, Guid? parent = null)
+    {
+        var id = Guid.NewGuid();
+        ApplyAddObj(page, Shapes.Board(id, page.Id, parent ?? Shapes.Root, name, rect, "#FFFFFF"));
+        return id;
+    }
+
+    public Guid AddRectangle(FakePage page, string name, Rect rect, Guid parent)
+    {
+        var id = Guid.NewGuid();
+        ApplyAddObj(page, Shapes.Rectangle(id, page.Id, parent, name, rect, "#FF0000"));
+        return id;
+    }
+
+    /// <summary>A component of a library file: its main instance is a board on a page of that file.</summary>
+    public void AddComponent(FakeFile library, string name, Rect rect)
+    {
+        library.IsShared = true;
+        var page = library.Pages.FirstOrDefault() ?? AddPage(library, "Page 1");
+        var main = AddBoard(library, page, name, rect);
+        var id = Guid.NewGuid();
+        library.Components[id] = new JsonObject
+        {
+            ["id"] = id.ToString(), ["name"] = name,
+            ["mainInstanceId"] = main.ToString(), ["mainInstancePage"] = page.Id.ToString(),
+        };
+    }
+
+    public IReadOnlyList<string> PageList(FakeFile file) => file.Pages.Select(p => p.Name).ToList();
+
+    public FakeFile FileNamed(string name) => Files.Values.Single(f => f.Name == name);
+
+    public FakePage PageNamed(FakeFile file, string name) => file.Pages.Single(p => p.Name == name);
+
+    public IEnumerable<string> ObjectNames(FakePage page) =>
+        page.Objects.Where(kv => kv.Key != Shapes.Root).Select(kv => kv.Value["name"]!.GetValue<string>());
+
+    private static JsonObject RootFrame() => new()
+    {
+        ["id"] = Shapes.Root.ToString(), ["type"] = "frame", ["name"] = "Root Frame",
+        ["x"] = 0, ["y"] = 0, ["width"] = 0.01, ["height"] = 0.01, ["shapes"] = new JsonArray(),
+    };
+
+    private static void ApplyAddObj(FakePage page, JsonObject change)
+    {
+        var obj = (JsonObject)change["obj"]!.DeepClone();
+        var id = Guid.Parse(obj["id"]!.GetValue<string>());
+        page.Objects[id] = obj;
+        var parentId = Guid.Parse(change["parentId"]!.GetValue<string>());
+        if (page.Objects.TryGetValue(parentId, out var parent))
+        {
+            var shapes = parent["shapes"] as JsonArray ?? new JsonArray();
+            shapes.Add(id.ToString());
+            parent["shapes"] = shapes;
+        }
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var command = request.RequestUri!.Segments[^1];
+        Commands.Add(command);
+        var body = JsonNode.Parse(request.Content!.ReadAsStringAsync(ct).GetAwaiter().GetResult())!.AsObject();
+        try
+        {
+            var reply = Handle(command, body);
+            return Task.FromResult(Json(HttpStatusCode.OK, reply?.ToJsonString() ?? ""));
+        }
+        catch (FakeError e)
+        {
+            return Task.FromResult(Json((HttpStatusCode)e.Status,
+                new JsonObject { ["type"] = "validation", ["code"] = e.Code, ["hint"] = e.Message }.ToJsonString()));
+        }
+    }
+
+    private sealed class FakeError(int status, string code, string message) : Exception(message)
+    {
+        public int Status { get; } = status;
+        public string Code { get; } = code;
+    }
+
+    private static HttpResponseMessage Json(HttpStatusCode status, string text) =>
+        new(status) { Content = new StringContent(text, Encoding.UTF8, "application/json") };
+
+    private JsonNode? Handle(string command, JsonObject body)
+    {
+        switch (command)
+        {
+            case "get-all-projects":
+                return new JsonArray(Projects.Select(p => (JsonNode)new JsonObject
+                {
+                    ["id"] = p.Key.ToString(), ["name"] = p.Value.Name, ["teamId"] = p.Value.TeamId.ToString(),
+                }).ToArray());
+            case "get-project-files":
+            {
+                var projectId = Guid.Parse(body["projectId"]!.GetValue<string>());
+                return new JsonArray(Files.Values.Where(f => f.ProjectId == projectId).Select(f => (JsonNode)new JsonObject
+                {
+                    ["id"] = f.Id.ToString(), ["name"] = f.Name, ["revn"] = f.Revn, ["vern"] = 0,
+                    ["isShared"] = f.IsShared, ["projectId"] = f.ProjectId.ToString(),
+                }).ToArray());
+            }
+            case "get-file":
+                return Render(File(body["id"]!));
+            case "get-file-libraries":
+                return new JsonArray(File(body["fileId"]!).Libraries.Select(l => (JsonNode)new JsonObject
+                {
+                    ["id"] = l.ToString(), ["name"] = Files[l].Name,
+                }).ToArray());
+            case "create-file":
+            {
+                var project = Guid.Parse(body["projectId"]!.GetValue<string>());
+                var file = AddFile(project, body["name"]!.GetValue<string>());
+                AddPage(file, "Page 1");
+                return Render(file);
+            }
+            case "link-file-to-library":
+                File(body["fileId"]!).Libraries.Add(Guid.Parse(body["libraryId"]!.GetValue<string>()));
+                return new JsonArray();
+            case "update-file":
+                return Update(body);
+            default:
+                throw new FakeError(404, "not-found", $"The fake knows no command {command}.");
+        }
+    }
+
+    private FakeFile File(JsonNode id) =>
+        Files.TryGetValue(Guid.Parse(id.GetValue<string>()), out var f) ? f : throw new FakeError(404, "object-not-found", "no such file");
+
+    private static JsonObject Render(FakeFile file)
+    {
+        var index = new JsonObject();
+        foreach (var page in file.Pages)
+        {
+            var objects = new JsonObject();
+            foreach (var (id, obj) in page.Objects) objects[id.ToString()] = obj.DeepClone();
+            index[page.Id.ToString()] = new JsonObject { ["id"] = page.Id.ToString(), ["name"] = page.Name, ["objects"] = objects };
+        }
+        var components = new JsonObject();
+        foreach (var (id, c) in file.Components) components[id.ToString()] = c.DeepClone();
+        return new JsonObject
+        {
+            ["id"] = file.Id.ToString(), ["name"] = file.Name, ["revn"] = file.Revn, ["vern"] = 0,
+            ["features"] = new JsonArray(), ["projectId"] = file.ProjectId.ToString(), ["isShared"] = file.IsShared,
+            ["data"] = new JsonObject
+            {
+                ["pages"] = new JsonArray(file.Pages.Select(p => (JsonNode)p.Id.ToString()).ToArray()),
+                ["pagesIndex"] = index,
+                ["components"] = components,
+            },
+        };
+    }
+
+    private JsonNode Update(JsonObject body)
+    {
+        var file = File(body["id"]!);
+        if (body["revn"]!.GetValue<long>() != file.Revn)
+            throw new FakeError(409, "revn-conflict", "revn is not the stored one");
+        var before = file.Revn;
+        foreach (var node in body["changes"]!.AsArray())
+        {
+            var change = node!.AsObject();
+            AllChanges.Add((JsonObject)change.DeepClone());
+            var type = change["type"]!.GetValue<string>();
+            if (type.StartsWith("del-", StringComparison.Ordinal))
+                throw new FakeError(400, "not-allowed", $"{type} is refused by this fake");
+            Apply(file, type, change);
+        }
+        file.Revn++;
+        return new JsonObject { ["revn"] = before, ["lagged"] = new JsonArray() };
+    }
+
+    private static FakePage PageOf(FakeFile file, JsonNode? id) =>
+        file.Pages.FirstOrDefault(p => p.Id == Guid.Parse(id!.GetValue<string>()))
+        ?? throw new FakeError(400, "no-page", "no such page");
+
+    private static void Apply(FakeFile file, string type, JsonObject change)
+    {
+        switch (type)
+        {
+            case "add-page":
+            {
+                var page = new FakePage { Id = Guid.Parse(change["id"]!.GetValue<string>()), Name = change["name"]!.GetValue<string>() };
+                page.Objects[Shapes.Root] = RootFrame();
+                file.Pages.Add(page);
+                break;
+            }
+            case "mod-page":
+                PageOf(file, change["id"]).Name = change["name"]!.GetValue<string>();
+                break;
+            case "mov-page":
+            {
+                var page = PageOf(file, change["id"]);
+                file.Pages.Remove(page);
+                file.Pages.Insert(change["index"]!.GetValue<int>(), page);
+                break;
+            }
+            case "add-obj":
+                ApplyAddObj(PageOf(file, change["pageId"]), change);
+                break;
+            case "mod-obj":
+            {
+                var page = PageOf(file, change["pageId"]);
+                var obj = page.Objects[Guid.Parse(change["id"]!.GetValue<string>())];
+                foreach (var op in change["operations"]!.AsArray())
+                {
+                    if (op!["type"]!.GetValue<string>() != "set") throw new FakeError(400, "bad-op", "only set is known");
+                    var attr = op["attr"]!.GetValue<string>();
+                    var key = string.Concat(attr.Split('-').Select((w, i) => i == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]));
+                    if (op["val"] is null) obj.Remove(key); else obj[key] = op["val"]!.DeepClone();
+                }
+                break;
+            }
+            default:
+                throw new FakeError(400, "unknown-change", $"The fake does not know {type}.");
+        }
+    }
+}
