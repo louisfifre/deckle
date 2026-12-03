@@ -25,6 +25,8 @@ public sealed partial class DeckleFoldersSource
     // took that command out (2026-12-02): retired, never reused.
     // 110-125 are the descriptions' (DeckleFoldersSource.PhotoDescriptions.cs).
     public const int EvtMarksApplyFailed      = 126;
+    public const int EvtPhotoRenameStarted    = 127;
+    public const int EvtPhotoRenameEnded      = 128;
 
     // One photo whose capture data could not be read: the panel shows the
     // photo without its "Prise de vue" rows. Verbose, because a folder of a
@@ -96,5 +98,27 @@ public sealed partial class DeckleFoldersSource
     public void PhotoRenameFailed(string reason, string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtPhotoRenameFailed, reason, ex_type);
+    }
+
+    // Start and end of one renaming of photos by their date taken, paired by
+    // run_id.
+    [Event(EvtPhotoRenameStarted,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Tags = ObservationTags.Milestone,
+           Message = "Renaming photos by date started")]
+    public void PhotoRenameStarted(string run_id, int photos)
+    {
+        if (IsEnabled()) WriteEvent(EvtPhotoRenameStarted, run_id, photos);
+    }
+
+    [Event(EvtPhotoRenameEnded,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Tags = ObservationTags.Milestone | ObservationTags.Summary,
+           Message = "Renaming photos by date ended")]
+    public void PhotoRenameEnded(string run_id, int renamed, int failed, long elapsed_ms)
+    {
+        if (IsEnabled()) WriteEvent(EvtPhotoRenameEnded, run_id, renamed, failed, elapsed_ms);
     }
 }
