@@ -1403,12 +1403,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── Wording.resx
 │   │   ├── AgentCommandHandler.cs
+│   │   ├── AgentServices.cs
 │   │   ├── CommandCatalog.cs
 │   │   ├── CommandContext.cs
 │   │   ├── CommandFailure.cs
 │   │   ├── CommandLineParser.cs
 │   │   ├── CommandSpec.cs
 │   │   ├── Deckle.Folders.Cli.csproj
+│   │   ├── DescribeCommands.cs
 │   │   ├── HelpText.cs
 │   │   ├── ItemPaths.cs
 │   │   ├── JsonOutput.cs
@@ -1417,6 +1419,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Program.cs
 │   │   ├── PropertyLookup.cs
 │   │   ├── PropsCommands.cs
+│   │   ├── RenameCommands.cs
+│   │   ├── SortCommands.cs
+│   │   ├── SyncProgress.cs
 │   │   └── Wording.cs
 │   ├── Deckle.Folders.Views/
 │   │   ├── Address/
@@ -1451,6 +1456,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
+│   │   │   │   ├── FilesView.Measure.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
 │   │   │   │   ├── FilesView.Rename.cs
@@ -1490,6 +1496,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotoText.cs
 │   │   │   │   └── PhotoTile.cs
 │   │   │   ├── Sizes/
+│   │   │   │   ├── SizesFilesHost.cs
 │   │   │   │   ├── SizesPanel.xaml
 │   │   │   │   ├── SizesPanel.xaml.cs
 │   │   │   │   ├── SizesReview.cs
@@ -3297,6 +3304,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersDataMigrationTests.cs
 │   │   └── LlmPhotoDescriptionModelTests.cs
 │   ├── Deckle.Folders.Cli.Tests/
+│   │   ├── AgentJobsCommandTests.cs
 │   │   ├── CommandLineTests.cs
 │   │   ├── CommandRun.cs
 │   │   ├── Deckle.Folders.Cli.Tests.csproj
