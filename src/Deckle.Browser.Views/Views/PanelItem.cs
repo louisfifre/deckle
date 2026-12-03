@@ -15,6 +15,7 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     private bool _isSelected;
     private bool _isHovered;
     private bool _isPlaying;
+    private bool _inRail;
     private string _title = "";
 
     public BrowserItem Item { get; } = item;
@@ -83,6 +84,11 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     // page that has none yet.
     public string Tooltip => _title.Length > 0 ? _title : BrowserText.Get("Tab_Untitled");
 
+    /// <summary>The name a screen reader gives the item's line in the tab list:
+    /// the list item's automation peer reads its content's ToString(), which
+    /// would otherwise be this class's name.</summary>
+    public override string ToString() => Tooltip;
+
     public ImageSource? Icon
     {
         get => _icon;
@@ -122,11 +128,28 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         }
     }
 
+    /// <summary>True while the panel is a rail: a tab's line is its icon alone.
+    /// Its title, grip and close button cut by the rail's edge left a stray
+    /// sliver of each beside the icon.</summary>
+    public bool InRail
+    {
+        get => _inRail;
+        set
+        {
+            if (!Set(ref _inRail, value)) return;
+            Raise(nameof(TitleVisibility));
+            Raise(nameof(CloseVisibility));
+            Raise(nameof(GripVisibility));
+        }
+    }
+
+    public Visibility TitleVisibility => _inRail ? Visibility.Collapsed : Visibility.Visible;
+
     // The close button of a tab's line shows on hover and on the selected one.
-    public Visibility CloseVisibility => _isHovered || _isSelected ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CloseVisibility => !_inRail && (_isHovered || _isSelected) ? Visibility.Visible : Visibility.Collapsed;
 
     // The grip that says a line can be dragged shows under the pointer only.
-    public Visibility GripVisibility => _isHovered ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility GripVisibility => !_inRail && _isHovered ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsPlaying
     {

@@ -108,6 +108,9 @@ public sealed partial class BrowserWindow
 
     public int FindMatchesForReview => _findMatches;
 
+    /// <summary>The text in the find box, as typing in the page left it.</summary>
+    public string FindTextForReview => FindBox.Text;
+
     public int FindActiveForReview => _findActive;
 
     public string FindCountTextForReview => FindCountText.Text;
@@ -124,6 +127,15 @@ public sealed partial class BrowserWindow
     public void RunShortcutForReview(ShortcutCommand command) => RunShortcut(command);
 
     public bool AddressFocusedForReview => AddressFocused;
+
+    /// <summary>The pane that holds the focus: "address", "tabs", "page", or "none" (a button of the panel).</summary>
+    public string FocusedPaneForReview => FocusedPane() switch
+    {
+        Pane.Address => "address",
+        Pane.Tabs => "tabs",
+        Pane.Page => "page",
+        _ => "none",
+    };
 
     /// <summary>The downloads shortcut, with the flyout kept inside the window as a click's is.</summary>
     public void ShowDownloadsForReview()
@@ -175,7 +187,7 @@ public sealed partial class BrowserWindow
     /// the field shows for its address (empty when the page is not on the web). Empty list for an unknown item.</summary>
     public IReadOnlyList<string> PanelLabelsForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
-            ? [panel.Tooltip, SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null)]
+            ? [panel.Tooltip, PanelSiteLabel(panel)]
             : [];
 
     /// <summary>Whether the media the card read last was paused (true when it read nothing).</summary>

@@ -26,6 +26,7 @@ public enum BrowserGesture
     HistoryOpen,
     HistoryChosen,
     SiteSettingsOpen,
+    SiteBlockerToggle,
     PageNotice,
     PermissionAnswer,
     PrivateWindow,
@@ -49,6 +50,8 @@ public enum BrowserGesture
     CopyAddress,
     FullScreen,
     InstallApp,
+    NextPane,
+    PreviousPane,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────
@@ -63,7 +66,10 @@ public enum BrowserGesture
 //
 // The counters also hold the UI thread's stalls: a timer ticks every 100 ms
 // on the window's own dispatcher, and a tick that comes more than 200 ms late
-// is a stall. The summary carries their count and the worst lateness.
+// is a stall. The summary carries their count and the worst lateness. The
+// watch runs only while something happens (a gesture, a page's navigation,
+// typing, a page that plays) and stops 5 s after the last of them: at rest the
+// window does no work more often than once a second (the quality rubric's D3.9).
 //
 // Numbers and names of kinds only: no address, no host, no title.
 internal static class BrowserActivity
@@ -71,6 +77,7 @@ internal static class BrowserActivity
     private const int TickMs = 100;
     private const int StallAfterLateMs = 200;
     private const int SummaryEveryMs = 10_000;
+    private const int WatchIdleAfterMs = 5_000;
 
     private static readonly object Gate = new();
     private static long _requests, _blocked, _labels, _sources, _icons, _navigations, _stalls, _worstStallMs;
@@ -79,6 +86,9 @@ internal static class BrowserActivity
     private static long _sinceTicks = Stopwatch.GetTimestamp();
     private static long _lastTickTicks;
     private static DispatcherQueueTimer? _tick, _summary;
+    private static DispatcherQueue? _queue;
+    private static long _lastActivityTicks;
+    private static volatile bool _watching;
 
     public static void Request()
     {
@@ -92,14 +102,39 @@ internal static class BrowserActivity
     public static void LabelChanged() => Interlocked.Increment(ref _labels);
     public static void SourceChanged() => Interlocked.Increment(ref _sources);
     public static void IconChanged() => Interlocked.Increment(ref _icons);
-    public static void NavigationBegan() => Interlocked.Increment(ref _navigations);
+    public static void NavigationBegan()
+    {
+        Interlocked.Increment(ref _navigations);
+        Wake();
+    }
+
+    /// <summary>A person's gesture began or ended: the stall watch runs from
+    /// its start until 5 s after its end.</summary>
+    public static void GestureSeen() => Wake();
+
+    /// <summary>Whether the UI thread's stall watch is running now.</summary>
+    public static bool Watching => _watching;
 
     // The comfort's bursts: a list of suggestions made per keystroke in the
     // address field, a find started per keystroke in the find bar, a read of the
     // playing page's media each second while the card shows.
-    public static void SuggestionsMade() => Interlocked.Increment(ref _suggestions);
-    public static void FindSearched() => Interlocked.Increment(ref _findSearches);
-    public static void MediaRead() => Interlocked.Increment(ref _mediaReads);
+    public static void SuggestionsMade()
+    {
+        Interlocked.Increment(ref _suggestions);
+        Wake();
+    }
+
+    public static void FindSearched()
+    {
+        Interlocked.Increment(ref _findSearches);
+        Wake();
+    }
+
+    public static void MediaRead()
+    {
+        Interlocked.Increment(ref _mediaReads);
+        Wake();
+    }
 
     /// <summary>The UI thread's stalls since the process began: how many ticks
     /// came more than 200 ms late, and the worst lateness in milliseconds.</summary>
@@ -115,12 +150,11 @@ internal static class BrowserActivity
         lock (Gate)
         {
             if (_tick is not null) return;
-            _lastTickTicks = Stopwatch.GetTimestamp();
+            _queue = queue;
             _tick = queue.CreateTimer();
             _tick.Interval = TimeSpan.FromMilliseconds(TickMs);
             _tick.IsRepeating = true;
             _tick.Tick += (_, _) => OnTick();
-            _tick.Start();
 
             _summary = queue.CreateTimer();
             _summary.Interval = TimeSpan.FromMilliseconds(SummaryEveryMs);
@@ -128,6 +162,25 @@ internal static class BrowserActivity
             _summary.Tick += (_, _) => Flush();
             _summary.Start();
         }
+        // The window's own opening is work: watched until it settles.
+        Wake();
+    }
+
+    // Starts the stall watch on the UI thread if it is not running, and notes
+    // the activity that keeps it running.
+    private static void Wake()
+    {
+        Volatile.Write(ref _lastActivityTicks, Stopwatch.GetTimestamp());
+        if (_watching || _queue is not { } queue) return;
+        if (!queue.HasThreadAccess)
+        {
+            queue.TryEnqueue(Wake);
+            return;
+        }
+        if (_watching) return;
+        _watching = true;
+        _lastTickTicks = Stopwatch.GetTimestamp();
+        _tick!.Start();
     }
 
     private static void OnTick()
@@ -136,16 +189,27 @@ internal static class BrowserActivity
         long elapsedMs = (now - _lastTickTicks) * 1000 / Stopwatch.Frequency;
         _lastTickTicks = now;
         long lateMs = elapsedMs - TickMs;
-        if (lateMs <= StallAfterLateMs) return;
-
-        lock (Gate)
+        if (lateMs > StallAfterLateMs)
         {
-            _stalls++;
-            _stallsTotal++;
-            _worstStallMs = Math.Max(_worstStallMs, lateMs);
-            _worstStallTotalMs = Math.Max(_worstStallTotalMs, lateMs);
+            lock (Gate)
+            {
+                _stalls++;
+                _stallsTotal++;
+                _worstStallMs = Math.Max(_worstStallMs, lateMs);
+                _worstStallTotalMs = Math.Max(_worstStallTotalMs, lateMs);
+            }
         }
+
+        if (IdleMs(now) < WatchIdleAfterMs) return;
+        _tick!.Stop();
+        _watching = false;
+        // An activity noted by another thread between the read above and the
+        // stop found the watch still running and did not start it: start it now.
+        if (IdleMs(Stopwatch.GetTimestamp()) < WatchIdleAfterMs) Wake();
     }
+
+    private static long IdleMs(long now) =>
+        (now - Volatile.Read(ref _lastActivityTicks)) * 1000 / Stopwatch.Frequency;
 
     /// <summary>Writes the summary of what was counted since the last one, if
     /// anything was, and starts counting again.</summary>
@@ -191,13 +255,17 @@ internal sealed class GestureScope : IDisposable
     public GestureScope(BrowserGesture kind)
     {
         _kind = kind;
+        BrowserActivity.GestureSeen();
         DeckleBrowserViewsSource.Log.GestureStarted(kind.ToString(), _workId);
     }
 
     /// <summary>"done" unless the gesture changed nothing ("refused").</summary>
     public string Outcome { get; set; } = "done";
 
-    public void Dispose() =>
+    public void Dispose()
+    {
         DeckleBrowserViewsSource.Log.GestureEnded(
             _kind.ToString(), Outcome, Stopwatch.GetElapsedTime(_startedAt).Ticks / TimeSpan.TicksPerMillisecond, _workId);
+        BrowserActivity.GestureSeen();
+    }
 }

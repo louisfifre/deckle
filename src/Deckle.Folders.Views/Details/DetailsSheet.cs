@@ -98,5 +98,21 @@ public sealed class DetailsSheet
         return this;
     }
 
+    // The titles of the sections of a panel built with a sheet, top to bottom,
+    // for the self-check: the sheet's head (kind and name) is not a section.
+    internal static IReadOnlyList<string> SectionTitles(UIElement? panel)
+    {
+        var titles = new List<string>();
+        Collect(panel, titles);
+        return titles;
+
+        static void Collect(UIElement? element, List<string> titles)
+        {
+            if (element is not StackPanel stack) return;
+            if (stack.BorderThickness.Top > 0 && stack.Children is [TextBlock title, ..]) titles.Add(title.Text);
+            else foreach (UIElement child in stack.Children) Collect(child, titles);
+        }
+    }
+
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
 }

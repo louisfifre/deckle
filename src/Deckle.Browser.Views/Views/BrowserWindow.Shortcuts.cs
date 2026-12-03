@@ -16,8 +16,10 @@ namespace Deckle.Browser.Views;
 // handles PreviewKeyDown on its root, which tunnels from whichever element has
 // the focus, the web view included when the framework routes the page's keys
 // to it. The page's own accelerator keys are off (WebViewSettings), so the
-// engine does not take Ctrl+F or F5 for itself. No web message and no script
-// injected into a page is involved.
+// engine does not take Ctrl+F or F5 for itself. The shortcuts need no web
+// message and no script in the page; typing to find does: a script added to
+// every page notes what was typed outside a field, and the window asks it
+// (BrowserWindow.TypeToFind).
 public sealed partial class BrowserWindow
 {
     private void WireKeys() => RootGrid.PreviewKeyDown += OnRootPreviewKeyDown;
@@ -40,6 +42,15 @@ public sealed partial class BrowserWindow
         RunShortcut(command);
     }
 
+    // A shortcut the engine keeps for itself, caught in its input window
+    // (EngineZoomKeys): run on the interface thread, as PreviewKeyDown would.
+    private bool OnPageShortcut(KeyGesture gesture)
+    {
+        if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return false;
+        DispatcherQueue.TryEnqueue(() => RunShortcut(command));
+        return true;
+    }
+
     /// <summary>Runs what a shortcut asks, as its keys do.</summary>
     public void RunShortcut(ShortcutCommand command)
     {
@@ -55,6 +66,8 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.Forward: GoForward(); break;
             case ShortcutCommand.NextTab: CycleTab(+1); break;
             case ShortcutCommand.PreviousTab: CycleTab(-1); break;
+            case ShortcutCommand.MoveTabUp: MoveShownTab(-1); break;
+            case ShortcutCommand.MoveTabDown: MoveShownTab(+1); break;
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
@@ -67,6 +80,74 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.Quit: Close(); break;
             case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
                 ShowItemAt(command - ShortcutCommand.ShowItem1);
+                break;
+            case ShortcutCommand.NextPane: MovePaneFocus(+1); break;
+            case ShortcutCommand.PreviousPane: MovePaneFocus(-1); break;
+        }
+    }
+
+    // ── F6 and Shift+F6: the focus moves between the panes ───────────────────
+    //
+    // The panes, in order: the address field, the tab list, the page. The key
+    // comes through the window's PreviewKeyDown, from the page as from the panel.
+    private enum Pane { Address, Tabs, Page }
+
+    // The panel is there to take the focus unless full screen hides it or a
+    // narrow window keeps it closed over the page.
+    private bool PanelCanTakeFocus => Nav.IsPaneVisible && !(_pane.IsOverPage && !_pane.IsOpen) && PanelRoot.ActualWidth > 0;
+
+    private bool PaneCanTakeFocus(Pane pane) => pane switch
+    {
+        Pane.Address => PanelCanTakeFocus && AddressRow.Visibility == Visibility.Visible,
+        Pane.Tabs => PanelCanTakeFocus && TabList.Visibility == Visibility.Visible && TabList.Items.Count > 0,
+        _ => _shown?.View is not null,
+    };
+
+    // The pane that holds the focus now, none when it is on a button of the panel.
+    private Pane? FocusedPane()
+    {
+        if (_shown?.View is { FocusState: not FocusState.Unfocused }) return Pane.Page;
+        if (AddressFocused) return Pane.Address;
+        DependencyObject? at = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
+        while (at is not null)
+        {
+            if (ReferenceEquals(at, TabList)) return Pane.Tabs;
+            at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
+        }
+        return null;
+    }
+
+    private void MovePaneFocus(int step)
+    {
+        using var gesture = new GestureScope(step > 0 ? BrowserGesture.NextPane : BrowserGesture.PreviousPane);
+        const int Count = 3;
+        // With the focus in none of the panes, F6 goes to the first and Shift+F6 to the last.
+        int at = FocusedPane() is { } now ? (int)now : step > 0 ? -1 : Count;
+        for (int i = 1; i <= Count; i++)
+        {
+            var target = (Pane)(((at + step * i) % Count + Count) % Count);
+            if (!PaneCanTakeFocus(target)) continue;
+            FocusPane(target);
+            return;
+        }
+        gesture.Outcome = "refused";
+    }
+
+    private void FocusPane(Pane pane)
+    {
+        switch (pane)
+        {
+            case Pane.Address:
+                AddressBox.Focus(FocusState.Programmatic);
+                break;
+            case Pane.Tabs:
+                // The row of the shown tab, the first row when a pinned site is shown.
+                var row = (_shown is { Item.IsPinned: false } ? TabList.ContainerFromItem(_shown) : null)
+                    ?? TabList.ContainerFromIndex(0);
+                if (row is not Microsoft.UI.Xaml.Controls.Control container || !container.Focus(FocusState.Keyboard)) TabList.Focus(FocusState.Keyboard);
+                break;
+            default:
+                _shown?.View?.Focus(FocusState.Programmatic);
                 break;
         }
     }
@@ -190,6 +271,21 @@ public sealed partial class BrowserWindow
             return;
         }
         SelectItem(order[index]);
+    }
+
+    // Ctrl+Shift+PageUp and PageDown move the shown tab one place up or down the
+    // tab list, as Edge does; no wrap, and a pinned site is not in the list. The
+    // list moves its line as a drag does, then the session follows the same way.
+    private void MoveShownTab(int step)
+    {
+        if (_shown is not { Item.IsPinned: false } panel) return;
+        int from = _tabItems.IndexOf(panel);
+        int to = from + step;
+        if (from < 0 || to < 0 || to >= _tabItems.Count) return;
+        _syncing++;
+        _tabItems.Move(from, to);
+        _syncing--;
+        FollowTabOrder([panel]);
     }
 
     // Ctrl+Tab and Ctrl+Shift+Tab walk the pinned sites then the tabs, as the

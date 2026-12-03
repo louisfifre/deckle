@@ -1,3 +1,4 @@
+using Deckle.Catalog;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
@@ -136,7 +137,13 @@ public sealed partial class BrowserWindow
             return;
         }
         MediaTitleText.Text = _mediaItem!.Tooltip;
-        if (!_mediaTimer.IsRunning) _mediaTimer.Start();
+        ShowMediaSite();
+        // The card reads the page each second only while it plays: a page paused
+        // (from the card or its own) has nothing to follow, and each read wakes
+        // the stall watch, which must rest when nothing happens. A gesture on the
+        // card reads it again itself, and the page playing again restarts this.
+        if (!_mediaItem.IsPlaying) _mediaTimer.Stop();
+        else if (!_mediaTimer.IsRunning) _mediaTimer.Start();
         _ = ReadMediaAsync();
     }
 
@@ -161,20 +168,33 @@ public sealed partial class BrowserWindow
         }
     }
 
+    // The site name the panel's row of the item shows (data, not wording).
+    private static string PanelSiteLabel(PanelItem panel) =>
+        SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null);
+
+    // The site of the item that plays, under the artist; hidden when it has none.
+    private void ShowMediaSite()
+    {
+        string site = _mediaItem is { } item ? PanelSiteLabel(item) : "";
+        MediaSiteText.Text = site;
+        MediaSiteText.Visibility = site.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ShowMedia(MediaReading reading, bool muted)
     {
         _mediaLast = reading;
         MediaTitleText.Text = reading.Title.Length > 0 ? reading.Title : _mediaItem?.Tooltip ?? "";
         MediaArtistText.Text = reading.Artist;
         MediaArtistText.Visibility = reading.Artist.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowMediaSite();
         MediaProgress.Value = reading.Progress;
         MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
         MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";
-        MediaPlayPauseIcon.Glyph = reading.Paused ? "" : "";
+        MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaPlayPauseButton, playPause);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaPlayPauseButton, playPause);
-        MediaMuteIcon.Glyph = muted ? "" : "";
+        MediaMuteIcon.Glyph = muted ? Glyphs.Browser.Mute : Glyphs.Browser.Volume;
         string mute = BrowserText.Get(muted ? "Media_Unmute" : "Media_Mute");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaMuteButton, mute);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaMuteButton, mute);
