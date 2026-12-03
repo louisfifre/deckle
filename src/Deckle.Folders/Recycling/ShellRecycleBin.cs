@@ -44,7 +44,7 @@ public sealed partial class ShellRecycleBin : IRecycleBin
             {
                 for (int i = 0; i < paths.Count; i++)
                 {
-                    onEach(i, cancel.IsCancellationRequested ? new RecycleOutcome(RecycleStatus.NotDone) : RecycleOne(paths[i]));
+                    onEach(i, cancel.IsCancellationRequested ? new RecycleOutcome(RecycleStatus.NotDone) : RecycleOneSafely(paths[i]));
                 }
             }
             catch (Exception ex)
@@ -60,6 +60,23 @@ public sealed partial class ShellRecycleBin : IRecycleBin
         thread.Start();
         thread.Join();
         if (failure is not null) throw new InvalidOperationException("The recycle thread failed.", failure);
+    }
+
+    // Whatever one file throws (a COM exception from IFileOperation, an
+    // invalid cast, an IO error) is that file's failure: without this, the
+    // exception ended the loop, every outcome so far was lost to the caller and
+    // the files after it were never tried. The outer catch stays for what
+    // happens outside a file (onEach itself).
+    private static RecycleOutcome RecycleOneSafely(string path)
+    {
+        try
+        {
+            return RecycleOne(path);
+        }
+        catch (Exception ex)
+        {
+            return Refused("exception", ex.HResult, RecycleStatus.Failed);
+        }
     }
 
     private static RecycleOutcome RecycleOne(string path)

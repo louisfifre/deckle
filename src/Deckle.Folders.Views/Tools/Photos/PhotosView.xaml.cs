@@ -120,7 +120,10 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, folder)) _readings.Clear();
         _place = place;
         _shownFolder = folder;
+        if (_store is { } previous) previous.SaveFailedChanged -= OnStoreSaveFailedChanged;
         _store = store;
+        store.SaveFailedChanged += OnStoreSaveFailedChanged;
+        ShowMarksFileState(store);
         _tiles = tiles;
         LeaveLarge(restoreFocus: false);
 
@@ -186,6 +189,32 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         ApplyButton.IsEnabled = somethingToApply && !_applying;
         ApplyButton.Style = ButtonStyle(somethingToApply ? "AccentButtonStyle" : "DefaultButtonStyle");
     }
+
+    // The two bars about the marks file, from the store just shown: a damaged
+    // file is told for as long as the folder is shown, a failed save until a
+    // later save succeeds.
+    private void ShowMarksFileState(PhotoMarkStore store)
+    {
+        MarksDamaged.Title = FoldersText.Get("Photos_MarksDamaged_Title");
+        MarksDamaged.Message = FoldersText.Get("Photos_MarksDamaged_Message");
+        MarksDamaged.IsOpen = store.LoadDamaged;
+        ShowNotSaved(store);
+    }
+
+    private void ShowNotSaved(PhotoMarkStore store)
+    {
+        MarksNotSaved.Title = FoldersText.Get("Marks_NotSaved_Title");
+        MarksNotSaved.Message = FoldersText.Get("Marks_NotSaved_Message");
+        MarksNotSaved.IsOpen = store.SaveFailed;
+    }
+
+    // Raised on the queue's thread, where the save ran; the view may have
+    // moved to another folder by the time it lands.
+    private void OnStoreSaveFailedChanged() =>
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_store is { } store) ShowNotSaved(store);
+        });
 
     // ── Selection and the panel ───────────────────────────────────────────
 

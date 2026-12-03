@@ -23,6 +23,8 @@ public sealed partial class DeckleFoldersSource
     public const int EvtPhotoRenameFailed     = 107;
     // 108 and 109 were darktable's, opened from the photo tool until Louis
     // took that command out (2026-12-02): retired, never reused.
+    // 110-125 are the descriptions' (DeckleFoldersSource.PhotoDescriptions.cs).
+    public const int EvtMarksApplyFailed      = 126;
 
     // One photo whose capture data could not be read: the panel shows the
     // photo without its "Prise de vue" rows. Verbose, because a folder of a
@@ -74,6 +76,17 @@ public sealed partial class DeckleFoldersSource
     public void MarksApplyEnded(string run_id, int recycled, int renamed, int failed, long elapsed_ms)
     {
         if (IsEnabled()) WriteEvent(EvtMarksApplyEnded, run_id, recycled, renamed, failed, elapsed_ms);
+    }
+
+    // An unexpected exception ended an application of the marks; the view said
+    // so and read the folder again.
+    [Event(EvtMarksApplyFailed,
+           Level = EventLevel.Error,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "Applying the marks stopped on an unexpected error\nex_type={0}")]
+    public void MarksApplyFailed(string ex_type)
+    {
+        if (IsEnabled()) WriteEvent(EvtMarksApplyFailed, ex_type);
     }
 
     [Event(EvtPhotoRenameFailed,

@@ -74,6 +74,15 @@
         <!-- How describing the folder ended, then what applying the marks
              could not do, file by file. -->
         <StackPanel Grid.Row="1">
+            <!-- The marks file of this folder: damaged at load, or not saved. -->
+            <InfoBar x:Name="MarksDamaged"
+                     Margin="4,4,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
+            <InfoBar x:Name="MarksNotSaved"
+                     Margin="4,4,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
             <InfoBar x:Name="DescribeResult"
                      Margin="4,4,4,8"
                      IsOpen="False" />
