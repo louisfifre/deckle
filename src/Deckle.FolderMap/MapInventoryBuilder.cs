@@ -119,7 +119,7 @@ internal static class MapInventoryBuilder
         return new MapInventory(root, items, links, skipped, walk.Truncated, MapInventoryFailure.None, stopped);
     }
 
-    private static string NameOf(MapItemKind kind, MapFileFacts facts)
+    internal static string NameOf(MapItemKind kind, MapFileFacts facts)
     {
         if (kind != MapItemKind.Skill) return facts.FileName;
         if (facts.FrontMatter["name"] is { } declared) return declared;

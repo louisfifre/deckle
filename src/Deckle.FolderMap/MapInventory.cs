@@ -87,6 +87,16 @@ public sealed class MapInventory
 
     public MapItem? Find(string id) => _byId.GetValueOrDefault(id);
 
+    // The item a file is, by its full path; a server is not a file of its own
+    // and is never the answer. Null when the map holds no such file.
+    public MapItem? FindFile(string fullPath)
+    {
+        string relative = MapPaths.Relative(Folder, Path.GetFullPath(fullPath));
+        return relative.Length == 0 || relative.StartsWith("../", StringComparison.Ordinal)
+            ? null
+            : _byId.GetValueOrDefault(relative);
+    }
+
     // "Cites (n)": what the item links to.
     public IReadOnlyList<MapLink> LinksFrom(MapItem item) => [.. _from[item.Id]];
 
