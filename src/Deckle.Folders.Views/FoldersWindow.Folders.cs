@@ -333,6 +333,15 @@ public sealed partial class FoldersWindow
     {
         LaunchOutcome outcome = await Task.Run(() => new ShellFileLauncher().Open(folderPath));
         if (outcome.Status == LaunchStatus.Missing) NoteReach(folderPath, AddedFolderReachability.NotFound);
+        // The launcher has logged the failure; the person is told in the
+        // window, in the file tool's own words for the same failure
+        // (FilesView.Actions.cs), since the pane's menu works in any tool.
+        else if (outcome.Status == LaunchStatus.Failed)
+        {
+            string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folderPath));
+            WindowNotice.Message = FoldersText.Format("Files_ShowInFolder_Failed_Format", name.Length > 0 ? name : folderPath);
+            WindowNotice.IsOpen = true;
+        }
     }
 
     // The icon picker opened from the menu, beside the item's own icon; the
@@ -639,6 +648,9 @@ public sealed partial class FoldersWindow
 
     // ── Adding by drop ───────────────────────────────────────────────────
 
+    // The message about a drop with no folder lasts until the next drag.
+    private void OnDropZoneDragEnter(object sender, DragEventArgs e) => DropFoldersOnly.Visibility = Visibility.Collapsed;
+
     private void OnDropZoneDragOver(object sender, DragEventArgs e)
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
@@ -648,12 +660,19 @@ public sealed partial class FoldersWindow
     private async void OnDropZoneDrop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        DropFoldersOnly.Visibility = Visibility.Collapsed;
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-        foreach (IStorageItem item in items)
+        string[] folders = [.. items.OfType<StorageFolder>().Where(f => !string.IsNullOrEmpty(f.Path)).Select(f => f.Path)];
+        // Files dropped with folders are left aside without a word; a drop
+        // that holds no folder at all was accepted at DragOver, so it is
+        // answered here rather than ignored.
+        if (folders.Length == 0)
         {
-            if (item is StorageFolder folder && !string.IsNullOrEmpty(folder.Path))
-                await AddAndOpen(folder.Path);
+            DropFoldersOnly.Visibility = Visibility.Visible;
+            DeckleFoldersSource.Log.DropHadNoFolder(items.Count);
+            return;
         }
+        foreach (string path in folders) await AddAndOpen(path);
     }
 
     // ── What the self-check drives ───────────────────────────────────────

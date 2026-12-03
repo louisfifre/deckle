@@ -18,7 +18,8 @@ public sealed partial class DeckleFoldersSource
     public const int EvtPowerToysPageNotOpened    = 83;
 
     // route: "command-palette" (installed: the panel gives its shortcut) or
-    // "install-powertoys" (absent: the panel offers PowerToys' page).
+    // "install-powertoys" (absent: the panel offers PowerToys' page) or
+    // "could-not-check" (the probe threw: the same offer, said as unknown).
     [Event(EvtSearchRouted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -29,7 +30,7 @@ public sealed partial class DeckleFoldersSource
     }
 
     // Windows' package list could not be read: the button offers PowerToys,
-    // as when Command Palette is absent.
+    // saying it could not check rather than that Command Palette is absent.
     [Event(EvtCommandPaletteProbeFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
