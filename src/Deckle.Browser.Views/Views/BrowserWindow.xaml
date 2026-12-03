@@ -301,6 +301,7 @@
                                     </Grid>
                                     <TextBlock Grid.Column="1"
                                                Text="{x:Bind Tooltip, Mode=OneWay}"
+                                               Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
                                     <FontIcon Grid.Column="2"

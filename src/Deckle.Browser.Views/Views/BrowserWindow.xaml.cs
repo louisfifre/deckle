@@ -223,6 +223,7 @@ public sealed partial class BrowserWindow : Window
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;
         PinnedGrid.Margin = open ? new Thickness(8, 0, 8, 8) : new Thickness(4, 0, 4, 8);
         NewTabButton.Margin = open ? new Thickness(8, 0, 8, 4) : new Thickness(4, 0, 4, 4);
+        foreach (PanelItem panel in _byId.Values) panel.InRail = !open;
         UpdateMediaCard();
     }
 
@@ -240,7 +241,7 @@ public sealed partial class BrowserWindow : Window
 
     private PanelItem Register(BrowserItem item)
     {
-        var panel = new PanelItem(item) { Title = item.Title };
+        var panel = new PanelItem(item) { Title = item.Title, InRail = _pane is { IsOpen: false } };
         _byId[item.Id] = panel;
         LoadCachedIcon(panel);
         return panel;
