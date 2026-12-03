@@ -41,6 +41,33 @@ internal static class EngineKeys
         return true;
     }
 
+    /// <summary>Ctrl, Shift and the key, down then up, to the focused window. False when no window of
+    /// this thread has the focus.</summary>
+    public static bool PressWithCtrlShift(int virtualKey)
+    {
+        IntPtr focus = GetFocus();
+        if (focus == IntPtr.Zero) return false;
+        byte[] state = new byte[256];
+        GetKeyboardState(state);
+        byte[] held = (byte[])state.Clone();
+        held[VK_CONTROL] = 0x80;
+        held[VK_LCONTROL] = 0x80;
+        held[0x10] = 0x80;
+        held[0xA0] = 0x80;
+        SetKeyboardState(held);
+        try
+        {
+            uint scan = MapVirtualKey((uint)virtualKey, 0);
+            SendMessage(focus, WM_KEYDOWN, virtualKey, (IntPtr)(1 | (scan << 16)));
+            SendMessage(focus, WM_KEYUP, virtualKey, (IntPtr)(1 | (scan << 16) | (1u << 30) | (1u << 31)));
+        }
+        finally
+        {
+            SetKeyboardState(state);
+        }
+        return true;
+    }
+
     /// <summary>The key, down then up, to the focused window, with Shift held when asked and no other
     /// modifier. False when no window of this thread has the focus.</summary>
     public static bool Press(int virtualKey, bool shift = false)

@@ -40,6 +40,15 @@ public sealed partial class BrowserWindow
         RunShortcut(command);
     }
 
+    // A shortcut the engine keeps for itself, caught in its input window
+    // (EngineZoomKeys): run on the interface thread, as PreviewKeyDown would.
+    private bool OnPageShortcut(KeyGesture gesture)
+    {
+        if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return false;
+        DispatcherQueue.TryEnqueue(() => RunShortcut(command));
+        return true;
+    }
+
     /// <summary>Runs what a shortcut asks, as its keys do.</summary>
     public void RunShortcut(ShortcutCommand command)
     {

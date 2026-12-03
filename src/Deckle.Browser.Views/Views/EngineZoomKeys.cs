@@ -22,13 +22,17 @@ namespace Deckle.Browser.Views;
 // The same input window also tells the window of each character typed in the
 // page (WM_CHAR, without Ctrl or Alt, or with both: AltGr), after the page has received it: the
 // window then asks the page whether it went to no field (TypeToFind).
+//
+// The engine keeps Ctrl with PageUp and PageDown for itself, its accelerator
+// keys off or not, and never hands them to the window: Ctrl+Shift+PageUp and
+// PageDown, which move the tab, are taken here before the engine sees them.
 internal static class EngineZoomKeys
 {
     private const string EngineInputClass = "Chrome_WidgetWin_0";
     private const int GWLP_WNDPROC = -4;
     private const uint WM_KILLFOCUS = 0x0008, WM_NCDESTROY = 0x0082;
     private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105;
-    private const int VK_CONTROL = 0x11, VK_MENU = 0x12;
+    private const int VK_CONTROL = 0x11, VK_MENU = 0x12, VK_SHIFT = 0x10, VK_PRIOR = 0x21, VK_NEXT = 0x22;
 
     private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
@@ -40,21 +44,21 @@ internal static class EngineZoomKeys
     // Each hooked input window: its own procedure, how to reach the core of the
     // page it serves (the shown one: only a shown page has the keyboard), and
     // what its window does with a character typed in the page.
-    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed)> Hooked = [];
+    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed, Func<KeyGesture, bool> Shortcut)> Hooked = [];
 
     // The core whose shortcuts a zoom key turned on, until they go off again.
     private static CoreWebView2? _armed;
 
     /// <summary>Hooks every engine input window under a top-level window that is
     /// not hooked yet. Called on the interface thread after a page's core is made.</summary>
-    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed)
+    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed, Func<KeyGesture, bool> shortcut)
     {
         EnumChildWindows(topLevel, (hwnd, _) =>
         {
             if (!Hooked.ContainsKey(hwnd) && IsEngineInput(hwnd))
             {
                 IntPtr original = SetWindowLongPtr(hwnd, GWLP_WNDPROC, ProcAddress);
-                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core, typed);
+                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core, typed, shortcut);
             }
             return true;
         }, IntPtr.Zero);
@@ -74,6 +78,11 @@ internal static class EngineZoomKeys
     {
         if (!Hooked.TryGetValue(hwnd, out var hook)) return DefWindowProc(hwnd, msg, wParam, lParam);
         int key = (int)wParam;
+
+        // The window says whether it took the key; a taken key never reaches the engine.
+        if (msg == WM_KEYDOWN && key is VK_PRIOR or VK_NEXT && Down(VK_CONTROL) && Down(VK_SHIFT) && !Down(VK_MENU)
+            && hook.Shortcut(new KeyGesture(key == VK_PRIOR ? "PageUp" : "PageDown", Ctrl: true, Shift: true)))
+            return IntPtr.Zero;
 
         if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
         {
