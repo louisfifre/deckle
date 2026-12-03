@@ -1248,6 +1248,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapGraphLayout.cs
 │   │   ├── MapInventory.cs
@@ -1277,6 +1278,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressShortForm.cs
 │   │   │   ├── DeckleFoldersSource.FileRecycling.cs
 │   │   │   ├── Destination.cs
+│   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
 │   │   │   └── FolderPlace.cs
 │   │   ├── Formatting/
@@ -3294,6 +3296,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DenyListing.cs
 │   │   ├── DestinationHistoryTests.cs
 │   │   ├── EntryFormatTests.cs
+│   │   ├── FolderArrangementTests.cs
 │   │   ├── FolderGroupingTests.cs
 │   │   ├── FolderIconRuleTests.cs
 │   │   ├── FolderListingBugNotes.md
