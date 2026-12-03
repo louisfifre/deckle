@@ -3,13 +3,13 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The events of the commands for agents (deckle-folders.exe): EventIds 170-171.
+// The events of the commands for agents (deckle-folders.exe): EventIds 180-181.
 // A line carries the command's words and the stable code of a refusal, never
 // a path, a label or a value.
 public sealed partial class DeckleFoldersSource
 {
-    public const int EvtAgentCommandRan = 170;
-    public const int EvtAgentCommandFailed = 171;
+    public const int EvtAgentCommandRan = 180;
+    public const int EvtAgentCommandFailed = 181;
 
     [Event(EvtAgentCommandRan,
            Level = EventLevel.Informational,
