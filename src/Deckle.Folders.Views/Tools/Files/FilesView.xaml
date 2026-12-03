@@ -81,6 +81,7 @@
                   IsItemClickEnabled="False"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
@@ -157,6 +158,7 @@
                   Visibility="Collapsed"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
@@ -218,6 +220,7 @@
                   Visibility="Collapsed"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at

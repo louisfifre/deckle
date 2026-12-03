@@ -310,9 +310,38 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // action, not a request to open the row.
     private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        // With one click set in Windows the first click already opened the
+        // item: opening again would enter the folder twice or start the
+        // application twice.
+        if (IsSingleClick()) return;
         if (IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is FileRow row) Activate(row);
     }
+
+    // Windows set to "Single-click to open an item" (spec, "Moving among
+    // folders" 7): a plain left click or a touch tap opens the item as a
+    // double-click does. Ctrl+click and Shift+click keep selecting, as does
+    // the keyboard. "Point to select", which Windows pairs with the single
+    // click and which selects on hover, is not built: WinUI has no native
+    // hover-select, and the spec asks only for the open.
+    private void OnItemsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!IsSingleClick()) return;
+        TapItem(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The row is the source's own, unless the caller (the self-check) names it.
+    private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
+    {
+        if (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift)) return;
+        if (IsInButton(source, items)) return;
+        row ??= (source as FrameworkElement)?.DataContext as FileRow;
+        if (row is not null) Activate(row);
+    }
+
+    // The click mode Windows is set to; the self-check forces it to see the
+    // single click without changing the machine's setting.
+    private bool IsSingleClick() => SingleClickForReview ?? ClickSetting.IsSingleClick();
 
     // Enter opens what is selected; Delete sends it to the Recycle Bin, as in
     // File Explorer, but Shift+Delete, which Explorer uses to delete for good,
