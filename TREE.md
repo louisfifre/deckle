@@ -1327,6 +1327,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoRenameRule.cs
 │   │   │   └── PhotoSidecars.cs
 │   │   ├── Properties/
+│   │   │   ├── DeckleFoldersSource.Agents.cs
 │   │   │   ├── DeckleFoldersSource.Properties.cs
 │   │   │   ├── ItemProperty.cs
 │   │   │   └── ItemPropertyStore.cs
