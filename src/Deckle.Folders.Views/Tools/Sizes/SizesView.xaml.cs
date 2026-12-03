@@ -455,6 +455,9 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
     // What SizesReview reads and presses for the self-check.
     internal SizeProgress? ProgressForReview => _scan?.Progress;
 
+    // The scan the view follows, to tell one scan from a restarted one.
+    internal object? ScanForReview => _scan;
+
     internal void StopForReview() => OnStopClick(StopButton, new RoutedEventArgs());
 
     internal bool ShowsCompleteReportForReview => _scan is null && _report is { IsComplete: true };

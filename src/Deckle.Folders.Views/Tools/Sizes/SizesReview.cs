@@ -57,6 +57,11 @@ public static class SizesReview
         if (Views.TryGetValue(window, out SizesView? view)) view.StopForReview();
     }
 
+    // The scan the view follows now, or null; two reads that return the same
+    // object saw the same scan, not one started again.
+    public static object? ScanOf(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.ScanForReview : null;
+
     public static bool ShowsCompleteReport(FoldersWindow window) =>
         Views.TryGetValue(window, out SizesView? view) && view.ShowsCompleteReportForReview;
 }
