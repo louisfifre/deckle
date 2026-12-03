@@ -8,7 +8,7 @@ namespace Deckle.Folders.Tests;
 // nothing.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
-public sealed class PhotoDescriptionStoreTests
+public sealed class ItemDescriptionStoreTests
 {
     static readonly DateTimeOffset Written = new(2026, 11, 15, 10, 30, 0, TimeSpan.FromHours(1));
 
@@ -20,10 +20,10 @@ public sealed class PhotoDescriptionStoreTests
         string shoot = scratch.Folder("Shoot");
         string photo = scratch.File("x", "Shoot", "DSC_0001.JPG");
 
-        var store = new PhotoDescriptionStore(data, shoot);
+        var store = new ItemDescriptionStore(data, shoot);
         store.Set("DSC_0001.JPG", new PhotoDescription("Un chat sur un mur.", "vision-model", Written));
 
-        var reread = new PhotoDescriptionStore(data, shoot);
+        var reread = new ItemDescriptionStore(data, shoot);
         PhotoDescription? description = reread.DescriptionOf("dsc_0001.jpg");
         Assert.NotNull(description);
         Assert.Equal("Un chat sur un mur.", description.Text);
@@ -41,19 +41,19 @@ public sealed class PhotoDescriptionStoreTests
         string shoot = scratch.Folder("Shoot");
         string a = scratch.File("x", "Shoot", "a.JPG");
         string b = scratch.File("x", "Shoot", "b.JPG");
-        var store = new PhotoDescriptionStore(data, shoot);
+        var store = new ItemDescriptionStore(data, shoot);
         store.Set("a.JPG", new PhotoDescription("A", "m", Written));
         store.Set("b.JPG", new PhotoDescription("B", "m", Written));
 
         File.Move(a, Path.Combine(shoot, "renamed.JPG"));
         File.Delete(b);
 
-        var reread = new PhotoDescriptionStore(data, shoot);
+        var reread = new ItemDescriptionStore(data, shoot);
         IReadOnlyList<PhotoFile> photos = PhotoFolder.List(shoot).Photos;
         Assert.Equal(0, reread.CountDescribed(photos));
         Assert.Null(reread.DescriptionOf("renamed.JPG"));
         reread.Set("renamed.JPG", new PhotoDescription("A again", "m", Written));
-        Assert.Equal(1, new PhotoDescriptionStore(data, shoot).CountDescribed(photos));
+        Assert.Equal(1, new ItemDescriptionStore(data, shoot).CountDescribed(photos));
     }
 
     [Fact]
@@ -62,13 +62,13 @@ public sealed class PhotoDescriptionStoreTests
         using var scratch = new ScratchFolder();
         string data = scratch.Folder("data");
         string shoot = scratch.Folder("Shoot");
-        var store = new PhotoDescriptionStore(data, shoot);
+        var store = new ItemDescriptionStore(data, shoot);
         store.Set("a.JPG", new PhotoDescription("A", "m", Written));
         store.Set("b.JPG", new PhotoDescription("B", "m", Written));
 
         store.Settle(removed: ["b.JPG"], renamed: [("a.JPG", "2026-11-15 a.JPG")]);
 
-        var reread = new PhotoDescriptionStore(data, shoot);
+        var reread = new ItemDescriptionStore(data, shoot);
         Assert.Equal("A", reread.DescriptionOf("2026-11-15 a.JPG")?.Text);
         Assert.False(reread.IsDescribed("a.JPG"));
         Assert.False(reread.IsDescribed("b.JPG"));
@@ -80,11 +80,11 @@ public sealed class PhotoDescriptionStoreTests
         using var scratch = new ScratchFolder();
         string data = scratch.Folder("data");
         string shoot = scratch.Folder("Shoot");
-        string path = new PhotoDescriptionStore(data, shoot).FilePath;
+        string path = new ItemDescriptionStore(data, shoot).FilePath;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "{ not json");
 
-        var store = new PhotoDescriptionStore(data, shoot);
+        var store = new ItemDescriptionStore(data, shoot);
 
         Assert.False(store.IsDescribed("a.JPG"));
         Assert.True(File.Exists(path + ".bad"));
@@ -95,9 +95,9 @@ public sealed class PhotoDescriptionStoreTests
     {
         using var scratch = new ScratchFolder();
         string data = scratch.Folder("data");
-        new PhotoDescriptionStore(data, scratch.Folder("One")).Set("a.JPG", new PhotoDescription("A", "m", Written));
+        new ItemDescriptionStore(data, scratch.Folder("One")).Set("a.JPG", new PhotoDescription("A", "m", Written));
 
-        Assert.False(new PhotoDescriptionStore(data, scratch.Folder("Two")).IsDescribed("a.JPG"));
+        Assert.False(new ItemDescriptionStore(data, scratch.Folder("Two")).IsDescribed("a.JPG"));
     }
 }
 

@@ -150,7 +150,7 @@ internal static partial class FoldersSelfCheck
     {
         FoldersToolCatalog.PhotoDescriptionModel = ReviewDescriber;
         FoldersToolCatalog.PhotoDescriptionReadiness = null;
-        string stored = Path.Combine(AppPaths.GetModuleDirectory(FoldersContribution.ModuleId), PhotoDescriptionStore.DirectoryName);
+        string stored = Path.Combine(AppPaths.GetModuleDirectory(FoldersContribution.ModuleId), ItemDescriptionStore.DirectoryName);
         try { if (Directory.Exists(stored)) Directory.Delete(stored, recursive: true); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

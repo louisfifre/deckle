@@ -22,7 +22,7 @@ internal sealed class PhotoDescriptions
     private readonly Func<PhotoDescriptionFailure?> _readiness;
     private readonly Func<Action?> _openSettings;
     private readonly object _lock = new();
-    private readonly Dictionary<string, PhotoDescriptionStore> _stores = new(FolderPaths.Comparer);
+    private readonly Dictionary<string, ItemDescriptionStore> _stores = new(FolderPaths.Comparer);
     private readonly Dictionary<string, CancellationTokenSource> _asked = new(FolderPaths.Comparer);
     private readonly Dictionary<string, PhotoDescriptionFailure> _failures = new(FolderPaths.Comparer);
 
@@ -49,12 +49,12 @@ internal sealed class PhotoDescriptions
     // off the UI thread: the choice is a small file.
     public Task<PhotoDescriptionFailure?> ReadinessAsync() => Task.Run(_readiness);
 
-    public PhotoDescriptionStore StoreOf(string folder)
+    public ItemDescriptionStore StoreOf(string folder)
     {
         lock (_lock)
         {
-            if (_stores.TryGetValue(folder, out PhotoDescriptionStore? store)) return store;
-            store = new PhotoDescriptionStore(_moduleDirectory, folder);
+            if (_stores.TryGetValue(folder, out ItemDescriptionStore? store)) return store;
+            store = new ItemDescriptionStore(_moduleDirectory, folder);
             string storeFolder = store.Folder;
             store.Changed += name => PhotoChanged?.Invoke(Path.Combine(storeFolder, name));
             _stores[folder] = store;
@@ -64,7 +64,7 @@ internal sealed class PhotoDescriptions
 
     public PhotoDescriptionState StateOf(PhotoFile photo)
     {
-        PhotoDescriptionStore store = StoreOf(FolderOf(photo));
+        ItemDescriptionStore store = StoreOf(FolderOf(photo));
         lock (_lock)
         {
             if (_asked.ContainsKey(photo.Path)) return new PhotoDescriptionState(null, true, null);
@@ -78,7 +78,7 @@ internal sealed class PhotoDescriptions
     // already under way is left as it is.
     public async Task DescribeAsync(PhotoFile photo)
     {
-        PhotoDescriptionStore store = StoreOf(FolderOf(photo));
+        ItemDescriptionStore store = StoreOf(FolderOf(photo));
         var stop = new CancellationTokenSource();
         lock (_lock)
         {

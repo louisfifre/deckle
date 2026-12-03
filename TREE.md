@@ -1315,6 +1315,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
 │   │   │   ├── IPhotoDescriber.cs
+│   │   │   ├── ItemDescriptionStore.cs
 │   │   │   ├── MarksApplier.cs
 │   │   │   ├── PhotoDescriber.cs
 │   │   │   ├── PhotoDescription.cs
@@ -1322,13 +1323,16 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoDescriptionPrompt.cs
 │   │   │   ├── PhotoDescriptionQueue.cs
 │   │   │   ├── PhotoDescriptionRun.cs
-│   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
 │   │   │   └── PhotoSidecars.cs
+│   │   ├── Properties/
+│   │   │   ├── DeckleFoldersSource.Properties.cs
+│   │   │   ├── ItemProperty.cs
+│   │   │   └── ItemPropertyStore.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -3286,11 +3290,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── FileMarkStoreTests.cs
+│   │   │   ├── ItemDescriptionStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
-│   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
@@ -3323,6 +3327,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
 │   │   ├── HeaviestFilesTests.cs
+│   │   ├── ItemPropertyStoreTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoBackupPrivilege.cs
