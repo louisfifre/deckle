@@ -221,7 +221,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
     // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
-        MapDetails.For(map, item);
+        _details = MapDetails.For(map, item);
+
+    // The panel last built, for the self-check to read the order of its sections.
+    private UIElement? _details;
+
+    internal IReadOnlyList<string> DetailsSectionsForReview() => MapDetails.SectionTitles(_details);
 
     // The path the window keeps for an item: its file, plus "#name" for a
     // server, which shares its file with the others (MapItem.Id).

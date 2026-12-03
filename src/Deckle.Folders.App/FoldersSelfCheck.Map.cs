@@ -28,6 +28,11 @@ internal static partial class FoldersSelfCheck
         });
         await capture("map-selected", () => window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md"));
 
+        // The panel's sections in the spec's order (Picturing 6, 7): Header
+        // when the item has one, then Measures, then Links last.
+        if (MapReview.DetailsOrderMismatch(window) is { } disorder)
+            throw new InvalidOperationException(disorder);
+
         // Enter on the selected row opens its file, through a launcher that
         // only records it: nothing leaves the app.
         var launcher = new RecordingLauncher();

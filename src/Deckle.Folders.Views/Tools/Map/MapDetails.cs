@@ -62,6 +62,24 @@ internal static class MapDetails
         return root;
     }
 
+    // The titles of the sections of a panel built by For, top to bottom, for
+    // the self-check: the sheet's sections after its head, then Links.
+    internal static IReadOnlyList<string> SectionTitles(UIElement? panel)
+    {
+        var titles = new List<string>();
+        if (panel is not StackPanel root) return titles;
+        foreach (UIElement child in root.Children)
+        {
+            // The sheet: its first child is the head (kind and name), not a section.
+            IEnumerable<UIElement> sections = child is StackPanel sheet && ReferenceEquals(child, root.Children[0])
+                ? sheet.Children.Skip(1)
+                : [child];
+            foreach (UIElement section in sections)
+                if (section is StackPanel { Children: [TextBlock title, ..] }) titles.Add(title.Text);
+        }
+        return titles;
+    }
+
     // The form of the links last chosen; Picture until the person chooses.
     private static bool _linksAsList;
 
