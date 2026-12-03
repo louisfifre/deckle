@@ -27,13 +27,14 @@ internal static class MapInventoryBuilder
         public List<MapHit>? Hits { get; set; }
     }
 
-    public static MapInventory Build(string folder, MapLimits limits, CancellationToken cancellation)
+    public static MapInventory Build(string folder, MapLimits limits, CancellationToken cancellation,
+        IProgress<int>? progress = null, bool keepOnStop = false)
     {
         var clock = Stopwatch.StartNew();
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         try
         {
-            return BuildCore(root, limits, cancellation, clock);
+            return BuildCore(root, limits, cancellation, clock, progress, keepOnStop);
         }
         catch (OperationCanceledException)
         {
@@ -42,9 +43,11 @@ internal static class MapInventoryBuilder
         }
     }
 
-    private static MapInventory BuildCore(string root, MapLimits limits, CancellationToken cancellation, Stopwatch clock)
+    private static MapInventory BuildCore(string root, MapLimits limits, CancellationToken cancellation, Stopwatch clock,
+        IProgress<int>? progress, bool keepOnStop)
     {
-        MapWalkResult walk = MapFolderWalk.Walk(root, limits, cancellation);
+        MapWalkResult walk = MapFolderWalk.Walk(root, limits, cancellation, progress, keepOnStop);
+        bool stopped = walk.Stopped;
         if (walk.Failure != MapWalkFailure.None)
         {
             var failure = walk.Failure == MapWalkFailure.NotFound ? MapInventoryFailure.NotFound : MapInventoryFailure.AccessDenied;
@@ -62,6 +65,11 @@ internal static class MapInventoryBuilder
         var drafts = new Dictionary<string, Draft>(StringComparer.OrdinalIgnoreCase);
         foreach ((string relative, string full) in fullPaths)
         {
+            if (keepOnStop && cancellation.IsCancellationRequested)
+            {
+                stopped = true;
+                break;
+            }
             cancellation.ThrowIfCancellationRequested();
             ReadMcpConfig(relative, full, limits, drafts, skipped);
             MapFileFacts facts = Facts(relative);
@@ -83,8 +91,22 @@ internal static class MapInventoryBuilder
             };
         }
 
-        FollowImports(root, drafts, Exists, Facts, cancellation);
-        List<MapLink> links = ReadLinks(root, drafts, fullPaths, Facts, cancellation);
+        // Stopped, the person keeps the items found and no links: the links
+        // need every file read, and the person asked not to wait for it.
+        List<MapLink> links = [];
+        if (!stopped)
+        {
+            try
+            {
+                FollowImports(root, drafts, Exists, Facts, cancellation);
+                links = ReadLinks(root, drafts, fullPaths, Facts, cancellation);
+            }
+            catch (OperationCanceledException) when (keepOnStop)
+            {
+                stopped = true;
+                links = [];
+            }
+        }
 
         List<MapItem> items = [.. drafts.Values.Select(d => Finish(d, skipped))];
         items.Sort((a, b) => a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind)
@@ -92,8 +114,9 @@ internal static class MapInventoryBuilder
             : string.CompareOrdinal(a.RelativePath, b.RelativePath));
         skipped.Sort((a, b) => string.CompareOrdinal(a.RelativePath, b.RelativePath));
 
-        DeckleFolderMapSource.Log.MapInventoryBuilt(items.Count, links.Count, skipped.Count, clock.ElapsedMilliseconds);
-        return new MapInventory(root, items, links, skipped, walk.Truncated, MapInventoryFailure.None);
+        if (stopped) DeckleFolderMapSource.Log.MapInventoryStopped(items.Count, clock.ElapsedMilliseconds);
+        else DeckleFolderMapSource.Log.MapInventoryBuilt(items.Count, links.Count, skipped.Count, clock.ElapsedMilliseconds);
+        return new MapInventory(root, items, links, skipped, walk.Truncated, MapInventoryFailure.None, stopped);
     }
 
     private static string NameOf(MapItemKind kind, MapFileFacts facts)

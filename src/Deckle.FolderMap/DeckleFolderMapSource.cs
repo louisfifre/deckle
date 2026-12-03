@@ -23,6 +23,7 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
     public const int EvtMapInventoryTruncated  = 3;
     public const int EvtMapInventoryCancelled  = 4;
     public const int EvtMapConfigUnreadable    = 5;
+    public const int EvtMapInventoryStopped    = 6;
 
     [Event(EvtMapInventoryBuilt,
            Level = EventLevel.Verbose,
@@ -62,6 +63,16 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
     public void MapInventoryCancelled(long elapsed_ms)
     {
         if (IsEnabled()) WriteEvent(EvtMapInventoryCancelled, elapsed_ms);
+    }
+
+    // The person stopped the reading: the map shows the items found so far.
+    [Event(EvtMapInventoryStopped,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "items={0} | elapsed_ms={1}")]
+    public void MapInventoryStopped(long items, long elapsed_ms)
+    {
+        if (IsEnabled()) WriteEvent(EvtMapInventoryStopped, items, elapsed_ms);
     }
 
     [Event(EvtMapConfigUnreadable,

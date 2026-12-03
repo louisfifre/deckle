@@ -74,4 +74,7 @@ public sealed record MapItem
     public string? Summary { get; init; }
 
     public bool IsAlwaysRead => Loading == MapLoading.AtSessionStart;
+
+    // The family of the file that holds the item, by its extension.
+    public MapFileFamily Family => MapFileFamilies.Of(Path);
 }

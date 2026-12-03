@@ -1248,6 +1248,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapGraphLayout.cs
 │   │   ├── MapInventory.cs
@@ -3233,6 +3234,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
+│   │   ├── MapFileFamilyTests.cs
 │   │   ├── MapGraphLayoutTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
