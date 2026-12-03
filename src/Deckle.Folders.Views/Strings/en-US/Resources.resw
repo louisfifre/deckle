@@ -146,6 +146,12 @@
   <data name="Details_Size" xml:space="preserve"><value>Size</value></data>
   <data name="Details_Modified" xml:space="preserve"><value>Date modified</value></data>
   <data name="Details_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Song_Section" xml:space="preserve"><value>Song</value></data>
+  <data name="Song_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Song_Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Song_Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Song_Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Song_Track" xml:space="preserve"><value>Track</value></data>
   <data name="Kind_Folder" xml:space="preserve"><value>File folder</value></data>
   <data name="Kind_File" xml:space="preserve"><value>File</value></data>
   <data name="Kind_File_Format" xml:space="preserve"><value>{0} File</value></data>
@@ -176,7 +182,6 @@
   <data name="Photos_Mark_KeysLarge" xml:space="preserve"><value>K to keep · X to delete · ← → next photo</value></data>
   <data name="Photos_Section_Capture" xml:space="preserve"><value>Capture</value></data>
   <data name="Photos_Section_Video" xml:space="preserve"><value>Video</value></data>
-  <data name="Photos_Video_Date" xml:space="preserve"><value>Date modified</value></data>
   <data name="Photos_Video_Duration" xml:space="preserve"><value>Duration</value></data>
   <data name="Photos_Capture_Taken" xml:space="preserve"><value>Date taken</value></data>
   <data name="Photos_Capture_Camera" xml:space="preserve"><value>Camera</value></data>
