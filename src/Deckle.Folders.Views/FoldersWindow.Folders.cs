@@ -660,7 +660,6 @@ public sealed partial class FoldersWindow
     private async void OnDropZoneDrop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
-        DropFoldersOnly.Visibility = Visibility.Collapsed;
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
         await AddDroppedAsync(
             [.. items.OfType<StorageFolder>().Where(f => !string.IsNullOrEmpty(f.Path)).Select(f => f.Path)],
@@ -672,6 +671,9 @@ public sealed partial class FoldersWindow
     // among the dropped items, and how many items were dropped in all.
     private async Task AddDroppedAsync(string[] folders, int itemCount)
     {
+        // A drop answers the one before it: the message of an earlier drop
+        // with no folder is gone as soon as this one is taken.
+        DropFoldersOnly.Visibility = Visibility.Collapsed;
         // Files dropped with folders are left aside without a word; a drop
         // that holds no folder at all was accepted at DragOver, so it is
         // answered here rather than ignored.

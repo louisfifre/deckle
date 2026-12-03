@@ -86,9 +86,27 @@ internal static partial class FoldersSelfCheck
 
         // A run kept with -KeepData may already hold the sample: the empty
         // state is then not there to photograph.
-        if (!window.HasAddedFolders) await Capture("empty");
-
         string sample = SampleFolder.Create(Path.Combine(AppPaths.UserDataRoot, "self-check-sample"));
+        if (!window.HasAddedFolders)
+        {
+            await Capture("empty");
+
+            // A drop of a file alone says folders only and adds nothing; a
+            // drop of a folder with a file adds the folder (the file is left
+            // aside). The folder is removed again for the steps that follow.
+            string file = Path.Combine(sample, "notes-2023.zip");
+            string folder = Path.Combine(sample, "Documents");
+            await Capture("empty-drop-file", async () =>
+            {
+                Check(await window.DropForReviewAsync(file), "A drop of a file alone did not show the folders-only message.");
+                Check(!window.HasAddedFolders, "A drop of a file alone added a folder.");
+            });
+            Check(!await window.DropForReviewAsync(folder, file), "A drop of a folder and a file showed the folders-only message.");
+            Check(window.HasAddedFolders, "A drop of a folder and a file added nothing.");
+            await window.RemoveFolderForReviewAsync(folder);
+            Check(!window.HasAddedFolders, "The folder added by the drop could not be removed.");
+        }
+
         await Capture("files", () => window.AddFolderForReviewAsync(sample));
         await Capture("files-selected", () => window.SelectForReviewAsync("notes-2023.zip"));
 
