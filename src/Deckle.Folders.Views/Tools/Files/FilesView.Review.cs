@@ -48,6 +48,26 @@ internal sealed partial class FilesView
         return true;
     }
 
+    // Windows' click mode forced for the walk (null: as Windows is set), so
+    // the single click is seen without changing the machine's setting.
+    internal bool? SingleClickForReview { get; set; }
+
+    // A plain click on that item, through the handler a click takes. False
+    // when the row is not in the folder or its container is not realized.
+    internal bool ClickItemForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return false;
+        ListViewBase items = ItemsOf(Display);
+        items.ScrollIntoView(row);
+        items.UpdateLayout();
+        if (items.ContainerFromItem(row) is not FrameworkElement container) return false;
+        if (IsSingleClick()) TapItem(container, items, row);
+        return true;
+    }
+
+    internal int RowCountForReview => _rows.Count;
+
     // A click on the empty part of the shown display, below its rows. True
     // when it cleared a selection and none is left.
     internal bool TapEmptyForReview() => ClearSelectionUnlessOn(ItemsOf(Display)) && SelectedRows().Count == 0;

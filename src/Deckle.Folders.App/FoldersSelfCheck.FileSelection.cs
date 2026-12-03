@@ -17,6 +17,14 @@ internal static partial class FoldersSelfCheck
     private static async Task WalkFoldersFileSelectionAsync(
         FoldersWindow window, Func<string, Func<Task>?, Task> capture)
     {
+        // One click on a folder with Windows' click mode forced to single
+        // opens it (spec, "Moving among folders" 7); back, with the item
+        // selected again, so the states below see what they saw before. No
+        // image: the walk checks the behaviour.
+        await FilesReview.SingleClickOpensAsync(window, "Documents");
+        await window.OpenForReviewAsync("..");
+        await window.SelectForReviewAsync("notes-2023.zip");
+
         // A folder and two files: the panel counts the folder and sums the
         // files alone.
         await capture("files-several-selected",
@@ -39,7 +47,12 @@ internal static partial class FoldersSelfCheck
         await capture("files-long-name-large-rows", () => LongName(FileListDisplay.LargeRows));
         await capture("files-long-name", () => LongName(FileListDisplay.List));
 
-        await capture("files-empty-folder", () => window.OpenForReviewAsync(SampleFolder.EmptyFolderName));
+        await capture("files-empty-folder", async () =>
+        {
+            await window.OpenForReviewAsync(SampleFolder.EmptyFolderName);
+            // None of the folder left may stay in the centre.
+            FilesReview.RequireRowCount(window, 0);
+        });
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");
 

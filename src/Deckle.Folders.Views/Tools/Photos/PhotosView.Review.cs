@@ -13,6 +13,18 @@ internal sealed partial class PhotosView
         if (tile is not null) OpenLarge(tile);
     }
 
+    // The marks file of the folder shown, broken as a bad write would leave
+    // it, then the folder shown again: the bar of a damaged file. Showing the
+    // folder again once the marks are set anew closes it.
+    internal async Task DamageMarksFileForReviewAsync()
+    {
+        if (_place is not { } place || _store is not { } store) return;
+        await _queue.Run(() => File.WriteAllText(store.FilePath, "{ not json"));
+        await ShowAsync(place, null, CancellationToken.None);
+    }
+
+    internal Task ShowAgainForReview() => _place is { } place ? ShowAsync(place, null, CancellationToken.None) : Task.CompletedTask;
+
     internal void LeaveLargeForReview() => LeaveLarge(restoreFocus: true);
 
     // The panel's "Describe this photo" and "Stop", on the photo selected.

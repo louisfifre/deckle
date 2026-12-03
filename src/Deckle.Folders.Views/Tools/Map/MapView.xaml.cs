@@ -74,6 +74,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showing;
+        // Another folder: the old folder's rows, graph and total must not
+        // stay up during the walk. The same folder keeps them until the new
+        // ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+            ClearForOtherFolder();
         Progress.Visibility = Visibility.Visible;
         MapInventory map;
         try
@@ -88,9 +93,37 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         if (cancellation.IsCancellationRequested) return;
 
         _map = map;
+        _shownFolder = place.Path;
         _selection = selection;
         EmptyTitle.Text = FoldersText.Format("Map_Empty_Format", place.Name);
         Show();
+    }
+
+    // The folder whose inventory the view holds; null while it holds none.
+    private string? _shownFolder;
+
+    // Takes away what the old folder's inventory drew: the lists, the graph,
+    // the total, the truncation bar and any message.
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        _map = null;
+        _filling = true;
+        try
+        {
+            Rows.ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        Toolbar.Visibility = Visibility.Collapsed;
+        Header.Visibility = Rows.Visibility = LargeGraph.Visibility = Visibility.Collapsed;
+        EmptyState.Visibility = Visibility.Collapsed;
+        Total.Visibility = Visibility.Collapsed;
+        Truncated.IsOpen = false;
+        Notice.IsOpen = false;
+        Message.Visibility = Visibility.Collapsed;
     }
 
     private void Show()
@@ -163,8 +196,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         SectionsButton.IsChecked = _bySections;
 
         Total.Visibility = filter.AlwaysReadOnly && rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        TotalLabel.Text = FoldersText.Format("Map_Total_Format", rows.Count);
-        TotalTokens.Text = MapKindText.Count(MapListFilter.EstimatedTokensOf(shown));
+        // What the session really starts with: the always-read files plus the
+        // name and description of each skill and agent, so the figure is the
+        // inventory's and not the sum of the rows shown. An estimate: "About".
+        TotalLabel.Text = FoldersText.Format("Map_Total_Format", MapKindText.Count(rows.Count));
+        TotalTokens.Text = FoldersText.Format("Map_Tokens_Format", MapKindText.Count(map.EstimatedStartupTokens));
+        ToolTipService.SetToolTip(Total, FoldersText.Get("Map_Total_Tip"));
 
         MapRow? selected;
         _filling = true;

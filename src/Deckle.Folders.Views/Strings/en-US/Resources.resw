@@ -79,6 +79,8 @@
   <data name="Folders_NotFound_Body_Format" xml:space="preserve"><value>Deckle Folders can no longer find {0}. The folder may have been moved, renamed or deleted, or its drive isn't connected. Once it's back, refresh.</value></data>
   <data name="Folders_Unreadable_Title" xml:space="preserve"><value>This folder can't be read</value></data>
   <data name="Folders_Unreadable_Body_Format" xml:space="preserve"><value>Deckle Folders can't access {0}. Check that you have permission to open it, then refresh.</value></data>
+  <data name="Folders_ToolFailed_Title_Format" xml:space="preserve"><value>{0} couldn't show this folder</value></data>
+  <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
   <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
@@ -194,6 +196,13 @@
   <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
   <data name="Photos_Destroyed_One" xml:space="preserve"><value>{0} photo was permanently deleted instead of going to the Recycle Bin.</value></data>
   <data name="Photos_Destroyed_Other" xml:space="preserve"><value>{0} photos were permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Photos_Apply_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Photos_ApplyFailed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
+  <data name="Photos_ApplyFailed_Message" xml:space="preserve"><value>Something went wrong. Some photos may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Photos_MarksDamaged_Title" xml:space="preserve"><value>The marks of this folder couldn't be read</value></data>
+  <data name="Photos_MarksDamaged_Message" xml:space="preserve"><value>The file was damaged. It was set aside, and the photos show as unmarked.</value></data>
+  <data name="Marks_NotSaved_Title" xml:space="preserve"><value>Marks couldn't be saved</value></data>
+  <data name="Marks_NotSaved_Message" xml:space="preserve"><value>The last marks are shown but will be lost when Folders closes. Check that the drive has room and is not read-only.</value></data>
   <data name="Photos_NamesMore_Format" xml:space="preserve"><value>{0} and {1} more</value></data>
   <data name="Photos_Describe_Folder" xml:space="preserve"><value>Describe the folder</value></data>
   <data name="Photos_Describe_Progress_Format" xml:space="preserve"><value>{0} of {1} described</value></data>
@@ -240,6 +249,10 @@
   <data name="Sizes_LooseFiles_Format" xml:space="preserve"><value>Files in this folder ({0})</value></data>
   <data name="Sizes_Row_Automation_Format" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Sizes_Heavy_Automation_Format" xml:space="preserve"><value>{0}, in {1}, {2}</value></data>
+  <data name="Sizes_LinksSkipped_One" xml:space="preserve"><value>1 linked folder not counted.</value></data>
+  <data name="Sizes_LinksSkipped_Many_Format" xml:space="preserve"><value>{0} linked folders not counted.</value></data>
+  <data name="Sizes_OnlineOnly_One_Format" xml:space="preserve"><value>1 online-only file not counted: {0} stored in the cloud, not on this drive.</value></data>
+  <data name="Sizes_OnlineOnly_Many_Format" xml:space="preserve"><value>{0} online-only files not counted: {1} stored in the cloud, not on this drive.</value></data>
   <data name="Sizes_Unreadable_One" xml:space="preserve"><value>A folder couldn't be read. Its size isn't counted.</value></data>
   <data name="Sizes_Unreadable_Many_Format" xml:space="preserve"><value>{0} folders couldn't be read. Their size isn't counted.</value></data>
   <data name="Sizes_PlaceUnreadable" xml:space="preserve"><value>This folder couldn't be read in full. The sizes count only what was read.</value></data>
@@ -290,8 +303,9 @@
   <data name="Map_NoMatch" xml:space="preserve"><value>No item matches the filters.</value></data>
   <data name="Map_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="Map_AccessDenied" xml:space="preserve"><value>You don't have access to this folder.</value></data>
-  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial inventory: the scan stopped after {0} items.</value></data>
-  <data name="Map_Total_Format" xml:space="preserve"><value>Total always read ({0})</value></data>
+  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
+  <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
+  <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
   <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>

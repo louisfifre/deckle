@@ -235,6 +235,15 @@
 
                 <ContentPresenter x:Name="CentreHost" Grid.Row="1" />
 
+                <!-- While another folder is read and no tool shows yet: the
+                     old folder's view is gone from the centre. The margin is
+                     the tools' own (12 padding, 4 inset, 8 top). -->
+                <ProgressBar x:Name="CentreProgress"
+                             Margin="16,8,16,0"
+                             VerticalAlignment="Top"
+                             IsIndeterminate="True"
+                             Visibility="Collapsed" />
+
                 <!-- Before any folder is added (12.11). -->
                 <ScrollViewer x:Name="EmptyState" Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32" Spacing="24" MaxWidth="584">

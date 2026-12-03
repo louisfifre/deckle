@@ -13,6 +13,10 @@ public sealed partial class FoldersWindow
 
     public bool HasAddedFolders => _folders.Folders.Count > 0;
 
+    // The name of the folder the window shows, for a step that checks a click
+    // opened one.
+    public string? CurrentFolderNameForReview => Place is null ? null : System.IO.Path.GetFileName(Place.Path);
+
     public IReadOnlyList<string> ToolIds => [.. _tools.Select(t => t.Id)];
 
     public async Task AddFolderForReviewAsync(string path)
