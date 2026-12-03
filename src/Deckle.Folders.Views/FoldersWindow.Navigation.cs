@@ -60,10 +60,13 @@ public sealed partial class FoldersWindow
         CentreHost.Visibility = Visibility.Visible;
         // Another folder: the centre empties at once and says it is waiting,
         // rather than keep the old folder's rows up beside the new address.
-        // The same folder (F5) keeps what it shows.
+        // The same folder (F5) keeps what it shows. The view is hidden, not
+        // taken out of the centre: leaving the tree would unload it, and the
+        // sizes view reads an unload as coming back to the tool, which serves
+        // a stopped report to the next Refresh instead of measuring.
         if (_centreFolder is null || !FolderPaths.Comparer.Equals(_centreFolder, place.Path))
         {
-            CentreHost.Content = null;
+            CentreHost.Visibility = Visibility.Collapsed;
             CentreProgress.Visibility = Visibility.Visible;
         }
         _centreFolder = place.Path;

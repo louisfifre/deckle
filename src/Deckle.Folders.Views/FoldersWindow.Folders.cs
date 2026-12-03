@@ -622,6 +622,7 @@ public sealed partial class FoldersWindow
         message.Children.Add(remove);
 
         CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
         _unreachableShown = root.Path;
     }
 

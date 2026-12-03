@@ -138,6 +138,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         {
             IFoldersToolView view = ViewOf(tool);
             CentreHost.Content = view.Content;
+            CentreHost.Visibility = Visibility.Visible;
             // The view shows its own wait from here (and empties itself for
             // another folder), so the window's bar gives way.
             CentreProgress.Visibility = Visibility.Collapsed;
@@ -197,6 +198,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
             TextWrapping = TextWrapping.Wrap,
         });
         CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
     }
 
     private IFoldersToolView ViewOf(IFoldersTool tool)
