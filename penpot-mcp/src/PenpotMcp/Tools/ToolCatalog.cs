@@ -39,6 +39,16 @@ public static class ToolCatalog
                 async (a, ct) => new ToolOutput(await new Draw(c.Api, profile).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), ParseShapes(a), ct)),
                 ReadOnly: false));
+        if (c.DrawThroughApi && profile == ClientProfile.Manager)
+            tools.Add(new("make_component",
+                "Turns a board of a reference page into a main component of its file, so that draw_shapes can place it by name. The file must be shared as a library.",
+                Schema(["application", "page", "board"],
+                    ("application", Str("File name, as find_designs gives it.")),
+                    ("page", Str("Reference page that holds the board.")),
+                    ("board", Str("Board name; « Group / Name » files the component under a group."))),
+                async (a, ct) => new ToolOutput(await new MakeComponent(c.Api).RunAsync(
+                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ct)),
+                ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
                 "Exports one board, or every board of a page, as PNG images to show the person.",

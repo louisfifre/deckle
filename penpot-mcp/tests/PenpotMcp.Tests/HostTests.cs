@@ -105,7 +105,11 @@ public class HostTests
         Assert.Equal(
             ["draw_shapes", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
             sessionTools.Select(t => t.Name).Order().ToArray());
-        Assert.Equal(sessionTools.Select(t => t.Name), managerTools.Select(t => t.Name));
+        Assert.Equal(
+            sessionTools.Select(t => t.Name).Concat(["make_component"]).Order(),
+            managerTools.Select(t => t.Name).Order());
+        var names = managerTools.Select(t => t.Name).ToList();
+        Assert.Equal(names.IndexOf("draw_shapes") + 1, names.IndexOf("make_component"));
         Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
             sessionTools.Single(t => t.Name == "draw_shapes").Description);
         Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code.",
@@ -117,8 +121,11 @@ public class HostTests
     {
         await using var host = await StartAsync(false);
         await using var session = await ConnectAsync(host, Session);
+        await using var manager = await ConnectAsync(host, Manager);
         var tools = await session.ListToolsAsync(cancellationToken: Ct);
         Assert.DoesNotContain(tools, t => t.Name == "draw_shapes");
+        Assert.DoesNotContain(tools, t => t.Name == "make_component");
+        Assert.DoesNotContain(await manager.ListToolsAsync(cancellationToken: Ct), t => t.Name is "draw_shapes" or "make_component");
         Assert.Contains("Drawing, and copying a reference page into an exploration, go through Penpot's own MCP, with the file open in a browser tab.", session.ServerInstructions);
     }
 
@@ -177,12 +184,13 @@ public class CatalogTests
     [Theory]
     [InlineData(ClientProfile.Session)]
     [InlineData(ClientProfile.Manager)]
-    public void The_tool_set_is_exactly_the_six_names_and_every_schema_closes_additional_properties(ClientProfile profile)
+    public void The_tool_set_is_exactly_the_known_names_and_every_schema_closes_additional_properties(ClientProfile profile)
     {
         var tools = ToolCatalog.Build(profile, Context(true));
-        Assert.Equal(
-            ["find_designs", "open_exploration", "draw_shapes", "show_boards", "put_in_reference", "new_application"],
-            tools.Select(t => t.Name).ToArray());
+        string[] expected = profile == ClientProfile.Manager
+            ? ["find_designs", "open_exploration", "draw_shapes", "make_component", "show_boards", "put_in_reference", "new_application"]
+            : ["find_designs", "open_exploration", "draw_shapes", "show_boards", "put_in_reference", "new_application"];
+        Assert.Equal(expected, tools.Select(t => t.Name).ToArray());
         foreach (var tool in tools)
         {
             Assert.False(tool.InputSchema["additionalProperties"]!.GetValue<bool>(), tool.Name);
@@ -193,10 +201,12 @@ public class CatalogTests
         Assert.Equal(1, draw.InputSchema["properties"]!["shapes"]!["minItems"]!.GetValue<int>());
     }
 
-    [Fact]
-    public void Draw_is_not_mounted_when_drawing_through_the_api_is_off()
+    [Theory]
+    [InlineData(ClientProfile.Session)]
+    [InlineData(ClientProfile.Manager)]
+    public void Draw_and_make_component_are_not_mounted_when_drawing_through_the_api_is_off(ClientProfile profile)
     {
-        var names = ToolCatalog.Build(ClientProfile.Session, Context(false)).Select(t => t.Name).ToArray();
+        var names = ToolCatalog.Build(profile, Context(false)).Select(t => t.Name).ToArray();
         Assert.Equal(["find_designs", "open_exploration", "show_boards", "put_in_reference", "new_application"], names);
     }
 

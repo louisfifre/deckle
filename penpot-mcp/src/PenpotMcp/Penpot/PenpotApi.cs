@@ -37,12 +37,14 @@ public sealed class PenpotFile
     public long Revn { get; }
     public long Vern { get; }
     public IReadOnlyList<PageInfo> Pages { get; }
+    /// <summary>The raw data.components of the file, as returned by get-file.</summary>
+    public JsonObject Components { get; }
 
     private PenpotFile(Guid id, string name, Guid projectId, long revn, long vern,
-        IReadOnlyList<PageInfo> pages, Dictionary<Guid, Dictionary<Guid, JsonObject>> objectsByPage)
+        IReadOnlyList<PageInfo> pages, Dictionary<Guid, Dictionary<Guid, JsonObject>> objectsByPage, JsonObject components)
     {
         Id = id; Name = name; ProjectId = projectId; Revn = revn; Vern = vern;
-        Pages = pages; _objectsByPage = objectsByPage;
+        Pages = pages; _objectsByPage = objectsByPage; Components = components;
     }
 
     /// <summary>The raw shape objects of a page, as returned by get-file.</summary>
@@ -81,7 +83,8 @@ public sealed class PenpotFile
             file["revn"]?.GetValue<long>() ?? 0,
             file["vern"]?.GetValue<long>() ?? 0,
             pages,
-            objectsByPage);
+            objectsByPage,
+            data["components"] as JsonObject ?? new JsonObject());
     }
 }
 

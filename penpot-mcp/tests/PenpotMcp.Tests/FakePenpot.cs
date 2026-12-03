@@ -9,7 +9,7 @@ namespace PenpotMcp.Tests;
 
 /// <summary>
 /// An in-memory Penpot behind the HttpMessageHandler seam. It applies update-file changes
-/// (add-page, mod-page, mov-page, add-obj, mod-obj set) and rejects any del-* change with 400.
+/// (add-page, mod-page, mov-page, add-obj, add-component, mod-obj set; a null val removes the key) and rejects any del-* change with 400.
 /// </summary>
 public sealed class FakePenpot : HttpMessageHandler
 {
@@ -308,6 +308,17 @@ public sealed class FakePenpot : HttpMessageHandler
                     var key = string.Concat(attr.Split('-').Select((w, i) => i == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]));
                     if (op["val"] is null) obj.Remove(key); else obj[key] = op["val"]!.DeepClone();
                 }
+                break;
+            }
+            case "add-component":
+            {
+                var id = Guid.Parse(change["id"]!.GetValue<string>());
+                file.Components[id] = new JsonObject
+                {
+                    ["id"] = id.ToString(), ["name"] = change["name"]!.DeepClone(), ["path"] = change["path"]!.DeepClone(),
+                    ["mainInstanceId"] = change["mainInstanceId"]!.DeepClone(),
+                    ["mainInstancePage"] = change["mainInstancePage"]!.DeepClone(),
+                };
                 break;
             }
             default:

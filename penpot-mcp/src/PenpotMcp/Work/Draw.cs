@@ -265,12 +265,12 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 foreach (var (key, value) in components)
                 {
                     if (value is not JsonObject c || c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone) continue;
-                    if (!string.Equals(Workspace.Str(c["name"]), name, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), name, StringComparison.OrdinalIgnoreCase)) continue;
                     var pageId = Guid.Parse(Workspace.Str(c["mainInstancePage"])!);
                     return new FoundComponent(libraryId, Guid.Parse(Workspace.Str(c["id"]) ?? key),
                         Guid.Parse(Workspace.Str(c["mainInstanceId"])!), file.Objects(pageId));
                 }
-            var known = libs.SelectMany(l => l.Components).Select(kv => Workspace.Str(kv.Value?["name"]) ?? "");
+            var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"])));
             throw new InvalidOperationException(
                 $"The design system has no component named {Workspace.Q(name)}. Components: {Workspace.Names(known)}.");
         }

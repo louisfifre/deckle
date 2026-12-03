@@ -386,6 +386,126 @@ public class ToolBehaviourTests
         Assert.True(go["componentRoot"]!.GetValue<bool>());
     }
 
+    private sealed class DesignWorld
+    {
+        public World W { get; } = new();
+        public FakePenpot.FakePage Page { get; }
+        public Guid Board { get; }
+        public Guid Child { get; }
+
+        public DesignWorld(string boardName = "Button / Accent")
+        {
+            var fake = W.Fake;
+            var system = fake.AddApplication(W.Project, "WinUI");
+            system.IsShared = true;
+            System = system;
+            Page = fake.AddPageAfter(system, PageNames.References, "Composants");
+            Board = fake.AddBoard(system, Page, boardName, new Rect(0, 0, 120, 40));
+            Child = fake.AddRectangle(Page, "Fond", new Rect(0, 0, 120, 40), Board);
+            W.App.Libraries.Add(system.Id);
+        }
+
+        public FakePenpot.FakeFile System { get; }
+    }
+
+    private static IEnumerable<JsonObject> Changes(FakePenpot fake, string type) =>
+        fake.AllChanges.Where(c => c["type"]!.GetValue<string>() == type);
+
+    private static JsonNode? SetVal(JsonObject modObj, string attr) =>
+        modObj["operations"]!.AsArray().Single(o => o!["attr"]!.GetValue<string>() == attr)!["val"];
+
+    [Fact]
+    public async Task Make_component_adds_the_component_and_marks_the_board_and_its_children()
+    {
+        var d = new DesignWorld();
+        var text = await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
+
+        Assert.Equal("component « Button / Accent » made from board « Button / Accent » on « Composants »", text);
+        var add = Changes(d.W.Fake, "add-component").Single();
+        Assert.Equal("Accent", add["name"]!.GetValue<string>());
+        Assert.Equal("Button", add["path"]!.GetValue<string>());
+        Assert.Equal(d.Board.ToString(), add["mainInstanceId"]!.GetValue<string>());
+        Assert.Equal(d.Page.Id.ToString(), add["mainInstancePage"]!.GetValue<string>());
+
+        var onBoard = Changes(d.W.Fake, "mod-obj").Single(c => c["id"]!.GetValue<string>() == d.Board.ToString());
+        Assert.Equal(d.System.Id.ToString(), SetVal(onBoard, "component-file")!.GetValue<string>());
+        Assert.True(SetVal(onBoard, "component-root")!.GetValue<bool>());
+        Assert.True(SetVal(onBoard, "main-instance")!.GetValue<bool>());
+        Assert.Equal(add["id"]!.GetValue<string>(), SetVal(onBoard, "component-id")!.GetValue<string>());
+
+        var onChild = Changes(d.W.Fake, "mod-obj").Single(c => c["id"]!.GetValue<string>() == d.Child.ToString());
+        Assert.Null(SetVal(onChild, "component-root"));
+        Assert.Contains(add["id"]!.GetValue<string>(), d.System.Components.Keys.Select(k => k.ToString()));
+    }
+
+    [Fact]
+    public async Task Draw_places_a_component_made_by_make_component_by_its_full_name()
+    {
+        var d = new DesignWorld();
+        await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
+        await new OpenExploration(d.W.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await new Draw(d.W.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Go", 5, 6, 1, 1, Component: "button / accent")], Ct);
+        var go = d.W.Fake.PageNamed(d.W.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
+        var id = Assert.Single(d.System.Components.Keys);
+        Assert.Equal(id.ToString(), go["componentId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Make_component_renames_a_board_whose_name_is_not_in_the_group_form_before_adding_the_component()
+    {
+        var d = new DesignWorld(" Button/Accent ");
+        await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", " Button/Accent ", Ct);
+        var order = d.W.Fake.AllChanges.Select(c => c["type"]!.GetValue<string>()).ToList();
+        Assert.True(order.IndexOf("mod-obj") < order.IndexOf("add-component"));
+        Assert.Equal("Button / Accent", d.Page.Objects[d.Board]["name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_without_writing_a_board_on_a_work_in_progress_page()
+    {
+        var d = new DesignWorld();
+        var wip = d.W.Fake.AddPageAfter(d.System, PageNames.WorkInProgress, "Essai");
+        d.W.Fake.AddBoard(d.System, wip, "Other", new Rect(0, 0, 10, 10));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(d.W.Api).RunAsync("WinUI", "Essai", "Other", Ct));
+        Assert.Equal(0, d.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_without_writing_a_board_already_a_component()
+    {
+        var d = new DesignWorld();
+        await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
+        var before = d.W.Fake.UpdateCount;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct));
+        Assert.Equal(before, d.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_without_writing_a_duplicate_full_name()
+    {
+        var d = new DesignWorld();
+        d.W.Fake.AddComponent(d.System, "Button / Accent", new Rect(500, 500, 10, 10));
+        var component = d.System.Components.Values.Single();
+        component["name"] = "Accent";
+        component["path"] = "Button";
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "button/ACCENT", Ct));
+        Assert.Equal(0, d.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_without_writing_a_file_that_is_not_shared()
+    {
+        var d = new DesignWorld();
+        d.System.IsShared = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct));
+        Assert.Equal(0, d.W.Fake.UpdateCount);
+    }
+
     [Fact]
     public async Task Put_in_reference_replaces_the_reference_and_archives_both_without_any_delete()
     {
