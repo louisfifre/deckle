@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- The wording an agent reads: usage text and the two sentences of an error. English only. -->
+  <data name="Help.Overview" xml:space="preserve"><value>deckle-folders: read and write what Deckle Folders knows of a file or a folder.
+
+Usage:
+  deckle-folders &lt;group&gt; &lt;command&gt; [--name value ...]
+  deckle-folders &lt;group&gt; &lt;command&gt; --help
+
+Every command prints JSON on standard output and exits with 0. On failure it exits with 1 and prints {"error": "what could not be done", "reason": "why"}. No command uses a model.
+
+Commands:</value></data>
+  <data name="Help.Footer" xml:space="preserve"><value>Use the same data as the Deckle Folders app: what you write here, the person sees there. A property is named by its id or by its name (case ignored).</value></data>
+  <data name="Help.Usage" xml:space="preserve"><value>Usage:</value></data>
+  <data name="Help.Inputs" xml:space="preserve"><value>Inputs:</value></data>
+
+  <data name="Command.PropsGet.Usage" xml:space="preserve"><value>props get --path &lt;file or folder&gt;</value></data>
+  <data name="Command.PropsGet.Summary" xml:space="preserve"><value>Print every property of a file or a folder with its values; a property with no value is flagged "empty": true.</value></data>
+  <data name="Command.PropsSetText.Usage" xml:space="preserve"><value>props set-text --path &lt;file or folder&gt; --property description --value &lt;text&gt;</value></data>
+  <data name="Command.PropsSetText.Summary" xml:space="preserve"><value>Set the text of a text property (the description). The text counts as typed by the person. An empty value removes it.</value></data>
+  <data name="Command.PropsAddLabel.Usage" xml:space="preserve"><value>props add-label --path &lt;file or folder&gt; --property &lt;id or name&gt; --label &lt;label&gt;</value></data>
+  <data name="Command.PropsAddLabel.Summary" xml:space="preserve"><value>Give a file or a folder a label of a labels property (Tags or a property of the person's own). A label that exists under another case is reused.</value></data>
+  <data name="Command.PropsRemoveLabel.Usage" xml:space="preserve"><value>props remove-label --path &lt;file or folder&gt; --property &lt;id or name&gt; --label &lt;label&gt;</value></data>
+  <data name="Command.PropsRemoveLabel.Summary" xml:space="preserve"><value>Take a label off a file or a folder. The label stays offered for the property.</value></data>
+  <data name="Command.PropsCreate.Usage" xml:space="preserve"><value>props create --name &lt;name&gt;</value></data>
+  <data name="Command.PropsCreate.Summary" xml:space="preserve"><value>Create a labels property of the person's own. The name must be new, and not Description, Tags or Mark.</value></data>
+  <data name="Command.LabelsList.Usage" xml:space="preserve"><value>labels list --property &lt;id or name&gt;</value></data>
+  <data name="Command.LabelsList.Summary" xml:space="preserve"><value>Print every label given anywhere under a property, in alphabetical order.</value></data>
+  <data name="Command.MarkSet.Usage" xml:space="preserve"><value>mark set --path &lt;file&gt; --mark keep|delete|none</value></data>
+  <data name="Command.MarkSet.Summary" xml:space="preserve"><value>Mark a file Keep or Delete, or clear its mark with none. Nothing changes on the disk. A folder takes no mark.</value></data>
+  <data name="Command.MarkList.Usage" xml:space="preserve"><value>mark list --folder &lt;folder&gt;</value></data>
+  <data name="Command.MarkList.Summary" xml:space="preserve"><value>Print the marked files directly in a folder and how many are marked Keep, marked Delete and unmarked.</value></data>
+
+  <data name="Input.Path" xml:space="preserve"><value>--path: the full path of a file or a folder.</value></data>
+  <data name="Input.PathFile" xml:space="preserve"><value>--path: the full path of a file.</value></data>
+  <data name="Input.Folder" xml:space="preserve"><value>--folder: the full path of a folder.</value></data>
+  <data name="Input.Property" xml:space="preserve"><value>--property: the id or the name of a property.</value></data>
+  <data name="Input.PropertyText" xml:space="preserve"><value>--property: the id or the name of a text property; only description is one.</value></data>
+  <data name="Input.Value" xml:space="preserve"><value>--value: the text.</value></data>
+  <data name="Input.Label" xml:space="preserve"><value>--label: the label.</value></data>
+  <data name="Input.Name" xml:space="preserve"><value>--name: the name of the new property.</value></data>
+  <data name="Input.Mark" xml:space="preserve"><value>--mark: keep, delete or none.</value></data>
+
+  <data name="Error.NoCommand" xml:space="preserve"><value>No command was given.</value></data>
+  <data name="Reason.NoCommand" xml:space="preserve"><value>Run deckle-folders --help to list the commands.</value></data>
+  <data name="Error.UnknownCommand" xml:space="preserve"><value>The command is not known.</value></data>
+  <data name="Reason.UnknownCommand" xml:space="preserve"><value>There is no command "{0}". Run deckle-folders --help to list the commands.</value></data>
+  <data name="Error.BadInput" xml:space="preserve"><value>The command could not read its inputs.</value></data>
+  <data name="Reason.MissingInput" xml:space="preserve"><value>The input --{0} is missing.</value></data>
+  <data name="Reason.UnknownInput" xml:space="preserve"><value>The input "{0}" is not one of this command's inputs.</value></data>
+  <data name="Reason.InputWithoutValue" xml:space="preserve"><value>The input --{0} has no value.</value></data>
+  <data name="Reason.InputTwice" xml:space="preserve"><value>The input --{0} is given twice.</value></data>
+  <data name="Reason.StrayWord" xml:space="preserve"><value>"{0}" is not an input; inputs are written --name value.</value></data>
+  <data name="Error.PathNotFound" xml:space="preserve"><value>The file or folder was not found.</value></data>
+  <data name="Reason.PathNotFound" xml:space="preserve"><value>Nothing exists at "{0}".</value></data>
+  <data name="Error.NotAFile" xml:space="preserve"><value>The path is not a file.</value></data>
+  <data name="Reason.NotAFile" xml:space="preserve"><value>"{0}" is a folder, and a folder takes no mark.</value></data>
+  <data name="Error.NotAFolder" xml:space="preserve"><value>The path is not a folder.</value></data>
+  <data name="Reason.NotAFolder" xml:space="preserve"><value>"{0}" is not a folder that exists.</value></data>
+  <data name="Error.PropertyUnknown" xml:space="preserve"><value>The property is not known.</value></data>
+  <data name="Reason.PropertyUnknown" xml:space="preserve"><value>No property has the id or the name "{0}". The properties are: {1}.</value></data>
+  <data name="Error.PropertyWrongKind" xml:space="preserve"><value>The property does not take this.</value></data>
+  <data name="Reason.NotText" xml:space="preserve"><value>"{0}" is not a text property; only description holds text.</value></data>
+  <data name="Reason.NotLabels" xml:space="preserve"><value>"{0}" is not a labels property; use props add-label with Tags or a property of your own. The mark is set with mark set.</value></data>
+  <data name="Reason.MarkIsNotLabels" xml:space="preserve"><value>Labels of the mark property cannot be listed or changed this way: its two labels are Keep and Delete, set with mark set.</value></data>
+  <data name="Error.PropertyNotCreated" xml:space="preserve"><value>The property was not created.</value></data>
+  <data name="Reason.EmptyName" xml:space="preserve"><value>The name is empty.</value></data>
+  <data name="Reason.BuiltInName" xml:space="preserve"><value>"{0}" is the name of a property that exists already.</value></data>
+  <data name="Reason.NameTaken" xml:space="preserve"><value>A property named "{0}" exists already.</value></data>
+  <data name="Error.LabelNotChanged" xml:space="preserve"><value>The label was not changed.</value></data>
+  <data name="Reason.EmptyLabel" xml:space="preserve"><value>The label is empty.</value></data>
+  <data name="Reason.LabelNotCarried" xml:space="preserve"><value>The item does not carry the label "{0}" under this property.</value></data>
+  <data name="Error.TextNotSet" xml:space="preserve"><value>The text was not set.</value></data>
+  <data name="Reason.NoFolderAbove" xml:space="preserve"><value>The path has no folder above it.</value></data>
+  <data name="Error.MarkNotSet" xml:space="preserve"><value>The mark was not set.</value></data>
+  <data name="Reason.MarkUnknown" xml:space="preserve"><value>"{0}" is not a mark; use keep, delete or none.</value></data>
+  <data name="Error.Failed" xml:space="preserve"><value>The command failed.</value></data>
+  <data name="Reason.Failed" xml:space="preserve"><value>The disk refused the work ({0}).</value></data>
+</root>

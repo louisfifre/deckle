@@ -1388,6 +1388,25 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWalkContext.cs
 │   │   ├── LlmPhotoDescriptionModel.cs
 │   │   └── Program.cs
+│   ├── Deckle.Folders.Cli/
+│   │   ├── Strings/
+│   │   │   └── Wording.resx
+│   │   ├── AgentCommandHandler.cs
+│   │   ├── CommandCatalog.cs
+│   │   ├── CommandContext.cs
+│   │   ├── CommandFailure.cs
+│   │   ├── CommandLineParser.cs
+│   │   ├── CommandSpec.cs
+│   │   ├── Deckle.Folders.Cli.csproj
+│   │   ├── HelpText.cs
+│   │   ├── ItemPaths.cs
+│   │   ├── JsonOutput.cs
+│   │   ├── LabelsCommands.cs
+│   │   ├── MarkCommands.cs
+│   │   ├── Program.cs
+│   │   ├── PropertyLookup.cs
+│   │   ├── PropsCommands.cs
+│   │   └── Wording.cs
 │   ├── Deckle.Folders.Views/
 │   │   ├── Address/
 │   │   │   ├── AddressBar.Icon.cs
@@ -3257,6 +3276,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersAppIdentityTests.cs
 │   │   ├── FoldersDataMigrationTests.cs
 │   │   └── LlmPhotoDescriptionModelTests.cs
+│   ├── Deckle.Folders.Cli.Tests/
+│   │   ├── CommandLineTests.cs
+│   │   ├── CommandRun.cs
+│   │   ├── Deckle.Folders.Cli.Tests.csproj
+│   │   ├── LabelsAndMarkCommandTests.cs
+│   │   └── PropsCommandTests.cs
 │   ├── Deckle.Folders.Tests/
 │   │   ├── Icons/
 │   │   │   ├── FileIconKeyTests.cs
