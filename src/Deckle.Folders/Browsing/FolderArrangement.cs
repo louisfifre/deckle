@@ -109,7 +109,10 @@ public static class FolderArrangement
         if (section.Entries.Count > 0) sections.Add(section);
     }
 
-    // A folder has no size and one type: those sorts leave the folders by name.
+    // A folder has one type: that sort leaves the folders by name. A folder
+    // has a size only where something measured it (Sizes hands its entries
+    // the measured size): sorted by size, folders with one go by it, and those
+    // with none, which is every folder in the file tool, stay by name.
     private static int CompareFolders(FolderEntry a, FolderEntry b, FolderViewOptions options)
     {
         int sign = options.Descending ? -1 : 1;
@@ -117,6 +120,7 @@ public static class FolderArrangement
         {
             FileSortKey.Name => sign * FolderNameOrder.Comparer.Compare(a.Name, b.Name),
             FileSortKey.Modified => Then(sign * a.Modified.CompareTo(b.Modified), a, b),
+            FileSortKey.Size => Then(sign * Nullable.Compare(a.Size, b.Size), a, b),
             _ => FolderNameOrder.Comparer.Compare(a.Name, b.Name),
         };
     }

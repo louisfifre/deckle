@@ -47,6 +47,23 @@ public sealed class FolderArrangementTests
         Assert.Equal(expected, Arrange(Mixed, options).Entries.Select(e => e.Name));
     }
 
+    [Theory]
+    [InlineData(false, new[] { "small", "big", "unmeasured" })]
+    [InlineData(true, new[] { "big", "small", "unmeasured" })]
+    public void FoldersWithAMeasuredSizeSortBySizeAndTheOthersFallBackOnTheName(bool descending, string[] expected)
+    {
+        FolderEntry[] folders =
+        [
+            Dir("big") with { Size = 900 }, Dir("small") with { Size = 5 }, Dir("unmeasured"),
+        ];
+        FolderViewOptions options = new() { Sort = FileSortKey.Size, Descending = descending };
+
+        // A folder without a size sorts as the smallest, ascending, and last, descending.
+        string[] order = [.. Arrange(folders, options).Entries.Select(e => e.Name)];
+
+        Assert.Equal(descending ? expected : ["unmeasured", .. expected[..2]], order);
+    }
+
     [Fact]
     public void TypeSortsByFamilyThenExtensionThenName()
     {

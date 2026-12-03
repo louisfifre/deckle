@@ -42,6 +42,33 @@ public sealed class SizeScanTests
         Assert.Equal(0, report.UnreadableFolders);
     }
 
+    // A folder of thousands of small files (the sizes list must stay usable on
+    // one): the totals of every level add up exactly, and the scan reports each
+    // folder once, whatever the number of workers.
+    [Fact]
+    public async Task AGeneratedTreeOfThousandsOfSmallFilesAddsUpExactly()
+    {
+        using var scratch = new ScratchFolder();
+        const int looseFiles = 3000;
+        const int folders = 20;
+        const int filesPerFolder = 150;
+        for (int i = 0; i < looseFiles; i++) scratch.File(Bytes(1 + i % 7), $"loose{i:D5}.txt");
+        long loose = Enumerable.Range(0, looseFiles).Sum(i => (long)(1 + i % 7));
+        for (int f = 0; f < folders; f++)
+            for (int i = 0; i < filesPerFolder; i++) scratch.File(Bytes(3), $"Folder{f:D2}", i % 2 == 0 ? "a" : "b", $"f{i:D3}.bin");
+        long perFolder = filesPerFolder * 3L;
+
+        SizeReport report = await ScanAsync(scratch.Path);
+
+        Assert.Equal(SizeScanState.Completed, report.State);
+        Assert.Equal(looseFiles, report.LooseFileCount);
+        Assert.Equal(loose, report.LooseFilesBytes);
+        Assert.Equal(folders, report.Folders.Count);
+        Assert.All(report.Folders, f => Assert.Equal(perFolder, f.Bytes));
+        Assert.Equal(loose + folders * perFolder, report.TotalBytes);
+        Assert.Equal(report.Folders.Count, report.MeasuredFolders);
+    }
+
     [Fact]
     public async Task HiddenAndSystemFilesCountBecauseTheyTakeRoomOnTheDisk()
     {
