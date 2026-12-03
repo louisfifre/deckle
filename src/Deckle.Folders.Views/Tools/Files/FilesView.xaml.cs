@@ -77,17 +77,63 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // keeps the last one chosen (spec silent).
     internal FileListDisplay Display { get; private set; } = FileListDisplay.List;
 
+    // The folder whose rows the view holds; null while it holds none (before
+    // the first listing, and from the moment another folder's listing is
+    // awaited, when the old rows are taken away).
+    private string? _shownFolder;
+
+    // Counts the calls to ShowAsync, so only the latest one hides the bar.
+    private int _showCall;
+
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
+    {
+        int call = ++_showCall;
+        // Another folder: the old folder's rows must not stay up while this
+        // one is read. The same folder (Refresh, coming back to the tool)
+        // keeps its rows until the new ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+        {
+            ClearForOtherFolder();
+            Progress.Visibility = Visibility.Visible;
+        }
+        try
+        {
+            await ShowListingAsync(place, selection, cancellation);
+        }
+        finally
+        {
+            // Also when cancelled or failed; a newer call owns the bar.
+            if (call == _showCall) Progress.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        _readings.Clear();
+        Notice.IsOpen = false;
+        foreach (FileRow old in _rows) old.Release(Display);
+        _rows = [];
+        _lastSelected = null;
+        _filling = true;
+        try
+        {
+            ItemsOf(Display).ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        ShowMessage(null);
+    }
+
+    private async Task ShowListingAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
         if (cancellation.IsCancellationRequested) return;
 
-        if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, place.Path))
-        {
-            _readings.Clear();
-            Notice.IsOpen = false;
-        }
         _place = place;
+        _shownFolder = place.Path;
         foreach (FileRow old in _rows) old.Release(Display);
         ObservableCollection<FileRow> rows = [.. listing.Entries.Select(e => new FileRow(e))];
         _rows = rows;
@@ -310,9 +356,41 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // action, not a request to open the row.
     private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        // With one click set in Windows the first click already opened the
+        // item: opening again would enter the folder twice or start the
+        // application twice.
+        if (IsSingleClick()) return;
         if (IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is FileRow row) Activate(row);
     }
+
+    // Windows set to "Single-click to open an item" (spec, "Moving among
+    // folders" 7): a plain left click or a touch tap opens the item as a
+    // double-click does. Ctrl+click and Shift+click keep selecting, as does
+    // the keyboard. "Point to select", which Windows pairs with the single
+    // click and which selects on hover, is not built: WinUI has no native
+    // hover-select, and the spec asks only for the open.
+    private void OnItemsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!IsSingleClick()) return;
+        TapItem(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The row is the source's own, unless the caller (the self-check) names it.
+    // The self-check's click is a plain one by construction: it does not read
+    // the machine's keyboard, where a Ctrl or Shift held by whoever works on
+    // the machine meanwhile would turn it into a selection and open nothing.
+    private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
+    {
+        if (row is null && (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift))) return;
+        if (IsInButton(source, items)) return;
+        row ??= (source as FrameworkElement)?.DataContext as FileRow;
+        if (row is not null) Activate(row);
+    }
+
+    // The click mode Windows is set to; the self-check forces it to see the
+    // single click without changing the machine's setting.
+    private bool IsSingleClick() => SingleClickForReview ?? ClickSetting.IsSingleClick();
 
     // Enter opens what is selected; Delete sends it to the Recycle Bin, as in
     // File Explorer, but Shift+Delete, which Explorer uses to delete for good,

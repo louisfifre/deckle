@@ -26,6 +26,14 @@ internal sealed partial class PhotosView
     // view shows another folder.
     private string? _resultFolder;
 
+    // Runs the person left while they were going, and the ones that ended
+    // while the view was not following them, by folder: the end of a run is
+    // said when the person comes back to its folder, never in another one,
+    // where it would speak of photos that are not on screen. An end is taken
+    // out of here when it is said (or when a newer run of the folder takes
+    // over), so a bar the person has closed does not come back.
+    private readonly Dictionary<string, PhotoDescriptionRun> _endedAway = new(FolderPaths.Comparer);
+
     private async void OnDescribeClick(object sender, RoutedEventArgs e) => await DescribeFolderAsync();
 
     internal async Task DescribeFolderAsync()
@@ -52,17 +60,49 @@ internal sealed partial class PhotosView
         if (_place is not { } place || !FolderPaths.Comparer.Equals(_resultFolder ?? "", place.Path))
             DescribeResult.IsOpen = false;
         Follow(_place is { } p ? _descriptions?.RunOf(p.Path) : null);
+
+        if (_run is null && _place is { } here && _endedAway.Remove(FolderPaths.Normalize(here.Path), out PhotoDescriptionRun? ended))
+            ShowRunEnd(ended);
     }
 
     private void Follow(PhotoDescriptionRun? run)
     {
         if (!ReferenceEquals(_run, run))
         {
-            if (_run is not null) _run.Changed -= OnRunChanged;
+            if (_run is { } left) Leave(left);
             _run = run;
-            if (run is not null) run.Changed += OnRunChanged;
+            if (run is not null)
+            {
+                // Back on a run that was being watched from afar, or a newer
+                // run of a folder whose last end was waiting: this one speaks.
+                run.Changed -= OnAwayRunChanged;
+                _endedAway.Remove(run.Folder);
+                run.Changed += OnRunChanged;
+            }
         }
         ShowRun();
+    }
+
+    // The view stops following a run (another folder, another tool, the
+    // window closing). A run still going is watched on, so its end is kept
+    // for its folder; one already over is kept at once.
+    private void Leave(PhotoDescriptionRun run)
+    {
+        run.Changed -= OnRunChanged;
+        if (run.IsRunning) run.Changed += OnAwayRunChanged;
+        else _endedAway[run.Folder] = run;
+    }
+
+    // Raised on the queue's thread, like OnRunChanged.
+    private void OnAwayRunChanged(PhotoDescriptionRun run)
+    {
+        if (run.IsRunning) return;
+        run.Changed -= OnAwayRunChanged;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(run, _run)) return;
+            _endedAway[run.Folder] = run;
+        });
     }
 
     // Raised on the queue's thread; the view may have moved to another

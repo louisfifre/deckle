@@ -23,4 +23,14 @@ public static class SizeReportReuse
             return shown;
         return lastComplete is { IsComplete: true } ? lastComplete.ForFolder(place) : null;
     }
+
+    // Whether the view takes up a scan it left running instead of measuring
+    // again. The window cancels a show alike when the person changes tool and
+    // when they change folder, so the view lets the scan go on and the next
+    // show decides: the same place, not a Refresh, follows it (a measure of a
+    // big folder survives a look at another tool); any other place leaves it
+    // to be cancelled; a failed scan is measured again.
+    public static bool Follows(string place, bool refresh, SizeScan? scan) =>
+        !refresh && scan is not null && scan.State != SizeScanState.Failed
+        && FolderPaths.Comparer.Equals(scan.Place, place);
 }

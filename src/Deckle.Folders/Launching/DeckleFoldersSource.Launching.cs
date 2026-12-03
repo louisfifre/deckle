@@ -15,6 +15,21 @@ public sealed partial class DeckleFoldersSource
     public const int EvtItemLaunched    = 60;
     public const int EvtItemNotLaunched = 61;
 
+    // Outside 60-69, whose free numbers are held for the recycling and the
+    // previews; 84-99 sit between the search's events and the Photos range.
+    public const int EvtClickSettingUnreadable = 90;
+
+    // Windows' click setting could not be read: the file tool opens with a
+    // double-click, Windows' default. Written once per run.
+    [Event(EvtClickSettingUnreadable,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "Windows' click setting could not be read; the file tool opens with a double-click\nreason={0} | error_code={1}")]
+    public void ClickSettingUnreadable(string reason, int error_code)
+    {
+        if (IsEnabled()) WriteEvent(EvtClickSettingUnreadable, reason, error_code);
+    }
+
     // action: "open" (the file's default application) or "show-in-folder"
     // (File Explorer, the item selected).
     [Event(EvtItemLaunched,

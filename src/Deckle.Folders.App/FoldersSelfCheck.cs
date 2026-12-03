@@ -86,9 +86,27 @@ internal static partial class FoldersSelfCheck
 
         // A run kept with -KeepData may already hold the sample: the empty
         // state is then not there to photograph.
-        if (!window.HasAddedFolders) await Capture("empty");
-
         string sample = SampleFolder.Create(Path.Combine(AppPaths.UserDataRoot, "self-check-sample"));
+        if (!window.HasAddedFolders)
+        {
+            await Capture("empty");
+
+            // A drop of a file alone says folders only and adds nothing; a
+            // drop of a folder with a file adds the folder (the file is left
+            // aside). The folder is removed again for the steps that follow.
+            string file = Path.Combine(sample, "notes-2023.zip");
+            string folder = Path.Combine(sample, "Documents");
+            await Capture("empty-drop-file", async () =>
+            {
+                Check(await window.DropForReviewAsync(file), "A drop of a file alone did not show the folders-only message.");
+                Check(!window.HasAddedFolders, "A drop of a file alone added a folder.");
+            });
+            Check(!await window.DropForReviewAsync(folder, file), "A drop of a folder and a file showed the folders-only message.");
+            Check(window.HasAddedFolders, "A drop of a folder and a file added nothing.");
+            await window.RemoveFolderForReviewAsync(folder);
+            Check(!window.HasAddedFolders, "The folder added by the drop could not be removed.");
+        }
+
         await Capture("files", () => window.AddFolderForReviewAsync(sample));
         await Capture("files-selected", () => window.SelectForReviewAsync("notes-2023.zip"));
 
@@ -116,6 +134,18 @@ internal static partial class FoldersSelfCheck
         foreach (string tool in window.ToolIds.Where(t => t != "files"))
             await Capture(tool, () => window.ShowToolForReviewAsync(tool));
         await WalkFoldersSizesAsync(window, sample, Capture);
+
+        // The mode buttons: Files has its own, exactly one is pressed in a
+        // folder, and a click on the pressed one keeps it pressed and keeps
+        // the tool (a job is left by choosing another).
+        await window.ShowToolForReviewAsync("files");
+        Check(window.PressedToolsForReview.SequenceEqual(["files"]), "In a folder with Files active, the pressed buttons were not Files alone.");
+        Check(window.ClickToolButtonForReview("files"), "A click on the pressed Files button unpressed it.");
+        Check(window.ActiveToolIdForReview == "files", "A click on the pressed Files button changed the tool.");
+        await window.ShowToolForReviewAsync("sizes");
+        Check(window.ClickToolButtonForReview("sizes") && window.ActiveToolIdForReview == "sizes", "A click on the pressed Sizes button did not keep it.");
+        Check(window.PressedToolsForReview.SequenceEqual(["sizes"]), "After choosing Sizes, the pressed buttons were not Sizes alone.");
+        await window.ShowToolForReviewAsync("files");
 
         await Capture("pane-open", async () =>
         {

@@ -81,6 +81,7 @@
                   IsItemClickEnabled="False"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
@@ -157,6 +158,7 @@
                   Visibility="Collapsed"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
@@ -218,6 +220,7 @@
                   Visibility="Collapsed"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnItemsDoubleTapped"
+                  Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
@@ -332,5 +335,14 @@
                 <FontIcon Glyph="&#xF0E2;" FontSize="16" />
             </ToggleButton>
         </StackPanel>
+
+        <!-- While another folder is read: its rows are not there yet, and the
+             old folder's are gone. -->
+        <ProgressBar x:Name="Progress"
+                     Grid.RowSpan="4"
+                     Margin="4,0"
+                     VerticalAlignment="Top"
+                     IsIndeterminate="True"
+                     Visibility="Collapsed" />
     </Grid>
 </UserControl>

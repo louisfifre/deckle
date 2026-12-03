@@ -19,8 +19,6 @@ namespace Deckle.Folders.Views;
 // double-click or Enter opens the item's file in its default application, as
 // the file tool opens a file (MapView.Open.cs). The boxes
 // filter the rows already read; ticking one never walks the disk again.
-// The large graph takes the list's place under the same boxes
-// (MapView.LargeGraph.cs).
 internal sealed partial class MapView : UserControl, IFoldersToolView
 {
     private readonly IFoldersToolHost _host;
@@ -55,9 +53,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         AutomationProperties.SetName(DisplayChoice, FoldersText.Get("Map_Display_Group"));
         Label(FlatButton, "Map_Display_Flat");
         Label(SectionsButton, "Map_Display_Sections");
-        AutomationProperties.SetName(DimensionChoice, FoldersText.Get("Map_LargeGraph_Dimension_Group"));
-        LeaveLargeGraphText.Text = FoldersText.Get("Map_LargeGraph_Leave");
-        ToolTipService.SetToolTip(LeaveLargeGraphButton, FoldersText.Get("Map_LargeGraph_Leave_Tip"));
         ToolTipService.SetToolTip(TokensHeader, FoldersText.Get("Map_TokensHint"));
         EmptyGlyph.Glyph = FoldersGlyphs.MapTool;
         foreach (MapItemKind kind in MapInventory.KindsLookedFor)
@@ -74,6 +69,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showing;
+        // Another folder: the old folder's rows, graph and total must not
+        // stay up during the walk. The same folder keeps them until the new
+        // ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+            ClearForOtherFolder();
         Progress.Visibility = Visibility.Visible;
         MapInventory map;
         try
@@ -88,9 +88,37 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         if (cancellation.IsCancellationRequested) return;
 
         _map = map;
+        _shownFolder = place.Path;
         _selection = selection;
         EmptyTitle.Text = FoldersText.Format("Map_Empty_Format", place.Name);
         Show();
+    }
+
+    // The folder whose inventory the view holds; null while it holds none.
+    private string? _shownFolder;
+
+    // Takes away what the old folder's inventory drew: the lists, the graph,
+    // the total, the truncation bar and any message.
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        _map = null;
+        _filling = true;
+        try
+        {
+            Rows.ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        Toolbar.Visibility = Visibility.Collapsed;
+        Header.Visibility = Rows.Visibility = Visibility.Collapsed;
+        EmptyState.Visibility = Visibility.Collapsed;
+        Total.Visibility = Visibility.Collapsed;
+        Truncated.IsOpen = false;
+        Notice.IsOpen = false;
+        Message.Visibility = Visibility.Collapsed;
     }
 
     private void Show()
@@ -101,10 +129,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         EmptyState.Visibility = map.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
         EmptyBody.Text = MapKindText.LookedFor();
         Toolbar.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
-        Header.Visibility = Rows.Visibility = listed && !_largeGraph ? Visibility.Visible : Visibility.Collapsed;
-        LargeGraph.Visibility = listed && _largeGraph ? Visibility.Visible : Visibility.Collapsed;
-        DisplayChoice.Visibility = _largeGraph ? Visibility.Collapsed : Visibility.Visible;
-        LargeGraphCommands.Visibility = _largeGraph ? Visibility.Visible : Visibility.Collapsed;
+        Header.Visibility = Rows.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
 
         Truncated.IsOpen = map.IsTruncated;
         if (map.IsTruncated)
@@ -163,8 +188,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         SectionsButton.IsChecked = _bySections;
 
         Total.Visibility = filter.AlwaysReadOnly && rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        TotalLabel.Text = FoldersText.Format("Map_Total_Format", rows.Count);
-        TotalTokens.Text = MapKindText.Count(MapListFilter.EstimatedTokensOf(shown));
+        // What the session really starts with: the always-read files plus the
+        // name and description of each skill and agent, so the figure is the
+        // inventory's and not the sum of the rows shown. An estimate: "About".
+        TotalLabel.Text = FoldersText.Format("Map_Total_Format", MapKindText.Count(rows.Count));
+        TotalTokens.Text = FoldersText.Format("Map_Tokens_Format", MapKindText.Count(map.EstimatedStartupTokens));
+        ToolTipService.SetToolTip(Total, FoldersText.Get("Map_Total_Tip"));
 
         MapRow? selected;
         _filling = true;
@@ -184,18 +213,20 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         {
             _filling = false;
         }
-        if (_largeGraph) ShowLargeGraph(map, filter, selected?.Item);
         return rows.Count;
     }
 
-    // The boxes above the list, which the large graph shares: one state, so
-    // a box ticked in one is ticked in the other.
+    // The boxes above the list: one state.
     private MapListFilter CurrentFilter() => new(AlwaysReadBox.IsChecked == true, _hiddenKinds);
 
-    // The panel of an item; its graph's enlarge button opens the large graph,
-    // and goes while the large graph is open.
+    // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
-        MapDetails.For(map, item, _largeGraph ? null : EnterLargeGraph);
+        _details = MapDetails.For(map, item);
+
+    // The panel last built, for the self-check to read the order of its sections.
+    private UIElement? _details;
+
+    internal IReadOnlyList<string> DetailsSectionsForReview() => MapDetails.SectionTitles(_details);
 
     // The path the window keeps for an item: its file, plus "#name" for a
     // server, which shares its file with the others (MapItem.Id).
