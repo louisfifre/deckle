@@ -48,6 +48,8 @@ internal sealed partial class FilesView
         return true;
     }
 
+    internal int RowCountForReview => _rows.Count;
+
     // A click on the empty part of the shown display, below its rows. True
     // when it cleared a selection and none is left.
     internal bool TapEmptyForReview() => ClearSelectionUnlessOn(ItemsOf(Display)) && SelectedRows().Count == 0;

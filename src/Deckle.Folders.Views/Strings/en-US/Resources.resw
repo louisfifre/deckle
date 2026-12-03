@@ -77,6 +77,8 @@
   <data name="Folders_NotFound_Body_Format" xml:space="preserve"><value>Deckle Folders can no longer find {0}. The folder may have been moved, renamed or deleted, or its drive isn't connected. Once it's back, refresh.</value></data>
   <data name="Folders_Unreadable_Title" xml:space="preserve"><value>This folder can't be read</value></data>
   <data name="Folders_Unreadable_Body_Format" xml:space="preserve"><value>Deckle Folders can't access {0}. Check that you have permission to open it, then refresh.</value></data>
+  <data name="Folders_ToolFailed_Title_Format" xml:space="preserve"><value>{0} couldn't show this folder</value></data>
+  <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
   <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>

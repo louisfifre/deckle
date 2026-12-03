@@ -138,6 +138,10 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         {
             IFoldersToolView view = ViewOf(tool);
             CentreHost.Content = view.Content;
+            CentreHost.Visibility = Visibility.Visible;
+            // The view shows its own wait from here (and empties itself for
+            // another folder), so the window's bar gives way.
+            CentreProgress.Visibility = Visibility.Collapsed;
             // The selection stays across tools, but what the panel holds is
             // the active tool's to say: it is emptied here and the tool fills
             // it again for the selection it is handed. Refresh's label too.
@@ -154,8 +158,47 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         catch (Exception ex)
         {
             DeckleFoldersSource.Log.ToolFailed(tool.Id, ex.GetType().Name);
-            if (!showing.IsCancellationRequested) LastToolFailure = ex;
+            if (!showing.IsCancellationRequested)
+            {
+                LastToolFailure = ex;
+                ShowToolFailed(tool, place);
+            }
         }
+    }
+
+    // In place of the tool's view, as ShowUnreachable does for a folder, but
+    // the tool buttons and Refresh stay enabled: F5 retries and another tool
+    // can be tried. A later successful show puts its view back in the centre.
+    private void ShowToolFailed(IFoldersTool tool, FolderPlace place)
+    {
+        CentreProgress.Visibility = Visibility.Collapsed;
+        _showingFolder = false;
+        Select(null, null);
+
+        var message = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Padding = new Thickness(32),
+            Spacing = 8,
+            MaxWidth = 584,
+        };
+        message.Children.Add(new TextBlock
+        {
+            Text = FoldersText.Format("Folders_ToolFailed_Title_Format", tool.Name),
+            Style = (Style)Application.Current.Resources["BodyLargeTextBlockStyle"],
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        message.Children.Add(new TextBlock
+        {
+            Text = FoldersText.Format("Folders_ToolFailed_Body_Format", place.Name),
+            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
     }
 
     private IFoldersToolView ViewOf(IFoldersTool tool)
