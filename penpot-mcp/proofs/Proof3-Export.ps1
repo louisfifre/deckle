@@ -96,19 +96,21 @@ $failure = "Export without a session failed: drawing stays possible, export goes
 $response = Invoke-WebRequest -Method Post -Uri "$BaseUrl/api/export" `
     -Body ($export | ConvertTo-Json -Depth 50 -Compress) -ContentType 'application/transit+json' `
     -SkipHttpErrorCheck
-Set-Content -LiteralPath (Join-Path $script:OutDir 'export-response.json') -Value $response.Content -Encoding utf8
+# The exporter answers transit, which PowerShell hands back as bytes.
+$exportText = if ($response.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($response.Content) } else { [string]$response.Content }
+Set-Content -LiteralPath (Join-Path $script:OutDir 'export-response.json') -Value $exportText -Encoding utf8
 $status = [int]$response.StatusCode
 if ($status -ge 400) {
     Write-Host "export answered $status"
-    Write-Host $response.Content
+    Write-Host $exportText
     throw $failure
 }
 
-$answer = $response.Content | ConvertFrom-Json -Depth 100
+$answer = $exportText | ConvertFrom-Json -Depth 100
 $uri = Get-Prop $answer '~:uri'
 if (-not $uri) {
     Write-Host "export answered $status without a download address"
-    Write-Host $response.Content
+    Write-Host $exportText
     throw $failure
 }
 Write-Host "export: answered $status, download address received"

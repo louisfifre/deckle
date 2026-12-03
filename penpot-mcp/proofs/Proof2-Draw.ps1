@@ -125,17 +125,18 @@ Write-Host "update-file: answered revn $($update.revn) (the revn before this upd
 
 $after = Invoke-Penpot 'get-file' @{ id = $FileId }
 $objects = $after.data.pagesIndex.PSObject.Properties[$pageId].Value.objects
-$B = Get-Prop $objects $b
-$R = Get-Prop $objects $r
-$T = Get-Prop $objects $t
+# PowerShell names ignore case: $board is not $b, so the ids above stay intact.
+$board = Get-Prop $objects $b
+$rectangle = Get-Prop $objects $r
+$textShape = Get-Prop $objects $t
 
-Assert-Check 'board Essai planche exists with type frame' ($null -ne $B -and $B.type -eq 'frame')
-Assert-Check 'board shapes contain the rectangle' (@($B.shapes) -contains $r)
-Assert-Check 'board shapes contain the text' (@($B.shapes) -contains $t)
-Assert-Check 'rectangle Essai rectangle exists with type rect' ($null -ne $R -and $R.type -eq 'rect')
-Assert-Check 'rectangle parentId is the board' ($R.parentId -eq $b)
-Assert-Check 'text Essai texte exists with type text' ($null -ne $T -and $T.type -eq 'text')
-Assert-Check 'text content is "Bonjour Penpot"' ($T.content.children[0].children[0].children[0].text -ceq 'Bonjour Penpot')
+Assert-Check 'board Essai planche exists with type frame' ($null -ne $board -and $board.type -eq 'frame')
+Assert-Check 'board shapes contain the rectangle' (@($board.shapes) -contains $r)
+Assert-Check 'board shapes contain the text' (@($board.shapes) -contains $t)
+Assert-Check 'rectangle Essai rectangle exists with type rect' ($null -ne $rectangle -and $rectangle.type -eq 'rect')
+Assert-Check 'rectangle parentId is the board' ($rectangle.parentId -eq $b)
+Assert-Check 'text Essai texte exists with type text' ($null -ne $textShape -and $textShape.type -eq 'text')
+Assert-Check 'text content is "Bonjour Penpot"' ($textShape.content.children[0].children[0].children[0].text -ceq 'Bonjour Penpot')
 
 Write-Host "get-file: final revn $($after.revn)"
 Write-Host 'Open the file in Penpot to see if the text renders: it has no position-data (uncertain).'
