@@ -388,6 +388,9 @@ public sealed partial class BrowserWindow
     /// 100 ms watch that came more than 200 ms late, and the worst lateness.</summary>
     public (long Count, long WorstMs) UiStallsForReview => BrowserActivity.Stalls;
 
+    /// <summary>Whether the 100 ms stall watch runs now (it stops at rest).</summary>
+    public bool StallWatchRunningForReview => BrowserActivity.Watching;
+
     /// <summary>Forgets the answer kept for a site's permission, as the
     /// site settings' Remove does.</summary>
     public void ForgetPermissionForReview(string origin, PermissionKind kind)
