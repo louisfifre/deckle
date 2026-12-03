@@ -77,6 +77,8 @@
   <data name="Folders_NotFound_Body_Format" xml:space="preserve"><value>Deckle Folders can no longer find {0}. The folder may have been moved, renamed or deleted, or its drive isn't connected. Once it's back, refresh.</value></data>
   <data name="Folders_Unreadable_Title" xml:space="preserve"><value>This folder can't be read</value></data>
   <data name="Folders_Unreadable_Body_Format" xml:space="preserve"><value>Deckle Folders can't access {0}. Check that you have permission to open it, then refresh.</value></data>
+  <data name="Folders_ToolFailed_Title_Format" xml:space="preserve"><value>{0} couldn't show this folder</value></data>
+  <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
   <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
@@ -192,6 +194,12 @@
   <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
   <data name="Photos_Destroyed_One" xml:space="preserve"><value>{0} photo was permanently deleted instead of going to the Recycle Bin.</value></data>
   <data name="Photos_Destroyed_Other" xml:space="preserve"><value>{0} photos were permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Photos_ApplyFailed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
+  <data name="Photos_ApplyFailed_Message" xml:space="preserve"><value>Something went wrong. Some photos may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Photos_MarksDamaged_Title" xml:space="preserve"><value>The marks of this folder couldn't be read</value></data>
+  <data name="Photos_MarksDamaged_Message" xml:space="preserve"><value>The file was damaged. It was set aside, and the photos show as unmarked.</value></data>
+  <data name="Marks_NotSaved_Title" xml:space="preserve"><value>Marks couldn't be saved</value></data>
+  <data name="Marks_NotSaved_Message" xml:space="preserve"><value>The last marks are shown but will be lost when Folders closes. Check that the drive has room and is not read-only.</value></data>
   <data name="Photos_NamesMore_Format" xml:space="preserve"><value>{0} and {1} more</value></data>
   <data name="Photos_Describe_Folder" xml:space="preserve"><value>Describe the folder</value></data>
   <data name="Photos_Describe_Progress_Format" xml:space="preserve"><value>{0} of {1} described</value></data>

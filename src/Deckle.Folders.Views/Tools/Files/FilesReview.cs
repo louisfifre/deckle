@@ -69,6 +69,15 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
+    // Throws when the tool holds a number of rows other than this one: after
+    // entering a folder it must hold that folder's rows, not the folder left.
+    public static void RequireRowCount(Window window, int count)
+    {
+        int held = Find(window).RowCountForReview;
+        if (held != count)
+            throw new InvalidOperationException($"The file tool holds {held} rows after entering a folder with {count}.");
+    }
+
     // Throws when the name of that item, on screen in the shown display, has
     // no tooltip with its full text, so the image of a long name fails
     // without one: a tooltip is a popup, which no image keeps open.
