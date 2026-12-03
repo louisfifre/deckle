@@ -75,19 +75,8 @@ public sealed partial class BrowserWindow
     // ── F6 and Shift+F6: the focus moves between the panes ───────────────────
     //
     // The panes, in order: the address field, the tab list, the page. The key
-    // reaches the window from the page through the engine's input window
-    // (EngineZoomKeys), where the other keys of the page are caught; from the
-    // panel it comes through PreviewKeyDown.
+    // comes through the window's PreviewKeyDown, from the page as from the panel.
     private enum Pane { Address, Tabs, Page }
-
-    /// <summary>Called from the engine's input window: whether the window took the key.
-    /// An app's window has one page and no panel, so the key stays the page's.</summary>
-    private bool OnPagePaneKey(bool next)
-    {
-        if (_app is not null) return false;
-        DispatcherQueue.TryEnqueue(() => RunShortcut(next ? ShortcutCommand.NextPane : ShortcutCommand.PreviousPane));
-        return true;
-    }
 
     // The panel is there to take the focus unless full screen hides it or a
     // narrow window keeps it closed over the page.

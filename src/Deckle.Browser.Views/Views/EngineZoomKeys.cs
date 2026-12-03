@@ -28,7 +28,7 @@ internal static class EngineZoomKeys
     private const int GWLP_WNDPROC = -4;
     private const uint WM_KILLFOCUS = 0x0008, WM_NCDESTROY = 0x0082;
     private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105;
-    private const int VK_CONTROL = 0x11, VK_MENU = 0x12, VK_SHIFT = 0x10, VK_F6 = 0x75;
+    private const int VK_CONTROL = 0x11, VK_MENU = 0x12;
 
     private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
@@ -40,21 +40,21 @@ internal static class EngineZoomKeys
     // Each hooked input window: its own procedure, how to reach the core of the
     // page it serves (the shown one: only a shown page has the keyboard), and
     // what its window does with a character typed in the page.
-    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed, Func<bool, bool> Pane)> Hooked = [];
+    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed)> Hooked = [];
 
     // The core whose shortcuts a zoom key turned on, until they go off again.
     private static CoreWebView2? _armed;
 
     /// <summary>Hooks every engine input window under a top-level window that is
     /// not hooked yet. Called on the interface thread after a page's core is made.</summary>
-    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed, Func<bool, bool> pane)
+    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed)
     {
         EnumChildWindows(topLevel, (hwnd, _) =>
         {
             if (!Hooked.ContainsKey(hwnd) && IsEngineInput(hwnd))
             {
                 IntPtr original = SetWindowLongPtr(hwnd, GWLP_WNDPROC, ProcAddress);
-                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core, typed, pane);
+                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core, typed);
             }
             return true;
         }, IntPtr.Zero);
@@ -74,14 +74,6 @@ internal static class EngineZoomKeys
     {
         if (!Hooked.TryGetValue(hwnd, out var hook)) return DefWindowProc(hwnd, msg, wParam, lParam);
         int key = (int)wParam;
-
-        // F6 and Shift+F6 never reach the window's XAML while the page has the focus (the keys go to this
-        // input window), and the engine's own shortcuts are off: the window moves the focus, and the page
-        // does not see the key, as in Edge.
-        if (msg == WM_KEYDOWN && key == VK_F6 && !Down(VK_CONTROL) && !Down(VK_MENU))
-        {
-            if (hook.Pane(!Down(VK_SHIFT))) return IntPtr.Zero;
-        }
 
         if (msg is WM_KEYDOWN or WM_SYSKEYDOWN)
         {
