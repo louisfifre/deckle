@@ -57,9 +57,52 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     FrameworkElement IFoldersToolView.Content => this;
 
+    // The folder whose tiles the view holds; null while it holds none.
+    private string? _shownFolder;
+
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int version = ++_showVersion;
+        // Another folder: the old folder's tiles, counters and large photo
+        // must not stay up while this one is read. The same folder keeps
+        // them until the new ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+        {
+            ClearForOtherFolder();
+            Progress.Visibility = Visibility.Visible;
+        }
+        try
+        {
+            await ShowFolderAsync(place, selection, cancellation, version);
+        }
+        finally
+        {
+            // Also when cancelled or failed; a newer call owns the bar.
+            if (version == _showVersion) Progress.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        LeaveLarge(restoreFocus: false);
+        _tiles = [];
+        _filling = true;
+        try
+        {
+            Gallery.ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        Message.Visibility = Visibility.Collapsed;
+        // With no tile the counters and the commands row are hidden.
+        ShowCounts();
+    }
+
+    private async Task ShowFolderAsync(FolderPlace place, string? selection, CancellationToken cancellation, int version)
+    {
         string folder = place.Path;
 
         // One step of the mark queue: it reads the store after any write
@@ -76,6 +119,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, folder)) _readings.Clear();
         _place = place;
+        _shownFolder = folder;
         if (_store is { } previous) previous.SaveFailedChanged -= OnStoreSaveFailedChanged;
         _store = store;
         store.SaveFailedChanged += OnStoreSaveFailedChanged;

@@ -583,6 +583,7 @@ public sealed partial class FoldersWindow
     private void ShowUnreachable(AddedFolder root, AddedFolderReachability reach)
     {
         _showing?.Cancel();
+        CentreProgress.Visibility = Visibility.Collapsed;
         _showingFolder = false;
         Select(null, null);
         SetToolButtonsEnabled(false);
@@ -621,6 +622,7 @@ public sealed partial class FoldersWindow
         message.Children.Add(remove);
 
         CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
         _unreachableShown = root.Path;
     }
 
