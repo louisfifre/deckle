@@ -129,10 +129,14 @@
                           BorderThickness="1"
                           ToolTipService.ToolTip="{x:Bind Name}"
                           AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
-                        <FontIcon Glyph="&#xE91B;"
-                                  FontSize="24"
-                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                  Visibility="{x:Bind PlaceholderVisibility, Mode=OneWay}" />
+                        <!-- A grey shape while the picture loads, as the
+                             sizes list shows for a size not measured yet
+                             (spec, Window 9): the picture fills the same
+                             place and nothing around it moves. -->
+                        <Border Margin="1"
+                                CornerRadius="2"
+                                Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                Visibility="{x:Bind PlaceholderVisibility, Mode=OneWay}" />
                         <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
                         <Border Width="24"
                                 Height="24"
