@@ -44,6 +44,7 @@
                         Visibility="Collapsed">
                 <ProgressBar x:Name="ApplyingBar" Width="160" VerticalAlignment="Center" />
                 <TextBlock x:Name="ApplyingText" VerticalAlignment="Center" />
+                <Button x:Name="StopApplyingButton" Click="OnStopApplyingClick" />
             </StackPanel>
 
             <!-- "Describe the folder" first (12.4); while the folder is
