@@ -157,18 +157,18 @@
                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <!-- Site settings: the answers kept for the page's
                              site, each with a Remove. -->
-                        <Button x:Name="SiteSettingsButton"
+                        <local:FlyoutButton x:Name="SiteSettingsButton"
                                 Grid.Column="2"
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">
                             <FontIcon Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
-                            <Button.Flyout>
+                            <local:FlyoutButton.Flyout>
                                 <Flyout x:Name="SiteSettingsFlyout" Placement="Bottom" Opening="OnSiteSettingsOpening">
                                     <StackPanel x:Name="SiteSettingsPanel" Width="280" Spacing="8" />
                                 </Flyout>
-                            </Button.Flyout>
-                        </Button>
+                            </local:FlyoutButton.Flyout>
+                        </local:FlyoutButton>
                     </Grid>
 
                     <!-- The pinned sites: icon tiles, as many columns as the
@@ -428,18 +428,18 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Button x:Name="DownloadsButton"
+                        <local:FlyoutButton x:Name="DownloadsButton"
                                 x:Uid="BrowserDownloadsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="40" Height="32" Padding="0"
                                 Grid.Column="0">
                             <FontIcon Glyph="{StaticResource Icon.Browser.Downloads}" FontSize="16" />
-                            <Button.Flyout>
+                            <local:FlyoutButton.Flyout>
                                 <Flyout x:Name="DownloadsFlyout" Placement="Top" Opening="OnDownloadsOpening">
                                     <StackPanel x:Name="DownloadsPanel" Width="300" Spacing="8" />
                                 </Flyout>
-                            </Button.Flyout>
-                        </Button>
+                            </local:FlyoutButton.Flyout>
+                        </local:FlyoutButton>
                         <Button x:Name="SettingsButton"
                                 x:Uid="BrowserSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
