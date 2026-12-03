@@ -138,7 +138,12 @@ public sealed partial class BrowserWindow
         }
         MediaTitleText.Text = _mediaItem!.Tooltip;
         ShowMediaSite();
-        if (!_mediaTimer.IsRunning) _mediaTimer.Start();
+        // The card reads the page each second only while it plays: a page paused
+        // (from the card or its own) has nothing to follow, and each read wakes
+        // the stall watch, which must rest when nothing happens. A gesture on the
+        // card reads it again itself, and the page playing again restarts this.
+        if (!_mediaItem.IsPlaying) _mediaTimer.Stop();
+        else if (!_mediaTimer.IsRunning) _mediaTimer.Start();
         _ = ReadMediaAsync();
     }
 

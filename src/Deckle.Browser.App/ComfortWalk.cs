@@ -640,6 +640,14 @@ internal static class ComfortWalk
             });
             WalkChecks.Write(context.OutputFolder, "d5.7-play-pause-acts-on-tab", pausePressed && audioPausedByCard,
                 $"pressed={pausePressed}; audioPaused={audioPausedByCard}");
+            // Paused from the card, the card stays; its reads must not keep the
+            // stall watch awake: at rest, nothing ticks.
+            var pausedRest = Stopwatch.StartNew();
+            bool restsPaused = await Until(() => !browser.StallWatchRunningForReview, 12000);
+            await Note($"media: paused from the card, the stall watch rests: {(restsPaused ? "pass" : "FAIL")} (waited {pausedRest.ElapsedMilliseconds} ms)");
+            WalkChecks.Write(context.OutputFolder, "d3.9-stall-watch-rests-with-card-paused", restsPaused,
+                $"running={browser.StallWatchRunningForReview}; waitedMs={pausedRest.ElapsedMilliseconds}");
+            if (!restsPaused) failures.Add("paused from the media card, the stall watch never came to rest");
             await Gesture("media-play-pause-resumes", async s =>
             {
                 s.Mark();
