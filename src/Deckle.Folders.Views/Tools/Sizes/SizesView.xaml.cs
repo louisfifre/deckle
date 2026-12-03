@@ -20,7 +20,7 @@ namespace Deckle.Folders.Views;
 //
 // When the disk is not read again. The window calls ShowAsync on navigation,
 // on a tool switch and on Refresh (F5) alike. A show of the place already on
-// screen is a Refresh unless the view was unloaded in between, which is coming
+// screen is a Refresh unless the window told the view it left in between (Left), which is coming
 // back to this tool: that is how the two are told apart without changing the
 // tool seam. SizeReportReuse decides from there: Refresh always measures again,
 // even after a stopped or failed analysis (SizesBugNotes.md).
@@ -73,11 +73,14 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
         AutomationProperties.SetName(Progress, FoldersText.Get("Sizes_Progress_Name"));
         AutomationProperties.SetName(Rows, FoldersText.Get("Tool_Sizes"));
         _panel.HeavyPicked += OnHeavyPicked;
-        Unloaded += (_, _) => _leftSinceShown = true;
         SizesReview.Register(host, this);
     }
 
     FrameworkElement IFoldersToolView.Content => this;
+
+    // Explicit, from the window: Unloaded arrives late after a quick switch,
+    // after the next ShowAsync has already read the flag.
+    void IFoldersToolView.Left() => _leftSinceShown = true;
 
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
