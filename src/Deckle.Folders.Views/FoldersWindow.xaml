@@ -194,8 +194,14 @@
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">1,1,1,1</Thickness>
             </NavigationView.Resources>
 
-            <!-- Home first, then its separator, then the added folders, which
-                 the window puts after them (PaneLeadingItems). -->
+            <!-- Home first, then its separator, then the title line of the
+                 added folders, then the folders themselves, which the window
+                 puts after them (PaneLeadingItems). The title line is a
+                 NavigationView item header holding the heading and, at its
+                 right, the plus button that opens the Add menu, so the
+                 button stays in view however many folders are added. A
+                 header folds to a rule in the rail, so there the same menu
+                 opens from AddItem, shown in the rail alone. -->
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="HomeItem">
                     <NavigationViewItem.Icon>
@@ -203,15 +209,37 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemSeparator />
-            </NavigationView.MenuItems>
-
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="AddItem" SelectsOnInvoked="False">
+                <NavigationViewItem x:Name="AddItem" SelectsOnInvoked="False" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE710;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-            </NavigationView.FooterMenuItems>
+                <NavigationViewItemHeader x:Name="FoldersHeading">
+                    <Grid x:Name="FoldersHeadingLine" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="FoldersHeadingText"
+                                   x:Uid="FoldersHeading"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <Button x:Name="AddButton"
+                                Grid.Column="1"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Click="OnAddButtonClick">
+                            <FontIcon Glyph="&#xE710;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                </NavigationViewItemHeader>
+            </NavigationView.MenuItems>
 
             <Grid>
                 <Grid.ColumnDefinitions>

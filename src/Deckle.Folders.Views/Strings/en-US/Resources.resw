@@ -48,6 +48,7 @@
   <data name="HomeTitle.Text" xml:space="preserve"><value>Home</value></data>
 
   <!-- Added folders -->
+  <data name="FoldersHeading.Text" xml:space="preserve"><value>Folders</value></data>
   <data name="Folders_Pane" xml:space="preserve"><value>Added folders</value></data>
   <data name="Folders_Add" xml:space="preserve"><value>Add a folder…</value></data>
   <data name="Folders_Item_Format" xml:space="preserve"><value>{0}, {1}</value></data>

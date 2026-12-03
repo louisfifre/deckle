@@ -94,6 +94,10 @@ internal static partial class FoldersSelfCheck
             await Task.Delay(300);
             CheckPaneOrder();
             Check(window.IsGroupExpandedForReview(groupId), "The new group does not start expanded.");
+            Check(window.FolderTintForReview(projects) is { } projectsTint && window.FolderTintForReview(documents) is { } documentsTint
+                    && projectsTint != documentsTint,
+                "Two folders added one after the other do not wear different colours.");
+            Check(window.AddButtonOnTitleLineForReview(), "The plus button is not at the right of the title line of the added folders.");
             Check(window.CurrentFolderForReview is { } now && string.Equals(now, documents, StringComparison.OrdinalIgnoreCase),
                 "The window does not stand in the Documents folder.");
             string? tip = window.GroupTooltipForReview(groupId);

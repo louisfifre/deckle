@@ -22,10 +22,11 @@ public sealed partial class FoldersWindow
     private const string ChangeIconGlyph = "";     // Edit, the pencil
     private const string RemoveGlyph = "";         // Remove, the minus
 
-    // The pane's items before the added folders: "Home", then its separator
-    // (FoldersWindow.xaml). The folders in no group follow them, then one item
-    // per group, each holding its folders.
-    private const int PaneLeadingItems = 2;
+    // The pane's items before the added folders: "Home", its separator, the
+    // rail's plus item and the title line of the added folders
+    // (FoldersWindow.xaml). One item per group follows them, each holding its
+    // folders, by the name of the group, then the folders in no group.
+    private const int PaneLeadingItems = 4;
 
     // The "..." button's slot at the end of an item, the same on every item,
     // shown or not, so no name shifts when the button appears.
@@ -71,8 +72,9 @@ public sealed partial class FoldersWindow
     // What the store holds, in the order the pane and Home show it.
     private FolderGrouping Grouping => FolderGrouping.Of(_folders.Folders, _folders.Groups);
 
-    // One item per added folder, after Home and its separator: the folders in
-    // no group first, then each group as an item with its folders under it.
+    // One item per added folder, after the title line: each group as an item
+    // with its folders under it, by the name of the group, then the folders
+    // in no group, last.
     // Reduced to the icon, an item says its name and path on hover and to a
     // screen reader; opened, it shows the icon and the name on one line
     // (boards 24/11, A2; the path stays in the tooltip), and the "..." button
@@ -90,6 +92,7 @@ public sealed partial class FoldersWindow
     private void SyncFolderItems()
     {
         HookPaneInputOnce();
+        ShowAddAffordance(Nav.IsPaneOpen);
         FolderGrouping grouping = Grouping;
         IReadOnlyList<AddedFolder> folders = _folders.Folders;
 
@@ -117,8 +120,6 @@ public sealed partial class FoldersWindow
         }
 
         int at = PaneLeadingItems;
-        foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
-
         foreach (GroupedFolders grouped in grouping.Groups)
         {
             GroupItem group = GroupItemFor(grouped.Group);
@@ -127,6 +128,8 @@ public sealed partial class FoldersWindow
             foreach (AddedFolder folder in grouped.Folders) Put(FolderItemFor(folder), group, inside++);
             group.Show(grouped);
         }
+
+        foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
 
         FitPaneToLabels();
         if (Place is { } place) SelectFolderItem(place.Root);
@@ -386,8 +389,17 @@ public sealed partial class FoldersWindow
         });
     }
 
+    // The opened pane adds from the plus button of the title line; the rail
+    // has no title line to hold it, so its own item stands in.
+    private void ShowAddAffordance(bool open)
+    {
+        FoldersHeading.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AddItem.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void SetItemsPaneOpen(bool open)
     {
+        ShowAddAffordance(open);
         foreach (PaneItem item in PaneItems) item.SetPaneOpen(open);
         // NavigationView folds the groups as the rail takes the pane; the
         // opened pane shows each as the person left it.
