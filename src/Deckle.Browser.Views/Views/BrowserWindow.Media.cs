@@ -1,3 +1,4 @@
+using Deckle.Catalog;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
@@ -170,11 +171,11 @@ public sealed partial class BrowserWindow
         MediaProgress.Value = reading.Progress;
         MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
         MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";
-        MediaPlayPauseIcon.Glyph = reading.Paused ? "" : "";
+        MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaPlayPauseButton, playPause);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaPlayPauseButton, playPause);
-        MediaMuteIcon.Glyph = muted ? "" : "";
+        MediaMuteIcon.Glyph = muted ? Glyphs.Browser.Mute : Glyphs.Browser.Volume;
         string mute = BrowserText.Get(muted ? "Media_Unmute" : "Media_Mute");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaMuteButton, mute);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaMuteButton, mute);

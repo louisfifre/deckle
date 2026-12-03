@@ -149,7 +149,7 @@
                              not a toggle. -->
                         <FontIcon x:Name="AdblockShield"
                                   Grid.Column="1"
-                                  Glyph="&#xEA18;" FontSize="16"
+                                  Glyph="{StaticResource Icon.Browser.Shield}" FontSize="16"
                                   Margin="4,0,4,0"
                                   VerticalAlignment="Center"
                                   Opacity="0.55"
@@ -161,7 +161,7 @@
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">
-                            <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                            <FontIcon Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
                             <Button.Flyout>
                                 <Flyout x:Name="SiteSettingsFlyout" Placement="Bottom" Opening="OnSiteSettingsOpening">
                                     <StackPanel x:Name="SiteSettingsPanel" Width="280" Spacing="8" />
@@ -208,11 +208,11 @@
                                                Visibility="{x:Bind IconVisibility, Mode=OneWay}"
                                                Width="16" Height="16"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <FontIcon Glyph="&#xE774;" FontSize="16"
+                                        <FontIcon Glyph="{StaticResource Icon.Browser.Globe}" FontSize="16"
                                                   Visibility="{x:Bind GlyphVisibility, Mode=OneWay}"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        <FontIcon Glyph="&#xE767;" FontSize="10"
+                                        <FontIcon Glyph="{StaticResource Icon.Browser.Volume}" FontSize="10"
                                                   Visibility="{x:Bind PlayingVisibility, Mode=OneWay}"
                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                   HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -239,7 +239,7 @@
                             HorizontalContentAlignment="Left"
                             Click="OnNewTabClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon Glyph="&#xE710;" FontSize="14" />
+                            <FontIcon Glyph="{StaticResource Icon.Browser.NewTab}" FontSize="14" />
                             <TextBlock x:Uid="BrowserNewTabText" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -293,7 +293,7 @@
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
                                                Visibility="{x:Bind IconVisibility, Mode=OneWay}"
                                                Width="16" Height="16" />
-                                        <FontIcon Glyph="&#xE774;" FontSize="14"
+                                        <FontIcon Glyph="{StaticResource Icon.Browser.Globe}" FontSize="14"
                                                   Visibility="{x:Bind GlyphVisibility, Mode=OneWay}"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Grid>
@@ -302,7 +302,7 @@
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
                                     <FontIcon Grid.Column="2"
-                                              Glyph="&#xE784;" FontSize="14"
+                                              Glyph="{StaticResource Icon.Browser.Grip}" FontSize="14"
                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                               VerticalAlignment="Center"
                                               Visibility="{x:Bind GripVisibility, Mode=OneWay}" />
@@ -315,7 +315,7 @@
                                             VerticalAlignment="Center"
                                             Visibility="{x:Bind CloseVisibility, Mode=OneWay}"
                                             Click="OnCloseTabClick">
-                                        <FontIcon Glyph="&#xE711;" FontSize="10" />
+                                        <FontIcon Glyph="{StaticResource Icon.Cancel}" FontSize="10" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>
@@ -367,7 +367,7 @@
                                         Width="28" Height="28" Padding="0"
                                         VerticalAlignment="Top"
                                         Click="OnMediaCloseClick">
-                                    <FontIcon Glyph="&#xE711;" FontSize="10" />
+                                    <FontIcon Glyph="{StaticResource Icon.Cancel}" FontSize="10" />
                                 </Button>
                             </Grid>
                             <ProgressBar x:Name="MediaProgress" Minimum="0" Maximum="1" Value="0" />
@@ -385,31 +385,31 @@
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="36" Height="32" Padding="0"
                                         Click="OnMediaPreviousClick">
-                                    <FontIcon Glyph="&#xE892;" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Previous}" FontSize="14" />
                                 </Button>
                                 <Button x:Name="MediaPlayPauseButton" x:Uid="BrowserMediaPlayPauseButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="36" Height="32" Padding="0"
                                         Click="OnMediaPlayPauseClick">
-                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="&#xE769;" FontSize="16" />
+                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="16" />
                                 </Button>
                                 <Button x:Name="MediaNextButton" x:Uid="BrowserMediaNextButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="36" Height="32" Padding="0"
                                         Click="OnMediaNextClick">
-                                    <FontIcon Glyph="&#xE893;" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Next}" FontSize="14" />
                                 </Button>
                                 <Button x:Name="MediaMuteButton" x:Uid="BrowserMediaMuteButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="36" Height="32" Padding="0"
                                         Click="OnMediaMuteClick">
-                                    <FontIcon x:Name="MediaMuteIcon" Glyph="&#xE767;" FontSize="14" />
+                                    <FontIcon x:Name="MediaMuteIcon" Glyph="{StaticResource Icon.Browser.Volume}" FontSize="14" />
                                 </Button>
                                 <Button x:Name="MediaPipButton" x:Uid="BrowserMediaPipButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="36" Height="32" Padding="0"
                                         Click="OnMediaPipClick">
-                                    <FontIcon Glyph="&#xEE49;" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Browser.PictureInPicture}" FontSize="14" />
                                 </Button>
                             </StackPanel>
                         </StackPanel>
@@ -430,7 +430,7 @@
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="40" Height="32" Padding="0"
                                 Grid.Column="0">
-                            <FontIcon Glyph="&#xE896;" FontSize="16" />
+                            <FontIcon Glyph="{StaticResource Icon.Browser.Downloads}" FontSize="16" />
                             <Button.Flyout>
                                 <Flyout x:Name="DownloadsFlyout" Placement="Top" Opening="OnDownloadsOpening">
                                     <StackPanel x:Name="DownloadsPanel" Width="300" Spacing="8" />
@@ -536,19 +536,19 @@
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="32" Height="32" Padding="0"
                                         Click="OnFindPreviousClick">
-                                    <FontIcon Glyph="&#xE70E;" FontSize="12" />
+                                    <FontIcon Glyph="{StaticResource Icon.Browser.FindPrevious}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="FindNextButton" x:Uid="BrowserFindNextButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="32" Height="32" Padding="0"
                                         Click="OnFindNextClick">
-                                    <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                                    <FontIcon Glyph="{StaticResource Icon.Browser.FindNext}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="FindCloseButton" x:Uid="BrowserFindCloseButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="32" Height="32" Padding="0"
                                         Click="OnFindCloseClick">
-                                    <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                    <FontIcon Glyph="{StaticResource Icon.Cancel}" FontSize="12" />
                                 </Button>
                             </StackPanel>
                         </Border>

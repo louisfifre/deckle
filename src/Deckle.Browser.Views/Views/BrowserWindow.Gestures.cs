@@ -1,3 +1,4 @@
+using Deckle.Catalog;
 using Deckle.Core;
 using Deckle.Shell;
 using Microsoft.UI.Xaml;
@@ -148,7 +149,7 @@ public sealed partial class BrowserWindow
     public bool TabGripShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
-        && FindAll<FontIcon>(container).Any(i => i.Glyph == "" && i.Visibility == Visibility.Visible);
+        && FindAll<FontIcon>(container).Any(i => i.Glyph == Glyphs.Browser.Grip && i.Visibility == Visibility.Visible);
 
     /// <summary>A middle click on the tab's line. Not a pointer event: the
     /// handler's own close.</summary>
