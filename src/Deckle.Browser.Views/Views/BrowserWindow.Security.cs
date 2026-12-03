@@ -299,6 +299,14 @@ public sealed partial class BrowserWindow
     // A closed bar gives its margin back to the page.
     private void OnEngineBarClosed(InfoBar sender, InfoBarClosedEventArgs args) => sender.Visibility = Visibility.Collapsed;
 
+    private void ShowSessionBar()
+    {
+        DeckleBrowserViewsSource.Log.SessionFileSetAside();
+        SessionBar.Message = BrowserText.Get("SessionDamaged_Message");
+        SessionBar.Visibility = Visibility.Visible;
+        SessionBar.IsOpen = true;
+    }
+
     private void ShowEngineBar(string key)
     {
         EngineBar.Message = BrowserText.Get(key);

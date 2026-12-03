@@ -152,6 +152,12 @@ public sealed class BrowserEventShapeTests
             [],
             () => DeckleBrowserViewsSource.Log.CosmeticScriptMissed());
 
+    [Fact]
+    public void SessionFileSetAsideIsWrittenWithoutAPayload() =>
+        CallAndRead(DeckleBrowserViewsSource.Log, nameof(DeckleBrowserViewsSource.SessionFileSetAside), DeckleBrowserViewsSource.EvtSessionFileSetAside,
+            [],
+            () => DeckleBrowserViewsSource.Log.SessionFileSetAside());
+
     private sealed class Capture : EventListener
     {
         private readonly List<EventWrittenEventArgs> _events = [];

@@ -195,6 +195,9 @@
   <data name="Engine_Newer" xml:space="preserve">
     <value>A newer web engine is installed. Restart Deckle Browser to use it.</value>
   </data>
+  <data name="SessionDamaged_Message" xml:space="preserve">
+    <value>Your previous tabs couldn't be restored, so a new session started. The damaged session file was kept.</value>
+  </data>
   <data name="Permission_Title" xml:space="preserve">
     <value>Permission request</value>
   </data>

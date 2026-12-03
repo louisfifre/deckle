@@ -144,7 +144,9 @@ public sealed partial class BrowserWindow : Window
 
         // The session: what was kept, or one empty tab; an app's window has
         // its site alone, and keeps no session.
-        _session = KeepsSession ? SessionStore.Load(_sessionPath) : new BrowserSession();
+        bool sessionSetAside = false;
+        _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
+        if (sessionSetAside) ShowSessionBar();
         if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
         {
