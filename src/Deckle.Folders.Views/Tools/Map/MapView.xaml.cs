@@ -16,6 +16,8 @@ namespace Deckle.Folders.Views;
 // (12.8c) is drawn flat. Flat, the kinds are told apart by their glyph and the
 // Type column; by sections, by a title per kind. The same filters and the same
 // total serve both: only the order of the rows and the Type column change.
+// Which one is the bar's Group: by type is the sections, none is flat; its
+// sort and its filters by file type and by mark apply to the rows too.
 //
 // A click selects a row and opens the panel (spec, Behaviours); a
 // double-click or Enter opens the item's file in its default application, as
@@ -24,6 +26,8 @@ namespace Deckle.Folders.Views;
 internal sealed partial class MapView : UserControl, IFoldersToolView
 {
     private readonly IFoldersToolHost _host;
+    private readonly string _moduleDirectory;
+    private readonly FileMarkQueue _queue;
     private readonly Dictionary<MapItemKind, CheckBox> _kindBoxes = [];
     private readonly HashSet<MapItemKind> _hiddenKinds = [];
 
@@ -42,15 +46,16 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     // Counts the calls to ShowAsync, so only the latest one hides the bar.
     private int _showing;
 
-    // Kept by the view, which the window keeps for the tool's whole life: the
-    // display stays as chosen from one folder to the next for the session, as
-    // the file tool keeps its own (spec silent). Not saved across starts.
-    private bool _bySections;
+    // The mark of each item's file, by the item's id, as the marks stood when
+    // the folder was shown: what the bar's mark filter and grouping read.
+    private Dictionary<string, FileMark> _marks = [];
 
-    public MapView(IFoldersToolHost host, IFileLauncher launcher)
+    public MapView(IFoldersToolHost host, IFileLauncher launcher, string moduleDirectory, FileMarkQueue queue)
     {
         _host = host;
         _launcher = launcher;
+        _moduleDirectory = moduleDirectory;
+        _queue = queue;
         InitializeComponent();
         MapReview.Register(host, this);
         // The commands live in the window's content bar, not in this tree: an
@@ -59,9 +64,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
         ShowButton.Content = FoldersText.Get("Map_Show");
         AutomationProperties.SetName(Filters, FoldersText.Get("MapFilters_Group"));
-        AutomationProperties.SetName(DisplayChoice, FoldersText.Get("Map_Display_Group"));
-        Label(FlatButton, "Map_Display_Flat");
-        Label(SectionsButton, "Map_Display_Sections");
         ToolTipService.SetToolTip(TokensHeader, FoldersText.Get("Map_TokensHint"));
         EmptyGlyph.Glyph = FoldersGlyphs.MapTool;
         StopButton.Content = FoldersText.Get("Map_Stop");
@@ -118,6 +120,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         }
         if (cancellation.IsCancellationRequested) return;
 
+        // The marks of the items' files, read after any write still pending.
+        Dictionary<string, FileMark> marks = await _queue.Run(() => ReadMarks(map, _moduleDirectory));
+        if (cancellation.IsCancellationRequested) return;
+
+        _marks = marks;
         _map = map;
         _host.RememberMap(map);
         _shownFolder = place.Path;
@@ -128,6 +135,24 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
     // The folder whose inventory the view holds; null while it holds none.
     private string? _shownFolder;
+
+    // A file's mark is its folder's store's, by its name: the items of a map
+    // lie in many folders, each read once.
+    private static Dictionary<string, FileMark> ReadMarks(MapInventory map, string moduleDirectory)
+    {
+        var stores = new Dictionary<string, FileMarkStore>(FolderPaths.Comparer);
+        var marks = new Dictionary<string, FileMark>();
+        foreach (MapItem item in map.Items)
+        {
+            string folder = System.IO.Path.GetDirectoryName(item.Path) ?? map.Folder;
+            if (!stores.TryGetValue(folder, out FileMarkStore? store)) stores[folder] = store = new FileMarkStore(moduleDirectory, folder);
+            FileMark mark = store.MarkOf(System.IO.Path.GetFileName(item.Path));
+            if (mark != FileMark.None) marks[item.Id] = mark;
+        }
+        return marks;
+    }
+
+    private FileMark MarkOf(MapItem item) => _marks.GetValueOrDefault(item.Id, FileMark.None);
 
     // Takes away what the old folder's inventory drew: the lists, the graph,
     // the total, the truncation bar and any message.
@@ -184,10 +209,9 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             box.Visibility = present.Contains(kind) ? Visibility.Visible : Visibility.Collapsed;
 
         // The bar's Filter offers the families the folder holds, and says how
-        // many items its file types hide.
+        // many items its file types and marks hide.
         FolderViewOptions options = _host.ViewOptions;
-        _host.SetFilterState(MapFileFamilies.PresentIn(map.Items),
-            map.Items.Count(i => options.HiddenFamilies.Contains(i.Family)));
+        _host.SetFilterState(MapFileFamilies.PresentIn(map.Items), MapItemArrangement.CountHidden(map.Items, MarkOf, options));
 
         int shown = Fill(map);
 
@@ -205,40 +229,42 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // The bar's filters changed: the file types apply here. Its sort, grouping
-    // and mark filter do not: the map's rows are items, not files with a mark,
-    // and the map orders them itself (by name, flat or by kind).
+    // The bar's choices changed. The sort and the filters by file type and by
+    // mark apply to the items; grouping by type is the sections, and any other
+    // grouping leaves the list flat. The bar's View has no effect here: the
+    // map has one display of its own.
     void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Show();
 
-    // Fills the list with the rows the boxes keep, in the display chosen, and
-    // answers how many there are. Both displays sort by name, as File Explorer
-    // does (MapListOrder); by sections, a kind left without a row has no title.
+    // Fills the list with the rows the boxes and the bar keep, sorted as the
+    // bar says, flat or by sections as its grouping says, and answers how many
+    // there are. By sections, a kind left without a row has no title.
     private int Fill(MapInventory map)
     {
+        FolderViewOptions options = _host.ViewOptions;
+        bool bySections = options.Group == FileGrouping.Type;
         MapListFilter filter = CurrentFilter();
-        IReadOnlyList<MapItem> shown = filter.Apply(map.Items);
+        IReadOnlyList<MapItem> kept = MapItemArrangement.Keep(filter.Apply(map.Items), MarkOf, options);
+        IReadOnlyList<MapItem> shown = MapItemArrangement.Sort(kept, options.Sort, options.Descending);
         var sharedNames = map.Items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        MapRow RowOf(MapItem i) => new(i, map.Neighbours(i).Count, sharedNames.Contains(i.Name), kindShown: !_bySections);
+        MapRow RowOf(MapItem i) => new(i, map.Neighbours(i).Count, sharedNames.Contains(i.Name), kindShown: !bySections);
 
         List<MapRow> rows;
         object source;
-        if (_bySections)
+        if (bySections)
         {
-            List<MapRowGroup> groups = [.. MapListOrder.Sections(shown).Select(s => new MapRowGroup(s, s.Items.Select(RowOf)))];
+            List<MapRowGroup> groups = [.. MapItemArrangement.Sections(shown).Select(s => new MapRowGroup(s, s.Items.Select(RowOf)))];
             rows = [.. groups.SelectMany(g => g)];
             source = new CollectionViewSource { IsSourceGrouped = true, Source = groups }.View;
         }
         else
         {
-            rows = [.. MapListOrder.Flat(shown).Select(RowOf)];
+            rows = [.. shown.Select(RowOf)];
             source = rows;
         }
 
-        HeaderKindColumn.Width = _bySections ? new GridLength(0) : MapRow.MapKindColumnWidth;
-        HeaderKind.Visibility = _bySections ? Visibility.Collapsed : Visibility.Visible;
-        FlatButton.IsChecked = !_bySections;
-        SectionsButton.IsChecked = _bySections;
+        HeaderKindColumn.Width = bySections ? new GridLength(0) : MapRow.MapKindColumnWidth;
+        HeaderKind.Visibility = bySections ? Visibility.Collapsed : Visibility.Visible;
 
         Total.Visibility = filter.AlwaysReadOnly && rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         // What the session really starts with: the always-read files plus the
@@ -267,16 +293,18 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             _filling = false;
         }
         _rowCount = rows.Count;
+        _rows = rows;
         return rows.Count;
     }
 
     private int _rowCount;
+    private List<MapRow> _rows = [];
 
     internal int RowCountForReview => _rowCount;
 
-    // The boxes of the Show menu and the bar's file types: one state.
-    private MapListFilter CurrentFilter() =>
-        new(AlwaysReadBox.IsChecked == true, _hiddenKinds) { HiddenFamilies = _host.ViewOptions.HiddenFamilies };
+    // The boxes of the Show menu. The bar's file types and marks are applied
+    // after them (MapItemArrangement.Keep).
+    private MapListFilter CurrentFilter() => new(AlwaysReadBox.IsChecked == true, _hiddenKinds);
 
     // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
@@ -322,19 +350,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Show();
     }
 
-    // The same rows in the other display, with their selection. A click on
-    // the pressed button would release it; it stays pressed instead, as one
-    // display is always shown (the file tool's rule).
-    private void OnDisplayClick(object sender, RoutedEventArgs e) => ShowBySections(ReferenceEquals(sender, SectionsButton));
-
-    private void ShowBySections(bool bySections)
-    {
-        bool hadFocus = Rows.FocusState != FocusState.Unfocused;
-        _bySections = bySections;
-        Show();
-        if (hadFocus) Rows.Focus(FocusState.Programmatic);
-    }
-
     // A tooltip and a name for a button that shows only a glyph.
     private static void Label(FrameworkElement button, string key)
     {
@@ -342,6 +357,14 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         ToolTipService.SetToolTip(button, text);
         AutomationProperties.SetName(button, text);
     }
+
+    // The size of each row's file, top to bottom, null where the item has none
+    // (a server): what the self-check reads to see the sort.
+    internal IReadOnlyList<long?> RowSizesForReview => [.. RowsInOrder().Select(r => r.Item.Size)];
+
+    internal IReadOnlyList<string> RowNamesForReview => [.. RowsInOrder().Select(r => r.Item.Name)];
+
+    private IEnumerable<MapRow> RowsInOrder() => _rows;
 
     // The self-check's ways to the states of boards 12.8a and 12.8c, and to
     // a filter that leaves no row.
@@ -359,6 +382,4 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
     // Presses Stop, as a click does.
     internal void StopForReview() => OnStopClick(StopButton, new RoutedEventArgs());
-
-    internal void SetBySectionsForReview(bool bySections) => ShowBySections(bySections);
 }

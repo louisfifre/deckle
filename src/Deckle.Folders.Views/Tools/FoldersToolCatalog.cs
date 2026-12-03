@@ -60,7 +60,7 @@ public static class FoldersToolCatalog
             new FilesTool(moduleDirectory, marks, descriptions),
             new PhotosTool(moduleDirectory, marks, descriptions),
             new SizesTool(moduleDirectory, marks, descriptions),
-            new MapTool(),
+            new MapTool(moduleDirectory, marks),
         ];
     }
 

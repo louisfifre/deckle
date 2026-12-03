@@ -63,10 +63,23 @@ internal static partial class FoldersSelfCheck
         MapReview.SetFamilyShown(window, MapFileFamily.Code, true);
         RequireBar(MapReview.RowCount(window) == allRows, "Ticking Code again in the bar's Filter did not bring the map's rows back.");
 
-        // What the map cannot honour does not change its list, and the bar
-        // keeps its four buttons enabled.
-        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.Type);
-        RequireBar(MapReview.RowCount(window) == allRows, "Sorting or grouping in the bar changed the map's rows.");
+        // The bar's sort applies to the map's rows: by size, largest first,
+        // the first row is the largest item and no row is larger than the one
+        // above it. Its grouping is the sections, so the row count is the same
+        // whatever the grouping; the bar keeps its four buttons enabled.
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.None);
+        IReadOnlyList<long?> sizes = MapReview.RowSizes(window);
+        RequireBar(MapReview.RowCount(window) == allRows, "Sorting in the bar changed the number of the map's rows.");
+        RequireBar(sizes.Count > 1 && sizes[0] is not null && sizes[0] == sizes.Max(),
+            $"Sorting the map by size, largest first, left a first row of {sizes.FirstOrDefault()?.ToString() ?? "no size"} bytes, not the largest ({sizes.Max()}).");
+        RequireBar(sizes.Zip(sizes.Skip(1)).All(pair => (pair.First ?? -1) >= (pair.Second ?? -1)),
+            "Sorting the map by size, largest first, left a row larger than the one above it.");
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, false, FileGrouping.None);
+        sizes = MapReview.RowSizes(window);
+        RequireBar(sizes.Zip(sizes.Skip(1)).All(pair => (pair.First ?? -1) <= (pair.Second ?? -1)),
+            "Sorting the map by size, smallest first, left a row smaller than the one above it.");
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.Type);
+        RequireBar(MapReview.RowCount(window) == allRows, "Grouping by type in the bar changed the number of the map's rows.");
         RequireBar(window.ContentBarForReview().ButtonsEnabled, "The bar's buttons were not all enabled in the map.");
         window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
 

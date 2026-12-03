@@ -6,7 +6,7 @@ namespace Deckle.Folders.Views;
 // What the self-check drives in the map that the window's own review steps
 // do not reach: the "always read" box (12.8c), the boxes per kind, the file
 // types of the bar's Filter, and the
-// choice between flat and by sections (12.8a). The window keeps its tool
+// choice between flat and by sections (12.8a), which is the bar's Group. The window keeps its tool
 // views to itself, so each map view registers here under the window that
 // hosts it; the table holds them weakly, and a closed window takes its view.
 public static class MapReview
@@ -55,10 +55,17 @@ public static class MapReview
 
     // Shows the rows by sections (12.8a) or flat (12.8b), the way a click on
     // the display's buttons does.
-    public static void SetBySections(FoldersWindow window, bool bySections)
-    {
-        if (Views.TryGetValue(window, out MapView? view)) view.SetBySectionsForReview(bySections);
-    }
+    public static void SetBySections(FoldersWindow window, bool bySections) =>
+        window.ChooseGroupForReview(bySections ? FileGrouping.Type : FileGrouping.None);
+
+    // The size of each row's file, top to bottom (null for an item with none);
+    // empty before the map was shown.
+    public static IReadOnlyList<long?> RowSizes(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.RowSizesForReview : [];
+
+    // The name of each row, top to bottom.
+    public static IReadOnlyList<string> RowNames(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.RowNamesForReview : [];
 
     // The titles of the sections of the panel now showing, top to bottom;
     // empty before the map was shown in that window.

@@ -41,10 +41,9 @@
              right of its content bar (IFoldersToolHost.SetBarCommands); the
              constructor takes them out of this tree. First "Show", which
              holds "Toujours lu par un LLM" and one box per kind present in
-             the folder, all ticked (12.8b, 12.8c); then the two displays of
-             the same rows (spec, Open 11: both drawn), as the file tool's
-             pressed button names its display. Flat first, the default. The
-             file types are the bar's own Filter. -->
+             the folder, all ticked (12.8b, 12.8c). Flat or by sections (spec,
+             Open 11: both drawn) is the bar's Group, and the file types and
+             marks are the bar's own Filter. -->
         <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="8">
             <DropDownButton x:Name="ShowButton">
                 <DropDownButton.Flyout>
@@ -57,22 +56,6 @@
                     </Flyout>
                 </DropDownButton.Flyout>
             </DropDownButton>
-
-            <StackPanel x:Name="DisplayChoice"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Spacing="2">
-                <StackPanel.Resources>
-                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
-                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
-                </StackPanel.Resources>
-                <ToggleButton x:Name="FlatButton" Width="36" Height="32" Padding="0" IsChecked="True" Click="OnDisplayClick">
-                    <FontIcon Glyph="&#xE8FD;" FontSize="16" />
-                </ToggleButton>
-                <ToggleButton x:Name="SectionsButton" Width="36" Height="32" Padding="0" Click="OnDisplayClick">
-                    <FontIcon Glyph="&#xF168;" FontSize="16" />
-                </ToggleButton>
-            </StackPanel>
         </StackPanel>
 
         <StackPanel Grid.Row="0">
