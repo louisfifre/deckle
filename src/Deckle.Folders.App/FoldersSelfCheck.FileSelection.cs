@@ -39,7 +39,12 @@ internal static partial class FoldersSelfCheck
         await capture("files-long-name-large-rows", () => LongName(FileListDisplay.LargeRows));
         await capture("files-long-name", () => LongName(FileListDisplay.List));
 
-        await capture("files-empty-folder", () => window.OpenForReviewAsync(SampleFolder.EmptyFolderName));
+        await capture("files-empty-folder", async () =>
+        {
+            await window.OpenForReviewAsync(SampleFolder.EmptyFolderName);
+            // None of the folder left may stay in the centre.
+            FilesReview.RequireRowCount(window, 0);
+        });
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");
 

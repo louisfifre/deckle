@@ -77,17 +77,63 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // keeps the last one chosen (spec silent).
     internal FileListDisplay Display { get; private set; } = FileListDisplay.List;
 
+    // The folder whose rows the view holds; null while it holds none (before
+    // the first listing, and from the moment another folder's listing is
+    // awaited, when the old rows are taken away).
+    private string? _shownFolder;
+
+    // Counts the calls to ShowAsync, so only the latest one hides the bar.
+    private int _showCall;
+
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
+    {
+        int call = ++_showCall;
+        // Another folder: the old folder's rows must not stay up while this
+        // one is read. The same folder (Refresh, coming back to the tool)
+        // keeps its rows until the new ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+        {
+            ClearForOtherFolder();
+            Progress.Visibility = Visibility.Visible;
+        }
+        try
+        {
+            await ShowListingAsync(place, selection, cancellation);
+        }
+        finally
+        {
+            // Also when cancelled or failed; a newer call owns the bar.
+            if (call == _showCall) Progress.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        _readings.Clear();
+        Notice.IsOpen = false;
+        foreach (FileRow old in _rows) old.Release(Display);
+        _rows = [];
+        _lastSelected = null;
+        _filling = true;
+        try
+        {
+            ItemsOf(Display).ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        ShowMessage(null);
+    }
+
+    private async Task ShowListingAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
         if (cancellation.IsCancellationRequested) return;
 
-        if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, place.Path))
-        {
-            _readings.Clear();
-            Notice.IsOpen = false;
-        }
         _place = place;
+        _shownFolder = place.Path;
         foreach (FileRow old in _rows) old.Release(Display);
         ObservableCollection<FileRow> rows = [.. listing.Entries.Select(e => new FileRow(e))];
         _rows = rows;
