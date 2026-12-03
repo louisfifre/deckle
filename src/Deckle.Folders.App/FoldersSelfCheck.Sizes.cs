@@ -23,6 +23,41 @@ internal static partial class FoldersSelfCheck
 {
     private static readonly TimeSpan SizesPatience = TimeSpan.FromSeconds(30);
 
+    // Leaving Sizes while it measures and coming back to it must follow the
+    // same scan, not start another one. The gate holds the scan at a known
+    // point; the walk is left as it was found: Sizes shown, gate released, the
+    // folder measured whole.
+    private static async Task SizesMeasureSurvivesToolSwitchAsync(FoldersWindow window, string sample)
+    {
+        string[] held = [Path.Combine(sample, "Projets"), Path.Combine(sample, "Musique")];
+        SizesReview.Hold(window, folder => held.Contains(folder, FolderPaths.Comparer));
+        Task? first = null;
+        Task? second = null;
+        try
+        {
+            first = window.RefreshForReviewAsync();
+            await SizesReview.WaitUntilHeldAsync(window, SizesPatience);
+            object scan = SizesReview.ScanOf(window)
+                ?? throw new InvalidOperationException("The sizes tool shows no running scan to leave.");
+
+            await window.ShowToolForReviewAsync("files");
+            await first.WaitAsync(SizesPatience);
+            // The show that follows the scan waits for it, which the gate holds.
+            second = window.ShowToolForReviewAsync("sizes");
+            await Task.Delay(500);
+            if (!ReferenceEquals(SizesReview.ScanOf(window), scan))
+                throw new InvalidOperationException("Coming back to the sizes tool started the measure again instead of following the one the person left.");
+        }
+        finally
+        {
+            SizesReview.Release(window);
+            if (first is not null) await first.WaitAsync(SizesPatience);
+            if (second is not null) await second.WaitAsync(SizesPatience);
+        }
+        if (!SizesReview.ShowsCompleteReport(window))
+            throw new InvalidOperationException("The measure followed across a tool switch did not end in a complete report.");
+    }
+
     private static async Task WalkFoldersSizesAsync(
         FoldersWindow window, string sample, Func<string, Func<Task>?, Task> capture)
     {
@@ -75,7 +110,9 @@ internal static partial class FoldersSelfCheck
             await window.ShowToolForReviewAsync("sizes");
         });
 
-        await capture("sizes-empty", () => window.OpenForReviewAsync(Path.Combine("Projets", SizesSample.EmptyFolder)));
+        await SizesMeasureSurvivesToolSwitchAsync(window, sample);
+
+        await capture("sizes-empty",() => window.OpenForReviewAsync(Path.Combine("Projets", SizesSample.EmptyFolder)));
         await window.OpenForReviewAsync(Path.Combine("..", ".."));
 
         IDisposable? unreadable = null;

@@ -22,6 +22,7 @@
 6. They can read and correct any of those texts, and the correction is kept without a step of theirs.
 7. A failure never takes away what they had.
 8. The work goes on while they do something else.
+9. The computer does not go to sleep by itself while a recording is transcribed: the screen may turn off, and the transcription goes on.
 
 ## Journey
 

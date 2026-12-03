@@ -48,6 +48,7 @@ public partial class App
         "settings surface: host hooks and every module's pages and search entries, as the resident app registers them",
         "theme from the settings of the run's own root",
         "windows: Settings, Log, Transcribe and rewrite, Paste to folder, created by the same lazy paths the tray uses",
+        "HUD and transcript panel, placed off every monitor, with a message-only host and a cursor signal of their own (App.SelfCheck.Hud.cs)",
         "microphone: one shared open and close through MicrophoneCapture.Probe",
         "interface capture: the walk and the WindowSnapshot of the interface capture",
     ];
@@ -76,10 +77,10 @@ public partial class App
             "A WMI subscription on process starts."),
         new("Anytype backend and MCP",
             "Starts a local server and opens the maintainer's space."),
-        new("hotkeys, tray icon and menus, message-only host, cursor signal",
+        new("hotkeys, tray icon and menus, and the resident's message-only host and cursor signal",
             "Global hotkeys and the shell icon belong to the resident app: a second set would answer every press twice."),
-        new("HUD, overlays, transcript panel",
-            "Topmost windows driven by the engine and the cursor signal, neither composed."),
+        new("HUD overlay cards",
+            "Transient cards the overlay manager stacks above the HUD; they share the HUD's shell, which the HUD step photographs."),
         new("update checks",
             "They reach the network, and a toast would follow."),
         new("notifications dispatcher and toast channel",
@@ -302,12 +303,18 @@ public partial class App
                 });
             if (onlyPage is not null && !offered.Contains(onlyPage)) report.Views = offered;
 
-            // The same page with "Rewrite while I speak" off, when the run
-            // walks every page or targets the Rewriting one.
+            // The same page with the steps' fold open, "Rewrite while I
+            // speak" on then off, when the run walks every page or targets
+            // the Rewriting one.
             if (onlyPage is null or "llm")
             {
+                Step("settings/llm-open");
+                await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
+                    whileSpeaking: true, "llm-open", "Rewriting (steps open)");
                 Step("settings/llm-at-stop");
-                await CaptureRewritingAtStopAsync(report, settings, outputFolder, captures);
+                await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
+                    whileSpeaking: false, "llm-at-stop", "Rewriting (at Stop, first step removed, a step added)",
+                    RemoveFirstStepThenAddOne);
             }
 
             // The Diagnostics page again with every opt-in on and every fold
@@ -419,6 +426,12 @@ public partial class App
                 if (states.Count > 0) paste.ShowStateForCapture(states[0]);
             }
             report.Save(outputFolder);
+        }
+
+        if (Wants("hud"))
+        {
+            Step("hud");
+            await CaptureHudAsync(report, run, outputFolder);
         }
 
         // What the taskbar is handed, once every window has been opened

@@ -8,8 +8,8 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The tools: their buttons in the top row (all but Files, which shows when
-// none is pressed), the active one's view in the centre, and the window's
+// The tools: their buttons in the top row (Files first, then the others),
+// the active one's view in the centre, and the window's
 // side of the tool seam (IFoldersToolHost).
 public sealed partial class FoldersWindow : IFoldersToolHost
 {
@@ -18,12 +18,13 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     private readonly Dictionary<string, ToggleButton> _toolButtons = new(StringComparer.Ordinal);
     private readonly ShellFileIconProvider _icons = new();
     private CancellationTokenSource? _showing;
+    private IFoldersToolView? _centreView;
     private string? _selection;
 
     IFileIconProvider IFoldersToolHost.Icons => _icons;
 
-    // Files is the tool that shows when no button is pressed, and the one a
-    // folder opens in: the first of the catalog, with no button of its own.
+    // Files is the tool a folder opens in until it is given another: the first
+    // of the catalog. It has its button like the others, first in the row.
     private IFoldersTool DefaultTool => _tools[0];
 
     // Each added folder remembers the tool it was left in: leave Photos for
@@ -73,7 +74,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     private void BuildToolButtons()
     {
-        foreach (IFoldersTool tool in _tools.Where(t => !ReferenceEquals(t, DefaultTool)))
+        foreach (IFoldersTool tool in _tools)
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             content.Children.Add(new FontIcon { Glyph = tool.Glyph, FontSize = 16 });
@@ -89,15 +90,37 @@ public sealed partial class FoldersWindow : IFoldersToolHost
             };
             ToolTipService.SetToolTip(button, tool.Name);
             AutomationProperties.SetName(button, tool.Name);
-            // A click on the pressed one gives the window back to Files.
-            button.Click += (_, _) => SwitchTo(ReferenceEquals(tool, ActiveTool) ? DefaultTool : tool);
+            button.Click += (_, _) => OnToolButtonClick(tool);
             _toolButtons[tool.Id] = button;
             ToolButtons.Children.Add(button);
         }
         MarkActiveTool();
     }
 
-    // The pressed button is the active tool; with none pressed Files shows.
+    // A job is left by choosing another, never by unticking the one in
+    // progress (spec, Moving among folders): the ToggleButton has already
+    // unchecked itself on this click, so a click on the active tool presses it
+    // again and does nothing else.
+    private void OnToolButtonClick(IFoldersTool tool)
+    {
+        if (ReferenceEquals(tool, ActiveTool)) MarkActiveTool();
+        else SwitchTo(tool);
+    }
+
+    // What the self-check presses: the button as a click takes it. Returns
+    // whether the button is pressed afterwards.
+    public bool ClickToolButtonForReview(string toolId)
+    {
+        ToggleButton button = _toolButtons[toolId];
+        if (!button.IsEnabled) return button.IsChecked == true;
+        button.IsChecked = button.IsChecked != true;
+        OnToolButtonClick(_tools.First(t => t.Id == toolId));
+        return button.IsChecked == true;
+    }
+
+    public IReadOnlyList<string> PressedToolsForReview => [.. _toolButtons.Where(b => b.Value.IsChecked == true).Select(b => b.Key)];
+
+    // The pressed button is the active tool, in a folder.
     // At Home, and so with no folder added, there is nothing for a tool to
     // look at, so none is pressed (12.11 draws every tool as a bare, disabled
     // glyph); each folder's tool is remembered and presses again in it.
@@ -137,7 +160,14 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         try
         {
             IFoldersToolView view = ViewOf(tool);
+            // Told here, not read from Unloaded, which arrives late after a quick switch.
+            if (_centreView is { } previous && !ReferenceEquals(previous, view)) previous.Left();
+            _centreView = view;
             CentreHost.Content = view.Content;
+            CentreHost.Visibility = Visibility.Visible;
+            // The view shows its own wait from here (and empties itself for
+            // another folder), so the window's bar gives way.
+            CentreProgress.Visibility = Visibility.Collapsed;
             // The selection stays across tools, but what the panel holds is
             // the active tool's to say: it is emptied here and the tool fills
             // it again for the selection it is handed. Refresh's label too.
@@ -154,8 +184,47 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         catch (Exception ex)
         {
             DeckleFoldersSource.Log.ToolFailed(tool.Id, ex.GetType().Name);
-            if (!showing.IsCancellationRequested) LastToolFailure = ex;
+            if (!showing.IsCancellationRequested)
+            {
+                LastToolFailure = ex;
+                ShowToolFailed(tool, place);
+            }
         }
+    }
+
+    // In place of the tool's view, as ShowUnreachable does for a folder, but
+    // the tool buttons and Refresh stay enabled: F5 retries and another tool
+    // can be tried. A later successful show puts its view back in the centre.
+    private void ShowToolFailed(IFoldersTool tool, FolderPlace place)
+    {
+        CentreProgress.Visibility = Visibility.Collapsed;
+        _showingFolder = false;
+        Select(null, null);
+
+        var message = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Padding = new Thickness(32),
+            Spacing = 8,
+            MaxWidth = 584,
+        };
+        message.Children.Add(new TextBlock
+        {
+            Text = FoldersText.Format("Folders_ToolFailed_Title_Format", tool.Name),
+            Style = (Style)Application.Current.Resources["BodyLargeTextBlockStyle"],
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        message.Children.Add(new TextBlock
+        {
+            Text = FoldersText.Format("Folders_ToolFailed_Body_Format", place.Name),
+            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
     }
 
     private IFoldersToolView ViewOf(IFoldersTool tool)

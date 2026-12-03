@@ -71,6 +71,23 @@ public sealed class MarksApplierTests
     }
 
     [Fact]
+    public void AfterStopTheUnfinishedPhotosStayWithTheirMarksAndAreNamed()
+    {
+        using var scratch = new ScratchFolder();
+        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        using var cancel = new CancellationTokenSource();
+        var bin = new AsideBin(scratch.Folder("bin")) { CancelAfterFirst = cancel };
+
+        MarksOutcome outcome = MarksApplier.Execute(MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks), marks, bin, cancel: cancel.Token);
+
+        Assert.Equal(["b.NEF"], outcome.Recycles.Where(r => r.Outcome.Status == RecycleStatus.Recycled).Select(r => r.Photo.Name));
+        Assert.Equal(RecycleStatus.NotDone, outcome.Recycles.Single(r => r.Photo.Name == "c.NEF").Outcome.Status);
+        Assert.Equal("c.NEF", Assert.Single(outcome.NotApplied).Name);
+        Assert.True(File.Exists(Path.Combine(shoot, "c.NEF")));
+        Assert.Equal(PhotoMark.Delete, marks.MarkOf("c.NEF"));
+    }
+
+    [Fact]
     public void KeptPhotosAreRenamedOnlyWhenAsked()
     {
         using var scratch = new ScratchFolder();
@@ -103,10 +120,19 @@ public sealed class MarksApplierTests
         public string Folder { get; } = folder;
         public string? Refuse { get; init; }
 
+        // Stop pressed once the first photo is done.
+        public CancellationTokenSource? CancelAfterFirst { get; init; }
+
         public void Recycle(IReadOnlyList<string> paths, Action<int, RecycleOutcome> onEach, CancellationToken cancel)
         {
             for (int i = 0; i < paths.Count; i++)
             {
+                if (i == 1) CancelAfterFirst?.Cancel();
+                if (cancel.IsCancellationRequested)
+                {
+                    onEach(i, new RecycleOutcome(RecycleStatus.NotDone));
+                    continue;
+                }
                 if (Path.GetFileName(paths[i]) == Refuse)
                 {
                     onEach(i, new RecycleOutcome(RecycleStatus.Refused));

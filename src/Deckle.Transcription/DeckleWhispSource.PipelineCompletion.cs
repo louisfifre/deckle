@@ -50,6 +50,26 @@ public sealed partial class DeckleWhispSource
         WriteEvent(EvtPipelineTimings, audio_s, model_load_ms, hotkey_to_capture_ms, record_drain_ms, stop_to_pipeline_ms, whisper_init_ms, whisper_ms, llm_ms, clipboard_ms);
     }
 
+    // The wait the person felt at Stop, and what it was made of: a summary
+    // record, a table row so that takes compare. stop_to_text_ms: Stop press to
+    // the first copy (transcription tail). stop_to_delivered_ms: Stop press to
+    // the final text. rewrite_wait_ms: the rewrite's share at Stop. path
+    // (StopWaitPaths): none, whole, last_block, step_change. waited: requests
+    // still out at Stop; queued: of those, not yet sent; resent: of those, sent
+    // again by a step taking over. load_ms: model load inside the wait.
+    // tail_chars: raw characters the Stop had left to rewrite. start_chars: the
+    // length at which rewriting starts in the person's settings.
+    [Event(EvtStopWait, Level = EventLevel.Verbose, Keywords = (EventKeywords)Keywords.Pipeline,
+           Tags = ObservationTags.Summary,
+           Message = "stop_to_text_ms={0,6} | stop_to_delivered_ms={1,6} | rewrite_wait_ms={2,6} | path={3,-11} | waited={4,3} | queued={5,3} | resent={6,3} | load_ms={7,6} | tail_chars={8,6} | start_chars={9,6}")]
+    public void StopWait(long stop_to_text_ms, long stop_to_delivered_ms, long rewrite_wait_ms, string path, int waited, int queued, int resent, long load_ms, int tail_chars, int start_chars)
+    {
+        if (OperationalLogAdmission.IsSummaryEnabled(
+                OperationalLogActivity.Transcription, this,
+                EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
+            WriteEvent(EvtStopWait, stop_to_text_ms, stop_to_delivered_ms, rewrite_wait_ms, path, waited, queued, resent, load_ms, tail_chars, start_chars);
+    }
+
     // The take keeps its raw transcript although a rewriting profile was
     // active. reason (closed vocabulary): empty_result (the rewriter returned
     // no text; its own provider logs why), copy_failed (the rewritten text

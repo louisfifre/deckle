@@ -108,8 +108,8 @@ public sealed partial class BrowserWindow
         }
         if (full) ShowCaptionButtons(false);
         _fullScreen = full;
-        CaptionCorner.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
-        Nav.IsPaneVisible = !full;
+        CaptionCorner.Visibility = full || _app is not null ? Visibility.Collapsed : Visibility.Visible;
+        Nav.IsPaneVisible = !full && _app is null;
         PageCard.Margin = full ? new Thickness(0) : _cardMargin;
         PageCard.CornerRadius = full ? new CornerRadius(0) : _cardCorners;
         PageCard.BorderThickness = full ? new Thickness(0) : _cardStroke;

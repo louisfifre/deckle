@@ -20,10 +20,10 @@
          lightweight-styling key, and each segment carries a real chevron
          Button with a MenuFlyout instead.
 
-         The field has three modes (boards 24/11, C1, F1): short at rest
-         (drive, an ellipsis, the current name), full after a click (the
-         drive then the segments), and the text field after a click on the
-         empty part of the full one. At Home it holds the Home glyph and
+         The field has three modes (boards 24/11, C1, F1): full at rest (the
+         drive then the segments, folded only when they do not fit), short in
+         a narrow window (the current name, opened to full by a click), and
+         the text field after a click on the empty part of the full one. At Home it holds the Home glyph and
          "Home". The search button sits at the field's right end, in every
          mode. -->
     <UserControl.Resources>
@@ -139,21 +139,13 @@
                 </BreadcrumbBar.ItemTemplate>
             </BreadcrumbBar>
 
-            <!-- The short form's end: what the segments hide, then the current
-                 folder's name, cut with an ellipsis when too long. -->
+            <!-- The short form of a narrow window: the current folder's name,
+                 cut with an ellipsis when too long. -->
             <Grid x:Name="ShortTail"
                   Grid.Column="2"
                   Margin="0,0,6,0"
                   VerticalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="HiddenSegments" Text="&#x2026;" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock x:Name="HiddenSeparator" Grid.Column="1" Margin="0,0,8,0" Style="{StaticResource AddressSeparatorStyle}" />
                 <TextBlock x:Name="CurrentName"
-                           Grid.Column="2"
                            VerticalAlignment="Center"
                            TextWrapping="NoWrap"
                            TextTrimming="CharacterEllipsis"

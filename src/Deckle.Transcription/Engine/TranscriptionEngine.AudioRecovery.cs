@@ -103,6 +103,7 @@ public sealed partial class TranscriptionEngine
             _recordingSw         = null;
             _recordDrainDuration = System.TimeSpan.Zero;
             _stopToPipelineSw    = null;
+            _stopTimestamp       = 0;
 
             _idleTimer?.Change(Timeout.Infinite, Timeout.Infinite);
 

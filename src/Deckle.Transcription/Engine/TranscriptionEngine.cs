@@ -272,9 +272,14 @@ public sealed partial class TranscriptionEngine : IDisposable
     //   _stopToPipelineSw     — RequestToggle's Stop branch → the backend
     //                           handoff (monolithic) or the end of the
     //                           consumer drain (streaming).
+    //   _stopTimestamp        — Stopwatch.GetTimestamp() at the same Stop
+    //                           press, read at the first copy and at the
+    //                           delivered text (StopWait); 0 = no Stop press
+    //                           (cap hit, file run).
     private System.Diagnostics.Stopwatch? _hotkeySw;
     private System.TimeSpan _recordDrainDuration;
     private System.Diagnostics.Stopwatch? _stopToPipelineSw;
+    private long _stopTimestamp;
 
     private volatile bool _disposed;
 
@@ -316,6 +321,11 @@ public sealed partial class TranscriptionEngine : IDisposable
     // Null switches it off.
     private readonly DictationRecoveryStore? _recovery;
 
+    // Keeps the computer from sleeping on its idle timer while a dictation or
+    // a file batch runs (WorkerRun, FileWorkerRun). Nothing by default in the
+    // test constructor.
+    private readonly ISystemAwakeRequest _systemAwake;
+
     // Silero VAD lifecycle, owned by Deckle.Vad. Resolved lazily per segmented
     // session.
     private readonly VadService _vadService;
@@ -333,7 +343,8 @@ public sealed partial class TranscriptionEngine : IDisposable
             Win32ClipboardWriter.Instance,
             rewrite,
             recovery,
-            takeAudio)
+            takeAudio,
+            PowerSystemAwakeRequest.Instance)
     {
     }
 
@@ -344,7 +355,8 @@ public sealed partial class TranscriptionEngine : IDisposable
         IClipboardWriter clipboard,
         IRewriteService? rewrite = null,
         DictationRecoveryStore? recovery = null,
-        TakeAudioRecoveryStore? takeAudio = null)
+        TakeAudioRecoveryStore? takeAudio = null,
+        ISystemAwakeRequest? systemAwake = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(backend);
@@ -357,6 +369,7 @@ public sealed partial class TranscriptionEngine : IDisposable
         _clipboard = clipboard;
         _recovery = recovery;
         _takeAudio = takeAudio;
+        _systemAwake = systemAwake ?? NoSystemAwakeRequest.Instance;
         _vadService = new VadService(_host.ResolveModelsDirectory);
 
         _rewrite = rewrite ?? new RewriteService();

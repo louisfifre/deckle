@@ -3,8 +3,8 @@ using Deckle.Core;
 namespace Deckle.Folders.Views;
 
 // The tools of the window, in the order of their buttons in the top row
-// (boards: Photos, Tailles, Carte; Files, the first, has no button: it shows
-// when none is pressed). One line per tool; the first is the one a folder
+// (boards: Photos, Tailles, Carte; Files, the first, has its button like
+// the others, first in the row). One line per tool; the first is the one a folder
 // opens in (12.20).
 //
 // The file tool and the photo tool show and set the same photo marks, so they

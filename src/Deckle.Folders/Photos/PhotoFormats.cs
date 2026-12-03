@@ -2,8 +2,8 @@ namespace Deckle.Folders;
 
 // Which files the photo tool counts as photos, by extension.
 //
-// Source: darktable's own list of what it imports, since the photo tool hands
-// the folder over to darktable (data/supported_extensions.cmake on darktable's
+// Source: darktable's own list of what it imports, the photo editor the
+// photo tool was first made to sort shoots for (data/supported_extensions.cmake on darktable's
 // master branch, plus the formats src/CMakeLists.txt adds when a build carries
 // the library for them: cr3, heif/heic/hif, avif, webp, jxl). Read on
 // 2026-11-10.

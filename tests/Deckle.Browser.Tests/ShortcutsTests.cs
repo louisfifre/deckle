@@ -27,6 +27,8 @@ public sealed class ShortcutsTests
     [InlineData("T", true, true, false, ShortcutCommand.ReopenClosedTab)]
     [InlineData("L", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("D", false, false, true, ShortcutCommand.FocusAddress)]
+    [InlineData("K", true, false, false, ShortcutCommand.FocusAddress)]
+    [InlineData("E", true, false, false, ShortcutCommand.FocusAddress)]
     [InlineData("F5", false, false, false, ShortcutCommand.Reload)]
     [InlineData("R", true, false, false, ShortcutCommand.Reload)]
     [InlineData("Left", false, false, true, ShortcutCommand.Back)]
@@ -34,6 +36,11 @@ public sealed class ShortcutsTests
     [InlineData("N", true, true, false, ShortcutCommand.PrivateWindow)]
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
+    [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
+    [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
+    [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
+    [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
+    [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
 
@@ -46,6 +53,14 @@ public sealed class ShortcutsTests
     {
         Assert.Null(Shortcuts.Find(new KeyGesture("T")));
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
+    }
+
+    // Ctrl+Q must never close the browser; Ctrl+S waits for the maintainer.
+    [Fact]
+    public void CtrlQAndCtrlSAreBoundToNothing()
+    {
+        Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
+        Assert.Null(Shortcuts.Find(new KeyGesture("S", Ctrl: true)));
     }
 
     [Fact]
@@ -73,5 +88,36 @@ public sealed class ShortcutsTests
         Assert.Equal(2, closed.Count);
         Assert.Equal("https://c.test/", closed.Pop()!.Value.Url);
         Assert.Equal("https://b.test/", closed.Pop()!.Value.Url);
+    }
+}
+
+[Trait("Category", "unit")]
+public sealed class ZoomKeysTests
+{
+    [Theory]
+    [InlineData(0xBB, true, false, true)]   // Ctrl+= (Ctrl+Plus on the main row)
+    [InlineData(0xBD, true, false, true)]   // Ctrl+-
+    [InlineData(0x30, true, false, true)]   // Ctrl+0
+    [InlineData(0x6B, true, false, true)]   // Ctrl+keypad +
+    [InlineData(0x6D, true, false, true)]   // Ctrl+keypad -
+    [InlineData(0x60, true, false, true)]   // Ctrl+keypad 0
+    [InlineData(0xBB, false, false, false)] // = alone types in the page
+    [InlineData(0xBB, true, true, false)]   // Ctrl+Alt+= is AltGr+=, a character
+    [InlineData(0x53, true, false, false)]  // Ctrl+S stays the page's
+    [InlineData(0x31, true, false, false)]  // Ctrl+1 is the window's
+    public void OnlyCtrlWithAZoomKeyIsAZoomChord(int virtualKey, bool ctrl, bool alt, bool zoom) =>
+        Assert.Equal(zoom, ZoomKeys.IsZoomChord(virtualKey, ctrl, alt));
+
+    [Fact]
+    public void NoZoomKeyIsAWindowShortcut()
+    {
+        // The names the window's table uses for the same virtual keys.
+        var names = new Dictionary<int, string>
+        {
+            [0xBB] = "187", [0xBD] = "189", [0x30] = "Number0", [0x6B] = "Add", [0x6D] = "Subtract", [0x60] = "NumberPad0",
+        };
+        foreach (int key in ZoomKeys.VirtualKeys)
+            foreach (bool shift in new[] { false, true })
+                Assert.Null(Shortcuts.Find(new KeyGesture(names[key], Ctrl: true, Shift: shift)));
     }
 }

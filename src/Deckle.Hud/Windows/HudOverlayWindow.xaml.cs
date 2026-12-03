@@ -14,7 +14,7 @@ namespace Deckle.Hud;
 // window owns its own alpha (fade-in / fade-out / proximity modulation).
 //
 // Same technical shell as HudWindow — fixed HUD_WIDTH x HUD_HEIGHT in dips,
-// opaque LayerFillColorDefaultBrush, DWM round + default accent stroke,
+// Mica kept active (ActiveMicaBackdrop), DWM round + default accent stroke,
 // WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT, WM_NCCALCSIZE erased
 // via subclass. Also mirrors HudWindow's proximity-fade behaviour: when the
 // cursor approaches, alpha smooth-ramps from MAX down toward MIN. The cursor
@@ -69,7 +69,7 @@ public sealed partial class HudOverlayWindow : Window
 
         _dpiScale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
 
-        SystemBackdrop = null;
+        SystemBackdrop = new ActiveMicaBackdrop();
         Title = Loc.Get("HudOverlay_WindowTitle");
         IconAssets.ApplyToWindow(AppWindow);
 
@@ -84,7 +84,7 @@ public sealed partial class HudOverlayWindow : Window
         // Same DWM triptych as HudWindow: DWMWCP_ROUND for the rounded HWND
         // silhouette, DWMWA_COLOR_DEFAULT for the 1-dip system accent stroke
         // that frames the card (without it the card reads as a naked colored
-        // rectangle on the desktop), DWMSBT_NONE to keep Mica/Acrylic off.
+        // rectangle on the desktop).
         //
         // Overlay cards also set DWMWA_NCRENDERING_POLICY = DWMNCRP_DISABLED:
         // the Win11 Shell dropshadow of a card stacked above the HUD lands on
@@ -103,10 +103,6 @@ public sealed partial class HudOverlayWindow : Window
         NativeMethods.DwmSetWindowAttribute(
             _hwnd, NativeMethods.DWMWA_NCRENDERING_POLICY,
             ref ncPolicy, sizeof(uint));
-        uint backdropType = NativeMethods.DWMSBT_NONE;
-        NativeMethods.DwmSetWindowAttribute(
-            _hwnd, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE,
-            ref backdropType, sizeof(uint));
 
         var ex = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         NativeMethods.SetWindowLongPtr(

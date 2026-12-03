@@ -17,12 +17,33 @@ namespace Deckle.Folders.Views;
 internal sealed partial class PhotosView
 {
     private bool _applying;
+
+    // The folder the bar of the last apply is about: it closes when the view
+    // shows another folder, as DescribeResult does (_resultFolder).
+    private string? _applyFolder;
+    private CancellationTokenSource? _applyCancel;
     private ContentDialog? _summary;
 
     // Raised when the summary is on screen, for the self-check to photograph it.
     internal event Action? SummaryOpened;
 
-    private async void OnApplyClick(object sender, RoutedEventArgs e) => await ApplyAsync();
+    // async void: nothing may escape it, or the app ends. ExecuteAsync says
+    // its own failures; this catch is for the planning and the summary.
+    private async void OnApplyClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ApplyAsync();
+        }
+        catch (Exception ex)
+        {
+            DeckleFoldersSource.Log.MarksApplyFailed(ex.GetType().Name);
+            _applying = false;
+            Applying.Visibility = Visibility.Collapsed;
+            ShowCounts();
+            ShowApplyFailed();
+        }
+    }
 
     internal async Task ApplyAsync()
     {
@@ -65,20 +86,59 @@ internal sealed partial class PhotosView
             ApplyingBar.Value = done;
             ApplyingText.Text = FoldersText.Format("Photos_Applying_Format", done, total);
         });
-        MarksOutcome outcome;
+        // Stop bounds the wait: the files not yet recycled come back "not done"
+        // and stay in the folder with their marks. The queue's turn is not
+        // given up (a file being recycled finishes), only the rest is skipped.
+        using var cancel = new CancellationTokenSource();
+        _applyCancel = cancel;
+        StopApplyingButton.IsEnabled = true;
+        MarksOutcome? outcome = null;
         try
         {
-            outcome = await _queue.Run(() => MarksApplier.Execute(plan, store, new ShellRecycleBin(), progress));
+            outcome = await _queue.Run(() => MarksApplier.Execute(plan, store, new ShellRecycleBin(), progress, cancel.Token));
+        }
+        catch (Exception ex)
+        {
+            // Never let it reach the async void click: it would end the app.
+            // Some photos may be in the bin already, so the folder is read
+            // again below as it is now.
+            DeckleFoldersSource.Log.MarksApplyFailed(ex.GetType().Name);
         }
         finally
         {
+            _applyCancel = null;
             _applying = false;
             Applying.Visibility = Visibility.Collapsed;
         }
 
-        ShowOutcome(outcome);
+        _applyFolder = place.Path;
+        if (outcome is not null) ShowOutcome(outcome);
+        else ShowApplyFailed();
         if (_place is not null && FolderPaths.Comparer.Equals(_place.Path, place.Path))
             await ShowAsync(place, SelectedTiles().FirstOrDefault()?.Photo.Path, CancellationToken.None);
+    }
+
+    // Photos "not moved" are about the folder they were in: shown in another,
+    // the bar would speak of photos that are not on screen.
+    private void CloseApplyResultOutsideItsFolder()
+    {
+        if (_place is not { } place || !FolderPaths.Comparer.Equals(_applyFolder ?? "", place.Path))
+            ApplyResult.IsOpen = false;
+    }
+
+    private void ShowApplyFailed()
+    {
+        ApplyResult.Severity = InfoBarSeverity.Error;
+        ApplyResult.Title = FoldersText.Get("Photos_ApplyFailed_Title");
+        ApplyResult.Message = FoldersText.Get("Photos_ApplyFailed_Message");
+        ApplyResult.IsOpen = true;
+    }
+
+    private void OnStopApplyingClick(object sender, RoutedEventArgs e)
+    {
+        StopApplyingButton.IsEnabled = false;
+        try { _applyCancel?.Cancel(); }
+        catch (ObjectDisposedException) { }
     }
 
     // A photo that stayed in its folder is a warning: nothing was lost and the

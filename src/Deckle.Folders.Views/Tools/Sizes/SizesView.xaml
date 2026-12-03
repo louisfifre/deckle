@@ -26,28 +26,40 @@
         <!-- What the bars measure, and where the analysis stands (12.21,
              12.23). While it runs: how many sub-folders are measured, a
              progress bar and a way to stop it. -->
-        <Grid x:Name="StatusLine" Margin="16,0,4,0" MinHeight="32" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="ShareLine"
+        <StackPanel>
+            <Grid x:Name="StatusLine" Margin="16,0,4,0" MinHeight="32" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ShareLine"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           VerticalAlignment="Center" />
+                <TextBlock x:Name="StateLine"
+                           Grid.Column="1"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center" />
+                <Button x:Name="StopButton"
+                        Grid.Column="2"
+                        Click="OnStopClick"
+                        Visibility="Collapsed" />
+            </Grid>
+
+            <!-- What the totals leave out: links not followed and files that
+                 live only in the cloud. Shown only when there is something
+                 to say. -->
+            <TextBlock x:Name="LeftOutLine"
+                       Margin="16,0,4,4"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       TextTrimming="CharacterEllipsis"
-                       TextWrapping="NoWrap"
-                       VerticalAlignment="Center" />
-            <TextBlock x:Name="StateLine"
-                       Grid.Column="1"
-                       Style="{StaticResource CaptionTextBlockStyle}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       VerticalAlignment="Center" />
-            <Button x:Name="StopButton"
-                    Grid.Column="2"
-                    Click="OnStopClick"
-                    Visibility="Collapsed" />
-        </Grid>
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed" />
+        </StackPanel>
         <ProgressBar x:Name="Progress"
                      Grid.Row="1"
                      Margin="16,4,16,4"
@@ -101,6 +113,12 @@
                       SelectionChanged="OnSelectionChanged"
                       DoubleTapped="OnRowsDoubleTapped"
                       KeyDown="OnRowsKeyDown">
+                <!-- No transitions: entering a folder or a new list shows its rows at
+                     once, as File Explorer does, without the rows' fold and rise
+                     (Louis, 2026-12-02). -->
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
                 <!-- A row's bar is read for its length, so its track is as
                      thick as its fill, the way Settings > System > Storage
                      draws a category's share; ProgressBar's own 1 px track is

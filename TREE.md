@@ -92,6 +92,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── research--installation-portability--2026-11-22.md
 │   ├── anytype-space-plan-coverage.md  — Everything an Anytype space is made of, one row per element, with what Deckle's…
 │   ├── hud-tuning-reference.md  — Every HUD tunable the Playground exposed until its removal on 2026-11-13, group…
+│   ├── playback-decoded-picture.md  — Explains, in French, the second brick of Deckle's playback core — decoding one…
 │   ├── playback-key-frame.md  — Explains, in French, the first brick of Deckle's playback core (crate deckle-pl…
 │   └── transcription-audio-chain.md  — How a dictation travels from the hotkey to the clipboard — vocabulary, three di…
 ├── logo/
@@ -126,7 +127,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── heif.rs
 │   │   │   ├── hevc.rs
 │   │   │   ├── key_frame.rs
-│   │   │   └── lib.rs
+│   │   │   ├── lib.rs
+│   │   │   └── picture.rs
 │   │   ├── tests/
 │   │   │   ├── fixtures/
 │   │   │   │   ├── avc.key-frame.bin
@@ -150,6 +152,18 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── support/
 │   │   │   │   └── mod.rs
 │   │   │   └── describe.rs
+│   │   ├── .gitignore
+│   │   ├── Cargo.lock
+│   │   └── Cargo.toml
+│   ├── deckle-playback-ffmpeg/
+│   │   ├── src/
+│   │   │   ├── bin/
+│   │   │   │   └── picture.rs
+│   │   │   ├── annex_b.rs
+│   │   │   ├── lib.rs
+│   │   │   └── y4m.rs
+│   │   ├── tests/
+│   │   │   └── decode.rs
 │   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
@@ -536,6 +550,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PlanViews.cs
 │   │   │   ├── PlanViewsDiff.cs
 │   │   │   ├── pm.space-plan.json
+│   │   │   ├── SpaceCleanGestures.cs
 │   │   │   ├── SpacePlan.cs
 │   │   │   ├── SpacePlanExecutor.cs
 │   │   │   ├── SpacePlanFragments.cs
@@ -662,6 +677,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.Autocorrect.cs
 │   │   ├── App.SelfCheck.cs
 │   │   ├── App.SelfCheck.Diagnostics.cs
+│   │   ├── App.SelfCheck.Hud.cs
 │   │   ├── App.SelfCheck.Icons.cs
 │   │   ├── App.SelfCheck.Perf.cs
 │   │   ├── App.SelfCheck.Rewriting.cs
@@ -948,6 +964,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
 │   │   ├── UboRelease.cs
+│   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
 │   │   ├── AdblockEngine.cs
@@ -961,6 +978,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.cs
 │   │   ├── App.xaml
 │   │   ├── App.xaml.cs
+│   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
 │   │   ├── ComfortWalk.cs
@@ -968,11 +986,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CosmeticRaceWalk.cs
 │   │   ├── Deckle.Browser.App.csproj
 │   │   ├── DeckleBrowserAppSource.cs
+│   │   ├── EngineKeys.cs
 │   │   ├── GenericCosmeticWalk.cs
 │   │   ├── GesturesWalk.cs
 │   │   ├── HistoryWalk.cs
 │   │   ├── LaunchWalk.cs
 │   │   ├── NavigationSpeedWalk.cs
+│   │   ├── OpenRequests.cs
 │   │   ├── PinnedReturnWalk.cs
 │   │   ├── Program.cs
 │   │   ├── RenderedClock.cs
@@ -1007,12 +1027,15 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
+│   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
+│   │   │   ├── EngineZoomKeys.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── ubo-converter.js
+│   │   │   ├── WebAppShell.cs
 │   │   │   └── WebViewSettings.cs
 │   │   ├── Deckle.Browser.Views.csproj
 │   │   └── DeckleBrowserViewsSource.cs
@@ -1273,6 +1296,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueue.cs
 │   │   │   └── TextPreviewReader.cs
 │   │   ├── Launching/
+│   │   │   ├── ClickSetting.cs
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
@@ -1282,7 +1306,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
-│   │   │   ├── Darktable.cs
 │   │   │   ├── DeckleFoldersSource.PhotoDescriptions.cs
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
@@ -1333,7 +1356,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
 │   │   ├── Deckle.Folders.csproj
-│   │   └── DeckleFoldersSource.cs
+│   │   ├── DeckleFoldersSource.cs
+│   │   └── DeckleFoldersSource.SilentFailures.cs
 │   ├── Deckle.Folders.App/
 │   │   ├── app.manifest
 │   │   ├── App.SelfCheck.cs
@@ -1378,6 +1402,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
+│   │   ├── Themes/
+│   │   │   └── Generic.xaml
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
@@ -1406,6 +1432,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
 │   │   │   │   ├── MapView.LargeGraph.cs
+│   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
@@ -1418,7 +1445,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
-│   │   │   │   ├── PhotosView.Darktable.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Review.cs
@@ -1452,7 +1478,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
-│   │   └── FoldersWindow.xaml.cs
+│   │   ├── FoldersWindow.xaml.cs
+│   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/
 │   │   │   └── home.space-plan.json
@@ -1527,8 +1554,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TranscriptPanelWindow.Proximity.cs
 │   │   │   ├── TranscriptPanelWindow.Theme.cs
 │   │   │   ├── TranscriptPanelWindow.xaml
-│   │   │   └── TranscriptPanelWindow.xaml.cs
+│   │   │   ├── TranscriptPanelWindow.xaml.cs
+│   │   │   └── TranscriptSubjectBreaks.cs
 │   │   ├── Windows/
+│   │   │   ├── ActiveMicaBackdrop.cs
 │   │   │   ├── AnimationPreference.cs
 │   │   │   ├── HudOverlayManager.cs
 │   │   │   ├── HudOverlayWindow.xaml
@@ -2654,6 +2683,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PreparedFileProducer.cs
 │   │   │   ├── RewriteProfileSelection.cs
 │   │   │   ├── SampleLevels.cs
+│   │   │   ├── SystemAwakeRequest.cs
 │   │   │   ├── SystemMemorySnapshot.cs
 │   │   │   ├── TextMetrics.cs
 │   │   │   ├── TrailingNoisePad.cs
@@ -2922,6 +2952,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SchemaAdminGesturesTests.cs
 │   │   ├── SessionGesturesBugNotes.md
 │   │   ├── SessionGesturesTests.cs
+│   │   ├── SpaceCleanGesturesTests.cs
 │   │   ├── SpacePlanBugNotes.md
 │   │   ├── SpacePlanFragmentsTests.cs
 │   │   ├── SpacePlanTests.cs
@@ -3061,8 +3092,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
+│   │   ├── BrowserWindowLifetimeBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
+│   │   ├── OpenRequestsTests.cs
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
@@ -3086,6 +3119,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
+│   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/
 │   │   ├── CubicBezierTests.cs
@@ -3224,10 +3258,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueueTests.cs
 │   │   │   └── TextPreviewReaderTests.cs
 │   │   ├── Launching/
+│   │   │   ├── ClickSettingTests.cs
 │   │   │   └── ShellFileLauncherTests.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
-│   │   │   ├── DarktableTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
@@ -3333,6 +3367,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingOutlineBugNotes.md
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
+│   │   ├── TranscriptSubjectBreaksTests.cs
 │   │   ├── UtteranceCountdownBugNotes.md
 │   │   ├── UtteranceCountdownCourseTests.cs
 │   │   ├── UtteranceCountdownGeometryTests.cs
@@ -3560,6 +3595,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleOrchestrationSourceTests.cs
 │   │   ├── DetectionStatusTests.cs
 │   │   ├── DisplayConfigLayoutTests.cs
+│   │   ├── EntryStory.cs
 │   │   ├── ExecutableIconTests.cs
 │   │   ├── ExecutableLocatorTests.cs
 │   │   ├── Fixture.cs
@@ -3749,6 +3785,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GlobalHotkeyBindingsTests.cs
 │   │   ├── HotkeyBugNotes.md
 │   │   ├── HotkeyDesktopPolicyTests.cs
+│   │   ├── MessageOnlyHostBugNotes.md
+│   │   ├── MessageOnlyHostTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── SessionEndSignalTests.cs
@@ -3835,9 +3873,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RewriteAvailabilityTests.cs
 │   │   ├── RewriteProfileSelectionTests.cs
 │   │   ├── SegmentedTranscriptionSessionTests.cs
+│   │   ├── StopWaitTests.cs
 │   │   ├── StreamingBackendAudioTests.cs
 │   │   ├── StreamingStepsRewriteTests.cs
 │   │   ├── SummaryTagTests.cs
+│   │   ├── SystemAwakeDuringTranscriptionTests.cs
 │   │   ├── TakeAudioRecoveryBugNotes.md
 │   │   ├── TakeAudioRecoveryEngineTests.cs
 │   │   ├── TakeAudioRecoveryStoreTests.cs

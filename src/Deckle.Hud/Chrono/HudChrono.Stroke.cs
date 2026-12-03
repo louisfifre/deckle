@@ -12,9 +12,9 @@ namespace Deckle.Hud;
 // HudChrono — the Composition processing stroke.
 //
 // ProcessingSurfaceHost (XAML Border) is the attach point for the Composition
-// visual produced by HudComposition. The visual sits above ChronoCard and below
-// the ClockText panel in the Grid z-order, so its stroke paints on the card
-// surface but the clock reads on top.
+// visual produced by HudComposition. The visual sits on the window's Mica and below
+// the ClockText panel in the Grid z-order, so the clock reads on top of the
+// stroke.
 //
 // Fallback dims (272, 78) catch the pre-layout attach (ActualWidth/Height are 0
 // before the first measure pass). The visual is not auto-resized on subsequent

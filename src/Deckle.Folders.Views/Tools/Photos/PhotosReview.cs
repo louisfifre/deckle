@@ -21,6 +21,13 @@ public static class PhotosReview
         return view.SetMarkForReview([.. view.Tiles.Where(t => wanted.Contains(t.Name))], mark);
     }
 
+    // The folder's marks file broken and the folder shown again: the bar that
+    // says the marks could not be read.
+    public static Task DamageMarksFileAsync(Window window) => Find(window).DamageMarksFileForReviewAsync();
+
+    // The folder shown again from its marks file, as a new visit would.
+    public static Task ShowAgainAsync(Window window) => Find(window).ShowAgainForReview();
+
     public static async Task ShowLargeAsync(Window window, string name)
     {
         PhotosView view = Find(window);

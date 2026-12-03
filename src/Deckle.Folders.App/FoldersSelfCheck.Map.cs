@@ -27,6 +27,15 @@ internal static partial class FoldersSelfCheck
             await window.ShowToolForReviewAsync("map");
         });
         await capture("map-selected", () => window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md"));
+
+        // Enter on the selected row opens its file, through a launcher that
+        // only records it: nothing leaves the app.
+        var launcher = new RecordingLauncher();
+        if (!MapReview.OpenSelected(window, launcher)) throw new InvalidOperationException("No map row was selected to open.");
+        for (int waited = 0; launcher.Opened is null && waited < 2000; waited += 50) await Task.Delay(50);
+        if (launcher.Opened?.EndsWith(@"publier-version\SKILL.md", StringComparison.OrdinalIgnoreCase) != true)
+            throw new InvalidOperationException($"Opening the selected map row asked for {launcher.Opened ?? "nothing"}, not the skill's file.");
+
         await capture("map-always-read", () =>
         {
             MapReview.SetAlwaysReadOnly(window, true);
@@ -81,5 +90,18 @@ internal static partial class FoldersSelfCheck
 
         // The walk goes on in the file tool, where the map found it.
         await window.ShowToolForReviewAsync("files");
+    }
+
+    private sealed class RecordingLauncher : IFileLauncher
+    {
+        public volatile string? Opened;
+
+        public LaunchOutcome Open(string path)
+        {
+            Opened = path;
+            return new LaunchOutcome(LaunchStatus.Launched);
+        }
+
+        public LaunchOutcome ShowInFolder(string path) => new(LaunchStatus.Launched);
     }
 }

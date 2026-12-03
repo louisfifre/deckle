@@ -22,10 +22,6 @@
     <!-- No Composition stroke: the semantic hue lives only on the badge
          disc. -->
     <Grid x:Name="MessageRoot">
-        <Border x:Name="MessageCard"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                CornerRadius="{ThemeResource OverlayCornerRadius}" />
-
         <Grid Padding="16,12,12,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

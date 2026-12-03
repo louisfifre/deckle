@@ -30,6 +30,10 @@ What an agent reads of a project at the start of every session, before the user 
 
 What the user says between the gesture that starts it and the gesture that stops it, and the text it gives back.
 
+### Fold
+
+A row of a page that opens to show the settings that belong to it, and closes again. Its header can hold a setting of its own, such as a switch.
+
 ### Gesture
 
 What the user does with their body to start an action, such as pressing keys or touching the screen.
@@ -99,6 +103,10 @@ A file of a project that does one job of that project when it runs, such as buil
 To clean a transcription automatically, before any rewrite, keeping the user's familiar language or not.
 
 Avoid: [rewrite](#rewrite).
+
+### Step
+
+A [profile](#profile) that [rewrites](#rewrite) every [dictation](#dictation) from a length the user gives, until the length of the next step.
 
 ### System
 

@@ -28,6 +28,10 @@ pub enum Error {
     /// The file is well formed, but holds something this crate does not read
     /// yet: another codec, a compressed track, a construction it skips.
     Unsupported { reason: &'static str },
+
+    /// A key frame could not be decoded into a picture. `reason` is the
+    /// decoder's own word for it.
+    Decode { reason: String },
 }
 
 impl fmt::Display for Error {
@@ -49,6 +53,7 @@ impl fmt::Display for Error {
             }
             Error::NotHeif { found: None } => write!(f, "the file is not an HEIF file"),
             Error::Unsupported { reason } => write!(f, "this file is not read yet: {reason}"),
+            Error::Decode { reason } => write!(f, "the picture could not be decoded: {reason}"),
         }
     }
 }

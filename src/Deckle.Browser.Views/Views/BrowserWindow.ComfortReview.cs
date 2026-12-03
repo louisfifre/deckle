@@ -84,6 +84,18 @@ public sealed partial class BrowserWindow
         return await panel.View!.CoreWebView2.CallDevToolsProtocolMethodAsync(method, parametersJson);
     }
 
+    // ── Zoom keys ───────────────────────────────────────────────────────
+
+    /// <summary>Gives the shown page the keyboard focus, as a click in it does.</summary>
+    public void FocusPageForReview() => _shown?.View?.Focus(FocusState.Programmatic);
+
+    /// <summary>Whether the engine's own shortcuts are on for the shown page: off, except while a zoom key
+    /// passes (EngineZoomKeys).</summary>
+    public bool? EngineShortcutsOnForReview => ShownCore?.Settings.AreBrowserAcceleratorKeysEnabled;
+
+    /// <summary>How many engine input windows carry the zoom keys.</summary>
+    public int ZoomKeyWindowsForReview => EngineZoomKeys.HookedCount;
+
     // ── Find ─────────────────────────────────────────────────────────────
 
     /// <summary>What Ctrl+F runs: the bar opens. Not a key.</summary>
@@ -112,6 +124,16 @@ public sealed partial class BrowserWindow
     public void RunShortcutForReview(ShortcutCommand command) => RunShortcut(command);
 
     public bool AddressFocusedForReview => AddressFocused;
+
+    /// <summary>The downloads shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowDownloadsForReview()
+    {
+        DownloadsFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowDownloads);
+    }
+
+    /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
+    public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 
     // ── The media card ───────────────────────────────────────────────────
 

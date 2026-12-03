@@ -31,6 +31,15 @@ public sealed partial class FoldersWindow
     // shown or not, so no name shifts when the button appears.
     private const double MoreSlotWidth = 32;
 
+    // How far a folder item's content reaches past the right edge
+    // NavigationViewItem gives it: its template keeps 14 px for the expand
+    // chevron and 8 px of the content's own margin on every item, so on a
+    // folder, which has no chevron, the "..." stood 22 px from the item's
+    // edge (Louis, 2026-12-02: "pas vraiment calés à droite"). The content
+    // takes 18 of them back and the button ends 4 px from the edge. A group
+    // keeps them: its chevron sits there.
+    private const double FolderTrailingInset = 18;
+
 
     private readonly AddedFolderStore _folders;
 
@@ -132,7 +141,7 @@ public sealed partial class FoldersWindow
     // column folded away (GroupItem.SetPaneOpen).
     private void FitPaneToLabels() => NavigationPane.FitToLabels(Nav, item => item.Tag switch
     {
-        AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth,
+        AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth - FolderTrailingInset,
         FolderGroup => MoreSlotWidth,
         _ => 0,
     });
@@ -213,6 +222,7 @@ public sealed partial class FoldersWindow
 
         Button more = MoreButton();
         Grid content = FolderItemContent(out IconChoiceView icon, name);
+        content.Margin = new Thickness(0, 0, -FolderTrailingInset, 0);
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(MoreSlotWidth) });
         Grid.SetColumn(more, 2);
         content.Children.Add(more);
@@ -266,7 +276,7 @@ public sealed partial class FoldersWindow
     //   Change icon…
     //   Group                         ▸ No group / each group / New group…
     //   ─────────
-    //   Remove from Deckle Folders    tooltip "The folder stays on the disk"
+    //   Remove                        tooltip "The folder stays on the disk"
     //
     // There is no "Open": a click on the item does that, as on a project card.
     // Removing asks nothing: nothing on the disk changes, and adding the
@@ -323,6 +333,15 @@ public sealed partial class FoldersWindow
     {
         LaunchOutcome outcome = await Task.Run(() => new ShellFileLauncher().Open(folderPath));
         if (outcome.Status == LaunchStatus.Missing) NoteReach(folderPath, AddedFolderReachability.NotFound);
+        // The launcher has logged the failure; the person is told in the
+        // window, in the file tool's own words for the same failure
+        // (FilesView.Actions.cs), since the pane's menu works in any tool.
+        else if (outcome.Status == LaunchStatus.Failed)
+        {
+            string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folderPath));
+            WindowNotice.Message = FoldersText.Format("Files_ShowInFolder_Failed_Format", name.Length > 0 ? name : folderPath);
+            WindowNotice.IsOpen = true;
+        }
     }
 
     // The icon picker opened from the menu, beside the item's own icon; the
@@ -573,6 +592,7 @@ public sealed partial class FoldersWindow
     private void ShowUnreachable(AddedFolder root, AddedFolderReachability reach)
     {
         _showing?.Cancel();
+        CentreProgress.Visibility = Visibility.Collapsed;
         _showingFolder = false;
         Select(null, null);
         SetToolButtonsEnabled(false);
@@ -611,6 +631,7 @@ public sealed partial class FoldersWindow
         message.Children.Add(remove);
 
         CentreHost.Content = new ScrollViewer { Content = message };
+        CentreHost.Visibility = Visibility.Visible;
         _unreachableShown = root.Path;
     }
 
@@ -629,6 +650,9 @@ public sealed partial class FoldersWindow
 
     // ── Adding by drop ───────────────────────────────────────────────────
 
+    // The message about a drop with no folder lasts until the next drag.
+    private void OnDropZoneDragEnter(object sender, DragEventArgs e) => DropFoldersOnly.Visibility = Visibility.Collapsed;
+
     private void OnDropZoneDragOver(object sender, DragEventArgs e)
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
@@ -639,11 +663,29 @@ public sealed partial class FoldersWindow
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-        foreach (IStorageItem item in items)
+        await AddDroppedAsync(
+            [.. items.OfType<StorageFolder>().Where(f => !string.IsNullOrEmpty(f.Path)).Select(f => f.Path)],
+            items.Count);
+    }
+
+    // What follows the reading of the drop, apart from it so the self-check
+    // (which cannot build a DragEventArgs) runs the same code: the folders
+    // among the dropped items, and how many items were dropped in all.
+    private async Task AddDroppedAsync(string[] folders, int itemCount)
+    {
+        // A drop answers the one before it: the message of an earlier drop
+        // with no folder is gone as soon as this one is taken.
+        DropFoldersOnly.Visibility = Visibility.Collapsed;
+        // Files dropped with folders are left aside without a word; a drop
+        // that holds no folder at all was accepted at DragOver, so it is
+        // answered here rather than ignored.
+        if (folders.Length == 0)
         {
-            if (item is StorageFolder folder && !string.IsNullOrEmpty(folder.Path))
-                await AddAndOpen(folder.Path);
+            DropFoldersOnly.Visibility = Visibility.Visible;
+            DeckleFoldersSource.Log.DropHadNoFolder(itemCount);
+            return;
         }
+        foreach (string path in folders) await AddAndOpen(path);
     }
 
     // ── What the self-check drives ───────────────────────────────────────

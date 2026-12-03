@@ -106,6 +106,24 @@
   <data name="BrowserPinItem.Text" xml:space="preserve">
     <value>Pin</value>
   </data>
+  <data name="BrowserInstallAppItem.Text" xml:space="preserve">
+    <value>Install as app</value>
+  </data>
+  <data name="InstallApp_Title" xml:space="preserve">
+    <value>Install as app</value>
+  </data>
+  <data name="InstallApp_Explanation" xml:space="preserve">
+    <value>The site opens in a window of its own, from its entry in the Start menu.</value>
+  </data>
+  <data name="InstallApp_NameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="InstallApp_Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="InstallApp_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
   <data name="BrowserCloseItem.Text" xml:space="preserve">
     <value>Close</value>
   </data>

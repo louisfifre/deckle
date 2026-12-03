@@ -37,6 +37,47 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
+    // One plain click on that item with Windows' click mode forced to single,
+    // through the handler a click takes. Throws when the item is not on
+    // screen, or when the window is not in a folder of that name afterwards,
+    // so the folder did not open. The window stays in that folder: the walk
+    // goes back itself.
+    public static async Task SingleClickOpensAsync(FoldersWindow window, string name)
+    {
+        FilesView view = Find(window);
+        view.SingleClickForReview = true;
+        try
+        {
+            if (!view.ClickItemForReview(name))
+                throw new InvalidOperationException($"The item {name} is not on screen in the file tool.");
+            await Task.Delay(500);
+        }
+        finally
+        {
+            view.SingleClickForReview = null;
+        }
+        if (window.CurrentFolderNameForReview != name)
+            throw new InvalidOperationException($"One click on {name} did not open it.");
+    }
+
+    // A click on the empty part of the list, which clears the selection, as
+    // in File Explorer. Throws when nothing was selected or something stays.
+    public static async Task TapEmptyAsync(Window window)
+    {
+        if (!Find(window).TapEmptyForReview())
+            throw new InvalidOperationException("A click on the empty part of the file tool left its selection as it was.");
+        await Task.Delay(200);
+    }
+
+    // Throws when the tool holds a number of rows other than this one: after
+    // entering a folder it must hold that folder's rows, not the folder left.
+    public static void RequireRowCount(Window window, int count)
+    {
+        int held = Find(window).RowCountForReview;
+        if (held != count)
+            throw new InvalidOperationException($"The file tool holds {held} rows after entering a folder with {count}.");
+    }
+
     // Throws when the name of that item, on screen in the shown display, has
     // no tooltip with its full text, so the image of a long name fails
     // without one: a tooltip is a popup, which no image keeps open.

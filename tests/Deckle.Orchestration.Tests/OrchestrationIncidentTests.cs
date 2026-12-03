@@ -122,9 +122,7 @@ public sealed class OrchestrationIncidentTests
         ProfileTransaction.Apply(entry, [effect]).Restore();
         OrchestrationRuntime.LogSessionEnded(entry, SessionEndReason.EntryDisabled);
 
-        string[] story = listener.Events
-            .Where(TravelsInTheLog)
-            .Where(e => Equals(e.Payload?[0], entry.Id))
+        string[] story = EntryStory.Of(listener.Events, entry)
             .Select(e => e.EventName!)
             .ToArray();
         Assert.Equal(
@@ -135,6 +133,26 @@ public sealed class OrchestrationIncidentTests
                 nameof(DeckleOrchestrationSource.SessionEnded),
             ],
             story);
+    }
+
+    [Fact]
+    [Trait("Category", "regression")]
+    public void AnEntrysStoryInTheLogSkipsAMilestoneThatCarriesNoPayload()
+    {
+        // Other classes of this assembly write on the provider in parallel, and
+        // some milestones carry no payload at all. This class is the one that
+        // writes ExitWatchCallbackRecovered, so writing it here races with no
+        // count of it.
+        using var listener = new TestEventListener(Provider);
+        var entry = new AppEntry { DisplayName = "Lantern", ProcessName = "Lantern" };
+
+        OrchestrationRuntime.LogSessionStarted(entry, pid: 4343);
+        DeckleOrchestrationSource.Log.ExitWatchCallbackRecovered();
+        OrchestrationRuntime.LogSessionEnded(entry, SessionEndReason.EntryDisabled);
+
+        Assert.Equal(
+            [nameof(DeckleOrchestrationSource.SessionStarted), nameof(DeckleOrchestrationSource.SessionEnded)],
+            EntryStory.Of(listener.Events, entry).Select(e => e.EventName!));
     }
 
     [Fact]

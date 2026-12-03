@@ -44,6 +44,7 @@
                         Visibility="Collapsed">
                 <ProgressBar x:Name="ApplyingBar" Width="160" VerticalAlignment="Center" />
                 <TextBlock x:Name="ApplyingText" VerticalAlignment="Center" />
+                <Button x:Name="StopApplyingButton" Click="OnStopApplyingClick" />
             </StackPanel>
 
             <!-- "Describe the folder" first (12.4); while the folder is
@@ -68,13 +69,21 @@
                     </Button>
                 </StackPanel>
                 <Button x:Name="ApplyButton" Click="OnApplyClick" IsEnabled="False" />
-                <Button x:Name="DarktableButton" Click="OnDarktableClick" />
             </StackPanel>
         </Grid>
 
         <!-- How describing the folder ended, then what applying the marks
              could not do, file by file. -->
         <StackPanel Grid.Row="1">
+            <!-- The marks file of this folder: damaged at load, or not saved. -->
+            <InfoBar x:Name="MarksDamaged"
+                     Margin="4,4,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
+            <InfoBar x:Name="MarksNotSaved"
+                     Margin="4,4,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
             <InfoBar x:Name="DescribeResult"
                      Margin="4,4,4,8"
                      IsOpen="False" />
@@ -92,6 +101,12 @@
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnGalleryDoubleTapped"
                   ContainerContentChanging="OnContainerContentChanging">
+            <!-- No transitions: entering a folder or a new list shows its rows at
+                 once, as File Explorer does, without the rows' fold and rise
+                 (Louis, 2026-12-02). -->
+            <GridView.ItemContainerTransitions>
+                <TransitionCollection />
+            </GridView.ItemContainerTransitions>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid Orientation="Horizontal" />
@@ -214,11 +229,13 @@
             </Button>
         </Grid>
 
-        <!-- darktable missing, or the folder gone (Open 33): said at the
-             button, with the way out. -->
-        <TeachingTip x:Name="DarktableTip"
-                     Target="{x:Bind DarktableButton}"
-                     PreferredPlacement="BottomLeft"
-                     ActionButtonClick="OnDarktableTipAction" />
+        <!-- While another folder is read: its photos are not there yet, and
+             the old folder's are gone. -->
+        <ProgressBar x:Name="Progress"
+                     Grid.RowSpan="3"
+                     Margin="4,0"
+                     VerticalAlignment="Top"
+                     IsIndeterminate="True"
+                     Visibility="Collapsed" />
     </Grid>
 </UserControl>

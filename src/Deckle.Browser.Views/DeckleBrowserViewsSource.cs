@@ -37,6 +37,19 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtUboReleaseChecked = 19;
     public const int EvtFullScreenChanged = 20;
     public const int EvtCosmeticScriptMissed = 21;
+    public const int EvtWebAppShellFailed = 22;
+
+    // What Windows refused of an installed app: its taskbar identity on the
+    // window ("window") or its Start menu entry ("shortcut"). Never the site.
+    [Event(EvtWebAppShellFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "An app's {0} could not be given to Windows\nex_type={1}")]
+    public void WebAppShellFailed(string what, string ex_type)
+    {
+        if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtWebAppShellFailed, what, ex_type);
+    }
 
     [Event(EvtSessionSaveFailed,
            Level = EventLevel.Warning,

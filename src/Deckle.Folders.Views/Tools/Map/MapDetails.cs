@@ -11,10 +11,13 @@ namespace Deckle.Folders.Views;
 // What the details panel holds for an item of the map (board 12.8a): what it
 // is and where, its details, then its links apart from them (spec, Details
 // panel: "For an item that has links, the panel separates its details from
-// its links"): the small graph, then "Cites" and "Cited by", which say in
-// words what the graph shows. The details come from DetailsSheet so the
-// panel opens like every other tool's; the graph and the lists are sections
-// drawn the same way (MapPanelSection).
+// its links"): one section, "Links", at the end of the panel, with "Cites"
+// and "Cited by" in words, then the small graph that draws them (Louis,
+// 2026-12-02: the graph is called Links and comes last). A list with nothing
+// in it is left out, and an item with no link at all has no such section:
+// "Cited by (0)" said nothing worth a line. The details come from
+// DetailsSheet so the panel opens like every other tool's; the links section
+// is drawn the same way (MapPanelSection).
 internal static class MapDetails
 {
     // enlarge opens the large graph from the button next to the graph's
@@ -26,19 +29,13 @@ internal static class MapDetails
         root.Children.Add(Sheet(item).Element);
 
         MapNeighbourhood around = MapNeighbourhood.Around(map, item);
-        if (around.Total == 0)
-        {
-            // Open 33, "a map item with no link": a graph of one node says
-            // nothing a sentence does not, so only the sentence stays.
-            root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Links_Section"), Secondary(FoldersText.Get("Map_NoLinks"))));
-            return root;
-        }
+        if (around.Total == 0) return root;
 
-        root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Graph_Section"), new MapLinkGraph(around), EnlargeButton(enlarge)));
-        var lists = new StackPanel { Spacing = 12 };
-        lists.Children.Add(LinkList("Map_Cites_Format", map, map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l)))));
-        lists.Children.Add(LinkList("Map_CitedBy_Format", map, map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l)))));
-        root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Links_Section"), lists));
+        var links = new StackPanel { Spacing = 12 };
+        AddLinkList(links, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))));
+        AddLinkList(links, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))));
+        links.Children.Add(new MapLinkGraph(around));
+        root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Links_Section"), links, EnlargeButton(enlarge)));
         return root;
     }
 
@@ -70,12 +67,14 @@ internal static class MapDetails
     }
 
     // "Cites (4)" then one line per item, by name; a link both ways says so
-    // after the name, in secondary text (12.8a). Plain text (Open 23).
-    private static StackPanel LinkList(string titleKey, MapInventory map, IEnumerable<(MapItem Item, bool Mutual)> links)
+    // after the name, in secondary text (12.8a). Plain text (Open 23). Added
+    // to the section only when it holds at least one item.
+    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links)
     {
         List<(MapItem Item, bool Mutual)> ordered = [.. links
             .OrderBy(l => l.Item.Name, FolderNameOrder.Comparer)
             .ThenBy(l => l.Item.RelativePath, StringComparer.Ordinal)];
+        if (ordered.Count == 0) return;
 
         var list = new StackPanel { Spacing = 4 };
         list.Children.Add(new TextBlock
@@ -84,11 +83,6 @@ internal static class MapDetails
             Style = Resource<Style>("CaptionTextBlockStyle"),
             FontWeight = FontWeights.SemiBold,
         });
-        if (ordered.Count == 0)
-        {
-            list.Children.Add(Secondary(FoldersText.Get("Map_None")));
-            return list;
-        }
         foreach ((MapItem item, bool mutual) in ordered)
         {
             var line = new TextBlock
@@ -107,7 +101,7 @@ internal static class MapDetails
             ToolTipService.SetToolTip(line, MapKindText.Place(item));
             list.Children.Add(line);
         }
-        return list;
+        section.Children.Add(list);
     }
 
     // A glyph alone, named by its tooltip and for a screen reader, in the
@@ -132,14 +126,6 @@ internal static class MapDetails
         button.Click += (_, _) => enlarge();
         return button;
     }
-
-    private static TextBlock Secondary(string text) => new()
-    {
-        Text = text,
-        Style = Resource<Style>("CaptionTextBlockStyle"),
-        Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
-        TextWrapping = TextWrapping.Wrap,
-    };
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
 }

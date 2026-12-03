@@ -77,20 +77,36 @@ public sealed partial class BrowserWindow : Window
     /// <summary>A private window (Ctrl+Shift+N): its web views run in the
     /// engine's in-private mode, it has no pinned sites, and it loads and saves
     /// no session.</summary>
-    public BrowserWindow(bool isPrivate)
+    public BrowserWindow(bool isPrivate) : this(isPrivate, null)
+    {
+    }
+
+    /// <summary>An app's window: the site at <paramref name="appAddress"/>
+    /// alone, without the panel (BrowserWindow.WebApp).</summary>
+    public BrowserWindow(Uri appAddress) : this(false, appAddress)
+    {
+    }
+
+    private BrowserWindow(bool isPrivate, Uri? appAddress)
     {
         _isPrivate = isPrivate;
+        _app = appAddress;
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
 
         // The button row stands in for the title bar; the caption buttons stay
-        // at the top right, over the page area.
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(ButtonRow);
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        // at the top right, over the page area. An app's window has no panel,
+        // so it keeps Windows' own title bar: the page's title and the app's
+        // icon, a bar that can be grabbed.
+        if (_app is null)
+        {
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(ButtonRow);
+            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        }
 
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
-        Title = BrowserText.Get("Window_Title");
+        Title = _app is null ? BrowserText.Get("Window_Title") : SiteName.Display(_app);
 
         // Window sizes are PHYSICAL pixels: scale the intended DIPs, clamped to
         // the work area.
@@ -109,13 +125,14 @@ public sealed partial class BrowserWindow : Window
         AppWindow.SetPresenter(presenter);
         _overlapped = presenter;
         SwitchPresenter = SwitchPresenterOnScreen;
-        WireCaptionButtons();
+        if (_app is null) WireCaptionButtons();
 
-        string? icoPath = IconAssets.ResolvePath(false);
+        string? icoPath = _app is not null && File.Exists(AppIconPath) ? AppIconPath : IconAssets.ResolvePath(false);
         if (icoPath is not null) AppWindow.SetIcon(icoPath);
 
-        // The ad blocker's engine is built on a background thread, once.
-        BrowserAdblock.Converter = ConvertUboResourcesAsync;
+        // The ad blocker's engine is built on a background thread, once. An
+        // app's window leaves the browser's converter in place.
+        if (_app is null || BrowserAdblock.Converter is null) BrowserAdblock.Converter = ConvertUboResourcesAsync;
         BrowserAdblock.Start();
         BrowserActivity.Start(DispatcherQueue);
 
@@ -125,8 +142,10 @@ public sealed partial class BrowserWindow : Window
         PanelRoot.Loaded += (_, _) => FitPanelHeight();
         ApplyPaneState();
 
-        // The session: what was kept, or one empty tab.
-        _session = _isPrivate ? new BrowserSession() : SessionStore.Load(_sessionPath);
+        // The session: what was kept, or one empty tab; an app's window has
+        // its site alone, and keeps no session.
+        _session = KeepsSession ? SessionStore.Load(_sessionPath) : new BrowserSession();
+        if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
         {
             PrivateLabel.Visibility = Visibility.Visible;
@@ -153,7 +172,7 @@ public sealed partial class BrowserWindow : Window
         // The pages visited, for the address field's suggestions: kept apart
         // from the session, saved 2 s after the last change; a private window
         // keeps none.
-        _history = _isPrivate ? new History() : HistoryStore.Load(_historyPath);
+        _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
         _historyTimer = DispatcherQueue.CreateTimer();
         _historyTimer.Interval = TimeSpan.FromSeconds(2);
         _historyTimer.IsRepeating = false;
@@ -165,6 +184,7 @@ public sealed partial class BrowserWindow : Window
         };
         WireKeys();
         WireMedia();
+        if (_app is not null) ConfigureAsApp();
 
         Closed += (_, _) =>
         {
@@ -176,6 +196,7 @@ public sealed partial class BrowserWindow : Window
             SaveSession();
             DetachEnvironment();
             BrowserActivity.Flush();
+            if (_app is not null) ForgetAppIdentity();
         };
 
         ApplySelection();
@@ -183,11 +204,7 @@ public sealed partial class BrowserWindow : Window
 
     // ── Pane ─────────────────────────────────────────────────────────────────
 
-    private void OnPaneToggleClick(object sender, RoutedEventArgs e)
-    {
-        using var gesture = new GestureScope(BrowserGesture.PaneToggle);
-        _pane.Toggle();
-    }
+    private void OnPaneToggleClick(object sender, RoutedEventArgs e) => TogglePanel();
 
     // The rail shows the icons: the button row in a column, the tiles and the
     // lines as far as they fit; the address field needs the open pane. A
@@ -201,7 +218,7 @@ public sealed partial class BrowserWindow : Window
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
         ButtonStack.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
-        NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen ? Visibility.Visible : Visibility.Collapsed;
+        NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen && _app is null ? Visibility.Visible : Visibility.Collapsed;
         PinnedLayout.MinItemWidth = open ? 64 : 36;
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;
         PinnedGrid.Margin = open ? new Thickness(8, 0, 8, 8) : new Thickness(4, 0, 4, 8);
@@ -409,6 +426,8 @@ public sealed partial class BrowserWindow : Window
         {
             WebView2 view = panel.View!;
             await EnsureCoreAsync(view);
+            // The engine's input window for this page now exists: the zoom keys reach the engine through it.
+            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore);
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
             Wire(panel, view.CoreWebView2);
@@ -431,6 +450,7 @@ public sealed partial class BrowserWindow : Window
             BrowserActivity.LabelChanged();
             panel.Item.Title = core.DocumentTitle;
             panel.Title = core.DocumentTitle;
+            if (_app is not null) Title = core.DocumentTitle.Length > 0 ? core.DocumentTitle : SiteName.Display(_app);
             if (!_isPrivate) _history.Retitle(core.Source, core.DocumentTitle);
             _session.Touch();
         };
@@ -476,7 +496,10 @@ public sealed partial class BrowserWindow : Window
     // would leave it frozen in front.
     private async Task SuspendIfIdleAsync(PanelItem panel)
     {
-        if (!SuspendsHidden) return;
+        // An app's page is never suspended while its window exists: it is the
+        // app, never a hidden tab (an agent may be driving it, as Penpot's MCP
+        // server does through an open page).
+        if (!SuspendsHidden || _app is not null) return;
         if (panel.View?.CoreWebView2 is not { } core || core.IsDocumentPlayingAudio || _shown == panel) return;
         bool suspended = await core.TrySuspendAsync();
         DeckleBrowserViewsSource.Log.PageSuspended(suspended);
@@ -486,6 +509,8 @@ public sealed partial class BrowserWindow : Window
     // A page asks for a window. One a person asked for (a click) opens as a
     // tab right below the current one and hands the page its web view, which
     // keeps window.opener for sign-in pop-ups; any other is refused.
+    // An app's window has no tabs: the window its page asks for opens as a
+    // tab of the browser's, at the end of its list.
     private void OnNewWindowRequested(PanelItem opener, CoreWebView2NewWindowRequestedEventArgs args)
     {
         if (!args.IsUserInitiated)
@@ -493,15 +518,25 @@ public sealed partial class BrowserWindow : Window
             args.Handled = true;
             return;
         }
+        if (_app is not null)
+        {
+            if (ShowBrowser?.Invoke() is not { } browser)
+            {
+                args.Handled = true;
+                return;
+            }
+            _ = browser.HandOverWindowAsync(null, args, args.GetDeferral());
+            return;
+        }
         Windows.Foundation.Deferral deferral = args.GetDeferral();
         _ = HandOverWindowAsync(opener, args, deferral);
     }
 
-    private async Task HandOverWindowAsync(PanelItem opener, CoreWebView2NewWindowRequestedEventArgs args, Windows.Foundation.Deferral deferral)
+    private async Task HandOverWindowAsync(PanelItem? opener, CoreWebView2NewWindowRequestedEventArgs args, Windows.Foundation.Deferral deferral)
     {
         try
         {
-            int at = opener.Item.IsPinned ? 0 : IndexOfTab(opener.Item) + 1;
+            int? at = opener is null ? null : opener.Item.IsPinned ? 0 : IndexOfTab(opener.Item) + 1;
             PanelItem tab = AddTab("about:blank", at, adopt: true);
             await EnsureCoreAsync(tab.View!);
             tab.Generation = _environmentGeneration;
@@ -553,6 +588,7 @@ public sealed partial class BrowserWindow : Window
             reader.ReadBytes(bytes);
 
             await ShowIconAsync(panel, bytes);
+            if (_app is not null) KeepAppIcon(bytes);
             if (!_isPrivate && FaviconPath(core.Source) is { } path)
             {
                 Directory.CreateDirectory(FaviconDirectory);
@@ -794,7 +830,7 @@ public sealed partial class BrowserWindow : Window
 
     private void SaveHistory()
     {
-        if (_isPrivate) return;
+        if (!KeepsSession) return;
         try { HistoryStore.Save(_history, _historyPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -807,7 +843,7 @@ public sealed partial class BrowserWindow : Window
     /// <summary>Writes the session now, as the debounce and the close do.</summary>
     public void SaveSession()
     {
-        if (_isPrivate) return;
+        if (!KeepsSession) return;
         try { SessionStore.Save(_session, _sessionPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

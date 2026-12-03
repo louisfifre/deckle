@@ -156,6 +156,16 @@ internal static class ComfortWalk
             }
         }
 
+        async Task WaitUntilScriptIsNot(string script, string before, string what, int timeoutMs = 8000)
+        {
+            var clock = Stopwatch.StartNew();
+            while (await browser.ExecuteScriptAsync(script) == before)
+            {
+                if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"{what}: not there after {timeoutMs} ms");
+                await Task.Delay(50);
+            }
+        }
+
         static void Check(bool holds, string what)
         {
             if (!holds) throw new InvalidOperationException(what);
@@ -254,6 +264,42 @@ internal static class ComfortWalk
             browser.RunShortcutForReview(ShortcutCommand.FocusAddress);
             await WaitUntil(() => browser.AddressFocusedForReview, "the address field focused");
         });
+        await Gesture("shortcut-toggle-panel", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Check(browser.PaneOpenForReview, "the panel is not open at the start");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.TogglePanel);
+            await WaitUntil(() => !browser.PaneOpenForReview, "the panel folded");
+            browser.RunShortcutForReview(ShortcutCommand.TogglePanel);
+            await WaitUntil(() => browser.PaneOpenForReview, "the panel open again");
+        });
+        await Gesture("shortcut-show-by-number", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            IReadOnlyList<Guid> order = browser.PanelOrderForReview;
+            Check(order.Count >= 2, "fewer than two items in the panel");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ShowItem2);
+            await WaitUntil(() => browser.Session.SelectedId == order[1], "the second item shown");
+            browser.RunShortcutForReview(ShortcutCommand.ShowItem1);
+            await WaitUntil(() => browser.Session.SelectedId == order[0], "the first item shown");
+            if (order.Count < 9)
+            {
+                browser.RunShortcutForReview(ShortcutCommand.ShowItem9);
+                await Task.Delay(200);
+                Check(browser.Session.SelectedId == order[0], "a number past the list changed the shown item");
+            }
+        });
+        await Gesture("shortcut-show-downloads", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            s.Mark();
+            browser.ShowDownloadsForReview();
+            await WaitUntil(() => browser.DownloadsFlyoutOpenForReview, "the downloads flyout open");
+            browser.HideDownloads();
+            await WaitUntil(() => !browser.DownloadsFlyoutOpenForReview, "the downloads flyout closed");
+        });
 
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
@@ -327,14 +373,19 @@ internal static class ComfortWalk
             ("Forward", new KeyGesture("Right", Alt: true), ShortcutCommand.Forward),
             ("NextTab", new KeyGesture("Tab", Ctrl: true), ShortcutCommand.NextTab),
             ("PreviousTab", new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
-            ("TabByNumber", new KeyGesture("Number1", Ctrl: true), null),
+            ("TabByNumber", new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
             ("ZoomIn", new KeyGesture("Add", Ctrl: true), null),
             ("ZoomOut", new KeyGesture("Subtract", Ctrl: true), null),
             ("ZoomReset", new KeyGesture("Number0", Ctrl: true), null),
             // F6 moves the focus to the address field in Edge: the table's FocusAddress has Ctrl+L and Alt+D only.
             ("F6", new KeyGesture("F6"), ShortcutCommand.FocusAddress),
         ];
-        string[] missing = [.. edge.Where(e => e.Command is null || Shortcuts.Find(e.Gesture) != e.Command).Select(e => e.Name)];
+        // The zoom keys are the engine's own (ZoomKeys, EngineZoomKeys), not the table's.
+        var engineZoom = new Dictionary<string, int> { ["Add"] = 0x6B, ["Subtract"] = 0x6D, ["Number0"] = 0x30 };
+        bool Present((string Name, KeyGesture Gesture, ShortcutCommand? Command) e) => e.Command is null
+            ? engineZoom.TryGetValue(e.Gesture.Key, out int vk) && ZoomKeys.IsZoomChord(vk, e.Gesture.Ctrl, e.Gesture.Alt)
+            : Shortcuts.Find(e.Gesture) == e.Command;
+        string[] missing = [.. edge.Where(e => !Present(e)).Select(e => e.Name)];
         WalkChecks.Write(context.OutputFolder, "d9.3-edge-shortcuts-missing", missing.Length == 0,
             $"missing={missing.Length}; {string.Join(",", missing)}");
 
@@ -342,6 +393,46 @@ internal static class ComfortWalk
             browser.CloseTab(id);
         await browser.SelectAsync(home);
         await Task.Delay(300);
+
+        // ── The zoom keys ────────────────────────────────────────────────
+        // Ctrl+Plus, Ctrl+Minus and Ctrl+0 with the page focused: the keys are posted to the engine's input
+        // window with Ctrl held in the thread's key state (EngineKeys), the path a pressed key takes from there.
+        // The step is compared with the one a Ctrl+wheel notch gives, the engine's own.
+        await Gesture("zoom-keys", async s =>
+        {
+            s.Via = "the keys posted to the engine's input window (no key of the keyboard is pressed)";
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            const string Ratio = "String(window.devicePixelRatio)";
+            string start = await browser.ExecuteScriptAsync(Ratio);
+            Check(browser.ZoomKeyWindowsForReview > 0, "no engine input window carries the zoom keys");
+            Check(browser.EngineShortcutsOnForReview == false, "the engine's shortcuts are on before any key");
+
+            s.Mark();
+            Check(EngineKeys.PressWithCtrl(ZoomKeys.VirtualKeys[0]), "the page's input window is not focused");
+            await WaitUntilScriptIsNot(Ratio, start, "Ctrl+Plus changed the scale");
+            string larger = await browser.ExecuteScriptAsync(Ratio);
+            Check(browser.EngineShortcutsOnForReview == false, "the engine's shortcuts stayed on after Ctrl+Plus");
+
+            Check(EngineKeys.PressWithCtrl(0x30), "the page's input window is not focused");
+            await WaitScriptIs(Ratio, start, "Ctrl+0 back to the actual size");
+
+            Check(EngineKeys.WheelWithCtrl(+1), "the page's input window is not focused");
+            await WaitUntilScriptIsNot(Ratio, start, "a Ctrl+wheel notch changed the scale");
+            string wheel = await browser.ExecuteScriptAsync(Ratio);
+            Check(wheel == larger, $"Ctrl+Plus gave {larger}, a Ctrl+wheel notch {wheel}");
+            Check(EngineKeys.PressWithCtrl(0x30), "the page's input window is not focused");
+            await WaitScriptIs(Ratio, start, "Ctrl+0 after the wheel");
+
+            Check(EngineKeys.PressWithCtrl(ZoomKeys.VirtualKeys[1]), "the page's input window is not focused");
+            await WaitUntilScriptIsNot(Ratio, start, "Ctrl+Minus changed the scale");
+            string smaller = await browser.ExecuteScriptAsync(Ratio);
+            Check(double.Parse(smaller.Trim('"'), CultureInfo.InvariantCulture) < double.Parse(start.Trim('"'), CultureInfo.InvariantCulture),
+                $"Ctrl+Minus gave {smaller} from {start}");
+            Check(EngineKeys.PressWithCtrl(0x30), "the page's input window is not focused");
+            await WaitScriptIs(Ratio, start, "Ctrl+0 after Ctrl+Minus");
+            Check(browser.EngineShortcutsOnForReview == false, "the engine's shortcuts stayed on");
+        });
 
         // ── Find in page ─────────────────────────────────────────────────
         browser.SetPaneOpen(false);

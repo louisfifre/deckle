@@ -52,10 +52,7 @@ public sealed class OrchestrationAppNameTests
         OrchestrationRuntime.LogSessionStarted(entry, pid: 4343);
         OrchestrationRuntime.LogSessionEnded(entry, SessionEndReason.EntryDisabled);
 
-        var logged = listener.Events
-            .Where(e => e.Level <= EventLevel.Warning || (e.Tags & ObservationTags.Milestone) != 0)
-            .Where(e => Equals(e.Payload?[0], entry.Id))
-            .ToArray();
+        var logged = EntryStory.Of(listener.Events, entry);
         Assert.NotEmpty(logged);
         foreach (EventWrittenEventArgs e in logged)
         {

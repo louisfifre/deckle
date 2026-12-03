@@ -91,12 +91,13 @@ public sealed partial class FoldersWindow
         BuildAddMenu().ShowAt(AddItem, new FlyoutShowOptions { Placement = FlyoutPlacementMode.TopEdgeAlignedLeft });
 
     // The "Group" submenu of a folder's menu: which group it is in, as a radio
-    // set, and a way to make a new one for it.
+    // at the right of each choice (labels flush left, no check column), and a
+    // way to make a new group for it.
     //
-    //   ○ No group
-    //   ● Work
-    //   ─────────
-    //     New group…
+    //   No group      ○
+    //   Work          ●
+    //   ─────────────────
+    //   New group…
     private MenuFlyoutSubItem BuildGroupSubMenu(string folderPath)
     {
         var sub = new MenuFlyoutSubItem
@@ -105,13 +106,12 @@ public sealed partial class FoldersWindow
             Icon = new FontIcon { Glyph = GroupGlyph },
         };
         AutomationProperties.SetAutomationId(sub, GroupSubMenuId);
-        const string radioSet = "folder-group";
         string? current = _folders.Find(folderPath)?.GroupId;
         bool inKnownGroup = current is not null && _folders.Groups.Any(g => g.Id == current);
 
-        RadioMenuFlyoutItem Choice(string text, string? groupId, bool isChecked)
+        RadioChoiceMenuItem Choice(string text, string? groupId, bool isChecked)
         {
-            var radio = new RadioMenuFlyoutItem { Text = text, GroupName = radioSet, IsChecked = isChecked };
+            var radio = new RadioChoiceMenuItem { Text = text, IsChecked = isChecked };
             AutomationProperties.SetAutomationId(radio, GroupChoiceId(groupId));
             radio.Click += (_, _) => MoveFolderToGroup(folderPath, groupId);
             return radio;

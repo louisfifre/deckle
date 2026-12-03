@@ -26,7 +26,10 @@
     report was written, or when the report says "failed". A run whose report
     says "void" holds a value that cannot be true (the system's capture of a
     window is one colour over its interior): it is neither passed nor failed,
-    and its last line is "self-check: VOID". Exit code of this script: 0
+    and its last line is "self-check: VOID": the app could not see its
+    windows, as when the screen is off or the session is locked, and the
+    merge gate reports it as not measured. While the app walks, the run asks
+    the system to keep the screen on. Exit code of this script: 0
     passed, 1 failed or void (the last line tells which).
 .PARAMETER App
     Which app of the suite: deckle (the published Deckle, the default), mail
@@ -201,6 +204,12 @@ public static class DeckleSelfCheckGuard
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+
+    // Asks the system to keep the display on (ES_CONTINUOUS | ES_DISPLAY_REQUIRED)
+    // or lets it go (ES_CONTINUOUS alone). Held by this thread until released or
+    // until the process ends.
+    public static void KeepDisplayOn(bool on) { SetThreadExecutionState(on ? 0x80000002u : 0x80000000u); }
 
     public static long Foreground() { return GetForegroundWindow().ToInt64(); }
 
@@ -260,6 +269,11 @@ try {
     $foregroundBefore = [DeckleSelfCheckGuard]::Foreground()
     [void]$foregroundSeen.Add($foregroundBefore)
 
+    # A screen that turns off during the walk blanks every system capture
+    # (2026-11-30): the run asks the system to keep it on while the app walks,
+    # and lets it go after. It cannot be relied on to turn on a screen that is
+    # already off, so a blank run is still judged void.
+    [DeckleSelfCheckGuard]::KeepDisplayOn($true)
     $process = [System.Diagnostics.Process]::Start($psi)
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while (-not $process.HasExited -and [DateTime]::UtcNow -lt $deadline) {
@@ -293,6 +307,7 @@ try {
 
     $After = Get-OtherDeckleIds -Except $childId
 } finally {
+    [DeckleSelfCheckGuard]::KeepDisplayOn($false)
     if ($queueHeld) { $queue.ReleaseMutex() }
     $queue.Dispose()
 }
