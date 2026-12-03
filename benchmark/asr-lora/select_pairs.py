@@ -119,13 +119,14 @@ def decide(c, a):
 
 def parakeet_words(tokens, audio_s):
     """SentencePiece tokens -> [{text, start, end, prob, norm}]. A piece starting with
-    U+2581 begins a new word. Words whose normalised form is empty merge into the previous."""
+    U+2581 begins a new word; Deckle's vocabulary already turns that mark into a space, so a
+    leading space does too. Words whose normalised form is empty merge into the previous."""
     raw = []
     for t in tokens:
         piece = t.get("piece", "")
         p = float(t.get("prob", 0.0))
-        txt = piece.replace("\u2581", "")
-        if piece.startswith("\u2581") or not raw:
+        txt = piece.replace("\u2581", "").lstrip(" ")
+        if piece.startswith(("\u2581", " ")) or not raw:
             raw.append({"text": txt, "start": float(t.get("start_s", 0.0)), "prob": p})
         else:
             raw[-1]["text"] += txt
