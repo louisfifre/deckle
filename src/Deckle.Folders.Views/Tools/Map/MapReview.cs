@@ -39,11 +39,4 @@ public static class MapReview
     // when no row is selected.
     public static bool OpenSelected(FoldersWindow window, Deckle.Folders.IFileLauncher launcher) =>
         Views.TryGetValue(window, out MapView? view) && view.OpenSelectedForReview(launcher);
-
-    // Opens the large graph (12.9) the way the panel's enlarge button does,
-    // or leaves it the way "Quitter le grand graphe" does.
-    public static void SetLargeGraph(FoldersWindow window, bool open)
-    {
-        if (Views.TryGetValue(window, out MapView? view)) view.SetLargeGraphForReview(open);
-    }
 }

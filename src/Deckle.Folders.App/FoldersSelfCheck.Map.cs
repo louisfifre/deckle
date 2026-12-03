@@ -68,19 +68,6 @@ internal static partial class FoldersSelfCheck
         MapReview.SetAlwaysReadOnly(window, false);
         MapReview.SetBySections(window, false);
 
-        // The large graph (12.9) with the skill chosen, it and its neighbours
-        // standing out, then the list it gives back, on the same row.
-        await capture("map-large-graph", async () =>
-        {
-            await window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md");
-            MapReview.SetLargeGraph(window, true);
-        });
-        await capture("map-large-graph-left", () =>
-        {
-            MapReview.SetLargeGraph(window, false);
-            return Task.CompletedTask;
-        });
-
         await capture("map-nothing", async () =>
         {
             await window.AddFolderForReviewAsync(sample);

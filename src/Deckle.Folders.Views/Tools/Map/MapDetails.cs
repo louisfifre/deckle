@@ -19,10 +19,7 @@ namespace Deckle.Folders.Views;
 // links section is drawn the same way (MapPanelSection).
 internal static class MapDetails
 {
-    // enlarge opens the large graph from the button next to the graph's
-    // title; null while the large graph is open, where the button would
-    // enlarge what is already large.
-    public static UIElement For(MapInventory map, MapItem item, Action? enlarge)
+    public static UIElement For(MapInventory map, MapItem item)
     {
         var root = new StackPanel();
         root.Children.Add(Sheet(item).Element);
@@ -61,7 +58,7 @@ internal static class MapDetails
         links.Children.Add(toggle);
         links.Children.Add(picture);
         links.Children.Add(list);
-        root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Links_Section"), links, EnlargeButton(enlarge)));
+        root.Children.Add(MapPanelSection.Create(FoldersText.Get("Map_Links_Section"), links));
         return root;
     }
 
@@ -140,29 +137,6 @@ internal static class MapDetails
             list.Children.Add(line);
         }
         section.Children.Add(list);
-    }
-
-    // A glyph alone, named by its tooltip and for a screen reader, in the
-    // subtle style of the window's other glyph buttons. Its negative margin
-    // keeps the title's line as tall as the title, so the graph starts where
-    // the other sections' contents do.
-    private static Button? EnlargeButton(Action? enlarge)
-    {
-        if (enlarge is null) return null;
-        var button = new Button
-        {
-            Width = 32,
-            Height = 32,
-            Padding = new Thickness(0),
-            Margin = new Thickness(0, -6, -8, -6),
-            Style = Resource<Style>("SubtleButtonStyle"),
-            Content = new FontIcon { Glyph = FoldersGlyphs.EnlargeGraph, FontSize = 14 },
-        };
-        string label = FoldersText.Get("Map_Graph_Enlarge");
-        ToolTipService.SetToolTip(button, label);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
-        button.Click += (_, _) => enlarge();
-        return button;
     }
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
