@@ -388,17 +388,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>What the site settings say of the shown page's connection; empty when they say nothing.</summary>
-    public string SiteConnectionTextForReview
-    {
-        get
-        {
-            FillSiteSettings();
-            return SiteSettingsPanel.Children.OfType<TextBlock>()
-                .FirstOrDefault(t => Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(t) == "SiteConnection")?.Text ?? "";
-        }
-    }
-
     /// <summary>Turns that switch over, which runs what a click on it runs; false when there is none.</summary>
     public bool ToggleSiteBlockerForReview()
     {
