@@ -65,6 +65,32 @@ internal static class AdblockWalk
         await Note($"the shield says \"{tooltip}\": {(tooltipOk ? "pass" : "FAIL")}");
         if (!tooltipOk) failures.Add($"the shield's tooltip read \"{tooltip}\"");
 
+        // The site settings' switch turns the blocker off for this site alone:
+        // the page reloads, its image is no longer blocked and the shield says
+        // so; turned back on, the blocker blocks the image again.
+        bool? switchOn = browser.SiteBlockerSwitchForReview;
+        await Note($"the site settings show the ad blocker on for this site: {(switchOn == true ? "pass" : "FAIL")} ({switchOn?.ToString() ?? "no switch"})");
+        if (switchOn != true) failures.Add($"the site settings' ad blocker switch read {switchOn?.ToString() ?? "absent"}");
+
+        await browser.ExecuteScriptAsync(BeforeSwitchMark);
+        bool reloadedOff = browser.ToggleSiteBlockerForReview() && await ReloadedAsync(browser);
+        await Task.Delay(1500);
+        int blockedOff = browser.BlockedCount;
+        string tooltipOff = browser.AdblockTooltipText;
+        bool offShown = browser.SiteBlockerSwitchForReview == false && tooltipOff.Contains("off", StringComparison.OrdinalIgnoreCase);
+        await Note($"the blocker off for this site: the page reloaded {reloadedOff}, count {blockedOff} (expected 0), the shield says \"{tooltipOff}\": "
+                   + (reloadedOff && blockedOff == 0 && offShown ? "pass" : "FAIL"));
+        if (!reloadedOff || blockedOff != 0 || !offShown)
+            failures.Add($"turned off for the site, the blocker still counted {blockedOff} (reloaded {reloadedOff}, shield \"{tooltipOff}\")");
+
+        await browser.ExecuteScriptAsync(BeforeSwitchMark);
+        bool reloadedOn = browser.ToggleSiteBlockerForReview() && await ReloadedAsync(browser);
+        await Task.Delay(1500);
+        int blockedOn = browser.BlockedCount;
+        await Note($"the blocker back on for this site: the page reloaded {reloadedOn}, count {blockedOn} (expected 1): "
+                   + (reloadedOn && blockedOn == 1 && browser.SiteBlockerSwitchForReview == true ? "pass" : "FAIL"));
+        if (!reloadedOn || blockedOn != 1) failures.Add($"turned back on, the blocker counted {blockedOn} (reloaded {reloadedOn})");
+
         if (capture)
         {
             context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
@@ -118,4 +144,20 @@ internal static class AdblockWalk
 
     /// <summary>The engine of the walk: the local rule alone.</summary>
     public static AdblockEngine LocalEngine() => AdblockEngine.Create(LocalRule);
+
+    // Put on the shown page before the switch turns; a fully loaded document
+    // without it means the reload the switch asked for has happened.
+    private const string BeforeSwitchMark = "window.__beforeSwitch = 1";
+
+    private static async Task<bool> ReloadedAsync(BrowserWindow browser)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < 8000)
+        {
+            if (await browser.ExecuteScriptAsync("typeof window.__beforeSwitch === 'undefined' && document.readyState === 'complete'") == "true")
+                return true;
+            await Task.Delay(50);
+        }
+        return false;
+    }
 }

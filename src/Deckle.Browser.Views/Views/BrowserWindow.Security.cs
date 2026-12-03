@@ -299,6 +299,14 @@ public sealed partial class BrowserWindow
     // A closed bar gives its margin back to the page.
     private void OnEngineBarClosed(InfoBar sender, InfoBarClosedEventArgs args) => sender.Visibility = Visibility.Collapsed;
 
+    private void ShowSessionBar()
+    {
+        DeckleBrowserViewsSource.Log.SessionFileSetAside();
+        SessionBar.Message = BrowserText.Get("SessionDamaged_Message");
+        SessionBar.Visibility = Visibility.Visible;
+        SessionBar.IsOpen = true;
+    }
+
     private void ShowEngineBar(string key)
     {
         EngineBar.Message = BrowserText.Get(key);
@@ -447,6 +455,18 @@ public sealed partial class BrowserWindow
             Text = SiteName.Display(_current),
             Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
         });
+        // The ad blocker of this site, on unless the person turned it off here.
+        // A page that is not a web site (a new tab) has no site to turn it off for.
+        if (_shown is { PageUrl.Length: > 0 } shown)
+        {
+            var blocker = new ToggleSwitch
+            {
+                Header = BrowserText.Get("SiteSettings_Blocker"),
+                IsOn = !BlockerOff.IsOff(shown.PageUrl),
+            };
+            blocker.Toggled += OnSiteBlockerToggled;
+            SiteSettingsPanel.Children.Add(blocker);
+        }
         if (stored.Count == 0)
         {
             SiteSettingsPanel.Children.Add(new TextBlock

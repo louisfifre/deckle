@@ -69,7 +69,18 @@ public sealed class BrowserSession
         if (tab is null) return;
         _tabs.Remove(tab);
         tab.IsPinned = true;
+        tab.PinnedAddress = tab.Url;
         _pinned.Add(tab);
+        RaiseChanged();
+    }
+
+    /// <summary>The pinned site stops being the shown one but keeps its tile.
+    /// When it was selected, the first tab takes the selection (the one nearest
+    /// the tiles), else nothing.</summary>
+    public void Deselect(Guid pinnedId)
+    {
+        if (SelectedId != pinnedId || _pinned.All(p => p.Id != pinnedId)) return;
+        SelectedId = _tabs.Count > 0 ? _tabs[0].Id : null;
         RaiseChanged();
     }
 
@@ -80,6 +91,7 @@ public sealed class BrowserSession
         if (site is null) return;
         _pinned.Remove(site);
         site.IsPinned = false;
+        site.PinnedAddress = "";
         _tabs.Insert(0, site);
         RaiseChanged();
     }
