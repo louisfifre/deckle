@@ -68,6 +68,11 @@ internal static class AdblockWalk
         // The site settings' switch turns the blocker off for this site alone:
         // the page reloads, its image is no longer blocked and the shield says
         // so; turned back on, the blocker blocks the image again.
+        string connection = browser.SiteConnectionTextForReview;
+        bool connectionOk = connection == "Connection is secure";
+        await Note($"the site settings say the https page's connection is secure: {(connectionOk ? "pass" : "FAIL")} (\"{connection}\")");
+        if (!connectionOk) failures.Add($"the site settings said \"{connection}\" of an https page");
+
         bool? switchOn = browser.SiteBlockerSwitchForReview;
         await Note($"the site settings show the ad blocker on for this site: {(switchOn == true ? "pass" : "FAIL")} ({switchOn?.ToString() ?? "no switch"})");
         if (switchOn != true) failures.Add($"the site settings' ad blocker switch read {switchOn?.ToString() ?? "absent"}");
