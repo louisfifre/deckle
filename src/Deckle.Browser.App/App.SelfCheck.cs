@@ -117,6 +117,7 @@ public partial class App
         }
 
         report.Judge();
+        WriteAppEnded(report.Outcome);
         Environment.Exit(report.Outcome == "passed" ? Passed : Failed);
     }
 
