@@ -8,7 +8,7 @@ internal sealed partial class PhotosView
 {
     internal IReadOnlyList<PhotoTile> Tiles => _tiles;
 
-    internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, PhotoMark mark) => SetMark(tiles, mark);
+    internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, FileMark mark) => SetMark(tiles, mark);
 
     internal void OpenLargeForReview(string name)
     {
@@ -31,7 +31,7 @@ internal sealed partial class PhotosView
     // The name of the photo shown large, null when none is.
     internal string? LargeNameForReview => _largeTile?.Name;
 
-    internal PhotoMark LargeMarkForReview => _largeTile?.Mark ?? PhotoMark.None;
+    internal FileMark LargeMarkForReview => _largeTile?.Mark ?? FileMark.None;
 
     // A click on the strip's thumbnail of the named photo: the selection the
     // click makes, taken by the handler the click reaches.
@@ -45,11 +45,11 @@ internal sealed partial class PhotosView
 
     // A click on Keep or Delete above the large photo: the toggle flips as a
     // click makes it, then the handler the click reaches runs.
-    internal void PressLargeMarkForReview(PhotoMark mark)
+    internal void PressLargeMarkForReview(FileMark mark)
     {
-        ToggleButton button = mark == PhotoMark.Keep ? LargeKeepButton : LargeDeleteButton;
+        ToggleButton button = mark == FileMark.Keep ? LargeKeepButton : LargeDeleteButton;
         button.IsChecked = button.IsChecked != true;
-        if (mark == PhotoMark.Keep) OnLargeKeepClick(button, new RoutedEventArgs());
+        if (mark == FileMark.Keep) OnLargeKeepClick(button, new RoutedEventArgs());
         else OnLargeDeleteClick(button, new RoutedEventArgs());
     }
 

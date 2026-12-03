@@ -112,12 +112,20 @@
   <data name="Display_LargeRows" xml:space="preserve"><value>Large rows</value></data>
   <data name="Display_Gallery" xml:space="preserve"><value>Gallery</value></data>
   <data name="Files_Summary_Separator" xml:space="preserve"><value> · </value></data>
-  <!-- The two actions of a row (12.1). The button shows the action, its
-       accessible name adds the item, so a screen reader says which row. -->
+  <!-- The menu of an item, the same from the right click and from the button
+       of three dots (spec, Moving among folders 10). The button's accessible
+       name adds the item, so a screen reader says which row. -->
+  <data name="Files_Menu_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Files_ShowInFolder" xml:space="preserve"><value>Show in File Explorer</value></data>
   <data name="Files_Recycle" xml:space="preserve"><value>Move to Recycle Bin</value></data>
-  <data name="Files_ShowInFolder_Name_Format" xml:space="preserve"><value>Show in File Explorer: {0}</value></data>
-  <data name="Files_Recycle_Name_Format" xml:space="preserve"><value>Move to Recycle Bin: {0}</value></data>
+  <data name="Files_More" xml:space="preserve"><value>More actions</value></data>
+  <data name="Files_More_Name_Format" xml:space="preserve"><value>More actions: {0}</value></data>
+  <!-- The mark, in the menu and as the word beside its sign (spec, Marking
+       files to keep or delete 3). -->
+  <data name="Marks_Keep" xml:space="preserve"><value>Keep</value></data>
+  <data name="Marks_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Marks_Clear" xml:space="preserve"><value>Clear mark</value></data>
+  <data name="Files_Row_Mark_Format" xml:space="preserve"><value>{0}, mark: {1}</value></data>
   <!-- What the file tool says when Windows did not do what was asked. -->
   <data name="Files_Recycle_Stayed_Format" xml:space="preserve"><value>"{0}" couldn't be moved to the Recycle Bin. It stays in the folder.</value></data>
   <data name="Files_Recycle_Destroyed_Format" xml:space="preserve"><value>"{0}" was permanently deleted instead of going to the Recycle Bin.</value></data>

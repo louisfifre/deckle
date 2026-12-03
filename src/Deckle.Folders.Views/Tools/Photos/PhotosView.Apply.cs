@@ -69,7 +69,7 @@ internal sealed partial class PhotosView
 
     internal void CloseSummary() => _summary?.Hide();
 
-    private async Task ExecuteAsync(FolderPlace place, PhotoMarkStore store, MarksPlan plan)
+    private async Task ExecuteAsync(FolderPlace place, FileMarkStore store, MarksPlan plan)
     {
         _applying = true;
         ApplyResult.IsOpen = false;
