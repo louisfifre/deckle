@@ -83,7 +83,7 @@
   <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
-  <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
+  <data name="Tool_Media" xml:space="preserve"><value>Media</value></data>
   <data name="Tool_Sizes" xml:space="preserve"><value>Sizes</value></data>
   <data name="Tool_Map" xml:space="preserve"><value>Map</value></data>
   <data name="Tool_Placeholder" xml:space="preserve"><value>This tool isn't built yet.</value></data>
