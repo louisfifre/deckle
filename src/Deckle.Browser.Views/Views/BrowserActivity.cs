@@ -24,6 +24,7 @@ public enum BrowserGesture
     SelectTab,
     DownloadsOpen,
     SiteSettingsOpen,
+    SiteBlockerToggle,
     PageNotice,
     PermissionAnswer,
     PrivateWindow,

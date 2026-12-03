@@ -447,6 +447,18 @@ public sealed partial class BrowserWindow
             Text = SiteName.Display(_current),
             Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
         });
+        // The ad blocker of this site, on unless the person turned it off here.
+        // A page that is not a web site (a new tab) has no site to turn it off for.
+        if (_shown is { PageUrl.Length: > 0 } shown)
+        {
+            var blocker = new ToggleSwitch
+            {
+                Header = BrowserText.Get("SiteSettings_Blocker"),
+                IsOn = !BlockerOff.IsOff(shown.PageUrl),
+            };
+            blocker.Toggled += OnSiteBlockerToggled;
+            SiteSettingsPanel.Children.Add(blocker);
+        }
         if (stored.Count == 0)
         {
             SiteSettingsPanel.Children.Add(new TextBlock
