@@ -54,6 +54,10 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── .claude/
 │   ├── settings.json
 │   └── skills
+├── benchmark/
+│   └── asr-lora/
+│       ├── select_pairs.py
+│       └── test_select_pairs.py
 ├── docs/
 │   ├── adr/
 │   │   ├── 0000-template.md  — Fill-in template for a Deckle ADR — copy it to start one, record no decision he…
