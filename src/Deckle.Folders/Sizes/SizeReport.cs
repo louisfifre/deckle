@@ -46,6 +46,9 @@ public sealed class SizeReport
         LooseFileCount = root.LooseFiles;
         LooseFilesShare = Share(root.LooseBytes, TotalBytes);
         UnreadableFolders = root.UnreadableBeneath;
+        LinksSkipped = root.LinksBeneath;
+        OnlineOnlyFiles = root.OnlineOnlyFilesBeneath;
+        OnlineOnlyBytes = root.OnlineOnlyBytesBeneath;
         PlaceUnreadable = root.Unreadable;
         Heaviest = root.HeaviestSoFar();
 
@@ -87,6 +90,16 @@ public sealed class SizeReport
     // Folders beneath the place, the place included, that could not be read:
     // the sizes leave them out, and the view says how many.
     public long UnreadableFolders { get; }
+
+    // Junctions, symbolic links and mount points beneath the place that were
+    // not followed: what they lead to is counted where it lies, if at all.
+    public long LinksSkipped { get; }
+
+    // Files beneath the place that live only in the cloud: left out of every
+    // size, since they take no room on the drive. Their logical size is what
+    // the cloud holds for them.
+    public long OnlineOnlyFiles { get; }
+    public long OnlineOnlyBytes { get; }
 
     // When the scan that measured this ended, for "Analyze again (F5)"'s
     // tooltip (12.21); null while it runs.

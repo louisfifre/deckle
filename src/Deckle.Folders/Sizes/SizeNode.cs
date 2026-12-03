@@ -18,6 +18,9 @@ internal sealed class SizeNode
     private long _filesBeneath;
     private long _foldersBeneath;
     private long _unreadableBeneath;
+    private long _linksBeneath;
+    private long _onlineOnlyFilesBeneath;
+    private long _onlineOnlyBytesBeneath;
     private int _pending;
 
     private string? _path;
@@ -70,8 +73,15 @@ internal sealed class SizeNode
     public long FoldersBeneath => Volatile.Read(ref _foldersBeneath);
     public long UnreadableBeneath => Volatile.Read(ref _unreadableBeneath);
 
-    public void Read(long looseBytes, int looseFiles, bool unreadable, List<SizeNode> children)
+    public long LinksBeneath => Volatile.Read(ref _linksBeneath);
+    public long OnlineOnlyFilesBeneath => Volatile.Read(ref _onlineOnlyFilesBeneath);
+    public long OnlineOnlyBytesBeneath => Volatile.Read(ref _onlineOnlyBytesBeneath);
+
+    public void Read(long looseBytes, int looseFiles, bool unreadable, List<SizeNode> children, FolderLeftOut leftOut)
     {
+        _linksBeneath = leftOut.Links;
+        _onlineOnlyFilesBeneath = leftOut.OnlineOnlyFiles;
+        _onlineOnlyBytesBeneath = leftOut.OnlineOnlyBytes;
         LooseBytes = looseBytes;
         LooseFiles = looseFiles;
         Unreadable = unreadable;
@@ -97,6 +107,9 @@ internal sealed class SizeNode
         Interlocked.Add(ref _filesBeneath, child.FilesBeneath);
         Interlocked.Add(ref _foldersBeneath, child.FoldersBeneath + 1);
         Interlocked.Add(ref _unreadableBeneath, child.UnreadableBeneath);
+        Interlocked.Add(ref _linksBeneath, child.LinksBeneath);
+        Interlocked.Add(ref _onlineOnlyFilesBeneath, child.OnlineOnlyFilesBeneath);
+        Interlocked.Add(ref _onlineOnlyBytesBeneath, child.OnlineOnlyBytesBeneath);
 
         HeaviestFiles? theirs = child.Heaviest;
         if (theirs is not null && Heaviest is { } mine)
