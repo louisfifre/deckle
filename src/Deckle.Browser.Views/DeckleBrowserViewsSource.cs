@@ -38,6 +38,19 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtFullScreenChanged = 20;
     public const int EvtCosmeticScriptMissed = 21;
     public const int EvtWebAppShellFailed = 22;
+    public const int EvtSessionFileSetAside = 23;
+
+    // The session file could not be read at launch: it was copied aside and an
+    // empty session started. Neither the path nor the content.
+    [Event(EvtSessionFileSetAside,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A damaged session file was set aside and an empty session started")]
+    public void SessionFileSetAside()
+    {
+        if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtSessionFileSetAside);
+    }
 
     // What Windows refused of an installed app: its taskbar identity on the
     // window ("window") or its Start menu entry ("shortcut"). Never the site.

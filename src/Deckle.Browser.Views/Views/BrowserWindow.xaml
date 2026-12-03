@@ -479,13 +479,22 @@
                 </Button>
                 <!-- The web engine's state: out of date at startup, or a newer
                      one installed. -->
-                <InfoBar x:Name="EngineBar"
-                         Grid.Row="1"
-                         Margin="0,0,8,8"
-                         Severity="Warning"
-                         Visibility="Collapsed"
-                         IsOpen="False"
-                         Closed="OnEngineBarClosed" />
+                <StackPanel Grid.Row="1" Orientation="Vertical" Spacing="8">
+                    <!-- A damaged session file was set aside at this launch;
+                         stays until its X closes it. -->
+                    <InfoBar x:Name="SessionBar"
+                             Margin="0,0,8,8"
+                             Severity="Warning"
+                             Visibility="Collapsed"
+                             IsOpen="False"
+                             Closed="OnEngineBarClosed" />
+                    <InfoBar x:Name="EngineBar"
+                             Margin="0,0,8,8"
+                             Severity="Warning"
+                             Visibility="Collapsed"
+                             IsOpen="False"
+                             Closed="OnEngineBarClosed" />
+                </StackPanel>
                 <Border x:Name="PageCard"
                         Grid.Row="2"
                         Margin="0,8,8,8"

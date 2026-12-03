@@ -4,7 +4,8 @@ namespace Deckle.Browser;
 
 // Saves and loads a BrowserSession as JSON in a given file. The write goes to
 // a temp file then replaces the target, so a crash never leaves half a file.
-// A missing or unreadable file is an empty session, never an exception.
+// A missing or unreadable file is an empty session, never an exception. A
+// damaged one is also copied to "<path>.bad" and reported by Load's setAside.
 public static class SessionStore
 {
     private sealed record Entry(string? Url, string? Title);
@@ -26,14 +27,24 @@ public static class SessionStore
         File.Move(temp, path, overwrite: true);
     }
 
-    public static BrowserSession Load(string path)
+    public static BrowserSession Load(string path) => Load(path, out _);
+
+    // setAside is true when the file existed but could not be parsed (or held
+    // "null") and was copied to "<path>.bad" before the empty session returns.
+    // A missing file, a read failure or a failed copy is not set aside.
+    public static BrowserSession Load(string path, out bool setAside)
     {
+        setAside = false;
         try
         {
             var session = new BrowserSession();
             if (!File.Exists(path)) return session;
             Document? document = JsonSerializer.Deserialize<Document>(File.ReadAllText(path));
-            if (document is null) return session;
+            if (document is null)
+            {
+                setAside = SetAside(path);
+                return session;
+            }
 
             foreach (Entry e in document.Pinned ?? [])
                 session.Restore(new BrowserItem(Guid.NewGuid(), e.Url ?? "", e.Title ?? "", true));
@@ -45,10 +56,28 @@ public static class SessionStore
                 session.RestoreSelection(all[document.SelectedIndex].Id);
             return session;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
-                                       or NotSupportedException or ArgumentException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException)
+        {
+            setAside = SetAside(path);
+            return new BrowserSession();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return new BrowserSession();
+        }
+    }
+
+    // The damaged file is copied, never moved, as the other stores do.
+    private static bool SetAside(string path)
+    {
+        try
+        {
+            File.Copy(path, path + ".bad", overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 }
