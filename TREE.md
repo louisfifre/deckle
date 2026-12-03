@@ -1022,6 +1022,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Find.cs
 │   │   │   ├── BrowserWindow.FullScreen.cs
 │   │   │   ├── BrowserWindow.Gestures.cs
+│   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
@@ -1032,6 +1033,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── EngineZoomKeys.cs
+│   │   │   ├── HistoryLine.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs

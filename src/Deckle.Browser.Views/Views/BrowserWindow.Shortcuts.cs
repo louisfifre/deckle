@@ -61,6 +61,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
             case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
+            case ShortcutCommand.ShowHistory: OpenHistory(); break;
             // The same as the window's close button, so the tabs are saved and come
             // back at the next start; with no app window left the process ends.
             case ShortcutCommand.Quit: Close(); break;
@@ -161,6 +162,19 @@ public sealed partial class BrowserWindow
             return;
         }
         ShowDownloads();
+    }
+
+    // Ctrl+H: the history flyout anchors at the downloads button, so the panel
+    // opens first in the rail, as for Ctrl+J.
+    private void OpenHistory()
+    {
+        if (!_pane.IsOpen)
+        {
+            _pane.SetOpen(true);
+            DispatcherQueue.TryEnqueue(ShowHistory);
+            return;
+        }
+        ShowHistory();
     }
 
     // Ctrl+1 to Ctrl+9 show the pinned sites in their order, then the tabs that
