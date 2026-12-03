@@ -1283,7 +1283,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── Destination.cs
 │   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
-│   │   │   └── FolderPlace.cs
+│   │   │   ├── FolderPlace.cs
+│   │   │   └── MapItemArrangement.cs
 │   │   ├── Formatting/
 │   │   │   ├── EntryFormat.cs
 │   │   │   └── SelectionSummary.cs
@@ -1317,6 +1318,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── IPhotoDescriber.cs
 │   │   │   ├── ItemDescriptionStore.cs
 │   │   │   ├── MarksApplier.cs
+│   │   │   ├── PhotoArrangement.cs
 │   │   │   ├── PhotoDescriber.cs
 │   │   │   ├── PhotoDescription.cs
 │   │   │   ├── PhotoDescriptionModelChoice.cs
@@ -1494,7 +1496,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
 │   │   │   │   ├── PhotoText.cs
-│   │   │   │   └── PhotoTile.cs
+│   │   │   │   ├── PhotoTile.cs
+│   │   │   │   └── PhotoTileGroup.cs
 │   │   │   ├── Sizes/
 │   │   │   │   ├── SizesFilesHost.cs
 │   │   │   │   ├── SizesPanel.xaml
@@ -3328,6 +3331,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FileMarkStoreTests.cs
 │   │   │   ├── ItemDescriptionStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
+│   │   │   ├── PhotoArrangementTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
@@ -3364,6 +3368,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersProviderCollection.cs
 │   │   ├── HeaviestFilesTests.cs
 │   │   ├── ItemPropertyStoreTests.cs
+│   │   ├── MapItemArrangementTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoBackupPrivilege.cs
