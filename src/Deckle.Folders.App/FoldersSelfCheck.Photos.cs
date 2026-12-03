@@ -81,12 +81,12 @@ internal static partial class FoldersSelfCheck
             string? shown = await PhotosReview.ClickStripAsync(window, "DSC_0205.JPG");
             if (shown != "DSC_0205.JPG")
                 throw new InvalidOperationException($"A click on the strip showed {shown ?? "no photo"}, not DSC_0205.JPG.");
-            PhotoMark marked = await PhotosReview.PressLargeMarkAsync(window, PhotoMark.Keep);
-            if (marked != PhotoMark.Keep)
+            FileMark marked = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+            if (marked != FileMark.Keep)
                 throw new InvalidOperationException($"Keep above the photo left the mark {marked}.");
         });
-        PhotoMark cleared = await PhotosReview.PressLargeMarkAsync(window, PhotoMark.Keep);
-        if (cleared != PhotoMark.None)
+        FileMark cleared = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+        if (cleared != FileMark.None)
             throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 

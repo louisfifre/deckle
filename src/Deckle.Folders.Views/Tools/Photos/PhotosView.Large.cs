@@ -139,11 +139,11 @@ internal sealed partial class PhotosView
     private void ShowLargeMark()
     {
         if (_largeTile is not { } tile) return;
-        LargeKeepButton.IsChecked = tile.Mark == PhotoMark.Keep;
-        LargeDeleteButton.IsChecked = tile.Mark == PhotoMark.Delete;
+        LargeKeepButton.IsChecked = tile.Mark == FileMark.Keep;
+        LargeDeleteButton.IsChecked = tile.Mark == FileMark.Delete;
         LargeMarkSign.Visibility = tile.MarkVisibility;
         LargeMarkGlyph.Glyph = tile.MarkGlyph;
-        string word = FoldersText.Get(tile.Mark == PhotoMark.Delete ? "Photos_Mark_Delete" : "Photos_Mark_Keep");
+        string word = FoldersText.Get(tile.Mark == FileMark.Delete ? "Photos_Mark_Delete" : "Photos_Mark_Keep");
         LargeMarkWord.Text = word;
         AutomationProperties.SetName(LargeMarkSign, word);
     }
@@ -152,13 +152,13 @@ internal sealed partial class PhotosView
     // shows the mark the photo ended with, whatever the click did to it.
     private void OnLargeKeepClick(object sender, RoutedEventArgs e)
     {
-        MarkSelection(PhotoMark.Keep);
+        MarkSelection(FileMark.Keep);
         ShowLargeMark();
     }
 
     private void OnLargeDeleteClick(object sender, RoutedEventArgs e)
     {
-        MarkSelection(PhotoMark.Delete);
+        MarkSelection(FileMark.Delete);
         ShowLargeMark();
     }
 

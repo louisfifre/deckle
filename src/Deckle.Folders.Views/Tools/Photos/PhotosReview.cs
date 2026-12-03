@@ -47,7 +47,7 @@ public static class PhotosReview
     }
 
     // Keep or Delete above the large photo; returns the mark the photo carries.
-    public static async Task<PhotoMark> PressLargeMarkAsync(Window window, PhotoMark mark)
+    public static async Task<FileMark> PressLargeMarkAsync(Window window, FileMark mark)
     {
         PhotosView view = Find(window);
         view.PressLargeMarkForReview(mark);
