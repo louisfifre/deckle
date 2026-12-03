@@ -83,7 +83,7 @@
   <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
-  <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
+  <data name="Tool_Media" xml:space="preserve"><value>Media</value></data>
   <data name="Tool_Sizes" xml:space="preserve"><value>Sizes</value></data>
   <data name="Tool_Map" xml:space="preserve"><value>Map</value></data>
   <data name="Tool_Placeholder" xml:space="preserve"><value>This tool isn't built yet.</value></data>
@@ -146,6 +146,12 @@
   <data name="Details_Size" xml:space="preserve"><value>Size</value></data>
   <data name="Details_Modified" xml:space="preserve"><value>Date modified</value></data>
   <data name="Details_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Song_Section" xml:space="preserve"><value>Song</value></data>
+  <data name="Song_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Song_Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Song_Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Song_Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Song_Track" xml:space="preserve"><value>Track</value></data>
   <data name="Kind_Folder" xml:space="preserve"><value>File folder</value></data>
   <data name="Kind_File" xml:space="preserve"><value>File</value></data>
   <data name="Kind_File_Format" xml:space="preserve"><value>{0} File</value></data>
@@ -162,6 +168,8 @@
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
   <data name="Photos_Previous" xml:space="preserve"><value>Previous photo (Left Arrow)</value></data>
   <data name="Photos_Next" xml:space="preserve"><value>Next photo (Right Arrow)</value></data>
+  <data name="Photos_Strip" xml:space="preserve"><value>Photos of the folder, to show large</value></data>
+  <data name="Photos_Rank_Format" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Photos_Kind_Raw" xml:space="preserve"><value>Raw</value></data>
   <data name="Photos_Kind_Format" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Photos_KindRank_Format" xml:space="preserve"><value>{0} · {1} of {2}</value></data>
@@ -306,7 +314,10 @@
   <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
   <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
   <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
-  <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
+  <data name="Map_Header_Section" xml:space="preserve"><value>Header</value></data>
+  <data name="Map_Header_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Map_Header_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Map_Measures_Section" xml:space="preserve"><value>Measures</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
   <data name="Map_Details_Loading" xml:space="preserve"><value>Read</value></data>
@@ -325,16 +336,10 @@
   <data name="Map_Graph_Name_Format" xml:space="preserve"><value>Link graph of {0}</value></data>
   <data name="Map_Graph_More_Format" xml:space="preserve"><value>+{0}</value></data>
   <data name="Map_Graph_More_Name_Format" xml:space="preserve"><value>{0} more links, listed below</value></data>
-  <data name="Map_Graph_Enlarge" xml:space="preserve"><value>Enlarge the graph</value></data>
-  <data name="Map_LargeGraph_Name" xml:space="preserve"><value>Large link graph</value></data>
-  <data name="Map_LargeGraph_Node_Name_Format" xml:space="preserve"><value>{0}, {1}</value></data>
-  <data name="Map_LargeGraph_More_Name_Format" xml:space="preserve"><value>{0} more items, not drawn</value></data>
-  <data name="Map_LargeGraph_Dimension_Group" xml:space="preserve"><value>Dimension</value></data>
-  <data name="MapLargeGraph2D.Content" xml:space="preserve"><value>2D</value></data>
-  <data name="MapLargeGraph3D.Content" xml:space="preserve"><value>3D · later</value></data>
-  <data name="Map_LargeGraph_Leave" xml:space="preserve"><value>Leave the large graph</value></data>
-  <data name="Map_LargeGraph_Leave_Tip" xml:space="preserve"><value>Leave the large graph (Esc)</value></data>
   <data name="Map_Links_Section" xml:space="preserve"><value>Links</value></data>
+  <data name="Map_Links_Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Map_Links_List" xml:space="preserve"><value>List</value></data>
+  <data name="Map_Links_Toggle_Name" xml:space="preserve"><value>Show the links as</value></data>
   <data name="Map_Cites_Format" xml:space="preserve"><value>Cites ({0})</value></data>
   <data name="Map_CitedBy_Format" xml:space="preserve"><value>Cited by ({0})</value></data>
   <data name="Map_Mutual" xml:space="preserve"><value>both ways</value></data>

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Deckle.Core;
+using Deckle.FolderMap;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -238,6 +240,15 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     }
 
     void IFoldersToolHost.Open(FolderPlace place) => _ = NavigateTo(place);
+
+    // The last inventory Map built, whichever folder it was of.
+    private MapInventory? _rememberedMap;
+
+    void IFoldersToolHost.RememberMap(MapInventory map) => _rememberedMap = map.Succeeded ? map : null;
+
+    MapInventory? IFoldersToolHost.RememberedMap(string folder) =>
+        _rememberedMap is { } map && FolderPaths.Comparer.Equals(
+            System.IO.Path.TrimEndingDirectorySeparator(map.Folder), System.IO.Path.TrimEndingDirectorySeparator(folder)) ? map : null;
 
     void IFoldersToolHost.Select(string? path, UIElement? details) => Select(path, details);
 
