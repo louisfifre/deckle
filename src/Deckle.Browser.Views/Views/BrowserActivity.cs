@@ -103,8 +103,9 @@ internal static class BrowserActivity
         Wake();
     }
 
-    /// <summary>A person's gesture began: the stall watch runs while it lasts.</summary>
-    public static void GestureBegan() => Wake();
+    /// <summary>A person's gesture began or ended: the stall watch runs from
+    /// its start until 5 s after its end.</summary>
+    public static void GestureSeen() => Wake();
 
     /// <summary>Whether the UI thread's stall watch is running now.</summary>
     public static bool Watching => _watching;
@@ -194,10 +195,16 @@ internal static class BrowserActivity
             }
         }
 
-        if ((now - Volatile.Read(ref _lastActivityTicks)) * 1000 / Stopwatch.Frequency < WatchIdleAfterMs) return;
+        if (IdleMs(now) < WatchIdleAfterMs) return;
         _tick!.Stop();
         _watching = false;
+        // An activity noted by another thread between the read above and the
+        // stop found the watch still running and did not start it: start it now.
+        if (IdleMs(Stopwatch.GetTimestamp()) < WatchIdleAfterMs) Wake();
     }
+
+    private static long IdleMs(long now) =>
+        (now - Volatile.Read(ref _lastActivityTicks)) * 1000 / Stopwatch.Frequency;
 
     /// <summary>Writes the summary of what was counted since the last one, if
     /// anything was, and starts counting again.</summary>
@@ -243,14 +250,17 @@ internal sealed class GestureScope : IDisposable
     public GestureScope(BrowserGesture kind)
     {
         _kind = kind;
-        BrowserActivity.GestureBegan();
+        BrowserActivity.GestureSeen();
         DeckleBrowserViewsSource.Log.GestureStarted(kind.ToString(), _workId);
     }
 
     /// <summary>"done" unless the gesture changed nothing ("refused").</summary>
     public string Outcome { get; set; } = "done";
 
-    public void Dispose() =>
+    public void Dispose()
+    {
         DeckleBrowserViewsSource.Log.GestureEnded(
             _kind.ToString(), Outcome, Stopwatch.GetElapsedTime(_startedAt).Ticks / TimeSpan.TicksPerMillisecond, _workId);
+        BrowserActivity.GestureSeen();
+    }
 }
