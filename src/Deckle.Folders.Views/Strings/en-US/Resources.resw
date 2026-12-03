@@ -194,6 +194,7 @@
   <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
   <data name="Photos_Destroyed_One" xml:space="preserve"><value>{0} photo was permanently deleted instead of going to the Recycle Bin.</value></data>
   <data name="Photos_Destroyed_Other" xml:space="preserve"><value>{0} photos were permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Photos_Apply_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Photos_ApplyFailed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
   <data name="Photos_ApplyFailed_Message" xml:space="preserve"><value>Something went wrong. Some photos may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
   <data name="Photos_MarksDamaged_Title" xml:space="preserve"><value>The marks of this folder couldn't be read</value></data>
