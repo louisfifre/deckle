@@ -306,7 +306,10 @@
   <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
   <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
   <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
-  <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
+  <data name="Map_Header_Section" xml:space="preserve"><value>Header</value></data>
+  <data name="Map_Header_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Map_Header_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Map_Measures_Section" xml:space="preserve"><value>Measures</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
   <data name="Map_Details_Loading" xml:space="preserve"><value>Read</value></data>
@@ -325,16 +328,10 @@
   <data name="Map_Graph_Name_Format" xml:space="preserve"><value>Link graph of {0}</value></data>
   <data name="Map_Graph_More_Format" xml:space="preserve"><value>+{0}</value></data>
   <data name="Map_Graph_More_Name_Format" xml:space="preserve"><value>{0} more links, listed below</value></data>
-  <data name="Map_Graph_Enlarge" xml:space="preserve"><value>Enlarge the graph</value></data>
-  <data name="Map_LargeGraph_Name" xml:space="preserve"><value>Large link graph</value></data>
-  <data name="Map_LargeGraph_Node_Name_Format" xml:space="preserve"><value>{0}, {1}</value></data>
-  <data name="Map_LargeGraph_More_Name_Format" xml:space="preserve"><value>{0} more items, not drawn</value></data>
-  <data name="Map_LargeGraph_Dimension_Group" xml:space="preserve"><value>Dimension</value></data>
-  <data name="MapLargeGraph2D.Content" xml:space="preserve"><value>2D</value></data>
-  <data name="MapLargeGraph3D.Content" xml:space="preserve"><value>3D · later</value></data>
-  <data name="Map_LargeGraph_Leave" xml:space="preserve"><value>Leave the large graph</value></data>
-  <data name="Map_LargeGraph_Leave_Tip" xml:space="preserve"><value>Leave the large graph (Esc)</value></data>
   <data name="Map_Links_Section" xml:space="preserve"><value>Links</value></data>
+  <data name="Map_Links_Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Map_Links_List" xml:space="preserve"><value>List</value></data>
+  <data name="Map_Links_Toggle_Name" xml:space="preserve"><value>Show the links as</value></data>
   <data name="Map_Cites_Format" xml:space="preserve"><value>Cites ({0})</value></data>
   <data name="Map_CitedBy_Format" xml:space="preserve"><value>Cited by ({0})</value></data>
   <data name="Map_Mutual" xml:space="preserve"><value>both ways</value></data>
