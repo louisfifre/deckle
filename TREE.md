@@ -1026,6 +1026,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
@@ -3782,6 +3783,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GlobalHotkeyBindingsTests.cs
 │   │   ├── HotkeyBugNotes.md
 │   │   ├── HotkeyDesktopPolicyTests.cs
+│   │   ├── MessageOnlyHostBugNotes.md
+│   │   ├── MessageOnlyHostTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── SessionEndSignalTests.cs

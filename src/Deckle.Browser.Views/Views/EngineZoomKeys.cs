@@ -18,12 +18,16 @@ namespace Deckle.Browser.Views;
 // shortcuts on before the key passes, and off again at its release, at the next
 // other key, or when the focus leaves. The page still receives the key first,
 // as in Edge: a page that keeps Ctrl+Plus for itself still can.
+//
+// The same input window also tells the window of each character typed in the
+// page (WM_CHAR, without Ctrl or Alt), after the page has received it: the
+// window then asks the page whether it went to no field (TypeToFind).
 internal static class EngineZoomKeys
 {
     private const string EngineInputClass = "Chrome_WidgetWin_0";
     private const int GWLP_WNDPROC = -4;
     private const uint WM_KILLFOCUS = 0x0008, WM_NCDESTROY = 0x0082;
-    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105;
+    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105;
     private const int VK_CONTROL = 0x11, VK_MENU = 0x12;
 
     private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -33,23 +37,24 @@ internal static class EngineZoomKeys
     private static readonly WndProc Proc = OnMessage;
     private static readonly IntPtr ProcAddress = Marshal.GetFunctionPointerForDelegate(Proc);
 
-    // Each hooked input window: its own procedure, and how to reach the core of
-    // the page it serves (the shown one: only a shown page has the keyboard).
-    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core)> Hooked = [];
+    // Each hooked input window: its own procedure, how to reach the core of the
+    // page it serves (the shown one: only a shown page has the keyboard), and
+    // what its window does with a character typed in the page.
+    private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed)> Hooked = [];
 
     // The core whose shortcuts a zoom key turned on, until they go off again.
     private static CoreWebView2? _armed;
 
     /// <summary>Hooks every engine input window under a top-level window that is
     /// not hooked yet. Called on the interface thread after a page's core is made.</summary>
-    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core)
+    public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed)
     {
         EnumChildWindows(topLevel, (hwnd, _) =>
         {
             if (!Hooked.ContainsKey(hwnd) && IsEngineInput(hwnd))
             {
                 IntPtr original = SetWindowLongPtr(hwnd, GWLP_WNDPROC, ProcAddress);
-                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core);
+                if (original != IntPtr.Zero) Hooked[hwnd] = (original, core, typed);
             }
             return true;
         }, IntPtr.Zero);
@@ -78,6 +83,9 @@ internal static class EngineZoomKeys
         }
 
         IntPtr result = CallWindowProc(hook.Original, hwnd, msg, wParam, lParam);
+
+        if (msg == WM_CHAR && !Down(VK_CONTROL) && !Down(VK_MENU) && TypeToFind.CanStart((char)key))
+            hook.Typed((char)key);
 
         if ((msg is WM_KEYUP or WM_SYSKEYUP && (ZoomKeys.VirtualKeys.Contains(key) || key is VK_CONTROL or 0xA2 or 0xA3))
             || msg == WM_KILLFOCUS)
