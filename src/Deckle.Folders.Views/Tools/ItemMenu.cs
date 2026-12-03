@@ -8,14 +8,16 @@ namespace Deckle.Folders.Views;
 //
 // IsFile is false for a folder, which takes no mark: the menu then stops
 // before the separator. CanClear is true when a selected file carries a mark,
-// so Clear mark shows only when there is one to clear.
+// so Clear mark shows only when there is one to clear. RenameByDate is null
+// unless the selection holds a photo: the entry shows only then.
 internal sealed record ItemMenuCommands(
     bool IsFile,
     bool CanClear,
     Action Open,
     Action ShowInFolder,
     Action Recycle,
-    Action<FileMark> Mark);
+    Action<FileMark> Mark,
+    Action? RenameByDate = null);
 
 // The one menu of an item (spec, "Moving among folders" 10 and "Looking at
 // files" 6): the right click, the menu key, Shift+F10 and the button of three
@@ -36,6 +38,11 @@ internal static class ItemMenu
         flyout.Items.Add(Entry("Marks_Delete", PhotoGlyphs.Delete, () => commands.Mark(FileMark.Delete)));
         if (commands.CanClear)
             flyout.Items.Add(Entry("Marks_Clear", FoldersGlyphs.ClearMark, () => commands.Mark(FileMark.None)));
+        if (commands.RenameByDate is { } rename)
+        {
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(Entry("Photos_Menu_RenameByDate", FoldersGlyphs.RenameItem, rename));
+        }
         return flyout;
     }
 
