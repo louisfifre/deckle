@@ -27,6 +27,29 @@ public static class MapReview
         if (Views.TryGetValue(window, out MapView? view)) view.SetKindShownForReview(kind, shown);
     }
 
+    // Ticks or unticks one file family's box the way a click does.
+    public static void SetFamilyShown(FoldersWindow window, MapFileFamily family, bool shown)
+    {
+        if (Views.TryGetValue(window, out MapView? view)) view.SetFamilyShownForReview(family, shown);
+    }
+
+    // One plain click on the selected row with Windows' click mode forced to
+    // single, through the handler a click takes and through this launcher.
+    // False when no row is selected or it is not on screen.
+    public static bool SingleClickSelected(FoldersWindow window, Deckle.Folders.IFileLauncher launcher)
+    {
+        if (!Views.TryGetValue(window, out MapView? view)) return false;
+        view.SingleClickForReview = true;
+        try
+        {
+            return view.ClickSelectedForReview(launcher);
+        }
+        finally
+        {
+            view.SingleClickForReview = null;
+        }
+    }
+
     // Shows the rows by sections (12.8a) or flat (12.8b), the way a click on
     // the display's buttons does.
     public static void SetBySections(FoldersWindow window, bool bySections)
