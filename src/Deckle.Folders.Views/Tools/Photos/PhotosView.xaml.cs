@@ -106,6 +106,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
 
         ShowCounts();
+        CloseApplyResultOutsideItsFolder();
         ShowDescribing();
         await ShowPanelAsync();
     }
