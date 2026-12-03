@@ -43,6 +43,7 @@ public sealed partial class FoldersWindow : Window
         // (specs/navigation-pane/deckle-navigation-pane.md). Attached before the items, which
         // read whether the pane is open.
         _pane = NavigationPane.Attach(Nav, windowKey: "folders", openAtFirst: true);
+        HookFolderTree();
         SyncFolderItems();
         // The icon provider's shell threads end with the window.
         Closed += (_, _) => _icons.Dispose();
@@ -108,6 +109,7 @@ public sealed partial class FoldersWindow : Window
         AutomationProperties.SetName(Nav, FoldersText.Get("Folders_Pane"));
         HomeItem.Content = FoldersText.Get("Nav_Home");
         AddItem.Content = FoldersText.Get("Folders_AddMenu");
+        Label(AddButton, "Folders_AddMenu");
         EmptyAddLabel.Text = FoldersText.Get("Folders_Add");
     }
 

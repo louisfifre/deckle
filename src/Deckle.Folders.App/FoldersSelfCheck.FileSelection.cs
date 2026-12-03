@@ -83,6 +83,10 @@ internal static partial class FoldersSelfCheck
             await window.OpenForReviewAsync(SampleFolder.EmptyFolderName);
             // None of the folder left may stay in the centre.
             FilesReview.RequireRowCount(window, 0);
+            // The folder tree of the navigation marks the folder entered.
+            string? marked = await window.FolderTreeMarkForReviewAsync();
+            if (marked is null || !string.Equals(marked, window.CurrentFolderForReview, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"The folder tree marks {marked ?? "nothing"}, not the folder entered.");
         });
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");

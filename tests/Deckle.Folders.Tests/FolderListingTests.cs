@@ -145,4 +145,50 @@ public sealed class FolderListingTests
         Assert.Contains(listing.Entries, e => e.Size is > 0 and < 1024 * 1024);
         Assert.NotEmpty(FolderListing.Subfolders(Path.Combine(root, "Photos")));
     }
+
+    // The children of a folder-tree node.
+    [Fact]
+    public void TreeChildrenAreTheSubFoldersAloneInNameOrder()
+    {
+        using var scratch = new ScratchFolder();
+        scratch.Folder("zeta");
+        scratch.Folder("dir 10");
+        scratch.Folder("dir 2");
+        scratch.Folder("Alpha");
+        scratch.File("x", "file.txt");
+
+        FolderListingResult children = FolderListing.ListFolders(scratch.Path);
+
+        Assert.True(children.Succeeded);
+        Assert.Equal(["Alpha", "dir 2", "dir 10", "zeta"], children.Entries.Select(e => e.Name));
+    }
+
+    [Fact]
+    public void TreeChildrenLeaveOutHiddenFolders()
+    {
+        using var scratch = new ScratchFolder();
+        string hidden = scratch.Folder("hidden");
+        scratch.Folder("shown");
+        File.SetAttributes(hidden, FileAttributes.Hidden | FileAttributes.Directory);
+
+        Assert.Equal(["shown"], FolderListing.ListFolders(scratch.Path).Entries.Select(e => e.Name));
+    }
+
+    [Fact]
+    public void AnUnreadableFolderGivesNoTreeChildrenAndNoException()
+    {
+        using var scratch = new ScratchFolder();
+        string refused = scratch.Folder("refused");
+        scratch.Folder("refused", "inside");
+
+        using (DenyListing.On(refused))
+        {
+            FolderListingResult children = FolderListing.ListFolders(refused);
+
+            Assert.Equal(FolderListingFailure.AccessDenied, children.Failure);
+            Assert.Empty(children.Entries);
+        }
+        Assert.Equal(FolderListingFailure.NotFound,
+            FolderListing.ListFolders(Path.Combine(scratch.Path, "gone")).Failure);
+    }
 }
