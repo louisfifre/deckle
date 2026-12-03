@@ -313,7 +313,8 @@ internal static class ComfortWalk
             await Task.Delay(300);
             Guid second = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[1].File}"));
             await WaitUntil(() => browser.ShownTitleForReview == Pages[1].Title, "the second page's title");
-            await Task.Delay(300);
+            // The title can arrive before the navigation completes, which is when the visit is recorded.
+            await WaitUntil(() => browser.NewestHistoryTitleForReview == Pages[1].Title, "the second page recorded as the newest visit");
             s.Mark();
             browser.ShowHistoryForReview();
             await WaitUntil(() => browser.HistoryFlyoutOpenForReview, "the history flyout open");
@@ -322,7 +323,7 @@ internal static class ComfortWalk
             Check(!browser.HistoryEmptyShownForReview, "the history says it is empty");
             string firstPage = rows.FirstOrDefault(r => r.Contains('|')) ?? "";
             Check(firstPage.StartsWith(Pages[1].Title + " |", StringComparison.Ordinal),
-                $"the first page line is not the most recent page (\"{Pages[1].Title}\"): {firstPage}");
+                $"the first page line is not the most recent page (\"{Pages[1].Title}\"): {string.Join(" // ", rows)}");
             int earlier = rows.ToList().FindIndex(r => r.StartsWith(Pages[0].Title + " |", StringComparison.Ordinal));
             Check(earlier > rows.ToList().IndexOf(firstPage), "the earlier page is not below the most recent one");
             browser.PressEscapeInHistoryForReview();

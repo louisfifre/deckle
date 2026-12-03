@@ -139,6 +139,10 @@ public sealed partial class BrowserWindow
         RunShortcut(ShortcutCommand.ShowHistory);
     }
 
+    /// <summary>The title of the most recently visited page of the history.</summary>
+    public string NewestHistoryTitleForReview =>
+        HistoryGroups.Group(_history.Entries, DateTimeOffset.UtcNow, TimeZoneInfo.Local).FirstOrDefault()?.Entries[0].Title ?? "";
+
     public bool HistoryFlyoutOpenForReview => HistoryFlyout.IsOpen;
 
     /// <summary>The history list's rows as shown: a heading is its text, a page is "title | domain".</summary>
