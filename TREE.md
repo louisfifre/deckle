@@ -1296,6 +1296,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueue.cs
 │   │   │   └── TextPreviewReader.cs
 │   │   ├── Launching/
+│   │   │   ├── ClickSetting.cs
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
@@ -1355,7 +1356,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
 │   │   ├── Deckle.Folders.csproj
-│   │   └── DeckleFoldersSource.cs
+│   │   ├── DeckleFoldersSource.cs
+│   │   └── DeckleFoldersSource.SilentFailures.cs
 │   ├── Deckle.Folders.App/
 │   │   ├── app.manifest
 │   │   ├── App.SelfCheck.cs
@@ -3256,6 +3258,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ShellWorkQueueTests.cs
 │   │   │   └── TextPreviewReaderTests.cs
 │   │   ├── Launching/
+│   │   │   ├── ClickSettingTests.cs
 │   │   │   └── ShellFileLauncherTests.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
