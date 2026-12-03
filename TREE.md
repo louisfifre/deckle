@@ -1248,6 +1248,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
 │   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapHeader.cs
@@ -1302,8 +1303,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
-│   │   ├── Marks/
-│   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
@@ -1322,6 +1321,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
+│   │   │   ├── PhotoMarkStore.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
@@ -1419,10 +1419,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
 │   │   │   │   ├── FileRow.cs
+│   │   │   │   ├── FileRowActions.xaml
+│   │   │   │   ├── FileRowActions.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
-│   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
@@ -1448,12 +1449,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
+│   │   │   │   ├── PhotoMarkQueue.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
-│   │   │   │   ├── PhotosView.Menu.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
@@ -1467,12 +1468,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
-│   │   │   ├── FileMarkQueue.cs
+│   │   │   ├── ClickToOpen.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
-│   │   │   ├── ItemMenu.cs
-│   │   │   ├── ItemMenuButton.xaml
-│   │   │   ├── ItemMenuButton.xaml.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
@@ -3244,6 +3242,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
+│   │   ├── MapFileFamilyTests.cs
 │   │   ├── MapFileReaderTests.cs
 │   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
@@ -3275,13 +3274,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
-│   │   │   ├── FileMarkStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
 │   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
+│   │   │   ├── PhotoMarkStoreTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs

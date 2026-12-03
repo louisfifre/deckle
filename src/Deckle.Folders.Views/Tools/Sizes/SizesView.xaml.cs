@@ -472,9 +472,44 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
         SelectItem(file.Path);
     }
 
+    // With one click set in Windows the first click already entered the
+    // folder: entering again would go one folder deeper.
     private void OnRowsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        if (ClickToOpen.IsSingleClick(SingleClickForReview)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is SizeRow row) Enter(row);
+    }
+
+    // Windows set to "Single-click to open an item": a plain click opens the
+    // row as a double-click does, as in the file tool (ClickToOpen).
+    private void OnRowsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!ClickToOpen.IsSingleClick(SingleClickForReview)) return;
+        TapRow(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The row is the source's own, unless the caller (the self-check) names it.
+    private void TapRow(DependencyObject? source, DependencyObject items, SizeRow? row = null)
+    {
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
+        row ??= (source as FrameworkElement)?.DataContext as SizeRow;
+        if (row is not null) Enter(row);
+    }
+
+    // Windows' click mode forced for the walk (null: as Windows is set).
+    internal bool? SingleClickForReview { get; set; }
+
+    // A plain click on the row of that path, through the handler a click takes.
+    // False when no such row is shown.
+    internal bool ClickRowForReview(string path)
+    {
+        SizeRow? row = Rows.Items.OfType<SizeRow>().FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return false;
+        Rows.ScrollIntoView(row);
+        Rows.UpdateLayout();
+        if (Rows.ContainerFromItem(row) is not FrameworkElement container) return false;
+        if (ClickToOpen.IsSingleClick(SingleClickForReview)) TapRow(container, Rows, row);
+        return true;
     }
 
     private void OnRowsKeyDown(object sender, KeyRoutedEventArgs e)
