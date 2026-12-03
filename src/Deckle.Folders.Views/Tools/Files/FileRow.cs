@@ -24,6 +24,11 @@ internal sealed class FileRow : INotifyPropertyChanged
     private string? _previewText;
     private CancellationTokenSource? _loading;
     private FileListDisplay _loadingDisplay;
+    private string _size;
+    private bool _measuring;
+    private long? _bytes;
+    private double? _share;
+    private string _warning = "";
 
     public FileRow(FolderEntry entry, FileMark mark = FileMark.None)
     {
@@ -31,7 +36,7 @@ internal sealed class FileRow : INotifyPropertyChanged
         _mark = entry.IsFolder ? FileMark.None : mark;
         Glyph = entry.IsFolder ? FoldersGlyphs.Folder : FoldersGlyphs.File;
         Modified = EntryFormat.Date(entry.Modified, FoldersText.Culture);
-        Size = entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
+        _size = entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
         Summary = EntryFormat.Summary(
             FileDetails.Kind(entry), entry.Size, entry.Modified, FoldersText.Get("Files_Summary_Separator"), FoldersText.Culture);
     }
@@ -42,7 +47,10 @@ internal sealed class FileRow : INotifyPropertyChanged
     public string Name => Entry.Name;
     public string Glyph { get; }
     public string Modified { get; }
-    public string Size { get; }
+
+    // The size column's text: a file's size; a folder's is blank in the file
+    // tool, and in Sizes its measured size once there is one (Measure).
+    public string Size => _size;
 
     // Type, size and date under the name, in the large rows (12.16).
     public string Summary { get; }
@@ -61,6 +69,84 @@ internal sealed class FileRow : INotifyPropertyChanged
         }
     }
 
+    // ── Sizes ─────────────────────────────────────────────────────────────
+    //
+    // The same item, in the list Sizes shows, with two cells more: its size
+    // and its share of the folder's total. Both are there from the start and
+    // grey while they are not known (a placeholder in the cell, so when the
+    // value comes only that cell changes and nothing moves; spec, Window 9).
+    // A file's size is known at once, a folder's when the measure reaches it;
+    // the share, when the total is. Rows of the file tool never measure: the
+    // cells stay collapsed and the size column is as it always was.
+
+    // Turns the cells on for a row of Sizes.
+    public void StartMeasuring()
+    {
+        if (_measuring) return;
+        _measuring = true;
+        if (!Entry.IsFolder) _bytes = Entry.Size;
+        Notify(nameof(ShareVisibility), nameof(SizePending), nameof(SizePlaceholderVisibility), nameof(SizeTextVisibility),
+            nameof(SharePlaceholderVisibility), nameof(ShareBarVisibility), nameof(AccessibleName));
+    }
+
+    // The bytes the sort by size uses, set once the measure ends: while it
+    // runs the folders keep their place (Sizes re-sorts once, at the end).
+    public long? SortBytes { get; set; }
+
+    // The entry as the sort sees it: the folder's measured size once Sizes
+    // has set it, the entry itself otherwise.
+    public FolderEntry SortEntry => Entry.IsFolder && SortBytes is long bytes ? Entry with { Size = bytes } : Entry;
+
+    public long? Bytes => _bytes;
+
+    // A folder's measured size, null while it is not measured.
+    public void SetBytes(long? bytes, string warning)
+    {
+        if (!_measuring) return;
+        if (_bytes != bytes)
+        {
+            _bytes = bytes;
+            _size = bytes is long b ? EntryFormat.Size(b, FoldersText.Culture) : "";
+            Notify(nameof(Size), nameof(SizePending), nameof(SizePlaceholderVisibility), nameof(SizeTextVisibility), nameof(AccessibleName));
+        }
+        if (_warning != warning)
+        {
+            _warning = warning;
+            Notify(nameof(Warning), nameof(WarningVisibility), nameof(AccessibleName));
+        }
+    }
+
+    // The share of the folder's total, between 0 and 1; null while the total
+    // (or this row's own size) is not known.
+    public void SetShare(double? share)
+    {
+        if (!_measuring || _share == share) return;
+        _share = share;
+        Notify(nameof(Share), nameof(SharePercent), nameof(SharePlaceholderVisibility), nameof(ShareBarVisibility));
+    }
+
+    public bool SizePending => _measuring && _bytes is null;
+
+    public Visibility ShareVisibility => _measuring ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility SizePlaceholderVisibility => SizePending ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility SizeTextVisibility => SizePending ? Visibility.Collapsed : Visibility.Visible;
+
+    public Visibility SharePlaceholderVisibility => _measuring && _share is null ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility ShareBarVisibility => _measuring && _share is not null ? Visibility.Visible : Visibility.Collapsed;
+
+    public double Share => _share ?? 0;
+
+    public string SharePercent => _share is double share ? share.ToString("P0", FoldersText.Culture) : "";
+
+    // Said when folders beneath this one could not be read: its size leaves
+    // them out, and the row says so instead of hiding it.
+    public string Warning => _warning;
+
+    public Visibility WarningVisibility => _warning.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+
     public Visibility MarkVisibility => _mark == FileMark.None ? Visibility.Collapsed : Visibility.Visible;
 
     public string MarkGlyph => _mark == FileMark.Delete ? PhotoGlyphs.Delete : PhotoGlyphs.Keep;
@@ -73,8 +159,16 @@ internal sealed class FileRow : INotifyPropertyChanged
     };
 
     // What a screen reader says for the row: its name, then its mark.
-    public string AccessibleName =>
-        _mark == FileMark.None ? Name : FoldersText.Format("Files_Row_Mark_Format", Name, MarkWord);
+    public string AccessibleName
+    {
+        get
+        {
+            string name = _mark == FileMark.None ? Name : FoldersText.Format("Files_Row_Mark_Format", Name, MarkWord);
+            if (!_measuring || _size.Length == 0) return name;
+            string text = FoldersText.Format("Sizes_Row_Automation_Format", name, _size);
+            return _warning.Length == 0 ? text : $"{text}, {_warning}";
+        }
+    }
 
     // The list's 16-pixel icon.
     public ImageSource? Icon

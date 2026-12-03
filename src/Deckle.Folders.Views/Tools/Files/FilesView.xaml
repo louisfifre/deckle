@@ -27,6 +27,11 @@
         </DataTemplate>
         <GridLength x:Key="ModifiedColumnWidth">104</GridLength>
         <GridLength x:Key="SizeColumnWidth">88</GridLength>
+        <!-- Sizes' share cell: a bar of one width, whatever the window, and
+             its percentage beside it. Collapsed in the file tool, where the
+             column is empty and takes no room. -->
+        <x:Double x:Key="ShareBarWidth">120</x:Double>
+        <x:Double x:Key="ShareCellWidth">176</x:Double>
         <!-- Explorer's compact rows, not ListView's touch-sized default. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
         <!-- The gallery's picture cell, 4:3 like File Explorer's large icons,
@@ -56,13 +61,16 @@
               Height="32"
               Margin="4,0"
               Padding="12,0"
-              ColumnSpacing="12"
               BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
               BorderThickness="0,0,0,1">
+            <!-- The columns are 12 px apart by the margin of the cell that
+                 follows, not by ColumnSpacing: the share column, which only
+                 Sizes shows, then leaves no gap where it is empty. -->
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="{StaticResource ModifiedColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource SizeColumnWidth}" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Uid="FilesHeaderName"
@@ -71,15 +79,26 @@
                        VerticalAlignment="Center" />
             <TextBlock x:Uid="FilesHeaderModified"
                        Grid.Column="1"
+                       Margin="12,0,0,0"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        VerticalAlignment="Center" />
             <TextBlock x:Uid="FilesHeaderSize"
                        Grid.Column="2"
+                       Margin="12,0,0,0"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        HorizontalAlignment="Right"
                        VerticalAlignment="Center" />
+            <TextBlock x:Name="HeaderShare"
+                       x:Uid="FilesHeaderShare"
+                       Grid.Column="3"
+                       Width="{StaticResource ShareCellWidth}"
+                       Margin="12,0,0,0"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       VerticalAlignment="Center"
+                       Visibility="Collapsed" />
         </Grid>
 
         <ListView x:Name="Rows"
@@ -96,6 +115,14 @@
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
                  (Louis, 2026-12-02). -->
+            <!-- A share bar is read for its length, so its track is as thick as
+                 its fill, as Settings > System > Storage draws a category's
+                 share; ProgressBar's own 1 px track reads as a rule. -->
+            <ListView.Resources>
+                <x:Double x:Key="ProgressBarMinHeight">4</x:Double>
+                <x:Double x:Key="ProgressBarTrackHeight">4</x:Double>
+                <CornerRadius x:Key="ProgressBarTrackCornerRadius">2</CornerRadius>
+            </ListView.Resources>
             <ListView.GroupStyle>
                 <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
             </ListView.GroupStyle>
@@ -110,12 +137,12 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:FileRow">
-                    <Grid ColumnSpacing="12"
-                          AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
+                    <Grid AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="{StaticResource ModifiedColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource SizeColumnWidth}" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <!-- A grid, not a horizontal StackPanel: a StackPanel
@@ -156,17 +183,71 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Grid.Column="1"
+                                   Margin="12,0,0,0"
                                    Text="{x:Bind Modified}"
                                    Style="{StaticResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2"
-                                   Text="{x:Bind Size}"
-                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center" />
-                        <local:ItemMenuButton Grid.Column="3"
+                        <!-- The size: text, or, in Sizes while a folder is
+                             not measured, a grey shape of the text's height
+                             in the same cell. -->
+                        <Grid Grid.Column="2"
+                              Margin="12,0,0,0"
+                              VerticalAlignment="Center">
+                            <Border Width="48"
+                                    Height="12"
+                                    HorizontalAlignment="Right"
+                                    CornerRadius="2"
+                                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{x:Bind SizePlaceholderVisibility, Mode=OneWay}" />
+                            <StackPanel HorizontalAlignment="Right"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        Visibility="{x:Bind SizeTextVisibility, Mode=OneWay}">
+                                <FontIcon Glyph="&#xE7BA;"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                          ToolTipService.ToolTip="{x:Bind Warning, Mode=OneWay}"
+                                          Visibility="{x:Bind WarningVisibility, Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind Size, Mode=OneWay}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                        <!-- Sizes' share: a bar of one width and its
+                             percentage; grey until the total is known. -->
+                        <Grid Grid.Column="3"
+                              Width="{StaticResource ShareCellWidth}"
+                              Margin="12,0,0,0"
+                              ColumnSpacing="8"
+                              VerticalAlignment="Center"
+                              Visibility="{x:Bind ShareVisibility, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{StaticResource ShareBarWidth}" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Height="12"
+                                    HorizontalAlignment="Left"
+                                    Width="{StaticResource ShareBarWidth}"
+                                    CornerRadius="2"
+                                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                    Visibility="{x:Bind SharePlaceholderVisibility, Mode=OneWay}" />
+                            <ProgressBar Width="{StaticResource ShareBarWidth}"
+                                         Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                         Maximum="1"
+                                         Value="{x:Bind Share, Mode=OneWay}"
+                                         VerticalAlignment="Center"
+                                         Visibility="{x:Bind ShareBarVisibility, Mode=OneWay}"
+                                         AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{x:Bind SharePercent, Mode=OneWay}"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <local:ItemMenuButton Grid.Column="4"
+                                              Margin="12,0,0,0"
                                               HorizontalAlignment="Right"
                                               VerticalAlignment="Center"
                                               MenuClick="OnRowMenuClick" />

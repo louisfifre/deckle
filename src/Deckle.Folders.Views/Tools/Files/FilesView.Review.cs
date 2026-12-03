@@ -68,6 +68,48 @@ internal sealed partial class FilesView
 
     internal int RowCountForReview => _rows.Count;
 
+    // What Sizes' review reads: the names of the rows, and every text the
+    // shown list has realized on screen.
+    internal IReadOnlyList<string> RowNamesForReview => [.. _rows.Select(r => r.Name)];
+
+    internal IReadOnlyList<string> TextsForReview
+    {
+        get
+        {
+            ListViewBase items = ItemsOf(Display);
+            items.UpdateLayout();
+            return [.. All<TextBlock>(items).Where(t => t.Visibility == Visibility.Visible).Select(t => t.Text)];
+        }
+    }
+
+    // Null when the row shows its size and its share as values, not as the
+    // grey shapes of a value still to come.
+    internal string? CheckMeasuredForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return $"The item {name} is not in the folder.";
+        if (row.SizePending || row.Size.Length == 0) return $"{name} shows no size after the measure.";
+        return row.SharePercent.Length == 0 ? $"{name} shows no share after the measure." : null;
+    }
+
+    // Null when the row shows its size as a value, whatever its share.
+    internal string? CheckSizeShownForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return $"The item {name} is not in the folder.";
+        return row.SizePending || row.Size.Length == 0 ? $"{name} shows no size though the measure reached it." : null;
+    }
+
+    // Null when the row shows grey shapes in place of its size and its share.
+    internal string? CheckPendingForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return $"The item {name} is not in the folder.";
+        return row.SizePending && row.SharePlaceholderVisibility == Visibility.Visible
+            ? null
+            : $"{name} shows no grey shape in place of its size while it is not measured.";
+    }
+
     // The name of the first file (the folders come before it whatever the
     // sort), and the header of each section as the shown
     // control draws it (none when the items are not grouped).

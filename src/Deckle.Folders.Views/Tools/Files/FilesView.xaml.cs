@@ -33,8 +33,13 @@ namespace Deckle.Folders.Views;
 //
 // This file holds the displays, the selection and the keys; the row actions
 // (FilesView.Actions.cs), the menu and the marks (FilesView.Menu.cs), the
-// panel of a photo (FilesView.Photo.cs) and the
+// panel of a photo (FilesView.Photo.cs), the two cells Sizes adds
+// (FilesView.Measure.cs) and the
 // self-check's hooks (FilesView.Review.cs) each have their partial file.
+//
+// Sizes hosts this view, not a list of its own: it is the same list, with a
+// share column and the size of every folder measured into it, so the two
+// cannot drift (SizesView).
 internal sealed partial class FilesView : UserControl, IFoldersToolView
 {
     private readonly IFoldersToolHost _host;
@@ -155,6 +160,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         foreach (FileRow old in _all) old.Release(Display);
         _all.Clear();
         _all.AddRange(listing.Entries.Select((e, i) => new FileRow(e, marks[i])));
+        StartMeasuringRows();
         FileRow? selected;
         _filling = true;
         try
@@ -229,7 +235,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     {
         var byPath = new Dictionary<string, FileRow>(FolderPaths.Comparer);
         foreach (FileRow row in _all) byPath[row.Entry.Path] = row;
-        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.Entry), e => byPath[e.Path].Mark, _host.ViewOptions);
+        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.SortEntry), e => byPath[e.Path].Mark, _host.ViewOptions);
         _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
 
         _rows = [.. arranged.Entries.Select(e => byPath[e.Path])];
