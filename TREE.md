@@ -235,6 +235,44 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── version.rc
 │   ├── Directory.Build.props
 │   └── Directory.Build.targets
+├── penpot-mcp/
+│   ├── proofs/
+│   │   ├── .gitignore
+│   │   ├── Proof1-Write.ps1
+│   │   ├── Proof2-Draw.ps1
+│   │   └── Proof3-Export.ps1
+│   ├── src/
+│   │   └── PenpotMcp/
+│   │       ├── Layout/
+│   │       │   ├── FileLayout.cs
+│   │       │   └── PageNames.cs
+│   │       ├── Penpot/
+│   │       │   ├── ComponentInstance.cs
+│   │       │   ├── PageChanges.cs
+│   │       │   ├── PageCopy.cs
+│   │       │   ├── PenpotApi.cs
+│   │       │   └── Shapes.cs
+│   │       ├── PenpotMcp.csproj
+│   │       └── Program.cs
+│   ├── tests/
+│   │   └── PenpotMcp.Tests/
+│   │       ├── Recorded/
+│   │       │   ├── get-all-projects.json
+│   │       │   ├── get-file.json
+│   │       │   ├── get-project-files.json
+│   │       │   ├── shape-required.json
+│   │       │   ├── update-file.error.json
+│   │       │   └── update-file.json
+│   │       ├── BuildersTests.cs
+│   │       ├── PenpotApiTests.cs
+│   │       ├── PenpotMcp.Tests.csproj
+│   │       └── Support.cs
+│   ├── .gitignore
+│   ├── Directory.Build.props
+│   ├── Directory.Build.rsp
+│   ├── Directory.Build.targets
+│   ├── Directory.Packages.props
+│   └── PenpotMcp.slnx
 ├── scripts/
 │   ├── .deckle-scripts/
 │   │   └── manifest.json

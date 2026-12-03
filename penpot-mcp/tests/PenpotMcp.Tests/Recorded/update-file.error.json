@@ -1,0 +1,8 @@
+{
+  "_source": "shape from Penpot 2.19.3 source, not yet recorded live",
+  "reply": {
+    "type": "validation",
+    "code": "revn-conflict",
+    "hint": "The incoming revision number is greater than stored."
+  }
+}

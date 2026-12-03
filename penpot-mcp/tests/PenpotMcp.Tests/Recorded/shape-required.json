@@ -1,0 +1,55 @@
+{
+  "_source": "extracted once with node from openapi.json of the instance (AddObjChange)",
+  "frame": [
+    "shapes",
+    "x",
+    "y",
+    "width",
+    "height",
+    "id",
+    "name",
+    "type",
+    "selrect",
+    "points",
+    "transform",
+    "transformInverse",
+    "parentId",
+    "frameId"
+  ],
+  "rect": [
+    "x",
+    "y",
+    "width",
+    "height",
+    "id",
+    "name",
+    "type",
+    "selrect",
+    "points",
+    "transform",
+    "transformInverse",
+    "parentId",
+    "frameId"
+  ],
+  "text": [
+    "x",
+    "y",
+    "width",
+    "height",
+    "id",
+    "name",
+    "type",
+    "selrect",
+    "points",
+    "transform",
+    "transformInverse",
+    "parentId",
+    "frameId"
+  ],
+  "addObjChange": [
+    "type",
+    "id",
+    "obj",
+    "frameId"
+  ]
+}
