@@ -192,7 +192,7 @@ internal sealed partial class PhotosView
         LargeImage.Source = null;
         Large.Visibility = Visibility.Collapsed;
         Strip.ItemsSource = null;
-        foreach (PhotoTile other in _tiles) ReleaseUnlessInGallery(other);
+        foreach (PhotoTile other in _all) ReleaseUnlessInGallery(other);
         Gallery.Visibility = Visibility.Visible;
         if (!restoreFocus) return;
 

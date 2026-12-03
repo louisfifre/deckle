@@ -8,6 +8,22 @@ internal sealed partial class PhotosView
 {
     internal IReadOnlyList<PhotoTile> Tiles => _tiles;
 
+    // How many photos the folder holds, shown or not.
+    internal int AllCountForReview => _all.Count;
+
+    // What the counters say now, as one line; empty while they are hidden.
+    internal string CountersForReview =>
+        Counters.Visibility == Visibility.Visible
+            ? ShownRun.Text + UnmarkedRun.Text + KeepRun.Text + DeleteRun.Text
+            : "";
+
+    // The photo shown large after the arrow key or the side button of that step.
+    internal string? MoveLargeForReview(int step)
+    {
+        MoveLarge(step);
+        return _largeTile?.Name;
+    }
+
     internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, FileMark mark) => SetMark(tiles, mark);
 
     internal void OpenLargeForReview(string name)

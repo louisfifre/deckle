@@ -254,7 +254,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
             SelectIndexes(items, [.. Enumerable.Range(0, _rows.Count).Where(i => selected.Contains(_rows[i]))]);
     }
 
-    private static string SectionHeader(FolderSection section, int count)
+    internal static string SectionHeader(FolderSection section, int count)
     {
         string name = section.Kind switch
         {

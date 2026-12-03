@@ -70,6 +70,36 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         });
 
+        // Filter by mark through the bar's Filter (spec, Moving among folders
+        // 7): hiding the unmarked and the Delete photos leaves only the kept
+        // ones, the counters say "n of m" and count what is shown, and the
+        // large view goes from one kept photo to the next kept one.
+        await Capture("photos-filter-keep", async () =>
+        {
+            int total = PhotosReview.AllCount(window);
+            window.ChooseMarkForReview(FileMark.None, false);
+            window.ChooseMarkForReview(FileMark.Delete, false);
+            await Task.Delay(300);
+            IReadOnlyList<string> shown = PhotosReview.ShownNames(window);
+            RequireBar(shown.Count == SampleKept.Length && shown.All(n => SampleKept.Contains(n, StringComparer.OrdinalIgnoreCase)),
+                $"Filtering by Keep left the tiles [{string.Join(", ", shown)}], not the {SampleKept.Length} kept photos.");
+            string counters = PhotosReview.Counters(window);
+            RequireBar(counters.StartsWith($"{SampleKept.Length} of {total}", StringComparison.Ordinal)
+                       && counters.Contains($"{SampleKept.Length} to keep") && counters.Contains("0 to delete"),
+                $"Filtering by Keep left the counters saying \"{counters}\", not {SampleKept.Length} of {total} with {SampleKept.Length} to keep.");
+
+            await PhotosReview.ShowLargeAsync(window, SampleKept[0]);
+            string? next = await PhotosReview.MoveLargeAsync(window, +1);
+            RequireBar(next is not null && SampleKept.Contains(next, StringComparer.OrdinalIgnoreCase),
+                $"The large view went to {next ?? "no photo"} under a Keep filter, which is not a kept photo.");
+            PhotosReview.LeaveLarge(window);
+        });
+        window.ChooseMarkForReview(FileMark.None, true);
+        window.ChooseMarkForReview(FileMark.Delete, true);
+        await Task.Delay(200);
+        RequireBar(PhotosReview.ShownNames(window).Count == PhotosReview.AllCount(window),
+            "Showing every mark again did not bring the hidden photos back.");
+
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
 
         // The strip beneath the large photo and the buttons above it, on a

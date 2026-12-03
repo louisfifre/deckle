@@ -69,6 +69,11 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         Bar.ChooseGroup(group);
     }
 
+    public void ChooseGroupForReview(FileGrouping group) => Bar.ChooseGroup(group);
+
+    // A mark of the bar's Filter, ticked or unticked as a click does.
+    public void ChooseMarkForReview(FileMark mark, bool shown) => Bar.ChooseMark(mark, shown);
+
     public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
 
     // The families the bar's Filter offers now.

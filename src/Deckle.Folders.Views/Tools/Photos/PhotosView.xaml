@@ -2,12 +2,19 @@
     x:Class="Deckle.Folders.Views.PhotosView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Deckle.Folders.Views">
+    xmlns:local="using:Deckle.Folders.Views"
+    xmlns:data="using:Microsoft.UI.Xaml.Data">
 
     <!-- The photo tool of board 12.4: the gallery, under the window's content
          bar, whose slot holds the counters and the commands. A photo seen large (12.5)
          takes the gallery's place, with the panel kept beside it. -->
     <UserControl.Resources>
+        <local:PhotoGroupHeaderConverter x:Key="GroupHeader" />
+        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="data:ICollectionViewGroup">
+            <TextBlock Text="{x:Bind Group, Converter={StaticResource GroupHeader}}"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="4,12,0,4" />
+        </DataTemplate>
         <!-- 3:2, the shape most cameras shoot; four across at the window's
              default width with the panel open, as 12.4 draws them. -->
         <x:Double x:Key="PhotoTileWidth">184</x:Double>
@@ -32,6 +39,7 @@
             <TextBlock x:Name="Counters"
                        VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis">
+                <Run x:Name="ShownRun" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Run x:Name="UnmarkedRun" FontWeight="SemiBold" />
                 <Run x:Name="KeepRun" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Run x:Name="DeleteRun" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -109,6 +117,15 @@
             <GridView.ItemContainerTransitions>
                 <TransitionCollection />
             </GridView.ItemContainerTransitions>
+            <GridView.GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}">
+                    <GroupStyle.Panel>
+                        <ItemsPanelTemplate>
+                            <ItemsWrapGrid Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GroupStyle.Panel>
+                </GroupStyle>
+            </GridView.GroupStyle>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsWrapGrid Orientation="Horizontal" />

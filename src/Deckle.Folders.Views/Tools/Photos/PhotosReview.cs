@@ -21,6 +21,25 @@ public static class PhotosReview
         return view.SetMarkForReview([.. view.Tiles.Where(t => wanted.Contains(t.Name))], mark);
     }
 
+    // The names of the photos the gallery shows now, in its order: what the
+    // bar's sort and filters left.
+    public static IReadOnlyList<string> ShownNames(Window window) => [.. Find(window).Tiles.Select(t => t.Name)];
+
+    // How many photos the folder holds, whatever the filters hide.
+    public static int AllCount(Window window) => Find(window).AllCountForReview;
+
+    // The counters as one line ("7 of 16 shown · 0 unmarked · 7 to keep ...").
+    public static string Counters(Window window) => Find(window).CountersForReview;
+
+    // The side button or the arrow key of that step on the large photo;
+    // returns the name of the photo shown after it.
+    public static async Task<string?> MoveLargeAsync(Window window, int step)
+    {
+        string? shown = Find(window).MoveLargeForReview(step);
+        await Task.Delay(100);
+        return shown;
+    }
+
     // The folder's marks file broken and the folder shown again: the bar that
     // says the marks could not be read.
     public static Task DamageMarksFileAsync(Window window) => Find(window).DamageMarksFileForReviewAsync();

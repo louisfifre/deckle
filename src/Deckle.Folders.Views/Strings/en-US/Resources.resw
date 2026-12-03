@@ -169,6 +169,8 @@
   <!-- ── Photo tool (Tools/Photos) ── -->
   <data name="Photos_Gallery" xml:space="preserve"><value>Photos in the folder</value></data>
   <data name="Photos_Empty" xml:space="preserve"><value>No photos in this folder.</value></data>
+  <data name="Photos_NoMatch" xml:space="preserve"><value>No photo matches the filters.</value></data>
+  <data name="Photos_Count_Shown_Format" xml:space="preserve"><value>{0} of {1} shown · </value></data>
   <data name="Photos_Count_Unmarked_Format" xml:space="preserve"><value>{0} unmarked</value></data>
   <data name="Photos_Count_Keep_Format" xml:space="preserve"><value> · {0} to keep</value></data>
   <data name="Photos_Count_Delete_Format" xml:space="preserve"><value> · {0} to delete</value></data>

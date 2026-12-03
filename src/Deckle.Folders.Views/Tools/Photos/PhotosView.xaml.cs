@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using Deckle.Core;
@@ -31,6 +32,10 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     private FolderPlace? _place;
     private FileMarkStore? _store;
+    // Every photo of the folder, and the ones the bar's sort, filters and
+    // grouping show, in the order the gallery, the strip and the large view
+    // go through them.
+    private List<PhotoTile> _all = [];
     private List<PhotoTile> _tiles = [];
     private PhotoDetails? _details;
     private CancellationTokenSource? _panelLoading;
@@ -93,7 +98,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         _shownFolder = null;
         LeaveLarge(restoreFocus: false);
+        _all = [];
         _tiles = [];
+        _host.SetFilterState([], 0);
         _filling = true;
         try
         {
@@ -131,16 +138,16 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         _store = store;
         store.SaveFailedChanged += OnStoreSaveFailedChanged;
         ShowMarksFileState(store);
-        _tiles = tiles;
+        _all = tiles;
         LeaveLarge(restoreFocus: false);
 
         _filling = true;
         try
         {
-            Gallery.ItemsSource = tiles;
+            ApplyArrangement();
             PhotoTile? selected = selection is null
                 ? null
-                : tiles.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, selection));
+                : _tiles.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, selection));
             Gallery.SelectedItem = selected;
             if (selected is not null) Gallery.ScrollIntoView(selected);
         }
@@ -151,7 +158,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         string? message = listing.Failure switch
         {
-            FolderListingFailure.None => tiles.Count == 0 ? FoldersText.Get("Photos_Empty") : null,
+            FolderListingFailure.None => tiles.Count == 0
+                ? FoldersText.Get("Photos_Empty")
+                : _tiles.Count == 0 ? FoldersText.Get("Photos_NoMatch") : null,
             FolderListingFailure.NotFound => FoldersText.Get("Files_NotFound"),
             FolderListingFailure.AccessDenied => FoldersText.Get("Files_AccessDenied"),
             _ => FoldersText.Get("Files_Unreadable"),
@@ -184,10 +193,14 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void ShowCounts()
     {
         MarkCounts counts = Counts();
+        // The counters count what is shown; a filter that hides some says so.
+        ShownRun.Text = _tiles.Count < _all.Count
+            ? FoldersText.Format("Photos_Count_Shown_Format", _tiles.Count, _all.Count)
+            : "";
         UnmarkedRun.Text = FoldersText.Format("Photos_Count_Unmarked_Format", counts.Unmarked);
         KeepRun.Text = FoldersText.Format("Photos_Count_Keep_Format", counts.Keep);
         DeleteRun.Text = FoldersText.Format("Photos_Count_Delete_Format", counts.Delete);
-        Counters.Visibility = _tiles.Count == 0 || _applying ? Visibility.Collapsed : Visibility.Visible;
+        Counters.Visibility = _all.Count == 0 || _applying ? Visibility.Collapsed : Visibility.Visible;
 
         // A folder with no photo has nothing to apply:
         // the row is empty and the message below says why (Open 33).
@@ -291,10 +304,111 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         foreach (PhotoTile tile in tiles) tile.Mark = mark;
         ShowSelectionMark();
         ShowCounts();
+        // A photo that no longer meets the mark filter, or moves to another
+        // section, follows the bar's choices at once.
+        if (_host.ViewOptions.Group == FileGrouping.Mark || _host.ViewOptions.HiddenMarks.Count > 0) Rearrange();
 
         if (_store is not { } store) return Task.CompletedTask;
         string[] names = [.. tiles.Select(t => t.Name)];
         return _queue.Run(() => store.Mark(names, mark));
+    }
+
+    // ── The bar's sort, filters and grouping ──────────────────────────────
+
+    // Media always shows its gallery, so the bar's View has no effect here
+    // (the host has no call to change tool; IFoldersToolView.DisplayChosen
+    // is left at its default).
+    void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Rearrange();
+
+    // Sorts, filters and groups the folder's photos by the bar's choices into
+    // _tiles and the gallery's source, and says what the filters hide. The
+    // caller holds _filling.
+    private void ApplyArrangement()
+    {
+        var byPath = new Dictionary<string, PhotoTile>(FolderPaths.Comparer);
+        foreach (PhotoTile tile in _all) byPath[tile.Photo.Path] = tile;
+        PhotoArranged arranged = PhotoArrangement.Arrange(_all.Select(t => t.Photo), p => byPath[p.Path].Mark, _host.ViewOptions);
+        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
+
+        _tiles = [.. arranged.Photos.Select(p => byPath[p.Path])];
+        if (_host.ViewOptions.Group == FileGrouping.None)
+        {
+            Gallery.ItemsSource = _tiles;
+            return;
+        }
+        List<PhotoTileGroup> groups = [.. arranged.Sections.Select(s =>
+            new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count), s.Photos.Select(p => byPath[p.Path])))];
+        Gallery.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
+    }
+
+    // The bar's choices changed (or a mark did, under a mark filter): the
+    // gallery, the strip and the large view take the new order and the new
+    // set. A selection or a large photo the filters hide moves to the next
+    // photo shown, in the order it was seen in; with none shown, there is no
+    // selection and the large view closes.
+    private void Rearrange()
+    {
+        if (_shownFolder is null) return;
+        List<PhotoTile> before = _tiles;
+        List<PhotoTile> selected = [.. SelectedTiles()];
+        PhotoTile? large = _largeTile;
+
+        _filling = true;
+        try
+        {
+            ApplyArrangement();
+            HashSet<PhotoTile> shown = [.. _tiles];
+            foreach (PhotoTile tile in selected.Where(shown.Contains)) Gallery.SelectedItems.Add(tile);
+            if (selected.Count > 0 && Gallery.SelectedItems.Count == 0 && NextShown(before, selected[^1], shown) is { } next)
+            {
+                Gallery.SelectedItem = next;
+                Gallery.ScrollIntoView(next);
+            }
+        }
+        finally
+        {
+            _filling = false;
+        }
+
+        if (_all.Count > 0)
+        {
+            Message.Text = _tiles.Count == 0 ? FoldersText.Get("Photos_NoMatch") : "";
+            Message.Visibility = _tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (large is not null)
+        {
+            if (_tiles.Count == 0) LeaveLarge(restoreFocus: false);
+            else
+            {
+                _largeTile = _tiles.Contains(large) ? large : NextShown(before, large, [.. _tiles]) ?? _tiles[0];
+                _stripFollowing = true;
+                try
+                {
+                    Strip.ItemsSource = _tiles;
+                }
+                finally
+                {
+                    _stripFollowing = false;
+                }
+                ShowLargeTile();
+            }
+        }
+        else
+        {
+            _ = ShowPanelAsync();
+        }
+        ShowCounts();
+        ShowRun();
+    }
+
+    // The photo that follows the one in the order it was seen in and is still
+    // shown; failing that, the one before it.
+    private static PhotoTile? NextShown(List<PhotoTile> before, PhotoTile from, HashSet<PhotoTile> shown)
+    {
+        int at = before.IndexOf(from);
+        if (at < 0) return null;
+        return before.Skip(at + 1).FirstOrDefault(shown.Contains) ?? before.Take(at).LastOrDefault(shown.Contains);
     }
 
     // The panel's buttons show the mark of what the panel is about, whatever
