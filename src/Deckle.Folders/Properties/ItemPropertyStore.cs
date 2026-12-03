@@ -160,6 +160,26 @@ public sealed class ItemPropertyStore
         return true;
     }
 
+    // After a renaming: the labels of a renamed file follow it to its new path.
+    // Its mark and description follow through their own stores (PhotoRenamer).
+    public void Renamed(IEnumerable<(string From, string To)> moved)
+    {
+        var changed = new List<string>();
+        lock (_lock)
+        {
+            foreach ((string from, string to) in moved)
+            {
+                string target = FolderPaths.Normalize(to);
+                if (!_values.Remove(FolderPaths.Normalize(from), out Dictionary<string, List<string>>? item)) continue;
+                _values[target] = item;
+                changed.Add(target);
+            }
+            if (changed.Count == 0) return;
+            Save();
+        }
+        foreach (string path in changed) Changed?.Invoke(path);
+    }
+
     // The mark of a file: Keep or Delete, one at most; None clears it. A
     // folder takes none (false), as does a path with no folder above it.
     public bool SetMark(string path, FileMark mark)

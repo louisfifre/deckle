@@ -10,7 +10,10 @@ internal sealed record CommandSpec(
     IReadOnlyList<CommandInput> Inputs,
     Func<CommandContext, object> Run)
 {
-    public string Words => $"{Group} {Name}";
+    // A command with no second word (describe, sort) has an empty Name.
+    public string Words => Name.Length == 0 ? Group : $"{Group} {Name}";
 }
 
-internal sealed record CommandInput(string Name, string WordingKey);
+// A named input. A flag takes no value: it is there or it is not. An input
+// that is not Required may be left out.
+internal sealed record CommandInput(string Name, string WordingKey, bool Required = true, bool IsFlag = false);

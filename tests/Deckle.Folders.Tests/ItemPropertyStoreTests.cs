@@ -32,6 +32,22 @@ public sealed class ItemPropertyStoreTests
         Assert.False(Value(store, file, seen.Id).HasValue);
     }
 
+    [Fact]
+    public void ALabelFollowsARenamedFileAndSurvivesARestart()
+    {
+        using var scratch = new ScratchFolder();
+        string from = scratch.File("x", "a.txt");
+        string to = scratch.File("x", "b.txt");
+        var store = new ItemPropertyStore(scratch.Folder("data"));
+        store.AddLabel(from, ItemProperty.TagsId, "Anna");
+
+        store.Renamed([(from, to)]);
+
+        Assert.True(Value(store, to, ItemProperty.TagsId).HasValue);
+        Assert.False(Value(store, from, ItemProperty.TagsId).HasValue);
+        Assert.True(Value(new ItemPropertyStore(scratch.Folder("data")), to, ItemProperty.TagsId).HasValue);
+    }
+
     [Theory]
     [InlineData("", PropertyRefusal.EmptyName)]
     [InlineData("   ", PropertyRefusal.EmptyName)]

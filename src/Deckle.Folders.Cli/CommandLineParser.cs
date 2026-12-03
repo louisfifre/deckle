@@ -1,8 +1,8 @@
 namespace Deckle.Folders.Cli;
 
 // Reads "--name value" and "--name=value" after the command's two words.
-// Every input of the command is required, none may be given twice, and
-// nothing else is accepted: an agent that misspells an input is told so.
+// An input is required unless its spec says otherwise, a flag takes no value,
+// none may be given twice, and nothing else is accepted: an agent that misspells an input is told so.
 internal static class CommandLineParser
 {
     public static Dictionary<string, string> Parse(CommandSpec spec, IReadOnlyList<string> words)
@@ -22,8 +22,14 @@ internal static class CommandLineParser
                 name = name[..equals];
             }
 
-            if (!spec.Inputs.Any(input => input.Name == name)) throw Bad("Reason.UnknownInput", word);
-            if (value is null)
+            CommandInput? known = spec.Inputs.FirstOrDefault(input => input.Name == name);
+            if (known is null) throw Bad("Reason.UnknownInput", word);
+            if (known.IsFlag)
+            {
+                if (value is not null) throw Bad("Reason.FlagWithValue", name);
+                value = "";
+            }
+            else if (value is null)
             {
                 if (i + 1 >= words.Count) throw Bad("Reason.InputWithoutValue", name);
                 value = words[++i];
@@ -33,7 +39,7 @@ internal static class CommandLineParser
 
         foreach (CommandInput input in spec.Inputs)
         {
-            if (!inputs.ContainsKey(input.Name)) throw Bad("Reason.MissingInput", input.Name);
+            if (input.Required && !inputs.ContainsKey(input.Name)) throw Bad("Reason.MissingInput", input.Name);
         }
         return inputs;
     }
