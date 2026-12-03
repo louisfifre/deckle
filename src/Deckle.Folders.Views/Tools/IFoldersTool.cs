@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
@@ -65,6 +66,15 @@ public interface IFoldersToolHost
     // folder on show), so a click selects and hands over its details without
     // opening the panel, and never opens the item (spec, Behaviours).
     void Select(string? path, UIElement? details);
+
+    // Map hands the window the inventory it has built of a folder, so the
+    // details of a file in any tool can say what cites it. One is kept, the
+    // last built.
+    void RememberMap(MapInventory map);
+
+    // The inventory Map has already built of this folder in this window, or
+    // null. It never starts a scan: a tool that has none shows no "Cited by".
+    MapInventory? RememberedMap(string folder);
 
     // Maps a path and a pixel size to the icon a list shows for it, or null
     // for the neutral glyph.
