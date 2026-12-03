@@ -239,16 +239,16 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Summary,
-           Message = "interval_ms={0} | web_requests={1} | blocked_requests={2} | label_changes={3} | source_changes={4} | icon_changes={5} | navigations={6} | suggestion_lists={7} | find_searches={8} | media_reads={9} | ui_stalls={10} | worst_stall_ms={11}")]
+           Message = "interval_ms={0} | web_requests_count={1} | blocked_requests_count={2} | label_changes_count={3} | source_changes_count={4} | icon_changes_count={5} | navigations_count={6} | suggestion_lists_count={7} | find_searches_count={8} | media_reads_count={9} | ui_stalls_count={10} | worst_stall_ms={11}")]
     public void ActivitySummary(
-        long interval_ms, long web_requests, long blocked_requests, long label_changes, long source_changes,
-        long icon_changes, long navigations, long suggestion_lists, long find_searches, long media_reads,
-        long ui_stalls, long worst_stall_ms)
+        long interval_ms, long web_requests_count, long blocked_requests_count, long label_changes_count, long source_changes_count,
+        long icon_changes_count, long navigations_count, long suggestion_lists_count, long find_searches_count, long media_reads_count,
+        long ui_stalls_count, long worst_stall_ms)
     {
         if (IsEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle))
-            WriteEvent(EvtActivitySummary, interval_ms, web_requests, blocked_requests, label_changes,
-                source_changes, icon_changes, navigations, suggestion_lists, find_searches, media_reads,
-                ui_stalls, worst_stall_ms);
+            WriteEvent(EvtActivitySummary, interval_ms, web_requests_count, blocked_requests_count, label_changes_count,
+                source_changes_count, icon_changes_count, navigations_count, suggestion_lists_count, find_searches_count, media_reads_count,
+                ui_stalls_count, worst_stall_ms);
     }
 
     // uBlock Origin's latest release was looked at: the tag in force (dotted numbers,

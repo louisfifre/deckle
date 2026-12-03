@@ -100,9 +100,9 @@ public sealed class DeckleBrowserAppSource : DeckleEventSource
     [Event(EvtWebViewMeasured,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "processes={0} | private_bytes={1}")]
-    public void WebViewMeasured(long processes, long private_bytes)
+           Message = "processes_count={0} | private_bytes={1}")]
+    public void WebViewMeasured(long processes_count, long private_bytes)
     {
-        if (IsEnabled()) WriteEvent(EvtWebViewMeasured, processes, private_bytes);
+        if (IsEnabled()) WriteEvent(EvtWebViewMeasured, processes_count, private_bytes);
     }
 }
