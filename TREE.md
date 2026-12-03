@@ -1355,6 +1355,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScan.cs
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
+│   │   ├── Songs/
+│   │   │   ├── DeckleFoldersSource.Songs.cs
+│   │   │   ├── ISongTagSource.cs
+│   │   │   ├── SongFormats.cs
+│   │   │   ├── SongReader.cs
+│   │   │   ├── SongTags.cs
+│   │   │   └── WindowsSongTagSource.cs
 │   │   ├── Deckle.Folders.csproj
 │   │   ├── DeckleFoldersSource.cs
 │   │   └── DeckleFoldersSource.SilentFailures.cs
@@ -3279,6 +3286,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Search/
 │   │   │   ├── PackagedCommandPaletteProbeTests.cs
 │   │   │   └── SearchRoutingTests.cs
+│   │   ├── Songs/
+│   │   │   └── SongReaderTests.cs
 │   │   ├── AddedFolderStoreTests.cs
 │   │   ├── AddressResolverTests.cs
 │   │   ├── AddressShortFormTests.cs
