@@ -946,6 +946,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Data/
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
+│   │   ├── BlockerOffSites.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── Deckle.Browser.csproj
@@ -956,6 +957,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── History.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -1026,11 +1028,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── EngineZoomKeys.cs
+│   │   │   ├── FlyoutButton.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
@@ -1248,8 +1252,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
+│   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
-│   │   ├── MapGraphLayout.cs
+│   │   ├── MapHeader.cs
+│   │   ├── MapHeaderReader.cs
 │   │   ├── MapInventory.cs
 │   │   ├── MapInventoryBuilder.cs
 │   │   ├── MapItem.cs
@@ -1300,8 +1307,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
-│   │   ├── MapGraph/
-│   │   │   └── DeckleFoldersSource.MapGraph.cs
 │   │   ├── Marks/
 │   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
@@ -1361,6 +1366,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScan.cs
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
+│   │   ├── Songs/
+│   │   │   ├── DeckleFoldersSource.Songs.cs
+│   │   │   ├── ISongTagSource.cs
+│   │   │   ├── SongFormats.cs
+│   │   │   ├── SongReader.cs
+│   │   │   ├── SongTags.cs
+│   │   │   └── WindowsSongTagSource.cs
 │   │   ├── Deckle.Folders.csproj
 │   │   ├── DeckleFoldersSource.cs
 │   │   └── DeckleFoldersSource.SilentFailures.cs
@@ -1415,7 +1427,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressBar.xaml.cs
 │   │   │   └── AddressCrumb.cs
 │   │   ├── Details/
-│   │   │   └── DetailsSheet.cs
+│   │   │   ├── DetailsSheet.cs
+│   │   │   ├── FileDetailsSections.cs
+│   │   │   ├── FileReading.cs
+│   │   │   └── LinkList.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1438,14 +1453,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FilesView.Actions.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
+│   │   │   │   ├── FilesView.Rename.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
-│   │   │   │   ├── IMapGraphDrawing.cs
-│   │   │   │   ├── MapColumnGraphDrawing.cs
 │   │   │   │   ├── MapDetails.cs
 │   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
@@ -1455,7 +1469,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
-│   │   │   │   ├── MapView.LargeGraph.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
@@ -1471,6 +1484,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
+│   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
@@ -1484,12 +1498,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── ClickToOpen.cs
 │   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
 │   │   │   ├── ItemMenu.cs
 │   │   │   ├── ItemMenuButton.xaml
 │   │   │   ├── ItemMenuButton.xaml.cs
+│   │   │   ├── RenameByDateDialog.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
@@ -3118,6 +3134,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── BrowserWindowLifetimeBugNotes.md
@@ -3127,6 +3144,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
+│   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
@@ -3137,6 +3155,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
@@ -3261,7 +3280,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
-│   │   ├── MapGraphLayoutTests.cs
+│   │   ├── MapFileFamilyTests.cs
+│   │   ├── MapFileReaderTests.cs
+│   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
 │   │   ├── MapListOrderTests.cs
@@ -3315,6 +3336,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Search/
 │   │   │   ├── PackagedCommandPaletteProbeTests.cs
 │   │   │   └── SearchRoutingTests.cs
+│   │   ├── Songs/
+│   │   │   └── SongReaderTests.cs
 │   │   ├── AddedFolderStoreTests.cs
 │   │   ├── AddressResolverTests.cs
 │   │   ├── AddressShortFormTests.cs
