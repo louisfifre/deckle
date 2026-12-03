@@ -47,7 +47,7 @@ public static class McpProtocolAdapter
         if (name is null || !tools.TryGetValue(name, out tool))
         {
             logger.LogInformation("tool {Tool} profile {Profile} outcome {Outcome} in {Ms} ms", "unknown", profile, "unknown_tool", 0);
-            throw new McpProtocolException("Unknown tool: " + name, McpErrorCode.InvalidParams);
+            throw new McpProtocolException("Unknown tool « " + name + " »: use " + string.Join(", ", tools.Keys) + ".", McpErrorCode.InvalidParams);
         }
 
         var outcome = "failed";

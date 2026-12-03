@@ -101,7 +101,7 @@ public class PenpotApiTests
         Assert.Equal(400, ex.Status);
         Assert.Equal("validation", ex.Type);
         Assert.Equal("revn-conflict", ex.Code);
-        Assert.StartsWith("update-file answered 400 validation/revn-conflict: ", ex.Message);
+        Assert.StartsWith("Penpot refused the change (update-file: 400 validation/revn-conflict ", ex.Message);
         Assert.DoesNotContain("secret-token-123", ex.ToString());
     }
 

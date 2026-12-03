@@ -18,7 +18,7 @@ public sealed class Workspace(PenpotApi api)
 
     public static string SectionWords(Section section) => section switch
     {
-        Section.Cover => "cover",
+        Section.Cover => "cover and announcements",
         Section.References => "references",
         Section.WorkInProgress => "work in progress",
         _ => "archives",
@@ -46,7 +46,7 @@ public sealed class Workspace(PenpotApi api)
         if (found.Count == 1) return found[0];
         if (found.Count > 1)
             throw new InvalidOperationException(
-                $"Several files are named {Q(name)}, in the projects {Names(found.Select(a => a.Project.Name))}: " +
+                $"Several applications are named {Q(name)}, in the projects {Names(found.Select(a => a.Project.Name))}: " +
                 "ask the person which one is meant.");
         throw new InvalidOperationException(
             $"No application is named {Q(name)}. Applications: {Names(all.Select(a => a.File.Name).Distinct())}. " +

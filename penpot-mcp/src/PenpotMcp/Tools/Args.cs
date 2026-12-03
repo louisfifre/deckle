@@ -18,7 +18,7 @@ public static class Args
         if (!args.TryGetPropertyValue(name, out var node) || node is null) return null;
         return node is JsonValue v && v.TryGetValue<string>(out var s)
             ? s
-            : throw new ArgumentException($"Parameter « {name} » must be a string.");
+            : throw new ArgumentException($"Parameter « {name} » must be text: give it as text and call again.");
     }
 
     public static double Number(JsonObject args, string name)
@@ -31,6 +31,6 @@ public static class Args
     {
         if (!args.TryGetPropertyValue(name, out var node) || node is null) return null;
         if (node is JsonValue v && v.TryGetValue<double>(out var d) && d == Math.Floor(d)) return (int)d;
-        throw new ArgumentException($"Parameter « {name} » must be a whole number.");
+        throw new ArgumentException($"Parameter « {name} » must be a whole number: give one and call again.");
     }
 }

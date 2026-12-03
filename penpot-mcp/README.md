@@ -6,11 +6,11 @@ An MCP server that drives the person's self-hosted Penpot (2.19.3) through its b
 
 ## Tools
 
-- `find_designs`: lists the applications, pages and boards whose names contain the given words, with their application and section.
+- `find_designs`: lists the applications, pages and boards whose names contain all the given words.
 - `open_exploration`: opens the exploration page of an Anytype task at the end of work in progress, copied from a reference page or empty.
-- `draw`: draws boards, rectangles, texts and design-system components on an exploration page (the manager profile may also redo a reference page).
-- `show_boards`: exports a board, or every board of a page, as PNG (not proven yet: answers that export goes through Penpot's own MCP).
-- `put_in_reference`: makes an exploration the reference, once the person agrees; the exploration and the former reference move to the top of archives.
+- `draw_shapes`: draws boards, rectangles, texts and design-system components on an exploration page (the manager profile may also redo a reference page).
+- `show_boards`: exports a board, or every board of a page, as PNG (mounted only when `Penpot__ExportThroughApi` is true).
+- `put_in_reference`: copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person agrees; the exploration and the former reference move to the top of archives.
 - `new_application`: creates the file of a new application with its section pages, cover and library link.
 
 ## Build and test
@@ -25,7 +25,7 @@ The proofs call the live Penpot and are run by the person, with an access token 
     pwsh -NoProfile -File proofs\Proof2-Draw.ps1 -TokenFile <path>
     pwsh -NoProfile -File proofs\Proof3-Export.ps1 -TokenFile <path>
 
-Until proof 2 passes, `Penpot__DrawThroughApi` stays false (draw and the copy of open_exploration are unmounted); until proof 3 passes, `Penpot__ExportThroughApi` stays false.
+Until proof 2 passes, `Penpot__DrawThroughApi` stays false (draw_shapes and the copy of open_exploration are unmounted); until proof 3 passes, `Penpot__ExportThroughApi` stays false.
 
 ## Environment variables
 
@@ -35,8 +35,8 @@ Until proof 2 passes, `Penpot__DrawThroughApi` stays false (draw and the copy of
 | `PENPOT_ACCESS_TOKEN_FILE` | file holding the Penpot access token |
 | `PENPOT_MCP_SESSION_TOKEN_FILE` | file holding the bearer token of the `session` profile |
 | `PENPOT_MCP_MANAGER_TOKEN_FILE` | file holding the bearer token of the `manager` profile |
-| `Penpot__DrawThroughApi` | `true` mounts draw and the page copy; default false |
-| `Penpot__ExportThroughApi` | `true` lets show_boards use the API export; default false |
+| `Penpot__DrawThroughApi` | `true` mounts draw_shapes and the page copy; default false |
+| `Penpot__ExportThroughApi` | `true` mounts show_boards; default false |
 | `ASPNETCORE_URLS` | listening address; default `http://0.0.0.0:8080` (TLS is Caddy's job) |
 
 `POST /mcp` (Streamable HTTP, stateless, bearer required) and `GET /health` (no auth).

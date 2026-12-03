@@ -11,13 +11,13 @@ public sealed class NewApplication(PenpotApi api)
 
     public async Task<string> RunAsync(string name, string project, string designSystem, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("name is empty: give the application's name.");
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Parameter « name » is required: give the application's name and call again.");
         var all = await _ws.ApplicationsAsync(ct);
         var projects = await api.GetAllProjectsAsync(ct);
         var target = projects.FirstOrDefault(p => string.Equals(p.Name, project, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException(
                 $"No project is named {Workspace.Q(project)}. Projects: {Workspace.Names(projects.Select(p => p.Name))}. " +
-                "Ask the person which one holds the application; this server does not create projects.");
+                "Ask the person which one holds the application, or to create it in Penpot.");
         if (all.Any(a => a.Project.Id == target.Id && string.Equals(a.File.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException(
                 $"The project {Workspace.Q(target.Name)} already holds a file named {Workspace.Q(name)}: use it, or ask the person for another name.");

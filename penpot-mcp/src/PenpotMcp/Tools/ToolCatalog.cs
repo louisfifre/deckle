@@ -14,24 +14,24 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, pages and boards whose names contain these words, each with its application and its section.",
-                Schema(["words"], ("words", Str("Words from an application name, a screen or a task title."))),
+                "Lists the applications, pages and boards whose names contain all these words.",
+                Schema(["words"], ("words", Str("Words from the name of an application, a page or a board."))),
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Required(a, "words"), ct)),
                 ReadOnly: true),
             new("open_exploration",
-                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page or empty. When the task already has its page, returns it unchanged.",
+                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page or empty. When work in progress already has a page of that title, returns it unchanged.",
                 Schema(["application", "task_id", "task_title"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("task_id", Str("Anytype id of the task this exploration serves.")),
                     ("task_title", Str("Exact title of the task; it names the page.")),
-                    ("reference_page", Str("Reference page to start from. Omit it for a screen that has no reference yet."))),
+                    ("reference_page", Str("Reference page to copy. Omit it to start from an empty page."))),
                 async (a, ct) => new ToolOutput(await new OpenExploration(c.Api, c.DrawThroughApi).RunAsync(
                     Args.Required(a, "application"), Args.Optional(a, "task_id") ?? "", Args.Required(a, "task_title"),
                     Args.Optional(a, "reference_page"), ct)),
                 ReadOnly: false),
         };
         if (c.DrawThroughApi)
-            tools.Add(new("draw",
+            tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
                     ? "Draws boards, rectangles, texts and design-system components on an exploration page, or on a reference page to redo it from the code."
                     : "Draws boards, rectangles, texts and design-system components on an exploration page.",
@@ -39,28 +39,26 @@ public static class ToolCatalog
                 async (a, ct) => new ToolOutput(await new Draw(c.Api, profile).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), ParseShapes(a), ct)),
                 ReadOnly: false));
-        tools.Add(new("show_boards",
-            "Exports one board, or every board of a page, as PNG images to show the person.",
-            Schema(["application", "page"],
-                ("application", Str("Application file name, as find_designs gives it.")),
-                ("page", Str("Page name.")),
-                ("board", Str("Board name. Omit it for every board of the page."))),
-            async (a, ct) =>
-            {
-                if (!c.ExportThroughApi)
-                    throw new InvalidOperationException(
-                        "Images of boards come from export_shape of Penpot's own MCP for now, with the file open in a browser tab.");
-                var (text, images) = await new ShowBoards(c.Api, c.Images).RunAsync(
-                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Optional(a, "board"), ct);
-                return new ToolOutput(text, images);
-            },
-            ReadOnly: true));
+        if (c.ExportThroughApi)
+            tools.Add(new("show_boards",
+                "Exports one board, or every board of a page, as PNG images to show the person.",
+                Schema(["application", "page"],
+                    ("application", Str("Application file name, as find_designs gives it.")),
+                    ("page", Str("Page name.")),
+                    ("board", Str("Board name. Omit it for every board of the page."))),
+                async (a, ct) =>
+                {
+                    var (text, images) = await new ShowBoards(c.Api, c.Images).RunAsync(
+                        Args.Required(a, "application"), Args.Required(a, "page"), Args.Optional(a, "board"), ct);
+                    return new ToolOutput(text, images);
+                },
+                ReadOnly: true));
         tools.Add(new("put_in_reference",
-            "Makes an exploration the reference, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives; nothing is deleted.",
+            "Copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives.",
             Schema(["application", "exploration_page"],
                 ("application", Str("Application file name, as find_designs gives it.")),
                 ("exploration_page", Str("Exploration page to make the reference.")),
-                ("reference_page", Str("Reference page the exploration replaces. Omit it when the exploration adds a new screen."))),
+                ("reference_page", Str("Reference page the exploration replaces. Omit it to add the exploration as a new reference page."))),
             async (a, ct) => new ToolOutput(await new PutInReference(c.Api).RunAsync(
                 Args.Required(a, "application"), Args.Required(a, "exploration_page"), Args.Optional(a, "reference_page"), ct)),
             ReadOnly: false));
@@ -116,10 +114,10 @@ public static class ToolCatalog
                 ["name"] = Str("Name of the shape."),
                 ["x"] = Num("Left edge, in page coordinates."),
                 ["y"] = Num("Top edge, in page coordinates."),
-                ["width"] = Num("Width in pixels."),
-                ["height"] = Num("Height in pixels."),
+                ["width"] = Num("Width in pixels; a component keeps its own size."),
+                ["height"] = Num("Height in pixels; a component keeps its own size."),
                 ["inside"] = Str("Board that holds the shape; omit for the page itself."),
-                ["fill"] = Str("Fill color as #RRGGBB."),
+                ["fill"] = Str("Fill color as #RRGGBB, for a board or a rectangle."),
                 ["text"] = Str("Text of a text shape."),
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size of a text shape, in pixels." },
                 ["component"] = Str("Component name in the design system, for kind component."),

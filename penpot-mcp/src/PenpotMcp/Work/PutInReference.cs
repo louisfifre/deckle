@@ -42,7 +42,7 @@ public sealed class PutInReference(PenpotApi api)
 
         await api.UpdateFileAsync(file, changes, ct);
 
-        var lines = new List<string> { $"reference {Workspace.Q(newName)} now holds {Workspace.Q(exploration.Name)}" };
+        var lines = new List<string> { old is null ? $"reference {Workspace.Q(newName)} added" : $"reference {Workspace.Q(newName)} now holds {Workspace.Q(exploration.Name)}" };
         lines.Add(old is null
             ? $"archives: {Workspace.Q(exploration.Name)}"
             : $"archives: {Workspace.Q(exploration.Name)}, then {Workspace.Q(oldNewName!)}");

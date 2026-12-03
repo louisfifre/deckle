@@ -93,9 +93,9 @@ public class HostTests
     }
 
     [Fact]
-    public async Task Both_profiles_list_the_tools_and_draw_carries_each_profiles_description()
+    public async Task Both_profiles_list_the_tools_and_draw_shapes_carries_each_profiles_description()
     {
-        await using var host = await StartAsync(true);
+        await using var host = await StartAsync(true, true);
         await using var session = await ConnectAsync(host, Session);
         await using var manager = await ConnectAsync(host, Manager);
 
@@ -103,23 +103,23 @@ public class HostTests
         var managerTools = await manager.ListToolsAsync(cancellationToken: Ct);
 
         Assert.Equal(
-            ["draw", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
+            ["draw_shapes", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
             sessionTools.Select(t => t.Name).Order().ToArray());
         Assert.Equal(sessionTools.Select(t => t.Name), managerTools.Select(t => t.Name));
         Assert.Equal("Draws boards, rectangles, texts and design-system components on an exploration page.",
-            sessionTools.Single(t => t.Name == "draw").Description);
+            sessionTools.Single(t => t.Name == "draw_shapes").Description);
         Assert.Equal("Draws boards, rectangles, texts and design-system components on an exploration page, or on a reference page to redo it from the code.",
-            managerTools.Single(t => t.Name == "draw").Description);
+            managerTools.Single(t => t.Name == "draw_shapes").Description);
     }
 
     [Fact]
-    public async Task Draw_is_absent_when_drawing_through_the_api_is_off()
+    public async Task Draw_shapes_is_absent_when_drawing_through_the_api_is_off()
     {
         await using var host = await StartAsync(false);
         await using var session = await ConnectAsync(host, Session);
         var tools = await session.ListToolsAsync(cancellationToken: Ct);
-        Assert.DoesNotContain(tools, t => t.Name == "draw");
-        Assert.Contains("Drawing goes through Penpot's own MCP, with the file open in a browser tab.", session.ServerInstructions);
+        Assert.DoesNotContain(tools, t => t.Name == "draw_shapes");
+        Assert.Contains("Drawing, and copying a reference page into an exploration, go through Penpot's own MCP, with the file open in a browser tab.", session.ServerInstructions);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class HostTests
         await using var host = await StartAsync(true);
         await using var session = await ConnectAsync(host, Session);
         Assert.Contains("not validated by Louis", session.ServerInstructions);
-        Assert.DoesNotContain("Drawing goes through", session.ServerInstructions);
+        Assert.DoesNotContain("go through Penpot's own MCP", session.ServerInstructions);
         Assert.Contains("Images of boards come from export_shape", session.ServerInstructions);
     }
 
@@ -158,24 +158,21 @@ public class HostTests
     }
 
     [Fact]
-    public async Task Show_boards_says_export_goes_through_penpots_own_mcp_by_default()
+    public async Task Show_boards_is_absent_when_export_through_the_api_is_off_and_the_instructions_say_where_images_come_from()
     {
         await using var host = await StartAsync(true);
         await using var session = await ConnectAsync(host, Session);
-        var result = await session.CallToolAsync("show_boards", new Dictionary<string, object?>
-        {
-            ["application"] = "Outpost Tools", ["page"] = PenpotMcp.Layout.PageNames.Cover,
-        }, cancellationToken: Ct);
-        Assert.True(result.IsError);
-        Assert.Contains("export_shape", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
+        var tools = await session.ListToolsAsync(cancellationToken: Ct);
+        Assert.DoesNotContain(tools, t => t.Name == "show_boards");
+        Assert.Contains("Images of boards come from export_shape", session.ServerInstructions);
     }
 }
 
 [Trait("Category", "unit")]
 public class CatalogTests
 {
-    private static ToolContext Context(bool draw) =>
-        new(new FakePenpot().Api(), new NotProvenBoardImages(), draw, false);
+    private static ToolContext Context(bool draw, bool export = true) =>
+        new(new FakePenpot().Api(), new NotProvenBoardImages(), draw, export);
 
     [Theory]
     [InlineData(ClientProfile.Session)]
@@ -184,14 +181,14 @@ public class CatalogTests
     {
         var tools = ToolCatalog.Build(profile, Context(true));
         Assert.Equal(
-            ["find_designs", "open_exploration", "draw", "show_boards", "put_in_reference", "new_application"],
+            ["find_designs", "open_exploration", "draw_shapes", "show_boards", "put_in_reference", "new_application"],
             tools.Select(t => t.Name).ToArray());
         foreach (var tool in tools)
         {
             Assert.False(tool.InputSchema["additionalProperties"]!.GetValue<bool>(), tool.Name);
             Assert.False(tool.Destructive, tool.Name);
         }
-        var draw = tools.Single(t => t.Name == "draw");
+        var draw = tools.Single(t => t.Name == "draw_shapes");
         Assert.False(draw.InputSchema["properties"]!["shapes"]!["items"]!["additionalProperties"]!.GetValue<bool>());
         Assert.Equal(1, draw.InputSchema["properties"]!["shapes"]!["minItems"]!.GetValue<int>());
     }
@@ -201,6 +198,13 @@ public class CatalogTests
     {
         var names = ToolCatalog.Build(ClientProfile.Session, Context(false)).Select(t => t.Name).ToArray();
         Assert.Equal(["find_designs", "open_exploration", "show_boards", "put_in_reference", "new_application"], names);
+    }
+
+    [Fact]
+    public void Show_boards_is_not_mounted_when_export_through_the_api_is_off()
+    {
+        var names = ToolCatalog.Build(ClientProfile.Session, Context(true, false)).Select(t => t.Name).ToArray();
+        Assert.Equal(["find_designs", "open_exploration", "draw_shapes", "put_in_reference", "new_application"], names);
     }
 
     [Fact]

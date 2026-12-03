@@ -11,11 +11,11 @@ public sealed class OpenExploration(PenpotApi api, bool drawThroughApi)
     public async Task<string> RunAsync(string application, string taskId, string taskTitle, string? referencePage, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(taskId))
-            throw new ArgumentException("task_id is empty: give the Anytype id of the task, then call again. Without a task there is no exploration.");
+            throw new ArgumentException("Parameter « task_id » is required: give the Anytype id of the task and call again.");
         if (!taskId.StartsWith("bafy", StringComparison.Ordinal))
             throw new ArgumentException($"« {taskId} » is not an Anytype id (they start with « bafy »): give the id of the Anytype task, then call again.");
         if (string.IsNullOrWhiteSpace(taskTitle))
-            throw new ArgumentException("task_title is empty: give the exact title of the task, it names the page.");
+            throw new ArgumentException("Parameter « task_title » is required: give the exact title of the task and call again.");
 
         var app = await _ws.FindApplicationAsync(application, ct);
         var (file, layout) = await _ws.LoadAsync(app, ct);

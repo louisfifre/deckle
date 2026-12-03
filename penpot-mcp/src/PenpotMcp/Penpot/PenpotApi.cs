@@ -18,7 +18,7 @@ public sealed class PenpotApiException : Exception
     public string? Hint { get; }
 
     public PenpotApiException(string command, int status, string? type, string? code, string? hint)
-        : base($"{command} answered {status} {type}/{code}: {hint}")
+        : base($"Penpot refused the change ({command}: {status} {type}/{code} {hint}): tell the person, with this line.")
     {
         Status = status;
         Type = type;
@@ -49,7 +49,7 @@ public sealed class PenpotFile
     public IReadOnlyDictionary<Guid, JsonObject> Objects(Guid pageId) =>
         _objectsByPage.TryGetValue(pageId, out var objects)
             ? objects
-            : throw new KeyNotFoundException($"The file '{Name}' has no page with id {pageId}.");
+            : throw new KeyNotFoundException($"« {Name} » has no such page any more: call find_designs again.");
 
     public static PenpotFile From(JsonNode? node)
     {

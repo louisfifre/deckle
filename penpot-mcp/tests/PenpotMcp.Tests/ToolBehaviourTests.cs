@@ -53,7 +53,7 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var text = await new FindDesigns(w.Api).RunAsync("couverture", Ct);
-        Assert.Contains("· cover · « Outpost Tools »", text);
+        Assert.Contains($"· {Workspace.SectionWords(Section.Cover)} · « Outpost Tools »", text);
         text = await new FindDesigns(w.Api).RunAsync("COUVERTURE", Ct);
         Assert.DoesNotContain("Nothing is named", text);
     }
@@ -270,7 +270,7 @@ public class ToolBehaviourTests
 
         var text = await new PutInReference(w.Api).RunAsync("Outpost Tools", "About", null, Ct);
 
-        Assert.Equal(["reference « About » now holds « About »", "archives: « About »"], text.Split('\n'));
+        Assert.Equal(["reference « About » added", "archives: « About »"], text.Split('\n'));
         Assert.Equal(
             [PageNames.Cover, PageNames.Separator, PageNames.References, "Launcher", "About", PageNames.Separator,
              PageNames.WorkInProgress, PageNames.Separator, PageNames.Archives, "About"],

@@ -31,7 +31,7 @@ public sealed class FindDesigns(PenpotApi api)
         {
             var appName = Workspace.Q(app.File.Name);
             if (Matches(app.File.Name))
-                lines.Add($"application {appName} · project {Workspace.Q(app.Project.Name)}");
+                lines.Add(app.File.IsShared ? $"design system {appName} · project {Workspace.Q(app.Project.Name)}" : $"application {appName} · project {Workspace.Q(app.Project.Name)}");
             var file = await api.GetFileAsync(app.File.Id, ct);
             var layout = new FileLayout(file.Pages);
             foreach (var slot in Workspace.Slots(layout))
