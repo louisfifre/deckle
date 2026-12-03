@@ -346,7 +346,13 @@ public class ToolBehaviourTests
     {
         "radius-on-text", "stroke-width-without-stroke", "opacity-too-high", "bad-glyph",
         "text-on-icon", "opacity-on-component", "font-weight-without-font", "fill-on-component",
+        "text-align-on-rectangle", "text-align-on-icon", "vertical-align-middle", "shadow-on-text",
+        "fill-with-fill-gradient", "stroke-with-stroke-gradient", "gradient-one-stop", "gradient-offset-too-high",
+        "gradient-decreasing-offsets", "three-shadows", "negative-blur",
     };
+
+    private static GradientSpec Grad(params double[] offsets) =>
+        new(0, 0, 1, 1, offsets.Select(o => new GradientStop(o, "#112233")).ToList());
 
     [Theory]
     [MemberData(nameof(Refusals))]
@@ -363,6 +369,18 @@ public class ToolBehaviourTests
             "text-on-icon" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "E713", Text: "a"),
             "opacity-on-component" => new ShapeSpec("component", "T", 0, 0, 10, 10, Component: "Button", Opacity: 0.5),
             "font-weight-without-font" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", FontWeight: 600),
+            "text-align-on-rectangle" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, TextAlign: "center"),
+            "text-align-on-icon" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "E713", TextAlign: "left"),
+            "vertical-align-middle" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", VerticalAlign: "middle"),
+            "shadow-on-text" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", Shadows: [new ShadowSpec(0, 1, 2, "#000000")]),
+            "fill-with-fill-gradient" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, Fill: "#000000", FillGradient: Grad(0, 1)),
+            "stroke-with-stroke-gradient" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, Stroke: "#000000", StrokeGradient: Grad(0, 1)),
+            "gradient-one-stop" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, FillGradient: Grad(0)),
+            "gradient-offset-too-high" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, FillGradient: Grad(0, 1.5)),
+            "gradient-decreasing-offsets" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, FillGradient: Grad(0.5, 0.2)),
+            "three-shadows" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10,
+                Shadows: [new ShadowSpec(0, 1, 2, "#000000"), new ShadowSpec(0, 1, 2, "#000000"), new ShadowSpec(0, 1, 2, "#000000")]),
+            "negative-blur" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, Shadows: [new ShadowSpec(0, 1, -1, "#000000")]),
             _ => new ShapeSpec("component", "T", 0, 0, 10, 10, Component: "Button", Fill: "#000000"),
         };
         var before = w.Fake.UpdateCount;
@@ -370,6 +388,103 @@ public class ToolBehaviourTests
             DrawOnWork(w, new ShapeSpec("rectangle", "Fine", 0, 0, 5, 5), bad));
         Assert.Contains(Workspace.Q("T"), e.Message);
         Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_text_alignment_lands_on_paragraph_and_root_and_is_absent_when_not_given()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("text", "Aligned", 0, 0, 100, 20, Text: "Hi", TextAlign: "center", VerticalAlign: "bottom"),
+            new ShapeSpec("text", "Plain", 0, 0, 100, 20, Text: "Hi"));
+        var aligned = Added(w, "Aligned")["content"]!;
+        Assert.Equal("bottom", aligned["verticalAlign"]!.GetValue<string>());
+        Assert.Equal("center", aligned["children"]![0]!["children"]![0]!["textAlign"]!.GetValue<string>());
+        var plain = Added(w, "Plain")["content"]!.AsObject();
+        Assert.False(plain.ContainsKey("verticalAlign"));
+        Assert.False(plain["children"]![0]!["children"]![0]!.AsObject().ContainsKey("textAlign"));
+    }
+
+    [Fact]
+    public async Task Draw_two_shadows_land_in_order_as_drop_shadows_with_color_and_opacity_split()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Card", 0, 0, 100, 50,
+            Shadows: [new ShadowSpec(0, 2, 4, "#33000000"), new ShadowSpec(1, 8, 16, "#FF112233", 3)]));
+        var shadows = Added(w, "Card")["shadow"]!.AsArray();
+        Assert.Equal(2, shadows.Count);
+        var (a, b) = (shadows[0]!, shadows[1]!);
+        Assert.Equal("drop-shadow", a["style"]!.GetValue<string>());
+        Assert.Equal([0, 2, 4, 0], new[] { "offsetX", "offsetY", "blur", "spread" }.Select(k => a[k]!.GetValue<double>()).ToArray());
+        Assert.Equal("#000000", a["color"]!["color"]!.GetValue<string>());
+        Assert.Equal(Math.Round(0x33 / 255.0, 3), a["color"]!["opacity"]!.GetValue<double>());
+        Assert.False(a["hidden"]!.GetValue<bool>());
+        Assert.True(Guid.TryParse(a["id"]!.GetValue<string>(), out _));
+        Assert.Equal([1, 8, 16, 3], new[] { "offsetX", "offsetY", "blur", "spread" }.Select(k => b[k]!.GetValue<double>()).ToArray());
+        Assert.Equal("#112233", b["color"]!["color"]!.GetValue<string>());
+        Assert.Equal(1, b["color"]!["opacity"]!.GetValue<double>());
+        Assert.NotEqual(a["id"]!.GetValue<string>(), b["id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_a_fill_gradient_is_the_single_fill_with_stops_and_no_fill_color()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Sky", 0, 0, 100, 50, FillGradient: new GradientSpec(0, 0, 1, 1,
+            [new GradientStop(0, "#FF0000"), new GradientStop(1, "#80000000")])));
+        var fill = Assert.Single(Added(w, "Sky")["fills"]!.AsArray())!.AsObject();
+        Assert.False(fill.ContainsKey("fillColor"));
+        Assert.Equal(1, fill["fillOpacity"]!.GetValue<double>());
+        var g = fill["fillColorGradient"]!;
+        Assert.Equal("linear", g["type"]!.GetValue<string>());
+        Assert.Equal([0, 0, 1, 1, 1], new[] { "startX", "startY", "endX", "endY", "width" }.Select(k => g[k]!.GetValue<double>()).ToArray());
+        var stops = g["stops"]!.AsArray();
+        Assert.Equal(2, stops.Count);
+        Assert.Equal("#FF0000", stops[0]!["color"]!.GetValue<string>());
+        Assert.Equal(1, stops[0]!["opacity"]!.GetValue<double>());
+        Assert.Equal(0, stops[0]!["offset"]!.GetValue<double>());
+        Assert.Equal("#000000", stops[1]!["color"]!.GetValue<string>());
+        Assert.Equal(Math.Round(0x80 / 255.0, 3), stops[1]!["opacity"]!.GetValue<double>());
+        Assert.Equal(1, stops[1]!["offset"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Draw_a_stroke_gradient_is_the_single_inner_stroke_with_no_stroke_color()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Edge", 0, 0, 100, 50, StrokeWidth: 2,
+            StrokeGradient: new GradientSpec(0.5, 1, 0.5, 0.906,
+                [new GradientStop(0.33, "#29000000"), new GradientStop(1.0, "#0F000000")])));
+        var stroke = Assert.Single(Added(w, "Edge")["strokes"]!.AsArray())!.AsObject();
+        Assert.False(stroke.ContainsKey("strokeColor"));
+        Assert.Equal("inner", stroke["strokeAlignment"]!.GetValue<string>());
+        Assert.Equal("solid", stroke["strokeStyle"]!.GetValue<string>());
+        Assert.Equal(2, stroke["strokeWidth"]!.GetValue<double>());
+        Assert.Equal(1, stroke["strokeOpacity"]!.GetValue<double>());
+        var g = stroke["strokeColorGradient"]!;
+        Assert.Equal(0.906, g["endY"]!.GetValue<double>());
+        Assert.Equal(1, g["startY"]!.GetValue<double>());
+        var stops = g["stops"]!.AsArray();
+        Assert.Equal(0.33, stops[0]!["offset"]!.GetValue<double>());
+        Assert.Equal(Math.Round(0x29 / 255.0, 3), stops[0]!["opacity"]!.GetValue<double>());
+        Assert.Equal(Math.Round(0x0F / 255.0, 3), stops[1]!["opacity"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Draw_shapes_called_through_the_catalog_parses_a_fill_gradient_and_a_shadow()
+    {
+        var w = await WorldWithExploration();
+        var tool = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
+            new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false)).Single(t => t.Name == "draw_shapes");
+        var args = JsonNode.Parse("""
+            {"application":"Outpost Tools","page":"Work","shapes":[{"kind":"rectangle","name":"Json","x":0,"y":0,"width":10,"height":10,
+             "fill_gradient":{"from":[0,0],"to":[0,1],"stops":[{"offset":0,"color":"#FFFFFF"},{"offset":1,"color":"#000000"}]},
+             "shadow":[{"x":0,"y":2,"blur":4,"color":"#33000000"}]}]}
+            """)!.AsObject();
+        await tool.Handler(args, Ct);
+        var json = Added(w, "Json");
+        Assert.Equal("linear", json["fills"]![0]!["fillColorGradient"]!["type"]!.GetValue<string>());
+        Assert.Equal(4, json["shadow"]![0]!["blur"]!.GetValue<double>());
     }
 
     [Fact]

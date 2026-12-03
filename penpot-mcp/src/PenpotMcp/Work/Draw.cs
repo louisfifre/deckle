@@ -6,11 +6,20 @@ using PenpotMcp.Penpot;
 
 namespace PenpotMcp.Work;
 
+public sealed record GradientStop(double Offset, string Color);
+
+/// <summary>A linear gradient as the tool receives it: points are fractions of the shape's box, colors #RRGGBB or #AARRGGBB.</summary>
+public sealed record GradientSpec(double FromX, double FromY, double ToX, double ToY, IReadOnlyList<GradientStop> Stops);
+
+public sealed record ShadowSpec(double X, double Y, double Blur, string Color, double Spread = 0);
+
 public sealed record ShapeSpec(
     string Kind, string Name, double X, double Y, double Width, double Height,
     string? Inside = null, string? Fill = null, string? Text = null, int? FontSize = null, string? Component = null,
     IReadOnlyList<double>? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
-    string? Font = null, int? FontWeight = null, string? Glyph = null);
+    string? Font = null, int? FontWeight = null, string? Glyph = null,
+    string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
+    GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -100,7 +109,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     var text = icon ? char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)) : s.Text!;
                     var size = s.FontSize ?? (icon ? DefaultIconSize : DefaultFontSize);
                     changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, text, size,
-                        color, colorOpacity, prepared[index], s.Opacity, icon));
+                        color, colorOpacity, prepared[index], s.Opacity, icon, s.TextAlign, s.VerticalAlign));
                     break;
                 }
                 default:
@@ -130,8 +139,22 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     {
         var (fill, fillOpacity) = Shapes.ParseColor(s.Fill ?? defaultFill);
         var (stroke, strokeOpacity) = s.Stroke is null ? (null, 1) : Shapes.ParseColor(s.Stroke);
-        return new Look(fill, fillOpacity, s.Radius, stroke, strokeOpacity, s.StrokeWidth ?? 1, s.Opacity);
+        return new Look(fill, fillOpacity, s.Radius, stroke, strokeOpacity, s.StrokeWidth ?? 1, s.Opacity,
+            ToGradient(s.FillGradient), ToGradient(s.StrokeGradient),
+            s.Shadows?.Select(sh =>
+            {
+                var (c, o) = Shapes.ParseColor(sh.Color);
+                return new Shadow(sh.X, sh.Y, sh.Blur, sh.Spread, c, o);
+            }).ToList());
     }
+
+    private static Gradient? ToGradient(GradientSpec? g) =>
+        g is null ? null : new Gradient(g.FromX, g.FromY, g.ToX, g.ToY,
+            g.Stops.Select(st =>
+            {
+                var (c, o) = Shapes.ParseColor(st.Color);
+                return (st.Offset, c, o);
+            }).ToList());
 
     private static string KindWords(string kind) => kind is "ellipse" or "icon" ? $"an {kind}" : $"a {kind}";
 
@@ -163,10 +186,51 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "stroke", "a board, a rectangle or an ellipse");
             CheckColor(s, "stroke", s.Stroke);
         }
+        const string Boxed = "a board, a rectangle or an ellipse";
+        if (s.TextAlign is not null)
+        {
+            if (s.Kind != "text") Refuse(s, "text_align", "a text");
+            if (s.TextAlign is not ("left" or "center" or "right"))
+                throw new ArgumentException($"text_align « {s.TextAlign} » of {Workspace.Q(s.Name)} is unknown: use left, center or right.");
+        }
+        if (s.VerticalAlign is not null)
+        {
+            if (s.Kind != "text") Refuse(s, "vertical_align", "a text");
+            if (s.VerticalAlign is not ("top" or "center" or "bottom"))
+                throw new ArgumentException($"vertical_align « {s.VerticalAlign} » of {Workspace.Q(s.Name)} is unknown: use top, center or bottom.");
+        }
+        if (s.Shadows is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "shadow", Boxed);
+            if (s.Shadows.Count is < 1 or > 2)
+                throw new ArgumentException($"shadow of {Workspace.Q(s.Name)} must hold 1 or 2 shadows: give them and call again.");
+            foreach (var sh in s.Shadows)
+            {
+                if (!double.IsFinite(sh.X) || !double.IsFinite(sh.Y) || !double.IsFinite(sh.Spread))
+                    throw new ArgumentException($"shadow of {Workspace.Q(s.Name)} needs finite numbers for x, y and spread.");
+                if (!(sh.Blur >= 0) || !double.IsFinite(sh.Blur))
+                    throw new ArgumentException($"shadow blur of {Workspace.Q(s.Name)} must be 0 or more.");
+                CheckColor(s, "shadow color", sh.Color);
+            }
+        }
+        if (s.FillGradient is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "fill_gradient", Boxed);
+            if (s.Fill is not null)
+                throw new ArgumentException($"{Workspace.Q(s.Name)} has fill and fill_gradient: give one of them, not both.");
+            CheckGradient(s, "fill_gradient", s.FillGradient);
+        }
+        if (s.StrokeGradient is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "stroke_gradient", Boxed);
+            if (s.Stroke is not null)
+                throw new ArgumentException($"{Workspace.Q(s.Name)} has stroke and stroke_gradient: give one of them, not both.");
+            CheckGradient(s, "stroke_gradient", s.StrokeGradient);
+        }
         if (s.StrokeWidth is not null)
         {
-            if (s.Stroke is null)
-                throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} needs a stroke: give stroke too, or omit stroke_width.");
+            if (s.Stroke is null && s.StrokeGradient is null)
+                throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} needs a stroke: give stroke or stroke_gradient too, or omit stroke_width.");
             if (!(s.StrokeWidth > 0))
                 throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} must be above 0.");
         }
@@ -205,6 +269,24 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.Kind == "component" && string.IsNullOrWhiteSpace(s.Component))
             throw new ArgumentException($"{Workspace.Q(s.Name)} is a component without component: give the component's name in the design system.");
+    }
+
+    private static void CheckGradient(ShapeSpec s, string property, GradientSpec g)
+    {
+        if (!double.IsFinite(g.FromX) || !double.IsFinite(g.FromY) || !double.IsFinite(g.ToX) || !double.IsFinite(g.ToY))
+            throw new ArgumentException($"{property} of {Workspace.Q(s.Name)} needs finite numbers for from and to.");
+        if (g.Stops.Count is < 2 or > 8)
+            throw new ArgumentException($"{property} of {Workspace.Q(s.Name)} needs 2 to 8 stops: give them and call again.");
+        var previous = 0.0;
+        foreach (var stop in g.Stops)
+        {
+            if (!(stop.Offset >= 0 && stop.Offset <= 1))
+                throw new ArgumentException($"{property} of {Workspace.Q(s.Name)} has a stop offset outside 0 to 1: keep offsets from 0 to 1.");
+            if (stop.Offset < previous)
+                throw new ArgumentException($"{property} of {Workspace.Q(s.Name)} has decreasing stop offsets: order the stops by offset.");
+            previous = stop.Offset;
+            CheckColor(s, property + " stop color", stop.Color);
+        }
     }
 
     private static void CheckColor(ShapeSpec s, string property, string value)

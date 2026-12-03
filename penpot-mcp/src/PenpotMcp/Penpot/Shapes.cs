@@ -10,7 +10,15 @@ public sealed record TeamFont(Guid FontId, string Family, int Weight);
 /// <summary>Colors, corner radii, border and layer opacity of a board, a rectangle or an ellipse.</summary>
 public sealed record Look(
     string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
-    string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null);
+    string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null,
+    Gradient? FillGradient = null, Gradient? StrokeGradient = null, IReadOnlyList<Shadow>? Shadows = null);
+
+/// <summary>A linear gradient; points are fractions of the shape's box, colors are already split into #RRGGBB and opacity.</summary>
+public sealed record Gradient(
+    double FromX, double FromY, double ToX, double ToY, IReadOnlyList<(double Offset, string Color, double Opacity)> Stops);
+
+/// <summary>A drop shadow with its color split into #RRGGBB and opacity.</summary>
+public sealed record Shadow(double X, double Y, double Blur, double Spread, string Color, double Opacity);
 
 public static class Shapes
 {
@@ -31,7 +39,7 @@ public static class Shapes
     {
         var obj = Base(id, "frame", pageId, parentId, name, r);
         obj["shapes"] = new JsonArray();
-        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        obj["fills"] = Fills(look);
         Tail(obj, look);
         obj["hideFillOnExport"] = false;
         return Change(id, pageId, parentId, obj);
@@ -43,7 +51,7 @@ public static class Shapes
     public static JsonObject Rectangle(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
     {
         var obj = Base(id, "rect", pageId, parentId, name, r);
-        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        obj["fills"] = Fills(look);
         Tail(obj, look);
         return Change(id, pageId, parentId, obj);
     }
@@ -52,15 +60,17 @@ public static class Shapes
     public static JsonObject Ellipse(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
     {
         var obj = Base(id, "circle", pageId, parentId, name, r);
-        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        obj["fills"] = Fills(look);
         obj["strokes"] = Strokes(look);
         if (look.Opacity is { } o) obj["opacity"] = o;
+        AddShadows(obj, look);
         return Change(id, pageId, parentId, obj);
     }
 
     public static JsonObject Text(
         Guid id, Guid pageId, Guid parentId, string name, Rect r, string text, int fontSize,
-        string color = "#000000", double colorOpacity = 1, TeamFont? font = null, double? opacity = null, bool centred = false)
+        string color = "#000000", double colorOpacity = 1, TeamFont? font = null, double? opacity = null, bool centred = false,
+        string? textAlign = null, string? verticalAlign = null)
     {
         var obj = Base(id, "text", pageId, parentId, name, r);
         obj["growType"] = "fixed";
@@ -84,10 +94,12 @@ public static class Shapes
         }
         leaf["fills"] = Fills(color, colorOpacity);
         var paragraph = new JsonObject { ["type"] = "paragraph" };
-        if (centred) paragraph["textAlign"] = "center";
+        if (centred) textAlign = "center";
+        if (textAlign is not null) paragraph["textAlign"] = textAlign;
         paragraph["children"] = new JsonArray(leaf);
         var root = new JsonObject { ["type"] = "root" };
-        if (centred) root["verticalAlign"] = "center";
+        if (centred) verticalAlign = "center";
+        if (verticalAlign is not null) root["verticalAlign"] = verticalAlign;
         root["children"] = new JsonArray(new JsonObject
         {
             ["type"] = "paragraph-set",
@@ -140,8 +152,57 @@ public static class Shapes
     private static JsonArray Fills(string color, double opacity = 1) =>
         new(new JsonObject { ["fillColor"] = color, ["fillOpacity"] = opacity });
 
-    private static JsonArray Strokes(Look look) =>
-        look.StrokeColor is null
+    private static JsonArray Fills(Look look)
+    {
+        if (look.FillGradient is not { } g) return Fills(look.FillColor, look.FillOpacity);
+        return new JsonArray(new JsonObject { ["fillColorGradient"] = GradientNode(g), ["fillOpacity"] = 1 });
+    }
+
+    private static JsonObject GradientNode(Gradient g)
+    {
+        var stops = new JsonArray();
+        foreach (var (offset, color, opacity) in g.Stops)
+            stops.Add(new JsonObject { ["color"] = color, ["opacity"] = opacity, ["offset"] = offset });
+        return new JsonObject
+        {
+            ["type"] = "linear",
+            ["startX"] = g.FromX, ["startY"] = g.FromY, ["endX"] = g.ToX, ["endY"] = g.ToY,
+            ["width"] = 1,
+            ["stops"] = stops,
+        };
+    }
+
+    private static void AddShadows(JsonObject obj, Look look)
+    {
+        if (look.Shadows is not { Count: > 0 } shadows) return;
+        var array = new JsonArray();
+        foreach (var sh in shadows)
+            array.Add(new JsonObject
+            {
+                ["id"] = Guid.NewGuid().ToString(),
+                ["style"] = "drop-shadow",
+                ["offsetX"] = sh.X,
+                ["offsetY"] = sh.Y,
+                ["blur"] = sh.Blur,
+                ["spread"] = sh.Spread,
+                ["hidden"] = false,
+                ["color"] = new JsonObject { ["color"] = sh.Color, ["opacity"] = sh.Opacity },
+            });
+        obj["shadow"] = array;
+    }
+
+    private static JsonArray Strokes(Look look)
+    {
+        if (look.StrokeGradient is { } g)
+            return new JsonArray(new JsonObject
+            {
+                ["strokeColorGradient"] = GradientNode(g),
+                ["strokeOpacity"] = 1,
+                ["strokeWidth"] = look.StrokeWidth,
+                ["strokeStyle"] = "solid",
+                ["strokeAlignment"] = "inner",
+            });
+        return look.StrokeColor is null
             ? new JsonArray()
             : new JsonArray(new JsonObject
             {
@@ -151,6 +212,7 @@ public static class Shapes
                 ["strokeStyle"] = "solid",
                 ["strokeAlignment"] = "inner",
             });
+    }
 
     private static void Tail(JsonObject obj, Look look)
     {
@@ -161,6 +223,7 @@ public static class Shapes
         obj["r3"] = radius?[2] ?? 0;
         obj["r4"] = radius?[3] ?? 0;
         if (look.Opacity is { } o) obj["opacity"] = o;
+        AddShadows(obj, look);
     }
 
     private static JsonObject Change(Guid id, Guid pageId, Guid parentId, JsonObject obj) => new()

@@ -102,7 +102,9 @@ public static class ToolCatalog
                 Args.OptionalInt(s, "font_size"), Args.Optional(s, "component"),
                 ParseRadius(s), Args.Optional(s, "stroke"), Args.OptionalNumber(s, "stroke_width"),
                 Args.OptionalNumber(s, "opacity"), Args.Optional(s, "font"), Args.OptionalInt(s, "font_weight"),
-                Args.Optional(s, "glyph")));
+                Args.Optional(s, "glyph"),
+                Args.Optional(s, "text_align"), Args.Optional(s, "vertical_align"), ParseShadows(s),
+                ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient")));
         }
         return result;
     }
@@ -111,6 +113,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient",
     ];
 
     /// <summary>One number becomes the four corners; an array must hold exactly 4 numbers (top-left, top-right, bottom-right, bottom-left).</summary>
@@ -124,8 +127,74 @@ public static class ToolCatalog
         throw new ArgumentException("Parameter « radius » must be one number or an array of 4 numbers (top-left, top-right, bottom-right, bottom-left): give one and call again.");
     }
 
+    private const string ShadowShape = "Parameter « shadow » must be an array of 1 or 2 objects {x, y, blur, spread (optional), color}: give it and call again.";
+
+    private static ShadowSpec[]? ParseShadows(JsonObject s)
+    {
+        if (!s.TryGetPropertyValue("shadow", out var node) || node is null) return null;
+        if (node is not JsonArray array) throw new ArgumentException(ShadowShape);
+        return array.Select(n =>
+        {
+            if (n is not JsonObject o || o.Select(p => p.Key).Except(["x", "y", "blur", "spread", "color"]).Any())
+                throw new ArgumentException(ShadowShape);
+            return new ShadowSpec(Args.Number(o, "x"), Args.Number(o, "y"), Args.Number(o, "blur"),
+                Args.Required(o, "color"), Args.OptionalNumber(o, "spread") ?? 0);
+        }).ToArray();
+    }
+
+    private static GradientSpec? ParseGradient(JsonObject s, string name)
+    {
+        if (!s.TryGetPropertyValue(name, out var node) || node is null) return null;
+        var shape = $"Parameter « {name} » must be an object {{from: [x, y], to: [x, y], stops: [{{offset, color}}, ...]}}: give it and call again.";
+        if (node is not JsonObject o || o.Select(p => p.Key).Except(["from", "to", "stops"]).Any()
+            || o["stops"] is not JsonArray stops)
+            throw new ArgumentException(shape);
+        double[] Point(string key) =>
+            o[key] is JsonArray a && a.Count == 2 && a.All(n => n is JsonValue v && v.TryGetValue<double>(out _))
+                ? a.Select(n => n!.GetValue<double>()).ToArray()
+                : throw new ArgumentException(shape);
+        var from = Point("from");
+        var to = Point("to");
+        var list = stops.Select(n =>
+        {
+            if (n is not JsonObject st || st.Select(p => p.Key).Except(["offset", "color"]).Any()) throw new ArgumentException(shape);
+            return new GradientStop(Args.Number(st, "offset"), Args.Required(st, "color"));
+        }).ToList();
+        return new GradientSpec(from[0], from[1], to[0], to[1], list);
+    }
+
     private static JsonObject DrawSchema()
     {
+        JsonObject Enum(string d, params string[] values) =>
+            new() { ["type"] = "string", ["enum"] = new JsonArray(values.Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()), ["description"] = d };
+        JsonObject Obj(JsonObject props, params string[] required) => new()
+        {
+            ["type"] = "object", ["properties"] = props,
+            ["required"] = new JsonArray(required.Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()),
+            ["additionalProperties"] = false,
+        };
+        JsonObject Plain(string type, string? d = null) => d is null ? new() { ["type"] = type } : new() { ["type"] = type, ["description"] = d };
+        JsonObject Gradient(string d) => new()
+        {
+            ["description"] = d,
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["from"] = new JsonObject { ["type"] = "array", ["items"] = Plain("number"), ["minItems"] = 2, ["maxItems"] = 2 },
+                ["to"] = new JsonObject { ["type"] = "array", ["items"] = Plain("number"), ["minItems"] = 2, ["maxItems"] = 2 },
+                ["stops"] = new JsonObject
+                {
+                    ["type"] = "array", ["minItems"] = 2, ["maxItems"] = 8,
+                    ["items"] = Obj(new JsonObject
+                    {
+                        ["offset"] = new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
+                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB"),
+                    }, "offset", "color"),
+                },
+            },
+            ["required"] = new JsonArray("from", "to", "stops"),
+            ["additionalProperties"] = false,
+        };
         JsonObject Num(string d) => new() { ["type"] = "number", ["description"] = d };
         var shape = new JsonObject
         {
@@ -161,12 +230,28 @@ public static class ToolCatalog
                     ["description"] = "Corner radius in pixels, one number or 4 (top-left, top-right, bottom-right, bottom-left), for a board or a rectangle.",
                 },
                 ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse."),
-                ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke."),
+                ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke or stroke_gradient."),
                 ["opacity"] = Num("Opacity of the whole shape, from 0 to 1; any kind but component."),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
                 ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon."),
                 ["component"] = Str("Component name in the design system, for kind component."),
+                ["text_align"] = Enum("Horizontal alignment of a text.", "left", "center", "right"),
+                ["vertical_align"] = Enum("Vertical alignment of a text in its box.", "top", "center", "bottom"),
+                ["shadow"] = new JsonObject
+                {
+                    ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 2,
+                    ["items"] = Obj(new JsonObject
+                    {
+                        ["x"] = Plain("number"), ["y"] = Plain("number"),
+                        ["blur"] = new JsonObject { ["type"] = "number", ["minimum"] = 0 },
+                        ["spread"] = Plain("number", "Default 0."),
+                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB"),
+                    }, "x", "y", "blur", "color"),
+                    ["description"] = "1 or 2 drop shadows, for a board, a rectangle or an ellipse.",
+                },
+                ["fill_gradient"] = Gradient("Linear gradient fill for a board, a rectangle or an ellipse, instead of fill; points are fractions of the shape's box; divide XAML Absolute pixels by the width or height."),
+                ["stroke_gradient"] = Gradient("Linear gradient border for a board, a rectangle or an ellipse, instead of stroke; points are fractions of the shape's box; divide XAML Absolute pixels by the width or height."),
             },
             ["required"] = new JsonArray("kind", "name", "x", "y", "width", "height"),
             ["additionalProperties"] = false,
