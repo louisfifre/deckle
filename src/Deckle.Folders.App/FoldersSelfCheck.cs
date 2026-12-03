@@ -158,6 +158,7 @@ internal static partial class FoldersSelfCheck
         if (loaded) await WalkFoldersPhotosAsync(report, run, outputFolder, step, window, sample, gate);
 
         await WalkFoldersMapAsync(window, sample, Capture);
+        await WalkFoldersContentBarAsync(window);
 
         // The field three folders down: at rest, the whole path with no
         // ellipsis while it fits (Louis, 2026-12-02); with a chevron's list

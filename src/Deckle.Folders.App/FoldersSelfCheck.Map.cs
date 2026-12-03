@@ -49,13 +49,26 @@ internal static partial class FoldersSelfCheck
         if (clicked.Opened?.EndsWith(@"publier-version\SKILL.md", StringComparison.OrdinalIgnoreCase) != true)
             throw new InvalidOperationException($"One click on the selected map row asked for {clicked.Opened ?? "nothing"}, not the skill's file.");
 
-        // The filter by file type: the code files leave the list.
+        // The filter by file type, now the content bar's own Filter: the code
+        // files leave the list, and come back when it is ticked again.
+        int allRows = MapReview.RowCount(window);
+        RequireBar(window.FilterFamiliesForReview.Contains(MapFileFamily.Code),
+            "The bar's Filter did not offer Code in the map of the sample project.");
         await capture("map-family-filter", () =>
         {
             MapReview.SetFamilyShown(window, MapFileFamily.Code, false);
+            RequireBar(MapReview.RowCount(window) < allRows, "Unticking Code in the bar's Filter left the map's rows as they were.");
             return Task.CompletedTask;
         });
         MapReview.SetFamilyShown(window, MapFileFamily.Code, true);
+        RequireBar(MapReview.RowCount(window) == allRows, "Ticking Code again in the bar's Filter did not bring the map's rows back.");
+
+        // What the map cannot honour does not change its list, and the bar
+        // keeps its four buttons enabled.
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.Type);
+        RequireBar(MapReview.RowCount(window) == allRows, "Sorting or grouping in the bar changed the map's rows.");
+        RequireBar(window.ContentBarForReview().ButtonsEnabled, "The bar's buttons were not all enabled in the map.");
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
 
         await capture("map-always-read", () =>
         {
