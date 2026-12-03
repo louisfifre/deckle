@@ -98,5 +98,50 @@ public sealed class PhotoMarkStoreTests
         Assert.True(File.Exists(first.FilePath + ".bad"));
     }
 
+    [Fact]
+    [Trait("Category", "regression")]
+    public void ADamagedFileIsReportedSoTheViewCanSayWhyTheCountersReadZero()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        string shoot = scratch.Folder("Shoot");
+        var first = new PhotoMarkStore(data, shoot);
+        first.Mark("a.NEF", PhotoMark.Keep);
+        Assert.False(first.LoadDamaged);
+        File.WriteAllText(first.FilePath, "{ not json");
+
+        var reread = new PhotoMarkStore(data, shoot);
+
+        Assert.True(reread.LoadDamaged);
+        Assert.True(File.Exists(first.FilePath + ".bad"));
+        Assert.False(new PhotoMarkStore(data, scratch.Folder("Other")).LoadDamaged);
+    }
+
+    [Fact]
+    [Trait("Category", "regression")]
+    public void AFailedSaveIsReportedUntilASaveSucceeds()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        // A file where the store's directory should be: the save cannot create it.
+        string blocker = Path.Combine(data, PhotoMarkStore.DirectoryName);
+        File.WriteAllText(blocker, "in the way");
+        var store = new PhotoMarkStore(data, scratch.Folder("Shoot"));
+        int raised = 0;
+        store.SaveFailedChanged += () => raised++;
+
+        store.Mark("a.NEF", PhotoMark.Keep);
+
+        Assert.True(store.SaveFailed);
+        Assert.Equal(PhotoMark.Keep, store.MarkOf("a.NEF"));
+        Assert.Equal(1, raised);
+
+        File.Delete(blocker);
+        store.Mark("b.NEF", PhotoMark.Delete);
+
+        Assert.False(store.SaveFailed);
+        Assert.Equal(2, raised);
+    }
+
     private static PhotoFile Photo(string name) => new(name, Path.Combine("C:\\Shoot", name), 1, DateTime.Now);
 }
