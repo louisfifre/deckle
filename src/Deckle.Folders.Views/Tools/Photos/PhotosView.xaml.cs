@@ -26,11 +26,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private readonly IFoldersToolHost _host;
     private readonly string _moduleDirectory;
     // Shared with the file tool, which shows and sets the same marks.
-    private readonly PhotoMarkQueue _queue;
+    private readonly FileMarkQueue _queue;
     private readonly Dictionary<string, CaptureReading> _readings = new(FolderPaths.Comparer);
 
     private FolderPlace? _place;
-    private PhotoMarkStore? _store;
+    private FileMarkStore? _store;
     private List<PhotoTile> _tiles = [];
     private PhotoDetails? _details;
     private CancellationTokenSource? _panelLoading;
@@ -43,9 +43,12 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     // makes by itself are not taken for the person's.
     private bool _filling;
 
-    public PhotosView(IFoldersToolHost host, string moduleDirectory, PhotoMarkQueue queue, PhotoDescriptions? descriptions)
+    public PhotosView(IFoldersToolHost host, string moduleDirectory, FileMarkQueue queue,
+                      IRecycleBin bin, IFileLauncher launcher, PhotoDescriptions? descriptions)
     {
         _host = host;
+        _bin = bin;
+        _launcher = launcher;
         _moduleDirectory = moduleDirectory;
         _queue = queue;
         _descriptions = descriptions;
@@ -107,11 +110,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         // One step of the mark queue: it reads the store after any write
         // still pending for this folder, and builds the tiles off the UI thread.
-        (PhotoFolderResult listing, PhotoMarkStore store, List<PhotoTile> tiles) =
+        (PhotoFolderResult listing, FileMarkStore store, List<PhotoTile> tiles) =
             await _queue.Run(() =>
             {
                 PhotoFolderResult l = PhotoFolder.List(folder);
-                var s = new PhotoMarkStore(_moduleDirectory, folder);
+                var s = new FileMarkStore(_moduleDirectory, folder);
                 List<PhotoTile> t = [.. l.Photos.Select(p => new PhotoTile(p, s.MarkOf(p.Name)))];
                 return (l, s, t);
             });
@@ -165,8 +168,8 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         int keep = 0, delete = 0;
         foreach (PhotoTile tile in _tiles)
         {
-            if (tile.Mark == PhotoMark.Keep) keep++;
-            else if (tile.Mark == PhotoMark.Delete) delete++;
+            if (tile.Mark == FileMark.Keep) keep++;
+            else if (tile.Mark == FileMark.Delete) delete++;
         }
         return new MarkCounts(_tiles.Count - keep - delete, keep, delete);
     }
@@ -194,7 +197,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     // The two bars about the marks file, from the store just shown: a damaged
     // file is told for as long as the folder is shown, a failed save until a
     // later save succeeds.
-    private void ShowMarksFileState(PhotoMarkStore store)
+    private void ShowMarksFileState(FileMarkStore store)
     {
         MarksDamaged.Title = FoldersText.Get("Photos_MarksDamaged_Title");
         MarksDamaged.Message = FoldersText.Get("Photos_MarksDamaged_Message");
@@ -202,7 +205,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         ShowNotSaved(store);
     }
 
-    private void ShowNotSaved(PhotoMarkStore store)
+    private void ShowNotSaved(FileMarkStore store)
     {
         MarksNotSaved.Title = FoldersText.Get("Marks_NotSaved_Title");
         MarksNotSaved.Message = FoldersText.Get("Marks_NotSaved_Message");
@@ -271,15 +274,15 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     // carry takes it off, as pressing a pressed toggle releases it: the way
     // back to "unmarked" needs no third key. Marking changes nothing on
     // the disk but the app's own store (spec, Behaviours).
-    private void MarkSelection(PhotoMark mark)
+    private void MarkSelection(FileMark mark)
     {
         IReadOnlyList<PhotoTile> targets = _largeTile is { } large ? [large] : SelectedTiles();
         if (targets.Count == 0 || _applying) return;
-        PhotoMark next = targets.All(t => t.Mark == mark) ? PhotoMark.None : mark;
+        FileMark next = targets.All(t => t.Mark == mark) ? FileMark.None : mark;
         SetMark(targets, next);
     }
 
-    private Task SetMark(IReadOnlyList<PhotoTile> tiles, PhotoMark mark)
+    private Task SetMark(IReadOnlyList<PhotoTile> tiles, FileMark mark)
     {
         foreach (PhotoTile tile in tiles) tile.Mark = mark;
         ShowSelectionMark();
@@ -297,8 +300,8 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         if (_details is null) return;
         IReadOnlyList<PhotoTile> shown = _largeTile is { } large ? [large] : SelectedTiles();
         if (shown.Count == 0) return;
-        PhotoMark first = shown[0].Mark;
-        _details.ShowMark(shown.All(t => t.Mark == first) ? first : PhotoMark.None);
+        FileMark first = shown[0].Mark;
+        _details.ShowMark(shown.All(t => t.Mark == first) ? first : FileMark.None);
     }
 
     // ── Keyboard ──────────────────────────────────────────────────────────
@@ -317,11 +320,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         switch (e.Key)
         {
             case VirtualKey.K:
-                MarkSelection(PhotoMark.Keep);
+                MarkSelection(FileMark.Keep);
                 e.Handled = true;
                 break;
             case VirtualKey.X:
-                MarkSelection(PhotoMark.Delete);
+                MarkSelection(FileMark.Delete);
                 e.Handled = true;
                 break;
             case VirtualKey.Enter when _largeTile is null && Gallery.SelectedItems.Count == 1:
@@ -345,6 +348,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     private void OnGalleryDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        // Two clicks on the tile's button of three dots are not a request to open it.
+        for (DependencyObject? d = e.OriginalSource as DependencyObject; d is not null && !ReferenceEquals(d, sender); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+        {
+            if (d is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) return;
+        }
         if ((e.OriginalSource as FrameworkElement)?.DataContext is PhotoTile tile) OpenLarge(tile);
     }
 

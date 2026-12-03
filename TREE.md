@@ -1409,11 +1409,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
 │   │   │   │   ├── FileRow.cs
-│   │   │   │   ├── FileRowActions.xaml
-│   │   │   │   ├── FileRowActions.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
+│   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
@@ -1442,12 +1441,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
-│   │   │   │   ├── PhotoMarkQueue.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
+│   │   │   │   ├── PhotosView.Menu.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
@@ -1461,8 +1460,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
+│   │   │   ├── ItemMenu.cs
+│   │   │   ├── ItemMenuButton.xaml
+│   │   │   ├── ItemMenuButton.xaml.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs

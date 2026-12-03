@@ -100,6 +100,7 @@
                   IsItemClickEnabled="False"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnGalleryDoubleTapped"
+                  ContextRequested="OnContextRequested"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
@@ -144,6 +145,13 @@
                                 Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
                             <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
                         </Border>
+                        <!-- The button of three dots, at the corner the mark
+                             does not take: the menu of the photo. -->
+                        <local:ItemMenuButton Margin="4"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Bottom"
+                                              OverContent="True"
+                                              MenuClick="OnTileMenuClick" />
                     </Grid>
                 </DataTemplate>
             </GridView.ItemTemplate>

@@ -14,7 +14,7 @@ public static class PhotosReview
 {
     // Sets the mark of the named photos as K or X would on a selection, and
     // waits for the store to hold it.
-    public static Task MarkAsync(Window window, IEnumerable<string> names, PhotoMark mark)
+    public static Task MarkAsync(Window window, IEnumerable<string> names, FileMark mark)
     {
         PhotosView view = Find(window);
         HashSet<string> wanted = new(names, StringComparer.OrdinalIgnoreCase);

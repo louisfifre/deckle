@@ -5,12 +5,12 @@ using Microsoft.UI.Xaml.Media;
 namespace Deckle.Folders.Views;
 
 // What the self-check drives in the file tool beyond a click on a display
-// button: a row with its actions shown, as the pointer over it shows them.
-// Nothing here presses an action: the self-check never opens an application
-// or File Explorer, and never sends an item to the Recycle Bin.
+// button: a row with its button of three dots shown, as the pointer over it
+// shows it, and a mark given through the command the menu calls. Nothing here
+// opens an application or File Explorer, nor sends an item to the Recycle Bin.
 internal sealed partial class FilesView
 {
-    private FileRowActions? _reviewedActions;
+    private ItemMenuButton? _reviewedActions;
 
     // False when the row is not in the folder or its container is not
     // realized.
@@ -23,7 +23,7 @@ internal sealed partial class FilesView
         items.ScrollIntoView(row);
         items.UpdateLayout();
         if (items.ContainerFromItem(row) is not DependencyObject container) return false;
-        _reviewedActions = Find<FileRowActions>(container);
+        _reviewedActions = Find<ItemMenuButton>(container);
         _reviewedActions?.SetPointerOver(true);
         return _reviewedActions is not null;
     }
@@ -67,6 +67,56 @@ internal sealed partial class FilesView
     }
 
     internal int RowCountForReview => _rows.Count;
+
+    // Marks that file as the menu's Keep, Delete and Clear mark do, through
+    // the same command. False when the row is not in the folder.
+    internal bool MarkForReview(string name, FileMark mark)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return false;
+        SetMarks([row], mark);
+        return true;
+    }
+
+    // Null when the row, on screen in the shown display, shows the word of the
+    // mark beside its sign, and its accessible name says it; none for no mark.
+    // Otherwise what is wrong, for the image that should show it to fail with.
+    internal string? CheckMarkWordForReview(string name, FileMark mark)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return $"The item {name} is not in the folder.";
+        ListViewBase items = ItemsOf(Display);
+        items.ScrollIntoView(row);
+        items.UpdateLayout();
+        if (items.ContainerFromItem(row) is not DependencyObject container) return $"The item {name} is not on screen.";
+        string[] words = [FoldersText.Get("Marks_Keep"), FoldersText.Get("Marks_Delete")];
+        string[] shown = [.. All<TextBlock>(container)
+            .Where(t => t.Visibility == Visibility.Visible && words.Contains(t.Text) && IsShown(t, container))
+            .Select(t => t.Text)];
+        string wanted = mark switch
+        {
+            FileMark.Keep => words[0],
+            FileMark.Delete => words[1],
+            _ => "",
+        };
+        if (wanted == "")
+            return shown.Length == 0 ? null : $"{name} shows the word {shown[0]} in the {Display} display though it has no mark.";
+        if (!shown.Contains(wanted)) return $"{name} shows no word {wanted} in the {Display} display.";
+        bool named = All<FrameworkElement>(container)
+            .Any(f => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(f) == row.AccessibleName);
+        return named && row.AccessibleName.Contains(wanted) ? null : $"The accessible name of {name} does not say {wanted}.";
+    }
+
+    // Whether the element and each element above it, up to the container, is
+    // visible, so a word in a collapsed sign does not count as shown.
+    private static bool IsShown(DependencyObject element, DependencyObject container)
+    {
+        for (DependencyObject? e = element; e is not null && !ReferenceEquals(e, container); e = VisualTreeHelper.GetParent(e))
+        {
+            if (e is UIElement { Visibility: Visibility.Collapsed }) return false;
+        }
+        return true;
+    }
 
     // A click on the empty part of the shown display, below its rows. True
     // when it cleared a selection and none is left.

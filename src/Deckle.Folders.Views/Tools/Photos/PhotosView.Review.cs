@@ -5,7 +5,7 @@ internal sealed partial class PhotosView
 {
     internal IReadOnlyList<PhotoTile> Tiles => _tiles;
 
-    internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, PhotoMark mark) => SetMark(tiles, mark);
+    internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, FileMark mark) => SetMark(tiles, mark);
 
     internal void OpenLargeForReview(string name)
     {

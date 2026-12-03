@@ -24,11 +24,11 @@ internal sealed class PhotoDetails
     private readonly ToggleButton _keep;
     private readonly ToggleButton _delete;
 
-    private PhotoDetails(string kind, string title, Action<PhotoMark> mark, bool large, CaptureReading? reading,
+    private PhotoDetails(string kind, string title, Action<FileMark> mark, bool large, CaptureReading? reading,
                          PhotoDescriptionSection? description = null)
     {
-        _keep = MarkButton(PhotoGlyphs.Keep, FoldersText.Get("Photos_Mark_Keep"), () => mark(PhotoMark.Keep));
-        _delete = MarkButton(PhotoGlyphs.Delete, FoldersText.Get("Photos_Mark_Delete"), () => mark(PhotoMark.Delete));
+        _keep = MarkButton(PhotoGlyphs.Keep, FoldersText.Get("Photos_Mark_Keep"), () => mark(FileMark.Keep));
+        _delete = MarkButton(PhotoGlyphs.Delete, FoldersText.Get("Photos_Mark_Delete"), () => mark(FileMark.Delete));
 
         var buttons = new Grid { ColumnSpacing = 8 };
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -58,7 +58,7 @@ internal sealed class PhotoDetails
     // One photo. rank and total are given while the photo is seen large
     // (12.5: "13 sur 412"). descriptions is null when the app has no model to
     // ask: the section is then left out rather than drawn dead.
-    public static PhotoDetails For(PhotoTile tile, CaptureReading reading, Action<PhotoMark> mark,
+    public static PhotoDetails For(PhotoTile tile, CaptureReading reading, Action<FileMark> mark,
                                    bool large, int rank, int total, PhotoDescriptions? descriptions)
     {
         string kind = FoldersText.Format("Photos_Kind_Format", KindOf(tile.Photo),
@@ -70,24 +70,24 @@ internal sealed class PhotoDetails
         return details;
     }
 
-    public static PhotoDetails ForMany(IReadOnlyList<PhotoTile> tiles, Action<PhotoMark> mark)
+    public static PhotoDetails ForMany(IReadOnlyList<PhotoTile> tiles, Action<FileMark> mark)
     {
         long bytes = tiles.Sum(t => t.Photo.Size);
         var details = new PhotoDetails(
             FoldersText.Format("Photos_ManyKind_Format", EntryFormat.Size(bytes, FoldersText.Culture)),
             FoldersText.Format("Photos_ManyTitle_Format", tiles.Count),
             mark, large: false, reading: null);
-        PhotoMark first = tiles[0].Mark;
-        details.ShowMark(tiles.All(t => t.Mark == first) ? first : PhotoMark.None);
+        FileMark first = tiles[0].Mark;
+        details.ShowMark(tiles.All(t => t.Mark == first) ? first : FileMark.None);
         return details;
     }
 
     // The button of the mark the selection holds is pressed; with no mark, or
     // a selection whose marks differ, neither is.
-    public void ShowMark(PhotoMark mark)
+    public void ShowMark(FileMark mark)
     {
-        _keep.IsChecked = mark == PhotoMark.Keep;
-        _delete.IsChecked = mark == PhotoMark.Delete;
+        _keep.IsChecked = mark == FileMark.Keep;
+        _delete.IsChecked = mark == FileMark.Delete;
     }
 
     // "Raw" for a camera raw, as 12.4 writes it; else the format's usual name.
