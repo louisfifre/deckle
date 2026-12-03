@@ -53,6 +53,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         _queue = queue;
         _descriptions = descriptions;
         InitializeComponent();
+        // The counters and commands live in the window's content bar, not in
+        // this tree: an element has one parent.
+        Root.Children.Remove(BarContent);
         Root.AddHandler(KeyDownEvent, new KeyEventHandler(OnRootKeyDown), handledEventsToo: true);
         ApplyLabels();
         ListenToRunWhileLoaded();
@@ -66,6 +69,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int version = ++_showVersion;
+        _host.SetBarCommands(BarContent);
         // Another folder: the old folder's tiles, counters and large photo
         // must not stay up while this one is read. The same folder keeps
         // them until the new ones replace them.

@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Folders.Views">
 
-    <!-- The photo tool of board 12.4: one row with the counters on the left and
-         the commands on the right, then the gallery. A photo seen large (12.5)
+    <!-- The photo tool of board 12.4: the gallery, under the window's content
+         bar, whose slot holds the counters and the commands. A photo seen large (12.5)
          takes the gallery's place, with the panel kept beside it. -->
     <UserControl.Resources>
         <!-- 3:2, the shape most cameras shoot; four across at the window's
@@ -17,12 +17,13 @@
     <Grid x:Name="Root" Padding="12,8,12,0" KeyDown="OnRootKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Counters and commands (12.4). -->
-        <Grid Height="40" Margin="4,0" ColumnSpacing="12">
+        <!-- Counters and commands (12.4). They are not drawn here: the
+             constructor takes them out, and they go to the slot on the right
+             of the window's content bar (IFoldersToolHost.SetBarCommands). -->
+        <Grid x:Name="BarContent" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -74,7 +75,7 @@
 
         <!-- How describing the folder ended, then what applying the marks
              could not do, file by file. -->
-        <StackPanel Grid.Row="1">
+        <StackPanel Grid.Row="0">
             <!-- The marks file of this folder: damaged at load, or not saved. -->
             <InfoBar x:Name="MarksDamaged"
                      Margin="4,4,4,8"
@@ -93,7 +94,7 @@
         </StackPanel>
 
         <GridView x:Name="Gallery"
-                  Grid.Row="2"
+                  Grid.Row="1"
                   Margin="0,4,0,0"
                   Padding="4,0,0,12"
                   SelectionMode="Extended"
@@ -160,7 +161,7 @@
         <!-- An empty folder, a folder with no photo, or one that is gone or
              unreadable (Open 33: Windows' conventions, said in the middle). -->
         <TextBlock x:Name="Message"
-                   Grid.Row="2"
+                   Grid.Row="1"
                    Margin="0,24,0,0"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Top"
@@ -172,7 +173,7 @@
              right; the neighbours on each side; the strip of the folder's
              photos beneath. -->
         <Grid x:Name="Large"
-              Grid.Row="2"
+              Grid.Row="1"
               Margin="0,4,0,12"
               Visibility="Collapsed">
             <Grid.ColumnDefinitions>
@@ -331,7 +332,7 @@
         <!-- While another folder is read: its photos are not there yet, and
              the old folder's are gone. -->
         <ProgressBar x:Name="Progress"
-                     Grid.RowSpan="3"
+                     Grid.RowSpan="2"
                      Margin="4,0"
                      VerticalAlignment="Top"
                      IsIndeterminate="True"
