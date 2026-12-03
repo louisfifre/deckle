@@ -220,6 +220,158 @@ public class ToolBehaviourTests
         Assert.Equal(before, w.Fake.UpdateCount);
     }
 
+    private static async Task<World> WorldWithExploration()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        return w;
+    }
+
+    private static Task<string> DrawOnWork(World w, params ShapeSpec[] shapes) =>
+        new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", shapes, Ct);
+
+    private static JsonObject Added(World w, string name) =>
+        w.Fake.AllChanges.Where(c => c["type"]!.GetValue<string>() == "add-obj")
+            .Select(c => c["obj"]!.AsObject()).Last(o => o["name"]!.GetValue<string>() == name);
+
+    private static JsonNode Leaf(JsonObject text) => text["content"]!["children"]![0]!["children"]![0]!["children"]![0]!;
+
+    [Fact]
+    public async Task Draw_a_rectangle_with_radius_inner_stroke_with_alpha_and_layer_opacity()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Card", 0, 0, 100, 50,
+            Radius: [4, 4, 4, 4], Stroke: "#0F000000", StrokeWidth: 1, Opacity: 0.5));
+        var card = Added(w, "Card");
+        foreach (var r in new[] { "r1", "r2", "r3", "r4" }) Assert.Equal(4, card[r]!.GetValue<double>());
+        var stroke = Assert.Single(card["strokes"]!.AsArray())!;
+        Assert.Equal("#000000", stroke["strokeColor"]!.GetValue<string>());
+        Assert.Equal(Math.Round(0x0F / 255.0, 3), stroke["strokeOpacity"]!.GetValue<double>());
+        Assert.Equal("solid", stroke["strokeStyle"]!.GetValue<string>());
+        Assert.Equal("inner", stroke["strokeAlignment"]!.GetValue<string>());
+        Assert.Equal(1, stroke["strokeWidth"]!.GetValue<double>());
+        Assert.Equal(0.5, card["opacity"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Draw_a_radius_array_lands_corner_by_corner()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Top", 0, 0, 100, 50, Radius: [8, 8, 0, 0]));
+        var top = Added(w, "Top");
+        Assert.Equal([8, 8, 0, 0], new[] { "r1", "r2", "r3", "r4" }.Select(k => top[k]!.GetValue<double>()).ToArray());
+        Assert.Null(top["opacity"]);
+    }
+
+    [Fact]
+    public async Task Draw_a_fill_with_alpha_splits_into_color_and_opacity()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Glass", 0, 0, 10, 10, Fill: "#B3FFFFFF"));
+        var fill = Added(w, "Glass")["fills"]![0]!;
+        Assert.Equal("#FFFFFF", fill["fillColor"]!.GetValue<string>());
+        Assert.Equal(Math.Round(0xB3 / 255.0, 3), fill["fillOpacity"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Draw_an_ellipse_is_a_circle_without_corner_radii()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("ellipse", "Dot", 0, 0, 10, 10));
+        var dot = Added(w, "Dot");
+        Assert.Equal("circle", dot["type"]!.GetValue<string>());
+        Assert.False(dot.ContainsKey("r1"));
+        Assert.Equal(Draw.DefaultRectangleFill, dot["fills"]![0]!["fillColor"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_an_icon_is_a_centred_glyph_in_the_icon_font()
+    {
+        var w = await WorldWithExploration();
+        var fontId = w.Fake.AddFont(Draw.IconFont, 400);
+        await DrawOnWork(w, new ShapeSpec("icon", "Gear", 0, 0, 16, 16, Glyph: "E713"));
+        var gear = Added(w, "Gear");
+        Assert.Equal("text", gear["type"]!.GetValue<string>());
+        var leaf = Leaf(gear);
+        Assert.Equal(char.ConvertFromUtf32(0xE713), leaf["text"]!.GetValue<string>());
+        Assert.Equal("custom-" + fontId, leaf["fontId"]!.GetValue<string>());
+        Assert.Equal(Draw.IconFont, leaf["fontFamily"]!.GetValue<string>());
+        Assert.Equal("normal-400", leaf["fontVariantId"]!.GetValue<string>());
+        Assert.Equal(Draw.DefaultIconSize.ToString(), leaf["fontSize"]!.GetValue<string>());
+        Assert.Equal("center", gear["content"]!["verticalAlign"]!.GetValue<string>());
+        Assert.Equal("center", gear["content"]!["children"]![0]!["children"]![0]!["textAlign"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_an_icon_is_refused_when_the_team_lacks_the_icon_font_and_writes_nothing()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Other", 400);
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("icon", "Gear", 0, 0, 16, 16, Glyph: "E713")));
+        Assert.Contains(Workspace.Q(Draw.IconFont), e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_a_text_in_a_team_font_carries_font_weight_and_color()
+    {
+        var w = await WorldWithExploration();
+        var fontId = w.Fake.AddFont("Segoe UI Variable", 600);
+        await DrawOnWork(w, new ShapeSpec("text", "Label", 0, 0, 100, 20, Text: "Hi",
+            Font: "segoe ui variable", FontWeight: 600, Fill: "#E4000000"));
+        var leaf = Leaf(Added(w, "Label"));
+        Assert.Equal("custom-" + fontId, leaf["fontId"]!.GetValue<string>());
+        Assert.Equal("Segoe UI Variable", leaf["fontFamily"]!.GetValue<string>());
+        Assert.Equal("normal-600", leaf["fontVariantId"]!.GetValue<string>());
+        Assert.Equal("600", leaf["fontWeight"]!.GetValue<string>());
+        Assert.Equal("normal", leaf["fontStyle"]!.GetValue<string>());
+        Assert.Equal("#000000", leaf["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal(Math.Round(0xE4 / 255.0, 3), leaf["fills"]![0]!["fillOpacity"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Draw_a_text_names_the_weights_the_font_has_when_one_is_missing()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Segoe UI Variable", 400);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("text", "Label", 0, 0, 100, 20, Text: "Hi", Font: "Segoe UI Variable", FontWeight: 600)));
+        Assert.Contains("400", e.Message);
+        Assert.DoesNotContain(w.Fake.AllChanges, c => c["type"]!.GetValue<string>() == "add-obj" && c["obj"]!["name"]!.GetValue<string>() == "Label");
+    }
+
+    public static TheoryData<string> Refusals => new()
+    {
+        "radius-on-text", "stroke-width-without-stroke", "opacity-too-high", "bad-glyph",
+        "text-on-icon", "opacity-on-component", "font-weight-without-font", "fill-on-component",
+    };
+
+    [Theory]
+    [MemberData(nameof(Refusals))]
+    public async Task Draw_refuses_properties_that_do_not_fit_and_writes_nothing(string which)
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont(Draw.IconFont, 400);
+        var bad = which switch
+        {
+            "radius-on-text" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", Radius: [1, 1, 1, 1]),
+            "stroke-width-without-stroke" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, StrokeWidth: 2),
+            "opacity-too-high" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, Opacity: 1.5),
+            "bad-glyph" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "XYZ"),
+            "text-on-icon" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "E713", Text: "a"),
+            "opacity-on-component" => new ShapeSpec("component", "T", 0, 0, 10, 10, Component: "Button", Opacity: 0.5),
+            "font-weight-without-font" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", FontWeight: 600),
+            _ => new ShapeSpec("component", "T", 0, 0, 10, 10, Component: "Button", Fill: "#000000"),
+        };
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<ArgumentException>(() =>
+            DrawOnWork(w, new ShapeSpec("rectangle", "Fine", 0, 0, 5, 5), bad));
+        Assert.Contains(Workspace.Q("T"), e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
     [Fact]
     public async Task Draw_places_a_component_instance_from_the_linked_library()
     {

@@ -36,6 +36,7 @@ public sealed class FakePenpot : HttpMessageHandler
     public Dictionary<Guid, FakeFile> Files { get; } = new();
     public List<string> Commands { get; } = [];
     public List<JsonObject> AllChanges { get; } = [];
+    public List<JsonObject> Fonts { get; } = [];
     public int UpdateCount => Commands.Count(c => c == "update-file");
 
     public PenpotApi Api() => new(new HttpClient(this) { BaseAddress = new Uri("http://penpot.test/") }, "token");
@@ -96,6 +97,17 @@ public sealed class FakePenpot : HttpMessageHandler
         var id = Guid.NewGuid();
         ApplyAddObj(page, Shapes.Rectangle(id, page.Id, parent, name, rect, "#FF0000"));
         return id;
+    }
+
+    public Guid AddFont(string family, int weight)
+    {
+        var fontId = Guid.NewGuid();
+        Fonts.Add(new JsonObject
+        {
+            ["id"] = Guid.NewGuid().ToString(), ["fontId"] = fontId.ToString(), ["fontFamily"] = family,
+            ["fontWeight"] = weight, ["fontStyle"] = "normal", ["teamId"] = Guid.NewGuid().ToString(),
+        });
+        return fontId;
     }
 
     /// <summary>A component of a library file: its main instance is a board on a page of that file.</summary>
@@ -202,6 +214,8 @@ public sealed class FakePenpot : HttpMessageHandler
             case "link-file-to-library":
                 File(body["fileId"]!).Libraries.Add(Guid.Parse(body["libraryId"]!.GetValue<string>()));
                 return new JsonArray();
+            case "get-font-variants":
+                return new JsonArray(Fonts.Select(f => f.DeepClone()).ToArray());
             case "update-file":
                 return Update(body);
             default:

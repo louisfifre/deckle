@@ -8,15 +8,21 @@ namespace PenpotMcp.Work;
 
 public sealed record ShapeSpec(
     string Kind, string Name, double X, double Y, double Width, double Height,
-    string? Inside = null, string? Fill = null, string? Text = null, int? FontSize = null, string? Component = null);
+    string? Inside = null, string? Fill = null, string? Text = null, int? FontSize = null, string? Component = null,
+    IReadOnlyList<double>? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
+    string? Font = null, int? FontWeight = null, string? Glyph = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
     public const string DefaultBoardFill = "#FFFFFF";
     public const string DefaultRectangleFill = "#B1B2B5";
     public const int DefaultFontSize = 14;
+    public const string IconFont = "Segoe Fluent Icons";
+    public const int DefaultIconSize = 16;
+    public const int DefaultFontWeight = 400;
 
-    private static readonly Regex Color = new("^#[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
+    private static readonly Regex Color = new("^#([0-9A-Fa-f]{2})?[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
+    private static readonly Regex GlyphCode = new("^[0-9A-Fa-f]{4,5}$", RegexOptions.Compiled);
     private readonly Workspace _ws = new(api);
 
     public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> shapes, CancellationToken ct)
@@ -45,11 +51,21 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             if (!boards.TryAdd(n, id)) ambiguous.Add(n);
         }
 
+        var fonts = shapes.Any(NeedsFont) ? await LoadFontsAsync(file.Id, ct) : null;
+        var prepared = new TeamFont?[shapes.Count];
+        for (var i = 0; i < shapes.Count; i++)
+        {
+            var s = shapes[i];
+            if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
+            else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
+        }
+
         Library? library = null;
         var changes = new List<JsonObject>();
         var lines = new List<string>();
-        foreach (var s in shapes)
+        for (var index = 0; index < shapes.Count; index++)
         {
+            var s = shapes[index];
             var parent = Shapes.Root;
             if (s.Inside is not null)
             {
@@ -67,15 +83,26 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             switch (s.Kind)
             {
                 case "board":
-                    changes.Add(Shapes.Board(id, pageId, parent, s.Name, rect, s.Fill ?? DefaultBoardFill));
+                    changes.Add(Shapes.Board(id, pageId, parent, s.Name, rect, LookOf(s, DefaultBoardFill)));
                     if (!boards.TryAdd(s.Name, id)) { boards[s.Name] = id; }
                     break;
                 case "rectangle":
-                    changes.Add(Shapes.Rectangle(id, pageId, parent, s.Name, rect, s.Fill ?? DefaultRectangleFill));
+                    changes.Add(Shapes.Rectangle(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
+                    break;
+                case "ellipse":
+                    changes.Add(Shapes.Ellipse(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
                     break;
                 case "text":
-                    changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, s.Text!, s.FontSize ?? DefaultFontSize));
+                case "icon":
+                {
+                    var (color, colorOpacity) = Shapes.ParseColor(s.Fill ?? "#000000");
+                    var icon = s.Kind == "icon";
+                    var text = icon ? char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)) : s.Text!;
+                    var size = s.FontSize ?? (icon ? DefaultIconSize : DefaultFontSize);
+                    changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, text, size,
+                        color, colorOpacity, prepared[index], s.Opacity, icon));
                     break;
+                }
                 default:
                     library ??= await LoadLibraryAsync(file.Id, ct);
                     var component = library.Find(s.Component!);
@@ -97,23 +124,134 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private static string Num(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 
+    private static bool NeedsFont(ShapeSpec s) => s.Kind == "icon" || s.Kind == "text" && s.Font is not null;
+
+    private static Look LookOf(ShapeSpec s, string defaultFill)
+    {
+        var (fill, fillOpacity) = Shapes.ParseColor(s.Fill ?? defaultFill);
+        var (stroke, strokeOpacity) = s.Stroke is null ? (null, 1) : Shapes.ParseColor(s.Stroke);
+        return new Look(fill, fillOpacity, s.Radius, stroke, strokeOpacity, s.StrokeWidth ?? 1, s.Opacity);
+    }
+
+    private static string KindWords(string kind) => kind is "ellipse" or "icon" ? $"an {kind}" : $"a {kind}";
+
+    private static void Refuse(ShapeSpec s, string property, string appliesTo) =>
+        throw new ArgumentException(
+            $"{Workspace.Q(s.Name)} is {KindWords(s.Kind)}: {property} applies to {appliesTo}, omit it.");
+
     private static void Validate(ShapeSpec s)
     {
-        if (s.Kind is not ("board" or "rectangle" or "text" or "component"))
-            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, text or component.");
+        if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component"))
+            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon or component.");
         if (string.IsNullOrWhiteSpace(s.Name)) throw new ArgumentException("A shape has no name: give each shape a name.");
         if (s.Width <= 0 || s.Height <= 0)
             throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0.");
-        if (s.Fill is not null && !Color.IsMatch(s.Fill))
-            throw new ArgumentException($"fill « {s.Fill} » of {Workspace.Q(s.Name)} is not a color: write it as #RRGGBB.");
-        if (s.Kind == "text")
+
+        if (s.Fill is not null)
         {
-            if (string.IsNullOrEmpty(s.Text)) throw new ArgumentException($"{Workspace.Q(s.Name)} is a text without text: give its text.");
-            if (s.Fill is not null) throw new ArgumentException($"{Workspace.Q(s.Name)} is a text: its color cannot be set yet, omit fill.");
-            if (s.FontSize is <= 0) throw new ArgumentException($"font_size of {Workspace.Q(s.Name)} must be above 0.");
+            if (s.Kind == "component") Refuse(s, "fill", "a board, a rectangle, an ellipse, a text or an icon");
+            CheckColor(s, "fill", s.Fill);
+        }
+        if (s.Radius is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle")) Refuse(s, "radius", "a board or a rectangle");
+            if (s.Radius.Count != 4 || s.Radius.Any(r => r < 0 || double.IsNaN(r)))
+                throw new ArgumentException($"radius of {Workspace.Q(s.Name)} must be one number or 4 numbers, each 0 or more: give them and call again.");
+        }
+        if (s.Stroke is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "stroke", "a board, a rectangle or an ellipse");
+            CheckColor(s, "stroke", s.Stroke);
+        }
+        if (s.StrokeWidth is not null)
+        {
+            if (s.Stroke is null)
+                throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} needs a stroke: give stroke too, or omit stroke_width.");
+            if (!(s.StrokeWidth > 0))
+                throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} must be above 0.");
+        }
+        if (s.Opacity is not null)
+        {
+            if (s.Kind == "component")
+                throw new ArgumentException($"{Workspace.Q(s.Name)} is a component: opacity cannot be set here, set it on the component's main instead.");
+            if (!(s.Opacity >= 0 && s.Opacity <= 1))
+                throw new ArgumentException($"opacity of {Workspace.Q(s.Name)} must be from 0 to 1.");
+        }
+        if (s.Font is not null)
+        {
+            if (s.Kind != "text") Refuse(s, "font", "a text");
+            if (string.IsNullOrWhiteSpace(s.Font)) throw new ArgumentException($"font of {Workspace.Q(s.Name)} is empty: give the family name of a team font.");
+        }
+        if (s.FontWeight is not null)
+        {
+            if (s.Font is null) throw new ArgumentException($"font_weight of {Workspace.Q(s.Name)} needs a font: give font too, or omit font_weight.");
+            if (s.FontWeight <= 0) throw new ArgumentException($"font_weight of {Workspace.Q(s.Name)} must be above 0.");
+        }
+        if (s.FontSize is not null)
+        {
+            if (s.Kind is "text" or "icon" && s.FontSize <= 0)
+                throw new ArgumentException($"font_size of {Workspace.Q(s.Name)} must be above 0.");
+        }
+        if (s.Glyph is not null && s.Kind != "icon") Refuse(s, "glyph", "an icon");
+        if (s.Kind == "text" && string.IsNullOrEmpty(s.Text))
+            throw new ArgumentException($"{Workspace.Q(s.Name)} is a text without text: give its text.");
+        if (s.Kind == "icon")
+        {
+            if (s.Text is not null)
+                throw new ArgumentException($"{Workspace.Q(s.Name)} is an icon: it draws its glyph, omit text.");
+            if (s.Glyph is null || !GlyphCode.IsMatch(s.Glyph) || Convert.ToInt32(s.Glyph, 16) is >= 0xD800 and <= 0xDFFF)
+                throw new ArgumentException(
+                    $"{Workspace.Q(s.Name)} is an icon: glyph {Workspace.Q(s.Glyph ?? "")} is not a code point, give 4 or 5 hex digits such as « E713 ».");
         }
         if (s.Kind == "component" && string.IsNullOrWhiteSpace(s.Component))
             throw new ArgumentException($"{Workspace.Q(s.Name)} is a component without component: give the component's name in the design system.");
+    }
+
+    private static void CheckColor(ShapeSpec s, string property, string value)
+    {
+        if (!Color.IsMatch(value))
+            throw new ArgumentException($"{property} « {value} » of {Workspace.Q(s.Name)} is not a color: write it as #RRGGBB or #AARRGGBB.");
+    }
+
+    private sealed class TeamFonts(List<(Guid FontId, string Family, int Weight)> rows)
+    {
+        public TeamFont Find(string family, int weight)
+        {
+            var ofFamily = rows.Where(r => string.Equals(r.Family, family, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (ofFamily.Count == 0)
+            {
+                var families = rows.Select(r => r.Family).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                throw new InvalidOperationException(
+                    $"No font named {Workspace.Q(family)} is uploaded to the Penpot team. Team fonts: {Workspace.Names(families)}. " +
+                    "Ask the person to upload it in Penpot, then call again.");
+            }
+            var hit = ofFamily.FirstOrDefault(r => r.Weight == weight);
+            if (hit.Family is null)
+                throw new InvalidOperationException(
+                    $"The font {Workspace.Q(ofFamily[0].Family)} has no weight {weight} in the Penpot team. " +
+                    $"Weights: {string.Join(", ", ofFamily.Select(r => r.Weight).Distinct().Order())}. " +
+                    "Ask the person to upload that weight in Penpot, or use another one, then call again.");
+            return new TeamFont(hit.FontId, hit.Family, hit.Weight);
+        }
+    }
+
+    private async Task<TeamFonts> LoadFontsAsync(Guid fileId, CancellationToken ct)
+    {
+        var reply = await api.CallAsync("get-font-variants", new JsonObject { ["fileId"] = fileId.ToString() }, ct) as JsonArray
+                    ?? new JsonArray();
+        var rows = new List<(Guid, string, int)>();
+        foreach (var node in reply)
+        {
+            if (node is not JsonObject v) continue;
+            var style = Workspace.Str(v["fontStyle"]);
+            if (style is not null && style != "normal") continue;
+            var family = Workspace.Str(v["fontFamily"]);
+            var idText = Workspace.Str(v["fontId"]);
+            if (family is null || !Guid.TryParse(idText, out var fontId)) continue;
+            if (!int.TryParse(v["fontWeight"]?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var weight)) continue;
+            rows.Add((fontId, family, weight));
+        }
+        return new TeamFonts(rows);
     }
 
     private sealed record FoundComponent(

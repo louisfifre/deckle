@@ -4,52 +4,96 @@ namespace PenpotMcp.Penpot;
 
 public sealed record Rect(double X, double Y, double Width, double Height);
 
+/// <summary>A team font as Penpot stores it: the id of the uploaded font, its family and the weight of the variant.</summary>
+public sealed record TeamFont(Guid FontId, string Family, int Weight);
+
+/// <summary>Colors, corner radii, border and layer opacity of a board, a rectangle or an ellipse.</summary>
+public sealed record Look(
+    string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
+    string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null);
+
 public static class Shapes
 {
     public static readonly Guid Root = Guid.Empty;
 
-    public static JsonObject Board(Guid id, Guid pageId, Guid parentId, string name, Rect r, string fill)
+    /// <summary>Turns #RRGGBB or #AARRGGBB (alpha first, as XAML writes it) into Penpot's 6-digit color and an opacity.</summary>
+    public static (string Color, double Opacity) ParseColor(string hex)
+    {
+        if (hex.Length == 9)
+            return ("#" + hex[3..], Math.Round(Convert.ToInt32(hex[1..3], 16) / 255.0, 3));
+        return (hex, 1);
+    }
+
+    public static JsonObject Board(Guid id, Guid pageId, Guid parentId, string name, Rect r, string fill) =>
+        Board(id, pageId, parentId, name, r, new Look(fill, 1));
+
+    public static JsonObject Board(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
     {
         var obj = Base(id, "frame", pageId, parentId, name, r);
         obj["shapes"] = new JsonArray();
-        obj["fills"] = Fills(fill);
-        Tail(obj);
+        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        Tail(obj, look);
         obj["hideFillOnExport"] = false;
         return Change(id, pageId, parentId, obj);
     }
 
-    public static JsonObject Rectangle(Guid id, Guid pageId, Guid parentId, string name, Rect r, string fill)
+    public static JsonObject Rectangle(Guid id, Guid pageId, Guid parentId, string name, Rect r, string fill) =>
+        Rectangle(id, pageId, parentId, name, r, new Look(fill, 1));
+
+    public static JsonObject Rectangle(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
     {
         var obj = Base(id, "rect", pageId, parentId, name, r);
-        obj["fills"] = Fills(fill);
-        Tail(obj);
+        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        Tail(obj, look);
         return Change(id, pageId, parentId, obj);
     }
 
-    public static JsonObject Text(Guid id, Guid pageId, Guid parentId, string name, Rect r, string text, int fontSize)
+    /// <summary>An ellipse is a "circle" in Penpot; it has no corner radii.</summary>
+    public static JsonObject Ellipse(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
+    {
+        var obj = Base(id, "circle", pageId, parentId, name, r);
+        obj["fills"] = Fills(look.FillColor, look.FillOpacity);
+        obj["strokes"] = Strokes(look);
+        if (look.Opacity is { } o) obj["opacity"] = o;
+        return Change(id, pageId, parentId, obj);
+    }
+
+    public static JsonObject Text(
+        Guid id, Guid pageId, Guid parentId, string name, Rect r, string text, int fontSize,
+        string color = "#000000", double colorOpacity = 1, TeamFont? font = null, double? opacity = null, bool centred = false)
     {
         var obj = Base(id, "text", pageId, parentId, name, r);
         obj["growType"] = "fixed";
-        obj["content"] = new JsonObject
+        if (opacity is { } o) obj["opacity"] = o;
+        var leaf = new JsonObject { ["text"] = text };
+        if (font is null)
         {
-            ["type"] = "root",
-            ["children"] = new JsonArray(new JsonObject
-            {
-                ["type"] = "paragraph-set",
-                ["children"] = new JsonArray(new JsonObject
-                {
-                    ["type"] = "paragraph",
-                    ["children"] = new JsonArray(new JsonObject
-                    {
-                        ["text"] = text,
-                        ["fontFamily"] = "sourcesanspro",
-                        ["fontSize"] = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        ["fontWeight"] = "400",
-                        ["fills"] = Fills("#000000"),
-                    }),
-                }),
-            }),
-        };
+            leaf["fontFamily"] = "sourcesanspro";
+            leaf["fontSize"] = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            leaf["fontWeight"] = "400";
+        }
+        else
+        {
+            var weight = font.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            leaf["fontId"] = "custom-" + font.FontId;
+            leaf["fontFamily"] = font.Family;
+            leaf["fontSize"] = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            leaf["fontVariantId"] = "normal-" + weight;
+            leaf["fontWeight"] = weight;
+            leaf["fontStyle"] = "normal";
+        }
+        leaf["fills"] = Fills(color, colorOpacity);
+        var paragraph = new JsonObject { ["type"] = "paragraph" };
+        if (centred) paragraph["textAlign"] = "center";
+        paragraph["children"] = new JsonArray(leaf);
+        var root = new JsonObject { ["type"] = "root" };
+        if (centred) root["verticalAlign"] = "center";
+        root["children"] = new JsonArray(new JsonObject
+        {
+            ["type"] = "paragraph-set",
+            ["children"] = new JsonArray(paragraph),
+        });
+        obj["content"] = root;
         return Change(id, pageId, parentId, obj);
     }
 
@@ -93,16 +137,30 @@ public static class Shapes
     private static JsonObject Identity() =>
         new() { ["a"] = 1, ["b"] = 0, ["c"] = 0, ["d"] = 1, ["e"] = 0, ["f"] = 0 };
 
-    private static JsonArray Fills(string color) =>
-        new(new JsonObject { ["fillColor"] = color, ["fillOpacity"] = 1 });
+    private static JsonArray Fills(string color, double opacity = 1) =>
+        new(new JsonObject { ["fillColor"] = color, ["fillOpacity"] = opacity });
 
-    private static void Tail(JsonObject obj)
+    private static JsonArray Strokes(Look look) =>
+        look.StrokeColor is null
+            ? new JsonArray()
+            : new JsonArray(new JsonObject
+            {
+                ["strokeColor"] = look.StrokeColor,
+                ["strokeOpacity"] = look.StrokeOpacity,
+                ["strokeWidth"] = look.StrokeWidth,
+                ["strokeStyle"] = "solid",
+                ["strokeAlignment"] = "inner",
+            });
+
+    private static void Tail(JsonObject obj, Look look)
     {
-        obj["strokes"] = new JsonArray();
-        obj["r1"] = 0;
-        obj["r2"] = 0;
-        obj["r3"] = 0;
-        obj["r4"] = 0;
+        obj["strokes"] = Strokes(look);
+        var radius = look.Radius;
+        obj["r1"] = radius?[0] ?? 0;
+        obj["r2"] = radius?[1] ?? 0;
+        obj["r3"] = radius?[2] ?? 0;
+        obj["r4"] = radius?[3] ?? 0;
+        if (look.Opacity is { } o) obj["opacity"] = o;
     }
 
     private static JsonObject Change(Guid id, Guid pageId, Guid parentId, JsonObject obj) => new()

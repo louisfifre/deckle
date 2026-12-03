@@ -33,4 +33,11 @@ public static class Args
         if (node is JsonValue v && v.TryGetValue<double>(out var d) && d == Math.Floor(d)) return (int)d;
         throw new ArgumentException($"Parameter « {name} » must be a whole number: give one and call again.");
     }
+
+    public static double? OptionalNumber(JsonObject args, string name)
+    {
+        if (!args.TryGetPropertyValue(name, out var node) || node is null) return null;
+        if (node is JsonValue v && v.TryGetValue<double>(out var d)) return d;
+        throw new ArgumentException($"Parameter « {name} » must be a number: give one and call again.");
+    }
 }

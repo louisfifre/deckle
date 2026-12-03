@@ -33,8 +33,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, texts and design-system components on an exploration page, or on a reference page to redo it from the code."
-                    : "Draws boards, rectangles, texts and design-system components on an exploration page.",
+                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code."
+                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
                 DrawSchema(),
                 async (a, ct) => new ToolOutput(await new Draw(c.Api, profile).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), ParseShapes(a), ct)),
@@ -89,13 +89,30 @@ public static class ToolCatalog
                 Args.Required(s, "kind"), Args.Required(s, "name"),
                 Args.Number(s, "x"), Args.Number(s, "y"), Args.Number(s, "width"), Args.Number(s, "height"),
                 Args.Optional(s, "inside"), Args.Optional(s, "fill"), Args.Optional(s, "text"),
-                Args.OptionalInt(s, "font_size"), Args.Optional(s, "component")));
+                Args.OptionalInt(s, "font_size"), Args.Optional(s, "component"),
+                ParseRadius(s), Args.Optional(s, "stroke"), Args.OptionalNumber(s, "stroke_width"),
+                Args.OptionalNumber(s, "opacity"), Args.Optional(s, "font"), Args.OptionalInt(s, "font_weight"),
+                Args.Optional(s, "glyph")));
         }
         return result;
     }
 
     private static readonly string[] ShapeProperties =
-        ["kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component"];
+    [
+        "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
+        "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
+    ];
+
+    /// <summary>One number becomes the four corners; an array must hold exactly 4 numbers (top-left, top-right, bottom-right, bottom-left).</summary>
+    private static double[]? ParseRadius(JsonObject s)
+    {
+        if (!s.TryGetPropertyValue("radius", out var node) || node is null) return null;
+        if (node is JsonValue v && v.TryGetValue<double>(out var one)) return [one, one, one, one];
+        if (node is JsonArray a && a.Count == 4
+            && a.All(n => n is JsonValue x && x.TryGetValue<double>(out _)))
+            return a.Select(n => n!.GetValue<double>()).ToArray();
+        throw new ArgumentException("Parameter « radius » must be one number or an array of 4 numbers (top-left, top-right, bottom-right, bottom-left): give one and call again.");
+    }
 
     private static JsonObject DrawSchema()
     {
@@ -108,7 +125,7 @@ public static class ToolCatalog
                 ["kind"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["enum"] = new JsonArray("board", "rectangle", "text", "component"),
+                    ["enum"] = new JsonArray("board", "rectangle", "ellipse", "text", "icon", "component"),
                     ["description"] = "What to draw.",
                 },
                 ["name"] = Str("Name of the shape."),
@@ -117,9 +134,28 @@ public static class ToolCatalog
                 ["width"] = Num("Width in pixels; a component keeps its own size."),
                 ["height"] = Num("Height in pixels; a component keeps its own size."),
                 ["inside"] = Str("Board that holds the shape; omit for the page itself."),
-                ["fill"] = Str("Fill color as #RRGGBB, for a board or a rectangle."),
+                ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color."),
                 ["text"] = Str("Text of a text shape."),
-                ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size of a text shape, in pixels." },
+                ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels, for a text or an icon." },
+                ["radius"] = new JsonObject
+                {
+                    ["oneOf"] = new JsonArray(
+                        new JsonObject { ["type"] = "number" },
+                        new JsonObject
+                        {
+                            ["type"] = "array",
+                            ["items"] = new JsonObject { ["type"] = "number" },
+                            ["minItems"] = 4,
+                            ["maxItems"] = 4,
+                        }),
+                    ["description"] = "Corner radius in pixels, one number or 4 (top-left, top-right, bottom-right, bottom-left), for a board or a rectangle.",
+                },
+                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse."),
+                ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke."),
+                ["opacity"] = Num("Opacity of the whole shape, from 0 to 1; any kind but component."),
+                ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text."),
+                ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
+                ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon."),
                 ["component"] = Str("Component name in the design system, for kind component."),
             },
             ["required"] = new JsonArray("kind", "name", "x", "y", "width", "height"),

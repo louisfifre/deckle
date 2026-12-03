@@ -106,9 +106,9 @@ public class HostTests
             ["draw_shapes", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
             sessionTools.Select(t => t.Name).Order().ToArray());
         Assert.Equal(sessionTools.Select(t => t.Name), managerTools.Select(t => t.Name));
-        Assert.Equal("Draws boards, rectangles, texts and design-system components on an exploration page.",
+        Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
             sessionTools.Single(t => t.Name == "draw_shapes").Description);
-        Assert.Equal("Draws boards, rectangles, texts and design-system components on an exploration page, or on a reference page to redo it from the code.",
+        Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code.",
             managerTools.Single(t => t.Name == "draw_shapes").Description);
     }
 
