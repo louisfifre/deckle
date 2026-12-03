@@ -1312,6 +1312,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
 │   │   │   ├── IPhotoDescriber.cs
+│   │   │   ├── ItemDescriptionStore.cs
 │   │   │   ├── MarksApplier.cs
 │   │   │   ├── PhotoDescriber.cs
 │   │   │   ├── PhotoDescription.cs
@@ -1319,7 +1320,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoDescriptionPrompt.cs
 │   │   │   ├── PhotoDescriptionQueue.cs
 │   │   │   ├── PhotoDescriptionRun.cs
-│   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
 │   │   │   ├── PhotoPictureReducer.cs
@@ -3268,11 +3268,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── FileMarkStoreTests.cs
+│   │   │   ├── ItemDescriptionStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
-│   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
