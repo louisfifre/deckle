@@ -116,7 +116,8 @@
                                         <Grid MaxWidth="320">
                                             <StackPanel x:Name="SearchAbsentPanel" Spacing="12">
                                                 <StackPanel Spacing="4">
-                                                    <TextBlock x:Uid="SearchAbsentTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                                    <TextBlock x:Name="SearchAbsentTitle" x:Uid="SearchAbsentTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                                    <TextBlock x:Name="SearchUnknownTitle" x:Uid="SearchUnknownTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
                                                     <TextBlock x:Uid="SearchAbsentBody" TextWrapping="Wrap" />
                                                 </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
@@ -132,11 +133,10 @@
                         </local:AddressBar.TrailingContent>
                     </local:AddressBar>
 
-                    <!-- One toggle per tool but Files, each with its glyph
+                    <!-- One toggle per tool, Files first, each with its glyph
                          and its name; the pressed one is the active tool
-                         (spec, Window). Files has none: it is what shows
-                         when none is pressed. Built from the tool catalog in
-                         code. The divider and the details-pane toggle sit
+                         (spec, Window), and a click on it leaves it pressed.
+                         Built from the tool catalog in code. The divider and the details-pane toggle sit
                          after them. -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="2,0">
                         <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="2">
@@ -218,8 +218,22 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-                <ContentPresenter x:Name="CentreHost" />
+                <!-- What Windows did not do when the window asked it to, from
+                     the pane's menu (File Explorer did not open). Above the
+                     centre, whichever tool shows. -->
+                <InfoBar x:Name="WindowNotice"
+                         Grid.Row="0"
+                         Margin="4,0,4,8"
+                         Severity="Warning"
+                         IsClosable="True"
+                         IsOpen="False" />
+
+                <ContentPresenter x:Name="CentreHost" Grid.Row="1" />
 
                 <!-- While another folder is read and no tool shows yet: the
                      old folder's view is gone from the centre. The margin is
@@ -231,7 +245,7 @@
                              Visibility="Collapsed" />
 
                 <!-- Before any folder is added (12.11). -->
-                <ScrollViewer x:Name="EmptyState" Grid.ColumnSpan="2" Visibility="Collapsed">
+                <ScrollViewer x:Name="EmptyState" Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32" Spacing="24" MaxWidth="584">
                         <StackPanel Spacing="8">
                             <TextBlock x:Uid="EmptyTitle"
@@ -248,6 +262,7 @@
                               Height="120"
                               AllowDrop="True"
                               Background="Transparent"
+                              DragEnter="OnDropZoneDragEnter"
                               DragOver="OnDropZoneDragOver"
                               Drop="OnDropZoneDrop">
                             <Rectangle Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
@@ -269,6 +284,14 @@
                                            HorizontalAlignment="Center"
                                            Style="{StaticResource CaptionTextBlockStyle}"
                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <!-- A drop with no folder in it: said here, where it
+                                     happened, until the next drag or drop. -->
+                                <TextBlock x:Name="DropFoldersOnly"
+                                           x:Uid="EmptyDropFoldersOnly"
+                                           HorizontalAlignment="Center"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                           Visibility="Collapsed" />
                             </StackPanel>
                         </Grid>
 
@@ -314,6 +337,7 @@
                      window owns its frame; the active tool fills it. -->
                 <Border x:Name="DetailsPanel"
                         Grid.Column="1"
+                        Grid.RowSpan="2"
                         Width="320"
                         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                         BorderThickness="1,0,0,0"

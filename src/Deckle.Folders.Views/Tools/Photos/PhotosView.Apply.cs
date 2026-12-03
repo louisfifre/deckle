@@ -17,6 +17,10 @@ namespace Deckle.Folders.Views;
 internal sealed partial class PhotosView
 {
     private bool _applying;
+
+    // The folder the bar of the last apply is about: it closes when the view
+    // shows another folder, as DescribeResult does (_resultFolder).
+    private string? _applyFolder;
     private CancellationTokenSource? _applyCancel;
     private ContentDialog? _summary;
 
@@ -107,10 +111,19 @@ internal sealed partial class PhotosView
             Applying.Visibility = Visibility.Collapsed;
         }
 
+        _applyFolder = place.Path;
         if (outcome is not null) ShowOutcome(outcome);
         else ShowApplyFailed();
         if (_place is not null && FolderPaths.Comparer.Equals(_place.Path, place.Path))
             await ShowAsync(place, SelectedTiles().FirstOrDefault()?.Photo.Path, CancellationToken.None);
+    }
+
+    // Photos "not moved" are about the folder they were in: shown in another,
+    // the bar would speak of photos that are not on screen.
+    private void CloseApplyResultOutsideItsFolder()
+    {
+        if (_place is not { } place || !FolderPaths.Comparer.Equals(_applyFolder ?? "", place.Path))
+            ApplyResult.IsOpen = false;
     }
 
     private void ShowApplyFailed()

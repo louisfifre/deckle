@@ -26,6 +26,15 @@ public sealed partial class FoldersWindow
         ThrowIfToolFailed("files");
     }
 
+    // A drop on the empty state of these items, files and folders alike, as
+    // the drop handler takes it once it has read them; true when the "Only
+    // folders can be added" message is shown afterwards.
+    public async Task<bool> DropForReviewAsync(params string[] paths)
+    {
+        await AddDroppedAsync([.. paths.Where(Directory.Exists)], paths.Length);
+        return DropFoldersOnly.Visibility == Visibility.Visible;
+    }
+
     public async Task ShowToolForReviewAsync(string toolId)
     {
         LastToolFailure = null;

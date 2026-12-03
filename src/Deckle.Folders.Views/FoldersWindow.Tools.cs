@@ -8,8 +8,8 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The tools: their buttons in the top row (all but Files, which shows when
-// none is pressed), the active one's view in the centre, and the window's
+// The tools: their buttons in the top row (Files first, then the others),
+// the active one's view in the centre, and the window's
 // side of the tool seam (IFoldersToolHost).
 public sealed partial class FoldersWindow : IFoldersToolHost
 {
@@ -23,8 +23,8 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     IFileIconProvider IFoldersToolHost.Icons => _icons;
 
-    // Files is the tool that shows when no button is pressed, and the one a
-    // folder opens in: the first of the catalog, with no button of its own.
+    // Files is the tool a folder opens in until it is given another: the first
+    // of the catalog. It has its button like the others, first in the row.
     private IFoldersTool DefaultTool => _tools[0];
 
     // Each added folder remembers the tool it was left in: leave Photos for
@@ -74,7 +74,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     private void BuildToolButtons()
     {
-        foreach (IFoldersTool tool in _tools.Where(t => !ReferenceEquals(t, DefaultTool)))
+        foreach (IFoldersTool tool in _tools)
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             content.Children.Add(new FontIcon { Glyph = tool.Glyph, FontSize = 16 });
@@ -90,15 +90,37 @@ public sealed partial class FoldersWindow : IFoldersToolHost
             };
             ToolTipService.SetToolTip(button, tool.Name);
             AutomationProperties.SetName(button, tool.Name);
-            // A click on the pressed one gives the window back to Files.
-            button.Click += (_, _) => SwitchTo(ReferenceEquals(tool, ActiveTool) ? DefaultTool : tool);
+            button.Click += (_, _) => OnToolButtonClick(tool);
             _toolButtons[tool.Id] = button;
             ToolButtons.Children.Add(button);
         }
         MarkActiveTool();
     }
 
-    // The pressed button is the active tool; with none pressed Files shows.
+    // A job is left by choosing another, never by unticking the one in
+    // progress (spec, Moving among folders): the ToggleButton has already
+    // unchecked itself on this click, so a click on the active tool presses it
+    // again and does nothing else.
+    private void OnToolButtonClick(IFoldersTool tool)
+    {
+        if (ReferenceEquals(tool, ActiveTool)) MarkActiveTool();
+        else SwitchTo(tool);
+    }
+
+    // What the self-check presses: the button as a click takes it. Returns
+    // whether the button is pressed afterwards.
+    public bool ClickToolButtonForReview(string toolId)
+    {
+        ToggleButton button = _toolButtons[toolId];
+        if (!button.IsEnabled) return button.IsChecked == true;
+        button.IsChecked = button.IsChecked != true;
+        OnToolButtonClick(_tools.First(t => t.Id == toolId));
+        return button.IsChecked == true;
+    }
+
+    public IReadOnlyList<string> PressedToolsForReview => [.. _toolButtons.Where(b => b.Value.IsChecked == true).Select(b => b.Key)];
+
+    // The pressed button is the active tool, in a folder.
     // At Home, and so with no folder added, there is nothing for a tool to
     // look at, so none is pressed (12.11 draws every tool as a bare, disabled
     // glyph); each folder's tool is remembered and presses again in it.

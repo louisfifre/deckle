@@ -1356,7 +1356,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
 │   │   ├── Deckle.Folders.csproj
-│   │   └── DeckleFoldersSource.cs
+│   │   ├── DeckleFoldersSource.cs
+│   │   └── DeckleFoldersSource.SilentFailures.cs
 │   ├── Deckle.Folders.App/
 │   │   ├── app.manifest
 │   │   ├── App.SelfCheck.cs

@@ -28,6 +28,8 @@
   <data name="Search" xml:space="preserve"><value>Search</value></data>
   <!-- The search button's panel (12.13) -->
   <data name="SearchAbsentTitle.Text" xml:space="preserve"><value>Command Palette isn't installed</value></data>
+  <data name="SearchUnknownTitle.Text" xml:space="preserve"><value>Folders couldn't check whether the Command Palette is installed.</value></data>
+  <data name="EmptyDropFoldersOnly.Text" xml:space="preserve"><value>Only folders can be added. Drop a folder here.</value></data>
   <data name="SearchAbsentBody.Text" xml:space="preserve"><value>Deckle Folders searches through PowerToys Command Palette, a free tool from Microsoft. Install PowerToys to use it.</value></data>
   <data name="SearchInstallPowerToys.Content" xml:space="preserve"><value>Install PowerToys…</value></data>
   <data name="SearchLater.Content" xml:space="preserve"><value>Not now</value></data>
