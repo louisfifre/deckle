@@ -484,6 +484,42 @@ internal static class ComfortWalk
             Check(browser.ClickFindCloseForReview(), "the close button offered no invoke");
             await WaitUntil(() => !browser.FindBarShownForReview, "the bar hidden");
         });
+
+        // Typing while no field of the page has the focus opens the search with
+        // what was typed; typing in a field of the page stays the page's.
+        await Gesture("find-by-typing", async s =>
+        {
+            s.Via = "a character posted to the engine's input window (no key of the keyboard is pressed)";
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            s.Mark();
+            // k is in the page once ("haystack"); the last search, "needle", three times.
+            Check(EngineKeys.Type('k'), "the page's input window is not focused");
+            await WaitUntil(() => browser.FindBarShownForReview, "the find bar opened by typing");
+            Check(browser.FindTextForReview == "k", $"the find box holds \"{browser.FindTextForReview}\", not the typed k");
+            await WaitUntil(() => browser.FindMatchesForReview == 1, "the one match of the typed k");
+        });
+        await Note($"find by typing: k typed with no field focused: bar shown {browser.FindBarShownForReview}, box \"{browser.FindTextForReview}\", {browser.FindMatchesForReview} matches (expected 1)");
+        await Gesture("find-by-typing-close", async s =>
+        {
+            s.Mark();
+            Check(browser.ClickFindCloseForReview(), "the close button offered no invoke");
+            await WaitUntil(() => !browser.FindBarShownForReview, "the bar hidden");
+        });
+        await Gesture("type-in-page-field", async s =>
+        {
+            s.Via = "a character posted to the engine's input window while a field of the page has the focus";
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            await browser.ExecuteScriptAsync("(function(){var i=document.createElement('input');i.id='typed';document.body.appendChild(i);i.focus();})()");
+            await Task.Delay(300);
+            s.Mark();
+            Check(EngineKeys.Type('n'), "the page's input window is not focused");
+            await WaitScriptIs("document.getElementById('typed').value", "\"n\"", "the page's field holds the typed n");
+            await Task.Delay(600);
+            Check(!browser.FindBarShownForReview, "the find bar opened while a field of the page had the focus");
+        });
+        await Note($"type in a page field: bar shown {browser.FindBarShownForReview} (expected False)");
         browser.CloseTab(haystack);
         await browser.SelectAsync(home);
         await Task.Delay(300);

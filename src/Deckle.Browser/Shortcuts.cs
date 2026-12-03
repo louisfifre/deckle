@@ -109,6 +109,18 @@ public static class ZoomKeys
         ctrl && !alt && VirtualKeys.Contains(virtualKey);
 }
 
+// Typing while no field of the page has the focus opens the search of the page
+// with what was typed, as the spec asks. The page alone knows whether a field
+// has the focus and whether it kept the key for itself (a site's own one-key
+// shortcut); the window only notices a character reaching the page and asks it.
+// A space, Enter, Tab or Backspace never starts a search: they scroll, follow
+// or go back in the page.
+public static class TypeToFind
+{
+    /// <summary>Whether a character typed in the page can start a search of the page.</summary>
+    public static bool CanStart(char c) => !char.IsControl(c) && !char.IsWhiteSpace(c);
+}
+
 // The tabs closed in this window, most recent last, so Ctrl+Shift+T opens the
 // last one again. Memory only, never saved, and small.
 public sealed class ClosedTabs(int capacity = 20)

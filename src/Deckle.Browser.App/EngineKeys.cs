@@ -10,7 +10,7 @@ namespace Deckle.Browser.App;
 // own keyboard path before it is not exercised.
 internal static class EngineKeys
 {
-    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_MOUSEWHEEL = 0x020A;
+    private const uint WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_MOUSEWHEEL = 0x020A;
     private const int VK_CONTROL = 0x11, VK_LCONTROL = 0xA2;
     private const int MK_CONTROL = 0x0008, WHEEL_DELTA = 120;
 
@@ -41,6 +41,20 @@ internal static class EngineKeys
         return true;
     }
 
+    /// <summary>A character typed without a modifier, down, its character, then up, to the focused
+    /// window, as a pressed key reaches it. False when no window of this thread has the focus.</summary>
+    public static bool Type(char c)
+    {
+        IntPtr focus = GetFocus();
+        if (focus == IntPtr.Zero) return false;
+        int virtualKey = VkKeyScan(c) & 0xFF;
+        uint scan = MapVirtualKey((uint)virtualKey, 0);
+        SendMessage(focus, WM_KEYDOWN, virtualKey, (IntPtr)(1 | (scan << 16)));
+        SendMessage(focus, WM_CHAR, (IntPtr)c, (IntPtr)(1 | (scan << 16)));
+        SendMessage(focus, WM_KEYUP, virtualKey, (IntPtr)(1 | (scan << 16) | (1u << 30) | (1u << 31)));
+        return true;
+    }
+
     /// <summary>One Ctrl+wheel notch (up when notches is positive) over the focused window.</summary>
     public static bool WheelWithCtrl(int notches)
     {
@@ -60,6 +74,7 @@ internal static class EngineKeys
     [DllImport("user32.dll")] private static extern bool GetKeyboardState(byte[] state);
     [DllImport("user32.dll")] private static extern bool SetKeyboardState(byte[] state);
     [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern short VkKeyScan(char c);
     [DllImport("user32.dll", EntryPoint = "SendMessageW")] private static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hwnd, ref POINT point);
 }

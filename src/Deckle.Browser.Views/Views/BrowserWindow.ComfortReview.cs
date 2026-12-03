@@ -108,6 +108,9 @@ public sealed partial class BrowserWindow
 
     public int FindMatchesForReview => _findMatches;
 
+    /// <summary>The text in the find box, as typing in the page left it.</summary>
+    public string FindTextForReview => FindBox.Text;
+
     public int FindActiveForReview => _findActive;
 
     public string FindCountTextForReview => FindCountText.Text;

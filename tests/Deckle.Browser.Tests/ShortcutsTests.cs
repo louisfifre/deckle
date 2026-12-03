@@ -121,3 +121,21 @@ public sealed class ZoomKeysTests
                 Assert.Null(Shortcuts.Find(new KeyGesture(names[key], Ctrl: true, Shift: shift)));
     }
 }
+
+[Trait("Category", "unit")]
+public sealed class TypeToFindTests
+{
+    [Theory]
+    [InlineData('n', true)]
+    [InlineData('N', true)]
+    [InlineData('7', true)]
+    [InlineData('é', true)]
+    [InlineData('?', true)]
+    [InlineData(' ', false)]    // space scrolls the page
+    [InlineData('\r', false)]   // Enter follows a link
+    [InlineData('\t', false)]   // Tab moves the focus
+    [InlineData('\b', false)]   // Backspace
+    [InlineData('\u001b', false)] // Escape
+    public void OnlyAPrintedCharacterStartsASearch(char c, bool starts) =>
+        Assert.Equal(starts, TypeToFind.CanStart(c));
+}

@@ -168,6 +168,9 @@
   <data name="Adblock_Blocked" xml:space="preserve">
     <value>{0} blocked on this page</value>
   </data>
+  <data name="Adblock_OffForSite" xml:space="preserve">
+    <value>The ad blocker is off on this site</value>
+  </data>
   <data name="Adblock_Loading" xml:space="preserve">
     <value>The ad blocker is getting its lists</value>
   </data>
@@ -249,8 +252,17 @@
   <data name="Permission_Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="SiteSettings_Secure" xml:space="preserve">
+    <value>Connection is secure</value>
+  </data>
+  <data name="SiteSettings_NotSecure" xml:space="preserve">
+    <value>Connection is not secure</value>
+  </data>
+  <data name="SiteSettings_Blocker" xml:space="preserve">
+    <value>Ad blocker</value>
+  </data>
   <data name="SiteSettings_Empty" xml:space="preserve">
-    <value>No saved choices for this site.</value>
+    <value>No permission saved for this site.</value>
   </data>
   <data name="Download_ExecutableTitle" xml:space="preserve">
     <value>Download this file?</value>
