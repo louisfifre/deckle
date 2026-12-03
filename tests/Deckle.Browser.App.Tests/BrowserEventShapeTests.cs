@@ -39,10 +39,10 @@ public sealed class BrowserEventShapeTests
             () => DeckleBrowserAppSource.Log.AppStarting("1.2.3-shape", "build-shape", "session-shape-a", 4101));
 
     [Fact]
-    public void AppEndedIsWrittenWithTheSessionAndPid() =>
+    public void AppEndedIsWrittenWithTheSessionThePidTheOutcomeAndTheDuration() =>
         CallAndRead(DeckleBrowserAppSource.Log, nameof(DeckleBrowserAppSource.AppEnded), DeckleBrowserAppSource.EvtAppEnded,
-            ["session-shape-b", 4102],
-            () => DeckleBrowserAppSource.Log.AppEnded("session-shape-b", 4102));
+            ["session-shape-b", 4102, "outcome-shape", 1234L],
+            () => DeckleBrowserAppSource.Log.AppEnded("session-shape-b", 4102, "outcome-shape", 1234L));
 
     [Fact]
     public void UnhandledExceptionIsWrittenWithTheOriginTheTypeAndTheMessage() =>

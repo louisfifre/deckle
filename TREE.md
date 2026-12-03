@@ -3088,6 +3088,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── BrowserWindowLifetimeBugNotes.md
