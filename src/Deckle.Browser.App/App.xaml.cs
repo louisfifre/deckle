@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Deckle.Browser.Views;
 using Deckle.Contributions;
 using Deckle.Core;
@@ -50,6 +51,8 @@ public partial class App : Application
     private DispatcherQueue? _ui;
     private readonly List<BrowserWindow> _appWindows = [];
     private bool _diagnosticsStarted;
+    private readonly long _startedAt = Stopwatch.GetTimestamp();
+    private int _ended;
 
     public App()
     {
@@ -67,12 +70,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             ReportUnhandled("app_domain", e.ExceptionObject as Exception);
 
-        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
-        {
-            if (!_diagnosticsStarted) return;
-            DeckleBrowserAppSource.Log.AppEnded(DeckleEventSource.SessionId, Environment.ProcessId);
-            DiagnosticsHost.Flush(FlushDeadline);
-        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => WriteAppEnded("process-exit");
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -186,7 +184,22 @@ public partial class App : Application
     {
         _resident?.Release();
         _resident = null;
+        WriteAppEnded("quit");
         Exit();
+    }
+
+    // Trap: an end written from AppDomain.ProcessExit did not reach the log. On
+    // 3 December no run's log held an AppEnded, the self-check's included,
+    // although its exit runs that handler and flushes: the runtime most likely
+    // turns its event listeners off as the process starts to exit. So the end is
+    // written on each way out, before the exit; ProcessExit stays as the net for
+    // an exit that took none of them. Written once.
+    private void WriteAppEnded(string outcome)
+    {
+        if (!_diagnosticsStarted || Interlocked.Exchange(ref _ended, 1) == 1) return;
+        DeckleBrowserAppSource.Log.AppEnded(
+            DeckleEventSource.SessionId, Environment.ProcessId, outcome, (long)Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds);
+        DiagnosticsHost.Flush(FlushDeadline);
     }
 
     private static readonly SurvivedExceptionLedger SurvivedLedger = new();

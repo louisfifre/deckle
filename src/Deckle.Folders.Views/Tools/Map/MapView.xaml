@@ -78,6 +78,27 @@
         </Grid>
 
         <StackPanel Grid.Row="1">
+            <!-- While the folder is read: how many files are read so far, and
+                 Stop, which keeps what was read (as the sizes tool's line). -->
+            <Grid x:Name="ReadingLine" Margin="16,0,4,4" MinHeight="32" ColumnSpacing="12" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ReadingText"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           VerticalAlignment="Center" />
+                <Button x:Name="StopButton" Grid.Column="1" Click="OnStopClick" />
+            </Grid>
+            <!-- The person stopped the reading: the list is partial. -->
+            <InfoBar x:Name="Stopped"
+                     Margin="4,0,4,8"
+                     Severity="Informational"
+                     IsClosable="False"
+                     IsOpen="False" />
             <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
             <InfoBar x:Name="Truncated"
                      Margin="4,0,4,8"
@@ -132,6 +153,7 @@
                   IsItemClickEnabled="False"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnRowsDoubleTapped"
+                  Tapped="OnRowsTapped"
                   KeyDown="OnRowsKeyDown">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise

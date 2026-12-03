@@ -51,6 +51,23 @@ public static class SizesReview
         await Task.Delay(500);
     }
 
+    // One plain click on the row of that path with Windows' click mode forced
+    // to single, through the handler a click takes. False when the row is not
+    // on screen.
+    public static bool SingleClickRow(FoldersWindow window, string path)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view)) return false;
+        view.SingleClickForReview = true;
+        try
+        {
+            return view.ClickRowForReview(path);
+        }
+        finally
+        {
+            view.SingleClickForReview = null;
+        }
+    }
+
     // Presses Stop, as a click does.
     public static void Stop(FoldersWindow window)
     {

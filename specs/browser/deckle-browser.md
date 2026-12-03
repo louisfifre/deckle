@@ -1,6 +1,6 @@
 # Browse the web in a window of your own, with your sites at hand and the ads gone
 
-> Not reviewed.
+> Pre-reviewed by Louis on 3 December 2026, not validated: read fast, to build from and to improve.
 
 ## Need
 

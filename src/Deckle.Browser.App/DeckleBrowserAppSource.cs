@@ -37,15 +37,18 @@ public sealed class DeckleBrowserAppSource : DeckleEventSource
     }
 
     // Paired with AppStarting by the session and the pid; an AppStarting
-    // without it reads as a run that was killed.
+    // without it reads as a run that was killed. outcome says which way the app
+    // left ("quit", the self-check's outcome, "process-exit"), duration_ms how
+    // long it ran.
     [Event(EvtAppEnded,
+           Version = 1,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "Deckle Browser ended")]
-    public void AppEnded(string session, int pid)
+    public void AppEnded(string session, int pid, string outcome, long duration_ms)
     {
-        if (IsEnabled()) WriteEvent(EvtAppEnded, session, pid);
+        if (IsEnabled()) WriteEvent(EvtAppEnded, session, pid, outcome, duration_ms);
     }
 
     // The exception ends the app (the AppDomain net).
@@ -97,9 +100,9 @@ public sealed class DeckleBrowserAppSource : DeckleEventSource
     [Event(EvtWebViewMeasured,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "processes={0} | private_bytes={1}")]
-    public void WebViewMeasured(long processes, long private_bytes)
+           Message = "processes_count={0} | private_bytes={1}")]
+    public void WebViewMeasured(long processes_count, long private_bytes)
     {
-        if (IsEnabled()) WriteEvent(EvtWebViewMeasured, processes, private_bytes);
+        if (IsEnabled()) WriteEvent(EvtWebViewMeasured, processes_count, private_bytes);
     }
 }

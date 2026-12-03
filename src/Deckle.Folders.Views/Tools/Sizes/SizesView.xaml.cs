@@ -61,10 +61,53 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
     // list makes by itself are not taken for the person's.
     private bool _filling;
 
+    // What the details panel holds: the selected file's or folder's own
+    // details first (spec, Looking at files 7), then the folder's total and its
+    // heaviest files, which stay whatever is selected (Freeing space 2). The
+    // two are one element for the window's life; only the slot changes.
+    private readonly StackPanel _details = new();
+    private readonly ContentPresenter _itemSlot = new();
+    private CancellationTokenSource? _itemLoading;
+
+    // The selection's own details above the folder's panel; a row with no
+    // path of its own (the place's loose files) has none.
+    private void SelectItem(string? path)
+    {
+        _itemLoading?.Cancel();
+        _itemSlot.Content = null;
+        if (path is not null && _place is not null && !FolderPaths.Comparer.Equals(path, _place.Path)
+            && Entry(path) is { } entry)
+        {
+            _itemLoading = new CancellationTokenSource();
+            _itemSlot.Content = FileDetails.For(entry, _place.Path, _host, _itemLoading.Token);
+        }
+        _host.Select(path, _details);
+    }
+
+    private static FolderEntry? Entry(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                var folder = new DirectoryInfo(path);
+                return new FolderEntry(folder.Name, folder.FullName, true, null, folder.LastWriteTime);
+            }
+            var file = new FileInfo(path);
+            return file.Exists ? new FolderEntry(file.Name, file.FullName, false, file.Length, file.LastWriteTime) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public SizesView(IFoldersToolHost host)
     {
         _host = host;
         _panel = new SizesPanel(host.Icons);
+        _details.Children.Add(_itemSlot);
+        _details.Children.Add(_panel);
         InitializeComponent();
         Rows.ItemsSource = _rows;
         HeaderName.Text = FoldersText.Get("Sizes_HeaderName");
@@ -118,7 +161,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
 
         // The panel is about the folder from the start and fills in as the
         // analysis goes (12.23).
-        _host.Select(selection, _panel);
+        SelectItem(selection);
         SizeScan scan;
         if (follow) scan = left!;
         else
@@ -371,7 +414,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
             _filling = false;
         }
         _panel.Mark(row?.Kind == SizeRowKind.HeavyFile ? row.Path : null);
-        _host.Select(selection, _panel);
+        SelectItem(selection);
     }
 
     // A row asks the shell for its icon when the list realizes its container,
@@ -404,7 +447,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
             if (_report is not null) ShowRows(_report);
         }
         _panel.Mark(row?.Kind == SizeRowKind.HeavyFile ? row.Path : null);
-        _host.Select(row?.Path, _panel);
+        SelectItem(row?.Path);
     }
 
     // A click on one of the heaviest files in the panel selects it in the main
@@ -426,12 +469,47 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
         {
             _filling = false;
         }
-        _host.Select(file.Path, _panel);
+        SelectItem(file.Path);
     }
 
+    // With one click set in Windows the first click already entered the
+    // folder: entering again would go one folder deeper.
     private void OnRowsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        if (ClickToOpen.IsSingleClick(SingleClickForReview)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is SizeRow row) Enter(row);
+    }
+
+    // Windows set to "Single-click to open an item": a plain click opens the
+    // row as a double-click does, as in the file tool (ClickToOpen).
+    private void OnRowsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!ClickToOpen.IsSingleClick(SingleClickForReview)) return;
+        TapRow(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The row is the source's own, unless the caller (the self-check) names it.
+    private void TapRow(DependencyObject? source, DependencyObject items, SizeRow? row = null)
+    {
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
+        row ??= (source as FrameworkElement)?.DataContext as SizeRow;
+        if (row is not null) Enter(row);
+    }
+
+    // Windows' click mode forced for the walk (null: as Windows is set).
+    internal bool? SingleClickForReview { get; set; }
+
+    // A plain click on the row of that path, through the handler a click takes.
+    // False when no such row is shown.
+    internal bool ClickRowForReview(string path)
+    {
+        SizeRow? row = Rows.Items.OfType<SizeRow>().FirstOrDefault(r => string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return false;
+        Rows.ScrollIntoView(row);
+        Rows.UpdateLayout();
+        if (Rows.ContainerFromItem(row) is not FrameworkElement container) return false;
+        if (ClickToOpen.IsSingleClick(SingleClickForReview)) TapRow(container, Rows, row);
+        return true;
     }
 
     private void OnRowsKeyDown(object sender, KeyRoutedEventArgs e)

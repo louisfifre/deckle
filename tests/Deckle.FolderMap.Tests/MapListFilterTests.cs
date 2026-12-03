@@ -58,4 +58,53 @@ public sealed class MapListFilterTests
         Assert.Equal(map.Items.Count(i => i.Kind != MapItemKind.Script), shown.Count);
         Assert.Equal(map.Items.Count, MapListFilter.All.Apply(map.Items).Count);
     }
+
+    [Fact]
+    public void AHiddenFamilyLeavesTheList()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+        var filter = MapListFilter.All with { HiddenFamilies = new HashSet<MapFileFamily> { MapFileFamily.Code } };
+
+        IReadOnlyList<MapItem> shown = filter.Apply(map.Items);
+
+        Assert.DoesNotContain(shown, i => i.Family == MapFileFamily.Code);
+        Assert.Equal(map.Items.Count(i => i.Family != MapFileFamily.Code), shown.Count);
+        Assert.Contains(map.Items, i => i.Family == MapFileFamily.Code);
+    }
+
+    [Fact]
+    public void TheFiltersCombine()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+        var filter = new MapListFilter(true, new HashSet<MapItemKind> { MapItemKind.Script })
+        {
+            HiddenFamilies = new HashSet<MapFileFamily> { MapFileFamily.Other },
+        };
+
+        IReadOnlyList<MapItem> shown = filter.Apply(map.Items);
+
+        Assert.NotEmpty(shown);
+        Assert.All(shown, i =>
+        {
+            Assert.True(i.IsAlwaysRead);
+            Assert.NotEqual(MapItemKind.Script, i.Kind);
+            Assert.NotEqual(MapFileFamily.Other, i.Family);
+        });
+        Assert.Equal(map.Items.Count(i => i.IsAlwaysRead && i.Kind != MapItemKind.Script && i.Family != MapFileFamily.Other), shown.Count);
+    }
+
+    [Fact]
+    public void OnlyTheFamiliesTheFolderHoldsAreOffered()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+
+        IReadOnlyList<MapFileFamily> offered = MapFileFamilies.PresentIn(map.Items);
+
+        Assert.Equal(map.Items.Select(i => i.Family).Distinct().Order(), offered.Order());
+        Assert.DoesNotContain(MapFileFamily.Videos, offered);
+        Assert.Contains(MapFileFamily.Documents, offered);
+    }
 }
