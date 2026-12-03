@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Console harness for the ASR LoRA trial: runs Deckle's own Parakeet runtime over a list of WAV files.
+       Root Directory.Build.props / Directory.Packages.props / Directory.Build.rsp apply as they are
+       (net10.0-windows, x64, artifacts layout). Needs InternalsVisibleTo "Transcribe" in Deckle.Transcription.Parakeet. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Transcribe</AssemblyName>
+    <RootNamespace>Deckle.AsrLora.Transcribe</RootNamespace>
+    <!-- Same as Deckle.App: Windows App SDK self-contained, no packaging, so the Windows ML
+         onnxruntime.dll and DirectML.dll land in the output (runtimes, win-x64, native). -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Deckle.Transcription.Parakeet\Deckle.Transcription.Parakeet.csproj" />
+    <ProjectReference Include="..\..\..\src\Deckle.Transcription\Deckle.Transcription.csproj" />
+  </ItemGroup>
+</Project>
