@@ -71,6 +71,23 @@ internal static partial class FoldersSelfCheck
         });
 
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
+
+        // The strip beneath the large photo and the buttons above it, on a
+        // photo with no mark: a click on a thumbnail shows that photo; Keep
+        // marks it and pressed again clears it, so the marks the later states
+        // read are the walk's own.
+        await Capture("photos-large-strip", async () =>
+        {
+            string? shown = await PhotosReview.ClickStripAsync(window, "DSC_0205.JPG");
+            if (shown != "DSC_0205.JPG")
+                throw new InvalidOperationException($"A click on the strip showed {shown ?? "no photo"}, not DSC_0205.JPG.");
+            FileMark marked = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+            if (marked != FileMark.Keep)
+                throw new InvalidOperationException($"Keep above the photo left the mark {marked}.");
+        });
+        FileMark cleared = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+        if (cleared != FileMark.None)
+            throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
         await Capture("photos-apply-summary", async () =>
@@ -80,6 +97,14 @@ internal static partial class FoldersSelfCheck
         }, keepPopups: true);
         PhotosReview.CloseApplySummary(window);
         await Task.Delay(300);
+
+        // "Rename by date taken…" on two photos, through the menu's handler,
+        // in the photo tool: the dialog lists each photo's current and new
+        // name, date first (spec, Sorting photos 10), and is cancelled, so
+        // the files keep their names.
+        gate.ThrowIfDone();
+        step("folders/photos-rename-by-date");
+        RequireRenameDialog(await PhotosReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
 
         await WalkFoldersPhotoDescriptionsAsync(window, (state, reach) => Capture(state, reach));
 
@@ -114,6 +139,26 @@ internal static partial class FoldersSelfCheck
             await window.SelectForReviewAsync("DSC_0207.JPG");
         });
         await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
+
+        // The same in the file tool, on two photos selected in the list.
+        gate.ThrowIfDone();
+        step("folders/files-rename-by-date");
+        RequireRenameDialog(await FilesReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
+    }
+
+    // The dialog named each photo's new name as the rule gives it from the
+    // sample's capture data, and nothing moved on the disk.
+    private static void RequireRenameDialog(IReadOnlyList<(string Current, string New)> lines, string shoot)
+    {
+        (string, string)[] expected =
+        [
+            ("DSC_0201.JPG", "2026-06-14_140507_DSC_0201.JPG"),
+            ("DSC_0202.JPG", "2026-06-14_140607_DSC_0202.JPG"),
+        ];
+        if (!lines.Select(l => (l.Current, l.New)).SequenceEqual(expected))
+            throw new InvalidOperationException("The dialog of Rename by date taken listed " + string.Join(", ", lines.Select(l => $"{l.Current} -> {l.New}")) + ".");
+        if (expected.Any(e => !File.Exists(Path.Combine(shoot, e.Item1)) || File.Exists(Path.Combine(shoot, e.Item2))))
+            throw new InvalidOperationException("Cancelling the dialog of Rename by date taken left the photos renamed.");
     }
 
     // ── Descriptions ──────────────────────────────────────────────────────

@@ -21,13 +21,13 @@ internal static class FoldersGlyphs
     public const string SizesTool = "";
     public const string MapTool = "";
 
-    public const string EnlargeGraph = ""; // FullScreen: the map's graph, from the panel to the centre
 
     public const string ShowInFolder = "";  // FolderOpen
     public const string RecycleBin = "";    // Delete (the bin)
 
     public const string More = "";       // More: the three dots of an item's menu
     public const string OpenItem = "";   // OpenFile
+    public const string RenameItem = "";  // Rename
     public const string ClearMark = "";  // Clear
 
     public const string DisplayList ="";

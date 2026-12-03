@@ -35,6 +35,26 @@ public static class PhotosReview
         await Task.Delay(100);
     }
 
+    // A click on the strip's thumbnail of the named photo, then the photo shown
+    // large as it stands.
+    public static async Task<string?> ClickStripAsync(Window window, string name)
+    {
+        PhotosView view = Find(window);
+        if (!view.ClickStripForReview(name))
+            throw new InvalidOperationException($"No photo {name} in the strip of the large photo.");
+        await Task.Delay(150);
+        return view.LargeNameForReview;
+    }
+
+    // Keep or Delete above the large photo; returns the mark the photo carries.
+    public static async Task<FileMark> PressLargeMarkAsync(Window window, FileMark mark)
+    {
+        PhotosView view = Find(window);
+        view.PressLargeMarkForReview(mark);
+        await Task.Delay(150);
+        return view.LargeMarkForReview;
+    }
+
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();
 
     // Returns once the summary is on screen; false when there was nothing to
@@ -56,6 +76,13 @@ public static class PhotosReview
             view.SummaryOpened -= OnOpened;
         }
     }
+
+    // "Rename by date taken…" on those photos through the menu's handler: the
+    // dialog's lines as it drew them, the dialog then cancelled so nothing
+    // moves. Throws when the dialog did not open.
+    public static async Task<IReadOnlyList<(string Current, string New)>> RenameByDateAsync(Window window, params string[] names) =>
+        await Find(window).RenameByDateForReviewAsync(names, TimeSpan.FromSeconds(10))
+            ?? throw new InvalidOperationException("The dialog of Rename by date taken did not open in the photo tool.");
 
     public static void CloseApplySummary(Window window) => Find(window).CloseSummary();
 

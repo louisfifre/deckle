@@ -83,6 +83,33 @@ public sealed class BrowserSessionTests
     }
 
     [Fact]
+    public void MovingATabByOnePlaceSwapsItWithItsNeighbourAndKeepsTheSelection()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        var c = s.OpenTab("c");
+        s.Select(b.Id);
+        s.Move(b.Id, 0);
+        Assert.Equal([b, a, c], s.Tabs);
+        s.Move(b.Id, 1);
+        Assert.Equal([a, b, c], s.Tabs);
+        Assert.Equal(b.Id, s.SelectedId);
+    }
+
+    [Fact]
+    public void MovingATabPastTheEndsKeepsItAtTheEnd()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        s.Move(b.Id, 5);
+        Assert.Equal([a, b], s.Tabs);
+        s.Move(a.Id, -1);
+        Assert.Equal([a, b], s.Tabs);
+    }
+
+    [Fact]
     public void PinningMakesTheTabAPinnedSiteAtTheEndKeepingItsId()
     {
         var s = new BrowserSession();
@@ -118,6 +145,42 @@ public sealed class BrowserSessionTests
         s.Pin(a.Id);
         s.Select(a.Id);
         Assert.Equal(a.Id, s.SelectedId);
+    }
+
+    [Fact]
+    public void PinningRecordsTheTabsAddressAsThePinnedAddress()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("https://a.test/");
+        s.Pin(a.Id);
+        a.Url = "https://a.test/elsewhere";
+        Assert.Equal("https://a.test/", a.PinnedAddress);
+    }
+
+    [Fact]
+    public void DeselectingTheSelectedPinnedSiteSelectsTheFirstTabAndKeepsTheTile()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        var c = s.OpenTab("c");
+        s.Pin(a.Id);
+        s.Select(a.Id);
+        s.Deselect(a.Id);
+        Assert.Equal(b.Id, s.SelectedId);
+        Assert.Equal([a], s.Pinned);
+        Assert.Equal([b, c], s.Tabs);
+    }
+
+    [Fact]
+    public void DeselectingThePinnedSiteWithNoTabSelectsNothing()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        s.Pin(a.Id);
+        s.Deselect(a.Id);
+        Assert.Null(s.SelectedId);
+        Assert.Equal([a], s.Pinned);
     }
 
     [Fact]

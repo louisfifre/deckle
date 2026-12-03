@@ -83,7 +83,7 @@
   <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
-  <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
+  <data name="Tool_Media" xml:space="preserve"><value>Media</value></data>
   <data name="Tool_Sizes" xml:space="preserve"><value>Sizes</value></data>
   <data name="Tool_Map" xml:space="preserve"><value>Map</value></data>
   <data name="Tool_Placeholder" xml:space="preserve"><value>This tool isn't built yet.</value></data>
@@ -154,6 +154,12 @@
   <data name="Details_Size" xml:space="preserve"><value>Size</value></data>
   <data name="Details_Modified" xml:space="preserve"><value>Date modified</value></data>
   <data name="Details_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Song_Section" xml:space="preserve"><value>Song</value></data>
+  <data name="Song_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Song_Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Song_Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Song_Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Song_Track" xml:space="preserve"><value>Track</value></data>
   <data name="Kind_Folder" xml:space="preserve"><value>File folder</value></data>
   <data name="Kind_File" xml:space="preserve"><value>File</value></data>
   <data name="Kind_File_Format" xml:space="preserve"><value>{0} File</value></data>
@@ -170,6 +176,8 @@
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
   <data name="Photos_Previous" xml:space="preserve"><value>Previous photo (Left Arrow)</value></data>
   <data name="Photos_Next" xml:space="preserve"><value>Next photo (Right Arrow)</value></data>
+  <data name="Photos_Strip" xml:space="preserve"><value>Photos of the folder, to show large</value></data>
+  <data name="Photos_Rank_Format" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Photos_Kind_Raw" xml:space="preserve"><value>Raw</value></data>
   <data name="Photos_Kind_Format" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Photos_KindRank_Format" xml:space="preserve"><value>{0} · {1} of {2}</value></data>
@@ -199,6 +207,29 @@
   <data name="Photos_Summary_Confirm_One" xml:space="preserve"><value>Move {0} photo to the Recycle Bin</value></data>
   <data name="Photos_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} photos to the Recycle Bin</value></data>
   <data name="Photos_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <!-- "Rename by date taken…": the item of the menu and the dialog it opens (spec, Sorting photos 10). -->
+  <data name="Photos_Menu_RenameByDate" xml:space="preserve"><value>Rename by date taken…</value></data>
+  <data name="Photos_Rename_Title" xml:space="preserve"><value>Rename by date taken</value></data>
+  <data name="Photos_Rename_Confirm" xml:space="preserve"><value>Rename</value></data>
+  <data name="Photos_Rename_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Photos_Rename_Nothing" xml:space="preserve"><value>None of the selected photos can be renamed.</value></data>
+  <data name="Photos_Rename_LeftOut_One" xml:space="preserve"><value>{0} photo left out</value></data>
+  <data name="Photos_Rename_LeftOut_Other" xml:space="preserve"><value>{0} photos left out</value></data>
+  <!-- {0} is the photo's name, {1} why it is left out. -->
+  <data name="Photos_Rename_LeftOutRow_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Photos_Rename_Skip_NoDate" xml:space="preserve"><value>no date taken in the file</value></data>
+  <data name="Photos_Rename_Skip_AlreadyNamed" xml:space="preserve"><value>already starts with its date</value></data>
+  <data name="Photos_Rename_Failed_One" xml:space="preserve"><value>{0} photo couldn't be renamed</value></data>
+  <data name="Photos_Rename_Failed_Other" xml:space="preserve"><value>{0} photos couldn't be renamed</value></data>
+  <!-- {0} is the photo's name, {1} the reason. -->
+  <data name="Photos_Rename_Failure_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Photos_Rename_FailureMore_Format" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Photos_Rename_Reason_Missing" xml:space="preserve"><value>it is no longer in the folder.</value></data>
+  <data name="Photos_Rename_Reason_TargetTaken" xml:space="preserve"><value>a file already has the new name.</value></data>
+  <data name="Photos_Rename_Reason_NotDone" xml:space="preserve"><value>it was not reached.</value></data>
+  <data name="Photos_Rename_Reason_Failed" xml:space="preserve"><value>Windows refused. It keeps its name.</value></data>
+  <data name="Photos_Rename_Unexpected_Title" xml:space="preserve"><value>The photos couldn't be renamed</value></data>
+  <data name="Photos_Rename_Unexpected_Message" xml:space="preserve"><value>Something unexpected stopped the renaming. Some photos may have been renamed: the folder is shown as it is now.</value></data>
   <data name="Photos_Applying_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
   <data name="Photos_Stayed_One" xml:space="preserve"><value>{0} photo couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
   <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
@@ -280,6 +311,17 @@
   <!-- Map tool (name not chosen): list, filters, empty state, panel -->
   <data name="MapFilters_Group" xml:space="preserve"><value>Filters</value></data>
   <data name="MapAlwaysRead.Content" xml:space="preserve"><value>Always read by an LLM</value></data>
+  <data name="Map_Families_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Map_Families_Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Map_Families_Web" xml:space="preserve"><value>Web</value></data>
+  <data name="Map_Families_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Map_Families_Sounds" xml:space="preserve"><value>Sounds</value></data>
+  <data name="Map_Families_Videos" xml:space="preserve"><value>Videos</value></data>
+  <data name="Map_Families_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Map_Reading_Format" xml:space="preserve"><value>{0} files read</value></data>
+  <data name="Map_Reading_Name" xml:space="preserve"><value>Reading progress</value></data>
+  <data name="Map_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Map_Stopped_Format" xml:space="preserve"><value>Reading stopped: the list shows the {0} items found so far, without their links.</value></data>
   <data name="Map_Display_Group" xml:space="preserve"><value>View</value></data>
   <data name="Map_Display_Flat" xml:space="preserve"><value>List</value></data>
   <data name="Map_Display_Sections" xml:space="preserve"><value>Group by type</value></data>
@@ -314,7 +356,10 @@
   <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
   <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
   <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
-  <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
+  <data name="Map_Header_Section" xml:space="preserve"><value>Header</value></data>
+  <data name="Map_Header_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Map_Header_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Map_Measures_Section" xml:space="preserve"><value>Measures</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
   <data name="Map_Details_Loading" xml:space="preserve"><value>Read</value></data>
@@ -333,16 +378,10 @@
   <data name="Map_Graph_Name_Format" xml:space="preserve"><value>Link graph of {0}</value></data>
   <data name="Map_Graph_More_Format" xml:space="preserve"><value>+{0}</value></data>
   <data name="Map_Graph_More_Name_Format" xml:space="preserve"><value>{0} more links, listed below</value></data>
-  <data name="Map_Graph_Enlarge" xml:space="preserve"><value>Enlarge the graph</value></data>
-  <data name="Map_LargeGraph_Name" xml:space="preserve"><value>Large link graph</value></data>
-  <data name="Map_LargeGraph_Node_Name_Format" xml:space="preserve"><value>{0}, {1}</value></data>
-  <data name="Map_LargeGraph_More_Name_Format" xml:space="preserve"><value>{0} more items, not drawn</value></data>
-  <data name="Map_LargeGraph_Dimension_Group" xml:space="preserve"><value>Dimension</value></data>
-  <data name="MapLargeGraph2D.Content" xml:space="preserve"><value>2D</value></data>
-  <data name="MapLargeGraph3D.Content" xml:space="preserve"><value>3D · later</value></data>
-  <data name="Map_LargeGraph_Leave" xml:space="preserve"><value>Leave the large graph</value></data>
-  <data name="Map_LargeGraph_Leave_Tip" xml:space="preserve"><value>Leave the large graph (Esc)</value></data>
   <data name="Map_Links_Section" xml:space="preserve"><value>Links</value></data>
+  <data name="Map_Links_Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Map_Links_List" xml:space="preserve"><value>List</value></data>
+  <data name="Map_Links_Toggle_Name" xml:space="preserve"><value>Show the links as</value></data>
   <data name="Map_Cites_Format" xml:space="preserve"><value>Cites ({0})</value></data>
   <data name="Map_CitedBy_Format" xml:space="preserve"><value>Cited by ({0})</value></data>
   <data name="Map_Mutual" xml:space="preserve"><value>both ways</value></data>

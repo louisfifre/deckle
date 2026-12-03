@@ -29,6 +29,10 @@ public enum ShortcutCommand
     ShowItem7,
     ShowItem8,
     ShowItem9,
+    MoveTabUp,
+    MoveTabDown,
+    NextPane,
+    PreviousPane,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -77,6 +81,11 @@ public static class Shortcuts
         (new KeyGesture("Number7", Ctrl: true), ShortcutCommand.ShowItem7),
         (new KeyGesture("Number8", Ctrl: true), ShortcutCommand.ShowItem8),
         (new KeyGesture("Number9", Ctrl: true), ShortcutCommand.ShowItem9),
+        (new KeyGesture("PageUp", Ctrl: true, Shift: true), ShortcutCommand.MoveTabUp),
+        (new KeyGesture("PageDown", Ctrl: true, Shift: true), ShortcutCommand.MoveTabDown),
+        // Edge: F6 switches the focus to the next pane, Shift+F6 to the previous one.
+        (new KeyGesture("F6"), ShortcutCommand.NextPane),
+        (new KeyGesture("F6", Shift: true), ShortcutCommand.PreviousPane),
     ];
 
     /// <summary>Whether a command has a meaning in an app's window, which has
@@ -107,6 +116,23 @@ public static class ZoomKeys
     /// <summary>Whether a key pressed with these modifiers is one of the zoom keys.</summary>
     public static bool IsZoomChord(int virtualKey, bool ctrl, bool alt) =>
         ctrl && !alt && VirtualKeys.Contains(virtualKey);
+}
+
+// Typing while no field of the page has the focus opens the search of the page
+// with what was typed, as the spec asks. The page alone knows whether a field
+// has the focus and whether it kept the key for itself (a site's own one-key
+// shortcut); the window only notices a character reaching the page and asks it.
+// A space, Enter, Tab or Backspace never starts a search: they scroll, follow
+// or go back in the page.
+public static class TypeToFind
+{
+    /// <summary>Whether a character typed in the page can start a search of the page.</summary>
+    public static bool CanStart(char c) => !char.IsControl(c) && !char.IsWhiteSpace(c);
+
+    /// <summary>Whether a character typed with these modifiers held is typing. Ctrl and Alt together are AltGr,
+    /// which Windows sends as both (a French @, a Polish ą): typing, as with neither. One of them alone is a
+    /// shortcut.</summary>
+    public static bool IsTyping(bool ctrl, bool alt) => ctrl == alt;
 }
 
 // The tabs closed in this window, most recent last, so Ctrl+Shift+T opens the

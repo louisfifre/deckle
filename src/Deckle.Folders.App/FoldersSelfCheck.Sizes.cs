@@ -73,6 +73,15 @@ internal static partial class FoldersSelfCheck
         await capture("sizes-subfolder", () => window.OpenForReviewAsync("Vidéos"));
         await window.OpenForReviewAsync("..");
 
+        // One click on a folder's row enters it, Windows' click mode forced to
+        // single for this click only.
+        if (!SizesReview.SingleClickRow(window, Path.Combine(sample, "Vidéos")))
+            throw new InvalidOperationException("The Vidéos row was not on screen in the sizes tool to click.");
+        await Task.Delay(500);
+        if (window.CurrentFolderNameForReview != "Vidéos")
+            throw new InvalidOperationException("One click on a folder in the sizes tool did not open it.");
+        await window.OpenForReviewAsync("..");
+
         string[] held = [Path.Combine(sample, "Projets"), Path.Combine(sample, "Musique")];
         SizesReview.Hold(window, folder => held.Contains(folder, FolderPaths.Comparer));
         Task? analysis = null;

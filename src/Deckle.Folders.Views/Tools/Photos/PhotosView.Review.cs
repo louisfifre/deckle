@@ -1,3 +1,6 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls.Primitives;
+
 namespace Deckle.Folders.Views;
 
 // The view's side of PhotosReview: the same paths a gesture takes.
@@ -24,6 +27,31 @@ internal sealed partial class PhotosView
     }
 
     internal Task ShowAgainForReview() => _place is { } place ? ShowAsync(place, null, CancellationToken.None) : Task.CompletedTask;
+
+    // The name of the photo shown large, null when none is.
+    internal string? LargeNameForReview => _largeTile?.Name;
+
+    internal FileMark LargeMarkForReview => _largeTile?.Mark ?? FileMark.None;
+
+    // A click on the strip's thumbnail of the named photo: the selection the
+    // click makes, taken by the handler the click reaches.
+    internal bool ClickStripForReview(string name)
+    {
+        PhotoTile? tile = _tiles.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tile is null || _largeTile is null) return false;
+        Strip.SelectedItem = tile;
+        return true;
+    }
+
+    // A click on Keep or Delete above the large photo: the toggle flips as a
+    // click makes it, then the handler the click reaches runs.
+    internal void PressLargeMarkForReview(FileMark mark)
+    {
+        ToggleButton button = mark == FileMark.Keep ? LargeKeepButton : LargeDeleteButton;
+        button.IsChecked = button.IsChecked != true;
+        if (mark == FileMark.Keep) OnLargeKeepClick(button, new RoutedEventArgs());
+        else OnLargeDeleteClick(button, new RoutedEventArgs());
+    }
 
     internal void LeaveLargeForReview() => LeaveLarge(restoreFocus: true);
 

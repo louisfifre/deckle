@@ -73,7 +73,7 @@ internal sealed partial class PhotosView
     {
         _applying = true;
         ApplyResult.IsOpen = false;
-        int total = plan.Recycles.Count + plan.Renames.Renames.Count;
+        int total = plan.Recycles.Count;
         ApplyingBar.Maximum = total;
         ApplyingBar.Value = 0;
         ApplyingText.Text = FoldersText.Format("Photos_Applying_Format", 0, total);

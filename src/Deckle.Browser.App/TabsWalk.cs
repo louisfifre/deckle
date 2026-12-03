@@ -101,6 +101,17 @@ internal static class TabsWalk
                 context.Run, browser, "browser", "tabs", "Pinned grid and tabs", loaded, 0));
             await WindowRender.WriteAsync(context.Run, browser, "tabs");
         }
+        // In the rail a tab's line is its icon alone: nothing of its title or
+        // of its close button is cut by the rail's edge.
+        Guid[] lines = [.. browser.Session.Tabs.Select(t => t.Id)];
+        int beyondOpen = lines.Count(browser.TabLineBeyondIconForReview);
+        browser.SetPaneOpen(false);
+        await Task.Delay(600);
+        int beyondRail = lines.Count(browser.TabLineBeyondIconForReview);
+        WalkChecks.Write(outputFolder, "rail-tab-line-is-its-icon", beyondOpen > 0 && beyondRail == 0,
+            $"lines={lines.Length}; beyondIconOpen={beyondOpen}; beyondIconRail={beyondRail}");
+        browser.SetPaneOpen(true);
+        await Task.Delay(300);
         if (captureRail)
         {
             browser.SetPaneOpen(false);
