@@ -23,6 +23,7 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
     public const int EvtMapInventoryTruncated  = 3;
     public const int EvtMapInventoryCancelled  = 4;
     public const int EvtMapConfigUnreadable    = 5;
+    public const int EvtMapFileUnreadable      = 6;
 
     [Event(EvtMapInventoryBuilt,
            Level = EventLevel.Verbose,
@@ -71,5 +72,16 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
     public void MapConfigUnreadable(string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtMapConfigUnreadable, ex_type);
+    }
+
+    // One file read on its own for the Details pane (its header, its links)
+    // could not be read: the pane shows it without them.
+    [Event(EvtMapFileUnreadable,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "extension={0} | ex_type={1}")]
+    public void MapFileUnreadable(string extension, string ex_type)
+    {
+        if (IsEnabled()) WriteEvent(EvtMapFileUnreadable, extension, ex_type);
     }
 }

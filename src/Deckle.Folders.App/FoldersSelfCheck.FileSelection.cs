@@ -69,5 +69,12 @@ internal static partial class FoldersSelfCheck
             await window.ClearSelectionForReviewAsync();
         });
         await window.SelectForReviewAsync("notes-2023.zip");
+
+        // A Markdown file selected: its size, date and place, then the header
+        // it declares (spec, Looking at files 7 and 9). No image: the walk
+        // checks the order of the panel's sections.
+        await window.SelectForReviewAsync(SampleFolder.MarkdownFileName);
+        await FilesReview.RequireHeaderAfterDetailsAsync(window);
+        await window.SelectForReviewAsync("notes-2023.zip");
     }
 }

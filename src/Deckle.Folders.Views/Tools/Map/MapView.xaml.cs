@@ -88,6 +88,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         if (cancellation.IsCancellationRequested) return;
 
         _map = map;
+        _host.RememberMap(map);
         _shownFolder = place.Path;
         _selection = selection;
         EmptyTitle.Text = FoldersText.Format("Map_Empty_Format", place.Name);
