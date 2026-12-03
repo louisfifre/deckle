@@ -19,24 +19,26 @@ namespace Deckle.Browser.Views;
 // What was typed is never logged.
 public sealed partial class BrowserWindow
 {
-    // The page's side. Each printable key without Ctrl, Alt or Meta counts as
-    // waiting until the page has run its own handlers (a timeout of 0), then
-    // adds its character when the focus was on no field and the page did not
-    // keep the key. take() answers null while a key is still waiting or none
-    // came, "" when the keys were not for the search, else the characters; it
-    // forgets keys older than two seconds, typed while nobody asked.
+    // The page's side. Each printable key the person typed (never one a script
+    // dispatched) without Ctrl, Alt or Meta counts as waiting until the page has
+    // run its own handlers (a timeout of 0), then adds its character when the
+    // focus was on no field and the page did not keep the key. A key that comes
+    // more than a second after the one before starts the text again, so keys
+    // nobody asked for (typed while the find bar was open) never come back.
+    // take() answers null while a key is still waiting or none came, "" when the
+    // keys were not for the search, else the characters.
     private const string TypedScript =
         "(function(){if(window.__deckleTypedTake)return;var typed=null,waiting=0,at=0;"
         + "function inField(el){if(document.designMode==='on')return true;"
         + "while(el&&el.shadowRoot&&el.shadowRoot.activeElement)el=el.shadowRoot.activeElement;"
         + "return !!el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT|IFRAME|FRAME|OBJECT|EMBED)$/.test(el.tagName));}"
         + "window.addEventListener('keydown',function(e){"
-        + "if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||!e.key||e.key.length!==1)return;"
+        + "if(!e.isTrusted||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||!e.key||e.key.length!==1)return;"
         + "var field=inField(document.activeElement);waiting++;"
-        + "setTimeout(function(){waiting--;at=Date.now();if(typed===null)typed='';"
+        + "setTimeout(function(){waiting--;var now=Date.now();if(typed===null||now-at>1000)typed='';at=now;"
         + "if(!field&&!e.defaultPrevented&&!(typed===''&&/\\s/.test(e.key)))typed+=e.key;},0);},true);"
         + "Object.defineProperty(window,'__deckleTypedTake',{value:function(){"
-        + "if(waiting>0||typed===null)return null;var t=Date.now()-at>2000?'':typed;typed=null;return t;}});})()";
+        + "if(waiting>0||typed===null)return null;var t=Date.now()-at>1000?'':typed;typed=null;return t;}});})()";
 
     private const string TakeTypedScript = "window.__deckleTypedTake?window.__deckleTypedTake():''";
 
