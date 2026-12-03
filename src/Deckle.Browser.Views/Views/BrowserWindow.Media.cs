@@ -137,6 +137,7 @@ public sealed partial class BrowserWindow
             return;
         }
         MediaTitleText.Text = _mediaItem!.Tooltip;
+        ShowMediaSite();
         if (!_mediaTimer.IsRunning) _mediaTimer.Start();
         _ = ReadMediaAsync();
     }
@@ -162,12 +163,25 @@ public sealed partial class BrowserWindow
         }
     }
 
+    // The site name the panel's row of the item shows (data, not wording).
+    private static string PanelSiteLabel(PanelItem panel) =>
+        SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null);
+
+    // The site of the item that plays, under the artist; hidden when it has none.
+    private void ShowMediaSite()
+    {
+        string site = _mediaItem is { } item ? PanelSiteLabel(item) : "";
+        MediaSiteText.Text = site;
+        MediaSiteText.Visibility = site.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void ShowMedia(MediaReading reading, bool muted)
     {
         _mediaLast = reading;
         MediaTitleText.Text = reading.Title.Length > 0 ? reading.Title : _mediaItem?.Tooltip ?? "";
         MediaArtistText.Text = reading.Artist;
         MediaArtistText.Visibility = reading.Artist.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowMediaSite();
         MediaProgress.Value = reading.Progress;
         MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
         MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";
