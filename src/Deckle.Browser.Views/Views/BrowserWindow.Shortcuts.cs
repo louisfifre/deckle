@@ -16,8 +16,10 @@ namespace Deckle.Browser.Views;
 // handles PreviewKeyDown on its root, which tunnels from whichever element has
 // the focus, the web view included when the framework routes the page's keys
 // to it. The page's own accelerator keys are off (WebViewSettings), so the
-// engine does not take Ctrl+F or F5 for itself. No web message and no script
-// injected into a page is involved.
+// engine does not take Ctrl+F or F5 for itself. The shortcuts need no web
+// message and no script in the page; typing to find does: a script added to
+// every page notes what was typed outside a field, and the window asks it
+// (BrowserWindow.TypeToFind).
 public sealed partial class BrowserWindow
 {
     private void WireKeys() => RootGrid.PreviewKeyDown += OnRootPreviewKeyDown;
