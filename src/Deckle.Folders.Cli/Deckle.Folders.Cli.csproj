@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The commands of Deckle Folders for agents and other programs, from a
+       command line: deckle-folders.exe. A console program on Deckle.Folders
+       alone (no WinUI, no window), on the same data root and the same stores as
+       the Folders app, so what an agent writes the person sees. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Deckle.Folders.Cli</RootNamespace>
+    <AssemblyName>deckle-folders</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Deckle.Folders\Deckle.Folders.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deckle.Folders.Cli.Tests" />
+  </ItemGroup>
+</Project>
