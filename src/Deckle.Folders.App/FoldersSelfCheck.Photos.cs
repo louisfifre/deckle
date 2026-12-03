@@ -83,6 +83,18 @@ internal static partial class FoldersSelfCheck
 
         await WalkFoldersPhotoDescriptionsAsync(window, (state, reach) => Capture(state, reach));
 
+        // A marks file that cannot be read: the bar above the gallery. The
+        // marks are set anew afterwards, which writes a good file, so the
+        // states below find the marks the walk set and no bar.
+        await Capture("photos-marks-damaged", async () =>
+        {
+            await window.ShowToolForReviewAsync("photos");
+            await PhotosReview.DamageMarksFileAsync(window);
+        });
+        await PhotosReview.MarkAsync(window, SampleKept, PhotoMark.Keep);
+        await PhotosReview.MarkAsync(window, SampleDeleted, PhotoMark.Delete);
+        await PhotosReview.ShowAgainAsync(window);
+
         // The file tool's gallery on the same shoot: the one folder of the
         // sample whose files Windows draws a picture of, so the tiles show
         // their content and not only their type's icon. Back to the list
