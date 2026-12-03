@@ -117,6 +117,18 @@ internal static partial class FoldersSelfCheck
             await Capture(tool, () => window.ShowToolForReviewAsync(tool));
         await WalkFoldersSizesAsync(window, sample, Capture);
 
+        // The mode buttons: Files has its own, exactly one is pressed in a
+        // folder, and a click on the pressed one keeps it pressed and keeps
+        // the tool (a job is left by choosing another).
+        await window.ShowToolForReviewAsync("files");
+        Check(window.PressedToolsForReview.SequenceEqual(["files"]), "In a folder with Files active, the pressed buttons were not Files alone.");
+        Check(window.ClickToolButtonForReview("files"), "A click on the pressed Files button unpressed it.");
+        Check(window.ActiveToolIdForReview == "files", "A click on the pressed Files button changed the tool.");
+        await window.ShowToolForReviewAsync("sizes");
+        Check(window.ClickToolButtonForReview("sizes") && window.ActiveToolIdForReview == "sizes", "A click on the pressed Sizes button did not keep it.");
+        Check(window.PressedToolsForReview.SequenceEqual(["sizes"]), "After choosing Sizes, the pressed buttons were not Sizes alone.");
+        await window.ShowToolForReviewAsync("files");
+
         await Capture("pane-open", async () =>
         {
             await window.ShowToolForReviewAsync("files");
