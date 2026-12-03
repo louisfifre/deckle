@@ -68,6 +68,17 @@ internal static partial class FoldersSelfCheck
         {
             await window.ShowToolForReviewAsync("sizes");
             await window.ShowToolForReviewAsync("sizes");
+
+            // The list is the file tool's: every loose file of the folder has
+            // its own row, no row gathers them, and a folder shows its size
+            // and its share once the measure has ended.
+            string[] looseFiles = [.. Directory.GetFiles(sample).Select(Path.GetFileName).OfType<string>()];
+            if (looseFiles.Length == 0)
+                throw new InvalidOperationException("The sample folder holds no loose file to look for in the sizes list.");
+            string? rows = SizesReview.CheckRowsForReview(window, [.. looseFiles, "Vidéos"]);
+            if (rows is not null) throw new InvalidOperationException(rows);
+            string? measured = SizesReview.CheckMeasuredRowForReview(window, "Vidéos");
+            if (measured is not null) throw new InvalidOperationException(measured);
         });
         await capture("sizes-heavy", () => window.SelectForReviewAsync(Path.Combine("Vidéos", "Rushes", "C0001.MP4")));
         await capture("sizes-subfolder", () => window.OpenForReviewAsync("Vidéos"));
@@ -91,6 +102,14 @@ internal static partial class FoldersSelfCheck
             {
                 analysis = window.RefreshForReviewAsync();
                 await SizesReview.WaitUntilHeldAsync(window, SizesPatience);
+
+                // A folder the measure has not reached shows grey shapes in
+                // place of its size and share, and one it has reached shows
+                // its size; no row moved to make room.
+                string? pending = SizesReview.CheckPendingRowForReview(window, "Projets");
+                if (pending is not null) throw new InvalidOperationException(pending);
+                string? reached = SizesReview.CheckMeasuredSizeForReview(window, "Vidéos");
+                if (reached is not null) throw new InvalidOperationException(reached);
             });
             await capture("sizes-stopped", async () =>
             {

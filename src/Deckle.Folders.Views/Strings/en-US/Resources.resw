@@ -104,6 +104,7 @@
   <data name="FilesHeaderName.Text" xml:space="preserve"><value>Name</value></data>
   <data name="FilesHeaderModified.Text" xml:space="preserve"><value>Date modified</value></data>
   <data name="FilesHeaderSize.Text" xml:space="preserve"><value>Size</value></data>
+  <data name="FilesHeaderShare.Text" xml:space="preserve"><value>Share</value></data>
   <data name="Files_Empty" xml:space="preserve"><value>This folder is empty.</value></data>
   <data name="Files_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="Files_AccessDenied" xml:space="preserve"><value>You don't have access to this folder.</value></data>
@@ -269,10 +270,6 @@
   <data name="Photos_DescriptionFailure_Stopped" xml:space="preserve"><value>The description was stopped before it was written.</value></data>
   <data name="Photos_DescriptionFailure_Other" xml:space="preserve"><value>The model didn't describe this photo: it refused the request or didn't answer in time.</value></data>
   <!-- Sizes tool (boards 12.7, 12.21, 12.23) -->
-  <data name="Sizes_HeaderName" xml:space="preserve"><value>Name</value></data>
-  <data name="Sizes_HeaderSize" xml:space="preserve"><value>Size</value></data>
-  <data name="Sizes_Share_Total_Format" xml:space="preserve"><value>Bar length = share of the folder's {0}</value></data>
-  <data name="Sizes_Share_Measured_Format" xml:space="preserve"><value>Bar length = share of the {0} measured</value></data>
   <data name="Sizes_Progress_Format" xml:space="preserve"><value>{0} of {1} measured</value></data>
   <data name="Sizes_Progress_Reading" xml:space="preserve"><value>Reading the folder…</value></data>
   <data name="Sizes_Progress_Name" xml:space="preserve"><value>Analysis progress</value></data>
@@ -286,7 +283,6 @@
   <data name="Sizes_Refresh_Earlier_Format" xml:space="preserve"><value>Last analyzed on {0}</value></data>
   <data name="Sizes_Failed" xml:space="preserve"><value>The analysis failed. Press F5 to try again.</value></data>
   <data name="Sizes_Pending" xml:space="preserve"><value>…</value></data>
-  <data name="Sizes_LooseFiles_Format" xml:space="preserve"><value>Files in this folder ({0})</value></data>
   <data name="Sizes_Row_Automation_Format" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Sizes_Heavy_Automation_Format" xml:space="preserve"><value>{0}, in {1}, {2}</value></data>
   <data name="Sizes_LinksSkipped_One" xml:space="preserve"><value>1 linked folder not counted.</value></data>
@@ -307,6 +303,7 @@
   <data name="Sizes_Panel_Unreadable" xml:space="preserve"><value>Not read</value></data>
   <data name="Sizes_Panel_Unreadable_One" xml:space="preserve"><value>1 folder</value></data>
   <data name="Sizes_Panel_Unreadable_Many_Format" xml:space="preserve"><value>{0} folders</value></data>
+  <data name="Sizes_Panel_LeftOut" xml:space="preserve"><value>Not counted</value></data>
   <data name="Sizes_Heaviest" xml:space="preserve"><value>Largest below</value></data>
   <data name="Sizes_Heaviest_None" xml:space="preserve"><value>No files.</value></data>
   <!-- Map tool (name not chosen): list, filters, empty state, panel -->

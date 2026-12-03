@@ -22,6 +22,8 @@ namespace Deckle.Folders.Views;
 // app (a test, a window built alone): the tools then have no description to
 // offer.
 //
+// The sizes tool hosts the file tool's list, so it takes the same.
+//
 // The two tools share the descriptions too (PhotoDescriptions), and those
 // belong to the process rather than to a window: one is built on the first
 // window and kept, so a folder being described goes on when its window
@@ -57,7 +59,7 @@ public static class FoldersToolCatalog
         [
             new FilesTool(moduleDirectory, marks, descriptions),
             new PhotosTool(moduleDirectory, marks, descriptions),
-            new SizesTool(),
+            new SizesTool(moduleDirectory, marks, descriptions),
             new MapTool(),
         ];
     }

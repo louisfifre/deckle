@@ -57,15 +57,55 @@ public static class SizesReview
     public static bool SingleClickRow(FoldersWindow window, string path)
     {
         if (!Views.TryGetValue(window, out SizesView? view)) return false;
-        view.SingleClickForReview = true;
+        FilesView list = view.ListForReview;
+        list.SingleClickForReview = true;
         try
         {
-            return view.ClickRowForReview(path);
+            return list.ClickItemForReview(System.IO.Path.GetFileName(path));
         }
         finally
         {
-            view.SingleClickForReview = null;
+            list.SingleClickForReview = null;
         }
+    }
+
+    // Null when the list shows these names as rows, each its own (a loose file
+    // as much as a folder), and no text of the list says the files are
+    // gathered in one row. Otherwise what is wrong, for the step to fail with.
+    public static string? CheckRowsForReview(FoldersWindow window, IReadOnlyList<string> names)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view)) return "The sizes tool is not shown in this window.";
+        FilesView list = view.ListForReview;
+        IReadOnlyList<string> held = list.RowNamesForReview;
+        string[] missing = [.. names.Where(n => !held.Contains(n, StringComparer.OrdinalIgnoreCase))];
+        if (missing.Length > 0) return $"The sizes list has no row for {string.Join(", ", missing)}.";
+        string? gathered = held.Concat(list.TextsForReview)
+            .FirstOrDefault(t => t.Contains("Files in this folder", StringComparison.OrdinalIgnoreCase));
+        return gathered is null ? null : $"The sizes list still gathers the files in one row: \"{gathered}\".";
+    }
+
+    // Null when the row of that name shows a size (not a grey shape) and a
+    // share, both as text; otherwise what is wrong.
+    public static string? CheckMeasuredRowForReview(FoldersWindow window, string name)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view)) return "The sizes tool is not shown in this window.";
+        return view.ListForReview.CheckMeasuredForReview(name);
+    }
+
+    // Null when the row shows its size as a value, as one the measure has
+    // reached does while the rest runs; otherwise what is wrong.
+    public static string? CheckMeasuredSizeForReview(FoldersWindow window, string name)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view)) return "The sizes tool is not shown in this window.";
+        return view.ListForReview.CheckSizeShownForReview(name);
+    }
+
+    // The row's size and share cells are grey shapes (name given), as a folder
+    // the measure has not reached yet shows them; otherwise what is wrong.
+    public static string? CheckPendingRowForReview(FoldersWindow window, string name)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view)) return "The sizes tool is not shown in this window.";
+        return view.ListForReview.CheckPendingForReview(name);
     }
 
     // Presses Stop, as a click does.

@@ -86,7 +86,7 @@ internal sealed partial class SizesPanel : UserControl
     // A heavy file was picked in the list, by a click or the keyboard.
     public event Action<HeavyFile>? HeavyPicked;
 
-    public void Show(SizeReport report, string folderName)
+    public void Show(SizeReport report, string folderName, string? leftOut)
     {
         string total = report.IsComplete || report.State == SizeScanState.Cancelled
             ? EntryFormat.Size(report.TotalBytes, FoldersText.Culture)
@@ -110,7 +110,8 @@ internal sealed partial class SizesPanel : UserControl
                 FoldersText.Get("Sizes_Panel_Section"),
                 (FoldersText.Get("Sizes_Panel_Total"), total),
                 (FoldersText.Get("Sizes_Panel_State"), state),
-                (FoldersText.Get("Sizes_Panel_Unreadable"), unreadable))
+                (FoldersText.Get("Sizes_Panel_Unreadable"), unreadable),
+                (FoldersText.Get("Sizes_Panel_LeftOut"), leftOut))
             .Element;
 
         // The six files change while the analysis runs; the list is rebuilt

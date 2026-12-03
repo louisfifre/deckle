@@ -1490,13 +1490,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotoText.cs
 │   │   │   │   └── PhotoTile.cs
 │   │   │   ├── Sizes/
-│   │   │   │   ├── SizeRow.cs
 │   │   │   │   ├── SizesPanel.xaml
 │   │   │   │   ├── SizesPanel.xaml.cs
 │   │   │   │   ├── SizesReview.cs
 │   │   │   │   ├── SizesTool.cs
-│   │   │   │   ├── SizesView.xaml
-│   │   │   │   └── SizesView.xaml.cs
+│   │   │   │   └── SizesView.cs
 │   │   │   ├── ClickToOpen.cs
 │   │   │   ├── ContentBar.xaml
 │   │   │   ├── ContentBar.xaml.cs
