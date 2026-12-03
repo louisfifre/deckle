@@ -73,6 +73,28 @@
     <x:String x:Key="Icon.Browser.Forward">&#xE72A;</x:String>
     <!-- Segoe Fluent "GlobalNavigationButton" (E700), the pane toggle. -->
     <x:String x:Key="Icon.Browser.Pane">&#xE700;</x:String>
+    <!-- The site settings button. -->
+    <x:String x:Key="Icon.Browser.SiteSettings">&#xE72E;</x:String>
+    <!-- The blocker's state shield. -->
+    <x:String x:Key="Icon.Browser.Shield">&#xEA18;</x:String>
+    <!-- A page without its own icon. -->
+    <x:String x:Key="Icon.Browser.Globe">&#xE774;</x:String>
+    <!-- The speaker: a tab playing sound, the mute button. -->
+    <x:String x:Key="Icon.Browser.Volume">&#xE767;</x:String>
+    <!-- The speaker crossed out: the muted state. -->
+    <x:String x:Key="Icon.Browser.Mute">&#xE74F;</x:String>
+    <!-- The plus: a new tab. -->
+    <x:String x:Key="Icon.Browser.NewTab">&#xE710;</x:String>
+    <!-- The tab's drag grip. -->
+    <x:String x:Key="Icon.Browser.Grip">&#xE784;</x:String>
+    <!-- Picture in picture. -->
+    <x:String x:Key="Icon.Browser.PictureInPicture">&#xEE49;</x:String>
+    <!-- The downloads button. -->
+    <x:String x:Key="Icon.Browser.Downloads">&#xE896;</x:String>
+    <!-- Chevron up: previous match. -->
+    <x:String x:Key="Icon.Browser.FindPrevious">&#xE70E;</x:String>
+    <!-- Chevron down: next match. -->
+    <x:String x:Key="Icon.Browser.FindNext">&#xE70D;</x:String>
 
     <!-- ─── Transcription specifics ──────────────────────── -->
     <x:String x:Key="Icon.Tokens">&#xE8B2;</x:String>
@@ -95,8 +117,11 @@
     <x:String x:Key="Icon.Link">&#xE71B;</x:String>
     <x:String x:Key="Icon.List">&#xE71D;</x:String>
 
-    <!-- ─── Transport (the Ambient preview's freeze) ─────────────── -->
+    <!-- ─── Transport (the Ambient preview's freeze, the browser's media bar) ─────────────── -->
     <x:String x:Key="Icon.Transport.Pause">&#xE769;</x:String>
+    <x:String x:Key="Icon.Transport.Play">&#xE768;</x:String>
+    <x:String x:Key="Icon.Transport.Previous">&#xE892;</x:String>
+    <x:String x:Key="Icon.Transport.Next">&#xE893;</x:String>
 
     <!-- ─── Badge cluster (HudPalette mirror, MessageKind) ───────── -->
     <x:String x:Key="Icon.Badge.Success">&#xE73E;</x:String>

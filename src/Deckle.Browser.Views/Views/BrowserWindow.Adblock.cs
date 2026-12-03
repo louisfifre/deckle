@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Deckle.Browser.Adblock;
+using Deckle.Core;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
@@ -52,10 +54,57 @@ namespace Deckle.Browser.Views;
 // Limit: an element added more than 6 s after the load escapes the generic rules;
 // the per-site rules, which are in the document-created script, still apply to it.
 //
-// There is no "disable on this site" yet, and the shield is a state, not a
-// toggle. Nothing here logs an address: the count shown is a number.
+// The person turns the blocker off for one site, and back on, with a switch in
+// the site settings (BlockerOffSites): on that site no request is put to the
+// engine and no cosmetic script is added, and the shield says the blocker is
+// off there. The windows of the process share one list, so a choice made in
+// one holds in the others and no window saves over another's. A private window
+// reads the list once and keeps its own changes in memory, never saved. The
+// engine's tracking prevention is the profile's, the same for every site: it
+// stays on.
+//
+// The shield is a state, not a toggle. Nothing here logs an address: the count
+// shown is a number.
 public sealed partial class BrowserWindow
 {
+    private static BlockerOffSites? _sharedBlockerOff;
+    private BlockerOffSites? _privateBlockerOff;
+
+    private static string BlockerOffPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "blocker-off.json");
+
+    private BlockerOffSites BlockerOff => _isPrivate
+        ? _privateBlockerOff ??= LoadBlockerOff()
+        : _sharedBlockerOff ??= LoadBlockerOff();
+
+    private static BlockerOffSites LoadBlockerOff()
+    {
+        BlockerOffSites sites = BlockerOffSites.Load(BlockerOffPath, out string? failure);
+        if (failure is not null) DeckleBrowserViewsSource.Log.BlockerOffListFailed("load", failure);
+        return sites;
+    }
+
+    // The site settings' switch: the blocker goes off or back on for the shown
+    // page's site, and the page reloads so that it shows at once.
+    private void OnSiteBlockerToggled(object sender, RoutedEventArgs e)
+    {
+        using var gesture = new GestureScope(BrowserGesture.SiteBlockerToggle);
+        if (sender is not ToggleSwitch toggle || _shown is not { } panel || !BlockerOff.Set(panel.PageUrl, off: !toggle.IsOn))
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        if (!_isPrivate)
+        {
+            try { BlockerOff.Save(BlockerOffPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DeckleBrowserViewsSource.Log.BlockerOffListFailed("save", ex.GetType().Name);
+            }
+        }
+        UpdateShield();
+        ReloadShown();
+    }
+
     private void AdblockWire(PanelItem panel, CoreWebView2 core)
     {
         // The overload with source kinds also covers the requests of frames and
@@ -195,6 +244,7 @@ public sealed partial class BrowserWindow
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
 
         string source = panel.PageUrl.Length > 0 ? panel.PageUrl : url;
+        if (BlockerOff.IsOff(source)) return;
         long asked = System.Diagnostics.Stopwatch.GetTimestamp();
         bool block = engine.ShouldBlock(url, source, RequestKind.ToAdblockType(context));
         Interlocked.Add(ref _engineTicks, System.Diagnostics.Stopwatch.GetTimestamp() - asked);
@@ -225,10 +275,10 @@ public sealed partial class BrowserWindow
             panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
             if (_shown == panel) UpdateShield();
         }
-        _ = InstallCosmeticAsync(panel, core, target);
+        _ = InstallCosmeticAsync(panel, core, target, BlockerOff.IsOff(target.AbsoluteUri));
     }
 
-    private static async Task InstallCosmeticAsync(PanelItem panel, CoreWebView2 core, Uri target)
+    private static async Task InstallCosmeticAsync(PanelItem panel, CoreWebView2 core, Uri target, bool blockerOff)
     {
         int ticket = ++panel.CosmeticTicket;
         panel.CosmeticResources = null;
@@ -240,7 +290,7 @@ public sealed partial class BrowserWindow
         }
 
         AdblockEngine? engine = BrowserAdblock.Engine;
-        if (engine is null || target.Scheme is not ("http" or "https")) return;
+        if (engine is null || blockerOff || target.Scheme is not ("http" or "https")) return;
 
         CosmeticResources cosmetic = engine.Cosmetic(target.AbsoluteUri);
         panel.CosmeticResources = cosmetic;
@@ -284,8 +334,9 @@ public sealed partial class BrowserWindow
     {
         int blocked = _shown?.BlockedCount ?? 0;
         bool active = BrowserAdblock.Engine is not null;
-        string text = active
-            ? string.Format(CultureInfo.CurrentCulture, BrowserText.Get("Adblock_Blocked"), blocked)
+        bool offHere = _shown is { } shown && BlockerOff.IsOff(shown.PageUrl);
+        string text = offHere ? BrowserText.Get("Adblock_OffForSite")
+            : active ? string.Format(CultureInfo.CurrentCulture, BrowserText.Get("Adblock_Blocked"), blocked)
             : BrowserText.Get("Adblock_Loading");
         ToolTipService.SetToolTip(AdblockShield, text);
         AutomationProperties.SetName(AdblockShield, text);
@@ -332,4 +383,24 @@ public sealed partial class BrowserWindow
 
     /// <summary>The shield's tooltip text, as a person reads it.</summary>
     public string AdblockTooltipText => ToolTipService.GetToolTip(AdblockShield) as string ?? "";
+
+    /// <summary>The site settings' ad blocker switch of the shown page, as the flyout fills it
+    /// when it opens; null when it offers none.</summary>
+    public bool? SiteBlockerSwitchForReview
+    {
+        get
+        {
+            FillSiteSettings();
+            return SiteSettingsPanel.Children.OfType<ToggleSwitch>().FirstOrDefault()?.IsOn;
+        }
+    }
+
+    /// <summary>Turns that switch over, which runs what a click on it runs; false when there is none.</summary>
+    public bool ToggleSiteBlockerForReview()
+    {
+        FillSiteSettings();
+        if (SiteSettingsPanel.Children.OfType<ToggleSwitch>().FirstOrDefault() is not { } toggle) return false;
+        toggle.IsOn = !toggle.IsOn;
+        return true;
+    }
 }

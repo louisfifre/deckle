@@ -144,7 +144,9 @@ public sealed partial class BrowserWindow : Window
 
         // The session: what was kept, or one empty tab; an app's window has
         // its site alone, and keeps no session.
-        _session = KeepsSession ? SessionStore.Load(_sessionPath) : new BrowserSession();
+        bool sessionSetAside = false;
+        _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
+        if (sessionSetAside) ShowSessionBar();
         if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
         {
@@ -223,6 +225,7 @@ public sealed partial class BrowserWindow : Window
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;
         PinnedGrid.Margin = open ? new Thickness(8, 0, 8, 8) : new Thickness(4, 0, 4, 8);
         NewTabButton.Margin = open ? new Thickness(8, 0, 8, 4) : new Thickness(4, 0, 4, 4);
+        foreach (PanelItem panel in _byId.Values) panel.InRail = !open;
         UpdateMediaCard();
     }
 
@@ -240,7 +243,7 @@ public sealed partial class BrowserWindow : Window
 
     private PanelItem Register(BrowserItem item)
     {
-        var panel = new PanelItem(item) { Title = item.Title };
+        var panel = new PanelItem(item) { Title = item.Title, InRail = _pane is { IsOpen: false } };
         _byId[item.Id] = panel;
         LoadCachedIcon(panel);
         return panel;
@@ -426,10 +429,12 @@ public sealed partial class BrowserWindow : Window
         {
             WebView2 view = panel.View!;
             await EnsureCoreAsync(view);
-            // The engine's input window for this page now exists: the zoom keys reach the engine through it.
-            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore);
+            // The engine's input window for this page now exists: the zoom keys reach the engine through it,
+            // and the characters typed in the page reach the window.
+            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore, OnPageTyped, OnPageShortcut);
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
+            await RegisterTypedScriptAsync(view.CoreWebView2);
             Wire(panel, view.CoreWebView2);
             view.CoreWebView2.Navigate(panel.Item.Url.Length > 0 ? panel.Item.Url : "about:blank");
             DeckleBrowserViewsSource.Log.WebViewReady(clock.ElapsedMilliseconds);
@@ -541,6 +546,7 @@ public sealed partial class BrowserWindow : Window
             await EnsureCoreAsync(tab.View!);
             tab.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(tab.View.CoreWebView2);
+            await RegisterTypedScriptAsync(tab.View.CoreWebView2);
             Wire(tab, tab.View.CoreWebView2);
             args.NewWindow = tab.View.CoreWebView2;
             args.Handled = true;

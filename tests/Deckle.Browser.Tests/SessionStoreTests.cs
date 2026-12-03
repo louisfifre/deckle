@@ -103,4 +103,52 @@ public sealed class SessionStoreTests : IDisposable
         Assert.Empty(loaded.Pinned);
         Assert.Empty(loaded.Tabs);
     }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{\"Pinned\": 3}")]
+    public void ADamagedFileIsCopiedAsideAndReported(string content)
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "session.json");
+        File.WriteAllText(path, content);
+
+        SessionStore.Load(path, out bool setAside);
+
+        Assert.True(setAside);
+        Assert.Equal(content, File.ReadAllText(path + ".bad"));
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void TheCopyAsideHoldsTheLatestDamagedText()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "session.json");
+        File.WriteAllText(path, "first damage");
+        SessionStore.Load(path, out _);
+        File.WriteAllText(path, "second damage");
+
+        SessionStore.Load(path, out bool setAside);
+
+        Assert.True(setAside);
+        Assert.Equal("second damage", File.ReadAllText(path + ".bad"));
+    }
+
+    [Fact]
+    public void ASoundOrMissingFileIsNotReportedAsSetAside()
+    {
+        string path = Path.Combine(_folder, "session.json");
+        SessionStore.Load(path, out bool missing);
+        var s = new BrowserSession();
+        s.OpenTab("https://a.test/");
+        SessionStore.Save(s, path);
+        SessionStore.Load(path, out bool sound);
+
+        Assert.False(missing);
+        Assert.False(sound);
+        Assert.False(File.Exists(path + ".bad"));
+    }
 }

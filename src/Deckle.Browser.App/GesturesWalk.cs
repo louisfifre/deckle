@@ -233,6 +233,119 @@ internal static class GesturesWalk
             browser.CloseTab(third);
             browser.CloseTab(second);
         });
+        // D9.7: Ctrl+Shift+PageUp and PageDown move the shown tab one place, through
+        // the command the keys run. The result is written once, after the gesture.
+        bool shortcutMovesTab = false;
+        string shortcutMoveDetail = "the gesture did not finish";
+        await Gesture("tab-move-by-shortcut", async s =>
+        {
+            s.Via = "RunShortcut, the command the keys run";
+            Guid one = await OpenAsync(0);
+            Guid two = await OpenAsync(1);
+            Guid three = await OpenAsync(2);
+            string Order() => string.Join(">", browser.TabOrderForReview.Select(id => id == one ? "1" : id == two ? "2" : id == three ? "3" : "."));
+            try
+            {
+                // The three are the last of the list, in the order opened; the third is shown, the previous-tab key shows the middle one.
+                browser.RunShortcutForReview(ShortcutCommand.PreviousTab);
+                await WaitUntil(() => browser.Session.SelectedId == two, "the middle tab shown");
+                string before = Order();
+                List<Guid> orderBefore = [.. browser.TabOrderForReview];
+                int middle = orderBefore.IndexOf(two);
+                Check(middle > 0, "the middle tab is not past the first place");
+                s.Mark();
+                browser.RunShortcutForReview(ShortcutCommand.MoveTabUp);
+                List<Guid> expectedUp = [.. orderBefore];
+                (expectedUp[middle - 1], expectedUp[middle]) = (expectedUp[middle], expectedUp[middle - 1]);
+                await WaitUntil(() => browser.Session.Tabs.Select(t => t.Id).SequenceEqual(expectedUp), "the middle tab one place up");
+                Check(browser.TabOrderForReview.SequenceEqual(expectedUp), "the list and the session disagree after the move up");
+                Check(browser.Session.SelectedId == two, "another tab was shown after the move up");
+                string up = Order();
+                browser.RunShortcutForReview(ShortcutCommand.MoveTabDown);
+                await WaitUntil(() => browser.Session.Tabs.Select(t => t.Id).SequenceEqual(orderBefore), "the order restored by the move down");
+                Check(browser.TabOrderForReview.SequenceEqual(orderBefore), "the list and the session disagree after the move down");
+                Check(browser.Session.SelectedId == two, "another tab was shown after the move down");
+                string down = Order();
+
+                // At the first place, the move up changes nothing.
+                Guid firstTab = browser.Session.Tabs[0].Id;
+                browser.RunShortcutForReview(ShortcutCommand.ShowItem1 + browser.PinnedOrderForReview.Count);
+                await WaitUntil(() => browser.Session.SelectedId == firstTab, "the first tab shown");
+                List<Guid> atEdge = [.. browser.Session.Tabs.Select(t => t.Id)];
+                browser.RunShortcutForReview(ShortcutCommand.MoveTabUp);
+                await Task.Delay(300);
+                Check(browser.Session.Tabs.Select(t => t.Id).SequenceEqual(atEdge), "the first tab moved");
+                Check(browser.Session.SelectedId == firstTab, "another tab was shown at the edge");
+
+                shortcutMovesTab = true;
+                shortcutMoveDetail = $"before={before}; afterUp={up}; afterDown={down}; atFirstPlaceUp=unchanged";
+            }
+            finally
+            {
+                browser.CloseTab(three);
+                browser.CloseTab(two);
+                browser.CloseTab(one);
+            }
+        });
+        WalkChecks.Write(context.OutputFolder, "d9.7-shortcut-moves-tab", shortcutMovesTab, shortcutMoveDetail);
+
+        // D9.7: the same keys pressed in the page: the key messages go to the engine's input
+        // window, the path a pressed key takes from the page to the window.
+        bool keyFromPage = false;
+        string keyFromPageDetail = "the check did not finish";
+        {
+            Guid one = await OpenAsync(0);
+            Guid two = await OpenAsync(1);
+            Guid three = await OpenAsync(2);
+            string Order() => string.Join(">", browser.TabOrderForReview.Select(id => id == one ? "1" : id == two ? "2" : id == three ? "3" : "."));
+            try
+            {
+                browser.RunShortcutForReview(ShortcutCommand.PreviousTab);
+                await WaitUntil(() => browser.Session.SelectedId == two, "the middle tab shown");
+                List<Guid> orderBefore = [.. browser.TabOrderForReview];
+                int middle = orderBefore.IndexOf(two);
+                string before = Order();
+                string detail = $"before={before}";
+                bool ok = middle > 0;
+                if (ok)
+                {
+                    browser.FocusPageForReview();
+                    await Task.Delay(300);
+                    List<Guid> expectedUp = [.. orderBefore];
+                    (expectedUp[middle - 1], expectedUp[middle]) = (expectedUp[middle], expectedUp[middle - 1]);
+                    ok = EngineKeys.PressWithCtrlShift(0x21);
+                    if (!ok) detail += "; the page's input window is not focused";
+                    else
+                    {
+                        for (int waited = 0; waited < 1000 && !browser.Session.Tabs.Select(t => t.Id).SequenceEqual(expectedUp); waited += 50)
+                            await Task.Delay(50);
+                        bool moved = browser.Session.Tabs.Select(t => t.Id).SequenceEqual(expectedUp) && browser.Session.SelectedId == two;
+                        detail += $"; afterPageUp={Order()}";
+                        ok = moved;
+                        if (moved)
+                        {
+                            browser.FocusPageForReview();
+                            await Task.Delay(300);
+                            ok = EngineKeys.PressWithCtrlShift(0x22);
+                            for (int waited = 0; ok && waited < 1000 && !browser.Session.Tabs.Select(t => t.Id).SequenceEqual(orderBefore); waited += 50)
+                                await Task.Delay(50);
+                            ok = ok && browser.Session.Tabs.Select(t => t.Id).SequenceEqual(orderBefore) && browser.Session.SelectedId == two;
+                            detail += $"; afterPageDown={Order()}";
+                        }
+                    }
+                }
+                else detail += "; the middle tab is not past the first place";
+                keyFromPage = ok;
+                keyFromPageDetail = detail;
+            }
+            finally
+            {
+                browser.CloseTab(three);
+                browser.CloseTab(two);
+                browser.CloseTab(one);
+            }
+        }
+        WalkChecks.Write(context.OutputFolder, "d9.7-key-from-the-page", keyFromPage, keyFromPageDetail);
 
         // ── Pin and unpin through the context menus ──────────────────────
         Guid pinned = await OpenAsync(1);
