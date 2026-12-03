@@ -94,7 +94,10 @@ if (-not (Test-Path $VenvPy)) { & $Py312 -m venv $Venv; if ($LASTEXITCODE) { thr
 function Invoke-Pip { & $VenvPy -m pip install @args; if ($LASTEXITCODE) { throw 'pip install failed' } }
 Invoke-Pip --no-cache-dir @rocmPkgs
 Invoke-Pip --no-cache-dir @torchPkgs
-Invoke-Pip @pipPkgs
+# Pin the AMD torch builds so that resolving NeMo's dependencies cannot replace them with CUDA or CPU builds.
+$Pins = Join-Path $Data 'torch-pins.txt'
+& $VenvPy -m pip freeze | Where-Object { $_ -match '^(torch|torchaudio|torchvision)(==| @ )' } | Set-Content -Encoding utf8 $Pins
+Invoke-Pip -c $Pins @pipPkgs
 foreach ($n in $OlicorneScripts) {
     & curl.exe -sfL -o (Join-Path $ScriptsDir $n) "$Hf/resolve/$Rev/scripts/$n"
     if ($LASTEXITCODE) { throw "download of $n failed" }
