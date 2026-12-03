@@ -322,7 +322,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     // A photo shows the photo tool's panel (spec, Details panel; 12.15); any
-    // other item, its size, date and location (12.1).
+    // other item, its size, date and location (12.1), then what is read of it
+    // (FileDetails). The panel's reading stops when the selection moves on.
     private Task ShowDetailsAsync(FileRow? row)
     {
         ForgetPhotoPanel();
@@ -332,7 +333,10 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
             return Task.CompletedTask;
         }
         if (IsPhoto(row)) return ShowPhotoDetailsAsync(row);
-        _host.Select(row.Entry.Path, FileDetails.For(row.Entry));
+        var loading = new CancellationTokenSource();
+        _panelLoading = loading;
+        _host.Select(row.Entry.Path, FileDetails.For(
+            row.Entry, _place?.Path ?? System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "", _host, loading.Token));
         return Task.CompletedTask;
     }
 
@@ -380,9 +384,12 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     // The row is the source's own, unless the caller (the self-check) names it.
+    // The self-check's click is a plain one by construction: it does not read
+    // the machine's keyboard, where a Ctrl or Shift held by whoever works on
+    // the machine meanwhile would turn it into a selection and open nothing.
     private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
     {
-        if (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift)) return;
+        if (row is null && (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift))) return;
         if (IsInButton(source, items)) return;
         row ??= (source as FrameworkElement)?.DataContext as FileRow;
         if (row is not null) Activate(row);

@@ -297,6 +297,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     // was just marked: one mark when the selection shares it, else none.
     private void ShowSelectionMark()
     {
+        ShowLargeMark();
         if (_details is null) return;
         IReadOnlyList<PhotoTile> shown = _largeTile is { } large ? [large] : SelectedTiles();
         if (shown.Count == 0) return;
@@ -335,11 +336,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
                 LeaveLarge(restoreFocus: true);
                 e.Handled = true;
                 break;
-            case VirtualKey.Left when _largeTile is not null:
+            case VirtualKey.Left when _largeTile is not null && !IsInStrip(e.OriginalSource):
                 MoveLarge(-1);
                 e.Handled = true;
                 break;
-            case VirtualKey.Right when _largeTile is not null:
+            case VirtualKey.Right when _largeTile is not null && !IsInStrip(e.OriginalSource):
                 MoveLarge(+1);
                 e.Handled = true;
                 break;
@@ -388,6 +389,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         Label(LeaveLargeButton, "Photos_LeaveLarge");
         Label(PreviousButton, "Photos_Previous");
         Label(NextButton, "Photos_Next");
+        LargeKeepText.Text = FoldersText.Get("Photos_Mark_Keep");
+        LargeDeleteText.Text = FoldersText.Get("Photos_Mark_Delete");
+        AutomationProperties.SetName(LargeKeepButton, LargeKeepText.Text);
+        AutomationProperties.SetName(LargeDeleteButton, LargeDeleteText.Text);
+        AutomationProperties.SetName(Strip, FoldersText.Get("Photos_Strip"));
     }
 
     private static void Label(FrameworkElement element, string key)

@@ -61,10 +61,53 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
     // list makes by itself are not taken for the person's.
     private bool _filling;
 
+    // What the details panel holds: the selected file's or folder's own
+    // details first (spec, Looking at files 7), then the folder's total and its
+    // heaviest files, which stay whatever is selected (Freeing space 2). The
+    // two are one element for the window's life; only the slot changes.
+    private readonly StackPanel _details = new();
+    private readonly ContentPresenter _itemSlot = new();
+    private CancellationTokenSource? _itemLoading;
+
+    // The selection's own details above the folder's panel; a row with no
+    // path of its own (the place's loose files) has none.
+    private void SelectItem(string? path)
+    {
+        _itemLoading?.Cancel();
+        _itemSlot.Content = null;
+        if (path is not null && _place is not null && !FolderPaths.Comparer.Equals(path, _place.Path)
+            && Entry(path) is { } entry)
+        {
+            _itemLoading = new CancellationTokenSource();
+            _itemSlot.Content = FileDetails.For(entry, _place.Path, _host, _itemLoading.Token);
+        }
+        _host.Select(path, _details);
+    }
+
+    private static FolderEntry? Entry(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                var folder = new DirectoryInfo(path);
+                return new FolderEntry(folder.Name, folder.FullName, true, null, folder.LastWriteTime);
+            }
+            var file = new FileInfo(path);
+            return file.Exists ? new FolderEntry(file.Name, file.FullName, false, file.Length, file.LastWriteTime) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public SizesView(IFoldersToolHost host)
     {
         _host = host;
         _panel = new SizesPanel(host.Icons);
+        _details.Children.Add(_itemSlot);
+        _details.Children.Add(_panel);
         InitializeComponent();
         Rows.ItemsSource = _rows;
         HeaderName.Text = FoldersText.Get("Sizes_HeaderName");
@@ -118,7 +161,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
 
         // The panel is about the folder from the start and fills in as the
         // analysis goes (12.23).
-        _host.Select(selection, _panel);
+        SelectItem(selection);
         SizeScan scan;
         if (follow) scan = left!;
         else
@@ -371,7 +414,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
             _filling = false;
         }
         _panel.Mark(row?.Kind == SizeRowKind.HeavyFile ? row.Path : null);
-        _host.Select(selection, _panel);
+        SelectItem(selection);
     }
 
     // A row asks the shell for its icon when the list realizes its container,
@@ -404,7 +447,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
             if (_report is not null) ShowRows(_report);
         }
         _panel.Mark(row?.Kind == SizeRowKind.HeavyFile ? row.Path : null);
-        _host.Select(row?.Path, _panel);
+        SelectItem(row?.Path);
     }
 
     // A click on one of the heaviest files in the panel selects it in the main
@@ -426,7 +469,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
         {
             _filling = false;
         }
-        _host.Select(file.Path, _panel);
+        SelectItem(file.Path);
     }
 
     private void OnRowsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
