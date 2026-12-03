@@ -87,6 +87,12 @@ public sealed class BrowserEventShapeTests
             () => DeckleBrowserViewsSource.Log.SessionSaveFailed("type-shape-save"));
 
     [Fact]
+    public void BlockerOffListFailedIsWrittenWithTheStageAndTheExceptionType() =>
+        CallAndRead(DeckleBrowserViewsSource.Log, nameof(DeckleBrowserViewsSource.BlockerOffListFailed), DeckleBrowserViewsSource.EvtBlockerOffListFailed,
+            ["stage-shape", "type-shape-blocker"],
+            () => DeckleBrowserViewsSource.Log.BlockerOffListFailed("stage-shape", "type-shape-blocker"));
+
+    [Fact]
     public void PageSuspendedIsWrittenWithTheOutcome() =>
         CallAndRead(DeckleBrowserViewsSource.Log, nameof(DeckleBrowserViewsSource.PageSuspended), DeckleBrowserViewsSource.EvtPageSuspended,
             [true],

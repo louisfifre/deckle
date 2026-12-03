@@ -73,8 +73,15 @@ public sealed partial class BrowserWindow
     private static string BlockerOffPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "blocker-off.json");
 
     private BlockerOffSites BlockerOff => _isPrivate
-        ? _privateBlockerOff ??= BlockerOffSites.Load(BlockerOffPath)
-        : _sharedBlockerOff ??= BlockerOffSites.Load(BlockerOffPath);
+        ? _privateBlockerOff ??= LoadBlockerOff()
+        : _sharedBlockerOff ??= LoadBlockerOff();
+
+    private static BlockerOffSites LoadBlockerOff()
+    {
+        BlockerOffSites sites = BlockerOffSites.Load(BlockerOffPath, out string? failure);
+        if (failure is not null) DeckleBrowserViewsSource.Log.BlockerOffListFailed("load", failure);
+        return sites;
+    }
 
     // The site settings' switch: the blocker goes off or back on for the shown
     // page's site, and the page reloads so that it shows at once.
@@ -91,7 +98,7 @@ public sealed partial class BrowserWindow
             try { BlockerOff.Save(BlockerOffPath); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+                DeckleBrowserViewsSource.Log.BlockerOffListFailed("save", ex.GetType().Name);
             }
         }
         UpdateShield();

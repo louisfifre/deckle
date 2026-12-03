@@ -40,8 +40,13 @@ public sealed class BlockerOffSites
         File.Move(temp, path, overwrite: true);
     }
 
-    public static BlockerOffSites Load(string path)
+    public static BlockerOffSites Load(string path) => Load(path, out _);
+
+    // failure names the exception that made an existing list unreadable, so
+    // the window can log it; null when the list was read or did not exist.
+    public static BlockerOffSites Load(string path, out string? failure)
     {
+        failure = null;
         var store = new BlockerOffSites();
         try
         {
@@ -53,6 +58,7 @@ public sealed class BlockerOffSites
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                                        or NotSupportedException or ArgumentException)
         {
+            failure = ex.GetType().Name;
             return new BlockerOffSites();
         }
     }

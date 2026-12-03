@@ -77,4 +77,18 @@ public sealed class BlockerOffSitesTests : IDisposable
         Assert.Equal(0, BlockerOffSites.Load(path).Count);
         Assert.Equal(0, BlockerOffSites.Load(Path.Combine(_folder, "missing.json")).Count);
     }
+
+    [Fact]
+    public void ACorruptListIsReportedAndAMissingOneIsNot()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "blocker-off.json");
+        File.WriteAllText(path, "{ not json");
+
+        BlockerOffSites.Load(path, out string? corrupt);
+        BlockerOffSites.Load(Path.Combine(_folder, "missing.json"), out string? missing);
+
+        Assert.NotNull(corrupt);
+        Assert.Null(missing);
+    }
 }

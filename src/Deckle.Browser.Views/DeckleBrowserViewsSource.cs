@@ -39,6 +39,20 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtCosmeticScriptMissed = 21;
     public const int EvtWebAppShellFailed = 22;
     public const int EvtSessionFileSetAside = 23;
+    public const int EvtBlockerOffListFailed = 24;
+
+    // The list of sites where the ad blocker is off could not be read
+    // (stage "load": it was dropped and the blocker is on everywhere) or
+    // written (stage "save"). Neither the path nor a site.
+    [Event(EvtBlockerOffListFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The list of sites where the ad blocker is off failed\nstage={0} | ex_type={1}")]
+    public void BlockerOffListFailed(string stage, string ex_type)
+    {
+        if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtBlockerOffListFailed, stage, ex_type);
+    }
 
     // The session file could not be read at launch: it was copied aside and an
     // empty session started. Neither the path nor the content.
