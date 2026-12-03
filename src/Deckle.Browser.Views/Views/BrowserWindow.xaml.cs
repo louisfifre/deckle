@@ -429,7 +429,7 @@ public sealed partial class BrowserWindow : Window
             await EnsureCoreAsync(view);
             // The engine's input window for this page now exists: the zoom keys reach the engine through it,
             // and the characters typed in the page reach the window.
-            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore, OnPageTyped);
+            EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore, OnPageTyped, OnPageShortcut);
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
             await RegisterTypedScriptAsync(view.CoreWebView2);
