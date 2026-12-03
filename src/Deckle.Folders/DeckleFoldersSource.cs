@@ -34,7 +34,7 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
 
     // 40 to 44 were the map's inventory events, now Deckle-FolderMap's
     // (Deckle.FolderMap). The numbers stay retired here, never reused; 45 to
-    // 49 stay with the map's graph (MapGraph/DeckleFoldersSource.MapGraph.cs).
+    // 49 were the map's large graph's, taken out; retired too.
 
     // The added folders' icons take 50 to 59.
     public const int EvtFolderIconChanged       = 50;
