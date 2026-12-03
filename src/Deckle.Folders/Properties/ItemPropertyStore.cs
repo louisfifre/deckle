@@ -171,11 +171,22 @@ public sealed class ItemPropertyStore
     }
 
     // What the person typed: it replaces any description and is theirs. Empty
-    // text removes it. False for a path with no folder above it.
+    // text removes it. Text equal to the description that stands (trimmed) is
+    // no change: a description a model wrote keeps saying so until the person
+    // changes it, so leaving the box without a keystroke must not claim it.
+    // False for a path with no folder above it.
     public bool SetDescription(string path, string text, DateTimeOffset writtenAt)
     {
         if (!Split(path, out string folder, out string name)) return false;
-        _descriptionsOf(folder).SetTyped(name, text, writtenAt);
+        ItemDescriptionStore store = _descriptionsOf(folder);
+        string trimmed = (text ?? "").Trim();
+        if (store.DescriptionOf(name) is { } standing
+            ? string.Equals(standing.Text.Trim(), trimmed, StringComparison.Ordinal)
+            : trimmed.Length == 0)
+        {
+            return true;
+        }
+        store.SetTyped(name, trimmed, writtenAt);
         Changed?.Invoke(FolderPaths.Normalize(path));
         return true;
     }
@@ -223,6 +234,41 @@ public sealed class ItemPropertyStore
                         values.Add(new ItemPropertyValue(property, null, carried, "", carried.Count > 0));
                         break;
                 }
+            }
+        }
+        return [new PropertyGroup(PropertyGroup.PropertiesId, values)];
+    }
+
+    // The read of several items at once, for a selection: one group, as Read
+    // gives for one item, with a Labels property holding the labels any of
+    // them carries, the mark when every file among them carries the same one
+    // (a folder has none, so it is left out; with no file the property is
+    // not listed), and the description empty, since one text cannot stand for
+    // several items (the interface edits it for one item only).
+    public IReadOnlyList<PropertyGroup> ReadMany(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 1) return Read(paths[0]);
+        var reads = paths.Select(p => Read(p).Single().Properties).ToList();
+        var values = new List<ItemPropertyValue>();
+        foreach (ItemProperty property in Properties())
+        {
+            List<ItemPropertyValue> mine = [.. reads.Select(r => r.FirstOrDefault(v => v.Property.Id == property.Id)).OfType<ItemPropertyValue>()];
+            switch (property.Kind)
+            {
+                case PropertyKind.Text:
+                    values.Add(new ItemPropertyValue(property, null, [], "", false));
+                    break;
+                case PropertyKind.Mark:
+                    if (mine.Count == 0) break;
+                    string? shared = mine[0].Labels.FirstOrDefault();
+                    bool same = shared is not null && mine.All(v => v.Labels.Count == 1 && v.Labels[0] == shared);
+                    values.Add(new ItemPropertyValue(property, null, same ? [shared!] : [], "", same));
+                    break;
+                default:
+                    List<string> union = [.. mine.SelectMany(v => v.Labels).Distinct(StringComparer.Ordinal)];
+                    Sort(union);
+                    values.Add(new ItemPropertyValue(property, null, union, "", union.Count > 0));
+                    break;
             }
         }
         return [new PropertyGroup(PropertyGroup.PropertiesId, values)];
