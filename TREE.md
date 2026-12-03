@@ -954,6 +954,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilterDownload.cs
 │   │   ├── FilterLists.cs
 │   │   ├── History.cs
+│   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
 │   │   ├── RegistrableDomain.cs
@@ -3102,6 +3103,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilterDownloadFailureTests.cs
 │   │   ├── FilterListsTests.cs
 │   │   ├── FilterRefreshIntervalTests.cs
+│   │   ├── HistoryGroupsTests.cs
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
