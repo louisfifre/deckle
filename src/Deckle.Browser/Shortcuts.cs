@@ -119,6 +119,11 @@ public static class TypeToFind
 {
     /// <summary>Whether a character typed in the page can start a search of the page.</summary>
     public static bool CanStart(char c) => !char.IsControl(c) && !char.IsWhiteSpace(c);
+
+    /// <summary>Whether a character typed with these modifiers held is typing. Ctrl and Alt together are AltGr,
+    /// which Windows sends as both (a French @, a Polish ą): typing, as with neither. One of them alone is a
+    /// shortcut.</summary>
+    public static bool IsTyping(bool ctrl, bool alt) => ctrl == alt;
 }
 
 // The tabs closed in this window, most recent last, so Ctrl+Shift+T opens the

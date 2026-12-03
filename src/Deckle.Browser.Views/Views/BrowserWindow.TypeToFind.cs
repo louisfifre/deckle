@@ -20,7 +20,8 @@ namespace Deckle.Browser.Views;
 public sealed partial class BrowserWindow
 {
     // The page's side. Each printable key the person typed (never one a script
-    // dispatched) without Ctrl, Alt or Meta counts as waiting until the page has
+    // dispatched) without Ctrl, Alt or Meta, or with AltGr (Ctrl and Alt together,
+    // as Windows sends it), counts as waiting until the page has
     // run its own handlers (a timeout of 0), then adds its character when the
     // focus was on no field and the page did not keep the key. A key that comes
     // more than a second after the one before starts the text again, so keys
@@ -33,7 +34,8 @@ public sealed partial class BrowserWindow
         + "while(el&&el.shadowRoot&&el.shadowRoot.activeElement)el=el.shadowRoot.activeElement;"
         + "return !!el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT|IFRAME|FRAME|OBJECT|EMBED)$/.test(el.tagName));}"
         + "window.addEventListener('keydown',function(e){"
-        + "if(!e.isTrusted||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||!e.key||e.key.length!==1)return;"
+        + "var altGr=e.getModifierState('AltGraph')||(e.ctrlKey&&e.altKey);"
+        + "if(!e.isTrusted||((e.ctrlKey||e.altKey)&&!altGr)||e.metaKey||e.isComposing||!e.key||e.key.length!==1)return;"
         + "var field=inField(document.activeElement);waiting++;"
         + "setTimeout(function(){waiting--;var now=Date.now();if(typed===null||now-at>1000)typed='';at=now;"
         + "if(!field&&!e.defaultPrevented&&!(typed===''&&/\\s/.test(e.key)))typed+=e.key;},0);},true);"

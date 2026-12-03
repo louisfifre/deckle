@@ -20,7 +20,7 @@ namespace Deckle.Browser.Views;
 // as in Edge: a page that keeps Ctrl+Plus for itself still can.
 //
 // The same input window also tells the window of each character typed in the
-// page (WM_CHAR, without Ctrl or Alt), after the page has received it: the
+// page (WM_CHAR, without Ctrl or Alt, or with both: AltGr), after the page has received it: the
 // window then asks the page whether it went to no field (TypeToFind).
 internal static class EngineZoomKeys
 {
@@ -84,7 +84,7 @@ internal static class EngineZoomKeys
 
         IntPtr result = CallWindowProc(hook.Original, hwnd, msg, wParam, lParam);
 
-        if (msg == WM_CHAR && !Down(VK_CONTROL) && !Down(VK_MENU) && TypeToFind.CanStart((char)key))
+        if (msg == WM_CHAR && TypeToFind.IsTyping(ctrl: Down(VK_CONTROL), alt: Down(VK_MENU)) && TypeToFind.CanStart((char)key))
             hook.Typed((char)key);
 
         if ((msg is WM_KEYUP or WM_SYSKEYUP && (ZoomKeys.VirtualKeys.Contains(key) || key is VK_CONTROL or 0xA2 or 0xA3))

@@ -138,4 +138,12 @@ public sealed class TypeToFindTests
     [InlineData('\u001b', false)] // Escape
     public void OnlyAPrintedCharacterStartsASearch(char c, bool starts) =>
         Assert.Equal(starts, TypeToFind.CanStart(c));
+
+    [Theory]
+    [InlineData(false, false, true)]  // a plain key
+    [InlineData(true, true, true)]    // AltGr, which Windows sends as Ctrl and Alt: @ on a French keyboard
+    [InlineData(true, false, false)]  // a Ctrl shortcut
+    [InlineData(false, true, false)]  // an Alt shortcut
+    public void AltGrTypesAsAPlainKeyDoes(bool ctrl, bool alt, bool typing) =>
+        Assert.Equal(typing, TypeToFind.IsTyping(ctrl, alt));
 }
