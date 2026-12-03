@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Deckle.Transcription.Parakeet.Tests" />
+    <InternalsVisibleTo Include="Transcribe" /><!-- benchmark/asr-lora harness (ASR LoRA trial) -->
   </ItemGroup>
 
   <ItemGroup>
