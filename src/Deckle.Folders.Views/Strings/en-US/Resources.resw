@@ -390,4 +390,21 @@
   <data name="IconPicker_Tint_Orange" xml:space="preserve"><value>Orange</value></data>
   <data name="IconPicker_Tint_Green" xml:space="preserve"><value>Green</value></data>
   <data name="IconPicker_Tint_Purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Properties_Section" xml:space="preserve"><value>Properties</value></data>
+  <data name="Properties_Name_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Properties_Name_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Properties_Name_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Properties_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Properties_Edit_Tip" xml:space="preserve"><value>Edit the properties</value></data>
+  <data name="Properties_Description_Placeholder" xml:space="preserve"><value>Write a description</value></data>
+  <data name="Properties_Description_Model_Format" xml:space="preserve"><value>Written by {0}</value></data>
+  <data name="Properties_Description_SelectOne" xml:space="preserve"><value>Select one item to write its description</value></data>
+  <data name="Properties_Labels_Add_Format" xml:space="preserve"><value>Add to {0}</value></data>
+  <data name="Properties_Label_Remove_Format" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Properties_Add" xml:space="preserve"><value>Add a property</value></data>
+  <data name="Properties_Add_Placeholder" xml:space="preserve"><value>Property name</value></data>
+  <data name="Properties_Add_Button" xml:space="preserve"><value>Add</value></data>
+  <data name="Properties_Refusal_Empty" xml:space="preserve"><value>Give the property a name.</value></data>
+  <data name="Properties_Refusal_Taken" xml:space="preserve"><value>A property with this name already exists.</value></data>
+  <data name="Properties_Refusal_BuiltIn" xml:space="preserve"><value>This name belongs to a property every item has.</value></data>
 </root>

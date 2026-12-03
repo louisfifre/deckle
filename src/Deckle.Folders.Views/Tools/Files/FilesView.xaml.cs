@@ -59,6 +59,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _launcher = launcher;
         _descriptions = descriptions;
         InitializeComponent();
+        WatchItemProperties();
         Label(DisplayListButton, "Display_List");
         Label(DisplayLargeRowsButton, "Display_LargeRows");
         Label(DisplayGalleryButton, "Display_Gallery");

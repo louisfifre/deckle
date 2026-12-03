@@ -1388,6 +1388,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.Map.cs
 │   │   ├── FoldersSelfCheck.Photos.cs
 │   │   ├── FoldersSelfCheck.Previews.cs
+│   │   ├── FoldersSelfCheck.Properties.cs
 │   │   ├── FoldersSelfCheck.Search.cs
 │   │   ├── FoldersSelfCheck.Sizes.cs
 │   │   ├── FoldersSelfCheck.Widths.cs
@@ -1405,7 +1406,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DetailsSheet.cs
 │   │   │   ├── FileDetailsSections.cs
 │   │   │   ├── FileReading.cs
-│   │   │   └── LinkList.cs
+│   │   │   ├── LabelChips.cs
+│   │   │   ├── LinkList.cs
+│   │   │   ├── PropertiesEditor.cs
+│   │   │   ├── PropertiesEditor.Render.cs
+│   │   │   ├── PropertiesEditor.Review.cs
+│   │   │   └── WrapLayout.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1428,6 +1434,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FilesView.Actions.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
+│   │   │   │   ├── FilesView.Properties.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
@@ -1490,6 +1497,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersWindow.Home.cs
 │   │   ├── FoldersWindow.Navigation.cs
 │   │   ├── FoldersWindow.Review.cs
+│   │   ├── FoldersWindow.Review.Properties.cs
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
