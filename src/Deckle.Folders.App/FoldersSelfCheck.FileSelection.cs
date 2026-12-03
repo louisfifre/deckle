@@ -44,6 +44,18 @@ internal static partial class FoldersSelfCheck
         await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
         await FilesReview.MarkAsync(window, marked, FileMark.None);
 
+        // The bar's sort and grouping, set through the handlers its menus call
+        // (spec, "Moving among folders" 7): Size descending puts the biggest
+        // file first after the folders, and Group Type makes one section per
+        // family, the folders in a first one, each header with its count. The
+        // walk then puts the order and the grouping back for the states below.
+        await capture("files-sorted-grouped", () => FilesReview.SortAndGroupAsync(
+            window, FileSortKey.Size, true, FileGrouping.Type, "notes-2023.zip",
+            "Folders · 4", "Documents · 4", "Other · 1"));
+        await capture("files-sorted-grouped-gallery", () => FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery));
+        await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
+        await FilesReview.SortAndGroupAsync(window, FileSortKey.Name, false, FileGrouping.None, SampleFolder.LongFileName);
+
         // A folder and two files: the panel counts the folder and sums the
         // files alone.
         await capture("files-several-selected",
