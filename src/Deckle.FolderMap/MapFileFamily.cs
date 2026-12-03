@@ -41,6 +41,13 @@ public static class MapFileFamilies
             : MapFileFamily.Other;
     }
 
+    // The families the items hold, in the filter's order: the filter offers
+    // only these.
+    public static IReadOnlyList<MapFileFamily> PresentIn(IEnumerable<MapItem> items)
+    {
+        HashSet<MapFileFamily> present = [.. items.Select(i => i.Family)];
+        return [.. All.Where(present.Contains)];
+    }
 
     private static Dictionary<string, MapFileFamily> Build(params (MapFileFamily Family, string[] Extensions)[] table)
     {

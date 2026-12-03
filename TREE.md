@@ -1248,6 +1248,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
 │   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapHeader.cs
@@ -1467,6 +1468,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── ClickToOpen.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
 │   │   │   └── ToolPlaceholderView.cs
@@ -3240,6 +3242,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
+│   │   ├── MapFileFamilyTests.cs
 │   │   ├── MapFileReaderTests.cs
 │   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs

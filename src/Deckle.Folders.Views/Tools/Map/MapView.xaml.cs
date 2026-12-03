@@ -2,6 +2,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Deckle.Core;
 using Deckle.FolderMap;
 
@@ -24,6 +26,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     private readonly IFoldersToolHost _host;
     private readonly Dictionary<MapItemKind, CheckBox> _kindBoxes = [];
     private readonly HashSet<MapItemKind> _hiddenKinds = [];
+    private readonly Dictionary<MapFileFamily, CheckBox> _familyBoxes = [];
+    private readonly HashSet<MapFileFamily> _hiddenFamilies = [];
+
+    // Stops the reading in progress, which keeps what was read; null when none runs.
+    private CancellationTokenSource? _stop;
     private MapInventory? _map;
 
     // The selection the window keeps, so a filter that hides it and is then
@@ -55,6 +62,8 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Label(SectionsButton, "Map_Display_Sections");
         ToolTipService.SetToolTip(TokensHeader, FoldersText.Get("Map_TokensHint"));
         EmptyGlyph.Glyph = FoldersGlyphs.MapTool;
+        StopButton.Content = FoldersText.Get("Map_Stop");
+        AutomationProperties.SetName(Progress, FoldersText.Get("Map_Reading_Name"));
         foreach (MapItemKind kind in MapInventory.KindsLookedFor)
         {
             var box = new CheckBox { Content = MapKindText.Plural(kind), IsChecked = true, MinWidth = 0, Tag = kind };
@@ -62,7 +71,26 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             _kindBoxes[kind] = box;
             Filters.Children.Add(box);
         }
+
+        // Then one box per file family the folder holds, after a divider of
+        // their own, as the kinds' are after the first.
+        _familyDivider = new Rectangle
+        {
+            Width = 1,
+            Height = 16,
+            Fill = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
+        };
+        Filters.Children.Add(_familyDivider);
+        foreach (MapFileFamily family in MapFileFamilies.All)
+        {
+            var box = new CheckBox { Content = MapKindText.Plural(family), IsChecked = true, MinWidth = 0, Tag = family };
+            box.Click += OnFilterClick;
+            _familyBoxes[family] = box;
+            Filters.Children.Add(box);
+        }
     }
+
+    private readonly Rectangle _familyDivider;
 
     FrameworkElement IFoldersToolView.Content => this;
 
@@ -75,15 +103,34 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
             ClearForOtherFolder();
         Progress.Visibility = Visibility.Visible;
+        Stopped.IsOpen = false;
+        ReadingText.Text = FoldersText.Format("Map_Reading_Format", MapKindText.Count(0));
+        ReadingLine.Visibility = Visibility.Visible;
+
+        // Leaving the folder cancels the window's token and drops the reading;
+        // Stop cancels this one alone and keeps what was read.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        _stop = stop;
+        bool reading = true;
+        var progress = new Progress<int>(files =>
+        {
+            if (reading && call == _showing) ReadingText.Text = FoldersText.Format("Map_Reading_Format", MapKindText.Count(files));
+        });
         MapInventory map;
         try
         {
             // The walk reads every file of the folder and below: off the UI thread.
-            map = await Task.Run(() => MapInventory.Build(place.Path, cancellation), cancellation);
+            map = await Task.Run(() => MapInventory.Read(place.Path, progress, stop.Token));
         }
         finally
         {
-            if (call == _showing) Progress.Visibility = Visibility.Collapsed;
+            reading = false;
+            if (ReferenceEquals(_stop, stop)) _stop = null;
+            if (call == _showing)
+            {
+                Progress.Visibility = Visibility.Collapsed;
+                ReadingLine.Visibility = Visibility.Collapsed;
+            }
         }
         if (cancellation.IsCancellationRequested) return;
 
@@ -119,8 +166,13 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Total.Visibility = Visibility.Collapsed;
         Truncated.IsOpen = false;
         Notice.IsOpen = false;
+        Stopped.IsOpen = false;
         Message.Visibility = Visibility.Collapsed;
     }
+
+    // Stops the reading and keeps the items found so far (spec: the person can
+    // stop it); the list then says the reading was stopped.
+    private void OnStopClick(object sender, RoutedEventArgs e) => _stop?.Cancel();
 
     private void Show()
     {
@@ -132,6 +184,10 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Toolbar.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
         Header.Visibility = Rows.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
 
+        Stopped.IsOpen = map.IsStopped;
+        if (map.IsStopped)
+            Stopped.Message = FoldersText.Format("Map_Stopped_Format", MapKindText.Count(map.Items.Count));
+
         Truncated.IsOpen = map.IsTruncated;
         if (map.IsTruncated)
             Truncated.Message = FoldersText.Format("Map_Truncated_Format", MapKindText.Count(MapLimits.Default.MaxEntries));
@@ -141,6 +197,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         var present = map.Items.Select(i => i.Kind).ToHashSet();
         foreach ((MapItemKind kind, CheckBox box) in _kindBoxes)
             box.Visibility = present.Contains(kind) ? Visibility.Visible : Visibility.Collapsed;
+
+        // The same for the families, and a divider only when one box shows.
+        var families = MapFileFamilies.PresentIn(map.Items).ToHashSet();
+        foreach ((MapFileFamily family, CheckBox box) in _familyBoxes)
+            box.Visibility = families.Contains(family) ? Visibility.Visible : Visibility.Collapsed;
+        _familyDivider.Visibility = families.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         int shown = Fill(map);
 
@@ -218,7 +280,8 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     }
 
     // The boxes above the list: one state.
-    private MapListFilter CurrentFilter() => new(AlwaysReadBox.IsChecked == true, _hiddenKinds);
+    private MapListFilter CurrentFilter() =>
+        new(AlwaysReadBox.IsChecked == true, _hiddenKinds) { HiddenFamilies = _hiddenFamilies };
 
     // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
@@ -261,6 +324,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             if (box.IsChecked == true) _hiddenKinds.Remove(kind);
             else _hiddenKinds.Add(kind);
         }
+        foreach ((MapFileFamily family, CheckBox box) in _familyBoxes)
+        {
+            if (box.IsChecked == true) _hiddenFamilies.Remove(family);
+            else _hiddenFamilies.Add(family);
+        }
         Show();
     }
 
@@ -298,6 +366,15 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         _kindBoxes[kind].IsChecked = shown;
         OnFilterClick(_kindBoxes[kind], new RoutedEventArgs());
     }
+
+    internal void SetFamilyShownForReview(MapFileFamily family, bool shown)
+    {
+        _familyBoxes[family].IsChecked = shown;
+        OnFilterClick(_familyBoxes[family], new RoutedEventArgs());
+    }
+
+    // Presses Stop, as a click does.
+    internal void StopForReview() => OnStopClick(StopButton, new RoutedEventArgs());
 
     internal void SetBySectionsForReview(bool bySections) => ShowBySections(bySections);
 }

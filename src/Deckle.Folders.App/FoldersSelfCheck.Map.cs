@@ -41,6 +41,22 @@ internal static partial class FoldersSelfCheck
         if (launcher.Opened?.EndsWith(@"publier-version\SKILL.md", StringComparison.OrdinalIgnoreCase) != true)
             throw new InvalidOperationException($"Opening the selected map row asked for {launcher.Opened ?? "nothing"}, not the skill's file.");
 
+        // One click on the selected row opens it too, Windows' click mode
+        // forced to single for this click only.
+        var clicked = new RecordingLauncher();
+        if (!MapReview.SingleClickSelected(window, clicked)) throw new InvalidOperationException("The selected map row was not on screen to click.");
+        for (int waited = 0; clicked.Opened is null && waited < 2000; waited += 50) await Task.Delay(50);
+        if (clicked.Opened?.EndsWith(@"publier-version\SKILL.md", StringComparison.OrdinalIgnoreCase) != true)
+            throw new InvalidOperationException($"One click on the selected map row asked for {clicked.Opened ?? "nothing"}, not the skill's file.");
+
+        // The filter by file type: the code files leave the list.
+        await capture("map-family-filter", () =>
+        {
+            MapReview.SetFamilyShown(window, MapFileFamily.Code, false);
+            return Task.CompletedTask;
+        });
+        MapReview.SetFamilyShown(window, MapFileFamily.Code, true);
+
         await capture("map-always-read", () =>
         {
             MapReview.SetAlwaysReadOnly(window, true);

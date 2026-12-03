@@ -8,9 +8,9 @@ namespace Deckle.Folders;
 // for "Double-click to open an item" and clear for "Single-click to open an
 // item (point to select)" (Microsoft Learn, SHELLSTATE).
 //
-// Only the file tool follows it (spec, "Moving among folders" 7). The photo
-// gallery, the map's rows, the sizes' rows and the folder pane keep their own
-// gestures: a click there selects or expands, whatever Windows is set to.
+// The file tool, the map's rows and the sizes' rows follow it (spec, "Moving
+// among folders" 7 and 8). The photo gallery and the folder pane keep their
+// own gestures: a click there selects or expands, whatever Windows is set to.
 public static partial class ClickSetting
 {
     private const uint SSF_DOUBLECLICKINWEBVIEW = 0x80;

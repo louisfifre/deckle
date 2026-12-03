@@ -23,8 +23,10 @@ public sealed class MapInventory
         IReadOnlyList<MapLink> links,
         IReadOnlyList<MapSkip> skipped,
         bool truncated,
-        MapInventoryFailure failure)
+        MapInventoryFailure failure,
+        bool stopped = false)
     {
+        IsStopped = stopped;
         Folder = folder;
         Items = items;
         Links = links;
@@ -56,6 +58,10 @@ public sealed class MapInventory
     // True when the walk stopped at MapLimits.MaxEntries: the inventory is partial.
     public bool IsTruncated { get; }
 
+    // True when the person stopped the reading (Read): the items are those
+    // found before it stopped, and no link was read.
+    public bool IsStopped { get; }
+
     public MapInventoryFailure Failure { get; }
 
     public bool Succeeded => Failure == MapInventoryFailure.None;
@@ -72,6 +78,12 @@ public sealed class MapInventory
 
     public static MapInventory Build(string folder, CancellationToken cancellation = default, MapLimits? limits = null) =>
         MapInventoryBuilder.Build(folder, limits ?? MapLimits.Default, cancellation);
+
+    // The reading the view runs, which the person can stop. progress gets the
+    // number of files read so far. Stopping keeps what was read (IsStopped)
+    // where Build, stopped, throws and keeps nothing.
+    public static MapInventory Read(string folder, IProgress<int>? progress, CancellationToken stop, MapLimits? limits = null) =>
+        MapInventoryBuilder.Build(folder, limits ?? MapLimits.Default, stop, progress, keepOnStop: true);
 
     public MapItem? Find(string id) => _byId.GetValueOrDefault(id);
 
