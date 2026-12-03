@@ -43,6 +43,9 @@ public sealed partial class FoldersWindow
 
     private int _placeRequest;
 
+    // The folder the centre was last made for; null at Home.
+    private string? _centreFolder;
+
     // Before the tool, the added folder itself is asked whether it is still
     // there: one that vanished or cannot be read shows its message in place
     // of the tool (FoldersWindow.Folders.cs), and no tool runs on it.
@@ -55,6 +58,15 @@ public sealed partial class FoldersWindow
         _unreachableShown = null;
         EmptyState.Visibility = Visibility.Collapsed;
         CentreHost.Visibility = Visibility.Visible;
+        // Another folder: the centre empties at once and says it is waiting,
+        // rather than keep the old folder's rows up beside the new address.
+        // The same folder (F5) keeps what it shows.
+        if (_centreFolder is null || !FolderPaths.Comparer.Equals(_centreFolder, place.Path))
+        {
+            CentreHost.Content = null;
+            CentreProgress.Visibility = Visibility.Visible;
+        }
+        _centreFolder = place.Path;
         MarkActiveTool();
         SetTopRowEnabled(true);
         BackButton.IsEnabled = _history.CanGoBack;
@@ -87,6 +99,8 @@ public sealed partial class FoldersWindow
         _showing?.Cancel();
         _unreachableShown = null;
         _showingFolder = false;
+        _centreFolder = null;
+        CentreProgress.Visibility = Visibility.Collapsed;
         Select(null, null);
         MarkActiveTool();
         SetTopRowEnabled(false);

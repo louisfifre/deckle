@@ -138,6 +138,9 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         {
             IFoldersToolView view = ViewOf(tool);
             CentreHost.Content = view.Content;
+            // The view shows its own wait from here (and empties itself for
+            // another folder), so the window's bar gives way.
+            CentreProgress.Visibility = Visibility.Collapsed;
             // The selection stays across tools, but what the panel holds is
             // the active tool's to say: it is emptied here and the tool fills
             // it again for the selection it is handed. Refresh's label too.
