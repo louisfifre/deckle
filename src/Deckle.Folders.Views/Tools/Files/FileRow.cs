@@ -16,6 +16,7 @@ namespace Deckle.Folders.Views;
 // provider's cache, are kept.
 internal sealed class FileRow : INotifyPropertyChanged
 {
+    private FileMark _mark;
     private ImageSource? _icon;
     private ImageSource? _largeIcon;
     private ImageSource? _tileIcon;
@@ -24,9 +25,10 @@ internal sealed class FileRow : INotifyPropertyChanged
     private CancellationTokenSource? _loading;
     private FileListDisplay _loadingDisplay;
 
-    public FileRow(FolderEntry entry)
+    public FileRow(FolderEntry entry, FileMark mark = FileMark.None)
     {
         Entry = entry;
+        _mark = entry.IsFolder ? FileMark.None : mark;
         Glyph = entry.IsFolder ? FoldersGlyphs.Folder : FoldersGlyphs.File;
         Modified = EntryFormat.Date(entry.Modified, FoldersText.Culture);
         Size = entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
@@ -44,6 +46,35 @@ internal sealed class FileRow : INotifyPropertyChanged
 
     // Type, size and date under the name, in the large rows (12.16).
     public string Summary { get; }
+
+    // The mark of a file, kept by the store and shown beside its name or on
+    // its picture; a folder carries none. The word is shown with the sign so
+    // that it reads with colours off, and the row's accessible name says it.
+    public FileMark Mark
+    {
+        get => _mark;
+        set
+        {
+            if (Entry.IsFolder || _mark == value) return;
+            _mark = value;
+            Notify(nameof(Mark), nameof(MarkVisibility), nameof(MarkGlyph), nameof(MarkWord), nameof(AccessibleName));
+        }
+    }
+
+    public Visibility MarkVisibility => _mark == FileMark.None ? Visibility.Collapsed : Visibility.Visible;
+
+    public string MarkGlyph => _mark == FileMark.Delete ? PhotoGlyphs.Delete : PhotoGlyphs.Keep;
+
+    public string MarkWord => _mark switch
+    {
+        FileMark.Keep => FoldersText.Get("Marks_Keep"),
+        FileMark.Delete => FoldersText.Get("Marks_Delete"),
+        _ => "",
+    };
+
+    // What a screen reader says for the row: its name, then its mark.
+    public string AccessibleName =>
+        _mark == FileMark.None ? Name : FoldersText.Format("Files_Row_Mark_Format", Name, MarkWord);
 
     // The list's 16-pixel icon.
     public ImageSource? Icon

@@ -3,8 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// What the file tool asks of Windows for one item: open a file in its
-// application, show an item in File Explorer, send it to the Recycle Bin.
+// What the file tool asks of Windows for one item, from its menu: open a file
+// in its application, show an item in File Explorer, send it to the Recycle Bin.
 // Each runs off the UI thread, since the shell blocks, and says in a bar
 // above the list what Windows did not do, in a sentence that names the item.
 // What went as asked says nothing, as File Explorer says nothing.
@@ -20,15 +20,6 @@ internal sealed partial class FilesView
     // row while the shell works asks for nothing more.
     private readonly HashSet<FileRow> _recycling = [];
 
-    private void OnRowShowInFolderClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is FileRow row) _ = ShowInFolderAsync(row);
-    }
-
-    private void OnRowRecycleClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is FileRow row) _ = RecycleAsync(row);
-    }
 
     private async Task OpenAsync(FileRow row)
     {

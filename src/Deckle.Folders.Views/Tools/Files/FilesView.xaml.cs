@@ -32,7 +32,8 @@ namespace Deckle.Folders.Views;
 // one of ten in each display.
 //
 // This file holds the displays, the selection and the keys; the row actions
-// (FilesView.Actions.cs), the panel of a photo (FilesView.Photo.cs) and the
+// (FilesView.Actions.cs), the menu and the marks (FilesView.Menu.cs), the
+// panel of a photo (FilesView.Photo.cs) and the
 // self-check's hooks (FilesView.Review.cs) each have their partial file.
 internal sealed partial class FilesView : UserControl, IFoldersToolView
 {
@@ -48,7 +49,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // The item last added to the selection, the path the window keeps.
     private FileRow? _lastSelected;
 
-    public FilesView(IFoldersToolHost host, string moduleDirectory, PhotoMarkQueue marks,
+    public FilesView(IFoldersToolHost host, string moduleDirectory, FileMarkQueue marks,
                      IRecycleBin bin, IFileLauncher launcher, PhotoDescriptions? descriptions = null)
     {
         _host = host;
@@ -131,11 +132,13 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
         if (cancellation.IsCancellationRequested) return;
+        FileMark[] marks = await ReadMarksAsync(place.Path, listing.Entries);
+        if (cancellation.IsCancellationRequested) return;
 
         _place = place;
         _shownFolder = place.Path;
         foreach (FileRow old in _rows) old.Release(Display);
-        ObservableCollection<FileRow> rows = [.. listing.Entries.Select(e => new FileRow(e))];
+        ObservableCollection<FileRow> rows = [.. listing.Entries.Select((e, i) => new FileRow(e, marks[i]))];
         _rows = rows;
         FileRow? selected;
         _filling = true;
@@ -356,8 +359,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
 
     // ── Activation and keys ───────────────────────────────────────────────
 
-    // A double-click on one of the row's actions is two clicks on that
-    // action, not a request to open the row.
+    // A double-click on the row's button is two clicks on that button, not a
+    // request to open the row.
     private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         // With one click set in Windows the first click already opened the
@@ -400,9 +403,9 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // does nothing here: this app never deletes for good. With several items
     // selected, Delete sends them all, and Enter opens none: File Explorer
     // would open each, and a key that starts a dozen applications at once is
-    // not one to press by mistake. G and X mark a photo whose panel is shown,
-    // as in the photo tool. Keys pressed on a row's action button are that
-    // button's.
+    // not one to press by mistake. K and X mark the files selected Keep and
+    // Delete, as in the photo tool, and U clears their mark (no other key of
+    // the window is U). Keys pressed on a row's button are that button's.
     private void OnItemsKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.OriginalSource is ButtonBase) return;
@@ -419,13 +422,14 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
                 _ = RecycleAsync(selected);
                 e.Handled = true;
                 break;
-            case VirtualKey.K when !modified && _photoTile is not null:
-                MarkPhoto(PhotoMark.Keep);
-                e.Handled = true;
+            case VirtualKey.K when !modified:
+                e.Handled = MarkByKey(selected, FileMark.Keep);
                 break;
-            case VirtualKey.X when !modified && _photoTile is not null:
-                MarkPhoto(PhotoMark.Delete);
-                e.Handled = true;
+            case VirtualKey.X when !modified:
+                e.Handled = MarkByKey(selected, FileMark.Delete);
+                break;
+            case VirtualKey.U when !modified:
+                e.Handled = MarkByKey(selected, FileMark.None);
                 break;
         }
     }

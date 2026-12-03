@@ -121,12 +121,12 @@ public sealed class PhotoRenamerTests
         using var scratch = new ScratchFolder();
         string shoot = scratch.Folder("Shoot");
         scratch.File("x", "Shoot", "DSC_0217.NEF");
-        var marks = new PhotoMarkStore(scratch.Folder("data"), shoot);
-        marks.Mark("DSC_0217.NEF", PhotoMark.Keep);
+        var marks = new FileMarkStore(scratch.Folder("data"), shoot);
+        marks.Mark("DSC_0217.NEF", FileMark.Keep);
 
         PhotoRenamer.Execute(PhotoRenamer.Plan(shoot, PhotoFolder.List(shoot).Photos, _ => Taken), marks);
 
-        Assert.Equal(PhotoMark.Keep, marks.MarkOf("2026-06-14_154207_DSC_0217.NEF"));
-        Assert.Equal(PhotoMark.None, marks.MarkOf("DSC_0217.NEF"));
+        Assert.Equal(FileMark.Keep, marks.MarkOf("2026-06-14_154207_DSC_0217.NEF"));
+        Assert.Equal(FileMark.None, marks.MarkOf("DSC_0217.NEF"));
     }
 }

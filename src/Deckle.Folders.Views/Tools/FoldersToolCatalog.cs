@@ -51,7 +51,7 @@ public static class FoldersToolCatalog
     internal static IReadOnlyList<IFoldersTool> Create()
     {
         string moduleDirectory = AppPaths.GetModuleDirectory(ModuleId);
-        var marks = new PhotoMarkQueue();
+        var marks = new FileMarkQueue();
         PhotoDescriptions? descriptions = Descriptions(moduleDirectory);
         return
         [
