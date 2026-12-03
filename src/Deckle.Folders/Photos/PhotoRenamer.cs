@@ -94,7 +94,7 @@ public static class PhotoRenamer
     // Runs the plan in order. A photo moves first, then its sidecars; if a
     // sidecar cannot follow, what moved is put back, so a photo is never
     // parted from its darktable edits. A photo's mark follows its new name.
-    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, PhotoMarkStore? marks, IProgress<int>? progress = null, CancellationToken cancel = default)
+    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, IProgress<int>? progress = null, CancellationToken cancel = default)
     {
         var results = new List<RenameResult>(plan.Renames.Count);
         var moved = new List<(string From, string To)>();

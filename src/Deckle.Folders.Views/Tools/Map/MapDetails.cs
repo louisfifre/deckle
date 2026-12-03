@@ -1,9 +1,5 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
-using Microsoft.UI.Xaml.Media;
-using Deckle.Core;
 using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
@@ -119,43 +115,7 @@ internal static class MapDetails
             (FoldersText.Get("Map_Details_Location"), location));
     }
 
-    // "Cites (4)" then one line per item, by name; a link both ways says so
-    // after the name, in secondary text (12.8a). Plain text (Open 23). Added
-    // to the section only when it holds at least one item.
-    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links)
-    {
-        List<(MapItem Item, bool Mutual)> ordered = [.. links
-            .OrderBy(l => l.Item.Name, FolderNameOrder.Comparer)
-            .ThenBy(l => l.Item.RelativePath, StringComparer.Ordinal)];
-        if (ordered.Count == 0) return;
-
-        var list = new StackPanel { Spacing = 4 };
-        list.Children.Add(new TextBlock
-        {
-            Text = FoldersText.Format(titleKey, ordered.Count),
-            Style = Resource<Style>("CaptionTextBlockStyle"),
-            FontWeight = FontWeights.SemiBold,
-        });
-        foreach ((MapItem item, bool mutual) in ordered)
-        {
-            var line = new TextBlock
-            {
-                Style = Resource<Style>("CaptionTextBlockStyle"),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                TextWrapping = TextWrapping.NoWrap,
-            };
-            line.Inlines.Add(new Run { Text = item.Name });
-            if (mutual)
-                line.Inlines.Add(new Run
-                {
-                    Text = " · " + FoldersText.Get("Map_Mutual"),
-                    Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
-                });
-            ToolTipService.SetToolTip(line, MapKindText.Place(item));
-            list.Children.Add(line);
-        }
-        section.Children.Add(list);
-    }
-
-    private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
+    // Plain text (Open 23), the list every panel draws (LinkList).
+    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links) =>
+        LinkList.Add(section, titleKey, links.Select(l => new LinkLine(l.Item.Name, MapKindText.Place(l.Item), l.Mutual)));
 }

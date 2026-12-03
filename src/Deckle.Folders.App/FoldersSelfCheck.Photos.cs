@@ -59,18 +59,35 @@ internal static partial class FoldersSelfCheck
             await window.OpenForReviewAsync("2026");
             await window.OpenForReviewAsync(SamplePhotos.ShootFolder);
             await window.ShowToolForReviewAsync("photos");
-            await PhotosReview.MarkAsync(window, SamplePhotos.Names, PhotoMark.None);
+            await PhotosReview.MarkAsync(window, SamplePhotos.Names, FileMark.None);
         });
 
         await Capture("photos-selected", () => window.SelectForReviewAsync("DSC_0207.JPG"));
 
         await Capture("photos-marked", async () =>
         {
-            await PhotosReview.MarkAsync(window, SampleKept, PhotoMark.Keep);
-            await PhotosReview.MarkAsync(window, SampleDeleted, PhotoMark.Delete);
+            await PhotosReview.MarkAsync(window, SampleKept, FileMark.Keep);
+            await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         });
 
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
+
+        // The strip beneath the large photo and the buttons above it, on a
+        // photo with no mark: a click on a thumbnail shows that photo; Keep
+        // marks it and pressed again clears it, so the marks the later states
+        // read are the walk's own.
+        await Capture("photos-large-strip", async () =>
+        {
+            string? shown = await PhotosReview.ClickStripAsync(window, "DSC_0205.JPG");
+            if (shown != "DSC_0205.JPG")
+                throw new InvalidOperationException($"A click on the strip showed {shown ?? "no photo"}, not DSC_0205.JPG.");
+            FileMark marked = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+            if (marked != FileMark.Keep)
+                throw new InvalidOperationException($"Keep above the photo left the mark {marked}.");
+        });
+        FileMark cleared = await PhotosReview.PressLargeMarkAsync(window, FileMark.Keep);
+        if (cleared != FileMark.None)
+            throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
         await Capture("photos-apply-summary", async () =>
@@ -91,8 +108,8 @@ internal static partial class FoldersSelfCheck
             await window.ShowToolForReviewAsync("photos");
             await PhotosReview.DamageMarksFileAsync(window);
         });
-        await PhotosReview.MarkAsync(window, SampleKept, PhotoMark.Keep);
-        await PhotosReview.MarkAsync(window, SampleDeleted, PhotoMark.Delete);
+        await PhotosReview.MarkAsync(window, SampleKept, FileMark.Keep);
+        await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         await PhotosReview.ShowAgainAsync(window);
 
         // The file tool's gallery on the same shoot: the one folder of the

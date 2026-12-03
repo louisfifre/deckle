@@ -84,7 +84,7 @@
   <data name="Folders_ToolFailed_Body_Format" xml:space="preserve"><value>Something went wrong while reading {0}. Press F5 to try again.</value></data>
   <!-- Tools -->
   <data name="Tool_Files" xml:space="preserve"><value>Files</value></data>
-  <data name="Tool_Photos" xml:space="preserve"><value>Photos</value></data>
+  <data name="Tool_Media" xml:space="preserve"><value>Media</value></data>
   <data name="Tool_Sizes" xml:space="preserve"><value>Sizes</value></data>
   <data name="Tool_Map" xml:space="preserve"><value>Map</value></data>
   <data name="Tool_Placeholder" xml:space="preserve"><value>This tool isn't built yet.</value></data>
@@ -113,12 +113,20 @@
   <data name="Display_LargeRows" xml:space="preserve"><value>Large rows</value></data>
   <data name="Display_Gallery" xml:space="preserve"><value>Gallery</value></data>
   <data name="Files_Summary_Separator" xml:space="preserve"><value> · </value></data>
-  <!-- The two actions of a row (12.1). The button shows the action, its
-       accessible name adds the item, so a screen reader says which row. -->
+  <!-- The menu of an item, the same from the right click and from the button
+       of three dots (spec, Moving among folders 10). The button's accessible
+       name adds the item, so a screen reader says which row. -->
+  <data name="Files_Menu_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Files_ShowInFolder" xml:space="preserve"><value>Show in File Explorer</value></data>
   <data name="Files_Recycle" xml:space="preserve"><value>Move to Recycle Bin</value></data>
-  <data name="Files_ShowInFolder_Name_Format" xml:space="preserve"><value>Show in File Explorer: {0}</value></data>
-  <data name="Files_Recycle_Name_Format" xml:space="preserve"><value>Move to Recycle Bin: {0}</value></data>
+  <data name="Files_More" xml:space="preserve"><value>More actions</value></data>
+  <data name="Files_More_Name_Format" xml:space="preserve"><value>More actions: {0}</value></data>
+  <!-- The mark, in the menu and as the word beside its sign (spec, Marking
+       files to keep or delete 3). -->
+  <data name="Marks_Keep" xml:space="preserve"><value>Keep</value></data>
+  <data name="Marks_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Marks_Clear" xml:space="preserve"><value>Clear mark</value></data>
+  <data name="Files_Row_Mark_Format" xml:space="preserve"><value>{0}, mark: {1}</value></data>
   <!-- What the file tool says when Windows did not do what was asked. -->
   <data name="Files_Recycle_Stayed_Format" xml:space="preserve"><value>"{0}" couldn't be moved to the Recycle Bin. It stays in the folder.</value></data>
   <data name="Files_Recycle_Destroyed_Format" xml:space="preserve"><value>"{0}" was permanently deleted instead of going to the Recycle Bin.</value></data>
@@ -147,6 +155,12 @@
   <data name="Details_Size" xml:space="preserve"><value>Size</value></data>
   <data name="Details_Modified" xml:space="preserve"><value>Date modified</value></data>
   <data name="Details_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Song_Section" xml:space="preserve"><value>Song</value></data>
+  <data name="Song_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Song_Artist" xml:space="preserve"><value>Artist</value></data>
+  <data name="Song_Album" xml:space="preserve"><value>Album</value></data>
+  <data name="Song_Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Song_Track" xml:space="preserve"><value>Track</value></data>
   <data name="Kind_Folder" xml:space="preserve"><value>File folder</value></data>
   <data name="Kind_File" xml:space="preserve"><value>File</value></data>
   <data name="Kind_File_Format" xml:space="preserve"><value>{0} File</value></data>
@@ -163,6 +177,8 @@
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
   <data name="Photos_Previous" xml:space="preserve"><value>Previous photo (Left Arrow)</value></data>
   <data name="Photos_Next" xml:space="preserve"><value>Next photo (Right Arrow)</value></data>
+  <data name="Photos_Strip" xml:space="preserve"><value>Photos of the folder, to show large</value></data>
+  <data name="Photos_Rank_Format" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Photos_Kind_Raw" xml:space="preserve"><value>Raw</value></data>
   <data name="Photos_Kind_Format" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Photos_KindRank_Format" xml:space="preserve"><value>{0} · {1} of {2}</value></data>
@@ -273,6 +289,17 @@
   <!-- Map tool (name not chosen): list, filters, empty state, panel -->
   <data name="MapFilters_Group" xml:space="preserve"><value>Filters</value></data>
   <data name="MapAlwaysRead.Content" xml:space="preserve"><value>Always read by an LLM</value></data>
+  <data name="Map_Families_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Map_Families_Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Map_Families_Web" xml:space="preserve"><value>Web</value></data>
+  <data name="Map_Families_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Map_Families_Sounds" xml:space="preserve"><value>Sounds</value></data>
+  <data name="Map_Families_Videos" xml:space="preserve"><value>Videos</value></data>
+  <data name="Map_Families_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Map_Reading_Format" xml:space="preserve"><value>{0} files read</value></data>
+  <data name="Map_Reading_Name" xml:space="preserve"><value>Reading progress</value></data>
+  <data name="Map_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Map_Stopped_Format" xml:space="preserve"><value>Reading stopped: the list shows the {0} items found so far, without their links.</value></data>
   <data name="Map_Display_Group" xml:space="preserve"><value>View</value></data>
   <data name="Map_Display_Flat" xml:space="preserve"><value>List</value></data>
   <data name="Map_Display_Sections" xml:space="preserve"><value>Group by type</value></data>

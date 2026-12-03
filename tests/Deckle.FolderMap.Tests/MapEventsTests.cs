@@ -25,4 +25,21 @@ public sealed class MapEventsTests
         Assert.DoesNotContain(listener.Events.SelectMany(e => e.Payload ?? []),
             value => value is string text && text.Contains(scratch.Path, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void AStoppedReadingIsOneVerboseEventWithoutAPath()
+    {
+        using var scratch = new ScratchFolder();
+        MapSampleRepository.Write(scratch);
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        using var listener = new TestEventListener("Deckle-FolderMap");
+
+        MapInventory.Read(scratch.Path, null, stop.Token);
+
+        EventWrittenEventArgs stopped = Assert.Single(listener.Events, e => e.EventId == DeckleFolderMapSource.EvtMapInventoryStopped);
+        Assert.Equal(EventLevel.Verbose, stopped.Level);
+        Assert.DoesNotContain(listener.Events.SelectMany(e => e.Payload ?? []),
+            value => value is string text && text.Contains(scratch.Path, StringComparison.OrdinalIgnoreCase));
+    }
 }

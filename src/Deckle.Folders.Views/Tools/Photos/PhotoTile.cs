@@ -6,7 +6,7 @@ namespace Deckle.Folders.Views;
 
 // One photo of the gallery. Built off the UI thread when the folder is read,
 // with the mark the store held then; from there the tile is what the gallery
-// shows, and the store follows it in the background (PhotoMarkQueue).
+// shows, and the store follows it in the background (FileMarkQueue).
 //
 // The picture comes later and may never come: the tile shows its placeholder
 // until the icon seam hands one back. It is asked for when the gallery
@@ -14,11 +14,11 @@ namespace Deckle.Folders.Views;
 // so a folder of thousands of photos holds only the pictures on screen.
 internal sealed class PhotoTile : INotifyPropertyChanged
 {
-    private PhotoMark _mark;
+    private FileMark _mark;
     private ImageSource? _thumbnail;
     private CancellationTokenSource? _loading;
 
-    public PhotoTile(PhotoFile photo, PhotoMark mark)
+    public PhotoTile(PhotoFile photo, FileMark mark)
     {
         Photo = photo;
         _mark = mark;
@@ -29,7 +29,7 @@ internal sealed class PhotoTile : INotifyPropertyChanged
     public PhotoFile Photo { get; }
     public string Name => Photo.Name;
 
-    public PhotoMark Mark
+    public FileMark Mark
     {
         get => _mark;
         set
@@ -43,15 +43,15 @@ internal sealed class PhotoTile : INotifyPropertyChanged
         }
     }
 
-    public Visibility MarkVisibility => _mark == PhotoMark.None ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility MarkVisibility => _mark == FileMark.None ? Visibility.Collapsed : Visibility.Visible;
 
-    public string MarkGlyph => _mark == PhotoMark.Delete ? PhotoGlyphs.Delete : PhotoGlyphs.Keep;
+    public string MarkGlyph => _mark == FileMark.Delete ? PhotoGlyphs.Delete : PhotoGlyphs.Keep;
 
     // What a screen reader says for the tile: its name, then its mark.
     public string AccessibleName => _mark switch
     {
-        PhotoMark.Keep => FoldersText.Format("Photos_Tile_Keep_Format", Name),
-        PhotoMark.Delete => FoldersText.Format("Photos_Tile_Delete_Format", Name),
+        FileMark.Keep => FoldersText.Format("Photos_Tile_Keep_Format", Name),
+        FileMark.Delete => FoldersText.Format("Photos_Tile_Delete_Format", Name),
         _ => Name,
     };
 

@@ -364,4 +364,61 @@ public sealed class MapInventoryTests
 
         Assert.Throws<OperationCanceledException>(() => MapInventory.Build(scratch.Path, cancellation.Token));
     }
+
+    [Fact]
+    public void AStoppedReadingKeepsWhatItFoundAndSaysSo()
+    {
+        using var scratch = new ScratchFolder();
+        MapSampleRepository.Write(scratch);
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+
+        MapInventory map = MapInventory.Read(scratch.Path, null, stop.Token);
+
+        Assert.True(map.IsStopped);
+        Assert.True(map.Succeeded);
+        Assert.Empty(map.Links);
+    }
+
+    [Fact]
+    public void StoppingDuringTheReadingKeepsTheItemsAlreadyFound()
+    {
+        using var scratch = new ScratchFolder();
+        for (int i = 0; i < 250; i++) scratch.File("x", "files", $"f{i}.txt");
+        scratch.File("Hello.", "AGENTS.md");
+        using var stop = new CancellationTokenSource();
+        var reports = new List<int>();
+        var progress = new SyncProgress(count =>
+        {
+            reports.Add(count);
+            stop.Cancel();
+        });
+
+        MapInventory map = MapInventory.Read(scratch.Path, progress, stop.Token);
+
+        Assert.True(map.IsStopped);
+        Assert.NotEmpty(reports);
+        Assert.True(reports[0] >= 100);
+    }
+
+    [Fact]
+    public void AReadingNobodyStopsReportsItsCountAndIsComplete()
+    {
+        using var scratch = new ScratchFolder();
+        MapSampleRepository.Write(scratch);
+        var reports = new List<int>();
+
+        MapInventory map = MapInventory.Read(scratch.Path, new SyncProgress(reports.Add), CancellationToken.None);
+
+        Assert.False(map.IsStopped);
+        Assert.NotEmpty(map.Links);
+        Assert.True(reports[^1] > 0);
+        Assert.Equal(reports.Order(), reports);
+    }
+
+    // Progress<T> posts to a context; the tests want the report where it is made.
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
 }

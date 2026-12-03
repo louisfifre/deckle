@@ -17,8 +17,8 @@ public sealed class PhotosEventsTests
         using var scratch = new ScratchFolder();
         string shoot = scratch.Folder("Shoot");
         scratch.File("x", "Shoot", "a.NEF");
-        var marks = new PhotoMarkStore(scratch.Folder("data"), shoot);
-        marks.Mark("a.NEF", PhotoMark.Delete);
+        var marks = new FileMarkStore(scratch.Folder("data"), shoot);
+        marks.Mark("a.NEF", FileMark.Delete);
         MarksPlan plan = MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks);
         using var listener = new TestEventListener("Deckle-Folders");
 

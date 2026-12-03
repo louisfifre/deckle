@@ -28,6 +28,20 @@ public static class FilesReview
 
     public static void HideRowActions(Window window) => Find(window).HideRowActionsForReview();
 
+    // Marks that file as the menu's Keep, Delete or Clear mark does, then
+    // requires its row, in the shown display, to show the word of that mark
+    // beside its sign (none for FileMark.None) and its accessible name to say
+    // it. Throws when it does not, so the image of the marked row fails.
+    public static async Task MarkAsync(Window window, string name, FileMark mark)
+    {
+        FilesView view = Find(window);
+        if (!view.MarkForReview(name, mark))
+            throw new InvalidOperationException($"The row {name} is not in the file tool's folder.");
+        await Task.Delay(200);
+        if (view.CheckMarkWordForReview(name, mark) is { } problem)
+            throw new InvalidOperationException(problem);
+    }
+
     // Several items selected as Ctrl+click on each selects them, with the
     // panel of the group. Throws when one is not in the folder.
     public static async Task SelectAsync(Window window, params string[] names)
@@ -102,6 +116,24 @@ public static class FilesReview
         }
         throw new InvalidOperationException(
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
+    }
+
+    // Waits until the details panel of the file selected holds its size, date
+    // and place and then its header, in that order and nothing else: the header
+    // is read off the UI thread and joins the panel when it is read. Throws
+    // after a few seconds with the sections the panel holds.
+    public static async Task RequireHeaderAfterDetailsAsync(FoldersWindow window)
+    {
+        string[] expected = [FoldersText.Get("Details_Section"), FoldersText.Get("Map_Header_Section")];
+        IReadOnlyList<string> held = [];
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            held = window.DetailsSectionTitlesForReview();
+            if (held.SequenceEqual(expected)) return;
+            await Task.Delay(150);
+        }
+        throw new InvalidOperationException(
+            $"The details of a Markdown file hold [{string.Join(", ", held)}] instead of [{string.Join(", ", expected)}].");
     }
 
     private static FilesView Find(Window window) =>

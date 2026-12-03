@@ -14,7 +14,7 @@ public static class PhotosReview
 {
     // Sets the mark of the named photos as K or X would on a selection, and
     // waits for the store to hold it.
-    public static Task MarkAsync(Window window, IEnumerable<string> names, PhotoMark mark)
+    public static Task MarkAsync(Window window, IEnumerable<string> names, FileMark mark)
     {
         PhotosView view = Find(window);
         HashSet<string> wanted = new(names, StringComparer.OrdinalIgnoreCase);
@@ -33,6 +33,26 @@ public static class PhotosReview
         PhotosView view = Find(window);
         view.OpenLargeForReview(name);
         await Task.Delay(100);
+    }
+
+    // A click on the strip's thumbnail of the named photo, then the photo shown
+    // large as it stands.
+    public static async Task<string?> ClickStripAsync(Window window, string name)
+    {
+        PhotosView view = Find(window);
+        if (!view.ClickStripForReview(name))
+            throw new InvalidOperationException($"No photo {name} in the strip of the large photo.");
+        await Task.Delay(150);
+        return view.LargeNameForReview;
+    }
+
+    // Keep or Delete above the large photo; returns the mark the photo carries.
+    public static async Task<FileMark> PressLargeMarkAsync(Window window, FileMark mark)
+    {
+        PhotosView view = Find(window);
+        view.PressLargeMarkForReview(mark);
+        await Task.Delay(150);
+        return view.LargeMarkForReview;
     }
 
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();

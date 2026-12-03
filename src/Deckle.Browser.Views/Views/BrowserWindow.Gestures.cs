@@ -1,3 +1,4 @@
+using Deckle.Catalog;
 using Deckle.Core;
 using Deckle.Shell;
 using Microsoft.UI.Xaml;
@@ -143,12 +144,21 @@ public sealed partial class BrowserWindow
         if (_shown is { } panel) OnPageFullScreenChanged(panel, contains);
     }
 
+    /// <summary>Whether the tab's line draws more than its icon: its title or
+    /// its close button, laid out with a width.</summary>
+    public bool TabLineBeyondIconForReview(Guid id) =>
+        _byId.TryGetValue(id, out PanelItem? panel)
+        && TabList.ContainerFromItem(panel) is DependencyObject container
+        // A FontIcon draws its glyph with a TextBlock of its own: the title is the one that reads the title.
+        && (FindAll<TextBlock>(container).Any(t => t.Text == panel.Tooltip && t.Visibility == Visibility.Visible && t.ActualWidth > 0)
+            || FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0));
+
     /// <summary>Whether the tab's line draws its grip, the mark that says it
     /// can be dragged.</summary>
     public bool TabGripShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
-        && FindAll<FontIcon>(container).Any(i => i.Glyph == "" && i.Visibility == Visibility.Visible);
+        && FindAll<FontIcon>(container).Any(i => i.Glyph == Glyphs.Browser.Grip && i.Visibility == Visibility.Visible);
 
     /// <summary>A middle click on the tab's line. Not a pointer event: the
     /// handler's own close.</summary>
@@ -292,6 +302,9 @@ public sealed partial class BrowserWindow
             s.IsGeneralAutofillEnabled, s.IsPasswordAutosaveEnabled, core.Environment.UserDataFolder);
     }
 
+    /// <summary>Whether the item's tile or line is drawn as the selected one.</summary>
+    public bool ShowsSelectedForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.IsSelected;
+
     public bool HasWebViewForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.View?.CoreWebView2 is not null;
 
     /// <summary>The tab lines' items, top to bottom.</summary>
@@ -386,6 +399,9 @@ public sealed partial class BrowserWindow
     /// <summary>The UI thread's stalls since the process began: ticks of the
     /// 100 ms watch that came more than 200 ms late, and the worst lateness.</summary>
     public (long Count, long WorstMs) UiStallsForReview => BrowserActivity.Stalls;
+
+    /// <summary>Whether the 100 ms stall watch runs now (it stops at rest).</summary>
+    public bool StallWatchRunningForReview => BrowserActivity.Watching;
 
     /// <summary>Forgets the answer kept for a site's permission, as the
     /// site settings' Remove does.</summary>

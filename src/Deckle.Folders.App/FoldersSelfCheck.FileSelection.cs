@@ -25,6 +25,25 @@ internal static partial class FoldersSelfCheck
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");
 
+        // A file that is not a photo marked Delete through the command the
+        // menu calls (spec, "Marking files to keep or delete" 1 to 3): its row
+        // shows the sign and the word, in each display, and its accessible name
+        // says it. The mark is then cleared, and the row shows nothing of it.
+        const string marked = "Tarifs-2026.pdf";
+        await capture("files-marked", () => FilesReview.MarkAsync(window, marked, FileMark.Delete));
+        await capture("files-marked-large-rows", async () =>
+        {
+            await FilesReview.ShowDisplayAsync(window, FileListDisplay.LargeRows);
+            await FilesReview.MarkAsync(window, marked, FileMark.Delete);
+        });
+        await capture("files-marked-gallery", async () =>
+        {
+            await FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery);
+            await FilesReview.MarkAsync(window, marked, FileMark.Delete);
+        });
+        await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
+        await FilesReview.MarkAsync(window, marked, FileMark.None);
+
         // A folder and two files: the panel counts the folder and sums the
         // files alone.
         await capture("files-several-selected",
@@ -68,6 +87,13 @@ internal static partial class FoldersSelfCheck
             window.SetDetailsOnForReview(true);
             await window.ClearSelectionForReviewAsync();
         });
+        await window.SelectForReviewAsync("notes-2023.zip");
+
+        // A Markdown file selected: its size, date and place, then the header
+        // it declares (spec, Looking at files 7 and 9). No image: the walk
+        // checks the order of the panel's sections.
+        await window.SelectForReviewAsync(SampleFolder.MarkdownFileName);
+        await FilesReview.RequireHeaderAfterDetailsAsync(window);
         await window.SelectForReviewAsync("notes-2023.zip");
     }
 }

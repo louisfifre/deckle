@@ -61,6 +61,9 @@ public sealed partial class FoldersWindow
         await ShowCurrentToolAsync();
     }
 
+    // The titles of the sections the details panel holds now, top to bottom.
+    internal IReadOnlyList<string> DetailsSectionTitlesForReview() => DetailsSheet.SectionTitles(DetailsHost.Content as UIElement);
+
     // The details toggle as a click sets it.
     public void SetDetailsOnForReview(bool on)
     {

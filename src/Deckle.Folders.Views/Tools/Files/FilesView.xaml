@@ -13,9 +13,10 @@
          view does, and need no header. The gallery shows each item as a tile
          with a picture of its content. One control per display, and only the
          shown one holds the items, so only it realizes containers. Every row
-         ends on the place of its two actions (FileRowActions), a column of
+         ends on the place of its button of three dots (ItemMenuButton), a column of
          fixed width in the list, whose header keeps it empty, and in the large
-         rows; in the gallery they sit on the picture's corner. -->
+         rows; in the gallery it sits on the picture's corner. A marked file shows
+         its sign and its word beside its name, or on its picture. -->
     <UserControl.Resources>
         <GridLength x:Key="ModifiedColumnWidth">104</GridLength>
         <GridLength x:Key="SizeColumnWidth">88</GridLength>
@@ -25,8 +26,8 @@
              wide enough for a page of a PDF to be told from another. -->
         <x:Double x:Key="FileTileWidth">160</x:Double>
         <x:Double x:Key="FileTilePreviewHeight">120</x:Double>
-        <!-- The row actions' place, the same on every row (FileRowActions). -->
-        <GridLength x:Key="RowActionsColumnWidth">68</GridLength>
+        <!-- The place of the button of three dots, the same on every row (ItemMenuButton). -->
+        <GridLength x:Key="RowMenuColumnWidth">32</GridLength>
     </UserControl.Resources>
 
     <Grid Padding="12,8,12,0">
@@ -55,7 +56,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="{StaticResource ModifiedColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource SizeColumnWidth}" />
-                <ColumnDefinition Width="{StaticResource RowActionsColumnWidth}" />
+                <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Uid="FilesHeaderName"
                        Style="{StaticResource CaptionTextBlockStyle}"
@@ -83,6 +84,7 @@
                   DoubleTapped="OnItemsDoubleTapped"
                   Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
+                  ContextRequested="OnContextRequested"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
@@ -98,21 +100,23 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:FileRow">
-                    <Grid ColumnSpacing="12">
+                    <Grid ColumnSpacing="12"
+                          AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="{StaticResource ModifiedColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource SizeColumnWidth}" />
-                            <ColumnDefinition Width="{StaticResource RowActionsColumnWidth}" />
+                            <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <!-- A grid, not a horizontal StackPanel: a StackPanel
                              gives the name all the width it asks, so a long
                              name was clipped by the column without its
                              ellipsis. -->
-                        <Grid ColumnSpacing="12">
+                        <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid Width="16" Height="16" VerticalAlignment="Center">
                                 <FontIcon Glyph="{x:Bind Glyph}"
@@ -122,10 +126,24 @@
                                 <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="Uniform" />
                             </Grid>
                             <TextBlock Grid.Column="1"
+                                       Margin="12,0,0,0"
                                        Text="{x:Bind Name}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center"
                                        local:TrimmedNameToolTip.IsEnabled="True" />
+                            <!-- The mark: a sign and its word, so that it
+                                 reads with colours off; nothing without one. -->
+                            <StackPanel Grid.Column="2"
+                                        Margin="8,0,0,0"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
+                                <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
+                                <TextBlock Text="{x:Bind MarkWord, Mode=OneWay}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
                         </Grid>
                         <TextBlock Grid.Column="1"
                                    Text="{x:Bind Modified}"
@@ -138,11 +156,10 @@
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center" />
-                        <local:FileRowActions Grid.Column="3"
+                        <local:ItemMenuButton Grid.Column="3"
                                               HorizontalAlignment="Right"
                                               VerticalAlignment="Center"
-                                              ShowInFolderClick="OnRowShowInFolderClick"
-                                              RecycleClick="OnRowRecycleClick" />
+                                              MenuClick="OnRowMenuClick" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -160,6 +177,7 @@
                   DoubleTapped="OnItemsDoubleTapped"
                   Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
+                  ContextRequested="OnContextRequested"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
@@ -175,11 +193,12 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:FileRow">
-                    <Grid ColumnSpacing="12">
+                    <Grid ColumnSpacing="12"
+                          AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource RowActionsColumnWidth}" />
+                            <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <Grid Width="32" Height="32" VerticalAlignment="Center">
                             <FontIcon Glyph="{x:Bind Glyph}"
@@ -189,17 +208,33 @@
                             <Image Source="{x:Bind LargeIcon, Mode=OneWay}" Stretch="Uniform" />
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" local:TrimmedNameToolTip.IsEnabled="True" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" local:TrimmedNameToolTip.IsEnabled="True" />
+                                <StackPanel Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            Orientation="Horizontal"
+                                            Spacing="4"
+                                            VerticalAlignment="Center"
+                                            Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
+                                    <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
+                                    <TextBlock Text="{x:Bind MarkWord, Mode=OneWay}"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
                             <TextBlock Text="{x:Bind Summary}"
                                        Style="{StaticResource CaptionTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <local:FileRowActions Grid.Column="2"
+                        <local:ItemMenuButton Grid.Column="2"
                                               HorizontalAlignment="Right"
                                               VerticalAlignment="Center"
-                                              ShowInFolderClick="OnRowShowInFolderClick"
-                                              RecycleClick="OnRowRecycleClick" />
+                                              MenuClick="OnRowMenuClick" />
 
                     </Grid>
                 </DataTemplate>
@@ -222,6 +257,7 @@
                   DoubleTapped="OnItemsDoubleTapped"
                   Tapped="OnItemsTapped"
                   KeyDown="OnItemsKeyDown"
+                  ContextRequested="OnContextRequested"
                   ContainerContentChanging="OnContainerContentChanging">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
@@ -245,7 +281,7 @@
                                 Padding="0,0,0,8"
                                 Spacing="6"
                                 ToolTipService.ToolTip="{x:Bind Name}"
-                                AutomationProperties.Name="{x:Bind Name}">
+                                AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                         <Grid Height="{StaticResource FileTilePreviewHeight}"
                               CornerRadius="{ThemeResource ControlCornerRadius}"
                               Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
@@ -275,14 +311,31 @@
                                        TextTrimming="CharacterEllipsis"
                                        IsTextSelectionEnabled="False"
                                        AutomationProperties.AccessibilityView="Raw" />
-                            <!-- On the picture's corner, where they cover
+                            <!-- The mark on the picture's other corner: a sign
+                                 and its word on an in-app acrylic frame, so
+                                 they read on any picture and with colours off. -->
+                            <Border Margin="4"
+                                    Padding="6,2"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
+                                    <TextBlock Text="{x:Bind MarkWord, Mode=OneWay}"
+                                               Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                            </Border>
+                            <!-- On the picture's corner, where it covers
                                  nothing else and move nothing. -->
-                            <local:FileRowActions Margin="4"
+                            <local:ItemMenuButton Margin="4"
                                                   HorizontalAlignment="Right"
                                                   VerticalAlignment="Top"
                                                   OverContent="True"
-                                                  ShowInFolderClick="OnRowShowInFolderClick"
-                                                  RecycleClick="OnRowRecycleClick" />
+                                                  MenuClick="OnRowMenuClick" />
                         </Grid>
                         <TextBlock Margin="4,0"
                                    Text="{x:Bind Name}"

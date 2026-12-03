@@ -32,7 +32,8 @@ namespace Deckle.Folders.Views;
 // one of ten in each display.
 //
 // This file holds the displays, the selection and the keys; the row actions
-// (FilesView.Actions.cs), the panel of a photo (FilesView.Photo.cs) and the
+// (FilesView.Actions.cs), the menu and the marks (FilesView.Menu.cs), the
+// panel of a photo (FilesView.Photo.cs) and the
 // self-check's hooks (FilesView.Review.cs) each have their partial file.
 internal sealed partial class FilesView : UserControl, IFoldersToolView
 {
@@ -48,7 +49,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // The item last added to the selection, the path the window keeps.
     private FileRow? _lastSelected;
 
-    public FilesView(IFoldersToolHost host, string moduleDirectory, PhotoMarkQueue marks,
+    public FilesView(IFoldersToolHost host, string moduleDirectory, FileMarkQueue marks,
                      IRecycleBin bin, IFileLauncher launcher, PhotoDescriptions? descriptions = null)
     {
         _host = host;
@@ -131,11 +132,13 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
         if (cancellation.IsCancellationRequested) return;
+        FileMark[] marks = await ReadMarksAsync(place.Path, listing.Entries);
+        if (cancellation.IsCancellationRequested) return;
 
         _place = place;
         _shownFolder = place.Path;
         foreach (FileRow old in _rows) old.Release(Display);
-        ObservableCollection<FileRow> rows = [.. listing.Entries.Select(e => new FileRow(e))];
+        ObservableCollection<FileRow> rows = [.. listing.Entries.Select((e, i) => new FileRow(e, marks[i]))];
         _rows = rows;
         FileRow? selected;
         _filling = true;
@@ -319,7 +322,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     // A photo shows the photo tool's panel (spec, Details panel; 12.15); any
-    // other item, its size, date and location (12.1).
+    // other item, its size, date and location (12.1), then what is read of it
+    // (FileDetails). The panel's reading stops when the selection moves on.
     private Task ShowDetailsAsync(FileRow? row)
     {
         ForgetPhotoPanel();
@@ -329,7 +333,10 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
             return Task.CompletedTask;
         }
         if (IsPhoto(row)) return ShowPhotoDetailsAsync(row);
-        _host.Select(row.Entry.Path, FileDetails.For(row.Entry));
+        var loading = new CancellationTokenSource();
+        _panelLoading = loading;
+        _host.Select(row.Entry.Path, FileDetails.For(
+            row.Entry, _place?.Path ?? System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "", _host, loading.Token));
         return Task.CompletedTask;
     }
 
@@ -352,8 +359,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
 
     // ── Activation and keys ───────────────────────────────────────────────
 
-    // A double-click on one of the row's actions is two clicks on that
-    // action, not a request to open the row.
+    // A double-click on the row's button is two clicks on that button, not a
+    // request to open the row.
     private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         // With one click set in Windows the first click already opened the
@@ -382,24 +389,23 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // the machine meanwhile would turn it into a selection and open nothing.
     private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
     {
-        if (row is null && (IsDown(VirtualKey.Control) || IsDown(VirtualKey.Shift))) return;
-        if (IsInButton(source, items)) return;
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
         row ??= (source as FrameworkElement)?.DataContext as FileRow;
         if (row is not null) Activate(row);
     }
 
     // The click mode Windows is set to; the self-check forces it to see the
     // single click without changing the machine's setting.
-    private bool IsSingleClick() => SingleClickForReview ?? ClickSetting.IsSingleClick();
+    private bool IsSingleClick() => ClickToOpen.IsSingleClick(SingleClickForReview);
 
     // Enter opens what is selected; Delete sends it to the Recycle Bin, as in
     // File Explorer, but Shift+Delete, which Explorer uses to delete for good,
     // does nothing here: this app never deletes for good. With several items
     // selected, Delete sends them all, and Enter opens none: File Explorer
     // would open each, and a key that starts a dozen applications at once is
-    // not one to press by mistake. G and X mark a photo whose panel is shown,
-    // as in the photo tool. Keys pressed on a row's action button are that
-    // button's.
+    // not one to press by mistake. K and X mark the files selected Keep and
+    // Delete, as in the photo tool, and U clears their mark (no other key of
+    // the window is U). Keys pressed on a row's button are that button's.
     private void OnItemsKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.OriginalSource is ButtonBase) return;
@@ -416,13 +422,14 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
                 _ = RecycleAsync(selected);
                 e.Handled = true;
                 break;
-            case VirtualKey.K when !modified && _photoTile is not null:
-                MarkPhoto(PhotoMark.Keep);
-                e.Handled = true;
+            case VirtualKey.K when !modified:
+                e.Handled = MarkByKey(selected, FileMark.Keep);
                 break;
-            case VirtualKey.X when !modified && _photoTile is not null:
-                MarkPhoto(PhotoMark.Delete);
-                e.Handled = true;
+            case VirtualKey.X when !modified:
+                e.Handled = MarkByKey(selected, FileMark.Delete);
+                break;
+            case VirtualKey.U when !modified:
+                e.Handled = MarkByKey(selected, FileMark.None);
                 break;
         }
     }
@@ -437,18 +444,9 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         if (_place is not null) _host.Open(_place.Enter(row.Entry.Path));
     }
 
-    private static bool IsDown(VirtualKey key) =>
-        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)
-            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+    private static bool IsDown(VirtualKey key) => ClickToOpen.IsDown(key);
 
-    private static bool IsInButton(DependencyObject? element, DependencyObject stop)
-    {
-        for (DependencyObject? e = element; e is not null && !ReferenceEquals(e, stop); e = VisualTreeHelper.GetParent(e))
-        {
-            if (e is ButtonBase) return true;
-        }
-        return false;
-    }
+    private static bool IsInButton(DependencyObject? element, DependencyObject stop) => ClickToOpen.IsInButton(element, stop);
 
     private static void Label(FrameworkElement element, string key)
     {
