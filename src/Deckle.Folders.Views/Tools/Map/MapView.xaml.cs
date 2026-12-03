@@ -83,7 +83,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Filters.Children.Add(_familyDivider);
         foreach (MapFileFamily family in MapFileFamilies.All)
         {
-            var box = new CheckBox { Content = MapKindText.Plural(family), IsChecked = true, MinWidth = 0, Tag = family };
+            var box = new CheckBox { Content = ContentBar.FamilyName(family), IsChecked = true, MinWidth = 0, Tag = family };
             box.Click += OnFilterClick;
             _familyBoxes[family] = box;
             Filters.Children.Add(box);

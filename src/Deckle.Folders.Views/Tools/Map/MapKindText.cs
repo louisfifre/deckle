@@ -16,9 +16,6 @@ internal static class MapKindText
     // The filter box's label (12.8b: "Context files", "Skills", ...).
     public static string Plural(MapItemKind kind) => FoldersText.Get($"Map_Kinds_{kind}");
 
-    // The filter box's label for a family of files by type ("Documents", "Images", ...).
-    public static string Plural(MapFileFamily family) => FoldersText.Get($"Map_Families_{family}");
-
     // The empty state's list of what was looked for (12.14).
     public static string LookedFor() =>
         FoldersText.Format("Map_LookedFor_Format", string.Join(
