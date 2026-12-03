@@ -27,6 +27,24 @@ public sealed class MapListFilterTests
         Assert.Equal(map.EstimatedAlwaysReadTokens, MapListFilter.EstimatedTokensOf(shown));
     }
 
+    // The view's total reads the inventory's startup figure: the always-read
+    // files in full plus the name and description of each skill and agent.
+    [Fact]
+    [Trait("Category", "regression")]
+    public void TheStartupTotalIsTheAlwaysReadFilesPlusTheNameAndDescriptionOfSkillsAndAgents()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+
+        int alwaysRead = map.Items.Where(i => i.IsAlwaysRead).Sum(i => i.EstimatedTokens ?? 0);
+        int described = map.Items.Where(i => !i.IsAlwaysRead).Sum(i => i.EstimatedStartupTokens ?? 0);
+
+        Assert.All(map.Items.Where(i => i.IsAlwaysRead), i => Assert.Equal(i.EstimatedTokens, i.EstimatedStartupTokens));
+        Assert.Equal(alwaysRead + described, map.EstimatedStartupTokens);
+        var alwaysReadOnly = MapListFilter.All with { AlwaysReadOnly = true };
+        Assert.True(map.EstimatedStartupTokens >= MapListFilter.EstimatedTokensOf(alwaysReadOnly.Apply(map.Items)));
+    }
+
     [Fact]
     public void AHiddenKindLeavesTheList()
     {

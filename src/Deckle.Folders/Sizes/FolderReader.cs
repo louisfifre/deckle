@@ -43,6 +43,19 @@ internal sealed class FolderReader : FileSystemEnumerator<string>
     public long LooseBytes { get; private set; }
     public int LooseFiles { get; private set; }
 
+    // Links not followed and online-only files left out of the sizes, kept
+    // beside the folder's own figures so a report re-rooted on a sub-folder
+    // still says what its own sizes leave out.
+    public int LinksSkipped { get; private set; }
+    public int OnlineOnlyFiles { get; private set; }
+    public long OnlineOnlyBytes { get; private set; }
+
+    // FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_OPEN and
+    // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: the data is in the cloud (OneDrive
+    // Files On-Demand, other sync providers, archive tiers). FileAttributes
+    // names only the first.
+    private const FileAttributes OnlineOnly = FileAttributes.Offline | (FileAttributes)0x00040000 | (FileAttributes)0x00400000;
+
     public static EnumerationOptions OptionsFor(int bufferSize) => new()
     {
         RecurseSubdirectories = false,
@@ -60,7 +73,8 @@ internal sealed class FolderReader : FileSystemEnumerator<string>
     // Reads the folder. Returns false when it could not be read, fully or in
     // part: what was summed before the error is kept.
     public static bool Read(SizeNode node, EnumerationOptions options, ScanCounters counters,
-        CancellationToken cancel, List<string> subfolders, out long looseBytes, out int looseFiles)
+        CancellationToken cancel, List<string> subfolders, out long looseBytes, out int looseFiles,
+        out FolderLeftOut leftOut)
     {
         FolderReader? reader = null;
         try
@@ -75,6 +89,7 @@ internal sealed class FolderReader : FileSystemEnumerator<string>
         {
             looseBytes = reader?.LooseBytes ?? 0;
             looseFiles = reader?.LooseFiles ?? 0;
+            leftOut = new FolderLeftOut(reader?.LinksSkipped ?? 0, reader?.OnlineOnlyFiles ?? 0, reader?.OnlineOnlyBytes ?? 0);
             reader?.Dispose();
         }
     }
@@ -92,12 +107,24 @@ internal sealed class FolderReader : FileSystemEnumerator<string>
             if ((entry.Attributes & FileAttributes.ReparsePoint) != 0 && IsLink(entry.ToFullPath()))
             {
                 _counters.LinkSkipped();
+                LinksSkipped++;
                 return false;
             }
             return true;
         }
 
         long size = entry.Length;
+
+        // An online-only file takes no room on the drive: counting its logical
+        // size would show gigabytes the disk does not hold. It is counted
+        // apart, so the view can say what the total leaves out.
+        if ((entry.Attributes & OnlineOnly) != 0)
+        {
+            OnlineOnlyFiles++;
+            OnlineOnlyBytes += size;
+            return false;
+        }
+
         LooseBytes += size;
         LooseFiles++;
         _counters.FileSeen(size);
@@ -122,3 +149,6 @@ internal sealed class FolderReader : FileSystemEnumerator<string>
         catch (UnauthorizedAccessException) { return true; }
     }
 }
+
+// What one folder's own entries leave out of its sizes.
+internal readonly record struct FolderLeftOut(int Links, int OnlineOnlyFiles, long OnlineOnlyBytes);

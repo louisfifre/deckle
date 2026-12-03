@@ -156,7 +156,7 @@ public sealed class SizeScan
     {
         subfolders.Clear();
         bool read = FolderReader.Read(node, _enumeration, _counters, cancel, subfolders,
-            out long looseBytes, out int looseFiles);
+            out long looseBytes, out int looseFiles, out FolderLeftOut leftOut);
         _counters.FolderRead(!read);
 
         bool childrenKept = node.Depth + 1 <= _options.NavigableDepth;
@@ -166,7 +166,7 @@ public sealed class SizeScan
         {
             children.Add(new SizeNode(name, Path.Join(path, name), node, childrenKept, _options.HeaviestCount));
         }
-        node.Read(looseBytes, looseFiles, unreadable: !read, children);
+        node.Read(looseBytes, looseFiles, unreadable: !read, children, leftOut);
         node.ForgetPath();
         if (node.Parent is null) _counters.ChildrenKnown(children.Count);
 

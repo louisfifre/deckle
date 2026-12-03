@@ -247,6 +247,10 @@
   <data name="Sizes_LooseFiles_Format" xml:space="preserve"><value>Files in this folder ({0})</value></data>
   <data name="Sizes_Row_Automation_Format" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Sizes_Heavy_Automation_Format" xml:space="preserve"><value>{0}, in {1}, {2}</value></data>
+  <data name="Sizes_LinksSkipped_One" xml:space="preserve"><value>1 linked folder not counted.</value></data>
+  <data name="Sizes_LinksSkipped_Many_Format" xml:space="preserve"><value>{0} linked folders not counted.</value></data>
+  <data name="Sizes_OnlineOnly_One_Format" xml:space="preserve"><value>1 online-only file not counted: {0} stored in the cloud, not on this drive.</value></data>
+  <data name="Sizes_OnlineOnly_Many_Format" xml:space="preserve"><value>{0} online-only files not counted: {1} stored in the cloud, not on this drive.</value></data>
   <data name="Sizes_Unreadable_One" xml:space="preserve"><value>A folder couldn't be read. Its size isn't counted.</value></data>
   <data name="Sizes_Unreadable_Many_Format" xml:space="preserve"><value>{0} folders couldn't be read. Their size isn't counted.</value></data>
   <data name="Sizes_PlaceUnreadable" xml:space="preserve"><value>This folder couldn't be read in full. The sizes count only what was read.</value></data>
@@ -297,8 +301,9 @@
   <data name="Map_NoMatch" xml:space="preserve"><value>No item matches the filters.</value></data>
   <data name="Map_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="Map_AccessDenied" xml:space="preserve"><value>You don't have access to this folder.</value></data>
-  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial inventory: the scan stopped after {0} items.</value></data>
-  <data name="Map_Total_Format" xml:space="preserve"><value>Total always read ({0})</value></data>
+  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
+  <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
+  <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
   <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
