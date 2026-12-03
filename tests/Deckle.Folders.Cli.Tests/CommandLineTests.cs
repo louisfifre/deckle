@@ -73,7 +73,7 @@ public sealed class CommandLineTests
 
         foreach (CommandSpec spec in CommandCatalog.All)
         {
-            (int exit, string text) = run.Call(spec.Group, spec.Name, "--help");
+            (int exit, string text) = run.Call(spec.Name.Length == 0 ? [spec.Group, "--help"] : [spec.Group, spec.Name, "--help"]);
 
             Assert.Equal(0, exit);
             Assert.Contains(Wording.Get(spec.UsageKey), text);

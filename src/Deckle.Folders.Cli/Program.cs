@@ -14,6 +14,12 @@ internal static class Program
     {
         AppIdentity.Use(AppIdentity.Create(AppId));
         Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        return new AgentCommandHandler(AppPaths.GetModuleDirectory(AppId)).Run(args, Console.Out);
+        return Run(args);
+    }
+
+    private static int Run(string[] args)
+    {
+        string moduleDirectory = AppPaths.GetModuleDirectory(AppId);
+        return new AgentCommandHandler(moduleDirectory, AgentServices.Production(moduleDirectory)).Run(args, Console.Out);
     }
 }

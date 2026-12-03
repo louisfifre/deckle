@@ -9,10 +9,10 @@
   <data name="Help.Overview" xml:space="preserve"><value>deckle-folders: read and write what Deckle Folders knows of a file or a folder.
 
 Usage:
-  deckle-folders &lt;group&gt; &lt;command&gt; [--name value ...]
+  deckle-folders &lt;group&gt; &lt;command&gt; [--name value ...]  (describe and sort have no second word)
   deckle-folders &lt;group&gt; &lt;command&gt; --help
 
-Every command prints JSON on standard output and exits with 0. On failure it exits with 1 and prints {"error": "what could not be done", "reason": "why"}. No command uses a model.
+Every command prints JSON on standard output and exits with 0. On failure it exits with 1 and prints {"error": "what could not be done", "reason": "why"}. Only describe uses a model: the local one chosen in Deckle Folders. describe, rename apply and sort print progress lines {"done": n, "total": m} before the final JSON line.
 
 Commands:</value></data>
   <data name="Help.Footer" xml:space="preserve"><value>Use the same data as the Deckle Folders app: what you write here, the person sees there. A property is named by its id or by its name (case ignored).</value></data>
@@ -81,4 +81,46 @@ Commands:</value></data>
   <data name="Reason.MarkUnknown" xml:space="preserve"><value>"{0}" is not a mark; use keep, delete or none.</value></data>
   <data name="Error.Failed" xml:space="preserve"><value>The command failed.</value></data>
   <data name="Reason.Failed" xml:space="preserve"><value>The disk refused the work ({0}).</value></data>
+  <data name="Command.Describe.Usage" xml:space="preserve"><value>describe --path &lt;photo&gt; | --folder &lt;folder&gt;</value></data>
+  <data name="Command.Describe.Summary" xml:space="preserve"><value>Describe a photo, or each photo of a folder that has no description, with the local model chosen in Deckle Folders. The description is stored as written by the model. Photos go one at a time; progress lines {"done": n, "total": m} come before the final JSON line. Fails in words if no model is chosen or its server is not running.</value></data>
+  <data name="Command.RenamePlan.Usage" xml:space="preserve"><value>rename plan --folder &lt;folder&gt; [--files a.jpg,b.jpg]</value></data>
+  <data name="Command.RenamePlan.Summary" xml:space="preserve"><value>Print how the photos of a folder would be renamed by the date they were taken (date first), the files that would not be, and why. Nothing changes on the disk.</value></data>
+  <data name="Command.RenameApply.Usage" xml:space="preserve"><value>rename apply --folder &lt;folder&gt; [--files a.jpg,b.jpg] --confirm</value></data>
+  <data name="Command.RenameApply.Summary" xml:space="preserve"><value>Rename the photos as rename plan shows. A photo keeps its darktable sidecars, its mark, its description and its labels. Without --confirm nothing changes: the plan is printed.</value></data>
+  <data name="Command.Sort.Usage" xml:space="preserve"><value>sort --folder &lt;folder&gt; --apply-marks [--confirm]</value></data>
+  <data name="Command.Sort.Summary" xml:space="preserve"><value>Send the files of a folder marked Delete to the Windows Recycle Bin with their sidecars, so each can be restored; files marked Keep or unmarked are not touched. Each file is reported with what happened to it. Without --confirm nothing moves: it prints what would.</value></data>
+  <data name="Input.PathPhoto" xml:space="preserve"><value>--path: the full path of a photo (give --path or --folder, not both).</value></data>
+  <data name="Input.FolderPhotos" xml:space="preserve"><value>--folder: the full path of a folder whose photos are described (give --folder or --path, not both).</value></data>
+  <data name="Input.Files" xml:space="preserve"><value>--files: optional, the names of photos in the folder, separated by commas; every photo of the folder when left out.</value></data>
+  <data name="Input.Confirm" xml:space="preserve"><value>--confirm: optional, takes no value; without it nothing changes on the disk.</value></data>
+  <data name="Input.ApplyMarks" xml:space="preserve"><value>--apply-marks: takes no value; the step to do.</value></data>
+  <data name="Error.NotDescribed" xml:space="preserve"><value>The photo was not described.</value></data>
+  <data name="Error.NotRenamed" xml:space="preserve"><value>The photos were not renamed.</value></data>
+  <data name="Error.NotSorted" xml:space="preserve"><value>The marks were not applied.</value></data>
+  <data name="Reason.PathOrFolder" xml:space="preserve"><value>Give --path or --folder, one of them.</value></data>
+  <data name="Reason.FlagWithValue" xml:space="preserve"><value>The input --{0} takes no value.</value></data>
+  <data name="Reason.NotAPhoto" xml:space="preserve"><value>"{0}" is not a photo.</value></data>
+  <data name="Reason.FolderNotListed" xml:space="preserve"><value>The files of "{0}" could not be listed.</value></data>
+  <data name="Reason.NoFilesNamed" xml:space="preserve"><value>--files names no file.</value></data>
+  <data name="Reason.NotAPhotoOfFolder" xml:space="preserve"><value>"{0}" is not a photo of "{1}".</value></data>
+  <data name="Reason.Describe.NoModelChosen" xml:space="preserve"><value>No model is chosen for describing photos, or its provider is gone or turned off. Choose a local provider and model in Deckle Folders, then run the command again.</value></data>
+  <data name="Reason.Describe.ServerUnreachable" xml:space="preserve"><value>The chosen model's server did not answer. Start it, then run the command again.</value></data>
+  <data name="Reason.Describe.ImagesNotSupported" xml:space="preserve"><value>The chosen model cannot read pictures. Choose a model that can in Deckle Folders.</value></data>
+  <data name="Reason.Describe.EndpointNotLocal" xml:space="preserve"><value>The chosen provider is not on this computer: no picture is sent there. Choose a local provider in Deckle Folders.</value></data>
+  <data name="Reason.Describe.PhotoUnreadable" xml:space="preserve"><value>The photo could not be read as a picture.</value></data>
+  <data name="Reason.Describe.Stopped" xml:space="preserve"><value>The description was stopped.</value></data>
+  <data name="Reason.Describe.Other" xml:space="preserve"><value>The model gave no description: its server refused the request, answered nothing or took too long.</value></data>
+  <data name="Rename.Status.Renamed" xml:space="preserve"><value>Renamed.</value></data>
+  <data name="Rename.Status.Missing" xml:space="preserve"><value>The photo was gone when its turn came.</value></data>
+  <data name="Rename.Status.TargetTaken" xml:space="preserve"><value>Another file took the new name since the plan; nothing moved.</value></data>
+  <data name="Rename.Status.Failed" xml:space="preserve"><value>The disk refused; the photo and its sidecars keep their names.</value></data>
+  <data name="Rename.Status.NotDone" xml:space="preserve"><value>Not done.</value></data>
+  <data name="Rename.Skip.NoDateTaken" xml:space="preserve"><value>The file holds no date taken.</value></data>
+  <data name="Rename.Skip.AlreadyNamed" xml:space="preserve"><value>The name already starts with the date taken.</value></data>
+  <data name="Sort.Status.Recycled" xml:space="preserve"><value>In the Recycle Bin; it can be restored from there.</value></data>
+  <data name="Sort.Status.Missing" xml:space="preserve"><value>The file was already gone.</value></data>
+  <data name="Sort.Status.Refused" xml:space="preserve"><value>Windows could not recycle it (a drive without a Recycle Bin, or a file too large for it); it stays in its folder.</value></data>
+  <data name="Sort.Status.Failed" xml:space="preserve"><value>The shell failed on it; it stays in its folder.</value></data>
+  <data name="Sort.Status.DeletedForGood" xml:space="preserve"><value>The file is gone and did not reach the Recycle Bin.</value></data>
+  <data name="Sort.Status.NotDone" xml:space="preserve"><value>Not done: the run stopped before its turn.</value></data>
 </root>

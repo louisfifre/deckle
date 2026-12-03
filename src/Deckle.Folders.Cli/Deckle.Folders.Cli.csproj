@@ -9,8 +9,14 @@
     <AssemblyName>deckle-folders</AssemblyName>
   </PropertyGroup>
 
+  <!-- describe goes through the app's own adapter over Deckle.Llm, compiled
+       here from the one file (no second copy): the same stored model choice,
+       the same provider list, the same local-only rule. -->
   <ItemGroup>
     <ProjectReference Include="..\Deckle.Folders\Deckle.Folders.csproj" />
+    <ProjectReference Include="..\Deckle.Llm\Deckle.Llm.csproj" />
+    <ProjectReference Include="..\Deckle.Llm.Rewrite\Deckle.Llm.Rewrite.csproj" />
+    <Compile Include="..\Deckle.Folders.App\LlmPhotoDescriptionModel.cs" Link="Shared\LlmPhotoDescriptionModel.cs" />
   </ItemGroup>
 
   <ItemGroup>

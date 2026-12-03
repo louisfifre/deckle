@@ -3,7 +3,7 @@ namespace Deckle.Folders.Cli;
 // The seam of the command line: the arguments of one call in, one JSON document
 // (or the help text) on the writer, the exit code out. The module directory is
 // the Folders app's, so what is written here is what the person sees there.
-internal sealed class AgentCommandHandler(string moduleDirectory)
+internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices services)
 {
     private const string Unknown = "unknown";
 
@@ -19,18 +19,19 @@ internal sealed class AgentCommandHandler(string moduleDirectory)
                 return 0;
             }
 
-            CommandSpec spec = CommandCatalog.All.FirstOrDefault(s => args.Length > 1 && s.Group == args[0] && s.Name == args[1])
+            CommandSpec spec = CommandCatalog.All.FirstOrDefault(s => s.Group == args[0]
+                    && (s.Name.Length == 0 || (args.Length > 1 && s.Name == args[1])))
                 ?? throw new CommandFailure("Error.UnknownCommand", "Reason.UnknownCommand", string.Join(' ', args.Take(2)));
             command = spec.Words;
 
-            string[] rest = [.. args.Skip(2)];
+            string[] rest = [.. args.Skip(spec.Name.Length == 0 ? 1 : 2)];
             if (rest.Any(IsHelp))
             {
                 output.WriteLine(HelpText.Of(spec));
                 return 0;
             }
 
-            var context = new CommandContext(moduleDirectory, CommandLineParser.Parse(spec, rest));
+            var context = new CommandContext(moduleDirectory, CommandLineParser.Parse(spec, rest), services, output);
             output.WriteLine(JsonOutput.Of(spec.Run(context)));
             DeckleFoldersSource.Log.AgentCommandRan(command);
             return 0;
@@ -47,7 +48,7 @@ internal sealed class AgentCommandHandler(string moduleDirectory)
 
     private static bool IsHelp(string word) => word is "--help" or "-h" or "-?";
 
-    private static bool IsGroup(string word) => CommandCatalog.All.Any(s => s.Group == word);
+    private static bool IsGroup(string word) => CommandCatalog.All.Any(s => s.Group == word && s.Name.Length > 0);
 
     private static int Fail(string command, CommandFailure failure, TextWriter output)
     {
