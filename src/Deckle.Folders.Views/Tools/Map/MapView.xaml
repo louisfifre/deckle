@@ -5,8 +5,9 @@
     xmlns:local="using:Deckle.Folders.Views">
 
     <!-- The map's inventory as a details list, flat as board 12.8b draws it or
-         by sections as 12.8a does: the filter boxes and the display's choice,
-         a header row, then one row per item. The header,
+         by sections as 12.8a does: a header row, then one row per item, under
+         the window's content bar, whose slot holds the filter boxes and the
+         display's choice. The header,
          the rows and the total share their column widths and sit 12 px in
          from the item's rounded fill, as in the file tool, so each label
          stands over its column and the last value ends the row. -->
@@ -29,40 +30,37 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Padding="12,8,12,0">
+    <Grid x:Name="Root" Padding="12,8,12,0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="Toolbar" Margin="16,0,4,4" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- The map's own commands, which the window puts in the slot on the
+             right of its content bar (IFoldersToolHost.SetBarCommands); the
+             constructor takes them out of this tree. First "Show", which
+             holds "Toujours lu par un LLM" and one box per kind present in
+             the folder, all ticked (12.8b, 12.8c); then the two displays of
+             the same rows (spec, Open 11: both drawn), as the file tool's
+             pressed button names its display. Flat first, the default. The
+             file types are the bar's own Filter. -->
+        <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="8">
+            <DropDownButton x:Name="ShowButton">
+                <DropDownButton.Flyout>
+                    <Flyout>
+                        <StackPanel x:Name="Filters" Spacing="4">
+                            <CheckBox x:Name="AlwaysReadBox" x:Uid="MapAlwaysRead" MinWidth="0" Click="OnFilterClick" />
+                            <Rectangle Height="1"
+                                       Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        </StackPanel>
+                    </Flyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
 
-            <!-- "Toujours lu par un LLM" first, then one box per kind present in
-                 the folder, all ticked (12.8b, 12.8c). The boxes go on to a
-                 second line when the panel narrows the list, rather than cut
-                 a label. The code adds the kinds' boxes after the divider. -->
-            <local:MapFilterPanel x:Name="Filters"
-                                  ColumnSpacing="24"
-                                  RowSpacing="4">
-                <CheckBox x:Name="AlwaysReadBox" x:Uid="MapAlwaysRead" MinWidth="0" Click="OnFilterClick" />
-                <Rectangle Width="1"
-                           Height="16"
-                           Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            </local:MapFilterPanel>
-
-            <!-- The two displays of the same rows (spec, Open 11: both drawn),
-                 at the end of the filters' line, as the file tool's pressed
-                 button names its display. Flat first, the default. -->
             <StackPanel x:Name="DisplayChoice"
-                        Grid.Column="1"
                         Orientation="Horizontal"
-                        VerticalAlignment="Top"
+                        VerticalAlignment="Center"
                         Spacing="2">
                 <StackPanel.Resources>
                     <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
@@ -75,9 +73,9 @@
                     <FontIcon Glyph="&#xF168;" FontSize="16" />
                 </ToggleButton>
             </StackPanel>
-        </Grid>
+        </StackPanel>
 
-        <StackPanel Grid.Row="1">
+        <StackPanel Grid.Row="0">
             <!-- While the folder is read: how many files are read so far, and
                  Stop, which keeps what was read (as the sizes tool's line). -->
             <Grid x:Name="ReadingLine" Margin="16,0,4,4" MinHeight="32" ColumnSpacing="12" Visibility="Collapsed">
@@ -113,7 +111,7 @@
         </StackPanel>
 
         <Grid x:Name="Header"
-              Grid.Row="2"
+              Grid.Row="1"
               Height="32"
               Margin="4,0"
               Padding="12,0"
@@ -137,7 +135,7 @@
         </Grid>
 
         <ProgressBar x:Name="Progress"
-                     Grid.Row="3"
+                     Grid.Row="2"
                      Margin="4,0"
                      VerticalAlignment="Top"
                      IsIndeterminate="True"
@@ -146,7 +144,7 @@
         <!-- Top-aligned so the list is as tall as its rows and the total
              follows the last one; past the window's height it scrolls. -->
         <ListView x:Name="Rows"
-                  Grid.Row="3"
+                  Grid.Row="2"
                   Margin="0,4,0,0"
                   VerticalAlignment="Top"
                   SelectionMode="Single"
@@ -284,7 +282,7 @@
              Open 33: Windows' conventions, the sentence in the middle of the
              list as File Explorer writes it). -->
         <TextBlock x:Name="Message"
-                   Grid.Row="3"
+                   Grid.Row="2"
                    Margin="0,24,0,0"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Top"
@@ -294,7 +292,7 @@
         <!-- A folder with nothing of the kind: it says so, then what was
              looked for (12.14). No header and no boxes: nothing to filter. -->
         <StackPanel x:Name="EmptyState"
-                    Grid.RowSpan="4"
+                    Grid.RowSpan="3"
                     MaxWidth="480"
                     Padding="24"
                     HorizontalAlignment="Center"

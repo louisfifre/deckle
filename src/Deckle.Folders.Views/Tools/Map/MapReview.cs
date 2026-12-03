@@ -4,7 +4,8 @@ using Deckle.FolderMap;
 namespace Deckle.Folders.Views;
 
 // What the self-check drives in the map that the window's own review steps
-// do not reach: the "always read" box (12.8c), the boxes per kind and the
+// do not reach: the "always read" box (12.8c), the boxes per kind, the file
+// types of the bar's Filter, and the
 // choice between flat and by sections (12.8a). The window keeps its tool
 // views to itself, so each map view registers here under the window that
 // hosts it; the table holds them weakly, and a closed window takes its view.
@@ -27,11 +28,13 @@ public static class MapReview
         if (Views.TryGetValue(window, out MapView? view)) view.SetKindShownForReview(kind, shown);
     }
 
-    // Ticks or unticks one file family's box the way a click does.
-    public static void SetFamilyShown(FoldersWindow window, MapFileFamily family, bool shown)
-    {
-        if (Views.TryGetValue(window, out MapView? view)) view.SetFamilyShownForReview(family, shown);
-    }
+    // Ticks or unticks one file type in the bar's Filter, the way a click does.
+    public static void SetFamilyShown(FoldersWindow window, MapFileFamily family, bool shown) =>
+        window.ChooseFamilyForReview(family, shown);
+
+    // How many rows the map's list holds now; 0 before the map was shown.
+    public static int RowCount(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.RowCountForReview : 0;
 
     // One plain click on the selected row with Windows' click mode forced to
     // single, through the handler a click takes and through this launcher.

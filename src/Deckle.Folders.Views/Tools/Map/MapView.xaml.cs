@@ -26,8 +26,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     private readonly IFoldersToolHost _host;
     private readonly Dictionary<MapItemKind, CheckBox> _kindBoxes = [];
     private readonly HashSet<MapItemKind> _hiddenKinds = [];
-    private readonly Dictionary<MapFileFamily, CheckBox> _familyBoxes = [];
-    private readonly HashSet<MapFileFamily> _hiddenFamilies = [];
 
     // Stops the reading in progress, which keeps what was read; null when none runs.
     private CancellationTokenSource? _stop;
@@ -55,7 +53,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         _launcher = launcher;
         InitializeComponent();
         MapReview.Register(host, this);
+        // The commands live in the window's content bar, not in this tree: an
+        // element has one parent.
+        Root.Children.Remove(Toolbar);
 
+        ShowButton.Content = FoldersText.Get("Map_Show");
         AutomationProperties.SetName(Filters, FoldersText.Get("MapFilters_Group"));
         AutomationProperties.SetName(DisplayChoice, FoldersText.Get("Map_Display_Group"));
         Label(FlatButton, "Map_Display_Flat");
@@ -71,32 +73,14 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             _kindBoxes[kind] = box;
             Filters.Children.Add(box);
         }
-
-        // Then one box per file family the folder holds, after a divider of
-        // their own, as the kinds' are after the first.
-        _familyDivider = new Rectangle
-        {
-            Width = 1,
-            Height = 16,
-            Fill = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
-        };
-        Filters.Children.Add(_familyDivider);
-        foreach (MapFileFamily family in MapFileFamilies.All)
-        {
-            var box = new CheckBox { Content = ContentBar.FamilyName(family), IsChecked = true, MinWidth = 0, Tag = family };
-            box.Click += OnFilterClick;
-            _familyBoxes[family] = box;
-            Filters.Children.Add(box);
-        }
     }
-
-    private readonly Rectangle _familyDivider;
 
     FrameworkElement IFoldersToolView.Content => this;
 
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showing;
+        _host.SetBarCommands(Toolbar);
         // Another folder: the old folder's rows, graph and total must not
         // stay up during the walk. The same folder keeps them until the new
         // ones replace them.
@@ -161,6 +145,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             _filling = false;
         }
         Toolbar.Visibility = Visibility.Collapsed;
+        _host.SetFilterState([], 0);
         Header.Visibility = Rows.Visibility = Visibility.Collapsed;
         EmptyState.Visibility = Visibility.Collapsed;
         Total.Visibility = Visibility.Collapsed;
@@ -198,11 +183,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         foreach ((MapItemKind kind, CheckBox box) in _kindBoxes)
             box.Visibility = present.Contains(kind) ? Visibility.Visible : Visibility.Collapsed;
 
-        // The same for the families, and a divider only when one box shows.
-        var families = MapFileFamilies.PresentIn(map.Items).ToHashSet();
-        foreach ((MapFileFamily family, CheckBox box) in _familyBoxes)
-            box.Visibility = families.Contains(family) ? Visibility.Visible : Visibility.Collapsed;
-        _familyDivider.Visibility = families.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // The bar's Filter offers the families the folder holds, and says how
+        // many items its file types hide.
+        FolderViewOptions options = _host.ViewOptions;
+        _host.SetFilterState(MapFileFamilies.PresentIn(map.Items),
+            map.Items.Count(i => options.HiddenFamilies.Contains(i.Family)));
 
         int shown = Fill(map);
 
@@ -219,6 +204,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         Message.Text = message ?? "";
         Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    // The bar's filters changed: the file types apply here. Its sort, grouping
+    // and mark filter do not: the map's rows are items, not files with a mark,
+    // and the map orders them itself (by name, flat or by kind).
+    void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Show();
 
     // Fills the list with the rows the boxes keep, in the display chosen, and
     // answers how many there are. Both displays sort by name, as File Explorer
@@ -276,12 +266,17 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         {
             _filling = false;
         }
+        _rowCount = rows.Count;
         return rows.Count;
     }
 
-    // The boxes above the list: one state.
+    private int _rowCount;
+
+    internal int RowCountForReview => _rowCount;
+
+    // The boxes of the Show menu and the bar's file types: one state.
     private MapListFilter CurrentFilter() =>
-        new(AlwaysReadBox.IsChecked == true, _hiddenKinds) { HiddenFamilies = _hiddenFamilies };
+        new(AlwaysReadBox.IsChecked == true, _hiddenKinds) { HiddenFamilies = _host.ViewOptions.HiddenFamilies };
 
     // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
@@ -324,11 +319,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             if (box.IsChecked == true) _hiddenKinds.Remove(kind);
             else _hiddenKinds.Add(kind);
         }
-        foreach ((MapFileFamily family, CheckBox box) in _familyBoxes)
-        {
-            if (box.IsChecked == true) _hiddenFamilies.Remove(family);
-            else _hiddenFamilies.Add(family);
-        }
         Show();
     }
 
@@ -365,12 +355,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     {
         _kindBoxes[kind].IsChecked = shown;
         OnFilterClick(_kindBoxes[kind], new RoutedEventArgs());
-    }
-
-    internal void SetFamilyShownForReview(MapFileFamily family, bool shown)
-    {
-        _familyBoxes[family].IsChecked = shown;
-        OnFilterClick(_familyBoxes[family], new RoutedEventArgs());
     }
 
     // Presses Stop, as a click does.

@@ -311,6 +311,7 @@
   <data name="Sizes_Heaviest_None" xml:space="preserve"><value>No files.</value></data>
   <!-- Map tool (name not chosen): list, filters, empty state, panel -->
   <data name="MapFilters_Group" xml:space="preserve"><value>Filters</value></data>
+  <data name="Map_Show" xml:space="preserve"><value>Show</value></data>
   <data name="MapAlwaysRead.Content" xml:space="preserve"><value>Always read by an LLM</value></data>
   <data name="Map_Reading_Format" xml:space="preserve"><value>{0} files read</value></data>
   <data name="Map_Reading_Name" xml:space="preserve"><value>Reading progress</value></data>

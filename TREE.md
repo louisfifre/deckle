@@ -1460,7 +1460,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
 │   │   │   │   ├── MapDetails.cs
-│   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
 │   │   │   │   ├── MapLinkGraph.cs
 │   │   │   │   ├── MapPanelSection.cs
