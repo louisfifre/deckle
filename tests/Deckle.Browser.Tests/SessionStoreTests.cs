@@ -37,6 +37,36 @@ public sealed class SessionStoreTests : IDisposable
     }
 
     [Fact]
+    public void APinnedAddressSurvivesBrowsingAwayAndASave()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("https://a.test/");
+        s.Pin(a.Id);
+        a.Url = "https://a.test/elsewhere";
+
+        string path = Path.Combine(_folder, "session.json");
+        SessionStore.Save(s, path);
+        BrowserItem site = Assert.Single(SessionStore.Load(path).Pinned);
+
+        Assert.Equal("https://a.test/elsewhere", site.Url);
+        Assert.Equal("https://a.test/", site.PinnedAddress);
+    }
+
+    [Fact]
+    public void AnOldSessionFilesPinnedSiteTakesItsSavedAddressAsPinnedAddress()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "session.json");
+        File.WriteAllText(path,
+            "{\"Pinned\":[{\"Url\":\"https://old.test/page\",\"Title\":\"Old\"}],\"Tabs\":[{\"Url\":\"https://t.test/\",\"Title\":\"T\"}],\"SelectedIndex\":0}");
+
+        BrowserSession loaded = SessionStore.Load(path);
+
+        Assert.Equal("https://old.test/page", Assert.Single(loaded.Pinned).PinnedAddress);
+        Assert.Equal("", Assert.Single(loaded.Tabs).PinnedAddress);
+    }
+
+    [Fact]
     public void ASecondSaveReplacesTheFirstAndLeavesNoTempFile()
     {
         string path = Path.Combine(_folder, "session.json");

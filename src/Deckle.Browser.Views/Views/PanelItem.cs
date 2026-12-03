@@ -65,8 +65,9 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     public int Generation { get; set; }
 
     /// <summary>Completes at the first completed navigation of the view (or
-    /// when a page-opened window is handed over).</summary>
-    public TaskCompletionSource Loaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// when a page-opened window is handed over). A pinned site that is closed
+    /// gets a fresh one, so its next load is waited on again.</summary>
+    public TaskCompletionSource Loaded { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>What a caller waits on for the next navigation it started.</summary>
     public TaskCompletionSource<bool>? Navigation { get; set; }

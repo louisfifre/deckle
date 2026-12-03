@@ -302,6 +302,9 @@ public sealed partial class BrowserWindow
             s.IsGeneralAutofillEnabled, s.IsPasswordAutosaveEnabled, core.Environment.UserDataFolder);
     }
 
+    /// <summary>Whether the item's tile or line is drawn as the selected one.</summary>
+    public bool ShowsSelectedForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.IsSelected;
+
     public bool HasWebViewForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.View?.CoreWebView2 is not null;
 
     /// <summary>The tab lines' items, top to bottom.</summary>

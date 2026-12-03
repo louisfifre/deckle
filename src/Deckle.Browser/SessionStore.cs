@@ -8,7 +8,8 @@ namespace Deckle.Browser;
 // damaged one is also copied to "<path>.bad" and reported by Load's setAside.
 public static class SessionStore
 {
-    private sealed record Entry(string? Url, string? Title);
+    // PinnedAddress is absent from a file saved before it existed, and from a tab.
+    private sealed record Entry(string? Url, string? Title, string? PinnedAddress = null);
 
     // SelectedIndex counts the pinned sites first, then the tabs; -1 is none.
     private sealed record Document(List<Entry>? Pinned, List<Entry>? Tabs, int SelectedIndex);
@@ -17,7 +18,7 @@ public static class SessionStore
     {
         List<BrowserItem> all = [.. session.Pinned, .. session.Tabs];
         var document = new Document(
-            [.. session.Pinned.Select(i => new Entry(i.Url, i.Title))],
+            [.. session.Pinned.Select(i => new Entry(i.Url, i.Title, i.PinnedAddress))],
             [.. session.Tabs.Select(i => new Entry(i.Url, i.Title))],
             all.FindIndex(i => i.Id == session.SelectedId));
 
@@ -46,8 +47,13 @@ public static class SessionStore
                 return session;
             }
 
+            // An older file has no pinned address: the saved address is it.
             foreach (Entry e in document.Pinned ?? [])
-                session.Restore(new BrowserItem(Guid.NewGuid(), e.Url ?? "", e.Title ?? "", true));
+            {
+                var site = new BrowserItem(Guid.NewGuid(), e.Url ?? "", e.Title ?? "", true);
+                if (!string.IsNullOrEmpty(e.PinnedAddress)) site.PinnedAddress = e.PinnedAddress;
+                session.Restore(site);
+            }
             foreach (Entry e in document.Tabs ?? [])
                 session.Restore(new BrowserItem(Guid.NewGuid(), e.Url ?? "", e.Title ?? "", false));
 
