@@ -13,6 +13,10 @@ public sealed partial class FoldersWindow
 
     public bool HasAddedFolders => _folders.Folders.Count > 0;
 
+    // The name of the folder the window shows, for a step that checks a click
+    // opened one.
+    public string? CurrentFolderNameForReview => Place is null ? null : System.IO.Path.GetFileName(Place.Path);
+
     public IReadOnlyList<string> ToolIds => [.. _tools.Select(t => t.Id)];
 
     public async Task AddFolderForReviewAsync(string path)
@@ -20,6 +24,15 @@ public sealed partial class FoldersWindow
         LastToolFailure = null;
         await AddAndOpen(path);
         ThrowIfToolFailed("files");
+    }
+
+    // A drop on the empty state of these items, files and folders alike, as
+    // the drop handler takes it once it has read them; true when the "Only
+    // folders can be added" message is shown afterwards.
+    public async Task<bool> DropForReviewAsync(params string[] paths)
+    {
+        await AddDroppedAsync([.. paths.Where(Directory.Exists)], paths.Length);
+        return DropFoldersOnly.Visibility == Visibility.Visible;
     }
 
     public async Task ShowToolForReviewAsync(string toolId)

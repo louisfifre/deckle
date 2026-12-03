@@ -23,6 +23,11 @@ public sealed partial class FoldersWindow
         SearchRoute route = await Task.Run(() => SearchRouting.Choose(probe));
         bool installed = route == SearchRoute.CommandPalette;
         SearchAbsentPanel.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        // The same offer either way; only its first sentence tells the truth
+        // about what is known.
+        bool unknown = route == SearchRoute.CouldNotCheck;
+        SearchAbsentTitle.Visibility = unknown ? Visibility.Collapsed : Visibility.Visible;
+        SearchUnknownTitle.Visibility = unknown ? Visibility.Visible : Visibility.Collapsed;
         SearchPresentText.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         FlyoutBase.ShowAttachedFlyout(SearchButton);
     }

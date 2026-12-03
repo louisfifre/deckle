@@ -161,6 +161,7 @@ internal sealed partial class FilesView
     private void ShowNotice(InfoBarSeverity severity, string message)
     {
         Notice.Severity = severity;
+        Notice.Title = "";
         Notice.Message = message;
         Notice.IsOpen = true;
     }

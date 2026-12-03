@@ -44,6 +44,11 @@ public interface IFoldersToolView
     // token is cancelled when a newer call supersedes this one. To change the
     // details panel, call IFoldersToolHost.Select.
     Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation);
+
+    // The window put another tool's view in the centre in place of this one.
+    // Synchronous, so a view need not read it from Unloaded, which arrives
+    // late after a quick switch. Most views have nothing to do.
+    void Left() { }
 }
 
 // What the window offers a tool.

@@ -57,9 +57,52 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     FrameworkElement IFoldersToolView.Content => this;
 
+    // The folder whose tiles the view holds; null while it holds none.
+    private string? _shownFolder;
+
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int version = ++_showVersion;
+        // Another folder: the old folder's tiles, counters and large photo
+        // must not stay up while this one is read. The same folder keeps
+        // them until the new ones replace them.
+        if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
+        {
+            ClearForOtherFolder();
+            Progress.Visibility = Visibility.Visible;
+        }
+        try
+        {
+            await ShowFolderAsync(place, selection, cancellation, version);
+        }
+        finally
+        {
+            // Also when cancelled or failed; a newer call owns the bar.
+            if (version == _showVersion) Progress.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClearForOtherFolder()
+    {
+        _shownFolder = null;
+        LeaveLarge(restoreFocus: false);
+        _tiles = [];
+        _filling = true;
+        try
+        {
+            Gallery.ItemsSource = null;
+        }
+        finally
+        {
+            _filling = false;
+        }
+        Message.Visibility = Visibility.Collapsed;
+        // With no tile the counters and the commands row are hidden.
+        ShowCounts();
+    }
+
+    private async Task ShowFolderAsync(FolderPlace place, string? selection, CancellationToken cancellation, int version)
+    {
         string folder = place.Path;
 
         // One step of the mark queue: it reads the store after any write
@@ -76,7 +119,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, folder)) _readings.Clear();
         _place = place;
+        _shownFolder = folder;
+        if (_store is { } previous) previous.SaveFailedChanged -= OnStoreSaveFailedChanged;
         _store = store;
+        store.SaveFailedChanged += OnStoreSaveFailedChanged;
+        ShowMarksFileState(store);
         _tiles = tiles;
         LeaveLarge(restoreFocus: false);
 
@@ -106,6 +153,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
 
         ShowCounts();
+        CloseApplyResultOutsideItsFolder();
         ShowDescribing();
         await ShowPanelAsync();
     }
@@ -142,6 +190,32 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         ApplyButton.IsEnabled = somethingToApply && !_applying;
         ApplyButton.Style = ButtonStyle(somethingToApply ? "AccentButtonStyle" : "DefaultButtonStyle");
     }
+
+    // The two bars about the marks file, from the store just shown: a damaged
+    // file is told for as long as the folder is shown, a failed save until a
+    // later save succeeds.
+    private void ShowMarksFileState(PhotoMarkStore store)
+    {
+        MarksDamaged.Title = FoldersText.Get("Photos_MarksDamaged_Title");
+        MarksDamaged.Message = FoldersText.Get("Photos_MarksDamaged_Message");
+        MarksDamaged.IsOpen = store.LoadDamaged;
+        ShowNotSaved(store);
+    }
+
+    private void ShowNotSaved(PhotoMarkStore store)
+    {
+        MarksNotSaved.Title = FoldersText.Get("Marks_NotSaved_Title");
+        MarksNotSaved.Message = FoldersText.Get("Marks_NotSaved_Message");
+        MarksNotSaved.IsOpen = store.SaveFailed;
+    }
+
+    // Raised on the queue's thread, where the save ran; the view may have
+    // moved to another folder by the time it lands.
+    private void OnStoreSaveFailedChanged() =>
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_store is { } store) ShowNotSaved(store);
+        });
 
     // ── Selection and the panel ───────────────────────────────────────────
 
@@ -300,6 +374,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         DescribeButton.Content = FoldersText.Get("Photos_Describe_Folder");
         ApplyButton.Content = FoldersText.Get("Photos_Apply");
+        StopApplyingButton.Content = FoldersText.Get("Photos_Apply_Stop");
         AutomationProperties.SetName(Gallery, FoldersText.Get("Photos_Gallery"));
         Label(StopDescribingButton, "Photos_Describe_Stop");
         Label(LeaveLargeButton, "Photos_LeaveLarge");

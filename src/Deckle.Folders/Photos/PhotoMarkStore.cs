@@ -60,7 +60,20 @@ public sealed class PhotoMarkStore
 
     public string FilePath => _path;
 
+    // True when the file could not be read at load: it was set aside as
+    // <path>.bad and the folder opened unmarked. The view says so, since the
+    // counters would otherwise read 0 as if nothing had ever been marked.
+    public bool LoadDamaged { get; private set; }
+
+    // True after a Save that failed, false after one that succeeded: the marks
+    // shown are then ahead of the file and are lost when the app closes.
+    public bool SaveFailed { get; private set; }
+
     public event Action? Changed;
+
+    // Raised when SaveFailed changes, on the thread that saved (the mark
+    // queue's, a pool thread): a view marshals to its own thread.
+    public event Action? SaveFailedChanged;
 
     public PhotoMark MarkOf(string fileName) => _marks.GetValueOrDefault(fileName, PhotoMark.None);
 
@@ -131,6 +144,7 @@ public sealed class PhotoMarkStore
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             DeckleFoldersSource.Log.PhotoMarksLoadFailed(ex.GetType().Name);
+            LoadDamaged = true;
             _marks.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -149,11 +163,20 @@ public sealed class PhotoMarkStore
             string tmp = _path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(file, Json));
             File.Move(tmp, _path, overwrite: true);
+            SetSaveFailed(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             DeckleFoldersSource.Log.PhotoMarksSaveFailed(ex.GetType().Name);
+            SetSaveFailed(true);
         }
+    }
+
+    private void SetSaveFailed(bool failed)
+    {
+        if (SaveFailed == failed) return;
+        SaveFailed = failed;
+        SaveFailedChanged?.Invoke();
     }
 
     private sealed class StoredFile
