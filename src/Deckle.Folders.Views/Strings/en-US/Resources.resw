@@ -288,8 +288,9 @@
   <data name="Map_NoMatch" xml:space="preserve"><value>No item matches the filters.</value></data>
   <data name="Map_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="Map_AccessDenied" xml:space="preserve"><value>You don't have access to this folder.</value></data>
-  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial inventory: the scan stopped after {0} items.</value></data>
-  <data name="Map_Total_Format" xml:space="preserve"><value>Total always read ({0})</value></data>
+  <data name="Map_Truncated_Format" xml:space="preserve"><value>Partial map: the reading stopped after {0} files and folders.</value></data>
+  <data name="Map_Total_Format" xml:space="preserve"><value>Loaded at every start ({0} files)</value></data>
+  <data name="Map_Total_Tip" xml:space="preserve"><value>The files always read, plus the name and description of each skill and agent.</value></data>
   <data name="Map_Details_Section" xml:space="preserve"><value>Details</value></data>
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>

@@ -163,8 +163,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         SectionsButton.IsChecked = _bySections;
 
         Total.Visibility = filter.AlwaysReadOnly && rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        TotalLabel.Text = FoldersText.Format("Map_Total_Format", rows.Count);
-        TotalTokens.Text = MapKindText.Count(MapListFilter.EstimatedTokensOf(shown));
+        // What the session really starts with: the always-read files plus the
+        // name and description of each skill and agent, so the figure is the
+        // inventory's and not the sum of the rows shown. An estimate: "About".
+        TotalLabel.Text = FoldersText.Format("Map_Total_Format", MapKindText.Count(rows.Count));
+        TotalTokens.Text = FoldersText.Format("Map_Tokens_Format", MapKindText.Count(map.EstimatedStartupTokens));
+        ToolTipService.SetToolTip(Total, FoldersText.Get("Map_Total_Tip"));
 
         MapRow? selected;
         _filling = true;
