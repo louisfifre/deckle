@@ -1413,6 +1413,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FilesView.Actions.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
+│   │   │   │   ├── FilesView.Rename.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
@@ -1443,6 +1444,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
+│   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
@@ -1462,6 +1464,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ItemMenu.cs
 │   │   │   ├── ItemMenuButton.xaml
 │   │   │   ├── ItemMenuButton.xaml.cs
+│   │   │   ├── RenameByDateDialog.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
