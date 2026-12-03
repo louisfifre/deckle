@@ -142,15 +142,23 @@ internal static class WindowWalk
         browser.HoverTabForReview(tab, false);
 
         // 6. The stall watch at rest, then after a gesture (Ctrl+B twice: the
-        // panel folds and opens again, as it was).
+        // panel folds and opens again, as it was). The two presses are apart:
+        // pressed within one layout, the control keeps the open pane as wide
+        // as the rail (as in step 3), and every later walk saw a rail's
+        // content in an open pane.
+        string paneBeforeToggle = browser.PaneStateForReview;
         var rest = Stopwatch.StartNew();
         bool stoppedAtRest = await WaitUntil(() => !browser.StallWatchRunningForReview, 9000);
         Check("d3.9-stall-watch-stops-at-rest", stoppedAtRest,
             $"running={browser.StallWatchRunningForReview}; waitedMs={rest.ElapsedMilliseconds}");
         browser.RunShortcut(ShortcutCommand.TogglePanel);
         bool runsAfterGesture = browser.StallWatchRunningForReview;
+        await Task.Delay(300);
         browser.RunShortcut(ShortcutCommand.TogglePanel);
+        await Task.Delay(300);
         Check("d3.9-stall-watch-runs-after-gesture", runsAfterGesture, $"running={runsAfterGesture}");
+        Check("toggle-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBeforeToggle,
+            $"before: {paneBeforeToggle} | after: {browser.PaneStateForReview}");
 
         await File.AppendAllTextAsync(Path.Combine(folder, "measures.txt"),
             string.Create(CultureInfo.InvariantCulture, $"window frame: {failures.Count} failed check(s){Environment.NewLine}"));

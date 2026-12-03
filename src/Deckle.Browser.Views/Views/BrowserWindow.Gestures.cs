@@ -144,8 +144,6 @@ public sealed partial class BrowserWindow
         if (_shown is { } panel) OnPageFullScreenChanged(panel, contains);
     }
 
-    /// <summary>Whether the tab's line draws its grip, the mark that says it
-    /// can be dragged.</summary>
     /// <summary>Whether the tab's line draws more than its icon: its title or
     /// its close button, laid out with a width.</summary>
     public bool TabLineBeyondIconForReview(Guid id) =>
@@ -155,6 +153,8 @@ public sealed partial class BrowserWindow
         && (FindAll<TextBlock>(container).Any(t => t.Text == panel.Tooltip && t.Visibility == Visibility.Visible && t.ActualWidth > 0)
             || FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0));
 
+    /// <summary>Whether the tab's line draws its grip, the mark that says it
+    /// can be dragged.</summary>
     public bool TabGripShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
