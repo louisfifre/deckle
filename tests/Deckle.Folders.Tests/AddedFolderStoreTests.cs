@@ -39,6 +39,48 @@ public sealed class AddedFolderStoreTests
     }
 
     [Fact]
+    public void FoldersAddedOneAfterAnotherTakeTheLeastUsedColourFirstInPaletteOrderOnATie()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        IconTint[] palette = Enum.GetValues<IconTint>();
+
+        IconTint[] taken = [.. Enumerable.Range(0, palette.Length + 2)
+            .Select(i => store.Add(scratch.Folder("F" + i)).Icon.Tint)];
+
+        Assert.Equal([.. palette, palette[0], palette[1]], taken);
+    }
+
+    [Fact]
+    public void AColourFreedByARemovalIsTheNextOneTaken()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        IconTint[] palette = Enum.GetValues<IconTint>();
+        string[] paths = [.. Enumerable.Range(0, palette.Length).Select(i => scratch.Folder("F" + i))];
+        foreach (string path in paths) store.Add(path);
+
+        store.Remove(paths[2]);
+        AddedFolder next = store.Add(scratch.Folder("Next"));
+
+        Assert.Equal(palette[2], next.Icon.Tint);
+    }
+
+    [Fact]
+    public void ThePickCountsTheColoursTheUserChose()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        string first = scratch.Folder("First");
+        store.Add(first);
+        store.ChangeIcon(first, store.Find(first)!.Icon with { Tint = IconTint.Red });
+
+        AddedFolder second = store.Add(scratch.Folder("Second"));
+
+        Assert.Equal(IconTint.Accent, second.Icon.Tint);
+    }
+
+    [Fact]
     public void AnUnreadableFileStartsEmptyAndIsKeptAside()
     {
         using var scratch = new ScratchFolder();

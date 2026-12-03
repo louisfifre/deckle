@@ -1271,7 +1271,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.AddedFolders.cs
 │   │   │   ├── FolderGroup.cs
 │   │   │   ├── FolderGrouping.cs
-│   │   │   └── FolderIconRule.cs
+│   │   │   ├── FolderIconRule.cs
+│   │   │   └── FolderTintPick.cs
 │   │   ├── Browsing/
 │   │   │   ├── AddressResolver.cs
 │   │   │   ├── AddressShortForm.cs
