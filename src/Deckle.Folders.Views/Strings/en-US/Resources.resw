@@ -162,6 +162,8 @@
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
   <data name="Photos_Previous" xml:space="preserve"><value>Previous photo (Left Arrow)</value></data>
   <data name="Photos_Next" xml:space="preserve"><value>Next photo (Right Arrow)</value></data>
+  <data name="Photos_Strip" xml:space="preserve"><value>Photos of the folder, to show large</value></data>
+  <data name="Photos_Rank_Format" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Photos_Kind_Raw" xml:space="preserve"><value>Raw</value></data>
   <data name="Photos_Kind_Format" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Photos_KindRank_Format" xml:space="preserve"><value>{0} · {1} of {2}</value></data>
