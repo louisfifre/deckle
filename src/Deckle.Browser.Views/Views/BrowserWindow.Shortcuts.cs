@@ -55,6 +55,8 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.Forward: GoForward(); break;
             case ShortcutCommand.NextTab: CycleTab(+1); break;
             case ShortcutCommand.PreviousTab: CycleTab(-1); break;
+            case ShortcutCommand.MoveTabUp: MoveShownTab(-1); break;
+            case ShortcutCommand.MoveTabDown: MoveShownTab(+1); break;
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
@@ -176,6 +178,21 @@ public sealed partial class BrowserWindow
             return;
         }
         SelectItem(order[index]);
+    }
+
+    // Ctrl+Shift+PageUp and PageDown move the shown tab one place up or down the
+    // tab list, as Edge does; no wrap, and a pinned site is not in the list. The
+    // list moves its line as a drag does, then the session follows the same way.
+    private void MoveShownTab(int step)
+    {
+        if (_shown is not { Item.IsPinned: false } panel) return;
+        int from = _tabItems.IndexOf(panel);
+        int to = from + step;
+        if (from < 0 || to < 0 || to >= _tabItems.Count) return;
+        _syncing++;
+        _tabItems.Move(from, to);
+        _syncing--;
+        FollowTabOrder([panel]);
     }
 
     // Ctrl+Tab and Ctrl+Shift+Tab walk the pinned sites then the tabs, as the

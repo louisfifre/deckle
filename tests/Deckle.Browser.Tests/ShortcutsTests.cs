@@ -41,6 +41,8 @@ public sealed class ShortcutsTests
     [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
     [InlineData("Number1", true, false, false, ShortcutCommand.ShowItem1)]
     [InlineData("Number9", true, false, false, ShortcutCommand.ShowItem9)]
+    [InlineData("PageUp", true, true, false, ShortcutCommand.MoveTabUp)]
+    [InlineData("PageDown", true, true, false, ShortcutCommand.MoveTabDown)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
 
