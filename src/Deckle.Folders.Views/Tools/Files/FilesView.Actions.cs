@@ -115,14 +115,17 @@ internal sealed partial class FilesView
             {
                 row.Release(Display);
                 _rows.Remove(row);
+                _all.Remove(row);
             }
+            // The sections' counts follow: grouped, the items are given again.
+            if (_groups is not null) ApplyArrangement(items, [.. selected.Except(rows)]);
         }
         finally
         {
             _filling = false;
         }
         if (selectionChanged) _ = ShowSelectionAsync();
-        if (_rows.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
+        if (_all.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
 
         // The focus moves the way it came: a key press keeps a keyboard focus,
         // so the next row shows its actions; a click does not.

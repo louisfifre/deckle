@@ -68,6 +68,32 @@ internal sealed partial class FilesView
 
     internal int RowCountForReview => _rows.Count;
 
+    // The sort and the grouping set through the handlers the bar's menus call.
+    internal void SortAndGroupForReview(FileSortKey sort, bool descending, FileGrouping group)
+    {
+        Bar.ChooseSort(sort);
+        Bar.ChooseDirection(descending);
+        Bar.ChooseGroup(group);
+    }
+
+    // The name of the first file (the folders come before it whatever the
+    // sort), and the header of each section as the shown
+    // control draws it (none when the items are not grouped).
+    internal string? FirstNameForReview => _rows.FirstOrDefault(r => !r.Entry.IsFolder)?.Name;
+
+    internal IReadOnlyList<string> SectionHeadersForReview => [.. _groups?.Select(g => g.Header) ?? []];
+
+    // The first header the shown control has realized, so the image of a
+    // grouped list fails without one. Null when there is one.
+    internal string? CheckHeaderShownForReview()
+    {
+        ListViewBase items = ItemsOf(Display);
+        items.UpdateLayout();
+        return All<TextBlock>(items).Any(t => t.Visibility == Visibility.Visible && _groups!.Any(g => g.Header == t.Text))
+            ? null
+            : "No section header is on screen in the file tool.";
+    }
+
     // Marks that file as the menu's Keep, Delete and Clear mark do, through
     // the same command. False when the row is not in the folder.
     internal bool MarkForReview(string name, FileMark mark)

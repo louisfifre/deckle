@@ -1410,6 +1410,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
+│   │   │   │   ├── FileGroup.cs
 │   │   │   │   ├── FileRow.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
@@ -1462,6 +1463,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── ContentBar.xaml
+│   │   │   ├── ContentBar.xaml.cs
 │   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs

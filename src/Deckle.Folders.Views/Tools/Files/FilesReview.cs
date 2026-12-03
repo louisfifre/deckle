@@ -16,6 +16,25 @@ public static class FilesReview
         await Task.Delay(300);
     }
 
+    // Sets the sort and the grouping through the handlers the bar's menus call,
+    // then requires the first file to be that one and the section headers to
+    // be these, with their counts. Throws otherwise, so the image of the
+    // grouped list fails.
+    public static async Task SortAndGroupAsync(
+        Window window, FileSortKey sort, bool descending, FileGrouping group, string firstName, params string[] headers)
+    {
+        FilesView view = Find(window);
+        view.SortAndGroupForReview(sort, descending, group);
+        await Task.Delay(300);
+        if (view.FirstNameForReview != firstName)
+            throw new InvalidOperationException($"The first file is {view.FirstNameForReview}, not {firstName}, after sorting by {sort}.");
+        if (!view.SectionHeadersForReview.SequenceEqual(headers))
+            throw new InvalidOperationException(
+                $"The sections are [{string.Join(" | ", view.SectionHeadersForReview)}], not [{string.Join(" | ", headers)}].");
+        if (headers.Length > 0 && view.CheckHeaderShownForReview() is { } problem)
+            throw new InvalidOperationException(problem);
+    }
+
     // The row of that name with its two actions shown, as the pointer over it
     // shows them; nothing is pressed. Throws when the row is not on screen,
     // so the image that should show it fails.
