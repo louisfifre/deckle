@@ -373,6 +373,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         DescribeButton.Content = FoldersText.Get("Photos_Describe_Folder");
         ApplyButton.Content = FoldersText.Get("Photos_Apply");
+        StopApplyingButton.Content = FoldersText.Get("Photos_Apply_Stop");
         AutomationProperties.SetName(Gallery, FoldersText.Get("Photos_Gallery"));
         Label(StopDescribingButton, "Photos_Describe_Stop");
         Label(LeaveLargeButton, "Photos_LeaveLarge");

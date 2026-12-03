@@ -18,6 +18,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     private readonly Dictionary<string, ToggleButton> _toolButtons = new(StringComparer.Ordinal);
     private readonly ShellFileIconProvider _icons = new();
     private CancellationTokenSource? _showing;
+    private IFoldersToolView? _centreView;
     private string? _selection;
 
     IFileIconProvider IFoldersToolHost.Icons => _icons;
@@ -137,6 +138,9 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         try
         {
             IFoldersToolView view = ViewOf(tool);
+            // Told here, not read from Unloaded, which arrives late after a quick switch.
+            if (_centreView is { } previous && !ReferenceEquals(previous, view)) previous.Left();
+            _centreView = view;
             CentreHost.Content = view.Content;
             CentreHost.Visibility = Visibility.Visible;
             // The view shows its own wait from here (and empties itself for

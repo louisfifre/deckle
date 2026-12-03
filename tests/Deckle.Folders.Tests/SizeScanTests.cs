@@ -68,7 +68,48 @@ public sealed class SizeScanTests
         Assert.Equal(1000, report.TotalBytes);
         Assert.DoesNotContain(report.Folders, f => f.Name == "Link");
         Assert.Equal(1, scan.Progress.LinksSkipped);
+        Assert.Equal(1, report.LinksSkipped);
         Assert.Single(report.Heaviest);
+    }
+
+    // The cloud placeholders carry the recall attributes, which cannot be set
+    // by hand; FILE_ATTRIBUTE_OFFLINE can, and takes the same path in the reader.
+    [Fact]
+    [Trait("Category", "regression")]
+    public async Task AnOnlineOnlyFileIsNotCountedInTheSizesAndIsCountedApart()
+    {
+        using var scratch = new ScratchFolder();
+        scratch.File(Bytes(10), "Sub", "local.bin");
+        string cloud = scratch.File(Bytes(500), "Sub", "cloud.bin");
+        File.SetAttributes(cloud, FileAttributes.Offline);
+        string looseCloud = scratch.File(Bytes(300), "loose-cloud.bin");
+        File.SetAttributes(looseCloud, FileAttributes.Offline);
+
+        SizeReport report = await ScanAsync(scratch.Path);
+
+        Assert.Equal(10, report.TotalBytes);
+        Assert.Equal(0, report.LooseFilesBytes);
+        Assert.Equal(0, report.LooseFileCount);
+        Assert.Equal(["local.bin"], report.Heaviest.Select(f => f.Name));
+        Assert.Equal(2, report.OnlineOnlyFiles);
+        Assert.Equal(800, report.OnlineOnlyBytes);
+        SizeReport sub = report.ForFolder(Path.Combine(scratch.Path, "Sub"))!;
+        Assert.Equal(1, sub.OnlineOnlyFiles);
+        Assert.Equal(500, sub.OnlineOnlyBytes);
+    }
+
+    [Fact]
+    public async Task ASizesViewFollowsTheScanItLeftOnlyOnTheSamePlaceAndNotAfterARefresh()
+    {
+        using var scratch = new ScratchFolder();
+        scratch.File(Bytes(10), "a.bin");
+        SizeScan scan = SizeScan.Start(scratch.Path);
+        await scan.Completion.WaitAsync(Patience);
+
+        Assert.True(SizeReportReuse.Follows(scratch.Path, refresh: false, scan));
+        Assert.False(SizeReportReuse.Follows(scratch.Path, refresh: true, scan));
+        Assert.False(SizeReportReuse.Follows(Path.Combine(scratch.Path, "Other"), refresh: false, scan));
+        Assert.False(SizeReportReuse.Follows(scratch.Path, refresh: false, null));
     }
 
     [Fact]

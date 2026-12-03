@@ -280,7 +280,8 @@
                                Style="{StaticResource BodyStrongTextBlockStyle}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="TotalTokens"
-                               Grid.Column="4"
+                               Grid.Column="3"
+                               Grid.ColumnSpan="2"
                                Style="{StaticResource BodyStrongTextBlockStyle}"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center" />

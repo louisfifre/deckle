@@ -17,6 +17,7 @@ namespace Deckle.Folders.Views;
 internal sealed partial class PhotosView
 {
     private bool _applying;
+    private CancellationTokenSource? _applyCancel;
     private ContentDialog? _summary;
 
     // Raised when the summary is on screen, for the self-check to photograph it.
@@ -81,10 +82,16 @@ internal sealed partial class PhotosView
             ApplyingBar.Value = done;
             ApplyingText.Text = FoldersText.Format("Photos_Applying_Format", done, total);
         });
+        // Stop bounds the wait: the files not yet recycled come back "not done"
+        // and stay in the folder with their marks. The queue's turn is not
+        // given up (a file being recycled finishes), only the rest is skipped.
+        using var cancel = new CancellationTokenSource();
+        _applyCancel = cancel;
+        StopApplyingButton.IsEnabled = true;
         MarksOutcome? outcome = null;
         try
         {
-            outcome = await _queue.Run(() => MarksApplier.Execute(plan, store, new ShellRecycleBin(), progress));
+            outcome = await _queue.Run(() => MarksApplier.Execute(plan, store, new ShellRecycleBin(), progress, cancel.Token));
         }
         catch (Exception ex)
         {
@@ -95,6 +102,7 @@ internal sealed partial class PhotosView
         }
         finally
         {
+            _applyCancel = null;
             _applying = false;
             Applying.Visibility = Visibility.Collapsed;
         }
@@ -111,6 +119,13 @@ internal sealed partial class PhotosView
         ApplyResult.Title = FoldersText.Get("Photos_ApplyFailed_Title");
         ApplyResult.Message = FoldersText.Get("Photos_ApplyFailed_Message");
         ApplyResult.IsOpen = true;
+    }
+
+    private void OnStopApplyingClick(object sender, RoutedEventArgs e)
+    {
+        StopApplyingButton.IsEnabled = false;
+        try { _applyCancel?.Cancel(); }
+        catch (ObjectDisposedException) { }
     }
 
     // A photo that stayed in its folder is a warning: nothing was lost and the
