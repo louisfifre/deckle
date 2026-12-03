@@ -14,8 +14,9 @@ namespace Deckle.Folders.Views;
 // the thread pool, and stays on the UI thread only to look at it: every tick it
 // takes the scan's partial report and updates the rows in place. A folder not
 // measured yet shows "…" (12.23). The token the window hands over is cancelled
-// when the person goes to another place or another tool, and cancelling it
-// stops the scan, so no analysis runs for a list nobody looks at.
+// when the person goes to another place or another tool; it stops the view
+// from updating, not the scan: the next ShowAsync cancels the scan of a place
+// the person left and follows again the one of the place they came back to.
 //
 // When the disk is not read again. The window calls ShowAsync on navigation,
 // on a tool switch and on Refresh (F5) alike. A show of the place already on
@@ -82,10 +83,21 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
     {
         bool cameBack = _leftSinceShown;
         _leftSinceShown = false;
-        _scan?.Cancel();
 
         bool newPlace = _place is null || !FolderPaths.Comparer.Equals(_place.Path, place.Path);
-        SizeReport? reuse = SizeReportReuse.For(place.Path, refresh: !newPlace && !cameBack, _report, _measured);
+        bool refresh = !newPlace && !cameBack;
+
+        // The window cancels the token alike on a tool switch and on a folder
+        // change, so the token never stops the scan: this show decides. Back
+        // on the same place, the scan the person left (running, or finished
+        // while they were away) is followed again; anything else is stopped,
+        // since a scan of a folder the person left would take the disk for
+        // nothing.
+        SizeScan? left = _scan;
+        bool follow = SizeReportReuse.Follows(place.Path, refresh, left);
+        if (!follow) left?.Cancel();
+
+        SizeReport? reuse = follow ? null : SizeReportReuse.For(place.Path, refresh, _report, _measured);
         _place = place;
         ShowRefreshLabel();
         if (newPlace)
@@ -104,9 +116,13 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
         // The panel is about the folder from the start and fills in as the
         // analysis goes (12.23).
         _host.Select(selection, _panel);
-        SizeScan scan = SizeScan.Start(place.Path, new SizeScanOptions { Gate = SizesReview.GateFor(_host) });
-        _scan = scan;
-        using CancellationTokenRegistration stop = cancellation.Register(scan.Cancel);
+        SizeScan scan;
+        if (follow) scan = left!;
+        else
+        {
+            scan = SizeScan.Start(place.Path, new SizeScanOptions { Gate = SizesReview.GateFor(_host) });
+            _scan = scan;
+        }
         while (!scan.Completion.IsCompleted)
         {
             Show(scan.Snapshot(), scan.Progress);
@@ -178,6 +194,20 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
                 : unreadable > 1
                     ? FoldersText.Format("Sizes_Unreadable_Many_Format", unreadable.ToString("N0", FoldersText.Culture))
                     : null;
+        // What the totals leave out, said under the status line, one sentence
+        // each, on one line when they fit.
+        var leftOut = new List<string>(2);
+        if (report.LinksSkipped == 1) leftOut.Add(FoldersText.Get("Sizes_LinksSkipped_One"));
+        else if (report.LinksSkipped > 1)
+            leftOut.Add(FoldersText.Format("Sizes_LinksSkipped_Many_Format", report.LinksSkipped.ToString("N0", FoldersText.Culture)));
+        if (report.OnlineOnlyFiles == 1)
+            leftOut.Add(FoldersText.Format("Sizes_OnlineOnly_One_Format", EntryFormat.Size(report.OnlineOnlyBytes, FoldersText.Culture)));
+        else if (report.OnlineOnlyFiles > 1)
+            leftOut.Add(FoldersText.Format("Sizes_OnlineOnly_Many_Format",
+                report.OnlineOnlyFiles.ToString("N0", FoldersText.Culture), EntryFormat.Size(report.OnlineOnlyBytes, FoldersText.Culture)));
+        LeftOutLine.Text = string.Join(" ", leftOut);
+        LeftOutLine.Visibility = leftOut.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
         UnreadableNotice.Message = notice ?? "";
         UnreadableNotice.IsOpen = notice is not null;
 
