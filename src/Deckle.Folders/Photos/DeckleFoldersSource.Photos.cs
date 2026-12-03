@@ -63,9 +63,9 @@ public sealed partial class DeckleFoldersSource
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
            Message = "Applying the marks started")]
-    public void MarksApplyStarted(string run_id, int recycles, int renames)
+    public void MarksApplyStarted(string run_id, int recycles)
     {
-        if (IsEnabled()) WriteEvent(EvtMarksApplyStarted, run_id, recycles, renames);
+        if (IsEnabled()) WriteEvent(EvtMarksApplyStarted, run_id, recycles);
     }
 
     [Event(EvtMarksApplyEnded,
@@ -73,9 +73,9 @@ public sealed partial class DeckleFoldersSource
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
            Message = "Applying the marks ended")]
-    public void MarksApplyEnded(string run_id, int recycled, int renamed, int failed, long elapsed_ms)
+    public void MarksApplyEnded(string run_id, int recycled, int failed, long elapsed_ms)
     {
-        if (IsEnabled()) WriteEvent(EvtMarksApplyEnded, run_id, recycled, renamed, failed, elapsed_ms);
+        if (IsEnabled()) WriteEvent(EvtMarksApplyEnded, run_id, recycled, failed, elapsed_ms);
     }
 
     // An unexpected exception ended an application of the marks; the view said
