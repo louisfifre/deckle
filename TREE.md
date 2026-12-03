@@ -1248,9 +1248,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
-│   │   ├── MapFileFamily.cs
+│   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
-│   │   ├── MapGraphLayout.cs
+│   │   ├── MapHeader.cs
+│   │   ├── MapHeaderReader.cs
 │   │   ├── MapInventory.cs
 │   │   ├── MapInventoryBuilder.cs
 │   │   ├── MapItem.cs
@@ -1278,7 +1279,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressShortForm.cs
 │   │   │   ├── DeckleFoldersSource.FileRecycling.cs
 │   │   │   ├── Destination.cs
-│   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
 │   │   │   └── FolderPlace.cs
 │   │   ├── Formatting/
@@ -1302,10 +1302,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
-│   │   ├── MapGraph/
-│   │   │   └── DeckleFoldersSource.MapGraph.cs
-│   │   ├── Marks/
-│   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
@@ -1324,6 +1320,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
+│   │   │   ├── PhotoMarkStore.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
@@ -1358,6 +1355,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScan.cs
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
+│   │   ├── Songs/
+│   │   │   ├── DeckleFoldersSource.Songs.cs
+│   │   │   ├── ISongTagSource.cs
+│   │   │   ├── SongFormats.cs
+│   │   │   ├── SongReader.cs
+│   │   │   ├── SongTags.cs
+│   │   │   └── WindowsSongTagSource.cs
 │   │   ├── Deckle.Folders.csproj
 │   │   ├── DeckleFoldersSource.cs
 │   │   └── DeckleFoldersSource.SilentFailures.cs
@@ -1393,7 +1397,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressBar.xaml.cs
 │   │   │   └── AddressCrumb.cs
 │   │   ├── Details/
-│   │   │   └── DetailsSheet.cs
+│   │   │   ├── DetailsSheet.cs
+│   │   │   ├── FileDetailsSections.cs
+│   │   │   ├── FileReading.cs
+│   │   │   └── LinkList.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1410,12 +1417,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
-│   │   │   │   ├── FileGroup.cs
 │   │   │   │   ├── FileRow.cs
+│   │   │   │   ├── FileRowActions.xaml
+│   │   │   │   ├── FileRowActions.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
-│   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
@@ -1423,8 +1430,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
-│   │   │   │   ├── IMapGraphDrawing.cs
-│   │   │   │   ├── MapColumnGraphDrawing.cs
 │   │   │   │   ├── MapDetails.cs
 │   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
@@ -1434,7 +1439,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
-│   │   │   │   ├── MapView.LargeGraph.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
@@ -1444,12 +1448,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
+│   │   │   │   ├── PhotoMarkQueue.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
 │   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
-│   │   │   │   ├── PhotosView.Menu.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
@@ -1463,14 +1467,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
-│   │   │   ├── ContentBar.xaml
-│   │   │   ├── ContentBar.xaml.cs
-│   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
-│   │   │   ├── ItemMenu.cs
-│   │   │   ├── ItemMenuButton.xaml
-│   │   │   ├── ItemMenuButton.xaml.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
@@ -3242,7 +3240,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
-│   │   ├── MapGraphLayoutTests.cs
+│   │   ├── MapFileReaderTests.cs
+│   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
 │   │   ├── MapListOrderTests.cs
@@ -3272,13 +3271,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
-│   │   │   ├── FileMarkStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
 │   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
+│   │   │   ├── PhotoMarkStoreTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs
@@ -3290,6 +3289,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Search/
 │   │   │   ├── PackagedCommandPaletteProbeTests.cs
 │   │   │   └── SearchRoutingTests.cs
+│   │   ├── Songs/
+│   │   │   └── SongReaderTests.cs
 │   │   ├── AddedFolderStoreTests.cs
 │   │   ├── AddressResolverTests.cs
 │   │   ├── AddressShortFormTests.cs
@@ -3299,7 +3300,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DenyListing.cs
 │   │   ├── DestinationHistoryTests.cs
 │   │   ├── EntryFormatTests.cs
-│   │   ├── FolderArrangementTests.cs
 │   │   ├── FolderGroupingTests.cs
 │   │   ├── FolderIconRuleTests.cs
 │   │   ├── FolderListingBugNotes.md

@@ -96,7 +96,7 @@ internal static class MapInventoryBuilder
         return new MapInventory(root, items, links, skipped, walk.Truncated, MapInventoryFailure.None);
     }
 
-    private static string NameOf(MapItemKind kind, MapFileFacts facts)
+    internal static string NameOf(MapItemKind kind, MapFileFacts facts)
     {
         if (kind != MapItemKind.Skill) return facts.FileName;
         if (facts.FrontMatter["name"] is { } declared) return declared;
@@ -330,6 +330,7 @@ internal static class MapInventoryBuilder
     private static MapItem Finish(Draft d, List<MapSkip> skipped)
     {
         int? lines = null, tokens = null;
+        MapHeader? header = null;
         DateTime modified = File.GetLastWriteTime(d.Path);
         if (d.Facts is { } f)
         {
@@ -337,6 +338,7 @@ internal static class MapInventoryBuilder
             {
                 lines = TextLines.Count(text);
                 tokens = TokenEstimate.Of(text);
+                header = MapHeaderReader.Read(text, f.Extension);
             }
             else if (f.TooLarge) skipped.Add(new MapSkip(d.RelativePath, MapSkipReason.TooLarge));
             else if (f.Unreadable) skipped.Add(new MapSkip(d.RelativePath, MapSkipReason.Unreadable));
@@ -366,7 +368,8 @@ internal static class MapInventoryBuilder
             Loading = d.Loading,
             ReadAtStartBy = d.Loading == MapLoading.AtSessionStart ? d.Readers : MapReaders.None,
             EstimatedStartupTokens = startup,
-            Summary = d.Summary,
+            Summary = d.Summary ?? header?.Description,
+            Header = header,
         };
     }
 }

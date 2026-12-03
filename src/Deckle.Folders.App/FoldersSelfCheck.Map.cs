@@ -28,6 +28,11 @@ internal static partial class FoldersSelfCheck
         });
         await capture("map-selected", () => window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md"));
 
+        // The panel's sections in the spec's order (Picturing 6, 7): Header
+        // when the item has one, then Measures, then Links last.
+        if (MapReview.DetailsOrderMismatch(window) is { } disorder)
+            throw new InvalidOperationException(disorder);
+
         // Enter on the selected row opens its file, through a launcher that
         // only records it: nothing leaves the app.
         var launcher = new RecordingLauncher();
@@ -67,19 +72,6 @@ internal static partial class FoldersSelfCheck
         });
         MapReview.SetAlwaysReadOnly(window, false);
         MapReview.SetBySections(window, false);
-
-        // The large graph (12.9) with the skill chosen, it and its neighbours
-        // standing out, then the list it gives back, on the same row.
-        await capture("map-large-graph", async () =>
-        {
-            await window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md");
-            MapReview.SetLargeGraph(window, true);
-        });
-        await capture("map-large-graph-left", () =>
-        {
-            MapReview.SetLargeGraph(window, false);
-            return Task.CompletedTask;
-        });
 
         await capture("map-nothing", async () =>
         {

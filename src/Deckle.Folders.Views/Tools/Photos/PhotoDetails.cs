@@ -25,7 +25,7 @@ internal sealed class PhotoDetails
     private readonly ToggleButton _delete;
 
     private PhotoDetails(string kind, string title, Action<FileMark> mark, bool large, CaptureReading? reading,
-                         PhotoDescriptionSection? description = null)
+                         PhotoDescriptionSection? description = null, PhotoFile? file = null)
     {
         _keep = MarkButton(PhotoGlyphs.Keep, FoldersText.Get("Photos_Mark_Keep"), () => mark(FileMark.Keep));
         _delete = MarkButton(PhotoGlyphs.Delete, FoldersText.Get("Photos_Mark_Delete"), () => mark(FileMark.Delete));
@@ -47,7 +47,16 @@ internal sealed class PhotoDetails
             TextWrapping = TextWrapping.Wrap,
         });
 
-        var sheet = new DetailsSheet(kind, title).Section(FoldersText.Get("Photos_Section_Mark"), markContent);
+        // Size, date and place first, as for every file (spec, Looking at
+        // files 7); then the groups: the mark, what the camera recorded, the
+        // description. A photo declares no header and has no links.
+        var sheet = new DetailsSheet(kind, title);
+        if (file is not null) sheet.Section(
+            FoldersText.Get("Details_Section"),
+            (FoldersText.Get("Details_Size"), EntryFormat.Size(file.Size, FoldersText.Culture)),
+            (FoldersText.Get("Details_Modified"), EntryFormat.Date(file.Modified, FoldersText.Culture)),
+            (FoldersText.Get("Details_Location"), System.IO.Path.GetDirectoryName(file.Path)));
+        sheet.Section(FoldersText.Get("Photos_Section_Mark"), markContent);
         if (reading is not null) AddCapture(sheet, reading);
         if (description is not null) sheet.Section(FoldersText.Get("Photos_Section_Description"), description.Element);
         Element = sheet.Element;
@@ -65,7 +74,7 @@ internal sealed class PhotoDetails
             EntryFormat.Size(tile.Photo.Size, FoldersText.Culture));
         if (large) kind = FoldersText.Format("Photos_KindRank_Format", kind, rank, total);
         PhotoDescriptionSection? description = descriptions is null ? null : new PhotoDescriptionSection(descriptions, tile.Photo);
-        var details = new PhotoDetails(kind, tile.Name, mark, large, reading, description);
+        var details = new PhotoDetails(kind, tile.Name, mark, large, reading, description, tile.Photo);
         details.ShowMark(tile.Mark);
         return details;
     }

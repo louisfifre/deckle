@@ -19,8 +19,6 @@ namespace Deckle.Folders.Views;
 // double-click or Enter opens the item's file in its default application, as
 // the file tool opens a file (MapView.Open.cs). The boxes
 // filter the rows already read; ticking one never walks the disk again.
-// The large graph takes the list's place under the same boxes
-// (MapView.LargeGraph.cs).
 internal sealed partial class MapView : UserControl, IFoldersToolView
 {
     private readonly IFoldersToolHost _host;
@@ -55,9 +53,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         AutomationProperties.SetName(DisplayChoice, FoldersText.Get("Map_Display_Group"));
         Label(FlatButton, "Map_Display_Flat");
         Label(SectionsButton, "Map_Display_Sections");
-        AutomationProperties.SetName(DimensionChoice, FoldersText.Get("Map_LargeGraph_Dimension_Group"));
-        LeaveLargeGraphText.Text = FoldersText.Get("Map_LargeGraph_Leave");
-        ToolTipService.SetToolTip(LeaveLargeGraphButton, FoldersText.Get("Map_LargeGraph_Leave_Tip"));
         ToolTipService.SetToolTip(TokensHeader, FoldersText.Get("Map_TokensHint"));
         EmptyGlyph.Glyph = FoldersGlyphs.MapTool;
         foreach (MapItemKind kind in MapInventory.KindsLookedFor)
@@ -93,6 +88,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         if (cancellation.IsCancellationRequested) return;
 
         _map = map;
+        _host.RememberMap(map);
         _shownFolder = place.Path;
         _selection = selection;
         EmptyTitle.Text = FoldersText.Format("Map_Empty_Format", place.Name);
@@ -118,7 +114,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             _filling = false;
         }
         Toolbar.Visibility = Visibility.Collapsed;
-        Header.Visibility = Rows.Visibility = LargeGraph.Visibility = Visibility.Collapsed;
+        Header.Visibility = Rows.Visibility = Visibility.Collapsed;
         EmptyState.Visibility = Visibility.Collapsed;
         Total.Visibility = Visibility.Collapsed;
         Truncated.IsOpen = false;
@@ -134,10 +130,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         EmptyState.Visibility = map.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
         EmptyBody.Text = MapKindText.LookedFor();
         Toolbar.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
-        Header.Visibility = Rows.Visibility = listed && !_largeGraph ? Visibility.Visible : Visibility.Collapsed;
-        LargeGraph.Visibility = listed && _largeGraph ? Visibility.Visible : Visibility.Collapsed;
-        DisplayChoice.Visibility = _largeGraph ? Visibility.Collapsed : Visibility.Visible;
-        LargeGraphCommands.Visibility = _largeGraph ? Visibility.Visible : Visibility.Collapsed;
+        Header.Visibility = Rows.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
 
         Truncated.IsOpen = map.IsTruncated;
         if (map.IsTruncated)
@@ -221,18 +214,20 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         {
             _filling = false;
         }
-        if (_largeGraph) ShowLargeGraph(map, filter, selected?.Item);
         return rows.Count;
     }
 
-    // The boxes above the list, which the large graph shares: one state, so
-    // a box ticked in one is ticked in the other.
+    // The boxes above the list: one state.
     private MapListFilter CurrentFilter() => new(AlwaysReadBox.IsChecked == true, _hiddenKinds);
 
-    // The panel of an item; its graph's enlarge button opens the large graph,
-    // and goes while the large graph is open.
+    // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
-        MapDetails.For(map, item, _largeGraph ? null : EnterLargeGraph);
+        _details = MapDetails.For(map, item);
+
+    // The panel last built, for the self-check to read the order of its sections.
+    private UIElement? _details;
+
+    internal IReadOnlyList<string> DetailsSectionsForReview() => MapDetails.SectionTitles(_details);
 
     // The path the window keeps for an item: its file, plus "#name" for a
     // server, which shares its file with the others (MapItem.Id).
