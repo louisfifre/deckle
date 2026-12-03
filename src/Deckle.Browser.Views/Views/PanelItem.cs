@@ -83,6 +83,11 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     // page that has none yet.
     public string Tooltip => _title.Length > 0 ? _title : BrowserText.Get("Tab_Untitled");
 
+    /// <summary>The name a screen reader gives the item's line in the tab list:
+    /// the list item's automation peer reads its content's ToString(), which
+    /// would otherwise be this class's name.</summary>
+    public override string ToString() => Tooltip;
+
     public ImageSource? Icon
     {
         get => _icon;

@@ -15,6 +15,7 @@
              the page. The pane is Zen's panel: our own controls in the pane's
              slots, not navigation items. -->
         <NavigationView x:Name="Nav"
+                        x:Uid="BrowserNavigation"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
                         IsSettingsVisible="False"
@@ -251,6 +252,7 @@
                          odd mark and took the close button's place (Louis,
                          2026-11-29): it shows only under the pointer. -->
                     <ListView x:Name="TabList"
+                              x:Uid="BrowserTabList"
                               Grid.Row="4"
                               Margin="4,0,4,0"
                               SelectionMode="Single"

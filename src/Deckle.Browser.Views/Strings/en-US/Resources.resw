@@ -97,6 +97,12 @@
   <data name="BrowserNewTabText.Text" xml:space="preserve">
     <value>New Tab</value>
   </data>
+  <data name="BrowserNavigation.AutomationProperties.Name" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="BrowserTabList.AutomationProperties.Name" xml:space="preserve">
+    <value>Tabs</value>
+  </data>
   <data name="BrowserNewTabButton.AutomationProperties.Name" xml:space="preserve">
     <value>New Tab</value>
   </data>
