@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Controls;
 using Deckle.Core;
 
 namespace Deckle.Folders.Views;
@@ -77,6 +78,20 @@ internal sealed partial class FilesView
         string folder = place.Path;
         string moduleDirectory = _moduleDirectory;
         string name = tile.Name;
-        _ = _marks.Run(() => new PhotoMarkStore(moduleDirectory, folder).Mark(name, next));
+        _ = _marks.Run(() =>
+        {
+            var store = new PhotoMarkStore(moduleDirectory, folder);
+            store.Mark(name, next);
+            // A store lives for this one write, so SaveFailed here is this
+            // write's outcome. Said in the Notice: the panel shows the mark but
+            // the file does not hold it.
+            if (store.SaveFailed) DispatcherQueue.TryEnqueue(ShowMarksNotSaved);
+        });
+    }
+
+    private void ShowMarksNotSaved()
+    {
+        ShowNotice(InfoBarSeverity.Warning, FoldersText.Get("Marks_NotSaved_Message"));
+        Notice.Title = FoldersText.Get("Marks_NotSaved_Title");
     }
 }
