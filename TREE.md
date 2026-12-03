@@ -1326,6 +1326,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
 │   │   │   └── PhotoSidecars.cs
+│   │   ├── Properties/
+│   │   │   ├── DeckleFoldersSource.Properties.cs
+│   │   │   ├── ItemProperty.cs
+│   │   │   └── ItemPropertyStore.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -3302,6 +3306,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
 │   │   ├── HeaviestFilesTests.cs
+│   │   ├── ItemPropertyStoreTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoBackupPrivilege.cs
