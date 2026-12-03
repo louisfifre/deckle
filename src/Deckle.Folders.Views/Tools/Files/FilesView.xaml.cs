@@ -322,7 +322,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     // A photo shows the photo tool's panel (spec, Details panel; 12.15); any
-    // other item, its size, date and location (12.1).
+    // other item, its size, date and location (12.1), then what is read of it
+    // (FileDetails). The panel's reading stops when the selection moves on.
     private Task ShowDetailsAsync(FileRow? row)
     {
         ForgetPhotoPanel();
@@ -332,7 +333,10 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
             return Task.CompletedTask;
         }
         if (IsPhoto(row)) return ShowPhotoDetailsAsync(row);
-        _host.Select(row.Entry.Path, FileDetails.For(row.Entry));
+        var loading = new CancellationTokenSource();
+        _panelLoading = loading;
+        _host.Select(row.Entry.Path, FileDetails.For(
+            row.Entry, _place?.Path ?? System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "", _host, loading.Token));
         return Task.CompletedTask;
     }
 

@@ -118,6 +118,24 @@ public static class FilesReview
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
     }
 
+    // Waits until the details panel of the file selected holds its size, date
+    // and place and then its header, in that order and nothing else: the header
+    // is read off the UI thread and joins the panel when it is read. Throws
+    // after a few seconds with the sections the panel holds.
+    public static async Task RequireHeaderAfterDetailsAsync(FoldersWindow window)
+    {
+        string[] expected = [FoldersText.Get("Details_Section"), FoldersText.Get("Map_Header_Section")];
+        IReadOnlyList<string> held = [];
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            held = window.DetailsSectionTitlesForReview();
+            if (held.SequenceEqual(expected)) return;
+            await Task.Delay(150);
+        }
+        throw new InvalidOperationException(
+            $"The details of a Markdown file hold [{string.Join(", ", held)}] instead of [{string.Join(", ", expected)}].");
+    }
+
     private static FilesView Find(Window window) =>
         FindIn(window.Content) ?? throw new InvalidOperationException("The file tool is not shown in this window.");
 

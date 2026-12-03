@@ -1,24 +1,39 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.System;
 
 namespace Deckle.Folders.Views;
 
 // A photo seen large inside the window (spec, Photos; board 12.5). It takes
 // the gallery's place and keeps the panel, which then shows the photo's rank
-// ("13 sur 412"); the arrow keys and the side buttons move to the neighbours,
+// ("13 of 412"); the arrow keys and the side buttons move to the neighbours,
 // Escape and the button at the top right go back to the gallery, on the same
 // photo. The picture is the icon seam's, asked for at the frame's size; with
 // none, the frame keeps its placeholder.
+//
+// Above the photo, Keep and Delete show its mark and set it through the code
+// of the keys K and X; beneath it, a strip of the folder's photos, in the
+// gallery's order, follows the photo shown and shows another on a click. The
+// strip holds the gallery's tiles, so the pictures the gallery already
+// loaded are the ones it shows.
 internal sealed partial class PhotosView
 {
     private PhotoTile? _largeTile;
     private CancellationTokenSource? _largeLoading;
+
+    // Set while the strip's selection is moved by the view, so it is not
+    // taken for a click on a thumbnail.
+    private bool _stripFollowing;
 
     private void OpenLarge(PhotoTile tile)
     {
         _largeTile = tile;
         Gallery.Visibility = Visibility.Collapsed;
         Large.Visibility = Visibility.Visible;
+        if (!ReferenceEquals(Strip.ItemsSource, _tiles)) Strip.ItemsSource = _tiles;
         ShowLargeTile();
         LeaveLargeButton.Focus(FocusState.Programmatic);
     }
@@ -50,8 +65,101 @@ internal sealed partial class PhotosView
         {
             _filling = false;
         }
+        LargeRank.Text = FoldersText.Format("Photos_Rank_Format", index + 1, _tiles.Count);
+        ShowLargeMark();
+        FollowInStrip(tile);
         _ = ShowPanelAsync();
         _ = LoadLargeAsync(tile);
+    }
+
+    // The strip selects the photo shown and scrolls it into view.
+    private void FollowInStrip(PhotoTile tile)
+    {
+        _stripFollowing = true;
+        try
+        {
+            Strip.SelectedItem = tile;
+            Strip.UpdateLayout();
+            Strip.ScrollIntoView(tile);
+        }
+        finally
+        {
+            _stripFollowing = false;
+        }
+    }
+
+    // A click on a thumbnail shows that photo large.
+    private void OnStripSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_stripFollowing || _largeTile is null) return;
+        if (Strip.SelectedItem is not PhotoTile tile || ReferenceEquals(tile, _largeTile)) return;
+        _largeTile = tile;
+        ShowLargeTile();
+    }
+
+    // The arrow keys keep to the photo shown, whatever holds the focus: the
+    // strip would otherwise move its own focus and the view's move would
+    // come on top of it.
+    private void OnStripPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is not (VirtualKey.Left or VirtualKey.Right)) return;
+        MoveLarge(e.Key == VirtualKey.Left ? -1 : +1);
+        e.Handled = true;
+    }
+
+    private bool IsInStrip(object? source)
+    {
+        for (DependencyObject? node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, Strip)) return true;
+        }
+        return false;
+    }
+
+    // A thumbnail is asked for when its container is realized, at the gallery's
+    // size so the picture serves the gallery's tile too, and let go when the
+    // container is recycled unless the gallery's tile holds it.
+    private void OnStripContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.Item is not PhotoTile tile) return;
+        if (args.InRecycleQueue)
+        {
+            ReleaseUnlessInGallery(tile);
+            return;
+        }
+        _ = tile.LoadThumbnailAsync(_host.Icons, PixelSize(TileWidth));
+    }
+
+    private void ReleaseUnlessInGallery(PhotoTile tile)
+    {
+        if (tile.Thumbnail is not null && Gallery.ContainerFromItem(tile) is null) tile.ReleaseThumbnail();
+    }
+
+    // The mark's buttons and sign show the mark of the photo shown.
+    private void ShowLargeMark()
+    {
+        if (_largeTile is not { } tile) return;
+        LargeKeepButton.IsChecked = tile.Mark == FileMark.Keep;
+        LargeDeleteButton.IsChecked = tile.Mark == FileMark.Delete;
+        LargeMarkSign.Visibility = tile.MarkVisibility;
+        LargeMarkGlyph.Glyph = tile.MarkGlyph;
+        string word = FoldersText.Get(tile.Mark == FileMark.Delete ? "Photos_Mark_Delete" : "Photos_Mark_Keep");
+        LargeMarkWord.Text = word;
+        AutomationProperties.SetName(LargeMarkSign, word);
+    }
+
+    // The buttons above the photo call the code of the keys; the toggle then
+    // shows the mark the photo ended with, whatever the click did to it.
+    private void OnLargeKeepClick(object sender, RoutedEventArgs e)
+    {
+        MarkSelection(FileMark.Keep);
+        ShowLargeMark();
+    }
+
+    private void OnLargeDeleteClick(object sender, RoutedEventArgs e)
+    {
+        MarkSelection(FileMark.Delete);
+        ShowLargeMark();
     }
 
     private async Task LoadLargeAsync(PhotoTile tile)
@@ -83,6 +191,8 @@ internal sealed partial class PhotosView
         _largeLoading?.Cancel();
         LargeImage.Source = null;
         Large.Visibility = Visibility.Collapsed;
+        Strip.ItemsSource = null;
+        foreach (PhotoTile other in _tiles) ReleaseUnlessInGallery(other);
         Gallery.Visibility = Visibility.Visible;
         if (!restoreFocus) return;
 
