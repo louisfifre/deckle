@@ -956,6 +956,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── History.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -3105,6 +3106,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs

@@ -121,6 +121,42 @@ public sealed class BrowserSessionTests
     }
 
     [Fact]
+    public void PinningRecordsTheTabsAddressAsThePinnedAddress()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("https://a.test/");
+        s.Pin(a.Id);
+        a.Url = "https://a.test/elsewhere";
+        Assert.Equal("https://a.test/", a.PinnedAddress);
+    }
+
+    [Fact]
+    public void DeselectingTheSelectedPinnedSiteSelectsTheFirstTabAndKeepsTheTile()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        var b = s.OpenTab("b");
+        var c = s.OpenTab("c");
+        s.Pin(a.Id);
+        s.Select(a.Id);
+        s.Deselect(a.Id);
+        Assert.Equal(b.Id, s.SelectedId);
+        Assert.Equal([a], s.Pinned);
+        Assert.Equal([b, c], s.Tabs);
+    }
+
+    [Fact]
+    public void DeselectingThePinnedSiteWithNoTabSelectsNothing()
+    {
+        var s = new BrowserSession();
+        var a = s.OpenTab("a");
+        s.Pin(a.Id);
+        s.Deselect(a.Id);
+        Assert.Null(s.SelectedId);
+        Assert.Equal([a], s.Pinned);
+    }
+
+    [Fact]
     public void SelectingAnUnknownIdChangesNothing()
     {
         var s = new BrowserSession();

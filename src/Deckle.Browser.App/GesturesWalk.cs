@@ -326,6 +326,42 @@ internal static class GesturesWalk
             await Task.Delay(400);
             if (!browser.PaneOpenForReview) browser.SetPaneOpen(true);
         }
+
+        // ── Ctrl+W on a pinned site: back to its address, then closed ─────
+        // The key's own command is run (the window never takes the keyboard). The pinned
+        // address is the site's first page; the site is browsed to the walk's second page.
+        string pinnedAddress = Page(1).AbsoluteUri;
+        bool AtAddress(string address) => browser.Session.Find(site)?.Url == address;
+        await Gesture("pinned-ctrl-w-returns-to-pinned-address", async s =>
+        {
+            s.Via = "the CloseTab shortcut command (no key of the keyboard is pressed)";
+            if (browser.Session.SelectedId != site)
+            {
+                Check(browser.ClickPinnedTileForReview(site), "the tile offered no invoke");
+                await browser.WaitAnswersForReviewAsync(site);
+            }
+            Check(browser.Session.Find(site)?.PinnedAddress == pinnedAddress, "the site's pinned address is not its first page");
+            await browser.ExecuteScriptAsync($"location.href = '{Page(2).AbsoluteUri}'; 0");
+            await WaitUntil(() => AtAddress(Page(2).AbsoluteUri), "the site on the second page");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.CloseTab);
+            await WaitUntil(() => AtAddress(pinnedAddress), "the site back at its pinned address");
+            Check(browser.Session.SelectedId == site && browser.HasWebViewForReview(site), "Ctrl+W away from the pinned address closed the site");
+        });
+        await Gesture("pinned-ctrl-w-closes-at-pinned-address", async s =>
+        {
+            s.Via = "the CloseTab shortcut command (no key of the keyboard is pressed)";
+            Check(AtAddress(pinnedAddress), "the site is not at its pinned address");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.CloseTab);
+            await WaitUntil(() => !browser.HasWebViewForReview(site), "the site's web view gone");
+            Check(browser.Session.SelectedId != site && !browser.ShowsSelectedForReview(site), "the closed site still shows as selected");
+            Check(browser.PinnedOrderForReview.Contains(site) && browser.PinnedTileDrawnForReview(site), "the closed site lost its tile");
+            // Pressed again, it loads again at its pinned address.
+            Check(browser.ClickPinnedTileForReview(site), "the tile offered no invoke");
+            await browser.WaitAnswersForReviewAsync(site);
+            Check(browser.Session.SelectedId == site && AtAddress(pinnedAddress), "the site did not load again at its pinned address");
+        });
         await browser.OpenTileMenuForReviewAsync(site);
         browser.ChooseMenuEntryForReview("TileMenu_Unpin");
         await Task.Delay(300);

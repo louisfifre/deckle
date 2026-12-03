@@ -643,7 +643,34 @@ public sealed partial class BrowserWindow : Window
     private void CloseShownTab()
     {
         using var gesture = new GestureScope(BrowserGesture.CloseTab);
-        if (_shown is { Item.IsPinned: false } tab) CloseItem(tab);
+        if (_shown is not { } shown) return;
+        if (!shown.Item.IsPinned) CloseItem(shown);
+        else ClosePinned(shown);
+    }
+
+    // Ctrl+W on a pinned site: browsed away, it goes back to its pinned address;
+    // at that address, it stops (its web view is released, as a closed tab's is)
+    // and stays as a tile, to load again at the pinned address when it is next
+    // pressed. What is shown then is what closing a tab shows.
+    private void ClosePinned(PanelItem panel)
+    {
+        BrowserItem site = panel.Item;
+        if (PinnedClose.Decide(site.Url, site.PinnedAddress) == PinnedCloseAction.GoToPinnedAddress)
+        {
+            panel.View?.CoreWebView2?.Navigate(site.PinnedAddress);
+            return;
+        }
+
+        site.Url = site.PinnedAddress;
+        _session.Deselect(site.Id);
+        ForgetMedia(panel);
+        DisposeView(panel);
+        panel.Started = false;
+        panel.IsPlaying = false;
+        panel.Notice = PageNotice.None;
+        panel.Navigation = null;
+        panel.Loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ApplySelection();
     }
 
     private void NewTab()
