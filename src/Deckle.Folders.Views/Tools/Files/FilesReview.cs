@@ -21,10 +21,10 @@ public static class FilesReview
     // be these, with their counts. Throws otherwise, so the image of the
     // grouped list fails.
     public static async Task SortAndGroupAsync(
-        Window window, FileSortKey sort, bool descending, FileGrouping group, string firstName, params string[] headers)
+        FoldersWindow window, FileSortKey sort, bool descending, FileGrouping group, string firstName, params string[] headers)
     {
         FilesView view = Find(window);
-        view.SortAndGroupForReview(sort, descending, group);
+        window.ChooseSortAndGroupForReview(sort, descending, group);
         await Task.Delay(300);
         if (view.FirstNameForReview != firstName)
             throw new InvalidOperationException($"The first file is {view.FirstNameForReview}, not {firstName}, after sorting by {sort}.");

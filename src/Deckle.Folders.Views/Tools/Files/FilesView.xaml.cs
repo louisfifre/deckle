@@ -67,8 +67,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _launcher = launcher;
         _descriptions = descriptions;
         InitializeComponent();
-        Bar.DisplayChosen += ShowDisplay;
-        Bar.OptionsChanged += OnBarOptionsChanged;
         AutomationProperties.SetName(Rows, FoldersText.Get("Display_List"));
         AutomationProperties.SetName(LargeRows, FoldersText.Get("Display_LargeRows"));
         AutomationProperties.SetName(Gallery, FoldersText.Get("Display_Gallery"));
@@ -78,6 +76,11 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     FrameworkElement IFoldersToolView.Content => this;
+
+    // The content bar is the window's; it tells the view what it decides.
+    void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => OnBarOptionsChanged();
+
+    void IFoldersToolView.DisplayChosen(FileListDisplay display) => ShowDisplay(display);
 
     // Kept by the view, which the window keeps for the tool's whole life: the
     // display stays as chosen from one folder to the next, as File Explorer
@@ -96,6 +99,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showCall;
+        // The bar's View was chosen while another tool was in the centre.
+        if (_host.Display != Display) ShowDisplay(_host.Display);
         // Another folder: the old folder's rows must not stay up while this
         // one is read. The same folder (Refresh, coming back to the tool)
         // keeps its rows until the new ones replace them.
@@ -124,8 +129,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _all.Clear();
         _rows = [];
         _groups = null;
-        Bar.SetFamilies([]);
-        Bar.SetHidden(0);
+        _host.SetFilterState([], 0);
         _lastSelected = null;
         _filling = true;
         try
@@ -225,12 +229,11 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     {
         var byPath = new Dictionary<string, FileRow>(FolderPaths.Comparer);
         foreach (FileRow row in _all) byPath[row.Entry.Path] = row;
-        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.Entry), e => byPath[e.Path].Mark, Bar.Options);
-        Bar.SetFamilies(arranged.FamiliesPresent);
-        Bar.SetHidden(arranged.Hidden);
+        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.Entry), e => byPath[e.Path].Mark, _host.ViewOptions);
+        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
 
         _rows = [.. arranged.Entries.Select(e => byPath[e.Path])];
-        if (Bar.Options.Group == FileGrouping.None)
+        if (_host.ViewOptions.Group == FileGrouping.None)
         {
             _groups = null;
             items.ItemsSource = _rows;
@@ -269,7 +272,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // changed.
     internal void ShowDisplay(FileListDisplay display)
     {
-        Bar.ShowDisplay(display);
+        _host.SetDisplayShown(display);
         if (display == Display) return;
 
         ListViewBase from = ItemsOf(Display);

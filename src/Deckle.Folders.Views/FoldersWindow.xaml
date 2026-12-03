@@ -273,6 +273,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -286,19 +287,44 @@
                          IsClosable="True"
                          IsOpen="False" />
 
-                <ContentPresenter x:Name="CentreHost" Grid.Row="1" />
+                <!-- The content bar (spec, Moving among folders 7): the one
+                     bar of every tool, in this place and of this height. The
+                     view, the sort, the filters and the grouping on the left;
+                     on the right, the slot where the active tool puts its own
+                     commands. Shown wherever a tool shows a folder. -->
+                <Grid x:Name="BarRow"
+                      Grid.Row="1"
+                      Margin="12,8,12,0"
+                      Height="40"
+                      ColumnSpacing="12"
+                      Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <local:ContentBar x:Name="Bar" VerticalAlignment="Center" />
+                    <ContentPresenter x:Name="BarCommands"
+                                      Grid.Column="1"
+                                      Margin="4,0,0,0"
+                                      HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Right"
+                                      VerticalAlignment="Center" />
+                </Grid>
+
+                <ContentPresenter x:Name="CentreHost" Grid.Row="2" />
 
                 <!-- While another folder is read and no tool shows yet: the
                      old folder's view is gone from the centre. The margin is
                      the tools' own (12 padding, 4 inset, 8 top). -->
                 <ProgressBar x:Name="CentreProgress"
+                             Grid.Row="2"
                              Margin="16,8,16,0"
                              VerticalAlignment="Top"
                              IsIndeterminate="True"
                              Visibility="Collapsed" />
 
                 <!-- Before any folder is added (12.11). -->
-                <ScrollViewer x:Name="EmptyState" Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="Collapsed">
+                <ScrollViewer x:Name="EmptyState" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32" Spacing="24" MaxWidth="584">
                         <StackPanel Spacing="8">
                             <TextBlock x:Uid="EmptyTitle"
@@ -390,7 +416,7 @@
                      window owns its frame; the active tool fills it. -->
                 <Border x:Name="DetailsPanel"
                         Grid.Column="1"
-                        Grid.RowSpan="2"
+                        Grid.RowSpan="3"
                         Width="320"
                         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                         BorderThickness="1,0,0,0"

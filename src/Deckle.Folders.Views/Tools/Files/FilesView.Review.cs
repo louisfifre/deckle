@@ -68,14 +68,6 @@ internal sealed partial class FilesView
 
     internal int RowCountForReview => _rows.Count;
 
-    // The sort and the grouping set through the handlers the bar's menus call.
-    internal void SortAndGroupForReview(FileSortKey sort, bool descending, FileGrouping group)
-    {
-        Bar.ChooseSort(sort);
-        Bar.ChooseDirection(descending);
-        Bar.ChooseGroup(group);
-    }
-
     // The name of the first file (the folders come before it whatever the
     // sort), and the header of each section as the shown
     // control draws it (none when the items are not grouped).

@@ -66,7 +66,7 @@ internal sealed partial class FilesView
         if (files.Length == 0 || _place is not { } place) return;
         foreach (FileRow row in files) row.Mark = mark;
         // A mark moves a file between sections, or out of a mark filter.
-        if (Bar.Options.Group == FileGrouping.Mark || Bar.Options.HiddenMarks.Count > 0) OnBarOptionsChanged();
+        if (_host.ViewOptions.Group == FileGrouping.Mark || _host.ViewOptions.HiddenMarks.Count > 0) OnBarOptionsChanged();
         if (_photoTile is { } tile && files.Any(r => string.Equals(r.Name, tile.Name, StringComparison.OrdinalIgnoreCase)))
         {
             tile.Mark = mark;

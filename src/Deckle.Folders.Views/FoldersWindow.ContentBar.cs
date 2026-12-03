@@ -1,0 +1,79 @@
+using Deckle.FolderMap;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace Deckle.Folders.Views;
+
+// The window's side of the content bar: the one bar of every tool, in the row
+// above the centre. See the comment of the tool seam (IFoldersTool.cs).
+public sealed partial class FoldersWindow : IFoldersToolHost
+{
+    // Tells the tool in the centre what the bar's menus decide.
+    private void WireContentBar()
+    {
+        Bar.DisplayChosen += display => _centreView?.DisplayChosen(display);
+        Bar.OptionsChanged += () => _centreView?.ViewOptionsChanged(Bar.Options);
+    }
+
+    // The slot and the filter's offer belong to the tool that filled them.
+    private void ClearBarForOtherTool()
+    {
+        BarCommands.Content = null;
+        Bar.SetFamilies([]);
+        Bar.SetHidden(0);
+    }
+
+    FolderViewOptions IFoldersToolHost.ViewOptions => Bar.Options;
+
+    FileListDisplay IFoldersToolHost.Display => Bar.Display;
+
+    void IFoldersToolHost.SetDisplayShown(FileListDisplay display) => Bar.ShowDisplay(display);
+
+    void IFoldersToolHost.SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden)
+    {
+        Bar.SetFamilies(familiesPresent);
+        Bar.SetHidden(hidden);
+    }
+
+    void IFoldersToolHost.SetBarCommands(UIElement? commands) => BarCommands.Content = commands;
+
+    // ── What the self-check reads and sets ───────────────────────────────
+
+    // The bar as the window shows it: how many bars the tree holds, whether
+    // it is on screen, where its first button stands in the window and how
+    // tall its row is, whether its four buttons are enabled, and whether the
+    // active tool has put commands in its slot.
+    public ContentBarReview ContentBarForReview()
+    {
+        int count = CountContentBars(RootGrid);
+        bool visible = BarRow.Visibility == Visibility.Visible && Bar.ActualHeight > 0;
+        Windows.Foundation.Point at = Bar.TransformToVisual(RootGrid).TransformPoint(new Windows.Foundation.Point(0, 0));
+        return new ContentBarReview(count, visible, at.X, at.Y, BarRow.ActualHeight,
+            Bar.ButtonsForReview.All(b => b.IsEnabled && b.Visibility == Visibility.Visible), BarCommands.Content is not null);
+    }
+
+    private static int CountContentBars(DependencyObject parent)
+    {
+        int count = parent is ContentBar ? 1 : 0;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            count += CountContentBars(VisualTreeHelper.GetChild(parent, i));
+        return count;
+    }
+
+    // The choices through the handlers the bar's menus call.
+    public void ChooseSortAndGroupForReview(FileSortKey sort, bool descending, FileGrouping group)
+    {
+        Bar.ChooseSort(sort);
+        Bar.ChooseDirection(descending);
+        Bar.ChooseGroup(group);
+    }
+
+    public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
+
+    // The families the bar's Filter offers now.
+    public IReadOnlyList<MapFileFamily> FilterFamiliesForReview => Bar.FamiliesForReview;
+}
+
+public sealed record ContentBarReview(
+    int Count, bool Visible, double X, double Y, double RowHeight, bool ButtonsEnabled, bool SlotHasCommands);

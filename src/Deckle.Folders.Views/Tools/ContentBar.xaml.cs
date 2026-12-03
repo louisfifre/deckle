@@ -4,11 +4,12 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// The bar at the top of the content of the file tool: View (List, Large rows,
+// The bar at the top of the content, the one of every tool, held by the window
+// (IFoldersTool.cs says how a tool uses it): View (List, Large rows,
 // Gallery), Sort, Filter, Group, each a drop-down button that shows its
 // current choice. The bar holds the choices for the window's life, so they
-// stay from one folder to the next; the tool reads Options and is told by
-// OptionsChanged and DisplayChosen. Every menu item calls one of the Choose
+// stay from one folder and one tool to the next; the window reads Options and
+// is told by OptionsChanged and DisplayChosen. Every menu item calls one of the Choose
 // methods, which the self-check calls as well.
 internal sealed partial class ContentBar : UserControl
 {
@@ -89,6 +90,11 @@ internal sealed partial class ContentBar : UserControl
         _hidden = hidden;
         Refresh();
     }
+
+    // For the self-check: the four buttons, and the families the filter offers.
+    internal IReadOnlyList<DropDownButton> ButtonsForReview => [ViewButton, SortButton, FilterButton, GroupButton];
+
+    internal IReadOnlyList<MapFileFamily> FamiliesForReview => _families;
 
     // ── Building ──────────────────────────────────────────────────────────
 

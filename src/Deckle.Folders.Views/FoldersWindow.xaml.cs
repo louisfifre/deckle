@@ -39,6 +39,7 @@ public sealed partial class FoldersWindow : Window
         Address.IconChosen += OnFolderIconChosen;
 
         BuildToolButtons();
+        WireContentBar();
         // Open the first time (boards 24/11, A2), then as the user left it
         // (specs/navigation-pane/deckle-navigation-pane.md). Attached before the items, which
         // read whether the pane is open.
