@@ -14,7 +14,7 @@ public sealed class MarksApplierTests
     public void ThePlanIsTheSummaryTheDialogShows()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
 
         MarksPlan plan = MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks);
 
@@ -30,7 +30,7 @@ public sealed class MarksApplierTests
     public void ApplyingRecyclesTheDeletedPhotosWithTheirSidecarsAndNothingElse()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
         scratch.File("xmp", "Shoot", "b.NEF.xmp");
         var bin = new AsideBin(scratch.Folder("bin"));
         var progress = new List<int>();
@@ -48,7 +48,7 @@ public sealed class MarksApplierTests
     public void AfterApplyingTheKeptMarksStayAndTheDeletedOnesLeave()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
 
         MarksApplier.Execute(MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks), marks, new AsideBin(scratch.Folder("bin")));
 
@@ -60,21 +60,21 @@ public sealed class MarksApplierTests
     public void APhotoTheBinRefusesStaysWithItsMarkAndIsNamed()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
         var bin = new AsideBin(scratch.Folder("bin")) { Refuse = "c.NEF" };
 
         MarksOutcome outcome = MarksApplier.Execute(MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks), marks, bin);
 
         Assert.Equal("c.NEF", Assert.Single(outcome.NotApplied).Name);
         Assert.True(File.Exists(Path.Combine(shoot, "c.NEF")));
-        Assert.Equal(PhotoMark.Delete, marks.MarkOf("c.NEF"));
+        Assert.Equal(FileMark.Delete, marks.MarkOf("c.NEF"));
     }
 
     [Fact]
     public void AfterStopTheUnfinishedPhotosStayWithTheirMarksAndAreNamed()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
         using var cancel = new CancellationTokenSource();
         var bin = new AsideBin(scratch.Folder("bin")) { CancelAfterFirst = cancel };
 
@@ -84,14 +84,14 @@ public sealed class MarksApplierTests
         Assert.Equal(RecycleStatus.NotDone, outcome.Recycles.Single(r => r.Photo.Name == "c.NEF").Outcome.Status);
         Assert.Equal("c.NEF", Assert.Single(outcome.NotApplied).Name);
         Assert.True(File.Exists(Path.Combine(shoot, "c.NEF")));
-        Assert.Equal(PhotoMark.Delete, marks.MarkOf("c.NEF"));
+        Assert.Equal(FileMark.Delete, marks.MarkOf("c.NEF"));
     }
 
     [Fact]
     public void KeptPhotosAreRenamedOnlyWhenAsked()
     {
         using var scratch = new ScratchFolder();
-        (string shoot, PhotoMarkStore marks) = Shoot(scratch);
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
         DateTime taken = new(2026, 6, 14, 15, 42, 7);
 
         MarksPlan plan = MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks, renameKept: true, takenOf: _ => taken);
@@ -100,18 +100,18 @@ public sealed class MarksApplierTests
         Assert.Equal(0, plan.KeptUnchanged);
         Assert.Equal("2026-06-14_154207_a.NEF", Assert.Single(outcome.Renames).NewName);
         Assert.Equal(["2026-06-14_154207_a.NEF", "d.NEF"], Directory.GetFiles(shoot).Select(Path.GetFileName).Order());
-        Assert.Equal(PhotoMark.Keep, marks.MarkOf("2026-06-14_154207_a.NEF"));
+        Assert.Equal(FileMark.Keep, marks.MarkOf("2026-06-14_154207_a.NEF"));
     }
 
     // a kept, b and c to delete, d unmarked; sizes 1000 to 4000 bytes.
-    private static (string Shoot, PhotoMarkStore Marks) Shoot(ScratchFolder scratch)
+    private static (string Shoot, FileMarkStore Marks) Shoot(ScratchFolder scratch)
     {
         string shoot = scratch.Folder("Shoot");
         string[] names = ["a.NEF", "b.NEF", "c.NEF", "d.NEF"];
         for (int i = 0; i < names.Length; i++) File.WriteAllBytes(Path.Combine(shoot, names[i]), new byte[(i + 1) * 1000]);
-        var marks = new PhotoMarkStore(scratch.Folder("data"), shoot);
-        marks.Mark("a.NEF", PhotoMark.Keep);
-        marks.Mark(["b.NEF", "c.NEF"], PhotoMark.Delete);
+        var marks = new FileMarkStore(scratch.Folder("data"), shoot);
+        marks.Mark("a.NEF", FileMark.Keep);
+        marks.Mark(["b.NEF", "c.NEF"], FileMark.Delete);
         return (shoot, marks);
     }
 

@@ -4,7 +4,7 @@ using Deckle.Core;
 namespace Deckle.Folders;
 
 // The descriptions of one folder's photos, kept in the module's own store and
-// never next to the photos, as the marks are (PhotoMarkStore's header gives
+// never next to the photos, as the marks are (FileMarkStore's header gives
 // the reasons): <module>\photo-descriptions\<key>.json, one small file per
 // folder, holding the folder's path so a reader can tell which it is for.
 //

@@ -1302,6 +1302,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── ShellFileLauncher.cs
 │   │   ├── MapGraph/
 │   │   │   └── DeckleFoldersSource.MapGraph.cs
+│   │   ├── Marks/
+│   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
@@ -1320,7 +1322,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
-│   │   │   ├── PhotoMarkStore.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
@@ -3263,13 +3264,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Photos/
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
+│   │   │   ├── FileMarkStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
 │   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
-│   │   │   ├── PhotoMarkStoreTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs

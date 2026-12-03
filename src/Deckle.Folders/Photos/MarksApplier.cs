@@ -49,7 +49,7 @@ public sealed record MarksOutcome(IReadOnlyList<RecycleResult> Recycles, IReadOn
 public static class MarksApplier
 {
     // takenOf reads a kept photo's date taken; only called when renameKept.
-    public static MarksPlan Plan(string folder, IReadOnlyList<PhotoFile> photos, PhotoMarkStore marks,
+    public static MarksPlan Plan(string folder, IReadOnlyList<PhotoFile> photos, FileMarkStore marks,
                                  bool renameKept = false, Func<PhotoFile, DateTime?>? takenOf = null)
     {
         var recycles = new List<PlannedRecycle>();
@@ -60,11 +60,11 @@ public static class MarksApplier
         {
             switch (marks.MarkOf(photo.Name))
             {
-                case PhotoMark.Delete:
+                case FileMark.Delete:
                     recycles.Add(new PlannedRecycle(photo, PhotoSidecars.Of(photo.Path)));
                     bytes += photo.Size;
                     break;
-                case PhotoMark.Keep:
+                case FileMark.Keep:
                     kept.Add(photo);
                     break;
                 default:
@@ -82,11 +82,11 @@ public static class MarksApplier
     // Recycles first, then renames. Progress counts the photos done, out of
     // Recycles.Count + Renames.Count. Blocking work on the disk and the shell:
     // the view runs it off the UI thread, as ExecuteAsync does.
-    public static Task<MarksOutcome> ExecuteAsync(MarksPlan plan, PhotoMarkStore marks, IRecycleBin bin,
+    public static Task<MarksOutcome> ExecuteAsync(MarksPlan plan, FileMarkStore marks, IRecycleBin bin,
                                                   IProgress<int>? progress = null, CancellationToken cancel = default) =>
         Task.Run(() => Execute(plan, marks, bin, progress, cancel), CancellationToken.None);
 
-    public static MarksOutcome Execute(MarksPlan plan, PhotoMarkStore marks, IRecycleBin bin,
+    public static MarksOutcome Execute(MarksPlan plan, FileMarkStore marks, IRecycleBin bin,
                                        IProgress<int>? progress = null, CancellationToken cancel = default)
     {
         string runId = Guid.NewGuid().ToString("N")[..8];
