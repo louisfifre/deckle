@@ -377,9 +377,12 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     }
 
     // The row is the source's own, unless the caller (the self-check) names it.
+    // The self-check's click is a plain one by construction: it does not read
+    // the machine's keyboard, where a Ctrl or Shift held by whoever works on
+    // the machine meanwhile would turn it into a selection and open nothing.
     private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
     {
-        if (!ClickToOpen.OpensOnTap(true, source, items)) return;
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
         row ??= (source as FrameworkElement)?.DataContext as FileRow;
         if (row is not null) Activate(row);
     }

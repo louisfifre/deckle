@@ -448,7 +448,7 @@ internal sealed partial class SizesView : UserControl, IFoldersToolView
     // The row is the source's own, unless the caller (the self-check) names it.
     private void TapRow(DependencyObject? source, DependencyObject items, SizeRow? row = null)
     {
-        if (!ClickToOpen.OpensOnTap(true, source, items)) return;
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
         row ??= (source as FrameworkElement)?.DataContext as SizeRow;
         if (row is not null) Enter(row);
     }

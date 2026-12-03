@@ -57,16 +57,26 @@ public static class MapReview
         if (Views.TryGetValue(window, out MapView? view)) view.SetBySectionsForReview(bySections);
     }
 
+    // The titles of the sections of the panel now showing, top to bottom;
+    // empty before the map was shown in that window.
+    public static IReadOnlyList<string> DetailsSections(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.DetailsSectionsForReview() : [];
+
+    // What is wrong with the order of the panel's sections (Header when the
+    // item has one, then Measures, then Links), or null when it is right.
+    public static string? DetailsOrderMismatch(FoldersWindow window)
+    {
+        IReadOnlyList<string> shown = DetailsSections(window);
+        string header = FoldersText.Get("Map_Header_Section"), measures = FoldersText.Get("Map_Measures_Section"), links = FoldersText.Get("Map_Links_Section");
+        string[] expected = [.. shown.Where(s => s == header), measures, .. shown.Where(s => s == links)];
+        return shown.SequenceEqual(expected)
+            ? null
+            : $"The map's panel shows its sections as [{string.Join(", ", shown)}], not Header, Measures, Links in order.";
+    }
+
     // Opens the selected item as a double-click or Enter does, through this
     // launcher instead of the window's own, so nothing leaves the app. False
     // when no row is selected.
     public static bool OpenSelected(FoldersWindow window, Deckle.Folders.IFileLauncher launcher) =>
         Views.TryGetValue(window, out MapView? view) && view.OpenSelectedForReview(launcher);
-
-    // Opens the large graph (12.9) the way the panel's enlarge button does,
-    // or leaves it the way "Quitter le grand graphe" does.
-    public static void SetLargeGraph(FoldersWindow window, bool open)
-    {
-        if (Views.TryGetValue(window, out MapView? view)) view.SetLargeGraphForReview(open);
-    }
 }

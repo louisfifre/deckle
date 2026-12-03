@@ -32,7 +32,7 @@ internal sealed partial class MapView
     // The row is the source's own, unless the caller (the self-check) names it.
     private void TapRow(DependencyObject? source, DependencyObject items, MapRow? row = null)
     {
-        if (!ClickToOpen.OpensOnTap(true, source, items)) return;
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
         row ??= (source as FrameworkElement)?.DataContext as MapRow;
         if (row is not null) _ = OpenAsync(row);
     }

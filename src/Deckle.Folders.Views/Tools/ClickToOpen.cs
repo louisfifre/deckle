@@ -22,9 +22,12 @@ internal static class ClickToOpen
 
     // True when a click on source, inside items, is a plain click that opens:
     // Windows is set to one click, neither Ctrl nor Shift is down (they keep
-    // selecting), and the click is not on a button of the row.
-    public static bool OpensOnTap(bool singleClick, DependencyObject? source, DependencyObject items) =>
-        singleClick && !IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Shift) && !IsInButton(source, items);
+    // selecting), and the click is not on a button of the row. The self-check
+    // names the row itself and its click is plain by construction: it passes
+    // readKeyboard false, so a Ctrl or Shift held on the machine meanwhile
+    // cannot turn it into a selection.
+    public static bool OpensOnTap(bool singleClick, DependencyObject? source, DependencyObject items, bool readKeyboard = true) =>
+        singleClick && (!readKeyboard || (!IsDown(VirtualKey.Control) && !IsDown(VirtualKey.Shift))) && !IsInButton(source, items);
 
     public static bool IsDown(VirtualKey key) =>
         Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key)

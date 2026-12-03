@@ -1250,7 +1250,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MapFileFacts.cs
 │   │   ├── MapFileFamily.cs
 │   │   ├── MapFolderWalk.cs
-│   │   ├── MapGraphLayout.cs
+│   │   ├── MapHeader.cs
+│   │   ├── MapHeaderReader.cs
 │   │   ├── MapInventory.cs
 │   │   ├── MapInventoryBuilder.cs
 │   │   ├── MapItem.cs
@@ -1301,8 +1302,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Launching.cs
 │   │   │   ├── FileLauncher.cs
 │   │   │   └── ShellFileLauncher.cs
-│   │   ├── MapGraph/
-│   │   │   └── DeckleFoldersSource.MapGraph.cs
 │   │   ├── Photos/
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
@@ -1421,8 +1420,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
-│   │   │   │   ├── IMapGraphDrawing.cs
-│   │   │   │   ├── MapColumnGraphDrawing.cs
 │   │   │   │   ├── MapDetails.cs
 │   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
@@ -1432,7 +1429,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
-│   │   │   │   ├── MapView.LargeGraph.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
@@ -3236,7 +3232,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
 │   │   ├── MapFileFamilyTests.cs
-│   │   ├── MapGraphLayoutTests.cs
+│   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
 │   │   ├── MapListOrderTests.cs
