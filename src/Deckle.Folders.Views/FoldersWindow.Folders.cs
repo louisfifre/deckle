@@ -399,10 +399,13 @@ public sealed partial class FoldersWindow
     }
 
     // The opened pane adds from the plus button of the title line; the rail
-    // has no title line to hold it, so its own item stands in.
+    // has no title line to hold it, so its own item stands in. The header is
+    // never collapsed: NavigationView draws its own state (text in the opened
+    // pane, a rule in the rail) on a header it keeps in the tree, whereas one
+    // collapsed in the rail came back from the first opening with its heading
+    // and button not drawn.
     private void ShowAddAffordance(bool open)
     {
-        FoldersHeading.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         AddItem.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
     }
 
