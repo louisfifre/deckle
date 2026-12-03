@@ -99,7 +99,7 @@ public static class PhotoRenamer
     // sidecar cannot follow, what moved is put back, so a photo is never
     // parted from its darktable edits. A photo's mark and description follow
     // its new name, in the stores given.
-    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, PhotoDescriptionStore? descriptions = null,
+    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, ItemDescriptionStore? descriptions = null,
                                                       IProgress<int>? progress = null, CancellationToken cancel = default)
     {
         string runId = Guid.NewGuid().ToString("N")[..8];

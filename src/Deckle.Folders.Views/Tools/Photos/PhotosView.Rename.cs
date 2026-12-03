@@ -21,7 +21,7 @@ internal sealed partial class PhotosView
 
         _renaming = true;
         string folder = place.Path;
-        PhotoDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new PhotoDescriptionStore(_moduleDirectory, folder);
+        ItemDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new ItemDescriptionStore(_moduleDirectory, folder);
         try
         {
             IReadOnlyList<RenameResult>? results = await RenameByDateDialog.RunAsync(XamlRoot, folder, photos, RenameDialogOpened,
