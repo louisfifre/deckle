@@ -71,6 +71,23 @@ internal static partial class FoldersSelfCheck
         });
 
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
+
+        // The strip beneath the large photo and the buttons above it, on a
+        // photo with no mark: a click on a thumbnail shows that photo; Keep
+        // marks it and pressed again clears it, so the marks the later states
+        // read are the walk's own.
+        await Capture("photos-large-strip", async () =>
+        {
+            string? shown = await PhotosReview.ClickStripAsync(window, "DSC_0205.JPG");
+            if (shown != "DSC_0205.JPG")
+                throw new InvalidOperationException($"A click on the strip showed {shown ?? "no photo"}, not DSC_0205.JPG.");
+            PhotoMark marked = await PhotosReview.PressLargeMarkAsync(window, PhotoMark.Keep);
+            if (marked != PhotoMark.Keep)
+                throw new InvalidOperationException($"Keep above the photo left the mark {marked}.");
+        });
+        PhotoMark cleared = await PhotosReview.PressLargeMarkAsync(window, PhotoMark.Keep);
+        if (cleared != PhotoMark.None)
+            throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
         await Capture("photos-apply-summary", async () =>
