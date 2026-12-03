@@ -62,10 +62,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │       ├── draw_heldout.py
 │       ├── export_onnx.py
 │       ├── README.md  — ASR LoRA trial Fine-tunes Deckle's dictation model (Parakeet TDT 0.6b v3) with a LoRA on the m…
+│       ├── review_page.py
 │       ├── run-trial.ps1  — The one command of the ASR LoRA trial: model pass, pair selection, LoRA training, ONNX export, base-vs-tuned WER. Each step is skipped when its output already exists, unless -Force. Outputs liv…
 │       ├── select_pairs.py
 │       ├── setup-env.ps1  — Sets up the Python environment of the ASR LoRA trial (benchmark/asr-lora): venv, ROCm PyTorch, NeMo, peft, base checkpoint. Without -Apply it only prints the plan: every step, its URL and the expected do…
 │       ├── test_draw_heldout.py
+│       ├── test_review_page.py
 │       ├── test_select_pairs.py
 │       ├── test_wer.py
 │       ├── train_lora.py

@@ -32,6 +32,14 @@ $RunDir = Join-Path $Data "runs\$RunId"
 # Step 0: prerequisites, one French line each.
 if (-not (Test-Path $Py)) { Write-Host "Étape manquante : l'environnement Python n'existe pas, lancer d'abord benchmark\asr-lora\setup-env.ps1 -Apply."; exit 1 }
 if (-not (Test-Path (Join-Path $Data 'base\parakeet-tdt-0.6b-v3-ultra.nemo'))) { Write-Host "Étape manquante : le checkpoint .nemo de base n'est pas téléchargé, lancer setup-env.ps1 -Apply."; exit 1 }
+if (-not (Test-Path (Join-Path $Data 'heldout-ref.jsonl'))) {
+    $Dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads'
+    $Found = if (Test-Path $Dl) { Get-ChildItem -Path $Dl -Filter 'heldout-ref*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
+    if ($Found) {
+        Copy-Item -LiteralPath $Found.FullName -Destination (Join-Path $Data 'heldout-ref.jsonl')
+        Write-Host "La référence relue a été reprise depuis Téléchargements ($($Found.Name))."
+    }
+}
 if (-not (Test-Path (Join-Path $Data 'heldout-ref.jsonl'))) { Write-Host "Étape manquante : heldout-ref.jsonl n'existe pas, produire d'abord la référence relue des prises mises de côté."; exit 1 }
 if (-not (Test-Path (Join-Path $Data 'heldout.jsonl'))) { Write-Host "Étape manquante : heldout.jsonl (liste des prises mises de côté) n'existe pas, le produire d'abord."; exit 1 }
 
