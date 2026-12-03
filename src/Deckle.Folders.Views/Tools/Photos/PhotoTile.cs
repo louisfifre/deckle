@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// One photo of the gallery. Built off the UI thread when the folder is read,
+// One photo or video of the gallery. Built off the UI thread when the folder is read,
 // with the mark the store held then; from there the tile is what the gallery
 // shows, and the store follows it in the background (PhotoMarkQueue).
 //
@@ -12,11 +12,17 @@ namespace Deckle.Folders.Views;
 // until the icon seam hands one back. It is asked for when the gallery
 // realizes the tile's container and dropped when the container is recycled,
 // so a folder of thousands of photos holds only the pictures on screen.
+//
+// A video's tile also carries a play sign and, once Windows has said it, the
+// video's length; both are asked for with the picture and kept, since a
+// length is small and the file does not change under the gallery.
 internal sealed class PhotoTile : INotifyPropertyChanged
 {
     private PhotoMark _mark;
     private ImageSource? _thumbnail;
     private CancellationTokenSource? _loading;
+    private TimeSpan? _duration;
+    private Task<TimeSpan?>? _durationReading;
 
     public PhotoTile(PhotoFile photo, PhotoMark mark)
     {
@@ -28,6 +34,40 @@ internal sealed class PhotoTile : INotifyPropertyChanged
 
     public PhotoFile Photo { get; }
     public string Name => Photo.Name;
+
+    public bool IsVideo => Photo.IsVideo;
+
+    // The play sign sits on a video's tile alone.
+    public Visibility VideoVisibility => IsVideo ? Visibility.Visible : Visibility.Collapsed;
+
+    // The video's length, null while unread or when Windows cannot say.
+    public TimeSpan? Duration
+    {
+        get => _duration;
+        private set
+        {
+            _duration = value;
+            Changed(nameof(Duration));
+            Changed(nameof(DurationText));
+        }
+    }
+
+    public string DurationText => _duration is { } d ? VideoDuration.Text(d) : "";
+
+    // Reads the length once, however many places ask: the tile, the strip and
+    // the panel. Never throws; the answer is null when there is none.
+    public Task<TimeSpan?> EnsureDurationAsync()
+    {
+        if (!IsVideo) return Task.FromResult<TimeSpan?>(null);
+        return _durationReading ??= ReadDurationAsync();
+    }
+
+    private async Task<TimeSpan?> ReadDurationAsync()
+    {
+        TimeSpan? length = await VideoDuration.ReadAsync(Photo.Path, CancellationToken.None);
+        Duration = length;
+        return length;
+    }
 
     public PhotoMark Mark
     {
