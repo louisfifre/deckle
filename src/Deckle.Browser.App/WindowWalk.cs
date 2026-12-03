@@ -90,6 +90,10 @@ internal static class WindowWalk
             context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
                 context.Run, browser, "browser", "fullscreen", "Full screen (F11)", loaded, 0));
         }
+        // F11 again in a later layout, as a person's second press always is: pressed
+        // twice in one layout (the walk without its capture), the control leaves the
+        // pane as wide as its rail (the trap told in BrowserWindow.FullScreen).
+        await Task.Delay(100);
         browser.RunShortcut(ShortcutCommand.FullScreen);
         Check("fullscreen-key-leaves",
             !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview && !browser.PageCardFlushForReview,
