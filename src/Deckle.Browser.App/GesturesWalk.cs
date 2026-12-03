@@ -289,6 +289,64 @@ internal static class GesturesWalk
         });
         WalkChecks.Write(context.OutputFolder, "d9.7-shortcut-moves-tab", shortcutMovesTab, shortcutMoveDetail);
 
+        // D9.7: the same keys pressed in the page: the key messages go to the engine's input
+        // window, the path a pressed key takes from the page to the window.
+        bool keyFromPage = false;
+        string keyFromPageDetail = "the check did not finish";
+        {
+            Guid one = await OpenAsync(0);
+            Guid two = await OpenAsync(1);
+            Guid three = await OpenAsync(2);
+            string Order() => string.Join(">", browser.TabOrderForReview.Select(id => id == one ? "1" : id == two ? "2" : id == three ? "3" : "."));
+            try
+            {
+                browser.RunShortcutForReview(ShortcutCommand.PreviousTab);
+                await WaitUntil(() => browser.Session.SelectedId == two, "the middle tab shown");
+                List<Guid> orderBefore = [.. browser.TabOrderForReview];
+                int middle = orderBefore.IndexOf(two);
+                string before = Order();
+                string detail = $"before={before}";
+                bool ok = middle > 0;
+                if (ok)
+                {
+                    browser.FocusPageForReview();
+                    await Task.Delay(300);
+                    List<Guid> expectedUp = [.. orderBefore];
+                    (expectedUp[middle - 1], expectedUp[middle]) = (expectedUp[middle], expectedUp[middle - 1]);
+                    ok = EngineKeys.PressWithCtrlShift(0x21);
+                    if (!ok) detail += "; the page's input window is not focused";
+                    else
+                    {
+                        for (int waited = 0; waited < 1000 && !browser.Session.Tabs.Select(t => t.Id).SequenceEqual(expectedUp); waited += 50)
+                            await Task.Delay(50);
+                        bool moved = browser.Session.Tabs.Select(t => t.Id).SequenceEqual(expectedUp) && browser.Session.SelectedId == two;
+                        detail += $"; afterPageUp={Order()}";
+                        ok = moved;
+                        if (moved)
+                        {
+                            browser.FocusPageForReview();
+                            await Task.Delay(300);
+                            ok = EngineKeys.PressWithCtrlShift(0x22);
+                            for (int waited = 0; ok && waited < 1000 && !browser.Session.Tabs.Select(t => t.Id).SequenceEqual(orderBefore); waited += 50)
+                                await Task.Delay(50);
+                            ok = ok && browser.Session.Tabs.Select(t => t.Id).SequenceEqual(orderBefore) && browser.Session.SelectedId == two;
+                            detail += $"; afterPageDown={Order()}";
+                        }
+                    }
+                }
+                else detail += "; the middle tab is not past the first place";
+                keyFromPage = ok;
+                keyFromPageDetail = detail;
+            }
+            finally
+            {
+                browser.CloseTab(three);
+                browser.CloseTab(two);
+                browser.CloseTab(one);
+            }
+        }
+        WalkChecks.Write(context.OutputFolder, "d9.7-key-from-the-page", keyFromPage, keyFromPageDetail);
+
         // ── Pin and unpin through the context menus ──────────────────────
         Guid pinned = await OpenAsync(1);
         await Gesture("tab-menu-pin", async s =>
