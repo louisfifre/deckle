@@ -29,7 +29,7 @@ public sealed class PhotosEventsTests
         Assert.Equal(start.Payload?[0], end.Payload?[0]);
         Assert.Equal(1, start.Payload?[1]);
         Assert.Equal(0, end.Payload?[1]);
-        Assert.Equal(1, end.Payload?[3]);
+        Assert.Equal(1, end.Payload?[2]);
         AssertNoPathOrName(listener, scratch.Path, "a.NEF");
     }
 

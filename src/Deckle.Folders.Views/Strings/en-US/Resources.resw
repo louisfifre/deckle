@@ -208,6 +208,29 @@
   <data name="Photos_Summary_Confirm_One" xml:space="preserve"><value>Move {0} photo to the Recycle Bin</value></data>
   <data name="Photos_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} photos to the Recycle Bin</value></data>
   <data name="Photos_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <!-- "Rename by date taken…": the item of the menu and the dialog it opens (spec, Sorting photos 10). -->
+  <data name="Photos_Menu_RenameByDate" xml:space="preserve"><value>Rename by date taken…</value></data>
+  <data name="Photos_Rename_Title" xml:space="preserve"><value>Rename by date taken</value></data>
+  <data name="Photos_Rename_Confirm" xml:space="preserve"><value>Rename</value></data>
+  <data name="Photos_Rename_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Photos_Rename_Nothing" xml:space="preserve"><value>None of the selected photos can be renamed.</value></data>
+  <data name="Photos_Rename_LeftOut_One" xml:space="preserve"><value>{0} photo left out</value></data>
+  <data name="Photos_Rename_LeftOut_Other" xml:space="preserve"><value>{0} photos left out</value></data>
+  <!-- {0} is the photo's name, {1} why it is left out. -->
+  <data name="Photos_Rename_LeftOutRow_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Photos_Rename_Skip_NoDate" xml:space="preserve"><value>no date taken in the file</value></data>
+  <data name="Photos_Rename_Skip_AlreadyNamed" xml:space="preserve"><value>already starts with its date</value></data>
+  <data name="Photos_Rename_Failed_One" xml:space="preserve"><value>{0} photo couldn't be renamed</value></data>
+  <data name="Photos_Rename_Failed_Other" xml:space="preserve"><value>{0} photos couldn't be renamed</value></data>
+  <!-- {0} is the photo's name, {1} the reason. -->
+  <data name="Photos_Rename_Failure_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Photos_Rename_FailureMore_Format" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Photos_Rename_Reason_Missing" xml:space="preserve"><value>it is no longer in the folder.</value></data>
+  <data name="Photos_Rename_Reason_TargetTaken" xml:space="preserve"><value>a file already has the new name.</value></data>
+  <data name="Photos_Rename_Reason_NotDone" xml:space="preserve"><value>it was not reached.</value></data>
+  <data name="Photos_Rename_Reason_Failed" xml:space="preserve"><value>Windows refused. It keeps its name.</value></data>
+  <data name="Photos_Rename_Unexpected_Title" xml:space="preserve"><value>The photos couldn't be renamed</value></data>
+  <data name="Photos_Rename_Unexpected_Message" xml:space="preserve"><value>Something unexpected stopped the renaming. Some photos may have been renamed: the folder is shown as it is now.</value></data>
   <data name="Photos_Applying_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
   <data name="Photos_Stayed_One" xml:space="preserve"><value>{0} photo couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
   <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>

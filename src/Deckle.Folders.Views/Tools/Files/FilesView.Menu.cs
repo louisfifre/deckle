@@ -52,7 +52,8 @@ internal sealed partial class FilesView
             Open: () => Activate(row),
             ShowInFolder: () => _ = ShowInFolderAsync(row),
             Recycle: () => _ = RecycleAsync(row),
-            Mark: mark => SetMarks(files, mark)));
+            Mark: mark => SetMarks(files, mark),
+            RenameByDate: files.Any(IsPhoto) ? () => _ = RenameByDateAsync(files) : null));
     }
 
     // The marks of every file of the selection when the menu was asked on a

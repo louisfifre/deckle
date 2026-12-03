@@ -12,12 +12,18 @@ namespace Deckle.Folders.Views;
 // the tile the menu was asked on, and a mark goes to every photo selected. A
 // tile asked on that is not in the selection is selected alone first.
 //
+// Rename by date taken… acts on every photo selected (PhotosView.Rename).
+//
 // A photo moved to the bin leaves the gallery by the folder being read again,
 // as after the application of the marks, so the counters follow.
 internal sealed partial class PhotosView
 {
     private readonly IRecycleBin _bin;
     private readonly IFileLauncher _launcher;
+
+    // True from the moment "Rename by date taken…" is chosen until the folder
+    // is shown again, so a second choice waits.
+    private bool _renaming;
 
     private void OnTileMenuClick(object sender, RoutedEventArgs e)
     {
@@ -50,7 +56,8 @@ internal sealed partial class PhotosView
             Mark: mark =>
             {
                 if (!_applying) _ = SetMark(targets, mark);
-            }));
+            },
+            RenameByDate: () => _ = RenameByDateAsync(targets)));
     }
 
     private async Task ShowInFolderAsync(PhotoTile tile)

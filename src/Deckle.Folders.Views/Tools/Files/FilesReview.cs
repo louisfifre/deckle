@@ -93,6 +93,13 @@ public static class FilesReview
             throw new InvalidOperationException($"One click on {name} did not open it.");
     }
 
+    // "Rename by date taken…" on those photos through the menu's handler: the
+    // dialog's lines as it drew them, the dialog then cancelled so nothing
+    // moves. Throws when the dialog did not open.
+    public static async Task<IReadOnlyList<(string Current, string New)>> RenameByDateAsync(Window window, params string[] names) =>
+        await Find(window).RenameByDateForReviewAsync(names, TimeSpan.FromSeconds(10))
+            ?? throw new InvalidOperationException("The dialog of Rename by date taken did not open in the file tool.");
+
     // A click on the empty part of the list, which clears the selection, as
     // in File Explorer. Throws when nothing was selected or something stays.
     public static async Task TapEmptyAsync(Window window)

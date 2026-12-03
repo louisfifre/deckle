@@ -22,7 +22,6 @@ public sealed class MarksApplierTests
         Assert.Equal(2000 + 3000, plan.RecycleBytes);
         Assert.Equal(1, plan.KeptUnchanged);
         Assert.Equal(1, plan.Unmarked);
-        Assert.Empty(plan.Renames.Renames);
         Assert.False(plan.IsEmpty);
     }
 
@@ -85,22 +84,6 @@ public sealed class MarksApplierTests
         Assert.Equal("c.NEF", Assert.Single(outcome.NotApplied).Name);
         Assert.True(File.Exists(Path.Combine(shoot, "c.NEF")));
         Assert.Equal(FileMark.Delete, marks.MarkOf("c.NEF"));
-    }
-
-    [Fact]
-    public void KeptPhotosAreRenamedOnlyWhenAsked()
-    {
-        using var scratch = new ScratchFolder();
-        (string shoot, FileMarkStore marks) = Shoot(scratch);
-        DateTime taken = new(2026, 6, 14, 15, 42, 7);
-
-        MarksPlan plan = MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks, renameKept: true, takenOf: _ => taken);
-        MarksOutcome outcome = MarksApplier.Execute(plan, marks, new AsideBin(scratch.Folder("bin")));
-
-        Assert.Equal(0, plan.KeptUnchanged);
-        Assert.Equal("2026-06-14_154207_a.NEF", Assert.Single(outcome.Renames).NewName);
-        Assert.Equal(["2026-06-14_154207_a.NEF", "d.NEF"], Directory.GetFiles(shoot).Select(Path.GetFileName).Order());
-        Assert.Equal(FileMark.Keep, marks.MarkOf("2026-06-14_154207_a.NEF"));
     }
 
     // a kept, b and c to delete, d unmarked; sizes 1000 to 4000 bytes.

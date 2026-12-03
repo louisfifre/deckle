@@ -16,44 +16,37 @@ public sealed record MarksPlan(
     IReadOnlyList<PlannedRecycle> Recycles,
     long RecycleBytes,
     int KeptUnchanged,
-    int Unmarked,
-    RenamePlan Renames)
+    int Unmarked)
 {
     // Nothing to apply: the view disables "Apply marks…" (12.22).
-    public bool IsEmpty => Recycles.Count == 0 && Renames.Renames.Count == 0;
+    public bool IsEmpty => Recycles.Count == 0;
 }
 
 public sealed record RecycleResult(PhotoFile Photo, RecycleOutcome Outcome);
 
-public sealed record MarksOutcome(IReadOnlyList<RecycleResult> Recycles, IReadOnlyList<RenameResult> Renames)
+public sealed record MarksOutcome(IReadOnlyList<RecycleResult> Recycles)
 {
     public int Recycled => Recycles.Count(r => r.Outcome.Status == RecycleStatus.Recycled);
-    public int Renamed => Renames.Count(r => r.Status == RenameStatus.Renamed);
 
     // Every photo that did not get what the plan said, for the view to name.
     public IEnumerable<PhotoFile> NotApplied =>
-        Recycles.Where(r => r.Outcome.Status != RecycleStatus.Recycled).Select(r => r.Photo)
-            .Concat(Renames.Where(r => r.Status != RenameStatus.Renamed).Select(r => r.Photo));
+        Recycles.Where(r => r.Outcome.Status != RecycleStatus.Recycled).Select(r => r.Photo);
 }
 
 // Applies the marks of a folder in one step that first shows what will happen
 // (spec, Journeys and Behaviours). The photos marked "Delete" go to the
 // Windows Recycle Bin with their darktable sidecars. The kept and unmarked
-// photos do not change (12.6), unless the caller asks for the kept ones to be
-// renamed by date in the same step: no board draws that option, so it is off
-// unless asked (Open question 28).
+// photos do not change (12.6). Renaming by date is its own command
+// (PhotoRenamer), on the selection, not part of this step.
 //
 // After the application, the marks of recycled photos leave the store, the
-// kept marks stay (12.22 still counts "160 to keep"), and a renamed photo's
-// mark follows its name.
+// kept marks stay (12.22 still counts "160 to keep").
 public static class MarksApplier
 {
-    // takenOf reads a kept photo's date taken; only called when renameKept.
-    public static MarksPlan Plan(string folder, IReadOnlyList<PhotoFile> photos, FileMarkStore marks,
-                                 bool renameKept = false, Func<PhotoFile, DateTime?>? takenOf = null)
+    public static MarksPlan Plan(string folder, IReadOnlyList<PhotoFile> photos, FileMarkStore marks)
     {
         var recycles = new List<PlannedRecycle>();
-        var kept = new List<PhotoFile>();
+        int kept = 0;
         int unmarked = 0;
         long bytes = 0;
         foreach (PhotoFile photo in photos)
@@ -65,7 +58,7 @@ public static class MarksApplier
                     bytes += photo.Size;
                     break;
                 case FileMark.Keep:
-                    kept.Add(photo);
+                    kept++;
                     break;
                 default:
                     unmarked++;
@@ -73,15 +66,12 @@ public static class MarksApplier
             }
         }
 
-        RenamePlan renames = renameKept
-            ? PhotoRenamer.Plan(folder, kept, takenOf ?? (p => CaptureDataReader.Read(p.Path).Data.Taken))
-            : RenamePlan.Empty;
-        return new MarksPlan(folder, recycles, bytes, kept.Count - renames.Renames.Count, unmarked, renames);
+        return new MarksPlan(folder, recycles, bytes, kept, unmarked);
     }
 
-    // Recycles first, then renames. Progress counts the photos done, out of
-    // Recycles.Count + Renames.Count. Blocking work on the disk and the shell:
-    // the view runs it off the UI thread, as ExecuteAsync does.
+    // Progress counts the photos done, out of Recycles.Count. Blocking work on
+    // the disk and the shell: the view runs it off the UI thread, as
+    // ExecuteAsync does.
     public static Task<MarksOutcome> ExecuteAsync(MarksPlan plan, FileMarkStore marks, IRecycleBin bin,
                                                   IProgress<int>? progress = null, CancellationToken cancel = default) =>
         Task.Run(() => Execute(plan, marks, bin, progress, cancel), CancellationToken.None);
@@ -91,7 +81,7 @@ public static class MarksApplier
     {
         string runId = Guid.NewGuid().ToString("N")[..8];
         var clock = Stopwatch.StartNew();
-        DeckleFoldersSource.Log.MarksApplyStarted(runId, plan.Recycles.Count, plan.Renames.Renames.Count);
+        DeckleFoldersSource.Log.MarksApplyStarted(runId, plan.Recycles.Count);
 
         var recycleResults = new RecycleResult[plan.Recycles.Count];
         if (plan.Recycles.Count > 0)
@@ -113,21 +103,9 @@ public static class MarksApplier
 
         marks.Settle(recycleResults.Where(r => r?.Outcome.Status == RecycleStatus.Recycled).Select(r => r.Photo.Name), []);
 
-        int offset = plan.Recycles.Count;
-        IReadOnlyList<RenameResult> renameResults = PhotoRenamer.Execute(plan.Renames, marks,
-            progress is null ? null : new OffsetProgress(progress, offset), cancel);
-
         var outcome = new MarksOutcome(
-            [.. recycleResults.Select((r, i) => r ?? new RecycleResult(plan.Recycles[i].Photo, new RecycleOutcome(RecycleStatus.NotDone)))],
-            renameResults);
-        DeckleFoldersSource.Log.MarksApplyEnded(runId, outcome.Recycled, outcome.Renamed, outcome.NotApplied.Count(), clock.ElapsedMilliseconds);
+            [.. recycleResults.Select((r, i) => r ?? new RecycleResult(plan.Recycles[i].Photo, new RecycleOutcome(RecycleStatus.NotDone)))]);
+        DeckleFoldersSource.Log.MarksApplyEnded(runId, outcome.Recycled, outcome.NotApplied.Count(), clock.ElapsedMilliseconds);
         return outcome;
-    }
-
-    // Passes the renames' count on, after the recycles, in the same call:
-    // Progress<T> would post it later through a context, out of order.
-    private sealed class OffsetProgress(IProgress<int> inner, int offset) : IProgress<int>
-    {
-        public void Report(int value) => inner.Report(offset + value);
     }
 }
