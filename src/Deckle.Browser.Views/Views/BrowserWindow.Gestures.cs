@@ -146,6 +146,15 @@ public sealed partial class BrowserWindow
 
     /// <summary>Whether the tab's line draws its grip, the mark that says it
     /// can be dragged.</summary>
+    /// <summary>Whether the tab's line draws more than its icon: its title or
+    /// its close button, laid out with a width.</summary>
+    public bool TabLineBeyondIconForReview(Guid id) =>
+        _byId.TryGetValue(id, out PanelItem? panel)
+        && TabList.ContainerFromItem(panel) is DependencyObject container
+        // A FontIcon draws its glyph with a TextBlock of its own: the title is the one that reads the title.
+        && (FindAll<TextBlock>(container).Any(t => t.Text == panel.Tooltip && t.Visibility == Visibility.Visible && t.ActualWidth > 0)
+            || FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0));
+
     public bool TabGripShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
