@@ -69,6 +69,74 @@ public sealed partial class BrowserWindow
             case >= ShortcutCommand.ShowItem1 and <= ShortcutCommand.ShowItem9:
                 ShowItemAt(command - ShortcutCommand.ShowItem1);
                 break;
+            case ShortcutCommand.NextPane: MovePaneFocus(+1); break;
+            case ShortcutCommand.PreviousPane: MovePaneFocus(-1); break;
+        }
+    }
+
+    // ── F6 and Shift+F6: the focus moves between the panes ───────────────────
+    //
+    // The panes, in order: the address field, the tab list, the page. The key
+    // comes through the window's PreviewKeyDown, from the page as from the panel.
+    private enum Pane { Address, Tabs, Page }
+
+    // The panel is there to take the focus unless full screen hides it or a
+    // narrow window keeps it closed over the page.
+    private bool PanelCanTakeFocus => Nav.IsPaneVisible && !(_pane.IsOverPage && !_pane.IsOpen) && PanelRoot.ActualWidth > 0;
+
+    private bool PaneCanTakeFocus(Pane pane) => pane switch
+    {
+        Pane.Address => PanelCanTakeFocus && AddressRow.Visibility == Visibility.Visible,
+        Pane.Tabs => PanelCanTakeFocus && TabList.Visibility == Visibility.Visible && TabList.Items.Count > 0,
+        _ => _shown?.View is not null,
+    };
+
+    // The pane that holds the focus now, none when it is on a button of the panel.
+    private Pane? FocusedPane()
+    {
+        if (_shown?.View is { FocusState: not FocusState.Unfocused }) return Pane.Page;
+        if (AddressFocused) return Pane.Address;
+        DependencyObject? at = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
+        while (at is not null)
+        {
+            if (ReferenceEquals(at, TabList)) return Pane.Tabs;
+            at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
+        }
+        return null;
+    }
+
+    private void MovePaneFocus(int step)
+    {
+        using var gesture = new GestureScope(step > 0 ? BrowserGesture.NextPane : BrowserGesture.PreviousPane);
+        const int Count = 3;
+        // With the focus in none of the panes, F6 goes to the first and Shift+F6 to the last.
+        int at = FocusedPane() is { } now ? (int)now : step > 0 ? -1 : Count;
+        for (int i = 1; i <= Count; i++)
+        {
+            var target = (Pane)(((at + step * i) % Count + Count) % Count);
+            if (!PaneCanTakeFocus(target)) continue;
+            FocusPane(target);
+            return;
+        }
+        gesture.Outcome = "refused";
+    }
+
+    private void FocusPane(Pane pane)
+    {
+        switch (pane)
+        {
+            case Pane.Address:
+                AddressBox.Focus(FocusState.Programmatic);
+                break;
+            case Pane.Tabs:
+                // The row of the shown tab, the first row when a pinned site is shown.
+                var row = (_shown is { Item.IsPinned: false } ? TabList.ContainerFromItem(_shown) : null)
+                    ?? TabList.ContainerFromIndex(0);
+                if (row is not Microsoft.UI.Xaml.Controls.Control container || !container.Focus(FocusState.Keyboard)) TabList.Focus(FocusState.Keyboard);
+                break;
+            default:
+                _shown?.View?.Focus(FocusState.Programmatic);
+                break;
         }
     }
 
