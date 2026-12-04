@@ -131,6 +131,20 @@ public static class MapReview
     public static IReadOnlyList<(string Title, int Count)> Sections(FoldersWindow window) =>
         Views.TryGetValue(window, out MapView? view) ? view.SectionsForReview : [];
 
+    // Groups the map's list by a Labels property (by name: Tags, or one of the
+    // person's own) through the handler the Group menu's item calls, and
+    // requires the Group menu to offer it. Returns the sections: title and rows.
+    public static async Task<IReadOnlyList<(string Title, int Count)>> GroupByPropertyAsync(FoldersWindow window, string property)
+    {
+        if (!window.GroupPropertiesForReview.Contains(property))
+            throw new InvalidOperationException($"The Group menu does not offer {property}.");
+        string id = FoldersToolCatalog.ItemProperties.LabelsProperties().FirstOrDefault(p => p.Name == property)?.Id
+            ?? throw new InvalidOperationException($"There is no Labels property named {property}.");
+        window.ChooseGroupPropertyForReview(id);
+        await Task.Delay(300);
+        return Sections(window);
+    }
+
     // The size of each row's file, top to bottom (null for an item with none);
     // empty before the map was shown.
     public static IReadOnlyList<long?> RowSizes(FoldersWindow window) =>

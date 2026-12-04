@@ -112,6 +112,8 @@ internal static partial class FoldersSelfCheck
         RequireBar(window.ContentBarForReview().ButtonsEnabled, "The bar's buttons were not all enabled in the map.");
         window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
 
+        await WalkFoldersMapSelectionAsync(window, allRows);
+
         await WalkFoldersMapStopAsync(window, allRows);
 
         await capture("map-always-read", () =>
@@ -177,6 +179,47 @@ internal static partial class FoldersSelfCheck
     // its count and its Stop button; Stop ends it and the list says it was
     // stopped; the next reading, free, gives the whole list back and takes the
     // message down.
+    // The map's list selects as the file tool's does (spec, "Moving among
+    // folders" 9): two rows selected as Ctrl+click on each does stay two, with
+    // the panel of the group, and a click on empty space clears them. Grouped
+    // by Tags there is one section per tag, an item with two tags in both, then
+    // "No tags" (spec, "Giving labels and properties" 4). The tags are taken
+    // off again, and the grouping put back, for the states after.
+    private static async Task WalkFoldersMapSelectionAsync(FoldersWindow window, int allRows)
+    {
+        IReadOnlyList<string> two = MapReview.SelectRows(window, "CLAUDE.md", "README.md");
+        await Task.Delay(300);
+        RequireBar(two.Count == 2 && MapReview.SelectedNames(window).Count == 2,
+            $"Selecting two rows of the map left [{string.Join(", ", MapReview.SelectedNames(window))}] selected, not two.");
+        RequireBar(MapReview.TapEmpty(window) && MapReview.SelectedNames(window).Count == 0,
+            "A click on the empty part of the map's list left its selection as it was.");
+
+        // Tags: CLAUDE.md "mapped", README.md "mapped" and "other".
+        foreach ((string name, string[] tags) in new[] { ("CLAUDE.md", new[] { "mapped" }), ("README.md", new[] { "mapped", "other" }) })
+        {
+            await window.SelectForReviewAsync(name);
+            await window.SetPropertiesEditForReviewAsync(true);
+            foreach (string tag in tags) await window.AddLabelForReviewAsync("Tags", tag);
+            await window.SetPropertiesEditForReviewAsync(false);
+        }
+        IReadOnlyList<(string Title, int Count)> sections = await MapReview.GroupByPropertyAsync(window, "Tags");
+        RequireBar(sections.Select(s => s.Title).SequenceEqual(["mapped", "other", "No tags"]),
+            $"Grouped by Tags, the map's list showed the sections [{string.Join(" | ", sections.Select(s => $"{s.Title} {s.Count}"))}], not mapped, other, No tags.");
+        RequireBar(sections[0].Count == 2 && sections[1].Count == 1 && sections[2].Count == allRows - 2,
+            $"Grouped by Tags, the map's sections held {string.Join(", ", sections.Select(s => s.Count))} rows, not 2, 1 and {allRows - 2}.");
+
+        window.ChooseGroupForReview(FileGrouping.None);
+        await Task.Delay(300);
+        foreach (string name in new[] { "CLAUDE.md", "README.md" })
+        {
+            await window.SelectForReviewAsync(name);
+            await window.SetPropertiesEditForReviewAsync(true);
+            foreach (string tag in new[] { "mapped", "other" }) await window.RemoveLabelChipForReviewAsync(tag);
+            await window.SetPropertiesEditForReviewAsync(false);
+        }
+        MapReview.TapEmpty(window);
+    }
+
     private static async Task WalkFoldersMapStopAsync(FoldersWindow window, int allRows)
     {
         MapReview.HoldReading(window);
