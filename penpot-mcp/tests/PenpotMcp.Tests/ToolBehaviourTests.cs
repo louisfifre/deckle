@@ -2910,6 +2910,7 @@ public class ToolBehaviourTests
         Assert.Contains("No font named « Nope »", unknown.Message);
         var weight = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Title", FontFamily: "Segoe UI", FontWeight: 900)));
         Assert.Contains("has no weight 900", weight.Message);
+        Assert.Contains("Weights: 400", weight.Message);
         Assert.Equal(before, w.Fake.UpdateCount);
     }
 
