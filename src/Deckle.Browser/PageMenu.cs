@@ -128,6 +128,7 @@ public static class PageMenu
     {
         PageMenuCommand.Back => ShortcutCommand.Back,
         PageMenuCommand.Reload => ShortcutCommand.Reload,
+        PageMenuCommand.SavePage => ShortcutCommand.SavePage,
         PageMenuCommand.Print => ShortcutCommand.Print,
         _ => null,
     };

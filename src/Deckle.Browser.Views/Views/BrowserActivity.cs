@@ -47,6 +47,7 @@ public enum BrowserGesture
     MediaClose,
     MediaSelect,
     Print,
+    SavePage,
     CopyAddress,
     FullScreen,
     InstallApp,
