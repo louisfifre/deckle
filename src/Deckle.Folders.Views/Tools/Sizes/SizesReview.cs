@@ -128,6 +128,15 @@ public static class SizesReview
     public static string? MarkedHeaviest(FoldersWindow window) =>
         Views.TryGetValue(window, out SizesView? view) ? view.PanelForReview.MarkedHeaviestForReview : null;
 
+    // The names of the sizes list's rows, top to bottom.
+    public static IReadOnlyList<string> RowNames(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.RowNamesForReview : [];
+
+    // Marks that file of the list as the menu's Keep, Delete and Clear mark
+    // do. False when the list has no such row.
+    public static bool Mark(FoldersWindow window, string name, FileMark mark) =>
+        Views.TryGetValue(window, out SizesView? view) && view.ListForReview.MarkForReview(name, mark);
+
     // The rows the sizes list has selected, by name.
     public static IReadOnlyList<string> SelectedNames(FoldersWindow window) =>
         Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.SelectedNamesForReview : [];

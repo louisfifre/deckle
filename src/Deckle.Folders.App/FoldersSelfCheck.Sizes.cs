@@ -226,6 +226,28 @@ internal static partial class FoldersSelfCheck
         }
         await window.ShowToolForReviewAsync("sizes");
 
+        // The bar's sort by size, largest first, puts the folders in the order
+        // of what the measure found they weigh; then back to the name.
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.None);
+        await Task.Delay(300);
+        IReadOnlyList<string> order = SizesReview.RowNames(window);
+        RequireBar(order.Take(3).SequenceEqual(["Vidéos", "Projets", "Musique"]),
+            $"Sorting Sizes by size, largest first, began with [{string.Join(", ", order.Take(3))}], not the three heaviest folders.");
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
+        await Task.Delay(300);
+
+        // "Apply marks…" in the bar of Sizes (spec, "Marking files to keep or
+        // delete" 4 and 5): a file marked Delete in its list makes the bar
+        // offer it, the summary counts the file, Cancel leaves it on the disk,
+        // and the mark cleared takes the button away.
+        const string marked = "notes-2023.zip";
+        RequireBar(SizesReview.Mark(window, marked, FileMark.Delete), $"The sizes list has no row {marked} to mark.");
+        await WalkFoldersApplySummaryAsync(window, "Sizes", 1, new FileInfo(Path.Combine(sample, marked)).Length);
+        RequireBar(File.Exists(Path.Combine(sample, marked)), "Cancelling the summary in Sizes removed the marked file.");
+        RequireBar(SizesReview.Mark(window, marked, FileMark.None), $"The sizes list has no row {marked} to clear.");
+        (bool offered, _) = window.ApplyButtonForReview();
+        RequireBar(!offered, "\"Apply marks…\" stayed in the bar with no file marked Delete in Sizes.");
+
         // F5 measures again: the report ends complete once more and the time
         // of the last measure moves on.
         DateTimeOffset before = SizesReview.LastRun(window)
