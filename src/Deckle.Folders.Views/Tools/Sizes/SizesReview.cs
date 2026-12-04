@@ -112,6 +112,35 @@ public static class SizesReview
     public static IReadOnlyList<string> HeadingsForReview(FoldersWindow window) =>
         Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.HeadingsForReview : [];
 
+    // The heaviest files the panel lists, each as (name, folder beneath it).
+    public static IReadOnlyList<(string Name, string Where)> Heaviest(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.PanelForReview.HeaviestForReview : [];
+
+    // The gesture on the heaviest file at that index. Throws when the panel
+    // lists none there.
+    public static void PickHeaviest(FoldersWindow window, int index)
+    {
+        if (!Views.TryGetValue(window, out SizesView? view) || !view.PanelForReview.PickHeaviestForReview(index))
+            throw new InvalidOperationException($"The sizes panel lists no heaviest file at {index}.");
+    }
+
+    // The heaviest file the panel marks as picked, or null.
+    public static string? MarkedHeaviest(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.PanelForReview.MarkedHeaviestForReview : null;
+
+    // The rows the sizes list has selected, by name.
+    public static IReadOnlyList<string> SelectedNames(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.SelectedNamesForReview : [];
+
+    // The keys of the menu of that row (the "..." button's and the right
+    // click's are the one menu), top to bottom; null when the row is absent.
+    public static IReadOnlyList<string>? MenuKeys(FoldersWindow window, string name) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.MenuKeysForReview(name) : null;
+
+    // When the last analysis of the folder shown ended; null when none has.
+    public static DateTimeOffset? LastRun(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.LastRunForReview : null;
+
     // Presses Stop, as a click does.
     public static void Stop(FoldersWindow window)
     {

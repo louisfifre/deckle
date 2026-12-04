@@ -354,6 +354,12 @@ internal sealed class SizesView : UserControl, IFoldersToolView
 
     internal bool ShowsCompleteReportForReview => _scan is null && _report is { IsComplete: true };
 
+    internal SizesPanel PanelForReview => _panel;
+
+    // When the last analysis of the place shown ended, to the tick.
+    internal DateTimeOffset? LastRunForReview =>
+        _lastRun is { } run && _place is not null && FolderPaths.Comparer.Equals(run.Place, _place.Path) ? run.At : null;
+
     // The list Sizes hosts, which the review reads rows and clicks through.
     internal FilesView ListForReview => _list;
 }

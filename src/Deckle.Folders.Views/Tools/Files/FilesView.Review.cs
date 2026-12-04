@@ -68,6 +68,9 @@ internal sealed partial class FilesView
 
     internal int RowCountForReview => _rows.Count;
 
+    // The names of the rows selected now, in the list's order.
+    internal IReadOnlyList<string> SelectedNamesForReview => [.. SelectedRows().Select(r => r.Name)];
+
     // What Sizes' review reads: the names of the rows, and every text the
     // shown list has realized on screen.
     internal IReadOnlyList<string> RowNamesForReview => [.. _rows.Select(r => r.Name)];

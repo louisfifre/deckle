@@ -157,5 +157,86 @@ internal static partial class FoldersSelfCheck
         {
             unreadable?.Dispose();
         }
+
+        await WalkFoldersSizesGesturesAsync(window, sample);
+    }
+
+    // The gestures of Sizes that no image holds (spec, Freeing space 2 to 4),
+    // played in the sample's root with the measure ended, through the handlers
+    // the clicks and keys reach. Nothing is opened, recycled or moved. Ends at
+    // the root in Sizes with nothing selected.
+    //
+    // Not played: the Delete key on a Sizes row. The file list Sizes hosts
+    // sends the selected rows to the Recycle Bin without asking, as the file
+    // tool does (FilesView.Actions.cs: "The Recycle Bin asks no question
+    // first"), so there is no confirmation to assert and a press would send a
+    // file of the sample away.
+    private static async Task WalkFoldersSizesGesturesAsync(FoldersWindow window, string sample)
+    {
+        await window.ShowToolForReviewAsync("sizes");
+        if (!SizesReview.ShowsCompleteReport(window)) await window.RefreshForReviewAsync();
+        RequireBar(SizesReview.ShowsCompleteReport(window), "The sizes tool had no complete report to play its gestures on.");
+
+        // The heaviest files list opens with the sample's heaviest file and the
+        // folder that holds it beneath its name.
+        string heaviest = Path.GetFileName(Directory.EnumerateFiles(sample, "*", SearchOption.AllDirectories)
+            .OrderByDescending(f => new FileInfo(f).Length).First());
+        string heaviestWhere = Path.Combine("Vidéos", "Rushes");
+        IReadOnlyList<(string Name, string Where)> listed = SizesReview.Heaviest(window);
+        RequireBar(listed.Count > 0 && listed[0] == (heaviest, heaviestWhere),
+            $"The heaviest files list opened with {(listed.Count > 0 ? $"{listed[0].Name} in \"{listed[0].Where}\"" : "nothing")}, not {heaviest} in \"{heaviestWhere}\".");
+
+        // The gesture on it shows it in the list: the folder that holds it is
+        // selected, since the file is not a row of this folder, and the panel
+        // marks the file as picked.
+        SizesReview.PickHeaviest(window, 0);
+        await Task.Delay(300);
+        RequireBar(SizesReview.SelectedNames(window).SequenceEqual(["Vidéos"]),
+            $"The gesture on {heaviest} selected [{string.Join(", ", SizesReview.SelectedNames(window))}] in the sizes list, not its folder Vidéos.");
+        RequireBar(SizesReview.MarkedHeaviest(window) == heaviest,
+            $"The heaviest files list marked {SizesReview.MarkedHeaviest(window) ?? "nothing"} after the gesture on {heaviest}.");
+
+        // In the folder that holds it, the file is a row of the list itself.
+        await window.OpenForReviewAsync(heaviestWhere);
+        RequireBar(SizesReview.ShowsCompleteReport(window), "The sizes tool did not show a complete report one folder down.");
+        listed = SizesReview.Heaviest(window);
+        RequireBar(listed.Count > 0 && listed[0] == (heaviest, ""),
+            $"In {heaviestWhere} the heaviest files list opened with {(listed.Count > 0 ? listed[0].Name : "nothing")}, not {heaviest} with no folder beneath.");
+        SizesReview.PickHeaviest(window, 0);
+        await Task.Delay(300);
+        RequireBar(SizesReview.SelectedNames(window).SequenceEqual([heaviest]),
+            $"The gesture on {heaviest} in its own folder selected [{string.Join(", ", SizesReview.SelectedNames(window))}].");
+        await window.OpenForReviewAsync(Path.Combine("..", ".."));
+
+        // The "..." button and the right click open one menu: the keys of a
+        // folder's row and of a file's row in Sizes are those of Files.
+        string[] rows = ["Vidéos", "notes-2023.zip"];
+        var sizesKeys = new List<IReadOnlyList<string>>();
+        foreach (string row in rows)
+        {
+            sizesKeys.Add(SizesReview.MenuKeys(window, row)
+                ?? throw new InvalidOperationException($"The sizes list has no row {row} to open a menu on."));
+        }
+        await window.ShowToolForReviewAsync("files");
+        for (int i = 0; i < rows.Length; i++)
+        {
+            IReadOnlyList<string> filesKeys = FilesReview.MenuKeys(window, rows[i]);
+            RequireBar(filesKeys.Count > 0 && filesKeys.SequenceEqual(sizesKeys[i]),
+                $"The menu of {rows[i]} in Sizes offered [{string.Join(", ", sizesKeys[i])}], not Files' [{string.Join(", ", filesKeys)}].");
+        }
+        await window.ShowToolForReviewAsync("sizes");
+
+        // F5 measures again: the report ends complete once more and the time
+        // of the last measure moves on.
+        DateTimeOffset before = SizesReview.LastRun(window)
+            ?? throw new InvalidOperationException("The sizes tool showed no time of the last measure.");
+        await Task.Delay(100);
+        await window.RefreshForReviewAsync();
+        RequireBar(SizesReview.ShowsCompleteReport(window), "F5 in the sizes tool did not end in a complete report.");
+        DateTimeOffset after = SizesReview.LastRun(window)
+            ?? throw new InvalidOperationException("The sizes tool showed no time of the last measure after F5.");
+        RequireBar(after > before, $"F5 in the sizes tool left the time of the last measure at {after:O} (before: {before:O}).");
+
+        await window.ClearSelectionForReviewAsync();
     }
 }

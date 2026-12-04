@@ -151,6 +151,27 @@ internal sealed partial class SizesPanel : UserControl
         }
     }
 
+    // ── What the self-check reads and does ────────────────────────────────
+
+    // The heaviest files as the panel lists them: name, then the folder
+    // written beneath it ("" when the file lies in the place itself).
+    internal IReadOnlyList<(string Name, string Where)> HeaviestForReview =>
+        [.. (Heaviest.ItemsSource as List<HeavyItem> ?? []).Select(i => (i.Name, i.Where))];
+
+    // The name of the heaviest file the panel marks, or null.
+    internal string? MarkedHeaviestForReview => (Heaviest.SelectedItem as HeavyItem)?.Name;
+
+    // The gesture on the heaviest file at that index, through the handler a
+    // selection of the list takes. Clears the mark first (without a pick) so
+    // that a file already marked is picked again. False when there is none.
+    internal bool PickHeaviestForReview(int index)
+    {
+        if (Heaviest.ItemsSource is not List<HeavyItem> items || index < 0 || index >= items.Count) return false;
+        Mark(null);
+        Heaviest.SelectedItem = items[index];
+        return true;
+    }
+
     private void OnHeaviestContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         if (args.Item is not HeavyItem item) return;
