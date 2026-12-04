@@ -142,7 +142,19 @@ public static partial class MailReader
 
     private static bool IsSenderVerified(MimeMessage message)
     {
-        var results = string.Join(' ', message.Headers.Where(h => h.Id == HeaderId.AuthenticationResults).Select(h => h.Value));
+        // Only the topmost header counts: the receiving server adds it last, so
+        // it sits first, while any header below it may have been written by the
+        // sender itself. Which server's headers to trust (its authserv-id) is the
+        // IMAP reader's to pin once the provider's headers are seen.
+        var results = message.Headers.FirstOrDefault(h => h.Id == HeaderId.AuthenticationResults)?.Value;
+
+        // No header at all means the server checked nothing: unknown is not a
+        // failure, or every mail of a server that does not write it would be
+        // marked unverified and could only be dropped.
+        if (results is null)
+        {
+            return true;
+        }
 
         // A DMARC verdict decides alone; without one, SPF or DKIM must have passed.
         var dmarc = Verdict("dmarc").Match(results);
@@ -166,6 +178,13 @@ public static partial class MailReader
     // A real file, as opposed to the body, its pictures and the machinery of signatures.
     private static bool IsFile(MimeEntity part, Multipart? parent, HashSet<string> contentIds)
     {
+        // The parts of a delivery report (its status, the returned mail or its
+        // headers) are the report itself, written by a server, not a file someone sent.
+        if (parent?.ContentType.IsMimeType("multipart", "report") == true)
+        {
+            return false;
+        }
+
         // A forwarded mail attached whole is a file.
         if (part is MessagePart)
         {
