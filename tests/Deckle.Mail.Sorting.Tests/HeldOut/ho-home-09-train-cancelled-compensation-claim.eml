@@ -1,0 +1,26 @@
+Return-Path: <service-client@railo.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=railo.example.com; dkim=pass header.d=railo.example.com; dmarc=pass header.from=railo.example.com
+From: Railo Service Client <service-client@railo.example.com>
+To: Camille Martin <achats@example.com>
+Subject: =?utf-8?B?VHJhaW4gNjIxNCBzdXBwcmltw6kgOiBpbmRlbW5pc2F0aW9u?=
+Date: Mon, 30 Nov 2026 09:10:12 +0100
+Message-ID: <indemn-6214-88231@railo.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Votre train 6214 du samedi 28 novembre 2026 (Paris Gare de l'Est - Strasbourg, dossier RLM42P) a été supprimé en raison d'un incident sur la voie.
+
+Nous vous prions de nous excuser pour ce désagrément. Si vous avez été remboursée ou échangée, vous pouvez en plus demander une indemnisation pour la gêne occasionnée.
+
+Pour la demander, remplissez le formulaire en ligne : https://indemnisation.railo.example.com/demande
+Votre demande doit être déposée avant le 31 décembre 2026. Munissez-vous de votre numéro de dossier.
+
+L'indemnité est versée sous forme de bon de voyage ou par virement sous 15 jours ouvrés.
+
+Cordialement,
+Railo - Service Client
+Ce message est envoyé automatiquement suite à la suppression de votre train.

@@ -1,0 +1,22 @@
+Return-Path: <lea.fontaine@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Lea Fontaine <lea.fontaine@example.net>
+To: Julien Roux <julien.roux@example.org>, Camille Martin <camille@example.com>, Sam Tellier <sam.tellier@example.net>
+Subject: Book club - December meeting
+Date: Mon, 30 Nov 2026 12:20:05 +0100
+Message-ID: <20261130122005.4402@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello all,
+
+Small change for December: we meet on Thursday 3 December at 19:00 (not Wednesday), still at my place, 8 rue des Tilleuls.
+
+Julien, could you bring the projector again for the film extract? You said you still had it from the last time. Thanks!
+
+We discuss "The Salt Garden" (chapters 1 to 12). Sam is bringing the cheese, I have the drinks.
+
+See you soon,
+Léa

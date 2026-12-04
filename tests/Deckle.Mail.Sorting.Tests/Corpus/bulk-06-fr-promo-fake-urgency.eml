@@ -1,0 +1,31 @@
+Return-Path: <offres@info.voyages-azur.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=info.voyages-azur.example.com; dkim=pass header.d=info.voyages-azur.example.com; dmarc=pass header.from=info.voyages-azur.example.com
+From: "Voyages Azur" <offres@info.voyages-azur.example.com>
+To: camille@example.com
+Subject: =?utf-8?q?=E2=8F=B0_DERNIER_JOUR_!_-40_=25_sur_les_s=C3=A9jours_soleil?=
+Date: Mon, 30 Nov 2026 09:00:03 +0100
+Message-ID: <bulk-06-fr-promo-fake-urgency@info.voyages-azur.example.com>
+MIME-Version: 1.0
+List-Unsubscribe: <https://example.com/voyages-azur/stop?k=204>
+Precedence: bulk
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+DERNIER JOUR !!! Ne manquez pas votre chance, Camille !
+
+C'est la toute derni=C3=A8re heure pour profiter de nos offres Sud : s=C3=
+=A9jours =C3=A0 partir de 199 =E2=82=AC la semaine, vols inclus, au d=C3=A9=
+part de Paris.
+
+ >>> DERNIER JOUR : jusqu'=C3=A0 -40 % sur 300 s=C3=A9jours <<<
+ >>> Plus que quelques places, =C3=A7a part vite ! <<<
+
+R=C3=A9servez maintenant : https://example.com/voyages-azur/offres-sud
+
+Attention : les offres sont soumises =C3=A0 disponibilit=C3=A9. Voyages Azu=
+r, agence de voyages, immatriculation fictive IM000000000.
+
+Vous ne souhaitez plus recevoir nos offres ? https://example.com/voyages-az=
+ur/stop
+Voyages Azur, 3 quai des Exemples, 13001 Marseille

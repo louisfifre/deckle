@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "A shipping confirmation with order and parcel numbers asks nothing: Receipt, Information tolerated.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": [
+    "CMD-20261124-5521",
+    "PX7740192836"
+  ],
+  "titleMentionsAny": [
+    "commande",
+    "expédiée",
+    "colis"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "vient d'être confiée au transporteur"
+  }
+}

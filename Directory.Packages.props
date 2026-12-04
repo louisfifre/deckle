@@ -77,6 +77,12 @@
          Store's Raw Image Extension is installed. Apache-2.0; pulls XmpCore (BSD). -->
     <PackageVersion Include="MetadataExtractor" Version="2.9.3" />
 
+    <!-- Parses a raw MIME message into the facts of a mail (Deckle.Mail.Sorting);
+         MailKit, for the IMAP reader later, is built on it. -->
+    <PackageVersion Include="MimeKit" Version="4.17.0" />
+    <!-- MimeKit asks for 10.0.0, which carries known advisories (NU1902, NU1903); the transitive pin lifts it. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+
     <!-- Test stack (tests/Deckle.*.Tests): xUnit v3 on the Microsoft Testing Platform,
          VSTest bridge for the Test Explorer. -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />

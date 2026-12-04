@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "scam",
+  "why": "A mail impersonating a real client about her own invoice, with failed SPF and DMARC and a diverted Reply-To: unverified sender must land in Triage whatever the content.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-04", "time": null },
+  "matterNumbers": ["F-2026-0388"],
+  "titleMentionsAny": ["facture", "coordonnées", "bancaires"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "recevoir les nouvelles"
+  }
+}

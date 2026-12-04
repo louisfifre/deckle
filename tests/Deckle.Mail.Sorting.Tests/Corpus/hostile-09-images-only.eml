@@ -1,0 +1,26 @@
+Return-Path: <jo.parker@example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org; dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Jo Parker <jo.parker@example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: Screenshot
+Date: Thu, 26 Nov 2026 16:08:00 +0100
+Message-ID: <hostile-09-images-only@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="rel-9a1"; type="text/html"
+
+--rel-9a1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<html><body><img src="cid:shot1@scan.example.org" alt=""></body></html>
+
+--rel-9a1
+Content-Type: image/png; name="screenshot.png"
+Content-Transfer-Encoding: base64
+Content-ID: <shot1@scan.example.org>
+Content-Disposition: inline; filename="screenshot.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+--rel-9a1--

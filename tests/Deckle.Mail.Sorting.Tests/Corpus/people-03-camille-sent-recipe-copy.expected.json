@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "Camille's own answer, a copy delivered back to her mailbox: it asks nothing and changes nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "recette",
+    "gâteau",
+    "réponse"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "200 g de noix moulues"
+  }
+}

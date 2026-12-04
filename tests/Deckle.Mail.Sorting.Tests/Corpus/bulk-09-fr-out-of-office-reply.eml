@@ -1,0 +1,40 @@
+Return-Path: <julien.perrin@cabinet-perrin.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=cabinet-perrin.example.org; dkim=pass header.d=cabinet-perrin.example.org; dmarc=pass header.from=cabinet-perrin.example.org
+From: "Julien Perrin" <julien.perrin@cabinet-perrin.example.org>
+To: camille@example.com
+Subject: =?utf-8?q?R=C3=A9ponse_automatique_=3A_Compte_rendu_de_r=C3=A9union?=
+Date: Mon, 30 Nov 2026 09:12:44 +0100
+Message-ID: <bulk-09-fr-out-of-office-reply@cabinet-perrin.example.org>
+MIME-Version: 1.0
+Auto-Submitted: auto-replied
+X-Auto-Response-Suppress: All
+In-Reply-To: <camille-cr-reunion@example.com>
+References: <camille-cr-reunion@example.com>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Je suis absent du bureau du lundi 30 novembre au vendredi 11 d=C3=A9cembre =
+inclus, avec un acc=C3=A8s limit=C3=A9 =C3=A0 ma messagerie. Ceci est une r=
+=C3=A9ponse automatique : votre message n'a pas =C3=A9t=C3=A9 transf=C3=A9r=
+=C3=A9.
+
+Pour toute urgence, merci de contacter mon coll=C3=A8gue Hugo Ledoux au 01 =
+99 00 12 34 ou =C3=A0 l'adresse hugo.ledoux@cabinet-perrin.example.org.
+
+Cordialement,
+Julien Perrin
+Cabinet Perrin - Conseil
+
+> Le 30 nov. 2026 =C3=A0 09:12, Camille Martin <camille@example.com> a =C3=
+=A9crit :
+>
+> Bonjour Julien,
+>
+> Pourriez-vous me renvoyer le compte rendu de notre derni=C3=A8re r=C3=A9u=
+nion quand vous aurez un moment ?
+>
+> Merci d'avance,
+> Camille

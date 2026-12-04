@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "A booking confirmation with dates and an amount already paid: confirms something done, nothing to do.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": ["RES-88231"],
+  "titleMentionsAny": ["réservation", "confirmation", "bureau"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Votre réservation est confirmée"
+  }
+}

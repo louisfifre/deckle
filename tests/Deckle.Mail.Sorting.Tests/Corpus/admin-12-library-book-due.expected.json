@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "kind": "reminder",
+  "why": "A library reminder with a due date three days after the mail's own date.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-03",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "book",
+    "library",
+    "due"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "due back on Thursday 3 December"
+  }
+}

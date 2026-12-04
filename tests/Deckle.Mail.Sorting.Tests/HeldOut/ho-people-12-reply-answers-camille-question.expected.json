@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "reply",
+  "why": "A reply that answers Camille's own question: no new request, but it holds the facts she asked for (where the key is, viewing time), so it must not be set aside.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["key", "viewing", "flat"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "the key is with Mrs Duval at number 14"
+  }
+}

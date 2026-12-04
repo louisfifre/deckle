@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "newsletter",
+  "why": "A bookshop newsletter in alternative/related MIME with an inline cid logo and a 1x1 tracking pixel: neither image is an attachment.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["coups", "coeur", "novembre"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Les libraires ont lu pour vous :"
+  }
+}

@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Text.Json;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
@@ -24,9 +25,10 @@ namespace Deckle.Llm;
 
 public sealed class ClaudeEngine : IGenerationEngine
 {
-    // A rewrite is never longer than its input, but the cap must still leave
-    // room for a long dictation: 16 K output tokens covers an hour of speech.
-    const int MaxOutputTokens = 16_000;
+    // The rewrite's default: a rewrite is never longer than its input, but the
+    // cap must still leave room for a long dictation: 16 K output tokens
+    // covers an hour of speech. A request may name its own cap.
+    const int DefaultMaxOutputTokens = 16_000;
 
     // Public so the consumer that words the failure for the user can tell a
     // missing key from any other InvalidOperationException by exact match.
@@ -57,11 +59,11 @@ public sealed class ClaudeEngine : IGenerationEngine
 
         AnthropicClient client = ClientFor(key);
 
-        // RewriteService opens and closes the rewrite milestone (before the
-        // key check above, so a missing key still has its start); the engine
-        // adds only what its transport sees.
+        // RewriteService opens and closes the milestone of a rewrite, before
+        // the key check above so a missing key still has its start; other
+        // callers have none. The engine adds only what its transport sees.
         ClaudeReasoning reasoning = ReasoningFor(request.Model, request.Reasoning);
-        DeckleLlmSource.Log.RewriteStartedDetail(
+        DeckleLlmSource.Log.GenerationStartedDetail(
             request.UserText.Length, request.Model, request.Label, "claude", reasoning.Detail);
 
         MessageCreateParams parameters = BuildParameters(request, reasoning);
@@ -102,7 +104,7 @@ public sealed class ClaudeEngine : IGenerationEngine
         // stop_reason (end_turn, max_tokens, ...) is formatted the way the
         // former metrics line did, through the SDK type's own ToString. The
         // Messages API reports no load or prompt-evaluation timing.
-        DeckleLlmSource.Log.RewriteResponseDetail(
+        DeckleLlmSource.Log.GenerationResponseDetail(
             sw.ElapsedMilliseconds, request.UserText.Length, trimmed.Length, request.Label,
             0, 0, sw.ElapsedMilliseconds, promptTokens, evalTokens, $"{response.StopReason}",
             cacheWriteTokens, cacheReadTokens);
@@ -126,11 +128,26 @@ public sealed class ClaudeEngine : IGenerationEngine
         var parameters = new MessageCreateParams
         {
             Model = request.Model,
-            MaxTokens = MaxOutputTokens,
+            MaxTokens = request.MaxOutputTokens ?? DefaultMaxOutputTokens,
             System = request.SystemPrompt,
             OutputConfig = new OutputConfig { Effort = reasoning.Effort },
             Messages = [new() { Role = Role.User, Content = request.UserText }],
         };
+        // A schema makes the API constrain the reply to it; left unset
+        // without one, so a free-text request stays byte for byte what it was.
+        if (request.JsonSchema is { } schema)
+        {
+            parameters = parameters with
+            {
+                OutputConfig = parameters.OutputConfig! with
+                {
+                    Format = new JsonOutputFormat
+                    {
+                        Schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(schema)!,
+                    },
+                },
+            };
+        }
         // Left unset unless thinking must be turned off, so a request without
         // a level stays byte for byte what it was.
         if (reasoning.Thinking is { } thinking)

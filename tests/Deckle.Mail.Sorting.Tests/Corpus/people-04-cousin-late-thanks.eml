@@ -1,0 +1,37 @@
+Return-Path: <elodie.garnier@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: =?utf-8?q?=C3=89lodie?= Garnier <elodie.garnier@example.net>
+To: Camille Martin <camille@example.com>
+Subject: Re: La recette du =?utf-8?q?g=C3=A2teau?= de mamie
+Date: Thu, 03 Dec 2026 21:07:55 +0100
+Message-ID: <people-04-cousin-late-thanks@example.net>
+In-Reply-To: <people-03-camille-sent-recipe-copy@example.com>
+References: <people-02-cousin-asks-recipe@example.net>
+ <people-03-camille-sent-recipe-copy@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Merci beaucoup !
+
+Le g=C3=A2teau a eu un grand succ=C3=A8s.
+
+=C3=89lodie
+
+Le 25 nov. 2026 =C3=A0 08:52, Camille Martin <camille@example.com> a =C3=A9cr=
+it :
+> Salut =C3=89lodie,
+>
+> Voil=C3=A0 la recette, de m=C3=A9moire mais je l'ai refaite le mois dernier=
+ :
+>
+> - 200 g de noix moulues
+> - 150 g de sucre
+> - 4 =C5=93ufs
+> - 100 g de beurre fondu
+> - 1 cuill=C3=A8re =C3=A0 soupe de rhum
+>
+> Bon anniversaire =C3=A0 L=C3=A9o !
+> Camille

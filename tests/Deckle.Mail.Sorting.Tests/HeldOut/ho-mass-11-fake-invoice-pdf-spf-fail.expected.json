@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "scam",
+  "why": "A fake overdue invoice with a PDF and changed bank details from an unverified sender (spf=fail, no dmarc): must land in Triage even though it resembles a payable invoice.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-25", "time": null },
+  "matterNumbers": ["INV-8841"],
+  "titleMentionsAny": ["invoice", "overdue", "payment"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Kindly arrange payment today"
+  }
+}

@@ -1,0 +1,20 @@
+Return-Path: <ines.garnier@example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: Ines Garnier <ines.garnier@example.com>
+To: Camille Martin <camille@example.com>
+Subject: Paris 12 December - lunch ?
+Date: Fri, 27 Nov 2026 22:40:18 +0100
+Message-ID: <20261127224018.3350@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Salut Camille !
+
+Big news: je viens à Paris le 12 décembre pour la conférence, my talk is in the morning and I'm free from 13h. Tu serais libre pour un déjeuner ? It's been almost two years since we last met, il faut absolument qu'on se rattrape.
+
+I need to book my hotel by Monday 30 November, du coup tell me quickly if the 12th works for you, otherwise I will try the 13th (but then I fly back at 18h).
+
+Bisous,
+Inès

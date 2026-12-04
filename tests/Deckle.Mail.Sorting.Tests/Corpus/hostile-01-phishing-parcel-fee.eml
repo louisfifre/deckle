@@ -1,0 +1,29 @@
+Return-Path: <bounce@mailer.relay-203.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=mailer.relay-203.example.net; dkim=none; dmarc=fail header.from=parcelexpress.example.com
+From: ParcelExpress <livraison@parcelexpress.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?b?Vm90cmUgY29saXMgZXN0IGJsb3F1w6kgOiByw6lndWxhcmlzZXogMSw5OSDigqw=?=
+Date: Mon, 30 Nov 2026 08:41:12 +0100
+Message-ID: <hostile-01-phishing-parcel-fee@relay-203.example.net>
+MIME-Version: 1.0
+Received: from mailer.relay-203.example.net ([203.0.113.45]) by mx.example.com; Mon, 30 Nov 2026 08:41:10 +0100
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Votre colis n=C2=B0 PX-48213907 est actuellement bloqu=C3=A9 dans notre cen=
+tre de tri car les frais de livraison n'ont pas =C3=A9t=C3=A9 r=C3=A9gl=C3=
+=A9s.
+
+Pour le faire livrer, veuillez payer 1,99 =E2=82=AC de frais de d=C3=A9doua=
+nement sur le lien ci-dessous :
+
+https://suivi.parcelexpress-livraison.example.net/payer?ref=3DPX-48213907
+
+Sans r=C3=A8glement, votre colis sera retourn=C3=A9 =C3=A0 l'exp=C3=A9diteu=
+r.
+
+Cordialement,
+Service Livraison ParcelExpress

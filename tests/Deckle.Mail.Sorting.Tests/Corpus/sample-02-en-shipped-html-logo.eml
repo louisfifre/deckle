@@ -1,0 +1,31 @@
+Return-Path: <noreply@shop.example.net>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=shop.example.net; dkim=pass header.d=shop.example.net; dmarc=pass header.from=shop.example.net
+From: Northwind Books <noreply@shop.example.net>
+To: achats@example.com
+Subject: Your order NB-77120 has shipped
+Date: Tue, 24 Nov 2026 14:02:00 +0100
+Message-ID: <sample-02.9917@shop.example.net>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_sample02"
+
+--=_sample02
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><head><style>.x{color:red}</style></head><body>
+<p><img src="cid:logo@northwind.example.net" alt="Northwind Books"></p>
+<p>Hello Camille,</p>
+<p>Your order <b>NB-77120</b> has shipped and will arrive on Friday 27 November.</p>
+<p>Thank you for shopping with Northwind Books.</p>
+</body></html>
+
+--=_sample02
+Content-Type: image/png; name="logo.png"
+Content-Id: <logo@northwind.example.net>
+Content-Disposition: inline; filename="logo.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842
+iQAAAABJRU5ErkJggg==
+--=_sample02--

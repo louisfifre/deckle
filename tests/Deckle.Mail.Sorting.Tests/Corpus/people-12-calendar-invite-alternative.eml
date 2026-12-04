@@ -1,0 +1,47 @@
+Return-Path: <marcus.webb@example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org;
+ dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Marcus Webb <marcus.webb@example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: Invitation: Design review @ Fri 4 Dec 2026 10:30
+Date: Tue, 01 Dec 2026 16:40:05 +0100
+Message-ID: <people-12-calendar-invite-alternative@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============6450992241694447649=="
+
+--===============6450992241694447649==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Marcus Webb invited you to a meeting.
+
+Design review
+Friday 4 December 2026, 10:30 - 11:30 (Paris)
+Where: Video call
+
+Please reply to say whether you can attend.
+
+--===============6450992241694447649==
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: text/calendar; charset="utf-8"; method="REQUEST"
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example Corp//Calendar//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:people-12@example.org
+DTSTAMP:20261201T154005Z
+DTSTART;TZID=Europe/Paris:20261204T103000
+DTEND;TZID=Europe/Paris:20261204T113000
+SUMMARY:Design review
+ORGANIZER;CN=Marcus Webb:mailto:marcus.webb@example.org
+ATTENDEE;CN=Camille Martin;RSVP=TRUE:mailto:camille.martin@example.org
+LOCATION:Video call
+END:VEVENT
+END:VCALENDAR
+
+--===============6450992241694447649==--

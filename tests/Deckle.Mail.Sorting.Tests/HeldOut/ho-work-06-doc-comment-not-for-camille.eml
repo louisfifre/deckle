@@ -1,0 +1,27 @@
+Return-Path: <notify@docs.workspace.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=docs.workspace.example.com; dkim=pass header.d=workspace.example.com; dmarc=pass header.from=workspace.example.com
+From: Lena Fischer (via Workspace Docs) <notify@docs.workspace.example.com>
+To: camille@example.com
+Subject: New comment in "Brand guidelines v3"
+Date: Fri, 27 Nov 2026 09:58:41 +0100
+Message-ID: <comment.84412.2@docs.workspace.example.com>
+List-Unsubscribe: <https://docs.workspace.example.com/unsub/84412>
+Auto-Submitted: auto-generated
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Lena Fischer commented in Brand guidelines v3:
+
+  "@Tom Reyes Thanks, I fixed the typo in the footer on page 2."
+
+Tom Reyes marked the comment thread as resolved.
+
+Open the document: https://docs.workspace.example.com/d/84412
+
+You are receiving this because you are subscribed to this document.
+Change your notification settings: https://docs.workspace.example.com/settings
+
+Workspace Docs, 21 Harbour Road, Cork

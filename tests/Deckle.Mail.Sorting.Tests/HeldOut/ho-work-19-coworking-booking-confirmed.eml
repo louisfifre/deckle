@@ -1,0 +1,27 @@
+Return-Path: <reservations@lieu-commun.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=lieu-commun.example.com; dkim=pass header.d=lieu-commun.example.com; dmarc=pass header.from=lieu-commun.example.com
+From: Le Lieu Commun <reservations@lieu-commun.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Confirmation de votre reservation RES-88231
+Date: Mon, 23 Nov 2026 13:55:20 +0100
+Message-ID: <res-88231@lieu-commun.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Votre réservation est confirmée.
+
+Référence : RES-88231
+Espace : Bureau partagé - 2e étage
+Dates : du 7 au 11 décembre 2026, 9h - 18h
+Montant réglé : 120,00 € TTC (carte bancaire, le 23/11/2026)
+
+Votre badge d'accès sera activé le matin du 7 décembre. Rien d'autre à faire.
+
+À bientôt,
+L'équipe du Lieu Commun
+14 rue des Forges, 75011 Paris

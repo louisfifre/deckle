@@ -1,0 +1,25 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "An optional resident survey with explicit no obligation: set aside as NoActionNeeded, Information tolerated.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "survey",
+    "council",
+    "residents"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "entirely optional"
+  }
+}

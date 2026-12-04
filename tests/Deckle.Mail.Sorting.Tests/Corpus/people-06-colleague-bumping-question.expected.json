@@ -1,0 +1,23 @@
+{
+  "language": "en",
+  "kind": "thread",
+  "why": "A reminder that only repeats the same unanswered question stays a request, not a thank-you or a notice.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "workshop",
+    "question",
+    "bumping"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Just bumping this"
+  }
+}

@@ -1,0 +1,23 @@
+Return-Path: <elodie.garnier@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: =?utf-8?q?=C3=89lodie?= Garnier <elodie.garnier@example.net>
+To: Camille Martin <camille@example.com>
+Subject: La recette du =?utf-8?q?g=C3=A2teau?= de mamie
+Date: Tue, 24 Nov 2026 20:15:03 +0100
+Message-ID: <people-02-cousin-asks-recipe@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Coucou Camille,
+
+Je repense au g=C3=A2teau aux noix de mamie que tu avais fait =C3=A0 P=C3=A2q=
+ues. Tu aurais la recette ? J'aimerais le pr=C3=A9parer pour l'anniversaire d=
+e L=C3=A9o dimanche en huit et je n'arrive pas =C3=A0 retrouver les quantit=
+=C3=A9s.
+
+Merci d'avance !
+
+=C3=89lodie

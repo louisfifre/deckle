@@ -1,0 +1,17 @@
+Return-Path: <helene.marc@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Helene et Marc Girard <helene.marc@example.net>
+To: Camille Martin <camille@example.com>
+Subject: Avec toute notre affection
+Date: Thu, 26 Nov 2026 19:12:40 +0100
+Message-ID: <20261126191240.8830@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: base64
+
+Q2jDqHJlIENhbWlsbGUsCgpOb3VzIGF2b25zIGFwcHJpcyBhdmVjIHVuZSBpbW1lbnNlIHRyaXN0
+ZXNzZSBsZSBkw6ljw6hzIGRlIHRvbiBvbmNsZSBCZXJuYXJkLiBOb3VzIHBlbnNvbnMgdHLDqHMg
+Zm9ydCDDoCB0b2kgZXQgw6AgdG91dGUgdGEgZmFtaWxsZS4KU2kgdHUgYXMgYmVzb2luIGRlIHF1
+b2kgcXVlIGNlIHNvaXQsIG3Dqm1lIGp1c3RlIHBhcmxlciwgbm91cyBzb21tZXMgbMOgLgoKQXZl
+YyB0b3V0ZSBub3RyZSBhZmZlY3Rpb24sCkjDqWzDqG5lIGV0IE1hcmM=

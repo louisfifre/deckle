@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A code hosting comment that mentions nobody and asks nothing is an FYI; Information is also acceptable because it is a state update on a tracked issue.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [
+    "#412"
+  ],
+  "titleMentionsAny": [
+    "issue",
+    "comment",
+    "newline",
+    "notes-sync"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "drops the final newline"
+  }
+}

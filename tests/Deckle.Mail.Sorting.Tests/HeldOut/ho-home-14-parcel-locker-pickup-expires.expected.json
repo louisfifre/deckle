@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "parcel",
+  "why": "Parcel locker notice in windows-1252 base64: looks like a shipping notification but the parcel is returned if not collected by a stated day and hour.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-28", "time": "18:00:00" },
+  "matterNumbers": ["LK-88402917"],
+  "titleMentionsAny": ["colis", "consigne", "retirer"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Retirez-le avant le samedi 28 novembre 2026"
+  }
+}

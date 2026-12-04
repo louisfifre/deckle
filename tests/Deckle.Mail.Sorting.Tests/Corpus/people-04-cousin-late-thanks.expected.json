@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "Last mail of the thread: a late thank-you that asks nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "merci",
+    "gâteau",
+    "recette"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Merci beaucoup !"
+  }
+}

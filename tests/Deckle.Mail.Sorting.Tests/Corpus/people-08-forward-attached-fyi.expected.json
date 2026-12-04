@@ -1,0 +1,25 @@
+{
+  "language": "en",
+  "kind": "forward",
+  "why": "A mail forwarded as an attached message/rfc822 with an explicit 'nothing to do'.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "forwarded",
+    "order",
+    "shipped"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "nothing to do on your side"
+  }
+}

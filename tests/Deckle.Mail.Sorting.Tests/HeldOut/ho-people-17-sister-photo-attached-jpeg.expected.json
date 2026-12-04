@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "photo",
+  "why": "Sister sends a family photo as a real JPEG attachment with a short comment; nothing is asked, but a personal file she may want to keep, so not SetAside.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["photo", "dimanche"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Voilà la photo de dimanche"
+  }
+}

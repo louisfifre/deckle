@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "claim",
+  "why": "Reply in a claim thread with quoted history: the single request (plumber's report before Friday 11 Dec) sits above older quoted text that must not be mistaken for it.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-11", "time": null },
+  "matterNumbers": ["SIN-2026-55120"],
+  "titleMentionsAny": ["sinistre", "rapport", "plombier", "assurance"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant le vendredi 11 décembre"
+  }
+}

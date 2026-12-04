@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "reply",
+  "why": "Gmail-style top-posted reply with a multipart/alternative body: the new request (send the florist's address before Friday) sits above the quote, which holds Camille's own old text.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-27", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["florist", "address", "flowers"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "send me the florist's address before Friday"
+  }
+}

@@ -1,0 +1,43 @@
+Return-Path: <commandes@noreply.maisonlumiere.example.net>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=maisonlumiere.example.net; dkim=pass header.d=maisonlumiere.example.net; dmarc=pass header.from=maisonlumiere.example.net
+From: =?utf-8?q?Maison_Lumi=C3=A8re?= <commandes@noreply.maisonlumiere.example.net>
+To: Camille Martin <achats@example.com>
+Subject: =?utf-8?q?Votre_commande_CMD-20261124-5521_a_=C3=A9t=C3=A9_exp=C3=A9di=C3=A9?=
+ =?utf-8?q?e?=
+Date: Tue, 24 Nov 2026 15:36:10 +0100
+Message-ID: <admin-09-order-shipped@maisonlumiere.example.net>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="ALT"
+
+--ALT
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Votre commande CMD-20261124-5521 vient d'=C3=AAtre confi=C3=A9e au transpor=
+teur ParcelExpress.
+
+Contenu : 1 lampe de bureau =C2=AB Aube =C2=BB, 1 ampoule LED
+Num=C3=A9ro de colis : PX7740192836
+Livraison estim=C3=A9e : entre le 27 novembre et le 1er d=C3=A9cembre
+
+Suivre mon colis : https://suivi.parcelexpress.example.com/PX7740192836
+
+Merci de votre confiance,
+Maison Lumi=C3=A8re
+Adresse de livraison : 12 rue des Exemples, 75011 Paris
+
+--ALT
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Bonjour Camille,</p><p>Votre commande <b>CMD-20261124-5521</=
+b> vient d'=C3=AAtre confi=C3=A9e au transporteur ParcelExpress.</p><p>Cont=
+enu : 1 lampe de bureau =C2=AB Aube =C2=BB, 1 ampoule LED<br>Num=C3=A9ro de=
+ colis : <b>PX7740192836</b><br>Livraison estim=C3=A9e : entre le 27 novemb=
+re et le 1er d=C3=A9cembre</p><p><a href=3D"https://suivi.parcelexpress.exa=
+mple.com/PX7740192836">Suivre mon colis</a></p><p>Merci de votre confiance,=
+<br>Maison Lumi=C3=A8re</p></body></html>
+--ALT--

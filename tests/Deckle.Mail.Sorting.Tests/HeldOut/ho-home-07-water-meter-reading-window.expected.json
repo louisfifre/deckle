@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "utility",
+  "why": "Meter reading request with a window (1-15 Dec): the deadline is the end of the window; automated mail that matters.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-15", "time": null },
+  "matterNumbers": ["4400-218-77"],
+  "titleMentionsAny": ["relevé", "compteur", "eau"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "entre le 1er et le 15 décembre 2026"
+  }
+}

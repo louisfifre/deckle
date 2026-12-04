@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "quote",
+  "why": "A craftsman's quote to accept before a date, with a PDF, is Triage with the validity date as deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-11",
+    "time": null
+  },
+  "matterNumbers": [
+    "DV-2026-0217"
+  ],
+  "titleMentionsAny": [
+    "devis",
+    "peinture",
+    "accepter"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "valable jusqu'au 11 décembre 2026"
+  }
+}

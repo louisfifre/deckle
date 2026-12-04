@@ -1,0 +1,37 @@
+Return-Path: <bounce@news.indepen-dance.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=news.indepen-dance.example.org; dkim=pass header.d=indepen-dance.example.org; dmarc=pass header.from=indepen-dance.example.org
+From: =?utf-8?Q?Ind=C3=A9pendance_Info?= <lettre@indepen-dance.example.org>
+To: camille@example.com
+Subject: =?utf-8?Q?La_lettre_des_ind=C3=A9pendants_n=C2=B048_:_fiscalit=C3=A9_et_facturation?=
+Date: Mon, 30 Nov 2026 07:00:00 +0100
+Message-ID: <lettre-48@news.indepen-dance.example.org>
+List-Unsubscribe: <https://news.indepen-dance.example.org/desinscription/c4f1>
+List-Id: <lettre.indepen-dance.example.org>
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+LA LETTRE DES INDÉPENDANTS - N°48
+
+Au sommaire cette semaine :
+
+1. Facturation électronique : ce qui change pour les indépendants
+   Un point sur le calendrier annoncé et les outils disponibles.
+   https://indepen-dance.example.org/articles/facturation-electronique
+
+2. Comment fixer son taux journalier sans se tromper
+   Trois méthodes éprouvées, avec exemples chiffrés.
+
+3. Témoignage : « J'ai quitté mon CDI il y a deux ans »
+   Rencontre avec une graphiste lyonnaise.
+
+4. Agenda : les rencontres d'indépendants de décembre.
+
+Bonne lecture,
+La rédaction
+
+Vous recevez cette lettre car vous êtes inscrit(e) sur indepen-dance.example.org.
+Se désinscrire : https://news.indepen-dance.example.org/desinscription/c4f1
+Association Indépendance - 7 avenue de la Gare, 44000 Nantes

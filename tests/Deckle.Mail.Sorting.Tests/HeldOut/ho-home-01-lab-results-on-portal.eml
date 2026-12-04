@@ -1,0 +1,24 @@
+Return-Path: <noreply@labo-saintmartin.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=labo-saintmartin.example.com; dkim=pass header.d=labo-saintmartin.example.com; dmarc=pass header.from=labo-saintmartin.example.com
+From: Laboratoire Saint-Martin <noreply@labo-saintmartin.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?Vm9zIHLDqXN1bHRhdHMgc29udCBkaXNwb25pYmxlcw==?=
+Date: Tue, 24 Nov 2026 08:15:00 +0100
+Message-ID: <20261124081500.7731@labo-saintmartin.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Les résultats de votre bilan sanguin du 23 novembre 2026 (dossier LAB-26-118342) sont disponibles sur votre espace patient.
+
+Pour les consulter, connectez-vous sur https://patients.labo-saintmartin.example.com avec vos identifiants habituels.
+
+Les résultats seront accessibles pendant 3 mois. Ils ont également été transmis à votre médecin prescripteur.
+
+Ceci est un message automatique, merci de ne pas y répondre. Pour toute question : 02 61 91 40 12.
+
+Laboratoire Saint-Martin - 8 avenue de la République - 75011 Paris

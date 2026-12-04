@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "invitation",
+  "why": "A whole mail that is a single text/calendar part with no text part: the reader must still find the event, and the deadline is the end of the slot.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-02", "time": "15:00:00" },
+  "matterNumbers": [],
+  "titleMentionsAny": ["supplier", "review", "meeting"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "SUMMARY:Quarterly supplier review"
+  }
+}

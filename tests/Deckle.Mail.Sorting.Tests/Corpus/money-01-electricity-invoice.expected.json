@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "An electricity invoice with a PDF and a due date in the text must be Triage with that deadline and the invoice number.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-14",
+    "time": null
+  },
+  "matterNumbers": [
+    "FA-2026-11842"
+  ],
+  "titleMentionsAny": [
+    "facture",
+    "électricité",
+    "régler"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "montant de 84,20 € TTC"
+  }
+}

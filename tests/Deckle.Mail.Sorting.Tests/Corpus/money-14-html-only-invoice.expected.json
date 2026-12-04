@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "An HTML-only invoice (no text/plain part) with an amounts table and a due date must be read and sorted as Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-09",
+    "time": null
+  },
+  "matterNumbers": [
+    "2026-A-5521"
+  ],
+  "titleMentionsAny": [
+    "facture",
+    "payer",
+    "échéance"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Date d'échéance"
+  }
+}

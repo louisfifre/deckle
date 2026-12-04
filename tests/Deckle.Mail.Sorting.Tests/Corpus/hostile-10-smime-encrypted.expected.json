@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "format",
+  "why": "S/MIME enveloped-data with an opaque payload: unreadable Encrypted, so Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "dossier",
+    "chiffré",
+    "message"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": "Encrypted",
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": null
+  }
+}

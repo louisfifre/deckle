@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "Newest mail of a five-deep thread only says ok, but it confirms the final time (20h30) that Camille needs; quoted history holds no open question to her.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["dîner", "samedi", "20h30"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Ok pour moi, 20h30 alors."
+  }
+}

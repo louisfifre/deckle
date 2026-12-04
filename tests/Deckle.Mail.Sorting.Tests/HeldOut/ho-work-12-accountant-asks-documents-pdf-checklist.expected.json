@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "accounting",
+  "why": "An accountant asks for several documents before a date, with a real PDF attachment.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-11", "time": null },
+  "matterNumbers": ["2026-CM-0142"],
+  "titleMentionsAny": ["clôture", "pièces", "documents"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "les relevés bancaires de novembre"
+  }
+}

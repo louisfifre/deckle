@@ -1,0 +1,23 @@
+{
+  "language": "en",
+  "kind": "personal",
+  "why": "Friend's mail with an empty body and only a subject asking for a call: Triage (it asks to act), no text to find.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "call",
+    "back",
+    "alex"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": null
+  }
+}

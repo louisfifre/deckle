@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "greeting",
+  "why": "A pure birthday wish from a friend: asks nothing, changes nothing, a plain personal mail with no thread.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["birthday", "wish"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Happy birthday Camille!"
+  }
+}

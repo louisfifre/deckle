@@ -1,0 +1,38 @@
+Return-Path: <releves@eaux-exemple.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=eaux-exemple.example.com; dkim=pass header.d=eaux-exemple.example.com; dmarc=pass header.from=eaux-exemple.example.com
+From: Eaux d'Exemple <releves@eaux-exemple.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?UmVsZXbDqSBkZSBjb21wdGV1ciBkJ2VhdQ==?=
+Date: Tue, 1 Dec 2026 07:45:30 +0100
+Message-ID: <releve-4400218@eaux-exemple.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-releve-01"
+
+--alt-releve-01
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Votre compteur d'eau n'est pas équipé de la télé-relève. Nous avons besoin de votre index pour établir votre facture annuelle (contrat 4400-218-77).
+
+Merci de nous communiquer votre relevé entre le 1er et le 15 décembre 2026 sur https://mon-compte.eaux-exemple.example.com/releve ou par téléphone au 01 99 00 66 10.
+
+Sans relevé de votre part, votre facture sera établie sur une consommation estimée, qui sera régularisée plus tard.
+
+Cordialement,
+Eaux d'Exemple - Service clients
+--alt-releve-01
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Bonjour Camille Martin,</p>
+<p>Votre compteur d'eau n'est pas équipé de la télé-relève. Nous avons besoin de votre index pour établir votre facture annuelle (contrat 4400-218-77).</p>
+<p>Merci de nous communiquer votre relevé entre le 1er et le 15 décembre 2026 sur <a href="https://mon-compte.eaux-exemple.example.com/releve">votre espace client</a> ou par téléphone au 01 99 00 66 10.</p>
+<p>Sans relevé de votre part, votre facture sera établie sur une consommation estimée, qui sera régularisée plus tard.</p>
+<p>Cordialement,<br>Eaux d'Exemple - Service clients</p>
+</body></html>
+--alt-releve-01--

@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "notification",
+  "why": "A new-statement-available notice asks nothing and changes nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "relevé",
+    "compte",
+    "disponible"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "est disponible dans votre espace"
+  }
+}

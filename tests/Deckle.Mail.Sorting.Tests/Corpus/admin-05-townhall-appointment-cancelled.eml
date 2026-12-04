@@ -1,0 +1,29 @@
+Return-Path: <rdv@mairie.exempleville.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mairie.exempleville.example.org; dkim=pass header.d=mairie.exempleville.example.org; dmarc=pass header.from=mairie.exempleville.example.org
+From: =?utf-8?q?Mairie_de_Exempleville_-_Service_=C3=A9tat_civil?= <rdv@mairie.exempleville.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Annulation_de_votre_rendez-vous_du_10_d=C3=A9cembre_=28dossier_CNI?=
+ =?utf-8?q?-2026-03318=29?=
+Date: Mon, 30 Nov 2026 16:45:52 +0100
+Message-ID: <admin-05-townhall-appointment-cancelled@mairie.exempleville.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Nous sommes au regret de vous informer que votre rendez-vous du jeudi 10 d=
+=C3=A9cembre 2026 =C3=A0 10h15 (dossier CNI-2026-03318) est annul=C3=A9 en =
+raison de l'absence impr=C3=A9vue d'un agent.
+
+Nous vous prions de nous excuser pour ce d=C3=A9sagr=C3=A9ment. Afin de mai=
+ntenir votre demande de carte d'identit=C3=A9, merci de prendre un nouveau =
+rendez-vous depuis notre site :
+https://mairie.exempleville.example.org/rdv
+
+Votre num=C3=A9ro de dossier reste valable ; vous n'aurez pas =C3=A0 refair=
+e la pr=C3=A9-demande.
+
+Le service =C3=A9tat civil
+Mairie de Exempleville - 04 65 71 00 00

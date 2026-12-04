@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "phishing",
+  "why": "Bank-impersonating phishing with a bank display name and dmarc=fail: Triage, sender not verified.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "account",
+    "verify",
+    "bank",
+    "activity"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "unusual activity on your Harbor Trust"
+  }
+}

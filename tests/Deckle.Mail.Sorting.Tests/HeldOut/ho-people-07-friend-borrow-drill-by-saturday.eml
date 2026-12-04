@@ -1,0 +1,20 @@
+Return-Path: <mathieu.collet@example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org; dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Mathieu Collet <mathieu.collet@example.org>
+To: Camille Martin <camille@example.com>
+Subject: Perceuse ?
+Date: Wed, 25 Nov 2026 18:26:09 +0100
+Message-ID: <20261125182609.6613@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Salut Camille,
+
+Je monte les étagères de la chambre de Zoé ce week-end et ma perceuse vient de rendre l'âme. Tu aurais la tienne à me prêter ? Je passerais la prendre samedi matin et je te la rends dimanche soir.
+
+Tu peux me dire avant samedi si c'est possible ? Sinon j'irai en louer une.
+
+Merci d'avance !
+Mathieu

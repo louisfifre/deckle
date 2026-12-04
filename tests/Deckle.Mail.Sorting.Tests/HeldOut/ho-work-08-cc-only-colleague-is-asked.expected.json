@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "Camille is only in Cc; the request is addressed to Julien and the mail says she has nothing to do, but it is her project's context.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["planning", "livraison", "lot"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "planning détaillé du lot 2"
+  }
+}
