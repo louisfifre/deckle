@@ -171,17 +171,19 @@ internal static class SettingsWalk
         Record("settings-scroll-switch-back-off", smoothOff && browser.ScrollFlattenedForReview, $"switched={smoothOff}; flattened={browser.ScrollFlattenedForReview}");
         context.Step("browser/settings scrolling");
 
-        int cancelledBefore = browser.ExternalLaunchesCancelledForReview;
         int raisedBefore = browser.ExternalLaunchesRaisedForReview;
         int askedBefore = browser.ExternalQuestionsAskedForReview;
+        int openedBefore = browser.ExternalLaunchesOpenedForReview;
         navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
-        await WaitUntil(() => browser.ExternalLaunchesRaisedForReview > raisedBefore, 2000);
-        await Task.Delay(500);
+        bool questionShown = navigated && await WaitUntil(() => browser.ExternalQuestionOnScreenForReview, 5000);
         int raised = browser.ExternalLaunchesRaisedForReview - raisedBefore;
-        int cancelledNow = browser.ExternalLaunchesCancelledForReview - cancelledBefore;
         int asked = browser.ExternalQuestionsAskedForReview - askedBefore;
-        Record("settings-external-launch-without-a-gesture-is-cancelled", navigated && asked == 0 && raised == 1 && cancelledNow == 1,
-            $"navigated={navigated}; launches the engine raised={raised}; cancelled={cancelledNow}; questions asked={asked}");
+        bool answered = questionShown && browser.CancelExternalQuestionForReview();
+        bool closed = answered && await WaitUntil(() => !browser.ExternalQuestionOnScreenForReview, 3000);
+        await Task.Delay(300);
+        int opened = browser.ExternalLaunchesOpenedForReview - openedBefore;
+        Record("settings-external-launch-from-a-page-asks", navigated && questionShown && raised == 1 && asked == 1 && closed && opened == 0,
+            $"navigated={navigated}; launches the engine raised={raised}; questions asked={asked}; answered Cancel={answered}; question closed={closed}; launched={opened}");
         context.Step("browser/settings external");
 
         // ── Leave by selecting the tab ───────────────────────────────────────────
