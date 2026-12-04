@@ -69,5 +69,37 @@ internal static partial class FoldersSelfCheck
         Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the first.");
         await window.SelectForReviewAsync("notes-2023.zip");
         Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the second.");
+
+        await WalkFoldersLabelsAsync(window);
+    }
+
+    // The bar's Filter and Group by labels (spec, "Giving labels and
+    // properties" 4), through the handlers their menus call. Three files of the
+    // sample carry a tag after the walk above: "sample" on one, "both" on two.
+    // Grouped by Tags there is a section per tag, the folders first and the
+    // files with none last; the Filter offers the two tags under Tags, and
+    // ticking "sample" leaves the four folders and that file. The walk puts
+    // the grouping and the filter back.
+    private static async Task WalkFoldersLabelsAsync(FoldersWindow window)
+    {
+        static void Require(bool holds, string what)
+        {
+            if (!holds) throw new InvalidOperationException(what);
+        }
+
+        await window.ShowToolForReviewAsync("files");
+        await FilesReview.GroupByPropertyAsync(window, "Tags", "Folders · 4", "both · 2", "sample · 1", "No tags · 2");
+        Require(window.GroupPropertiesForReview.Contains("Seen"), "The Group menu does not offer the property Seen.");
+        await FilesReview.GroupByPropertyAsync(window, "Seen", "Folders · 4", "No seen · 5");
+        window.ChooseGroupForReview(FileGrouping.None);
+
+        Require(window.FilterLabelsForReview.Select(p => p.Property).SequenceEqual(["Tags"]),
+            "The Filter does not offer Tags alone, with labels (Seen has none).");
+        Require(window.FilterLabelsForReview[0].Labels.Select(l => l.Label).SequenceEqual(["both", "sample"]),
+            "The Filter does not offer the tags both and sample.");
+        await FilesReview.FilterByLabelAsync(window, "Tags", "sample", true, 5);
+        await FilesReview.FilterByLabelAsync(window, "Tags", "both", true, 7);
+        await FilesReview.FilterByLabelAsync(window, "Tags", "both", false, 5);
+        await FilesReview.FilterByLabelAsync(window, "Tags", "sample", false, 9);
     }
 }
