@@ -99,6 +99,7 @@
     <x:String x:Key="Icon.Browser.FindNext">&#xE70D;</x:String>
     <!-- Three dots: a line's more options. -->
     <x:String x:Key="Icon.Browser.More">&#xE712;</x:String>
+    <x:String x:Key="Icon.Browser.Reader">&#xE736;</x:String>
 
     <!-- ─── Transcription specifics ──────────────────────── -->
     <x:String x:Key="Icon.Tokens">&#xE8B2;</x:String>

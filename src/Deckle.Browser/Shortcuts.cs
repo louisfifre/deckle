@@ -38,6 +38,7 @@ public enum ShortcutCommand
     MoveTabDown,
     NextPane,
     PreviousPane,
+    ReaderView,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -97,6 +98,7 @@ public static class Shortcuts
         // Edge: F6 switches the focus to the next pane, Shift+F6 to the previous one.
         (new KeyGesture("F6"), ShortcutCommand.NextPane),
         (new KeyGesture("F6", Shift: true), ShortcutCommand.PreviousPane),
+        (new KeyGesture("F9"), ShortcutCommand.ReaderView),
     ];
 
     /// <summary>Whether a command has a meaning in an app's window, which has

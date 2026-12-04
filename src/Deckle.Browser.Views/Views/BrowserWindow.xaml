@@ -184,6 +184,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <!-- Suggestions come from the pages visited, kept on
                              this machine: a line is the title and the domain.
@@ -209,12 +210,21 @@
                                 </DataTemplate>
                             </AutoSuggestBox.ItemTemplate>
                         </AutoSuggestBox>
+                        <Button x:Name="ReaderButton"
+                                Grid.Column="1"
+                                x:Uid="BrowserReaderButton"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Width="32" Height="32" Padding="0"
+                                Visibility="Collapsed"
+                                Click="OnReaderClick">
+                            <FontIcon Glyph="{StaticResource Icon.Browser.Reader}" FontSize="14" />
+                        </Button>
                         <!-- The site button: the connection, the blocker's
                              switch and the answers kept for the page's site,
                              each with a Remove. Its glyph says whether the
                              blocker is on for the site. -->
                         <local:FlyoutButton x:Name="SiteSettingsButton"
-                                Grid.Column="1"
+                                Grid.Column="2"
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">

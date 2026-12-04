@@ -75,6 +75,7 @@ public enum BrowserGesture
     CookiesDelete,
     TrackingProtection,
     SettingsResetAll,
+    ReaderView,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

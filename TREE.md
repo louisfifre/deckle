@@ -965,6 +965,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageMenu.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
+│   │   ├── ReaderDocument.cs
 │   │   ├── RedoKey.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
@@ -1026,6 +1027,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── WindowRender.cs
 │   │   └── WindowWalk.cs
 │   ├── Deckle.Browser.Views/
+│   │   ├── Reader/
+│   │   │   ├── LICENSE
+│   │   │   ├── Readability-readerable.js
+│   │   │   └── Readability.js
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
@@ -1061,6 +1066,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.PageMenuVideo.cs
 │   │   │   ├── BrowserWindow.PageRules.cs
 │   │   │   ├── BrowserWindow.PanelWidth.cs
+│   │   │   ├── BrowserWindow.Reader.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Settings.cs
@@ -3181,6 +3187,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageMenuTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
+│   │   ├── ReaderDocumentTests.cs
 │   │   ├── RedoKeyTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
