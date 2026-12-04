@@ -112,4 +112,16 @@ public sealed partial class BrowserWindow
 
     public IReadOnlyList<(string Group, string Action, IReadOnlyList<string> Chords)> ShortcutsShownForReview =>
         ShortcutsSection?.ShownForReview ?? [];
+
+    private AppsSettings? AppsSection => _settingsPage?.SectionList.OfType<AppsSettings>().FirstOrDefault();
+
+    public IReadOnlyList<(string Name, string Domain, bool HasIcon)> AppTilesForReview => AppsSection?.ShownForReview ?? [];
+
+    public bool AppsEmptyShownForReview => AppsSection?.EmptyForReview ?? false;
+
+    public string AppNameErrorForReview(string name) => AppsSection?.NameErrorForReview(name) ?? "";
+
+    public bool RenameAppForReview(string name, string typed) => ProgramsFolderForReview is not null && (AppsSection?.RenameForReview(name, typed) ?? false);
+
+    public bool OpenAppForReview(string name) => AppsSection?.OpenForReview(name) ?? false;
 }

@@ -77,6 +77,8 @@ public enum BrowserGesture
     SettingsResetAll,
     ReaderView,
     PermissionRemove,
+    AppRename,
+    AppOpen,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────
