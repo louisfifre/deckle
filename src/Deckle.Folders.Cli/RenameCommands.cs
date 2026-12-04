@@ -22,11 +22,8 @@ internal static class RenameCommands
             plan,
             new FileMarkStore(context.ModuleDirectory, folder),
             new ItemDescriptionStore(context.ModuleDirectory, folder),
-            progress);
-        context.Properties().Renamed(results
-            .Where(r => r.Status == RenameStatus.Renamed)
-            .Select(r => (r.Photo.Path, Path.Combine(folder, r.NewName))));
-
+            progress,
+            properties: context.Properties());
         return new
         {
             folder,

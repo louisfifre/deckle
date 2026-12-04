@@ -25,7 +25,8 @@ internal sealed partial class PhotosView
         try
         {
             IReadOnlyList<RenameResult>? results = await RenameByDateDialog.RunAsync(XamlRoot, folder, photos, RenameDialogOpened,
-                plan => _queue.Run(() => PhotoRenamer.Execute(plan, store, descriptions)));
+                plan => _queue.Run(() => PhotoRenamer.Execute(plan, store, descriptions,
+                    properties: FoldersToolCatalog.ItemProperties)));
             if (results is null) return;
 
             string? selection = results.FirstOrDefault(r => r.Status == RenameStatus.Renamed) is { } first
