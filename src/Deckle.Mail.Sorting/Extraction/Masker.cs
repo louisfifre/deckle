@@ -25,14 +25,20 @@ public sealed class Masker
         ArgumentNullException.ThrowIfNull(owner);
         var entries = owner.Where(entry => !string.IsNullOrWhiteSpace(entry.Value)).ToList();
 
-        // The first name alone identifies the owner too ("Bonjour Camille,"):
-        // a full name, given first name first, also gives its first word under
-        // a tag of its own, so that Unmask brings back the first name alone.
+        // The first name alone identifies the owner ("Bonjour Camille,"), and the
+        // family name alone identifies the owner and their family ("Madame Martin",
+        // "Lucie Martin"). A full name, given first name first, also gives its first
+        // word and the rest (a particle included: "de la Fontaine") under tags of
+        // their own, so that Unmask brings each back alone.
         entries.AddRange(entries
             .Where(entry => IsFullName(entry.Tag))
             .Select(entry => (Words: entry.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), entry.Tag))
             .Where(name => name.Words.Length > 1)
-            .Select(name => (name.Tag.Replace("NAME", "FIRST_NAME", StringComparison.OrdinalIgnoreCase), name.Words[0]))
+            .SelectMany(name => new[]
+            {
+                (PartTag(name.Tag, "FIRST_NAME"), name.Words[0]),
+                (PartTag(name.Tag, "FAMILY_NAME"), string.Join(' ', name.Words[1..])),
+            })
             .ToList());
 
         // The first value given for a tag is the one Unmask brings back.
@@ -97,7 +103,12 @@ public sealed class Masker
 
     private static bool IsFullName(string tag) =>
         tag.Contains("NAME", StringComparison.OrdinalIgnoreCase)
-        && !tag.Contains("FIRST_NAME", StringComparison.OrdinalIgnoreCase);
+        && !tag.Contains("FIRST_NAME", StringComparison.OrdinalIgnoreCase)
+        && !tag.Contains("FAMILY_NAME", StringComparison.OrdinalIgnoreCase);
+
+    // OWNER_NAME gives OWNER_FIRST_NAME and OWNER_FAMILY_NAME.
+    private static string PartTag(string fullNameTag, string part) =>
+        fullNameTag.Replace("NAME", part, StringComparison.OrdinalIgnoreCase);
 
     // A letter or digit glued to the value means a longer word: leave that one alone.
     private static string Edge(string pattern) => @"(?<![\p{L}\p{N}])" + pattern + @"(?![\p{L}\p{N}])";

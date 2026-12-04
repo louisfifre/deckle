@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Deckle.Mail.Sorting.Extraction;
 using Deckle.Mail.Sorting.Reading;
 using Xunit;
@@ -57,10 +58,12 @@ public class CorpusChainTests
         foreach (var value in new[]
         {
             "camille@example.com", "achats@example.com", "camille.martin@example.org",
-            "Camille Martin", "Martin Camille", "Camille", "06 39 98 12 34", "0639981234", "12 rue des Exemples",
+            "Camille Martin", "Martin Camille", "Camille", "Martin", "06 39 98 12 34", "0639981234", "12 rue des Exemples",
         })
         {
-            Assert.False(sent.Contains(value, StringComparison.OrdinalIgnoreCase), $"{id}: the text sent holds \"{value}\"");
+            // As a word of its own: "Saint-Martin" holds the family name, "saintmartin" does not.
+            var word = @"(?<![\p{L}\p{N}])" + Regex.Escape(value) + @"(?![\p{L}\p{N}])";
+            Assert.False(Regex.IsMatch(sent, word, RegexOptions.IgnoreCase), $"{id}: the text sent holds \"{value}\"");
         }
     }
 }

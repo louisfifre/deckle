@@ -52,6 +52,26 @@ public class MaskerTests
     }
 
     [Fact]
+    public void TheFamilyNameAloneIsReplacedAndComesBackAlone()
+    {
+        var masked = _masker.Mask("Madame MARTIN,\nLucie Martin est en copie. Martinez reste.");
+
+        Assert.Equal("Madame [OWNER_FAMILY_NAME],\nLucie [OWNER_FAMILY_NAME] est en copie. Martinez reste.", masked);
+        Assert.Equal("Madame Martin,\nLucie Martin est en copie. Martinez reste.", _masker.Unmask(masked));
+    }
+
+    [Fact]
+    public void AFamilyNameOfSeveralWordsGoesAsOnePiece()
+    {
+        var masker = new Masker([("OWNER_NAME", "Camille de la Fontaine")]);
+
+        var masked = masker.Mask("Bonjour Monsieur de la Fontaine, Camille");
+
+        Assert.Equal("Bonjour Monsieur [OWNER_FAMILY_NAME], [OWNER_FIRST_NAME]", masked);
+        Assert.Equal("Bonjour Monsieur de la Fontaine, Camille", masker.Unmask(masked));
+    }
+
+    [Fact]
     public void TheFullNameStillGoesAsOnePiece()
     {
         Assert.Equal("Bonjour [OWNER_NAME] et [OWNER_NAME]", _masker.Mask("Bonjour Camille Martin et Martin Camille"));
