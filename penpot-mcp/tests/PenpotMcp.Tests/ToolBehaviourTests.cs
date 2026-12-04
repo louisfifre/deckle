@@ -2492,6 +2492,30 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_replace_hides_only_the_shape_of_the_board_and_leaves_a_same_named_shape_inside_an_instance()
+    {
+        var v = new VariantWorld();
+        foreach (var state in new[] { "Rest", "Hover" })
+        {
+            var id = Guid.NewGuid();
+            v.D.Page.Objects[id] = (JsonObject)Shapes.Text(id, v.D.Page.Id, v.Kids[state], "Libellé", new Rect(30, 105, 80, 20), "Libellé", 14)["obj"]!.DeepClone();
+            v.D.Page.Objects[v.Kids[state]]["shapes"]!.AsArray().Add(id.ToString());
+        }
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Go", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }),
+            new ShapeSpec("text", "Libellé", 5, 100, 80, 20, Inside: "Card", Text: "A"));
+        await DrawOnWork(w, new ShapeSpec("text", "Libellé", 5, 100, 80, 20, Inside: "Card", Text: "B", Replace: true));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var go = Named(page, "Go")["id"]!.GetValue<string>();
+        var inner = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Libellé" && o["parentId"]?.GetValue<string>() == go);
+        Assert.Null(inner["hidden"]);
+    }
+
+    [Fact]
     public async Task Draw_writes_background_blur_only_when_given()
     {
         var w = await WorldWithExploration();

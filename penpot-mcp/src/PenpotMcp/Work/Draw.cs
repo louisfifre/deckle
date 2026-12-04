@@ -188,7 +188,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             }
             if (s.Replace && s.Inside is not null && objects.ContainsKey(parent))
                 foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
-                             .Where(kv => !Workspace.IsHidden(kv.Value) && PlainText.Same(Workspace.Str(kv.Value["name"]) ?? "", s.Name)).ToList())
+                             .Where(kv => Workspace.Str(kv.Value["parentId"]) == parent.ToString() && !Workspace.IsHidden(kv.Value) && PlainText.Same(Workspace.Str(kv.Value["name"]) ?? "", s.Name)).ToList())
                 {
                     var hiddenName = Workspace.ReplacedName(s.Name);
                     changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
