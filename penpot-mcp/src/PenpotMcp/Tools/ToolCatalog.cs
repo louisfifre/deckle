@@ -130,15 +130,17 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
-                "Exports one board, or every board of a page, as PNG images to show the person (a whole page shows its visible boards and says how many hidden ones it left out), with the names of the shapes inside each board for change_shapes, and a line for each text that may wrap past its box (for a whole page, a board whose list would pass about 20 000 characters of reply gets one line with its shape count; ask for it with board).",
+                "Exports one board, or every board of a page, as PNG images to show the person (a whole page shows its visible boards and says how many hidden ones it left out), with the names of the shapes inside each board for change_shapes, and a line for each text that may wrap past its box (for a whole page, a board whose list would pass about 20 000 characters of reply gets one line with its shape count; ask for it with board). For a large page, call with shapes false (the images and one line per board, no shape lists), then with board for one board's list.",
                 Schema(["application", "page"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
-                    ("board", Str("Board name, a nested board too (its name when only one visible board has it, or Parent/Child). Omit it for every top-level board of the page."))),
+                    ("board", Str("Board name, a nested board too (its name when only one visible board has it, or Parent/Child). Omit it for every top-level board of the page.")),
+                    ("shapes", new JsonObject { ["type"] = "boolean", ["description"] = "Default true. false returns the images and one line per board (name, size, place), without the lists of shapes: for a large page, call with shapes false, then with board for one board's list." })),
                 async (a, ct) =>
                 {
                     var (text, images) = await new ShowBoards(c.Api, c.Images).RunAsync(
-                        Args.Required(a, "application"), Args.Required(a, "page"), Args.Optional(a, "board"), ct);
+                        Args.Required(a, "application"), Args.Required(a, "page"), Args.Optional(a, "board"), ct,
+                        !(a["shapes"] is JsonValue sv && sv.TryGetValue<bool>(out var withShapes) && !withShapes));
                     return new ToolOutput(text, images);
                 },
                 ReadOnly: true));

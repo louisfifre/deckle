@@ -8,7 +8,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
     private readonly Workspace _ws = new(api);
 
     public async Task<(string Text, IReadOnlyList<byte[]> Images)> RunAsync(
-        string application, string page, string? board, CancellationToken ct)
+        string application, string page, string? board, CancellationToken ct, bool listShapes = true)
     {
         var app = await _ws.FindApplicationAsync(application, ct);
         var (file, layout) = await _ws.LoadAsync(app, ct);
@@ -41,6 +41,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var text = string.Join("\n", pngs.Zip(boards).Select(p =>
         {
             var head = $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
+            if (!listShapes) return head;
             var names = ShapeNames(objects, p.Second.Id, board is null ? ReplyBudget - used - head.Length : null);
             used += head.Length + names.Length + 1;
             return head + names;

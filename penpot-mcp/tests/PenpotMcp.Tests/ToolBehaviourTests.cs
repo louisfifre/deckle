@@ -248,6 +248,25 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Show_boards_without_shapes_gives_the_images_and_one_line_per_board()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Big A", 10, 20, 500, 400),
+            new ShapeSpec("rectangle", "Cell number 1", 0, 0, 5, 5, Inside: "Big A"),
+            new ShapeSpec("board", "Big B", 600, 0, 300, 200),
+            new ShapeSpec("rectangle", "Cell number 2", 0, 0, 5, 5, Inside: "Big B"));
+        var (text, images) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", null, Ct, false);
+        Assert.Equal(2, images.Count);
+        Assert.Equal(2, text.Split((char)10).Length);
+        Assert.Contains("« Big A »", text);
+        Assert.Contains("500×400", text);
+        Assert.DoesNotContain("Cell number", text);
+        var (one, _) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", "Big A", Ct);
+        Assert.Contains("« Cell number 1 »", one);
+    }
+
+    [Fact]
     public async Task Copy_board_copies_a_nested_board_to_the_top_level_or_inside_another_board_and_names_the_paths_when_ambiguous()
     {
         var w = await WorldWithExploration();
