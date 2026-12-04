@@ -146,6 +146,7 @@ public sealed partial class BrowserWindow : Window
         // its site alone, and keeps no session.
         bool sessionSetAside = false;
         _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
+        Nav.OpenPaneLength = _session.PanelWidth;
         if (sessionSetAside) ShowSessionBar();
         if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
@@ -208,6 +209,9 @@ public sealed partial class BrowserWindow : Window
 
     private void OnPaneToggleClick(object sender, RoutedEventArgs e) => TogglePanel();
 
+    // The button runs what F11 runs.
+    private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
+
     // The rail shows the icons: the button row in a column, the tiles and the
     // lines as far as they fit; the address field needs the open pane. A
     // narrow window hides the panel, and a button over the page opens it.
@@ -219,7 +223,14 @@ public sealed partial class BrowserWindow : Window
         // The foot: downloads on the left, settings on the right; in the rail, one above the other.
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
-        ButtonStack.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
+        // The row's two groups: side by side when open; in the rail, one
+        // column, the left group then the right one.
+        ButtonStackLeft.Orientation = ButtonStackRight.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
+        Grid.SetColumn(ButtonStackRight, open ? 2 : 0);
+        Grid.SetRow(ButtonStackRight, open ? 0 : 1);
+        ButtonStackRight.Margin = open ? new Thickness(0, 4, 4, 4) : new Thickness(4, 0, 0, 4);
+        ButtonStackRight.HorizontalAlignment = open ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        ApplyPanelGrip();
         NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen && _app is null ? Visibility.Visible : Visibility.Collapsed;
         PinnedLayout.MinItemWidth = open ? 64 : 36;
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;

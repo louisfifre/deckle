@@ -12,7 +12,8 @@ public static class SessionStore
     private sealed record Entry(string? Url, string? Title, string? PinnedAddress = null);
 
     // SelectedIndex counts the pinned sites first, then the tabs; -1 is none.
-    private sealed record Document(List<Entry>? Pinned, List<Entry>? Tabs, int SelectedIndex);
+    // PanelWidth is absent from a file saved before it existed: the default width.
+    private sealed record Document(List<Entry>? Pinned, List<Entry>? Tabs, int SelectedIndex, double? PanelWidth = null);
 
     public static void Save(BrowserSession session, string path)
     {
@@ -20,7 +21,8 @@ public static class SessionStore
         var document = new Document(
             [.. session.Pinned.Select(i => new Entry(i.Url, i.Title, i.PinnedAddress))],
             [.. session.Tabs.Select(i => new Entry(i.Url, i.Title))],
-            all.FindIndex(i => i.Id == session.SelectedId));
+            all.FindIndex(i => i.Id == session.SelectedId),
+            session.PanelWidth);
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         string temp = path + ".tmp";
@@ -56,6 +58,8 @@ public static class SessionStore
             }
             foreach (Entry e in document.Tabs ?? [])
                 session.Restore(new BrowserItem(Guid.NewGuid(), e.Url ?? "", e.Title ?? "", false));
+
+            if (document.PanelWidth is { } width) session.PanelWidth = width;
 
             List<BrowserItem> all = [.. session.Pinned, .. session.Tabs];
             if (document.SelectedIndex >= 0 && document.SelectedIndex < all.Count)

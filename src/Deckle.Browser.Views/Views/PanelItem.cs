@@ -125,12 +125,11 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         {
             if (!Set(ref _isHovered, value)) return;
             Raise(nameof(CloseVisibility));
-            Raise(nameof(GripVisibility));
         }
     }
 
     /// <summary>True while the panel is a rail: a tab's line is its icon alone.
-    /// Its title, grip and close button cut by the rail's edge left a stray
+    /// Its title and close button cut by the rail's edge left a stray
     /// sliver of each beside the icon.</summary>
     public bool InRail
     {
@@ -140,7 +139,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
             if (!Set(ref _inRail, value)) return;
             Raise(nameof(TitleVisibility));
             Raise(nameof(CloseVisibility));
-            Raise(nameof(GripVisibility));
         }
     }
 
@@ -148,9 +146,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 
     // The close button of a tab's line shows on hover and on the selected one.
     public Visibility CloseVisibility => !_inRail && (_isHovered || _isSelected) ? Visibility.Visible : Visibility.Collapsed;
-
-    // The grip that says a line can be dragged shows under the pointer only.
-    public Visibility GripVisibility => !_inRail && _isHovered ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsPlaying
     {

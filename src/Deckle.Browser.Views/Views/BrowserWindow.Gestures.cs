@@ -87,6 +87,25 @@ public sealed partial class BrowserWindow
     public bool ClickBackForReview() => InvokeByAutomation(BackButton);
     public bool ClickForwardForReview() => InvokeByAutomation(ForwardButton);
     public bool ClickReloadForReview() => InvokeByAutomation(ReloadButton);
+    /// <summary>The row's buttons in the order they are laid out, left to right
+    /// then top to bottom, as the row draws them now.</summary>
+    public string ButtonRowOrderForReview
+    {
+        get
+        {
+            (string Name, Button Button)[] buttons =
+            [
+                ("pane-toggle", PaneToggleButton), ("full-screen", FullScreenButton),
+                ("back", BackButton), ("forward", ForwardButton), ("reload", ReloadButton),
+            ];
+            return string.Join(",", buttons
+                .Select(b => (b.Name, At: b.Button.TransformToVisual(ButtonRow).TransformPoint(new Windows.Foundation.Point(0, 0))))
+                .OrderBy(b => Math.Round(b.At.Y)).ThenBy(b => b.At.X)
+                .Select(b => b.Name));
+        }
+    }
+
+    public bool ClickFullScreenForReview() => InvokeByAutomation(FullScreenButton);
 
     public bool BackEnabledForReview => BackButton.IsEnabled;
     public bool ForwardEnabledForReview => ForwardButton.IsEnabled;
@@ -153,12 +172,11 @@ public sealed partial class BrowserWindow
         && (FindAll<TextBlock>(container).Any(t => t.Text == panel.Tooltip && t.Visibility == Visibility.Visible && t.ActualWidth > 0)
             || FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0));
 
-    /// <summary>Whether the tab's line draws its grip, the mark that says it
-    /// can be dragged.</summary>
-    public bool TabGripShownForReview(Guid id) =>
+    /// <summary>Whether the tab's line draws its close cross.</summary>
+    public bool TabCloseShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
-        && FindAll<FontIcon>(container).Any(i => i.Glyph == Glyphs.Browser.Grip && i.Visibility == Visibility.Visible);
+        && FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0);
 
     /// <summary>A middle click on the tab's line. Not a pointer event: the
     /// handler's own close.</summary>

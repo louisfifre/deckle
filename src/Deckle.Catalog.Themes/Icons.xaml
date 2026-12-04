@@ -73,6 +73,8 @@
     <x:String x:Key="Icon.Browser.Forward">&#xE72A;</x:String>
     <!-- Segoe Fluent "GlobalNavigationButton" (E700), the pane toggle. -->
     <x:String x:Key="Icon.Browser.Pane">&#xE700;</x:String>
+    <!-- Segoe Fluent "FullScreen" (E740), the full-screen button. -->
+    <x:String x:Key="Icon.Browser.FullScreen">&#xE740;</x:String>
     <!-- The site settings button. -->
     <x:String x:Key="Icon.Browser.SiteSettings">&#xE72E;</x:String>
     <!-- The blocker's state shield. -->
@@ -85,8 +87,6 @@
     <x:String x:Key="Icon.Browser.Mute">&#xE74F;</x:String>
     <!-- The plus: a new tab. -->
     <x:String x:Key="Icon.Browser.NewTab">&#xE710;</x:String>
-    <!-- The tab's drag grip. -->
-    <x:String x:Key="Icon.Browser.Grip">&#xE784;</x:String>
     <!-- Picture in picture. -->
     <x:String x:Key="Icon.Browser.PictureInPicture">&#xEE49;</x:String>
     <!-- The downloads button. -->

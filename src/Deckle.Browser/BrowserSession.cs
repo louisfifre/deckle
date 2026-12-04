@@ -6,10 +6,20 @@ public sealed class BrowserSession
 {
     private readonly List<BrowserItem> _pinned = [];
     private readonly List<BrowserItem> _tabs = [];
+    private double _panelWidth = Deckle.Browser.PanelWidth.Default;
 
     public IReadOnlyList<BrowserItem> Pinned => _pinned;
     public IReadOnlyList<BrowserItem> Tabs => _tabs;
     public Guid? SelectedId { get; private set; }
+
+    /// <summary>The open panel's width, kept with the session (PanelWidth gives
+    /// the bounds). Setting it does not raise Changed: the window saves it when
+    /// the drag ends.</summary>
+    public double PanelWidth
+    {
+        get => _panelWidth;
+        set => _panelWidth = Deckle.Browser.PanelWidth.Clamp(value);
+    }
 
     public event EventHandler? Changed;
 

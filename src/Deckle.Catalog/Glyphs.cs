@@ -105,6 +105,8 @@ public static class Glyphs
         public const string Back = "";
         public const string Forward = "";
         public const string Pane = "";
+        // Segoe Fluent "FullScreen" (E740), the full-screen button.
+        public const string FullScreen = "";
         // The site settings button.
         public const string SiteSettings = "\uE72E";
         // The blocker's state shield.
@@ -117,8 +119,6 @@ public static class Glyphs
         public const string Mute = "\uE74F";
         // The plus: a new tab.
         public const string NewTab = "\uE710";
-        // The tab's drag grip.
-        public const string Grip = "\uE784";
         // Picture in picture.
         public const string PictureInPicture = "\uEE49";
         // The downloads button.

@@ -64,14 +64,42 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- The button row: pane toggle, back, forward, reload. It
-                         is the window's drag region (SetTitleBar); in the rail
-                         it stands in a column. The glyphs are 12, Explorer's
-                         size for its back, forward and refresh: at the title
-                         bar's 16 they read as large beside the page (Louis,
-                         2026-11-29). -->
+                    <!-- The panel's right edge: a thin grip that sets the open
+                         pane's width by a drag (PanelResizeGrip). Over every
+                         row, last in the grid so it takes the pointer on the
+                         edge; shown in the open pane only. -->
+                    <local:PanelResizeGrip x:Name="PanelGrip"
+                                           Grid.RowSpan="7"
+                                           Width="6"
+                                           HorizontalAlignment="Right"
+                                           Background="Transparent"
+                                           IsTabStop="False"
+                                           Canvas.ZIndex="1"
+                                           PointerPressed="OnPanelGripPressed"
+                                           PointerMoved="OnPanelGripMoved"
+                                           PointerReleased="OnPanelGripReleased"
+                                           PointerCaptureLost="OnPanelGripCaptureLost" />
+
+                    <!-- The button row: on the left the pane toggle and full
+                         screen (room after them for one more), on the right
+                         back, forward and reload (Louis, 2026-12-03). It is
+                         the window's drag region (SetTitleBar). In the rail
+                         the two groups stand one above the other, in one
+                         column (ApplyPaneState). The glyphs are 12,
+                         Explorer's size for its back, forward and refresh: at
+                         the title bar's 16 they read as large beside the page
+                         (Louis, 2026-11-29). -->
                     <Grid x:Name="ButtonRow" Background="Transparent" MinHeight="40">
-                        <StackPanel x:Name="ButtonStack" Orientation="Horizontal" Spacing="2" Margin="4,4,0,4"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="ButtonStackLeft" Orientation="Horizontal" Spacing="2" Margin="4,4,0,4"
                                     HorizontalAlignment="Left">
                             <Button x:Name="PaneToggleButton"
                                     x:Uid="BrowserPaneToggleButton"
@@ -80,6 +108,23 @@
                                     Click="OnPaneToggleClick">
                                 <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="12" />
                             </Button>
+                            <Button x:Name="FullScreenButton"
+                                    x:Uid="BrowserFullScreenButton"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    Width="36" Height="32" Padding="0"
+                                    Click="OnFullScreenClick">
+                                <FontIcon Glyph="{StaticResource Icon.Browser.FullScreen}" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="PrivateLabel"
+                                   x:Uid="BrowserPrivateLabel"
+                                   Grid.Column="1"
+                                   Visibility="Collapsed"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="ButtonStackRight" Orientation="Horizontal" Spacing="2" Margin="0,4,4,4"
+                                    Grid.Column="2" HorizontalAlignment="Right">
                             <Button x:Name="BackButton"
                                     x:Uid="BrowserBackButton"
                                     Style="{StaticResource SubtleButtonStyle}"
@@ -103,12 +148,6 @@
                                     Click="OnReloadClick">
                                 <FontIcon Glyph="{StaticResource Icon.Refresh}" FontSize="12" />
                             </Button>
-                            <TextBlock x:Name="PrivateLabel"
-                                       x:Uid="BrowserPrivateLabel"
-                                       Visibility="Collapsed"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0"
-                                       Style="{StaticResource BodyStrongTextBlockStyle}" />
                         </StackPanel>
                     </Grid>
 
@@ -246,11 +285,11 @@
                     </Button>
 
                     <!-- The tabs: a line is the icon first, the title, then on
-                         hover a grip, and the close button at the right edge,
-                         on hover or selection. Dragging a line reorders the
-                         session's tabs. A grip drawn on every line read as an
-                         odd mark and took the close button's place (Louis,
-                         2026-11-29): it shows only under the pointer. -->
+                         the close button at the right edge, on hover or
+                         selection. Dragging a line reorders the session's
+                         tabs; the line carries no grip, the cross is the only
+                         mark on it (Louis, 2026-12-03: a grip with no hand
+                         over it says nothing). -->
                     <ListView x:Name="TabList"
                               x:Uid="BrowserTabList"
                               Grid.Row="4"
@@ -282,7 +321,6 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.ContextFlyout>
                                         <MenuFlyout>
@@ -304,12 +342,7 @@
                                                Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
-                                    <FontIcon Grid.Column="2"
-                                              Glyph="{StaticResource Icon.Browser.Grip}" FontSize="14"
-                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                              VerticalAlignment="Center"
-                                              Visibility="{x:Bind GripVisibility, Mode=OneWay}" />
-                                    <Button Grid.Column="3"
+                                    <Button Grid.Column="2"
                                             x:Uid="BrowserCloseTabButton"
                                             Tag="{x:Bind}"
                                             Style="{StaticResource SubtleButtonStyle}"
