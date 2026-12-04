@@ -88,6 +88,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
                 var leaf = (s["content"] as System.Text.Json.Nodes.JsonObject)?["children"]?[0]?["children"]?[0]?["children"]?[0];
                 if (leaf is not null)
                     line += $" · {(leaf["fontId"] is null ? "default font" : Workspace.Str(leaf["fontFamily"]))} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
+                if (TextFit.Warning(s) is { } overflow) line += "\n  " + overflow;
                 if (IsInstance(s))
                 {
                     var texts = ChangeShapes.Within(objects, kv.Key).Where(t => Workspace.Str(t.Value["type"]) == "text" && !Workspace.IsHidden(t.Value))

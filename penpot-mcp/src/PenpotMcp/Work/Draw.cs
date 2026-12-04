@@ -153,6 +153,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
             var asked = "";
+            string? overflow = null;
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
             if (s.Replace && s.Inside is not null && objects.ContainsKey(parent))
                 foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
@@ -206,6 +207,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     }).ToList();
                     changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, text, size,
                         color, colorOpacity, prepared[index], s.Opacity, icon, s.TextAlign, s.VerticalAlign, runs));
+                    if (!icon) overflow = TextFit.Warning((JsonObject)changes[^1]["obj"]!);
                     break;
                 }
                 default:
@@ -242,6 +244,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 where += $", behind {Workspace.Q(s.Behind)}";
             }
             lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}{asked}");
+            if (overflow is not null) lines.Add(overflow);
         }
         if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 

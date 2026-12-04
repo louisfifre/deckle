@@ -2026,6 +2026,27 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_text_that_may_wrap_past_its_box_is_said_by_draw_change_and_show_boards()
+    {
+        var w = await WorldWithExploration();
+        var drawn = await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200),
+            new ShapeSpec("text", "Long", 0, 0, 100, 20, Inside: "Card", Text: "one two three four five six seven eight nine ten"),
+            new ShapeSpec("text", "Short", 0, 50, 100, 20, Inside: "Card", Text: "Hello"));
+        Assert.Matches(@"text « Long » may need about \d+ lines \(about \d+ px\); its box is 20 px high", drawn);
+        Assert.Equal(2, drawn.Split("may need").Length);
+
+        var changed = await ChangeOnWork(w, new ShapeChange("Card", "Long", Height: 10), new ShapeChange("Card", "Short", Text: "one two three four five six seven eight nine ten"));
+        Assert.Matches(@"text « Long » may need about \d+ lines \(about \d+ px\); its box is 10 px high", changed);
+        Assert.Matches(@"text « Short » may need about \d+ lines", changed);
+
+        var (shown, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
+        Assert.Contains("  text « Long » may need about", shown);
+
+        var fixedUp = await ChangeOnWork(w, new ShapeChange("Card", "Long", Height: 120));
+        Assert.DoesNotContain("may need", fixedUp);
+    }
+
+    [Fact]
     public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
     {
         Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));

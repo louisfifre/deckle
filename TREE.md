@@ -288,6 +288,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── RenderQueue.cs
 │   │       │   ├── Repeats.cs
 │   │       │   ├── ShowBoards.cs
+│   │       │   ├── TextFit.cs
 │   │       │   └── Workspace.cs
 │   │       ├── PenpotMcp.csproj
 │   │       └── Program.cs

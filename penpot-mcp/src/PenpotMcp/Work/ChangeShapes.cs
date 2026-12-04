@@ -258,6 +258,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     r = r with { Width = resized.Width, Height = resized.Height };
                     stretched = resized.Rects;
                 }
+                copy["width"] = r.Width;
+                copy["height"] = r.Height;
                 moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
                 sets.AddRange(Shapes.Placed(r));
                 if (isText && !content) sets.Add(("position-data", null));
@@ -291,6 +293,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
             lines.Add($"{(c.Shape is null ? "board " + Workspace.Q(c.Board) : $"{Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}")}: {string.Join(", ", said)}");
+            if (isText)
+            {
+                copy["name"] = c.Name ?? Workspace.Str(shape["name"]);
+                if (TextFit.Warning(copy) is { } overflow) lines.Add(overflow);
+            }
             if (Workspace.MainComponentOf(objects, id) is { } main && !mains.Contains(main)) mains.Add(main);
         }
         foreach (var main in mains) lines.Add($"{Workspace.Q(main)} {Workspace.LibraryUpdateNote}");
