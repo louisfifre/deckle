@@ -55,6 +55,7 @@ public sealed partial class BrowserWindow : Window
     private readonly string _historyPath = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "history.json");
     private readonly History _history;
     private readonly SearchEngines _engines;
+    private readonly BrowserSettings _settings;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _historyTimer;
     private readonly ClosedTabs _closedTabs = new();
     private CoreWebView2Environment? _environment;
@@ -178,6 +179,9 @@ public sealed partial class BrowserWindow : Window
         // keeps none.
         _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
         _engines = _app is null ? SearchEnginesStore.Load(EnginesPath) : new SearchEngines();
+        _settings = _app is null ? BrowserSettingsStore.Load(SettingsPath) : new BrowserSettings();
+        _settings.Changed += (_, _) => ApplySettings();
+        ApplySettings();
         _historyTimer = DispatcherQueue.CreateTimer();
         _historyTimer.Interval = TimeSpan.FromSeconds(2);
         _historyTimer.IsRepeating = false;

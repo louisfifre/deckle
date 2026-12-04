@@ -22,6 +22,7 @@
                         Spacing="{StaticResource SettingsCardSpacing}">
                 <catalog:SettingsPageHeader x:Name="Header" x:Uid="BrowserSettingsHeader" HasResetAll="False" />
                 <local:SearchSettings />
+                <local:HistorySettings />
             </StackPanel>
         </Grid>
     </ScrollViewer>

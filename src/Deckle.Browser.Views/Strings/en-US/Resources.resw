@@ -475,4 +475,45 @@
   <data name="SearchSettings_AddressWithoutWords" xml:space="preserve">
     <value>The address needs %s where the words go.</value>
   </data>
+
+  <!-- Settings: history -->
+  <data name="HistorySettingsSection.Title" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistorySettingsKeep.Header" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsKeep.Description" xml:space="preserve">
+    <value>Pages you visit are remembered for the address field and the history list.</value>
+  </data>
+  <data name="HistorySettingsKeepSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsClear.Header" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClear.Description" xml:space="preserve">
+    <value>Forget every page you visited.</value>
+  </data>
+  <data name="HistorySettingsClearButton.Content" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClearButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsCleared.Text" xml:space="preserve">
+    <value>History cleared.</value>
+  </data>
+  <data name="HistorySettings_ResetKeep" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="HistorySettings_ClearTitle" xml:space="preserve">
+    <value>Clear history?</value>
+  </data>
+  <data name="HistorySettings_ClearBody" xml:space="preserve">
+    <value>Every page you visited is forgotten, in the address field and in the history list. This cannot be undone.</value>
+  </data>
+  <data name="HistorySettings_ClearVerb" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
 </root>

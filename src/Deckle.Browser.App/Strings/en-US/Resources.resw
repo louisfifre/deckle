@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- The words Deckle.Catalog reads from the host app's root map (Loc.Get):
+       the confirmation gate's Cancel, the reset wheel and the settings page
+       header's Reset all. Mirrors of the keys in Deckle.App's Resources.resw,
+       the same words; the browser's own words are in Deckle.Browser.Views. -->
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SettingsPageHeader_ResetAll" xml:space="preserve">
+    <value>Reset all</value>
+  </data>
+  <data name="SettingsPageHeader_ResetAllTooltip" xml:space="preserve">
+    <value>Reset this page to defaults</value>
+  </data>
+  <data name="SettingsPageHeader_ResetAllDialogTitle" xml:space="preserve">
+    <value>Reset this page?</value>
+  </data>
+  <data name="SettingsPageHeader_ResetAllDialogBody" xml:space="preserve">
+    <value>The values on this page go back to their defaults.</value>
+  </data>
+</root>

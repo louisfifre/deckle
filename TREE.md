@@ -977,6 +977,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Browser.Adblock.csproj
 │   │   └── NativeAdblock.cs
 │   ├── Deckle.Browser.App/
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
 │   │   ├── AccessibilityWalk.cs
 │   │   ├── AdblockProbe.cs
 │   │   ├── AdblockWalk.cs
@@ -1022,6 +1025,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── BrowserSettingsContext.cs
 │   │   │   │   ├── BrowserSettingsPage.xaml
 │   │   │   │   ├── BrowserSettingsPage.xaml.cs
+│   │   │   │   ├── HistorySettings.xaml
+│   │   │   │   ├── HistorySettings.xaml.cs
 │   │   │   │   ├── ResetWheel.cs
 │   │   │   │   ├── SearchSettings.xaml
 │   │   │   │   └── SearchSettings.xaml.cs

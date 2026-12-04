@@ -21,13 +21,29 @@ public sealed partial class BrowserWindow
     private BrowserSettingsPage? _settingsPage;
     private bool _settingsShown;
 
-    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines);
+    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines, _settings, SaveSettings, _history, SaveHistory);
 
     private BrowserSettingsContext? _settingsContext;
 
     // The search engines: the person's, read from the module's folder. A private window reads
     // them (its default engine is the person's) but keeps its own changes in memory.
     private static string EnginesPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "search-engines.json");
+
+    private static string SettingsPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "settings.json");
+
+    // The person's settings are written when a gesture ends; a private window changes its own copy only.
+    private void SaveSettings()
+    {
+        if (!KeepsSession) return;
+        try { BrowserSettingsStore.Save(_settings, SettingsPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+        }
+    }
+
+    // What a value of the settings changes in the window: history recorded or not.
+    private void ApplySettings() => _history.IsRecording = _settings.KeepHistory;
 
     private void SaveEngines()
     {

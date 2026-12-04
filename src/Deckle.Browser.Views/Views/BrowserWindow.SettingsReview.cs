@@ -48,4 +48,30 @@ public sealed partial class BrowserWindow
     /// <summary>The address the address field builds for the words typed: what pressing Enter would open
     /// (null when the text is empty). The text is typed into the field as the walk types it.</summary>
     public Uri? AddressForReview(string typed) => AddressInput.Resolve(typed, _engines);
+
+    // ── The history ──────────────────────────────────────────────────────
+
+    private HistorySettings? HistorySection => _settingsPage?.SectionList.OfType<HistorySettings>().FirstOrDefault();
+
+    /// <summary>Flips "Keep history" through its switch's own automation peer.</summary>
+    public bool KeepHistoryForReview(bool keep) => HistorySection?.KeepForReview(keep) ?? false;
+
+    /// <summary>Whether history is being kept, as the settings hold it.</summary>
+    public bool HistoryKeptForReview => _settings.KeepHistory;
+
+    /// <summary>What a confirmed "Clear history" does, without the dialog. Refused unless the window's data
+    /// is the self-check's own: the walk must never delete a person's history.</summary>
+    public bool ClearHistoryForReview(string selfCheckRoot)
+    {
+        if (!IsUnderForReview(_historyPath, selfCheckRoot) || HistorySection is not { } section) return false;
+        section.ClearForReview();
+        return true;
+    }
+
+    /// <summary>Whether the clear said it was done in place.</summary>
+    public bool HistoryClearedShownForReview => HistorySection?.ClearedShownForReview ?? false;
+
+    private static bool IsUnderForReview(string path, string root) =>
+        Path.GetFullPath(path).StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
 }
