@@ -970,6 +970,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
+│   │   ├── SplitRatio.cs
 │   │   ├── UboRelease.cs
 │   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
@@ -3160,6 +3161,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
+│   │   ├── SplitRatioTests.cs
 │   │   ├── UboReleaseTests.cs
 │   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
