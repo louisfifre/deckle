@@ -10,6 +10,48 @@ internal static class SortingPrompt
     /// <summary>How much of the text the model reads.</summary>
     public const int TextLimit = 6000;
 
+    // The reply is about 150 tokens; the cap leaves room for the model's own
+    // thinking (Claude counts it in max_tokens) and stops a runaway answer. A
+    // reply cut short is unparsable and its mail waits in Triage, never set aside.
+    public const int MaxReplyTokens = 2048;
+
+    // The reply System asks for, as a schema the provider enforces where it can.
+    // Every property is required and none is added: the structured-output
+    // subset of the providers takes nothing looser. MailFacts.Parse still
+    // validates, for a provider that drops the schema.
+    public const string ResponseSchema = """
+        {
+          "type": "object",
+          "properties": {
+            "asks": { "type": "string", "enum": ["yes", "no", "unsure"] },
+            "changes_something": { "type": "boolean" },
+            "set_aside_reason": {
+              "type": ["string", "null"],
+              "enum": ["newsletter", "promotion", "receipt", "no_action_needed", null]
+            },
+            "title": { "type": "string" },
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "date": { "type": "string" },
+                    "time": { "type": ["string", "null"] },
+                    "quote": { "type": "string" }
+                  },
+                  "required": ["date", "time", "quote"],
+                  "additionalProperties": false
+                },
+                { "type": "null" }
+              ]
+            },
+            "matter_numbers": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["asks", "changes_something", "set_aside_reason", "title", "deadline", "matter_numbers"],
+          "additionalProperties": false
+        }
+        """;
+
     public const string System = """
         You sort ONE incoming mail for the mailbox owner, called "the owner". The owner's own details are replaced by tags such as [OWNER_EMAIL], [OWNER_NAME], [OWNER_PHONE], [IBAN]; keep them as they are.
 

@@ -31,7 +31,9 @@ public sealed class MailSorter(IGenerationEngine engine, string model, Masker ma
             SortingPrompt.UserText(mail, maskedText, masker),
             Label: "mail-sort",
             Temperature: 0,
-            Cache: PromptCacheScope.SystemPrompt);
+            Cache: PromptCacheScope.SystemPrompt,
+            JsonSchema: SortingPrompt.ResponseSchema,
+            MaxOutputTokens: SortingPrompt.MaxReplyTokens);
 
         GenerationResult generation;
         try

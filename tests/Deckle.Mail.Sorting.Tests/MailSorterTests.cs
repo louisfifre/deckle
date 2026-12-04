@@ -47,6 +47,16 @@ public class MailSorterTests
     }
 
     [Fact]
+    public void TheRequestCarriesTheReplySchemaAndTheOutputCap()
+    {
+        var (_, engine) = Run(Reply("yes"));
+
+        var request = Assert.Single(engine.Requests);
+        Assert.Equal(SortingPrompt.ResponseSchema, request.JsonSchema);
+        Assert.Equal(SortingPrompt.MaxReplyTokens, request.MaxOutputTokens);
+    }
+
+    [Fact]
     public void UnsureWithAReasonIsADoubtfulSetAside()
     {
         var judgment = Run(Reply("unsure", reason: "promotion")).Outcome.Judgment;
