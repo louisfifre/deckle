@@ -72,15 +72,34 @@ public readonly record struct CaptionColour(byte R, byte G, byte B)
         return new CaptionColour((byte)r, (byte)g, (byte)b);
     }
 
-    public static CaptionColour? FromScriptResult(string? scriptResult)
+}
+
+public static class CaptionPage
+{
+    public const string ReadScript =
+        "(()=>{let theme='';for(const m of document.querySelectorAll('meta[name=\"theme-color\"]')){"
+        + "if(!m.media||matchMedia(m.media).matches){theme=m.content;break}}"
+        + "const bg=e=>e?getComputedStyle(e).backgroundColor:'';"
+        + "return {theme:theme,body:bg(document.body),html:bg(document.documentElement)}})()";
+
+    public static CaptionColour? Read(string? scriptResult)
     {
         if (string.IsNullOrWhiteSpace(scriptResult)) return null;
-        string text = scriptResult.Trim();
-        if (text.StartsWith('"'))
+        try
         {
-            try { text = JsonSerializer.Deserialize<string>(text) ?? ""; }
-            catch (JsonException) { return null; }
+            using JsonDocument document = JsonDocument.Parse(scriptResult);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            foreach (string name in new[] { "theme", "body", "html" })
+            {
+                if (document.RootElement.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+                    && CaptionColour.Parse(value.GetString()) is { } colour)
+                    return colour;
+            }
+            return null;
         }
-        return Parse(text);
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

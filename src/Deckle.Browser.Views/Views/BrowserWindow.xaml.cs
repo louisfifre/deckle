@@ -482,6 +482,7 @@ public sealed partial class BrowserWindow : Window
         SecurityWire(panel, core);
         AdblockWire(panel, core);
         PageMenuWire(panel, core);
+        if (_app is not null) AppTitleWire(panel, core);
         core.DocumentTitleChanged += (_, _) =>
         {
             BrowserActivity.LabelChanged();

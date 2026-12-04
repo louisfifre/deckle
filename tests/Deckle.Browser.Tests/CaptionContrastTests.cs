@@ -73,17 +73,35 @@ public sealed class CaptionContrastTests
     [InlineData("rgba(0, 0, 0, 0)")]
     [InlineData("transparent")]
     public void WhatIsNotAnOpaqueColourIsRefused(string? css) => Assert.Null(CaptionColour.Parse(css));
+}
 
-    [Theory]
-    [InlineData("\"#1e90ff\"", 30, 144, 255)]
-    [InlineData("\"rgb(255, 255, 255)\"", 255, 255, 255)]
-    public void AScriptResultIsRead(string result, byte r, byte g, byte b) =>
-        Assert.Equal(new CaptionColour(r, g, b), CaptionColour.FromScriptResult(result));
+[Trait("Category", "unit")]
+public sealed class CaptionPageTests
+{
+    [Fact]
+    public void TheThemeColourComesFirst() =>
+        Assert.Equal(new CaptionColour(30, 144, 255),
+            CaptionPage.Read("{\"theme\":\"#1e90ff\",\"body\":\"rgb(255, 255, 255)\",\"html\":\"rgba(0, 0, 0, 0)\"}"));
+
+    [Fact]
+    public void WithoutAThemeColourTheBodyBackgroundFollows() =>
+        Assert.Equal(new CaptionColour(255, 255, 255),
+            CaptionPage.Read("{\"theme\":\"\",\"body\":\"rgb(255, 255, 255)\",\"html\":\"rgb(0, 0, 0)\"}"));
+
+    [Fact]
+    public void ATransparentBodyLeavesTheRootsBackground() =>
+        Assert.Equal(new CaptionColour(10, 20, 30),
+            CaptionPage.Read("{\"theme\":\"\",\"body\":\"rgba(0, 0, 0, 0)\",\"html\":\"rgb(10, 20, 30)\"}"));
+
+    [Fact]
+    public void AnUnreadableThemeColourFallsBackToTheBackground() =>
+        Assert.Equal(new CaptionColour(1, 2, 3),
+            CaptionPage.Read("{\"theme\":\"teal\",\"body\":\"rgb(1, 2, 3)\",\"html\":\"\"}"));
 
     [Theory]
     [InlineData(null)]
     [InlineData("null")]
-    [InlineData("\"\"")]
-    [InlineData("\"rgba(0, 0, 0, 0)\"")]
-    public void ANullOrEmptyScriptResultGivesNoColour(string? result) => Assert.Null(CaptionColour.FromScriptResult(result));
+    [InlineData("not json")]
+    [InlineData("{\"theme\":\"\",\"body\":\"rgba(0, 0, 0, 0)\",\"html\":\"rgba(0, 0, 0, 0)\"}")]
+    public void ANoColourPageGivesNone(string? result) => Assert.Null(CaptionPage.Read(result));
 }
