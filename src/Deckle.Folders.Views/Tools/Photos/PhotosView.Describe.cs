@@ -40,7 +40,9 @@ internal sealed partial class PhotosView
     {
         if (_descriptions is null || _place is not { } place || _tiles.Count == 0) return;
         DescribeResult.IsOpen = false;
-        List<PhotoFile> photos = [.. _tiles.Select(t => t.Photo)];
+        // A model describes photos; the videos of the folder are left out.
+        List<PhotoFile> photos = [.. _tiles.Select(t => t.Photo).Where(p => !p.IsVideo)];
+        if (photos.Count == 0) return;
         (PhotoDescriptionRun? run, PhotoDescriptionFailure? notReady) = await _descriptions.StartFolderAsync(place.Path, photos);
         if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, place.Path)) return;
         if (notReady is { } failure)
@@ -116,7 +118,7 @@ internal sealed partial class PhotosView
 
     private void ShowRun()
     {
-        bool hasPhotos = _descriptions is not null && _tiles.Count > 0;
+        bool hasPhotos = _descriptions is not null && _tiles.Any(t => !t.IsVideo);
         if (_run is { IsRunning: true } run)
         {
             int described = run.Described;

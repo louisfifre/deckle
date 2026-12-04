@@ -155,6 +155,23 @@
                                 Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                 Visibility="{x:Bind PlaceholderVisibility, Mode=OneWay}" />
                         <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                        <!-- A video's play sign and its length, at the bottom left. -->
+                        <Border Margin="6"
+                                Padding="6,2"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Bottom"
+                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                Visibility="{x:Bind VideoVisibility}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <FontIcon Glyph="&#xE768;" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind DurationText, Mode=OneWay}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                         <Border Width="24"
                                 Height="24"
                                 Margin="6"
@@ -273,6 +290,13 @@
                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                 </Border>
                 <Image x:Name="LargeImage" Stretch="Uniform" />
+                <!-- A video plays here, inside the product, with the system's
+                     transport controls; the picture is its poster. -->
+                <MediaPlayerElement x:Name="LargePlayer"
+                                    AreTransportControlsEnabled="True"
+                                    AutoPlay="False"
+                                    Stretch="Uniform"
+                                    Visibility="Collapsed" />
                 <!-- The mark's sign, with its word. -->
                 <Border x:Name="LargeMarkSign"
                         Margin="8"
@@ -344,6 +368,12 @@
                               ToolTipService.ToolTip="{x:Bind Name}"
                               AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
                             <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                            <FontIcon Glyph="&#xE768;"
+                                      FontSize="12"
+                                      Margin="4"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Bottom"
+                                      Visibility="{x:Bind VideoVisibility}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

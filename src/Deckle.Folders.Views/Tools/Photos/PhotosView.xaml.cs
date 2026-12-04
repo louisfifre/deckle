@@ -8,7 +8,7 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The photo tool's centre (spec, Photos; boards 12.4, 12.5, 12.6, 12.22): the
+// The photo tool's centre, which also holds the videos of the folder (spec, Photos; boards 12.4, 12.5, 12.6, 12.22): the
 // photos of the folder as a gallery, the counters of the marks and the
 // commands above it. A click selects and fills the panel; a double-click or
 // Enter shows the photo large; K and X mark (spec, Behaviours: a click never
@@ -272,6 +272,19 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
 
         PhotoTile tile = selected[0];
+        bool large = _largeTile is not null;
+
+        // A video has no camera section: its panel waits for its length
+        // instead, read once and kept by the tile.
+        if (tile.IsVideo)
+        {
+            await tile.EnsureDurationAsync();
+            if (loading.IsCancellationRequested) return;
+            _details = PhotoDetails.For(tile, null, MarkSelection, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
+            _host.Select(tile.Photo.Path, _details.Element);
+            return;
+        }
+
         if (!_readings.TryGetValue(tile.Photo.Path, out CaptureReading? reading))
         {
             string path = tile.Photo.Path;
@@ -280,7 +293,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             _readings[path] = reading;
         }
 
-        bool large = _largeTile is not null;
         _details = PhotoDetails.For(tile, reading, MarkSelection, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
         _host.Select(tile.Photo.Path, _details.Element);
     }
@@ -489,6 +501,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             return;
         }
         _ = tile.LoadThumbnailAsync(_host.Icons, PixelSize(TileWidth));
+        if (tile.IsVideo) _ = tile.EnsureDurationAsync();
     }
 
     private const double TileWidth = 184;
