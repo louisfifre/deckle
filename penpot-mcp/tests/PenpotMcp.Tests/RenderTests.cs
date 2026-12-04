@@ -209,6 +209,43 @@ public class RenderTests
     }
 
     [Fact]
+    public async Task The_images_of_a_board_cost_one_read_of_the_file_for_the_whole_job()
+    {
+        await using var host = await StartAsync();
+        var page = host.File.Pages.Single(p => p.Name == "Stats");
+        var board = host.Fake.AddBoard(host.File, page, "Gallery", new Rect(0, 0, 300, 200));
+        var media = Enumerable.Range(0, 12)
+            .Select(i => host.Fake.AddImage(page, $"Photo {i}", new Rect(0, 0, 10, 10), board, Jpeg, "image/jpeg")).ToList();
+
+        using var renderer = Client(host, Render);
+        var rendering = Task.Run(async () =>
+        {
+            var job = await NextJobAsync(renderer);
+            var id = job["id"]!.GetValue<string>();
+            var reads = host.Fake.Commands.Count(c => c == "get-file");
+            var statuses = new List<HttpStatusCode>();
+            foreach (var m in media)
+            {
+                using var reply = await renderer.GetAsync($"/render/{id}/assets/by-file-media-id/{m}", Ct);
+                statuses.Add(reply.StatusCode);
+            }
+            var readsForImages = host.Fake.Commands.Count(c => c == "get-file") - reads;
+            using var sent = await renderer.PostAsync($"/render/{id}/result",
+                new ByteArrayContent(Png) { Headers = { ContentType = new MediaTypeHeaderValue("image/png") } }, Ct);
+            return (statuses, readsForImages);
+        }, Ct);
+
+        await using var session = await ConnectAsync(host);
+        var result = await session.CallToolAsync("show_boards", new Dictionary<string, object?>
+            { ["application"] = "Outpost Tools", ["page"] = "Stats", ["board"] = "Gallery" }, cancellationToken: Ct);
+        Assert.True(result.IsError != true, (result.Content[0] as TextContentBlock)?.Text);
+
+        var (statuses, readsForImages) = await rendering;
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal(1, readsForImages);
+    }
+
+    [Fact]
     public async Task The_render_endpoints_refuse_any_bearer_but_the_renderers()
     {
         await using var host = await StartAsync();

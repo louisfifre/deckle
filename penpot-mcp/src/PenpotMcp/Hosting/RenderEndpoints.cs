@@ -67,18 +67,26 @@ public static class RenderEndpoints
         });
 
         var api = new PenpotApi(penpot, penpotToken);
+        var usedMedia = new System.Collections.Concurrent.ConcurrentDictionary<Guid, Lazy<Task<HashSet<string>>>>();
         foreach (var route in new[] { "", "/thumbnail" })
         {
             app.MapGet("/render/{job:guid}/assets/by-file-media-id/{media:guid}" + route, async (HttpContext ctx, Guid job, Guid media) =>
             {
                 var held = queue.Taken(job);
-                if (held is null) return Results.NotFound();
+                if (held is null)
+                {
+                    usedMedia.TryRemove(job, out _);
+                    return Results.NotFound();
+                }
                 try
                 {
-                    if (!UsesMedia(await api.GetFileAsync(held.FileId, ctx.RequestAborted), media)) return Results.NotFound();
+                    var used = await usedMedia.GetOrAdd(job, _ => new Lazy<Task<HashSet<string>>>(async () =>
+                        MediaUsedBy(await api.GetFileAsync(held.FileId, CancellationToken.None)))).Value;
+                    if (!used.Contains(media.ToString())) return Results.NotFound();
                 }
                 catch (PenpotApiException)
                 {
+                    usedMedia.TryRemove(job, out _);
                     return Results.NotFound();
                 }
 
@@ -118,18 +126,29 @@ public static class RenderEndpoints
         });
     }
 
-    private static bool UsesMedia(PenpotFile file, Guid media)
+    private static HashSet<string> MediaUsedBy(PenpotFile file)
     {
-        var id = media.ToString();
-        return file.Pages.Any(page => file.Objects(page.Id).Values.Any(shape => Refers(shape, id)))
-               || Refers(file.Components, id);
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var page in file.Pages)
+            foreach (var shape in file.Objects(page.Id).Values) Collect(shape, found);
+        Collect(file.Components, found);
+        return found;
     }
 
-    private static bool Refers(JsonNode? node, string id) => node switch
+    private static void Collect(JsonNode? node, HashSet<string> found)
     {
-        JsonObject o => o.Any(kv => (kv.Key is "fillImage" or "metadata" && string.Equals(Workspace.Str(kv.Value?["id"]), id, StringComparison.OrdinalIgnoreCase))
-                                    || Refers(kv.Value, id)),
-        JsonArray a => a.Any(item => Refers(item, id)),
-        _ => false,
-    };
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (var kv in o)
+                {
+                    if (kv.Key is "fillImage" or "metadata" && Workspace.Str(kv.Value?["id"]) is { } id) found.Add(id);
+                    Collect(kv.Value, found);
+                }
+                break;
+            case JsonArray a:
+                foreach (var item in a) Collect(item, found);
+                break;
+        }
+    }
 }
