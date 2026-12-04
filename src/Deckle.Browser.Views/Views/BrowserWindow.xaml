@@ -388,12 +388,13 @@
                     <!-- The foot, the last row of the panel: the tabs' list
                          above it takes the height left. -->
                     <!-- The media card: shown while any page plays sound, above
-                         the foot. A Windows 11 card: the title and who plays
-                         it, how far in, the transport and the page's sound. -->
+                         the foot, on two lines: the site's icon, the title and
+                         the close button; then the transport, the bar and the
+                         page's sound. -->
                     <Border x:Name="MediaCard"
                             Grid.Row="5"
                             Margin="8,4,8,4"
-                            Padding="12,8,12,8"
+                            Padding="8,4,8,4"
                             Visibility="Collapsed"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -405,80 +406,103 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <!-- The title: a click selects the item that plays. -->
                                 <Button x:Name="MediaTitleButton"
                                         x:Uid="BrowserMediaTitleButton"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Padding="4,2,4,2"
+                                        Height="28"
+                                        Padding="6,0,6,0"
                                         HorizontalAlignment="Stretch"
                                         HorizontalContentAlignment="Left"
                                         Click="OnMediaTitleClick">
-                                    <StackPanel>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="16" Height="16" VerticalAlignment="Center">
+                                            <Image x:Name="MediaSiteIcon" Width="16" Height="16" Visibility="Collapsed" />
+                                            <FontIcon x:Name="MediaSiteGlyph"
+                                                      Glyph="{StaticResource Icon.Browser.Globe}" FontSize="14"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </Grid>
                                         <TextBlock x:Name="MediaTitleText"
+                                                   Grid.Column="1"
                                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock x:Name="MediaArtistText"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock x:Name="MediaSiteText"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxLines="1"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
                                 </Button>
                                 <Button x:Name="MediaCloseButton"
                                         Grid.Column="1"
                                         x:Uid="BrowserMediaCloseButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="28" Height="28" Padding="0"
-                                        VerticalAlignment="Top"
+                                        VerticalAlignment="Center"
                                         Click="OnMediaCloseClick">
                                     <FontIcon Glyph="{StaticResource Icon.Cancel}" FontSize="10" />
                                 </Button>
                             </Grid>
-                            <ProgressBar x:Name="MediaProgress" Minimum="0" Maximum="1" Value="0" />
-                            <Grid>
-                                <TextBlock x:Name="MediaPositionText"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="MediaDurationText"
-                                           HorizontalAlignment="Right"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
+                            <Grid ColumnSpacing="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="MediaPreviousButton" x:Uid="BrowserMediaPreviousButton"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
+                                        Visibility="Collapsed"
                                         Click="OnMediaPreviousClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Transport.Previous}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Previous}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="MediaPlayPauseButton" x:Uid="BrowserMediaPlayPauseButton"
+                                        Grid.Column="1"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaPlayPauseClick">
-                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="16" />
+                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="14" />
                                 </Button>
                                 <Button x:Name="MediaNextButton" x:Uid="BrowserMediaNextButton"
+                                        Grid.Column="2"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
+                                        Visibility="Collapsed"
                                         Click="OnMediaNextClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Transport.Next}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Next}" FontSize="12" />
                                 </Button>
+                                <ProgressBar x:Name="MediaProgress"
+                                             Grid.Column="3"
+                                             Margin="6,0,6,0"
+                                             VerticalAlignment="Center"
+                                             Minimum="0" Maximum="1" Value="0" />
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <TextBlock x:Name="MediaPositionText"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock x:Name="MediaDurationText"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
                                 <Button x:Name="MediaMuteButton" x:Uid="BrowserMediaMuteButton"
+                                        Grid.Column="5"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaMuteClick">
-                                    <FontIcon x:Name="MediaMuteIcon" Glyph="{StaticResource Icon.Browser.Volume}" FontSize="14" />
+                                    <FontIcon x:Name="MediaMuteIcon" Glyph="{StaticResource Icon.Browser.Volume}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="MediaPipButton" x:Uid="BrowserMediaPipButton"
+                                        Grid.Column="6"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaPipClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Browser.PictureInPicture}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Browser.PictureInPicture}" FontSize="12" />
                                 </Button>
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
 

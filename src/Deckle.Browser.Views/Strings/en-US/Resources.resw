@@ -395,9 +395,6 @@
   <data name="External_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="BrowserMediaTitleButton.ToolTipService.ToolTip" xml:space="preserve">
-    <value>Show the page that plays</value>
-  </data>
   <data name="BrowserMediaTitleButton.AutomationProperties.Name" xml:space="preserve">
     <value>Show the page that plays</value>
   </data>

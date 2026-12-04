@@ -1,6 +1,7 @@
 using Deckle.Catalog;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
@@ -111,6 +112,8 @@ public sealed partial class BrowserWindow
     private bool _mediaPausedByCard;
     private bool _mediaReading;
     private MediaReading? _mediaLast;
+    private string _mediaShownTitle = "";
+    private string _mediaShownArtist = "";
 
     private void WireMedia()
     {
@@ -160,8 +163,8 @@ public sealed partial class BrowserWindow
             _mediaTimer.Stop();
             return;
         }
-        MediaTitleText.Text = _mediaItem!.Tooltip;
-        ShowMediaSite();
+        ShowMediaTexts(null);
+        ShowMediaIcon();
         // The card reads the page each second only while it plays: a page paused
         // (from the card or its own) has nothing to follow, and each read wakes
         // the stall watch, which must rest when nothing happens. A gesture on the
@@ -196,24 +199,37 @@ public sealed partial class BrowserWindow
     private static string PanelSiteLabel(PanelItem panel) =>
         SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null);
 
-    // The site of the item that plays, under the artist; hidden when it has none.
-    private void ShowMediaSite()
+    // The site's icon of the item that plays, the globe while it has none.
+    private void ShowMediaIcon()
     {
+        ImageSource? icon = _mediaItem?.Icon;
+        MediaSiteIcon.Source = icon;
+        MediaSiteIcon.Visibility = icon is null ? Visibility.Collapsed : Visibility.Visible;
+        MediaSiteGlyph.Visibility = icon is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The title with the artist after a dash; the tooltip holds the whole text and the site.
+    private void ShowMediaTexts(MediaReading? reading)
+    {
+        string title = reading is { Title.Length: > 0 } ? reading.Title : _mediaItem?.Tooltip ?? "";
+        string artist = reading?.Artist ?? "";
+        _mediaShownTitle = title;
+        _mediaShownArtist = artist;
+        string line = artist.Length > 0 ? $"{title} \u2013 {artist}" : title;
         string site = _mediaItem is { } item ? PanelSiteLabel(item) : "";
-        MediaSiteText.Text = site;
-        MediaSiteText.Visibility = site.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MediaTitleText.Text = line;
+        Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaTitleButton, site.Length > 0 ? $"{line}\n{site}" : line);
     }
 
     private void ShowMedia(MediaReading reading, bool muted)
     {
         _mediaLast = reading;
-        MediaTitleText.Text = reading.Title.Length > 0 ? reading.Title : _mediaItem?.Tooltip ?? "";
-        MediaArtistText.Text = reading.Artist;
-        MediaArtistText.Visibility = reading.Artist.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ShowMediaSite();
+        ShowMediaTexts(reading);
+        ShowMediaIcon();
         MediaProgress.Value = reading.Progress;
+        MediaProgress.Visibility = reading.Duration > 0 ? Visibility.Visible : Visibility.Collapsed;
         MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
-        MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";
+        MediaDurationText.Text = reading.Duration > 0 ? "/ " + MediaReading.FormatTime(reading.Duration) : "";
         MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaPlayPauseButton, playPause);
@@ -223,6 +239,8 @@ public sealed partial class BrowserWindow
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaMuteButton, mute);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaMuteButton, mute);
         MediaNextButton.IsEnabled = reading.HasNext;
+        MediaNextButton.Visibility = reading.HasNext ? Visibility.Visible : Visibility.Collapsed;
+        MediaPreviousButton.Visibility = reading.HasPrevious ? Visibility.Visible : Visibility.Collapsed;
         MediaPipButton.IsEnabled = reading.HasVideo;
     }
 
