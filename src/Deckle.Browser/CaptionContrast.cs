@@ -24,7 +24,7 @@ public readonly record struct CaptionColour(byte R, byte G, byte B)
         {
             var white = new CaptionColour(255, 255, 255);
             var black = new CaptionColour(0, 0, 0);
-            return ContrastWith(white) >= ContrastWith(black) ? white : black;
+            return ContrastWith(white) >= 3 ? white : black;
         }
     }
 

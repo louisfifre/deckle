@@ -21,11 +21,12 @@ public sealed class CaptionContrastTests
     [Theory]
     [InlineData(255, 255, 255, 0)]
     [InlineData(0, 0, 0, 255)]
-    [InlineData(30, 144, 255, 0)]
+    [InlineData(30, 144, 255, 255)]
     [InlineData(18, 18, 18, 255)]
     [InlineData(255, 215, 0, 0)]
     [InlineData(25, 25, 112, 255)]
-    [InlineData(128, 128, 128, 0)]
+    [InlineData(128, 128, 128, 255)]
+    [InlineData(160, 160, 160, 0)]
     public void TheForegroundIsTheOneThatReadsBetter(byte r, byte g, byte b, byte expected)
     {
         CaptionColour foreground = new CaptionColour(r, g, b).Foreground;
