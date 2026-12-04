@@ -150,7 +150,7 @@ public static class ComponentInstance
     }
 
     /// <summary>Keeps the first paragraph and its first run, with the new text; the editor recomputes the layout.</summary>
-    private static void SetText(JsonObject text, string value)
+    public static void SetText(JsonObject text, string value)
     {
         var first = Leaves(text).FirstOrDefault() ?? throw new InvalidOperationException("the text has no run to change");
         first["text"] = value;
@@ -164,6 +164,13 @@ public static class ComponentInstance
         }
         text.Remove("positionData");
         text["touched"] = new JsonArray("content-group");
+    }
+
+    /// <summary>The color of every run of a text.</summary>
+    public static void SetTextFills(JsonObject text, JsonArray fills)
+    {
+        foreach (var leaf in Leaves(text)) leaf["fills"] = fills.DeepClone();
+        text.Remove("positionData");
     }
 
     private static void Widen(JsonObject obj, double delta)

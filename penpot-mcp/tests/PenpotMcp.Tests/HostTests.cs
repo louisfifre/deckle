@@ -103,7 +103,7 @@ public class HostTests
         var managerTools = await manager.ListToolsAsync(cancellationToken: Ct);
 
         Assert.Equal(
-            ["draw_shapes", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
+            ["change_shapes", "draw_shapes", "find_designs", "new_application", "open_exploration", "put_in_reference", "show_boards"],
             sessionTools.Select(t => t.Name).Order().ToArray());
         Assert.Equal(
             sessionTools.Select(t => t.Name).Concat(["make_component"]).Order(),
@@ -188,8 +188,8 @@ public class CatalogTests
     {
         var tools = ToolCatalog.Build(profile, Context(true));
         string[] expected = profile == ClientProfile.Manager
-            ? ["find_designs", "open_exploration", "draw_shapes", "make_component", "show_boards", "put_in_reference", "new_application"]
-            : ["find_designs", "open_exploration", "draw_shapes", "show_boards", "put_in_reference", "new_application"];
+            ? ["find_designs", "open_exploration", "draw_shapes", "make_component", "change_shapes", "show_boards", "put_in_reference", "new_application"]
+            : ["find_designs", "open_exploration", "draw_shapes", "change_shapes", "show_boards", "put_in_reference", "new_application"];
         Assert.Equal(expected, tools.Select(t => t.Name).ToArray());
         foreach (var tool in tools)
         {
@@ -214,7 +214,7 @@ public class CatalogTests
     public void Show_boards_is_not_mounted_when_export_through_the_api_is_off()
     {
         var names = ToolCatalog.Build(ClientProfile.Session, Context(true, false)).Select(t => t.Name).ToArray();
-        Assert.Equal(["find_designs", "open_exploration", "draw_shapes", "put_in_reference", "new_application"], names);
+        Assert.Equal(["find_designs", "open_exploration", "draw_shapes", "change_shapes", "put_in_reference", "new_application"], names);
     }
 
     [Fact]

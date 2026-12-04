@@ -250,4 +250,12 @@ public class FileLayoutTests
         Assert.Equal([Task1], layout.PagesIn(Section.WorkInProgress));
         Assert.Equal(7, layout.IndexForNewExploration);
     }
+
+    [Fact]
+    public void A_set_of_touched_goes_as_a_transit_set_of_keywords()
+    {
+        var change = ComponentChanges.ModObj(Guid.NewGuid(), Guid.NewGuid(), ("touched", new System.Text.Json.Nodes.JsonArray("content-group")));
+        var encoded = Transit.Encode(change)!.ToJsonString();
+        Assert.Contains("{\"~#set\":[\"~:content-group\"]}", encoded);
+    }
 }

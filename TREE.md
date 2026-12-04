@@ -272,6 +272,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── ToolCatalog.cs
 │   │       │   └── ToolDescriptor.cs
 │   │       ├── Work/
+│   │       │   ├── ChangeShapes.cs
 │   │       │   ├── ClientProfile.cs
 │   │       │   ├── Draw.cs
 │   │       │   ├── FindDesigns.cs

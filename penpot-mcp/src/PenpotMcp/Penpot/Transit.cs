@@ -29,12 +29,17 @@ public static class Transit
     {
         var uuidVal = o["type"] is JsonValue t && t.TryGetValue<string>(out var type) && type == "set"
                       && o["attr"] is JsonValue a && a.TryGetValue<string>(out var attr) && UuidAttrs.Contains(attr);
+        // touched is a set of keywords; in a set operation nothing decodes it, so it goes as a transit set.
+        var touchedVal = o["type"] is JsonValue t2 && t2.TryGetValue<string>(out var type2) && type2 == "set"
+                         && o["attr"] is JsonValue a2 && a2.TryGetValue<string>(out var attr2) && attr2 == "touched";
         var result = new JsonObject();
         foreach (var (key, value) in o)
         {
             var encoded = uuidVal && key == "val" && value is JsonValue v && v.TryGetValue<string>(out var s) && Guid.TryParse(s, out var g)
                 ? JsonValue.Create("~u" + g.ToString("D"))
-                : Encode(value);
+                : touchedVal && key == "val" && value is JsonArray groups
+                    ? new JsonObject { ["~#set"] = new JsonArray(groups.Select(n => (JsonNode)JsonValue.Create("~:" + n!.GetValue<string>())!).ToArray()) }
+                    : Encode(value);
             result["~:" + Kebab(key)] = encoded;
         }
         return result;

@@ -59,6 +59,8 @@ public static class TransitBody
 
     private static JsonNode? Decode(JsonNode? node) => node switch
     {
+        JsonObject o when o.Count == 1 && o["~#set"] is JsonArray set =>
+            new JsonArray(set.Select(n => (JsonNode)JsonValue.Create(n!.GetValue<string>().TrimStart('~', ':'))!).ToArray()),
         JsonObject o => new JsonObject(o.Select(kv => KeyValuePair.Create(Camel(kv.Key), Decode(kv.Value)))),
         JsonArray a => new JsonArray(a.Select(Decode).ToArray()),
         JsonValue v when v.TryGetValue<string>(out var s) => JsonValue.Create(

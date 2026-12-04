@@ -686,6 +686,57 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_sets_a_text_a_color_and_hides_a_shape_in_place_and_marks_an_instance_touched()
+    {
+        var w = WorldWithInfoBar();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Old"),
+            new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card", Fill: "#FF0000"),
+            new ShapeSpec("component", "Info", 10, 80, 1, 1, Inside: "Card", Component: "InfoBar"),
+        ], Ct);
+        var updates = w.Fake.UpdateCount;
+
+        var text = await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeChange("Card", "Title", Text: "New", Fill: "#0067C0"),
+            new ShapeChange("Card", "Bar", Hidden: true),
+            new ShapeChange("Card", "Message", Text: "Autre message"),
+        ], Ct);
+
+        Assert.Equal(updates + 1, w.Fake.UpdateCount);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var title = Named(page, "Title");
+        Assert.Equal(["New"], Runs(title));
+        Assert.Contains("#0067C0", title["content"]!.ToJsonString());
+        Assert.True(Named(page, "Bar")["hidden"]!.GetValue<bool>());
+        var message = Named(page, "Message");
+        Assert.Equal(["Autre message"], Runs(message));
+        Assert.Contains("content-group", message["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+        Assert.StartsWith("changed 3 shapes on « Work »", text);
+        Assert.DoesNotContain(w.Fake.AllChanges, c => c["type"]!.GetValue<string>().StartsWith("del-"));
+    }
+
+    [Fact]
+    public async Task Change_shapes_names_what_exists_when_a_board_or_shape_is_unknown_and_changes_nothing()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("board", "Card", 0, 0, 400, 200), new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card")], Ct);
+        var updates = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeChange("Cart", "Bar", Hidden: true), new ShapeChange("Card", "Baz", Fill: "#000000"), new ShapeChange("Card", "Bar", Text: "x")], Ct));
+        Assert.StartsWith("Nothing was changed; 3 changes need a fix:", e.Message);
+        Assert.Contains("Boards: « Card »", e.Message);
+        Assert.Contains("Shapes: « Bar »", e.Message);
+        Assert.Contains("is not a text", e.Message);
+        Assert.Equal(updates, w.Fake.UpdateCount);
+    }
+
+    [Fact]
     public async Task Draw_replace_hides_and_renames_the_board_of_that_name_and_show_leaves_it_out()
     {
         var w = new World();

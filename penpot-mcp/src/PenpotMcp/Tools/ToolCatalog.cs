@@ -36,8 +36,26 @@ public static class ToolCatalog
                     ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code."
                     : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
                 DrawSchema(),
-                async (a, ct) => new ToolOutput(await new Draw(c.Api, profile).RunAsync(
-                    Args.Required(a, "application"), Args.Required(a, "page"), ParseShapes(a), ct)),
+                async (a, ct) =>
+                {
+                    var text = await new Draw(c.Api, profile).RunAsync(Args.Required(a, "application"), Args.Required(a, "page"), ParseShapes(a), ct);
+                    if (!(a["show"] is JsonValue sv && sv.TryGetValue<bool>(out var show) && show) || !c.ExportThroughApi) return new ToolOutput(text);
+                    var drawn = ParseShapes(a).Where(s => s.Kind == "board" && s.Inside is null).Select(s => s.Name).ToList();
+                    var boards = drawn.Count > 0 ? drawn : ParseShapes(a).Select(s => s.Inside).OfType<string>().Distinct().ToList();
+                    var images = new List<byte[]>();
+                    var lines = new List<string> { text };
+                    foreach (var board in boards)
+                    {
+                        try
+                        {
+                            var (shown, pngs) = await new ShowBoards(c.Api, c.Images).RunAsync(Args.Required(a, "application"), Args.Required(a, "page"), board, ct);
+                            lines.Add(shown);
+                            images.AddRange(pngs);
+                        }
+                        catch (InvalidOperationException e) { lines.Add($"no image of {board}: {e.Message}"); }
+                    }
+                    return new ToolOutput(string.Join("\n", lines), images);
+                },
                 ReadOnly: false));
         if (c.DrawThroughApi && profile == ClientProfile.Manager)
             tools.Add(new("make_component",
@@ -50,6 +68,31 @@ public static class ToolCatalog
                     ("note", Str("The component's note: the name of its control in the code, or « écart » with its reason. On a board that is already a component or a variant set, only the note is set."))),
                 async (a, ct) => new ToolOutput(await new MakeComponent(c.Api).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ParseVariants(a), Args.Optional(a, "note"), ct)),
+                ReadOnly: false));
+        if (c.DrawThroughApi)
+            tools.Add(new("change_shapes",
+                "Changes shapes already drawn, found by their board and their name: a text, a color, or hiding a shape (nothing is deleted), without drawing the board again.",
+                Schema(["application", "page", "changes"],
+                    ("application", Str("Application file name, as find_designs gives it.")),
+                    ("page", Str("Page name.")),
+                    ("changes", new JsonObject
+                    {
+                        ["type"] = "array", ["minItems"] = 1,
+                        ["items"] = new JsonObject
+                        {
+                            ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("board"),
+                            ["properties"] = new JsonObject
+                            {
+                                ["board"] = Str("Board on the page itself that holds the shape."),
+                                ["shape"] = Str("Name of the shape inside the board, at any depth; omit it to change the board itself."),
+                                ["text"] = Str("New text of a text shape."),
+                                ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
+                                ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
+                            },
+                        },
+                    })),
+                async (a, ct) => new ToolOutput(await new ChangeShapes(c.Api, profile).RunAsync(
+                    Args.Required(a, "application"), Args.Required(a, "page"), ParseChanges(a), ct)),
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
@@ -127,6 +170,16 @@ public static class ToolCatalog
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
         "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts",
     ];
+
+    private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
+    {
+        if (a["changes"] is not JsonArray array || array.Count == 0)
+            throw new ArgumentException("Parameter « changes » is required and needs at least one change: give it and call again.");
+        return array.Select(n => n is JsonObject o
+            ? new ShapeChange(Args.Required(o, "board"), Args.Optional(o, "shape"), Args.Optional(o, "text"), Args.Optional(o, "fill"),
+                o["hidden"] is JsonValue h && h.TryGetValue<bool>(out var hidden) ? hidden : null)
+            : throw new ArgumentException("Each change must be an object with board, and shape, text, fill or hidden.")).ToList();
+    }
 
     private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
     {
@@ -312,7 +365,7 @@ public static class ToolCatalog
                 ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
-                ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon; for a component, the glyph that replaces its icon."),
+                ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
                 ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
                 ["texts"] = new JsonObject
                 {
@@ -365,6 +418,11 @@ public static class ToolCatalog
                     ["minItems"] = 1,
                     ["items"] = shape,
                     ["description"] = "Shapes to draw, in order; a shape can sit inside a board drawn earlier in the same call.",
+                },
+                ["show"] = new JsonObject
+                {
+                    ["type"] = "boolean",
+                    ["description"] = "true also returns the image of each board drawn on the page itself (or of the boards drawn into), as show_boards does.",
                 },
             },
             ["required"] = new JsonArray("application", "page", "shapes"),
