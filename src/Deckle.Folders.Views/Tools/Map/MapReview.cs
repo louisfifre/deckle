@@ -32,6 +32,14 @@ public static class MapReview
     public static void SetFamilyShown(FoldersWindow window, MapFileFamily family, bool shown) =>
         window.ChooseFamilyForReview(family, shown);
 
+    // Marks the file items of one path through the command the map's marks go
+    // through (the bar's "Apply marks…" reads them); nothing happens before the
+    // map was first shown in that window.
+    public static void SetMark(FoldersWindow window, string path, Deckle.Folders.FileMark mark)
+    {
+        if (Views.TryGetValue(window, out MapView? view)) view.SetMarksForReview(path, mark);
+    }
+
     // How many rows the map's list holds now; 0 before the map was shown.
     public static int RowCount(FoldersWindow window) =>
         Views.TryGetValue(window, out MapView? view) ? view.RowCountForReview : 0;

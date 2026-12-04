@@ -73,7 +73,7 @@ public sealed partial class FoldersWindow
         IReadOnlyList<PhotoFile> files = filesOf();
         // After any mark write the queue still holds, so the plan reads the marks as given.
         MarksPlan plan = await FoldersToolCatalog.MarkQueue.Run(() =>
-            MarksApplier.Plan(folder, files, FoldersToolCatalog.MarkStoreOf(folder)));
+            MarksApplier.Plan(files, FoldersToolCatalog.MarkStoreOf));
         if (plan.IsEmpty) return;
 
         _summaryPlan = plan;
@@ -112,9 +112,10 @@ public sealed partial class FoldersWindow
         MarksOutcome? outcome = null;
         try
         {
-            FileMarkStore store = FoldersToolCatalog.MarkStoreOf(folder);
+            // The files may lie in several folders (the Map's): each folder's
+            // shared store settles its own marks.
             outcome = await FoldersToolCatalog.MarkQueue.Run(() =>
-                MarksApplier.Execute(plan, store, new ShellRecycleBin(), progress, cancel.Token));
+                MarksApplier.Execute(plan, FoldersToolCatalog.MarkStoreOf, new ShellRecycleBin(), progress, cancel.Token));
         }
         catch (Exception ex)
         {

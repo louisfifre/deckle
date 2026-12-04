@@ -115,6 +115,19 @@ internal static partial class FoldersSelfCheck
         MapReview.SetAlwaysReadOnly(window, false);
         MapReview.SetBySections(window, false);
 
+        // "Apply marks…" for the map's file items (spec, "Marking files to keep
+        // or delete" 4 to 7): a file item marked Delete through the map's marks
+        // command makes the bar offer the button, its summary counts the one
+        // file and its weight, Cancel leaves the file and its mark, and
+        // clearing the mark takes the button away.
+        string licence = Path.Combine(sample, MapSampleFolder.RelativePath, "LICENSE");
+        MapReview.SetMark(window, licence, FileMark.Delete);
+        await WalkFoldersApplySummaryAsync(window, "Map", 1, new FileInfo(licence).Length);
+        RequireBar(File.Exists(licence), "Cancelling the map's summary removed the marked file.");
+        MapReview.SetMark(window, licence, FileMark.None);
+        (bool mapOffered, _) = window.ApplyButtonForReview();
+        RequireBar(!mapOffered, "\"Apply marks…\" stayed in the bar with no file marked Delete in the map.");
+
         await capture("map-nothing", async () =>
         {
             await window.AddFolderForReviewAsync(sample);

@@ -160,6 +160,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     {
         _shownFolder = null;
         _map = null;
+        _host.SetMarksInView(null, 0, null);
         _filling = true;
         try
         {
@@ -297,7 +298,61 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         }
         _rowCount = rows.Count;
         _rows = rows;
+        ReportMarksInView();
         return rows.Count;
+    }
+
+    // Tells the window's bar whether "Apply marks…" is on offer: the file items
+    // shown (the filters applied) that carry a Delete mark, and how to list
+    // them when the person applies. A server is a few lines of a file shared
+    // with other items, not a file of its own: it never takes part. Two items of
+    // one file count once.
+    private void ReportMarksInView()
+    {
+        if (_shownFolder is not { } folder)
+        {
+            _host.SetMarksInView(null, 0, null);
+            return;
+        }
+        MapItem[] files = [.. _rows.Select(r => r.Item).Where(i => i.Kind != MapItemKind.McpServer)
+            .DistinctBy(i => i.Path, FolderPaths.Comparer)];
+        _host.SetMarksInView(folder, files.Count(i => MarkOf(i) == FileMark.Delete),
+            () => [.. files.Where(i => MarkOf(i) == FileMark.Delete)
+                .Select(i => new PhotoFile(System.IO.Path.GetFileName(i.Path), i.Path, i.Size ?? 0, i.Modified))]);
+    }
+
+    // The mark of the file items given, through the one command a menu or a key
+    // will call (a server takes none). The rows and the bar change at once, the
+    // store of each file's folder follows, after any write pending.
+    internal void SetMarks(IReadOnlyList<MapItem> items, FileMark mark)
+    {
+        MapItem[] files = [.. items.Where(i => i.Kind != MapItemKind.McpServer)];
+        // While the marks are applied the plan the person confirmed must not move.
+        if (files.Length == 0 || _map is not { } map || _host.ApplyingMarks) return;
+        foreach (MapItem item in files)
+        {
+            // Every item of the same file carries the file's mark.
+            foreach (MapItem same in map.Items.Where(i => FolderPaths.Comparer.Equals(i.Path, item.Path)))
+            {
+                if (mark == FileMark.None) _marks.Remove(same.Id);
+                else _marks[same.Id] = mark;
+            }
+        }
+        Show();
+
+        (string Folder, string Name)[] targets = [.. files
+            .Select(i => (System.IO.Path.GetDirectoryName(i.Path) ?? map.Folder, System.IO.Path.GetFileName(i.Path)))
+            .Distinct()];
+        _ = _queue.Run(() =>
+        {
+            foreach (var group in targets.GroupBy(t => t.Folder, FolderPaths.Comparer))
+                FoldersToolCatalog.MarkStoreOf(group.Key).Mark([.. group.Select(t => t.Name)], mark);
+        });
+    }
+
+    internal void SetMarksForReview(string path, FileMark mark)
+    {
+        if (_map is { } map) SetMarks([.. map.Items.Where(i => FolderPaths.Comparer.Equals(i.Path, path))], mark);
     }
 
     private int _rowCount;
