@@ -402,4 +402,40 @@
   <data name="Media_Restart" xml:space="preserve">
     <value>Restart</value>
   </data>
+  <data name="PageMenu_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PageMenu_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="PageMenu_SavePage" xml:space="preserve">
+    <value>Save page as…</value>
+  </data>
+  <data name="PageMenu_Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="PageMenu_OpenLinkInNewTab" xml:space="preserve">
+    <value>Open link in new tab</value>
+  </data>
+  <data name="PageMenu_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="PageMenu_Cut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="PageMenu_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="PageMenu_Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PageMenu_SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="PageMenu_CopyImage" xml:space="preserve">
+    <value>Copy image</value>
+  </data>
+  <data name="PageMenu_SaveImage" xml:space="preserve">
+    <value>Save image as…</value>
+  </data>
 </root>

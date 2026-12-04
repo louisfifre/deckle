@@ -63,6 +63,24 @@ public sealed class PageMenuTests
             Assert.Equal(PageMenu.IsEngine(command), PageMenu.EngineNames(command).Count > 0);
     }
 
+    [Theory]
+    [InlineData(PageMenuCommand.Back, "Alt+Left")]
+    [InlineData(PageMenuCommand.Reload, "Ctrl+R")]
+    [InlineData(PageMenuCommand.SavePage, "Ctrl+S")]
+    [InlineData(PageMenuCommand.Print, "Ctrl+P")]
+    [InlineData(PageMenuCommand.Copy, "")]
+    public void TheShortcutTextComesFromTheTable(PageMenuCommand command, string expected) =>
+        Assert.Equal(expected, PageMenu.ShortcutText(command));
+
+    [Fact]
+    public void TidyDropsSeparatorsThatLeadEndOrRepeat()
+    {
+        PageMenuEntry sep = PageMenuEntry.Separator;
+        PageMenuEntry a = new(PageMenuCommand.Back), b = new(PageMenuCommand.Reload);
+        Assert.Equal([a, sep, b], PageMenu.Tidy([sep, a, sep, sep, b, sep]));
+        Assert.Empty(PageMenu.Tidy([sep, sep]));
+    }
+
     [Fact]
     public void EveryShortcutAnEntryStatesIsInTheTable()
     {

@@ -1027,6 +1027,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Gestures.cs
 │   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
+│   │   │   ├── BrowserWindow.PageMenu.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs

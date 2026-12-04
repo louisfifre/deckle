@@ -132,4 +132,29 @@ public static class PageMenu
         PageMenuCommand.Print => ShortcutCommand.Print,
         _ => null,
     };
+
+    /// <summary>The shortcut text an entry shows on its right, read from the table so the menu never states a
+    /// shortcut that does not work: the gesture with Ctrl or Alt when the command has several (F5 and Ctrl+R,
+    /// Ctrl+R shows). Empty when the entry has no shortcut.</summary>
+    public static string ShortcutText(PageMenuCommand command)
+    {
+        if (ShortcutOf(command) is not { } shortcut) return "";
+        List<KeyGesture> gestures = [.. Shortcuts.All.Where(s => s.Command == shortcut).Select(s => s.Gesture)];
+        return (gestures.FirstOrDefault(g => g.Ctrl || g.Alt) is { Key: not null } modified ? modified
+            : gestures.FirstOrDefault()).ToString();
+    }
+
+    /// <summary>The entries without the lines the window could not draw (the engine did not offer its item): no
+    /// separator leads, ends or follows another.</summary>
+    public static IReadOnlyList<PageMenuEntry> Tidy(IEnumerable<PageMenuEntry> entries)
+    {
+        List<PageMenuEntry> kept = [];
+        foreach (PageMenuEntry entry in entries)
+        {
+            if (entry.IsSeparator && (kept.Count == 0 || kept[^1].IsSeparator)) continue;
+            kept.Add(entry);
+        }
+        if (kept.Count > 0 && kept[^1].IsSeparator) kept.RemoveAt(kept.Count - 1);
+        return kept;
+    }
 }
