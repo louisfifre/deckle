@@ -32,7 +32,7 @@ public sealed partial class BrowserWindow
     }
 
     private static string ShowScript(string html) =>
-        "(function(){document.open();document.write(" + JsonSerializer.Serialize(html) + ");document.close();"
+        "(function(){document.open();document.write(" + JsonSerializer.Serialize(html) + ");document.close();delete window.__deckleTypedTake;" + TypedScript + ";"
         + "var s=document.querySelector('style');if(s){var c=new CSSStyleSheet();c.replaceSync(s.textContent);document.adoptedStyleSheets=[c];}window.scrollTo(0,0);return 0;})()";
 
     private void ProbeReader(PanelItem panel, CoreWebView2 core) => _ = ProbeReaderAsync(panel, core);
