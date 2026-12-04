@@ -3,6 +3,7 @@ using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
 
@@ -21,7 +22,7 @@ public sealed partial class BrowserWindow
     private BrowserSettingsPage? _settingsPage;
     private bool _settingsShown;
 
-    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines, _settings, SaveSettings, _history, SaveHistory);
+    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines, _settings, SaveSettings, _history, SaveHistory, DeleteCookiesAsync);
 
     private BrowserSettingsContext? _settingsContext;
 
@@ -43,7 +44,40 @@ public sealed partial class BrowserWindow
     }
 
     // What a value of the settings changes in the window: history recorded or not.
-    private void ApplySettings() => _history.IsRecording = _settings.KeepHistory;
+    private void ApplySettings()
+    {
+        _history.IsRecording = _settings.KeepHistory;
+        ApplyTracking();
+    }
+
+    // Tracking protection goes to the profile at once: one web view of it is enough, all follow.
+    // A view made later takes the level as it starts (WebViewSettings.Apply).
+    private void ApplyTracking()
+    {
+        foreach (PanelItem panel in _byId.Values)
+        {
+            if (panel.View?.CoreWebView2 is not { } core) continue;
+            WebViewSettings.SetTracking(core, _settings.StrictTracking);
+            return;
+        }
+    }
+
+    // Deletes the cookies of the window's profile: a private window's own, in memory, or the person's.
+    // False when no web view exists yet to ask the profile through.
+    private async Task<bool> DeleteCookiesAsync()
+    {
+        CoreWebView2? core = _byId.Values.Select(p => p.View?.CoreWebView2).FirstOrDefault(c => c is not null);
+        if (core is null) return false;
+        try
+        {
+            await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies);
+            return true;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     private void SaveEngines()
     {

@@ -74,4 +74,23 @@ public sealed partial class BrowserWindow
     private static bool IsUnderForReview(string path, string root) =>
         Path.GetFullPath(path).StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
             StringComparison.OrdinalIgnoreCase);
+
+    // ── Tracking protection and the cookies ──────────────────────────────
+
+    private PrivacySettings? PrivacySection => _settingsPage?.SectionList.OfType<PrivacySettings>().FirstOrDefault();
+
+    /// <summary>Flips tracking protection through its switch's own automation peer.</summary>
+    public bool TrackingProtectionForReview(bool on) => PrivacySection?.TrackingForReview(on) ?? false;
+
+    /// <summary>The level the engine's profile holds now (null while no web view exists).</summary>
+    public string? TrackingLevelForReview =>
+        _byId.Values.Select(p => p.View?.CoreWebView2).FirstOrDefault(c => c is not null)?.Profile.PreferredTrackingPreventionLevel.ToString();
+
+    /// <summary>What a confirmed "Delete cookies" does, without the dialog; refused unless the window's data
+    /// is the self-check's own, as for the history.</summary>
+    public async Task<bool> DeleteCookiesForReviewAsync(string selfCheckRoot) =>
+        IsUnderForReview(_historyPath, selfCheckRoot) && PrivacySection is { } section && await section.DeleteCookiesForReview();
+
+    /// <summary>What the settings say in place about the cookies.</summary>
+    public string CookiesNoteForReview => PrivacySection?.CookiesNoteForReview ?? "";
 }

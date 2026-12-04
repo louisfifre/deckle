@@ -19,4 +19,7 @@
   <data name="SettingsPageHeader_ResetAllDialogBody" xml:space="preserve">
     <value>The values on this page go back to their defaults.</value>
   </data>
+  <data name="SettingsSection_ResetTooltip" xml:space="preserve">
+    <value>Reset this section to defaults</value>
+  </data>
 </root>

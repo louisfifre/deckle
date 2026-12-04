@@ -20,9 +20,10 @@
                         HorizontalAlignment="Stretch"
                         Margin="32,32,32,24"
                         Spacing="{StaticResource SettingsCardSpacing}">
-                <catalog:SettingsPageHeader x:Name="Header" x:Uid="BrowserSettingsHeader" HasResetAll="False" />
+                <catalog:SettingsPageHeader x:Name="Header" x:Uid="BrowserSettingsHeader" />
                 <local:SearchSettings />
                 <local:HistorySettings />
+                <local:PrivacySettings />
             </StackPanel>
         </Grid>
     </ScrollViewer>

@@ -516,4 +516,51 @@
   <data name="HistorySettings_ClearVerb" xml:space="preserve">
     <value>Clear history</value>
   </data>
+
+  <!-- Settings: tracking protection and cookies -->
+  <data name="PrivacySettingsSection.Title" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="PrivacySettingsTracking.Header" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsTracking.Description" xml:space="preserve">
+    <value>Blocks the trackers that follow you from site to site. Off, the engine's standard level applies.</value>
+  </data>
+  <data name="PrivacySettingsTrackingSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsCookies.Header" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookies.Description" xml:space="preserve">
+    <value>Sites forget you, and you are signed out of them.</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.Content" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_ResetTracking" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="PrivacySettings_CookiesTitle" xml:space="preserve">
+    <value>Delete cookies?</value>
+  </data>
+  <data name="PrivacySettings_CookiesBody" xml:space="preserve">
+    <value>Every site forgets you and you are signed out of them. This cannot be undone.</value>
+  </data>
+  <data name="PrivacySettings_CookiesVerb" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_CookiesDeleted" xml:space="preserve">
+    <value>Cookies deleted.</value>
+  </data>
+  <data name="PrivacySettings_CookiesFailed" xml:space="preserve">
+    <value>Cookies could not be deleted.</value>
+  </data>
+  <data name="SettingsPage_ResetDetail" xml:space="preserve">
+    <value>The search engines you added stay.</value>
+  </data>
 </root>
