@@ -2755,6 +2755,25 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_change_replies_with_the_size_a_label_has_after_it_and_not_the_one_it_had_before()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Tag", new Rect(0, 0, 140, 24));
+        w.Fake.AddTextToComponent(w.Design, "Tag", "Label", "Tag", new Rect(10, 2, 100, 20));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w, new ShapeSpec("component", "Tag A", 0, 100, 0, 0, Component: "Tag", Text: "Sort"));
+
+        var widened = await ChangeOnWork(w, new ShapeChange("Tag A", "Label", Width: 200));
+        Assert.Contains("size 200×20", widened);
+        var moved = await ChangeOnWork(w, new ShapeChange("Tag A", "Label", Dx: 3));
+        Assert.Contains("size 200×20", moved);
+        var instance = await ChangeOnWork(w, new ShapeChange("Tag A", Width: 300));
+        Assert.Contains("size 300×24", instance);
+        var again = await ChangeOnWork(w, new ShapeChange("Tag A", Dx: 5));
+        Assert.Contains("size 300×24", again);
+    }
+
+    [Fact]
     public async Task A_text_with_a_private_use_glyph_keeps_it_when_drawn_and_changed()
     {
         var w = await WorldWithExploration();
