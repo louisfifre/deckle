@@ -292,9 +292,16 @@ public sealed class FakePenpot : HttpMessageHandler
                 break;
             case "mov-page":
             {
+                // Penpot 2.19.3, changes.cljc :mov-page then data.cljc insert-at-index: the index is a
+                // slot of the list as it stands, before the page is taken out of it.
                 var page = PageOf(file, change["id"]);
-                file.Pages.Remove(page);
-                file.Pages.Insert(change["index"]!.GetValue<int>(), page);
+                var index = change["index"]!.GetValue<int>();
+                var before = file.Pages.Take(index).Where(p => p != page).ToList();
+                var after = file.Pages.Skip(index).Where(p => p != page).ToList();
+                file.Pages.Clear();
+                file.Pages.AddRange(before);
+                file.Pages.Add(page);
+                file.Pages.AddRange(after);
                 break;
             }
             case "add-obj":

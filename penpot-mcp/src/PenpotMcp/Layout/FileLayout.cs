@@ -8,8 +8,8 @@ public enum Section { Cover, References, WorkInProgress, Archives }
 /// Sections of an application file, read from the ordered pages. The cover page is the first
 /// page and belongs to Cover; References, WorkInProgress and Archives titles open their sections.
 /// A separator belongs to the section above it (last title above it).
-/// Index* members are slots in the current list (positions to insert before); turn them into a
-/// mov-page index with MoveIndex.
+/// Index* members are slots in the current list (positions to insert before), which is what
+/// mov-page takes as its index.
 /// </summary>
 public sealed class FileLayout
 {
@@ -101,16 +101,5 @@ public sealed class FileLayout
             if (at < 0) throw new InvalidOperationException($"The page '{PageNames.Archives}' is missing: this file does not follow the layout.");
             return at + 1;
         }
-    }
-
-    /// <summary>
-    /// The mov-page index for a page moved from currentIndex to a slot of the current list:
-    /// the position in the list after the moved page is removed. A page just added at the end
-    /// and not yet in the list passes currentIndex = null.
-    /// </summary>
-    public static int MoveIndex(int slot, int? currentIndex)
-    {
-        // mov-page index semantics not measured
-        return currentIndex is int from && from < slot ? slot - 1 : slot;
     }
 }

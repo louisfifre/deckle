@@ -17,14 +17,17 @@ public sealed class PageOrder
 
     public void Rename(Guid id, string name) => _pages[IndexOf(id)] = _pages[IndexOf(id)] with { Name = name };
 
-    /// <summary>Moves the page before the page now at slot; returns the mov-page index.</summary>
+    /// <summary>
+    /// Moves the page before the page now at slot and returns the mov-page index, which is that slot:
+    /// Penpot (changes.cljc :mov-page, data.cljc insert-at-index) reads the index in the list as it
+    /// stands, before the page is taken out of it.
+    /// </summary>
     public int Move(Guid id, int slot)
     {
         var from = IndexOf(id);
-        var index = PenpotMcp.Layout.FileLayout.MoveIndex(slot, from);
         var page = _pages[from];
         _pages.RemoveAt(from);
-        _pages.Insert(index, page);
-        return index;
+        _pages.Insert(from < slot ? slot - 1 : slot, page);
+        return slot;
     }
 }

@@ -239,12 +239,4 @@ public class FileLayoutTests
     {
         Assert.False(new FileLayout([Cover, Wip, Refs, Arch]).IsWellFormed);
     }
-
-    [Fact]
-    public void Move_index_counts_after_the_moved_page_is_removed()
-    {
-        Assert.Equal(5, FileLayout.MoveIndex(5, null));
-        Assert.Equal(4, FileLayout.MoveIndex(5, 1));
-        Assert.Equal(2, FileLayout.MoveIndex(2, 6));
-    }
 }
