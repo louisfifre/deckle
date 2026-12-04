@@ -135,6 +135,14 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
+            if (s.Replace && s.Inside is not null && objects.ContainsKey(parent))
+                foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
+                             .Where(kv => !Workspace.IsHidden(kv.Value) && PlainText.Same(Workspace.Str(kv.Value["name"]) ?? "", s.Name)).ToList())
+                {
+                    var hiddenName = $"{s.Name} (remplacé {stamp})";
+                    changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
+                    lines.Add($"{Workspace.Q(s.Name)}{where} already there: hidden and renamed {Workspace.Q(hiddenName)}");
+                }
             switch (s.Kind)
             {
                 case "board":
@@ -192,6 +200,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
 
         await api.UpdateFileAsync(file, changes, ct);
+        foreach (var main in shapes.Select(s => s.Inside).OfType<string>().Distinct()
+                     .Select(inside => boards.TryGetValue(inside, out var b) ? Workspace.MainComponentOf(objects, b) : null)
+                     .OfType<string>().Distinct())
+            lines.Add($"{Workspace.Q(main)} {Workspace.LibraryUpdateNote}");
         return $"drew {shapes.Count} shapes on {Workspace.Q(slot.Page.Name)}\n" + string.Join("\n", lines);
     }
 
@@ -334,7 +346,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.Glyph is not null && s.Kind is not ("icon" or "component")) Refuse(s, "glyph", "an icon or a component");
         if (s.Text is not null && s.Kind is not ("text" or "component" or "icon")) Refuse(s, "text", "a text or a component");
-        if (s.Replace && (s.Kind != "board" || s.Inside is not null)) Refuse(s, "replace", "a board drawn on the page itself");
+        if (s.Replace && s.Kind != "board" && s.Inside is null) Refuse(s, "replace", "a board, or a shape inside a board");
         if (s.Texts is not null && s.Kind != "component") Refuse(s, "texts", "a component");
         if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))
             throw new ArgumentException($"glyph {Workspace.Q(s.Glyph)} of {Workspace.Q(s.Name)} is not a code point, give 4 or 5 hex digits such as « E713 ».");

@@ -28,20 +28,42 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var pngs = await images.ExportAsync(file, slot.Page.Id, boards.Select(b => b.Id).ToList(), ct);
         var objects = file.Objects(slot.Page.Id);
         var text = string.Join("\n", pngs.Zip(boards).Select(p =>
-            $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} · {Workspace.Q(app.File.Name)}" +
+            $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}" +
             ShapeNames(objects, p.Second.Id)));
         return (text, pngs.Select(p => p.Png).ToList());
     }
 
-    private const int MaxNames = 80;
+    private const int MaxNames = 250;
 
-    /// <summary>« shapes: … » of a board: the names of the visible shapes inside it, each once, nearest first.</summary>
+    /// <summary>
+    /// The visible shapes inside a board, nearest first, one per line: name, role, size and place
+    /// from the corner of the board that holds it (as change_shapes takes them), and a text's font.
+    /// </summary>
     private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board)
     {
-        var names = ChangeShapes.Within(objects, board).Where(kv => !Workspace.IsHidden(kv.Value))
-            .Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Where(n => n.Length > 0).Distinct().ToList();
-        if (names.Count == 0) return "";
-        var more = names.Count > MaxNames ? $" and {names.Count - MaxNames} more" : "";
-        return $"\n  shapes: {string.Join(", ", names.Take(MaxNames).Select(Workspace.Q))}{more}";
+        static double D(System.Text.Json.Nodes.JsonNode? n) => n?.GetValue<double>() ?? 0;
+        var lines = ChangeShapes.Within(objects, board).Where(kv => !Workspace.IsHidden(kv.Value))
+            .Where(kv => (Workspace.Str(kv.Value["name"]) ?? "").Length > 0)
+            .Select(kv =>
+            {
+                var s = kv.Value;
+                var frame = Guid.TryParse(Workspace.Str(s["frameId"]), out var f) && f != kv.Key && objects.TryGetValue(f, out var fo) ? fo : null;
+                var (ox, oy) = frame is null ? (0.0, 0.0) : (D(frame["x"]), D(frame["y"]));
+                var line = $"  {Workspace.Q(Workspace.Str(s["name"])!)}{Role(s)} {Workspace.Str(s["type"])} " +
+                           $"{Workspace.Num(D(s["width"]))}×{Workspace.Num(D(s["height"]))} at {Workspace.Num(D(s["x"]) - ox)},{Workspace.Num(D(s["y"]) - oy)}";
+                var leaf = s["content"]?["children"]?[0]?["children"]?[0]?["children"]?[0];
+                if (leaf is not null)
+                    line += $" · {Workspace.Str(leaf["fontFamily"])} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
+                return line;
+            }).ToList();
+        if (lines.Count == 0) return "";
+        var more = lines.Count > MaxNames ? $"\n  and {lines.Count - MaxNames} more" : "";
+        return "\n" + string.Join("\n", lines.Take(MaxNames)) + more;
     }
+
+    /// <summary>« (component) » for the main of a component, « (instance) » for a placed one.</summary>
+    private static string Role(System.Text.Json.Nodes.JsonObject shape) =>
+        shape["componentRoot"] is System.Text.Json.Nodes.JsonValue r && r.TryGetValue<bool>(out var root) && root
+            ? shape["mainInstance"] is System.Text.Json.Nodes.JsonValue m && m.TryGetValue<bool>(out var main) && main ? " (component)" : " (instance)"
+            : "";
 }

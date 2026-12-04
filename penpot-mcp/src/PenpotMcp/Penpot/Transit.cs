@@ -25,6 +25,9 @@ public static class Transit
         _ => node?.DeepClone(),
     };
 
+    /// <summary>Keys whose value is a keyword of Penpot; in a set operation nothing decodes it, so it goes as one.</summary>
+    private static readonly HashSet<string> KeywordValues = ["strokeStyle", "strokeAlignment"];
+
     private static JsonObject EncodeObject(JsonObject o)
     {
         var uuidVal = o["type"] is JsonValue t && t.TryGetValue<string>(out var type) && type == "set"
@@ -46,7 +49,9 @@ public static class Transit
                         ? new JsonObject { ["~#rect"] = Encode(rect) }
                         : key == "val" && geometryAttr == "points" && value is JsonArray points
                             ? new JsonArray(points.Select(p => (JsonNode)new JsonObject { ["~#point"] = Encode(p) }).ToArray())
-                            : Encode(value);
+                            : KeywordValues.Contains(key) && value is JsonValue kv && kv.TryGetValue<string>(out var keyword)
+                                ? JsonValue.Create("~:" + keyword)
+                                : Encode(value);
             result["~:" + Kebab(key)] = encoded;
         }
         return result;

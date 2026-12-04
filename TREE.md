@@ -274,6 +274,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       ├── Work/
 │   │       │   ├── ChangeShapes.cs
 │   │       │   ├── ClientProfile.cs
+│   │       │   ├── CopyBoard.cs
 │   │       │   ├── Draw.cs
 │   │       │   ├── FindDesigns.cs
 │   │       │   ├── IBoardImages.cs

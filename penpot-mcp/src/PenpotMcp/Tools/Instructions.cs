@@ -9,6 +9,8 @@ public static class Instructions
         Base
         + (drawThroughApi
             ? " A variant set is drawn as a board holding one child board per variant, on a reference page of the design system, then made with make_component and its variants."
+              + " Fix a drawing in place with change_shapes, and start a variant of a screen from the screen with copy_board."
+              + " A change to a component reaches the files that use it once the person opens them in Penpot and accepts the library update."
             : " Drawing, and copying a reference page into an exploration, go through Penpot's own MCP, with the file open in a browser tab.")
         + (exportThroughApi
             ? " To see a drawing as Penpot draws it, call show_boards: it returns the image of a board, or of every board of a page."

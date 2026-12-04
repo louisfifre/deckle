@@ -104,6 +104,21 @@ public sealed class Workspace(PenpotApi api)
         return $"{N(s["width"])}×{N(s["height"])} at {N(s["x"])},{N(s["y"])}";
     }
 
+    /// <summary>The name of the main component the shape is, or lies inside, or null.</summary>
+    public static string? MainComponentOf(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id)
+    {
+        var seen = new HashSet<Guid>();
+        while (seen.Add(id) && objects.TryGetValue(id, out var shape))
+        {
+            if (shape["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main) return Str(shape["name"]);
+            if (!Guid.TryParse(Str(shape["parentId"]), out id)) break;
+        }
+        return null;
+    }
+
+    public const string LibraryUpdateNote =
+        "is the main of a component: the files that use it show the change once the person opens them in Penpot and accepts the library update.";
+
     public static string Num(double n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     public static bool IsHidden(JsonObject shape) => shape["hidden"] is JsonValue v && v.TryGetValue<bool>(out var hidden) && hidden;

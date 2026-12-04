@@ -65,7 +65,7 @@ public static class TransitBody
         JsonObject o => new JsonObject(o.Select(kv => KeyValuePair.Create(Camel(kv.Key), Decode(kv.Value)))),
         JsonArray a => new JsonArray(a.Select(Decode).ToArray()),
         JsonValue v when v.TryGetValue<string>(out var s) => JsonValue.Create(
-            s.StartsWith("~u", StringComparison.Ordinal) ? s[2..] : s.StartsWith('~') ? s[1..] : s),
+            s.StartsWith("~u", StringComparison.Ordinal) || s.StartsWith("~:", StringComparison.Ordinal) ? s[2..] : s.StartsWith('~') ? s[1..] : s),
         _ => node?.DeepClone(),
     };
 

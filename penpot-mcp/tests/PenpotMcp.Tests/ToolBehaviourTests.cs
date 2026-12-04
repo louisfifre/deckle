@@ -1215,7 +1215,8 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var (text, images) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Launcher", "main window", Ct);
-        Assert.Equal("board « Main window » · 800×600 at 0,0 · page « Launcher » · « Outpost Tools »\n  shapes: « Sidebar »", text);
+        Assert.StartsWith("board « Main window » · 800×600 at 0,0 · page « Launcher » in references · « Outpost Tools »", text);
+        Assert.Contains("  « Sidebar » ", text);
         Assert.Equal([[1, 2, 3]], images);
     }
 
@@ -1224,12 +1225,69 @@ public class ToolBehaviourTests
     {
         var w = await WorldWithExploration();
         await DrawOnWork(w,
-            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("board", "Card", 100, 100, 400, 200),
             new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Hi"),
             new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card"));
         await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", [new ShapeChange("Card", "Bar", Hidden: true)], Ct);
         var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
-        Assert.EndsWith("\n  shapes: « Title »", text);
+        Assert.EndsWith(" in work in progress · « Outpost Tools »\n  « Title » text 200×30 at 10,10 · sourcesanspro 14 400", text);
+    }
+
+    [Fact]
+    public async Task Copy_board_copies_a_board_and_what_it_holds_with_new_ids_at_its_new_place()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane", Text: "Hi"));
+        var text = await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 500, 0, null, Ct);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var copies = page.Objects.Values.Where(o => o["name"]!.GetValue<string>() == "Title").ToList();
+        Assert.Equal(2, copies.Count);
+        Assert.NotEqual(copies[0]["id"]!.GetValue<string>(), copies[1]["id"]!.GetValue<string>());
+        var copy = copies.Single(o => o["x"]!.GetValue<double>() == 515);
+        var pane = page.Objects.Values.Single(o => o["id"]!.GetValue<string>() == copy["parentId"]!.GetValue<string>());
+        Assert.Equal("Pane", pane["name"]!.GetValue<string>());
+        Assert.Equal(510.0, pane["x"]!.GetValue<double>());
+        var window = Named(page, "Window 2");
+        Assert.Equal(window["id"]!.GetValue<string>(), pane["parentId"]!.GetValue<string>());
+        Assert.StartsWith("copied « Window » as « Window 2 » at 500,0", text);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 900, 0, null, Ct));
+    }
+
+    [Fact]
+    public async Task Change_shapes_sets_radius_border_opacity_and_moves_by_a_delta()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("rectangle", "Tile", 10, 10, 100, 50, Inside: "Card"));
+        var text = await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeChange("Card", "Tile", Radius: 4, Stroke: "#E5E5E5", Opacity: 0.5, Dx: 2, Dy: -3)], Ct);
+        var tile = Named(w.Fake.PageNamed(w.App, "Work"), "Tile");
+        Assert.Equal(4.0, tile["r1"]!.GetValue<double>());
+        Assert.Equal(4.0, tile["r4"]!.GetValue<double>());
+        Assert.Equal("#E5E5E5", tile["strokes"]![0]!["strokeColor"]!.GetValue<string>());
+        Assert.Equal("inner", tile["strokes"]![0]!["strokeAlignment"]!.GetValue<string>());
+        Assert.Equal(0.5, tile["opacity"]!.GetValue<double>());
+        Assert.Equal((12.0, 7.0), (tile["x"]!.GetValue<double>(), tile["y"]!.GetValue<double>()));
+        Assert.Contains("radius 4, border #E5E5E5 1 px, opacity 0.5, at 12,7", text);
+    }
+
+    [Fact]
+    public async Task Draw_replace_inside_a_board_hides_and_renames_the_shape_of_that_name()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Figure", 10, 10, 100, 20, Inside: "Card", Text: "Old"));
+        var text = await DrawOnWork(w, new ShapeSpec("text", "Figure", 10, 10, 200, 20, Inside: "Card", Text: "New", Replace: true));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(["New"], Runs(Named(page, "Figure")));
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>().StartsWith("Figure (remplacé ") && Workspace.IsHidden(o));
+        Assert.Contains("« Figure » in « Card » already there: hidden and renamed", text);
     }
 
     [Fact]

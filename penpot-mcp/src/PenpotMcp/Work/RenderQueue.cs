@@ -42,10 +42,13 @@ public sealed class RenderQueue(TimeProvider? clock = null) : IBoardImages
             new RenderJob(Guid.NewGuid(), file.Id, pageId, id,
                 objects.TryGetValue(id, out var shape) ? Workspace.Str(shape["name"]) ?? "" : ""),
             new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously))).ToList();
+        // Boards already waiting, and the one being drawn, go first: the wait counts them too.
+        var ahead = (_waiting.Reader.CanCount ? _waiting.Reader.Count : 0) + 1;
         foreach (var p in pending) await _waiting.Writer.WriteAsync(p, ct);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(PerBoard * pending.Count);
+        var limit = PerBoard * (pending.Count + ahead);
+        timeout.CancelAfter(limit);
         try
         {
             var result = new List<(string, byte[])>();
@@ -55,7 +58,7 @@ public sealed class RenderQueue(TimeProvider? clock = null) : IBoardImages
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException(
-                $"The renderer did not send the images within {(PerBoard * pending.Count).TotalSeconds:0} s: " +
+                $"The renderer did not send the images within {limit.TotalSeconds:0} s: " +
                 "tell the person the image could not be made; drawing still works.");
         }
         finally

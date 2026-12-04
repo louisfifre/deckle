@@ -71,7 +71,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text, a color, a place or a size, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board.",
+                "Changes shapes already drawn, found by their board and their name: a text, a color, a place, a size, corners, a border, an opacity, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board.",
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),
@@ -88,10 +88,16 @@ public static class ToolCatalog
                                 ["text"] = Str("New text of a text shape."),
                                 ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
+                                ["dx"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape right by this much (left if below 0); instead of x." },
+                                ["dy"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape down by this much (up if below 0); instead of y." },
                                 ["x"] = new JsonObject { ["type"] = "number", ["description"] = "New left edge, from the left of the board that holds the shape, as in draw_shapes; for a board on the page itself, page coordinates. What is inside moves with it." },
                                 ["y"] = new JsonObject { ["type"] = "number", ["description"] = "New top edge, measured as x." },
                                 ["width"] = new JsonObject { ["type"] = "number", ["description"] = "New width; for a text, the width it wraps at. What is inside keeps its size." },
                                 ["height"] = new JsonObject { ["type"] = "number", ["description"] = "New height." },
+                                ["radius"] = new JsonObject { ["type"] = "number", ["description"] = "Corner radius of a rectangle or a board, all four corners." },
+                                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape; « none » takes the border away."),
+                                ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
+                                ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
                             },
                         },
                     })),
@@ -112,6 +118,23 @@ public static class ToolCatalog
                     return new ToolOutput(text, images);
                 },
                 ReadOnly: true));
+        if (c.DrawThroughApi)
+            tools.Add(new("copy_board",
+                "Copies a board and all it holds under a new name and place, to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
+                Schema(["application", "page", "board", "name", "x", "y"],
+                    ("application", Str("Application file name, as find_designs gives it.")),
+                    ("page", Str("Exploration page that receives the copy.")),
+                    ("board", Str("Board to copy, on the page itself.")),
+                    ("name", Str("Name of the copy.")),
+                    ("x", new JsonObject { ["type"] = "number", ["description"] = "Left edge of the copy, in page coordinates." }),
+                    ("y", new JsonObject { ["type"] = "number", ["description"] = "Top edge of the copy, in page coordinates." }),
+                    ("from_page", Str("Page that holds the board, if not the same page, e.g. a reference page."))),
+                async (a, ct) => new ToolOutput(await new CopyBoard(c.Api, profile).RunAsync(
+                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), Args.Required(a, "name"),
+                    Args.OptionalNumber(a, "x") ?? throw new ArgumentException("Parameter « x » is required."),
+                    Args.OptionalNumber(a, "y") ?? throw new ArgumentException("Parameter « y » is required."),
+                    Args.Optional(a, "from_page"), ct)),
+                ReadOnly: false));
         tools.Add(new("put_in_reference",
             "Copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives.",
             Schema(["application", "exploration_page"],
@@ -187,8 +210,10 @@ public static class ToolCatalog
         return array.Select(n => n is JsonObject o
             ? new ShapeChange(Args.Required(o, "board"), Args.Optional(o, "shape"), Args.Optional(o, "text"), Args.Optional(o, "fill"),
                 o["hidden"] is JsonValue h && h.TryGetValue<bool>(out var hidden) ? hidden : null,
-                Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"))
-            : throw new ArgumentException("Each change must be an object with board, and shape, text, fill, hidden, x, y, width or height.")).ToList();
+                Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
+                Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
+                Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, fill, hidden, x, y, width, height, radius, stroke, stroke_width or opacity.")).ToList();
     }
 
     private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
@@ -400,7 +425,7 @@ public static class ToolCatalog
                     ["additionalProperties"] = new JsonObject { ["type"] = "string" },
                     ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; find_designs lists each component's texts.",
                 },
-                ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "For a board drawn on the page itself: a board of that name already there is hidden and renamed, not deleted, and this one takes its place." },
+                ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "A board or shape of that name already there (on the page for a board drawn on the page, inside the board for a shape with inside) is hidden and renamed, not deleted, and this one takes its place." },
                 ["variant"] = new JsonObject
                 {
                     ["type"] = "object",
