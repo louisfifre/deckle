@@ -968,6 +968,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
 │   │   ├── UboRelease.cs
+│   │   ├── VideoFrame.cs
 │   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
@@ -1015,6 +1016,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
+│   │   ├── Themes/
+│   │   │   └── Generic.xaml
 │   │   ├── Views/
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
@@ -1028,6 +1031,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
 │   │   │   ├── BrowserWindow.PageMenu.cs
+│   │   │   ├── BrowserWindow.PageMenuVideo.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
@@ -1043,6 +1047,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
+│   │   │   ├── SwitchMenuItem.cs
 │   │   │   ├── ubo-converter.js
 │   │   │   ├── WebAppShell.cs
 │   │   │   └── WebViewSettings.cs
@@ -3149,6 +3154,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
+│   │   ├── VideoFrameTests.cs
 │   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/

@@ -48,16 +48,26 @@ public sealed partial class BrowserWindow
         if (panel.View is not { CoreWebView2: { } core } view) return;
         Windows.Foundation.Deferral deferral = args.GetDeferral();
         args.Handled = true;
+        _ = ShowPageMenuAsync(view, core, args, deferral);
+    }
+
+    private async Task ShowPageMenuAsync(WebView2 view, CoreWebView2 core, CoreWebView2ContextMenuRequestedEventArgs args,
+        Windows.Foundation.Deferral deferral)
+    {
         try
         {
             CoreWebView2ContextMenuTarget target = args.ContextMenuTarget;
+            // A video is only reached in the top document: one in a frame of another origin is out of reach of
+            // the script (the page's script of the top document cannot see into it), and then no video entry shows.
+            VideoState? video = target.Kind == CoreWebView2ContextMenuTargetKind.Video ? await ReadMarkedVideoAsync(core) : null;
             var kind = new PageMenuTarget(
                 Link: target.HasLinkUri,
                 Selection: target.HasSelection,
                 Editable: target.IsEditable,
                 Image: target.Kind == CoreWebView2ContextMenuTargetKind.Image,
+                Video: video is not null,
                 CanGoBack: core.CanGoBack);
-            ShowPageMenu(view, args, deferral, kind);
+            ShowPageMenu(view, core, args, deferral, kind, video);
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
         {
@@ -66,8 +76,8 @@ public sealed partial class BrowserWindow
         }
     }
 
-    private void ShowPageMenu(WebView2 view, CoreWebView2ContextMenuRequestedEventArgs args, Windows.Foundation.Deferral deferral,
-        PageMenuTarget target)
+    private void ShowPageMenu(WebView2 view, CoreWebView2 core, CoreWebView2ContextMenuRequestedEventArgs args,
+        Windows.Foundation.Deferral deferral, PageMenuTarget target, VideoState? video)
     {
         using var gesture = new GestureScope(BrowserGesture.PageMenuOpen);
         // The engine's entries it did not offer (a disabled kind of target) are not drawn.
@@ -84,17 +94,21 @@ public sealed partial class BrowserWindow
                 continue;
             }
             CoreWebView2ContextMenuItem? engine = PageMenu.IsEngine(command) ? FindEngineItem(args.MenuItems, command) : null;
-            var item = new MenuFlyoutItem
+            // The two settings of a video are switches, as the tray menu's modules are.
+            MenuFlyoutItem item = command switch
             {
-                Text = BrowserText.Get(PageMenuId(command)),
-                IsEnabled = entry.Enabled && (engine?.IsEnabled ?? true),
+                PageMenuCommand.LoopVideo => new SwitchMenuItem { IsOn = video?.Loop ?? false },
+                PageMenuCommand.ShowVideoControls => new SwitchMenuItem { IsOn = video?.Controls ?? false },
+                _ => new MenuFlyoutItem(),
             };
+            item.Text = BrowserText.Get(PageMenuId(command));
+            item.IsEnabled = entry.Enabled && (engine?.IsEnabled ?? true);
             AutomationProperties.SetAutomationId(item, PageMenuId(command));
             if (PageMenu.ShortcutText(command) is { Length: > 0 } shortcut) item.KeyboardAcceleratorTextOverride = shortcut;
             item.Click += (_, _) =>
             {
                 if (engine is not null) args.SelectedCommandId = engine.CommandId;
-                else chosen = () => RunPageMenuCommand(command);
+                else chosen = () => RunPageMenuCommand(core, command);
             };
             flyout.Items.Add(item);
         }
@@ -111,7 +125,7 @@ public sealed partial class BrowserWindow
     }
 
     // The browser's own entries run what the button or the shortcut runs.
-    private void RunPageMenuCommand(PageMenuCommand command)
+    private void RunPageMenuCommand(CoreWebView2 core, PageMenuCommand command)
     {
         switch (command)
         {
@@ -119,6 +133,11 @@ public sealed partial class BrowserWindow
             case PageMenuCommand.Reload: ReloadShown(); break;
             case PageMenuCommand.SavePage: RunShortcut(ShortcutCommand.SavePage); break;
             case PageMenuCommand.Print: PrintShown(); break;
+            case PageMenuCommand.LoopVideo: _ = ToggleMarkedVideoAsync(core, "loop", BrowserGesture.VideoLoop); break;
+            case PageMenuCommand.ShowVideoControls: _ = ToggleMarkedVideoAsync(core, "controls", BrowserGesture.VideoControls); break;
+            case PageMenuCommand.SaveVideoFrame: _ = SaveVideoFrameAsync(core); break;
+            case PageMenuCommand.CopyVideoFrame: _ = CopyVideoFrameAsync(core); break;
+            case PageMenuCommand.PictureInPicture: _ = PictureInPictureOfMarkedVideoAsync(core); break;
         }
     }
 
