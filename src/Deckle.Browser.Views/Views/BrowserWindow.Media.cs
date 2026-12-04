@@ -26,6 +26,11 @@ namespace Deckle.Browser.Views;
 // disabled) and previous restarts the media. Play/pause, picture-in-picture are
 // scripts too; mute is the engine's (CoreWebView2.IsMuted).
 //
+// Leaving the tab of a video that plays with sound (the selection changes, in
+// ApplySelection) puts the video in a picture-in-picture window, by the page's own
+// requestPictureInPicture; coming back takes it out, only when the browser put it
+// there (PanelItem.PictureInPictureEntered). The rule is AutoPictureInPicture.
+//
 // The title and the artist are what the page says: never logged.
 public sealed partial class BrowserWindow
 {
@@ -77,6 +82,18 @@ public sealed partial class BrowserWindow
         "(function(){var v=document.querySelector('video');if(!v)return;"
         + "if(document.pictureInPictureElement)document.exitPictureInPicture();"
         + "else v.requestPictureInPicture().catch(function(){});})()";
+
+    // The browser's own picture-in-picture: the video that plays goes into the window
+    // (answers true when it asked), and comes out of it again. Not a toggle: a window
+    // the person opened is never closed by it.
+    private const string EnterPictureInPictureScript =
+        "(function(){if(document.pictureInPictureElement)return false;"
+        + "var v=[].slice.call(document.querySelectorAll('video')).find(function(x){return !x.paused&&!x.ended});"
+        + "if(!v||v.disablePictureInPicture)return false;"
+        + "v.requestPictureInPicture().catch(function(){});return true;})()";
+
+    private const string ExitPictureInPictureScript =
+        "(function(){if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){});})()";
 
     private static async Task RegisterMediaScriptAsync(CoreWebView2 core) =>
         await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaSessionScript);
@@ -262,6 +279,40 @@ public sealed partial class BrowserWindow
     {
         using var gesture = new GestureScope(BrowserGesture.MediaPictureInPicture);
         _ = RunMediaScriptAsync(PictureInPictureScript);
+    }
+
+    // The tab being left plays a video with sound: the video goes on in a
+    // picture-in-picture window (AutoPictureInPicture says when). The mark is
+    // set before the script answers, so a quick return finds it; it is taken
+    // back when the page did not ask.
+    private void LeaveForPictureInPicture(PanelItem previous)
+    {
+        if (previous.View?.CoreWebView2 is not { } core) return;
+        if (AutoPictureInPicture.OnLeave(previous.IsPlaying, core.IsMuted) != PictureInPictureMove.Enter) return;
+        previous.PictureInPictureEntered = true;
+        _ = EnterPictureInPictureAsync(previous, core);
+    }
+
+    private static async Task EnterPictureInPictureAsync(PanelItem panel, CoreWebView2 core)
+    {
+        try
+        {
+            if (await core.ExecuteScriptAsync(EnterPictureInPictureScript) != "true") panel.PictureInPictureEntered = false;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            panel.PictureInPictureEntered = false;
+        }
+    }
+
+    // The tab is shown again: a window the browser opened closes, a window the
+    // person opened stays.
+    private static void ReturnFromPictureInPicture(PanelItem next)
+    {
+        bool entered = next.PictureInPictureEntered;
+        next.PictureInPictureEntered = false;
+        if (AutoPictureInPicture.OnReturn(entered) != PictureInPictureMove.Exit) return;
+        if (next.View?.CoreWebView2 is { } core) _ = core.ExecuteScriptAsync(ExitPictureInPictureScript);
     }
 
     // Close pauses what plays and hides the card, until a page starts again.

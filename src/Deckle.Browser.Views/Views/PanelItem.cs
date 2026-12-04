@@ -28,6 +28,10 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     /// again.</summary>
     public bool Started { get; set; }
 
+    /// <summary>True while the page's video is in a picture-in-picture window the browser opened
+    /// (AutoPictureInPicture), so that coming back closes it; never set for a window the person opened.</summary>
+    public bool PictureInPictureEntered { get; set; }
+
     /// <summary>What the page's card says above the page, if anything.</summary>
     public PageNotice Notice { get; set; }
 
