@@ -1007,6 +1007,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RenderedClock.cs
 │   │   ├── RestWalk.cs
 │   │   ├── SecurityWalk.cs
+│   │   ├── SettingsWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
 │   │   ├── TypingWalk.cs
