@@ -25,7 +25,26 @@ public sealed partial class FoldersWindow
     private const double TreePaneReserve = 64;
     private const double TreeMinHeight = 96;
 
-    private void HookFolderTree() => Nav.SizeChanged += (_, _) => FitFolderTreeHeight();
+    private void HookFolderTree()
+    {
+        Nav.SizeChanged += (_, _) => FitFolderTreeHeight();
+        FolderTree.Loaded += (_, _) => ApplyFolderTreeMark();
+    }
+
+    private TreeViewNode? _treeMark;
+
+    private void MarkFolderTreeNode(TreeViewNode node)
+    {
+        _treeMark = node;
+        ApplyFolderTreeMark();
+    }
+
+    private void ApplyFolderTreeMark()
+    {
+        if (_treeMark is not { } node || !FolderTree.IsLoaded || FolderTreeHost.Visibility != Visibility.Visible) return;
+        if (node.Content is not FolderTreeEntry entry || !ReferenceEquals(TreeNodeOf(entry.Path), node)) return;
+        if (!ReferenceEquals(FolderTree.SelectedNode, node)) FolderTree.SelectedNode = node;
+    }
 
     // Shows the tree of the place's added folder, its ancestors expanded and
     // the place selected; no place (Home) shows none. A newer call supersedes
@@ -37,6 +56,7 @@ public sealed partial class FoldersWindow
         {
             FolderTree.RootNodes.Clear();
             _treeLoads.Clear();
+            _treeMark = null;
             _treeRoot = null;
             UpdateFolderTreeVisibility();
             return;
@@ -46,6 +66,7 @@ public sealed partial class FoldersWindow
         {
             FolderTree.RootNodes.Clear();
             _treeLoads.Clear();
+            _treeMark = null;
             _treeRoot = place.Root.Path;
             FolderTree.RootNodes.Add(NewTreeNode(place.Root.Name, place.Root.Path));
         }
@@ -73,7 +94,7 @@ public sealed partial class FoldersWindow
             node = child;
         }
 
-        FolderTree.SelectedNode = node;
+        MarkFolderTreeNode(node);
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             if (request == _treeRequest && FolderTree.ContainerFromNode(node) is FrameworkElement container)
@@ -147,8 +168,11 @@ public sealed partial class FoldersWindow
 
     // Shown while the pane is open and an added folder is in; the
     // rail of icons has no room for a tree.
-    private void UpdateFolderTreeVisibility() =>
+    private void UpdateFolderTreeVisibility()
+    {
         FolderTreeHost.Visibility = Nav.IsPaneOpen && _treeRoot is not null ? Visibility.Visible : Visibility.Collapsed;
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ApplyFolderTreeMark);
+    }
 
     // The tree takes the height the added folders above it leave, and scrolls
     // on its own past it.
