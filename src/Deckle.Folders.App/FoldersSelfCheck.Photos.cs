@@ -354,6 +354,8 @@ internal static partial class FoldersSelfCheck
         {
             ReviewDescriber.Answer(_ => ReviewPhotoDescriptionModel.Written());
             await PhotosReview.WaitForSelectedAsync(window, timeout);
+            if ((await window.PropertiesTextsForReviewAsync()).Contains("Description"))
+                throw new InvalidOperationException("The Properties group shows the description a second time, beside the Description section.");
         });
 
         await capture("photos-description-failed", async () =>

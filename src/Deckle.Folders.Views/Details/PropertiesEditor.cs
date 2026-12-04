@@ -67,6 +67,8 @@ internal sealed partial class PropertiesEditor
 
     public bool IsEditing => _editing;
 
+    public bool DescriptionShownApart { get; set; }
+
     // Raised once Edit is turned on or off: the groups of the file's type,
     // which Edit leaves read-only, say so while it is on (CaptionReadOnly).
     public event Action<bool>? EditingChanged;

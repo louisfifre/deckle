@@ -39,6 +39,7 @@ internal sealed class PhotoDetails
             (FoldersText.Get("Details_Location"), System.IO.Path.GetDirectoryName(file.Path)));
 
         _editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, paths);
+        _editor.DescriptionShownApart = description is not null && !isVideo;
         _editor.Attach(sheet);
         _editor.PlaceSection(sheet);
 
