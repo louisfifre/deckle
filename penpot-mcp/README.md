@@ -6,13 +6,16 @@ An MCP server that drives the person's self-hosted Penpot (2.19.3) through its b
 
 ## Tools
 
-- `find_designs`: lists the applications, pages and boards whose names contain all the given words.
+- `find_designs`: lists the applications (with their design system), design systems, pages (with their section), boards (with size and place) and components (with their variants, texts and note) whose names contain all the given words; without words, everything; words that name a file list everything in it.
 - `open_exploration`: opens the exploration page of an Anytype task at the end of work in progress, copied from a reference page or empty.
-- `draw_shapes`: draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page (the manager profile may also redo a reference page). Colors take `#RRGGBB` or `#AARRGGBB`; fonts and icons need the font uploaded to the Penpot team. It also sets text alignment, drop shadows and linear gradients for fill and border. A component of a variant set is placed with `variant`, and `background_blur` optionally blurs what lies under a board, rectangle or ellipse.
-- `make_component`: turns a board of a reference page into a main component of a file shared as a library (manager profile only, mounted with draw_shapes); with `variants`, a board of child boards becomes a variant set.
+- `draw_shapes`: draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page (the manager profile may also redo a reference page). Inside a board, x and y start from the board's corner. Colors take `#RRGGBB` or `#AARRGGBB`; fonts and icons need the font uploaded to the Penpot team. It also sets text alignment, drop shadows, linear gradients and background blur. A component of a variant set is placed with `variant`; `text`, `glyph`, `texts` and a larger `width` change its label, icon and named texts. `replace` hides and renames the board it replaces. Every faulty shape is named at once and nothing is drawn. `show` returns the images.
+- `make_component`: turns a board of a reference page into a main component of a file shared as a library (manager profile only); with `variants`, a board of child boards becomes a variant set; `note` gives the component its note, also on a component already made.
+- `change_shapes`: changes a text, a color, or hides a shape already drawn, found by its board and its name.
 - `show_boards`: returns the image of a board, or of every board of a page, as Penpot draws it (mounted when a renderer token is set, see below).
-- `put_in_reference`: copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person agrees; the exploration and the former reference move to the top of archives.
+- `put_in_reference`: copies an exploration page, or only the boards the person approved, into references, in place of the reference page it replaces or as a new one with the name given, once the person agrees; the exploration and the former reference move to the top of archives.
 - `new_application`: creates the file of a new application with its section pages, cover and library link.
+
+Nothing is deleted: a board replaced or a shape removed is hidden. No text written into Penpot carries a long dash.
 
 ## The renderer of show_boards
 
