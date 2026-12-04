@@ -547,6 +547,36 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_a_path_sends_penpot_path_content_with_q_and_a_as_curves_and_the_bounds_of_the_path()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 100, 50, 200, 200));
+        await DrawOnWork(w, new ShapeSpec("path", "Mark", 10, 20, 0, 0, Inside: "Card", D: "M 0 0 L 10 0 Q 15 5 10 10 A 5 5 0 0 1 0 10 Z",
+            Stroke: "#112233", StrokeWidth: 2, StrokeCap: "round"));
+        var path = Added(w, "Mark");
+        var content = path["content"]!.AsArray();
+        Assert.Equal(["move-to", "line-to", "curve-to", "curve-to", "curve-to", "close-path"],
+            content.Select(c => c!["command"]!.GetValue<string>()).ToArray());
+        Assert.Equal((110.0, 70.0), (content[0]!["params"]!["x"]!.GetValue<double>(), content[0]!["params"]!["y"]!.GetValue<double>()));
+        Assert.Equal(110 + 10 + 2.0 / 3 * 5, content[2]!["params"]!["c1x"]!.GetValue<double>(), 6);
+        Assert.Equal(110.0, content[4]!["params"]!["x"]!.GetValue<double>(), 6);
+        Assert.Equal(80.0, content[4]!["params"]!["y"]!.GetValue<double>(), 6);
+        Assert.Equal(110.0, path["selrect"]!["x"]!.GetValue<double>());
+        Assert.Equal(12.5, path["selrect"]!["width"]!.GetValue<double>(), 6);
+        Assert.Equal(15.0, path["selrect"]!["height"]!.GetValue<double>(), 6);
+        Assert.Equal("path", path["type"]!.GetValue<string>());
+        Assert.Empty(path["fills"]!.AsArray());
+        var stroke = path["strokes"]![0]!;
+        Assert.Equal(("#112233", "center", "round", "round"), (stroke["strokeColor"]!.GetValue<string>(), stroke["strokeAlignment"]!.GetValue<string>(),
+            stroke["strokeCapStart"]!.GetValue<string>(), stroke["strokeCapEnd"]!.GetValue<string>()));
+
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("path", "Bad", 0, 0, 0, 0, D: "M 0 0 l 5 5")));
+        Assert.Contains("only the absolute commands M, L, C, Q, A and Z", e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
     public async Task Draw_a_text_names_the_weights_the_font_has_when_one_is_missing()
     {
         var w = await WorldWithExploration();

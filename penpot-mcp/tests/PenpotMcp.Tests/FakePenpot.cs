@@ -160,7 +160,6 @@ public sealed class FakePenpot : HttpMessageHandler
         }
     }
 
-    /// <summary>Penpot 2.19.3, data.cljc insert-at-index: the index is a slot of the list as it stands; the element is first taken out of it.</summary>
     private static JsonArray InsertAtIndex(JsonArray? shapes, int? index, string id)
     {
         var list = (shapes ?? []).Select(s => s!.GetValue<string>()).ToList();

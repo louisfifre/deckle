@@ -72,6 +72,20 @@ public static class Shapes
         return Change(id, pageId, parentId, obj);
     }
 
+    public static JsonObject Path(Guid id, Guid pageId, Guid parentId, string name, Rect bounds, IReadOnlyList<JsonObject> content,
+        Look look, bool filled, string? cap)
+    {
+        var obj = Base(id, "path", pageId, parentId, name, bounds);
+        obj["content"] = new JsonArray(content.Select(c => (JsonNode)c.DeepClone()).ToArray());
+        obj["fills"] = filled ? Fills(look) : new JsonArray();
+        var strokes = Strokes(look);
+        if (cap is not null)
+            foreach (var stroke in strokes.OfType<JsonObject>()) { stroke["strokeCapStart"] = cap; stroke["strokeCapEnd"] = cap; }
+        obj["strokes"] = strokes;
+        if (look.Opacity is { } o) obj["opacity"] = o;
+        return Change(id, pageId, parentId, obj);
+    }
+
     public static JsonObject Text(
         Guid id, Guid pageId, Guid parentId, string name, Rect r, string text, int fontSize,
         string color = "#000000", double colorOpacity = 1, TeamFont? font = null, double? opacity = null, bool centred = false,

@@ -38,8 +38,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + TextMetrics
-                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page." + RepeatWords + TextMetrics,
+                    ? "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + TextMetrics
+                    : "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page." + RepeatWords + TextMetrics,
                 DrawSchema(),
                 async (a, ct) =>
                 {
@@ -201,19 +201,20 @@ public static class ToolCatalog
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
                 ParseMap(s, "texts"),
-                ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind"), Args.Optional(s, "stroke_align")));
+                ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind"), Args.Optional(s, "stroke_align"),
+                Args.Optional(s, "d"), Args.Optional(s, "stroke_cap")));
         }
         return result;
     }
 
     private static double Size(JsonObject s, string name) =>
-        Args.Optional(s, "kind") == "component" ? Args.OptionalNumber(s, name) ?? 0 : Args.Number(s, name);
+        Args.Optional(s, "kind") is "component" or "path" ? Args.OptionalNumber(s, name) ?? 0 : Args.Number(s, name);
 
     private static readonly string[] ShapeProperties =
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind", "stroke_align",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind", "stroke_align", "d", "stroke_cap",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -390,7 +391,7 @@ public static class ToolCatalog
                 ["kind"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["enum"] = new JsonArray("board", "rectangle", "ellipse", "text", "icon", "component"),
+                    ["enum"] = new JsonArray("board", "rectangle", "ellipse", "text", "icon", "component", "path"),
                     ["description"] = "What to draw.",
                 },
                 ["name"] = Str("Name of the shape."),
@@ -419,6 +420,8 @@ public static class ToolCatalog
                 ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke or stroke_gradient."),
                 ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
                 ["stroke_align"] = Enum("Where the border sits on the edge: inner (default, inside the shape), center or outer; cells side by side show a doubled line with inner. Only with stroke or stroke_gradient.", "inner", "center", "outer"),
+                ["d"] = Str("For a path: its SVG path data, in the shape's own coordinates (x and y place its origin), with the absolute commands M, L, C, Q, A and Z only (Q and A are drawn as cubic curves, Penpot having no others). A ProgressRing is an A arc, a check mark or a chevron an M and two L. Its size is the bounds of the path: omit width and height. Without fill nor stroke it is drawn with a black 1 px stroke, centered."),
+                ["stroke_cap"] = Enum("For a path: the shape of the ends of its line, round or square.", "round", "square"),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text; without it a text takes Segoe UI when the team has it, else Penpot's default font."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; for a text, with font or when the team has Segoe UI." },
                 ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),

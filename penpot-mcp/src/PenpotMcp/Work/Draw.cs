@@ -21,7 +21,8 @@ public sealed record ShapeSpec(
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
-    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null, string? StrokeAlign = null);
+    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null, string? StrokeAlign = null,
+    string? D = null, string? StrokeCap = null);
 
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
@@ -179,6 +180,16 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 case "rectangle":
                     changes.Add(Shapes.Rectangle(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
                     break;
+                case "path":
+                {
+                    var content = SvgPath.Parse(s.D!, rect.X, rect.Y);
+                    var bounds = SvgPath.Bounds(content);
+                    var plain = s.Fill is null && s.Stroke is null;
+                    var look = LookOf(s with { Stroke = plain ? "#000000" : s.Stroke, StrokeAlign = s.StrokeAlign ?? "center" }, "#000000");
+                    changes.Add(Shapes.Path(id, pageId, parent, s.Name, bounds, content, look, s.Fill is not null, s.StrokeCap));
+                    (w, h) = (bounds.Width, bounds.Height);
+                    break;
+                }
                 case "ellipse":
                     changes.Add(Shapes.Ellipse(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
                     break;
@@ -280,16 +291,30 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private static void Validate(ShapeSpec s)
     {
-        if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component"))
-            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon or component.");
+        if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component" or "path"))
+            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon, component or path.");
         if (string.IsNullOrWhiteSpace(s.Name)) throw new ArgumentException("A shape has no name: give each shape a name.");
-        if (s.Kind == "component" ? !(s.Width >= 0 && s.Height >= 0) : !(s.Width > 0 && s.Height > 0))
+        if (s.Kind is "component" or "path" ? !(s.Width >= 0 && s.Height >= 0) : !(s.Width > 0 && s.Height > 0))
             throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0" +
                                         (s.Kind == "component" ? ", or omitted to keep the component's size." : "."));
+        if (s.Kind == "path")
+        {
+            if (s.Width > 0 || s.Height > 0) throw new ArgumentException($"{Workspace.Q(s.Name)} is a path: its size comes from d, omit width and height.");
+            if (string.IsNullOrWhiteSpace(s.D)) throw new ArgumentException($"{Workspace.Q(s.Name)} is a path without d: give its SVG path with the absolute commands M, L, C, Q, A and Z.");
+            try { SvgPath.Parse(s.D, 0, 0); }
+            catch (ArgumentException e) { throw new ArgumentException($"{Workspace.Q(s.Name)}: {e.Message}"); }
+        }
+        else if (s.D is not null) Refuse(s, "d", "a path");
+        if (s.StrokeCap is not null)
+        {
+            if (s.Kind != "path") Refuse(s, "stroke_cap", "a path");
+            if (s.StrokeCap is not ("round" or "square"))
+                throw new ArgumentException($"stroke_cap « {s.StrokeCap} » of {Workspace.Q(s.Name)} is unknown: use round or square.");
+        }
 
         if (s.Fill is not null)
         {
-            if (s.Kind == "component") Refuse(s, "fill", "a board, a rectangle, an ellipse, a text or an icon");
+            if (s.Kind == "component") Refuse(s, "fill", "a board, a rectangle, an ellipse, a path, a text or an icon");
             CheckColor(s, "fill", s.Fill);
         }
         if (s.Radius is not null)
@@ -300,7 +325,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.Stroke is not null)
         {
-            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "stroke", "a board, a rectangle or an ellipse");
+            if (s.Kind is not ("board" or "rectangle" or "ellipse" or "path")) Refuse(s, "stroke", "a board, a rectangle, an ellipse or a path");
             CheckColor(s, "stroke", s.Stroke);
         }
         const string Boxed = "a board, a rectangle or an ellipse";

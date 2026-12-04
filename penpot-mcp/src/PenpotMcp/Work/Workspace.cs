@@ -84,7 +84,7 @@ public sealed class Workspace(PenpotApi api)
         Enum.GetValues<Section>().SelectMany(s => layout.PagesIn(s).Select(p => new PageSlot(p, s))).ToList();
 
     /// <summary>
-    /// The page of that name, or when none is exact the one page whose name holds all the words. When several sections hold one, the first of work in progress, references,
+    /// The page of that name. When several sections hold one, the first of work in progress, references,
     /// cover, archives wins; two in one section is an ambiguity the person must settle.
     /// </summary>
     public static PageSlot FindPage(string app, FileLayout layout, string name, params Section[] among)

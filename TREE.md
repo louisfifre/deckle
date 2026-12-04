@@ -265,6 +265,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── PenpotApi.cs
 │   │       │   ├── PlainText.cs
 │   │       │   ├── Shapes.cs
+│   │       │   ├── SvgPath.cs
 │   │       │   └── Transit.cs
 │   │       ├── Tools/
 │   │       │   ├── Args.cs
