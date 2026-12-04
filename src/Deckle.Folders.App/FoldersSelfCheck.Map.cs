@@ -116,10 +116,16 @@ internal static partial class FoldersSelfCheck
 
         await WalkFoldersMapStopAsync(window, allRows);
 
-        await capture("map-always-read", () =>
+        // The panel's Read row says "Always" for a file read at every
+        // session's start, in one word (dictation D55), the sentence on hover.
+        await capture("map-always-read", async () =>
         {
             MapReview.SetAlwaysReadOnly(window, true);
-            return window.SelectForReviewAsync("CLAUDE.md");
+            await window.SelectForReviewAsync("CLAUDE.md");
+            await Task.Delay(300);
+            (string Text, string? ToolTip)? read = MapReview.DetailsValue(window, MapReview.ReadLabel);
+            RequireBar(read is { Text: "Always", ToolTip: "At the start of every session" },
+                $"The map's panel reads \"{read?.Text}\" (tooltip \"{read?.ToolTip}\") for CLAUDE.md, not \"Always\" with the sentence on hover.");
         });
         // A filter that leaves no row: "always read" keeps only context
         // files, and their box is unticked (spec, Open 33).

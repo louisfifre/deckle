@@ -375,9 +375,12 @@
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
   <data name="Map_Details_Loading" xml:space="preserve"><value>Read</value></data>
-  <data name="Map_Loading_AtSessionStart" xml:space="preserve"><value>At the start of every session</value></data>
-  <data name="Map_Loading_OnDemand" xml:space="preserve"><value>When the work needs it</value></data>
-  <data name="Map_Loading_NotLoaded" xml:space="preserve"><value>Never as an instruction</value></data>
+  <data name="Map_Loading_AtSessionStart" xml:space="preserve"><value>Always</value></data>
+  <data name="Map_Loading_AtSessionStart_Tip" xml:space="preserve"><value>At the start of every session</value></data>
+  <data name="Map_Loading_OnDemand" xml:space="preserve"><value>When needed</value></data>
+  <data name="Map_Loading_OnDemand_Tip" xml:space="preserve"><value>When the work needs it</value></data>
+  <data name="Map_Loading_NotLoaded" xml:space="preserve"><value>Never</value></data>
+  <data name="Map_Loading_NotLoaded_Tip" xml:space="preserve"><value>Never as an instruction</value></data>
   <data name="Map_Details_ReadBy" xml:space="preserve"><value>By</value></data>
   <data name="Map_Details_Startup" xml:space="preserve"><value>At startup</value></data>
   <data name="Map_Startup_Format" xml:space="preserve"><value>Name and description, about {0} tokens</value></data>

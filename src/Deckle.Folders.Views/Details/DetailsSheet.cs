@@ -69,6 +69,17 @@ public sealed class DetailsSheet
     public DetailsSheet Section(string title, params (string Label, string? Value)[] rows) =>
         Rows(title, [.. rows.Select(r => (r.Label, r.Value is null ? null : ValueText(r.Value)))]);
 
+    // The same, each value with a tooltip of its own when it has one (a short
+    // value whose longer sentence is said on hover).
+    public DetailsSheet Section(string title, params (string Label, string? Value, string? ToolTip)[] rows) =>
+        Rows(title, [.. rows.Select(r =>
+        {
+            if (r.Value is null) return (r.Label, (UIElement?)null);
+            TextBlock text = ValueText(r.Value);
+            if (r.ToolTip is not null) ToolTipService.SetToolTip(text, r.ToolTip);
+            return (r.Label, text);
+        })]);
+
     // The same, for a row whose value is a control (a size still being
     // measured shows a grey shape); a null value skips its row.
     internal DetailsSheet RowsSection(string title, params (string Label, UIElement? Value)[] rows) => Rows(title, rows);
@@ -160,6 +171,27 @@ public sealed class DetailsSheet
             }
             else foreach (UIElement child in stack.Children) Collect(child, titles);
         }
+    }
+
+    // The value text of the row of that label in a panel built with a sheet,
+    // and the tooltip it carries, for the self-check; null when no row has it.
+    internal static (string Text, string? ToolTip)? ValueOf(UIElement? panel, string label)
+    {
+        if (panel is Grid grid)
+        {
+            foreach (UIElement child in grid.Children)
+            {
+                if (child is not TextBlock { } name || name.Text != label || Grid.GetColumn(name) != 0) continue;
+                foreach (UIElement other in grid.Children)
+                    if (other is TextBlock value && Grid.GetColumn(value) == 1 && Grid.GetRow(value) == Grid.GetRow(name))
+                        return (value.Text, ToolTipService.GetToolTip(value) as string);
+            }
+            return null;
+        }
+        if (panel is Panel parent)
+            foreach (UIElement child in parent.Children)
+                if (ValueOf(child, label) is { } found) return found;
+        return null;
     }
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];

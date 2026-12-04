@@ -159,6 +159,14 @@ public static class MapReview
     public static IReadOnlyList<string> DetailsSections(FoldersWindow window) =>
         Views.TryGetValue(window, out MapView? view) ? view.DetailsSectionsForReview() : [];
 
+    // The value the panel shows for the row of that label (its words, not its
+    // key) and the tooltip on it; null when the panel has no such row.
+    public static (string Text, string? ToolTip)? DetailsValue(FoldersWindow window, string label) =>
+        Views.TryGetValue(window, out MapView? view) ? view.DetailsValueForReview(label) : null;
+
+    // The label of the panel's "Read" row, as the panel words it.
+    public static string ReadLabel => FoldersText.Get("Map_Details_Loading");
+
     // What is wrong with the order of the panel's sections (Header when the
     // item has one, then Measures, then Properties when it has a value, then Links), or null when it is right.
     public static string? DetailsOrderMismatch(FoldersWindow window)

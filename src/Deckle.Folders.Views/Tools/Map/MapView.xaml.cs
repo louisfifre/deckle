@@ -419,6 +419,8 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     // The panel last built, for the self-check to read the order of its sections.
     private UIElement? _details;
 
+    internal (string Text, string? ToolTip)? DetailsValueForReview(string label) => DetailsSheet.ValueOf(_details, label);
+
     internal IReadOnlyList<string> DetailsSectionsForReview() => MapDetails.SectionTitles(_details);
 
     // The path the window keeps for an item: its file, plus "#name" for a

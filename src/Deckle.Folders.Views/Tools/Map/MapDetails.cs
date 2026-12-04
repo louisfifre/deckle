@@ -122,14 +122,14 @@ internal static class MapDetails
                 (FoldersText.Get("Map_Header_Version"), item.Header?.Version));
         return sheet.Section(
             FoldersText.Get("Map_Measures_Section"),
-            (FoldersText.Get("Details_Size"), item.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null),
-            (FoldersText.Get("Map_Details_Lines"), item.Lines is int count ? MapKindText.Count(count) : null),
-            (FoldersText.Get("Map_Details_Tokens"), tokens),
-            (FoldersText.Get("Map_Details_Modified"), EntryFormat.Date(item.Modified, FoldersText.Culture)),
-            (FoldersText.Get("Map_Details_Loading"), MapKindText.Loading(item.Loading)),
-            (FoldersText.Get("Map_Details_ReadBy"), MapKindText.Readers(item.ReadAtStartBy)),
-            (FoldersText.Get("Map_Details_Startup"), startup),
-            (FoldersText.Get("Map_Details_Location"), location));
+            (FoldersText.Get("Details_Size"), item.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null, (string?)null),
+            (FoldersText.Get("Map_Details_Lines"), item.Lines is int count ? MapKindText.Count(count) : null, null),
+            (FoldersText.Get("Map_Details_Tokens"), tokens, null),
+            (FoldersText.Get("Map_Details_Modified"), EntryFormat.Date(item.Modified, FoldersText.Culture), null),
+            (FoldersText.Get("Map_Details_Loading"), MapKindText.Loading(item.Loading), MapKindText.LoadingTip(item.Loading)),
+            (FoldersText.Get("Map_Details_ReadBy"), MapKindText.Readers(item.ReadAtStartBy), null),
+            (FoldersText.Get("Map_Details_Startup"), startup, null),
+            (FoldersText.Get("Map_Details_Location"), location, null));
     }
 
     // Plain text (Open 23), the list every panel draws (LinkList).
