@@ -129,9 +129,10 @@ public sealed class TextPreviewReaderTests
     [InlineData("note.md", true)]
     [InlineData("NOTE.MARKDOWN", true)]
     [InlineData("lisez-moi.txt", true)]
-    [InlineData("script.ps1", false)]
+    [InlineData("script.ps1", true)]
+    [InlineData("photo.png", false)]
     [InlineData("plan.pdf", false)]
-    public void OnlyMarkdownAndPlainTextArePreviewedAsText(string name, bool previewed)
+    public void TextCodeAndDataTypesArePreviewedAsText(string name, bool previewed)
     {
         Assert.Equal(previewed, TextPreviewReader.Previews(name));
     }
