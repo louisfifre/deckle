@@ -958,6 +958,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PageCapture.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
@@ -3138,6 +3139,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PageCaptureTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs

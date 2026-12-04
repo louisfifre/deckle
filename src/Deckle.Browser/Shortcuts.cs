@@ -15,6 +15,7 @@ public enum ShortcutCommand
     PreviousTab,
     PrivateWindow,
     Print,
+    CapturePage,
     CopyAddress,
     FullScreen,
     TogglePanel,
@@ -67,6 +68,8 @@ public static class Shortcuts
         (new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
         (new KeyGesture("N", Ctrl: true, Shift: true), ShortcutCommand.PrivateWindow),
         (new KeyGesture("P", Ctrl: true), ShortcutCommand.Print),
+        // Ctrl+Shift+S captures the whole page (Louis, 2026-12-04); Ctrl+S alone stays the page's.
+        (new KeyGesture("S", Ctrl: true, Shift: true), ShortcutCommand.CapturePage),
         (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
         (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
@@ -94,7 +97,7 @@ public static class Shortcuts
     /// one page and no panel: no tabs, no address field, no private window.</summary>
     public static bool WorksInApp(ShortcutCommand command) => command is
         ShortcutCommand.Find or ShortcutCommand.Reload or ShortcutCommand.Back or ShortcutCommand.Forward
-        or ShortcutCommand.Print or ShortcutCommand.CopyAddress or ShortcutCommand.FullScreen;
+        or ShortcutCommand.Print or ShortcutCommand.CapturePage or ShortcutCommand.CopyAddress or ShortcutCommand.FullScreen;
 
     /// <summary>The command a gesture runs, none when it is not a shortcut.</summary>
     public static ShortcutCommand? Find(KeyGesture gesture)

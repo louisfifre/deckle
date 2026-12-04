@@ -35,6 +35,7 @@ public sealed class ShortcutsTests
     [InlineData("Tab", true, true, false, ShortcutCommand.PreviousTab)]
     [InlineData("N", true, true, false, ShortcutCommand.PrivateWindow)]
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
+    [InlineData("S", true, true, false, ShortcutCommand.CapturePage)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
@@ -60,13 +61,17 @@ public sealed class ShortcutsTests
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
     }
 
-    // Ctrl+Q must never close the browser; Ctrl+S waits for the maintainer.
+    // Ctrl+Q must never close the browser; Ctrl+S alone stays the page's (Ctrl+Shift+S captures).
     [Fact]
     public void CtrlQAndCtrlSAreBoundToNothing()
     {
         Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
         Assert.Null(Shortcuts.Find(new KeyGesture("S", Ctrl: true)));
     }
+
+    [Fact]
+    public void CapturingThePageWorksInAnAppWindowToo() =>
+        Assert.True(Shortcuts.WorksInApp(ShortcutCommand.CapturePage));
 
     [Fact]
     public void TheClosedTabsComeBackMostRecentFirstAndABlankPageIsNotKept()
