@@ -226,6 +226,7 @@ public sealed partial class BrowserWindow
         string site = _mediaItem is { } item ? PanelSiteLabel(item) : "";
         MediaTitleText.Text = line;
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaTitleButton, site.Length > 0 ? $"{line}\n{site}" : line);
+        Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaRailButton, line);
     }
 
     private void ShowMedia(MediaReading reading, bool muted)
