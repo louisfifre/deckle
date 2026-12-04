@@ -67,7 +67,7 @@ public sealed partial class FoldersWindow
     // The person folds or unfolds a group in the opened pane.
     private void OnGroupExpansionChanged(NavigationViewItemBase? container, bool expanded)
     {
-        if (_paneTransition || !Nav.IsPaneOpen) return;
+        if (_paneTransition || _settlingExpansion || !Nav.IsPaneOpen) return;
         if (container is not NavigationViewItem { Tag: FolderGroup group }) return;
         if (expanded) _collapsedGroups.Remove(group.Id);
         else _collapsedGroups.Add(group.Id);

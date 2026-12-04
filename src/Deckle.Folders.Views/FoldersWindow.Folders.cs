@@ -123,10 +123,12 @@ public sealed partial class FoldersWindow
         foreach (GroupedFolders grouped in grouping.Groups)
         {
             GroupItem group = GroupItemFor(grouped.Group);
+            int heldBefore = group.Item.MenuItems.Count;
             Put(group, null, at++);
             int inside = 0;
             foreach (AddedFolder folder in grouped.Folders) Put(FolderItemFor(folder), group, inside++);
             group.Show(grouped);
+            SettleGroupExpansion(group, heldBefore);
         }
 
         foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
@@ -176,12 +178,39 @@ public sealed partial class FoldersWindow
             item = _spareGroupItems.Count > 0 ? _spareGroupItems.Pop() : NewGroupItem();
             _groupItems.Add(item);
             item.Group = group;
-            item.Item.IsExpanded = !_collapsedGroups.Contains(group.Id);
         }
         item.Group = group;
         item.SetPaneOpen(Nav.IsPaneOpen);
         return item;
     }
+
+    // Brings a group item to open or folded as the person left it, once its
+    // folders are in it. NavigationViewItem decides whether to draw its
+    // children when IsExpanded changes, not when they arrive: a group set
+    // expanded while it held none (a new item, a spare, a group made empty
+    // that its first folder then fills) kept IsExpanded true with its folders
+    // not drawn, so the chevron stood down and nothing was open, and the first
+    // click folded it instead of opening it (Louis, 2026-12-02: "le chevron se
+    // baisse, puis il ne se passe rien"). So when the item had no folder
+    // before this sync and has some now, it is folded and opened again, which
+    // makes NavigationView draw the folders it now holds. The two changes are
+    // not the person folding the group.
+    private void SettleGroupExpansion(GroupItem group, int heldBefore)
+    {
+        if (heldBefore != 0 || group.Item.MenuItems.Count == 0) return;
+        bool open = !_collapsedGroups.Contains(group.Group.Id);
+        bool wasSettling = _settlingExpansion;
+        _settlingExpansion = true;
+        try
+        {
+            group.Item.IsExpanded = false;
+            group.Item.IsExpanded = open;
+        }
+        finally { _settlingExpansion = wasSettling; }
+    }
+
+    // Set while SettleGroupExpansion folds and opens a group again.
+    private bool _settlingExpansion;
 
     // Puts an item at this index of the list that holds its place: the pane's
     // own, or the group's. An item already there stays; one elsewhere is
