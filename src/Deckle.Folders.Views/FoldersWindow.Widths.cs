@@ -120,6 +120,11 @@ public sealed partial class FoldersWindow
     // The address keeps at least this much (the column's MinWidth in the XAML).
     private const double AddressMinWidth = 120;
 
+    // The search button sits inside the address field and takes this much of
+    // it; while it shows, the field's floor grows by it, so the path keeps the
+    // same room as when search is folded into More.
+    private const double SearchSlotWidth = 30;
+
     // Whether the tools, search and the details toggle are folded into More.
     private bool _topRowFolded;
 
@@ -136,7 +141,7 @@ public sealed partial class FoldersWindow
         NavPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
         SetToolsFolded(false);
         ToolsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-        double needed = NavPanel.DesiredSize.Width + AddressMinWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
+        double needed = NavPanel.DesiredSize.Width + AddressMinWidth + SearchSlotWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
         // The room is up to the caption buttons, not the row's own width: a
         // row whose content does not fit keeps the width of its content and
         // runs under them, so it never seemed short of room (self-check,
@@ -156,6 +161,7 @@ public sealed partial class FoldersWindow
         ToolsDivider.Visibility = whole;
         DetailsToggle.Visibility = whole;
         SearchButton.Visibility = whole;
+        TopRow.ColumnDefinitions[1].MinWidth = folded ? AddressMinWidth : AddressMinWidth + SearchSlotWidth;
         TopRowMore.Visibility = folded ? Visibility.Visible : Visibility.Collapsed;
     }
 
