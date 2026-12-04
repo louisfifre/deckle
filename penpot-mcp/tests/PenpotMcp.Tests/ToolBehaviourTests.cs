@@ -2494,7 +2494,7 @@ public class ToolBehaviourTests
     }
 
     [Fact]
-    public async Task Change_shapes_refuses_two_changes_that_find_the_same_shape_naming_both_positions()
+    public async Task Change_shapes_refuses_two_explicit_changes_that_find_the_same_shape_naming_both_positions_but_lets_an_explicit_one_win_over_a_wildcard()
     {
         var w = await WorldWithExploration();
         await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200),
@@ -2502,10 +2502,18 @@ public class ToolBehaviourTests
             new ShapeSpec("rectangle", "Cell B", 20, 0, 10, 10, Inside: "Card"));
         var before = w.Fake.UpdateCount;
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w,
-            new ShapeChange("Card", "Cell A", Fill: "#FF0000"), new ShapeChange("Card", "Cell B", Fill: "#00FF00"), new ShapeChange("Card", "Cell*", Opacity: 0.5)));
+            new ShapeChange("Card", "Cell A", Fill: "#FF0000"), new ShapeChange("Card", "Cell B", Fill: "#00FF00"), new ShapeChange("Card", "Cell A", Opacity: 0.5)));
         Assert.Contains("« Cell A » in « Card » is found by changes 1 and 3", e.Message);
-        Assert.Contains("« Cell B » in « Card » is found by changes 2 and 3", e.Message);
+        Assert.DoesNotContain("Cell B", e.Message);
         Assert.Equal(before, w.Fake.UpdateCount);
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Cell*", Opacity: 0.5), new ShapeChange("Card", "Cell A", Fill: "#FF0000"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.StartsWith("changed 2 shapes", text);
+        Assert.Null(Named(page, "Cell A")["opacity"]);
+        Assert.Equal(0.5, Named(page, "Cell B")["opacity"]!.GetValue<double>());
+        var onlyExplicit = await ChangeOnWork(w, new ShapeChange("Card", "Cell*", Opacity: 0.5), new ShapeChange("Card", "Cell A", Fill: "#00FF00"), new ShapeChange("Card", "Cell B", Fill: "#00FF00"));
+        Assert.StartsWith("changed 2 shapes", onlyExplicit);
     }
 
     [Fact]

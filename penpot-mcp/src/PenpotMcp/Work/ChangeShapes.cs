@@ -82,10 +82,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var errors = new List<string>();
         var found = new List<(ShapeChange Change, Guid Id, JsonObject Shape)>();
         var owners = new Dictionary<Guid, int>();
+        var explicitOwned = new HashSet<Guid>();
         var position = 0;
-        foreach (var c in changes)
+        foreach (var (c, at) in changes.Select((x, i) => (x, i + 1)).OrderBy(x => x.x.Shape?.Contains('*') == true ? 1 : 0))
         {
-            position++;
+            position = at;
             var atPage = string.IsNullOrWhiteSpace(c.Board);
             var board = atPage ? [(Shapes.Root, "")] : boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
             if (board.Count == 0)
@@ -106,6 +107,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.Shape is null)
             {
                 Check(c, board[0].Id, objects[board[0].Id]);
+                explicitOwned.Add(board[0].Id);
                 continue;
             }
             IEnumerable<KeyValuePair<Guid, JsonObject>> Scope() => atPage
@@ -125,6 +127,9 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     && (cut < 0 || (k.Path.Length > k.Name.Length && Workspace.PathEnds(k.Path[..^(k.Name.Length + 1)], stem[..cut])))
                     && !Above(objects, k.Id, board[0].Id).Any(IsInstanceRoot)
                     && (c.Hidden == false || !Workspace.IsHidden(k.Shape) && !Above(objects, k.Id, board[0].Id).Any(Workspace.IsHidden))).ToList();
+                var named = hits.Count;
+                hits = hits.Where(k => !explicitOwned.Contains(k.Id)).ToList();
+                if (hits.Count == 0 && named > 0) continue;
             }
             else
             {
@@ -149,7 +154,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                            $"{(inside.Count > 10 ? " (the first 10)" : "")}; write Parent/Shape to choose, rename them apart, or give « Name* ».");
                 continue;
             }
-            foreach (var (id, shape) in inside) Check(c with { Shape = Workspace.Str(shape["name"]) }, id, shape);
+            foreach (var (id, shape) in inside)
+            {
+                Check(c with { Shape = Workspace.Str(shape["name"]) }, id, shape);
+                if (!star) explicitOwned.Add(id);
+            }
         }
 
         void Check(ShapeChange c, Guid id, JsonObject shape)
@@ -188,7 +197,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var mains = new List<string>();
         Draw.TeamFonts? fonts = null;
         Library? library = null;
-        foreach (var (original, id, shape) in found)
+        foreach (var (original, id, shape) in found.OrderBy(f => owners[f.Id]))
         {
             var c = original;
             if (IsInstanceHead(shape) && (c.Text is not null || c.OfInstance))
