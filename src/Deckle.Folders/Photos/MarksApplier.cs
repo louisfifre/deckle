@@ -31,10 +31,25 @@ public sealed record MarksOutcome(IReadOnlyList<RecycleResult> Recycles)
     // Every photo that did not get what the plan said, for the view to name.
     public IEnumerable<PhotoFile> NotApplied =>
         Recycles.Where(r => r.Outcome.Status != RecycleStatus.Recycled).Select(r => r.Photo);
+
+    // The files that stayed in their folder, each with its reason in words
+    // (ApplyFailure). A file destroyed instead of recycled is not one: it is
+    // gone, and Destroyed names it for the view to say plainly.
+    public IReadOnlyList<ApplyFailure> Failures =>
+    [
+        .. Recycles
+            .Where(r => r.Outcome.Status is not (RecycleStatus.Recycled or RecycleStatus.DeletedForGood))
+            .Select(r => new ApplyFailure(r.Photo.Name, ApplyFailure.ReasonOf(r.Outcome))),
+    ];
+
+    public IReadOnlyList<string> Destroyed =>
+        [.. Recycles.Where(r => r.Outcome.Status == RecycleStatus.DeletedForGood).Select(r => r.Photo.Name)];
 }
 
 // Applies the marks of a folder in one step that first shows what will happen
-// (spec, Journeys and Behaviours). The photos marked "Delete" go to the
+// (spec, Journeys and Behaviours). It works on any list of files, the ones a
+// view shows (a PhotoFile is a name, a path, a size and a date, whatever the
+// file's type): the files marked "Delete" go to the
 // Windows Recycle Bin with their darktable sidecars. The kept and unmarked
 // photos do not change (12.6). Renaming by date is its own command
 // (PhotoRenamer), on the selection, not part of this step.
