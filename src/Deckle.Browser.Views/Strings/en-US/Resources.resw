@@ -650,4 +650,106 @@
   <data name="PermissionsSettings_Remove_Format" xml:space="preserve">
     <value>Remove {0} for {1}</value>
   </data>
+  <data name="ShortcutsSettingsSection.Title" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="ShortcutsSettings_Or" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="ShortcutGroup_TabsAndSites" xml:space="preserve">
+    <value>Tabs and sites</value>
+  </data>
+  <data name="ShortcutGroup_Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="ShortcutGroup_Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Shortcut_NewTab" xml:space="preserve">
+    <value>New tab</value>
+  </data>
+  <data name="Shortcut_CloseTab" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="Shortcut_ReopenClosedTab" xml:space="preserve">
+    <value>Reopen closed tab</value>
+  </data>
+  <data name="Shortcut_ShowItems" xml:space="preserve">
+    <value>Show item 1 to 9</value>
+  </data>
+  <data name="Shortcut_NextTab" xml:space="preserve">
+    <value>Next tab</value>
+  </data>
+  <data name="Shortcut_PreviousTab" xml:space="preserve">
+    <value>Previous tab</value>
+  </data>
+  <data name="Shortcut_MoveTabUp" xml:space="preserve">
+    <value>Move tab up</value>
+  </data>
+  <data name="Shortcut_MoveTabDown" xml:space="preserve">
+    <value>Move tab down</value>
+  </data>
+  <data name="Shortcut_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Shortcut_Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="Shortcut_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Shortcut_Find" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="Shortcut_ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="Shortcut_ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="Shortcut_ZoomReset" xml:space="preserve">
+    <value>Actual size</value>
+  </data>
+  <data name="Shortcut_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Shortcut_CapturePage" xml:space="preserve">
+    <value>Capture the page</value>
+  </data>
+  <data name="Shortcut_CopyAddress" xml:space="preserve">
+    <value>Copy address</value>
+  </data>
+  <data name="Shortcut_FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="Shortcut_ShowHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Shortcut_AddBookmark" xml:space="preserve">
+    <value>Add bookmark</value>
+  </data>
+  <data name="Shortcut_ShowBookmarks" xml:space="preserve">
+    <value>Bookmarks</value>
+  </data>
+  <data name="Shortcut_ShowDownloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Shortcut_FocusAddress" xml:space="preserve">
+    <value>Go to the address field</value>
+  </data>
+  <data name="Shortcut_TogglePanel" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="Shortcut_NextPane" xml:space="preserve">
+    <value>Next pane</value>
+  </data>
+  <data name="Shortcut_PreviousPane" xml:space="preserve">
+    <value>Previous pane</value>
+  </data>
+  <data name="Shortcut_PrivateWindow" xml:space="preserve">
+    <value>New private window</value>
+  </data>
+  <data name="Shortcut_Quit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
 </root>

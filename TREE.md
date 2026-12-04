@@ -1041,7 +1041,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PrivacySettings.xaml.cs
 │   │   │   │   ├── ResetWheel.cs
 │   │   │   │   ├── SearchSettings.xaml
-│   │   │   │   └── SearchSettings.xaml.cs
+│   │   │   │   ├── SearchSettings.xaml.cs
+│   │   │   │   ├── ShortcutsSettings.xaml
+│   │   │   │   └── ShortcutsSettings.xaml.cs
 │   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs

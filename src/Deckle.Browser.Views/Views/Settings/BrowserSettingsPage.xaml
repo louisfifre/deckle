@@ -25,6 +25,7 @@
                 <local:HistorySettings />
                 <local:PrivacySettings />
                 <local:PermissionsSettings />
+                <local:ShortcutsSettings />
             </StackPanel>
         </Grid>
     </ScrollViewer>
