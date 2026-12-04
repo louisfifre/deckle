@@ -756,7 +756,7 @@ public sealed partial class BrowserWindow : Window
     {
         _current = _shown is not null && Uri.TryCreate(_shown.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null;
         if (!AddressFocused) AddressBox.Text = AddressText();
-        UpdateShield();
+        UpdateSiteButton();
         SiteSettingsButton.IsEnabled = SiteName.Display(_current).Length > 0;
         UpdateNotice();
         UpdateHistoryButtons();

@@ -350,6 +350,8 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/cosmetic-race", () => CosmeticRaceWalk.RunAsync(context, browser));
                 Step("browser/generic-cosmetic");
                 await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
+                Step("browser/redirect");
+                await Isolated("browser/redirect", () => RedirectWalk.RunAsync(context, browser));
             }
 
             if (only is null or TypingWalk.Slug)

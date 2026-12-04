@@ -184,7 +184,6 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <!-- Suggestions come from the pages visited, kept on
                              this machine: a line is the title and the domain.
@@ -210,24 +209,16 @@
                                 </DataTemplate>
                             </AutoSuggestBox.ItemTemplate>
                         </AutoSuggestBox>
-                        <!-- The blocker's state: a shield whose tooltip says how
-                             many requests were blocked on this page. A state,
-                             not a toggle. -->
-                        <FontIcon x:Name="AdblockShield"
-                                  Grid.Column="1"
-                                  Glyph="{StaticResource Icon.Browser.Shield}" FontSize="16"
-                                  Margin="4,0,4,0"
-                                  VerticalAlignment="Center"
-                                  Opacity="0.55"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <!-- Site settings: the answers kept for the page's
-                             site, each with a Remove. -->
+                        <!-- The site button: the connection, the blocker's
+                             switch and the answers kept for the page's site,
+                             each with a Remove. Its glyph says whether the
+                             blocker is on for the site. -->
                         <local:FlyoutButton x:Name="SiteSettingsButton"
-                                Grid.Column="2"
+                                Grid.Column="1"
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">
-                            <FontIcon Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
+                            <FontIcon x:Name="SiteSettingsGlyph" Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
                             <local:FlyoutButton.Flyout>
                                 <Flyout x:Name="SiteSettingsFlyout" Placement="Bottom" Opening="OnSiteSettingsOpening">
                                     <StackPanel x:Name="SiteSettingsPanel" Width="280" Spacing="8" />

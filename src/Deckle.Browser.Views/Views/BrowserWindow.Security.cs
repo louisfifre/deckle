@@ -455,10 +455,19 @@ public sealed partial class BrowserWindow
             Text = SiteName.Display(_current),
             Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
         });
-        // The ad blocker of this site, on unless the person turned it off here.
-        // A page that is not a web site (a new tab) has no site to turn it off for.
+        // Whether the connection is secure, then the ad blocker of this site, on
+        // unless the person turned it off here. A page that is not a web site (a
+        // new tab) has neither. A page over https is secure: a certificate the
+        // engine refuses ends the navigation (IsConnectionFailure), never shows.
         if (_shown is { PageUrl.Length: > 0 } shown)
         {
+            var connection = new TextBlock
+            {
+                Text = BrowserText.Get(SiteName.IsNotSecure(new Uri(shown.PageUrl)) ? "SiteSettings_NotSecure" : "SiteSettings_Secure"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(connection, "SiteConnection");
+            SiteSettingsPanel.Children.Add(connection);
             var blocker = new ToggleSwitch
             {
                 Header = BrowserText.Get("SiteSettings_Blocker"),

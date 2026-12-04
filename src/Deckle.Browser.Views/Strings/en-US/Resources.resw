@@ -200,14 +200,11 @@
   <data name="BrowserDownloadsButton.AutomationProperties.Name" xml:space="preserve">
     <value>Downloads</value>
   </data>
-  <data name="Adblock_Blocked" xml:space="preserve">
-    <value>{0} blocked on this page</value>
-  </data>
   <data name="Adblock_OffForSite" xml:space="preserve">
     <value>The ad blocker is off on this site</value>
   </data>
-  <data name="Adblock_Loading" xml:space="preserve">
-    <value>The ad blocker is getting its lists</value>
+  <data name="SiteSettings_Button" xml:space="preserve">
+    <value>Site settings</value>
   </data>
   <data name="Not_Secure" xml:space="preserve">
     <value>Not secure</value>
@@ -289,6 +286,12 @@
   </data>
   <data name="Permission_Remove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="SiteSettings_Secure" xml:space="preserve">
+    <value>Connection is secure</value>
+  </data>
+  <data name="SiteSettings_NotSecure" xml:space="preserve">
+    <value>Connection is not secure</value>
   </data>
   <data name="SiteSettings_Blocker" xml:space="preserve">
     <value>Ad blocker</value>
