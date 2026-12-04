@@ -39,7 +39,7 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var text = await new FindDesigns(w.Api).RunAsync("OUTPOST", Ct);
-        Assert.Contains("application « Outpost Tools » · project « Deckle »", text);
+        Assert.Contains("application « Outpost Tools » · design system « Design System » · project « Deckle »", text);
 
         text = await new FindDesigns(w.Api).RunAsync("launcher", Ct);
         Assert.Contains("page « Launcher » · references · « Outpost Tools »", text);
@@ -71,10 +71,10 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var text = await new FindDesigns(w.Api).RunAsync(null, Ct);
-        Assert.Contains("application « Outpost Tools » · project « Deckle »", text);
+        Assert.Contains("application « Outpost Tools » · design system « Design System » · project « Deckle »", text);
         Assert.Contains("design system « Design System » · project « Deckle »", text);
         Assert.Contains("board « Main window » · 800×600 at 0,0 · page « Launcher » · references · « Outpost Tools »", text);
-        Assert.Contains("component « Button » · « Design System »", text);
+        Assert.Contains("component « Button » · no note · « Design System »", text);
         var lines = text.Split('\n');
         Assert.Equal(lines.Length, lines.Distinct().Count());
         Assert.Contains("component « Button »", await new FindDesigns(w.Api).RunAsync("button", Ct));
@@ -621,6 +621,68 @@ public class ToolBehaviourTests
         Assert.Contains(kids, k => Runs(k).SequenceEqual([""]));
         Assert.Equal(180, root["width"]!.GetValue<double>());
         Assert.EndsWith("component « Add » at 0,0, label « Ajouter un dossier », icon U+E8F4, 180×32", text);
+    }
+
+    private static World WorldWithInfoBar()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "InfoBar", new Rect(0, 0, 560, 48));
+        w.Fake.AddTextToComponent(w.Design, "InfoBar", "Titre", "Titre", new Rect(40, 14, 40, 20));
+        w.Fake.AddTextToComponent(w.Design, "InfoBar", "Message", "Message de l'InfoBar.", new Rect(90, 14, 300, 20));
+        w.Design.Components.Values.Single(c => c["name"]!.GetValue<string>() == "InfoBar")["annotation"] = "InfoBar";
+        return w;
+    }
+
+    [Fact]
+    public async Task Draw_a_component_with_texts_sets_each_text_by_its_name_and_names_them_when_one_is_unknown()
+    {
+        var w = WorldWithInfoBar();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("component", "Erreur", 0, 0, 1, 1, Component: "InfoBar",
+            Texts: new Dictionary<string, string> { ["Titre"] = "Erreur", ["Message"] = "Le dossier n'a pas pu être ajouté." })], Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var root = Named(page, "Erreur");
+        var kids = page.Objects.Values.Where(o => o["parentId"]?.GetValue<string>() == root["id"]!.GetValue<string>()).ToList();
+        Assert.Equal(["Erreur"], Runs(kids.Single(k => k["name"]!.GetValue<string>() == "Titre")));
+        Assert.Equal(["Le dossier n'a pas pu être ajouté."], Runs(kids.Single(k => k["name"]!.GetValue<string>() == "Message")));
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Autre", 0, 100, 1, 1, Component: "InfoBar", Texts: new Dictionary<string, string> { ["Corps"] = "x" })], Ct));
+        Assert.Contains("no text named « Corps ». Its texts: « Titre », « Message ».", e.Message);
+    }
+
+    [Fact]
+    public async Task Find_designs_gives_a_component_its_texts_and_note_and_an_application_its_design_system_and_pages()
+    {
+        var w = WorldWithInfoBar();
+        var text = await new FindDesigns(w.Api).RunAsync("infobar", Ct);
+        Assert.Contains("component « InfoBar » · texts « Titre », « Message » · note « InfoBar » · « Design System »", text);
+
+        text = await new FindDesigns(w.Api).RunAsync("outpost", Ct);
+        Assert.Contains("application « Outpost Tools » · design system « Design System » · project « Deckle »", text);
+        Assert.Contains("page « Launcher » · references · « Outpost Tools »", text);
+        Assert.Contains("component « Button » · no note · « Design System »", await new FindDesigns(w.Api).RunAsync("button", Ct));
+    }
+
+    [Fact]
+    public async Task Put_in_reference_names_a_new_reference_and_keeps_only_the_boards_approved()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Long task title", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+        await draw.RunAsync("Outpost Tools", "Long task title",
+            [new ShapeSpec("board", "Window", 0, 0, 100, 100), new ShapeSpec("board", "Window v2", 200, 0, 100, 100)], Ct);
+
+        var text = await new PutInReference(w.Api).RunAsync("Outpost Tools", "Long task title", "Fenêtre", ["Window v2"], Ct);
+
+        Assert.StartsWith("reference « Fenêtre » added", text);
+        var reference = w.Fake.PageNamed(w.App, "Fenêtre");
+        Assert.Equal(["Window v2"], w.Fake.ObjectNames(reference).ToArray());
+        var layout = new FileLayout(w.App.Pages.Select(p => new PageInfo(p.Id, p.Name)).ToList());
+        Assert.Contains(layout.PagesIn(Section.References), p => p.Name == "Fenêtre");
+        Assert.Contains(layout.PagesIn(Section.Archives), p => p.Name == "Long task title");
     }
 
     [Fact]

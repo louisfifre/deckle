@@ -86,13 +86,20 @@ public static class ComponentInstance
     /// instance and its label by widen. The copies are marked touched, so a later sync of the
     /// library keeps them. Returns what was changed, in words; throws when the component has no such text.
     /// </summary>
-    public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph, double widen)
+    public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph, double widen,
+        IReadOnlyDictionary<string, string>? slots = null)
     {
         var texts = added.Select(c => (JsonObject)c["obj"]!).Where(o => o["type"]?.GetValue<string>() == "text").ToList();
-        static bool IsGlyph(JsonObject o) =>
-            Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat) is var t
-            && t.EnumerateRunes().Count() == 1 && t.EnumerateRunes().First().Value is >= 0xE000 and <= 0xF8FF;
         var said = new List<string>();
+        foreach (var (slot, value) in slots ?? new Dictionary<string, string>())
+        {
+            var shape = texts.FirstOrDefault(o => PlainText.Same(o["name"]?.GetValue<string>(), slot))
+                ?? throw new InvalidOperationException(
+                    $"{name}: the component has no text named « {slot} ». Its texts: {string.Join(", ", TextSlots(texts).Select(t => $"« {t} »"))}.");
+            SetText(shape, value);
+            said.Add($"{slot} « {value} »");
+        }
+        static bool IsGlyph(JsonObject o) => IsGlyphText(o);
         JsonObject? labelShape = null;
         if (label is not null || widen > 0)
         {
@@ -118,6 +125,14 @@ public static class ComponentInstance
         }
         return string.Join(", ", said);
     }
+
+    /// <summary>The names of the texts of a component that are not a lone icon glyph: what text_slots can name.</summary>
+    public static IEnumerable<string> TextSlots(IEnumerable<JsonObject> shapes) =>
+        shapes.Where(o => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o)).Select(o => o["name"]?.GetValue<string>() ?? "");
+
+    private static bool IsGlyphText(JsonObject o) =>
+        Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat) is var t
+        && t.EnumerateRunes().Count() == 1 && t.EnumerateRunes().First().Value is >= 0xE000 and <= 0xF8FF;
 
     private static IEnumerable<JsonObject> Leaves(JsonObject text)
     {
@@ -148,8 +163,7 @@ public static class ComponentInstance
             kept["children"] = new JsonArray(first.DeepClone());
         }
         text.Remove("positionData");
-        text["name"] = value.Length > 40 ? value[..40] : value;
-        text["touched"] = new JsonArray("content-group", "name-group");
+        text["touched"] = new JsonArray("content-group");
     }
 
     private static void Widen(JsonObject obj, double delta)

@@ -4,8 +4,12 @@ namespace PenpotMcp.Penpot;
 
 public static class PageCopy
 {
-    /// <summary>One add-obj per object but the root frame, parents before children, ids kept.</summary>
-    public static IReadOnlyList<JsonObject> CopyInto(Guid targetPageId, IReadOnlyDictionary<Guid, JsonObject> sourceObjects)
+    /// <summary>
+    /// One add-obj per object but the root frame, parents before children, ids kept. With only, just
+    /// those shapes of the page itself and what they hold.
+    /// </summary>
+    public static IReadOnlyList<JsonObject> CopyInto(Guid targetPageId, IReadOnlyDictionary<Guid, JsonObject> sourceObjects,
+        IReadOnlySet<Guid>? only = null)
     {
         var changes = new List<JsonObject>();
         if (!sourceObjects.TryGetValue(Shapes.Root, out var root)) return changes;
@@ -19,6 +23,7 @@ public static class PageCopy
             foreach (var childNode in children)
             {
                 if (!Guid.TryParse(childNode?.GetValue<string>(), out var id)) continue;
+                if (parent == root && only is not null && !only.Contains(id)) continue;
                 if (!seen.Add(id) || !sourceObjects.TryGetValue(id, out var source)) continue;
                 var obj = (JsonObject)source.DeepClone();
                 obj.Remove("useForThumbnail");

@@ -70,9 +70,16 @@ public static class ToolCatalog
             Schema(["application", "exploration_page"],
                 ("application", Str("Application file name, as find_designs gives it.")),
                 ("exploration_page", Str("Exploration page to make the reference.")),
-                ("reference_page", Str("Reference page the exploration replaces. Omit it to add the exploration as a new reference page."))),
+                ("reference_page", Str("Reference page the exploration replaces; if no reference page has this name, the name of the new reference page. Omit it to name the new reference page after the exploration.")),
+                ("boards", new JsonObject
+                {
+                    ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" },
+                    ["description"] = "The boards of the exploration that the person approved; only they go into the reference. Omit for every visible board.",
+                })),
             async (a, ct) => new ToolOutput(await new PutInReference(c.Api).RunAsync(
-                Args.Required(a, "application"), Args.Required(a, "exploration_page"), Args.Optional(a, "reference_page"), ct)),
+                Args.Required(a, "application"), Args.Required(a, "exploration_page"), Args.Optional(a, "reference_page"),
+                a["boards"] is JsonArray chosen ? chosen.Select(n => n is JsonValue v && v.TryGetValue<string>(out var b) ? b
+                    : throw new ArgumentException("Parameter « boards » must be a list of board names.")).ToList() : null, ct)),
             ReadOnly: false));
         tools.Add(new("new_application",
             "Creates the file of a new application, once the person asks for it: its section pages, its cover and its link to the design system.",
@@ -108,7 +115,8 @@ public static class ToolCatalog
                 Args.Optional(s, "text_align"), Args.Optional(s, "vertical_align"), ParseShadows(s),
                 ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient"),
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
-                s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace));
+                s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
+                ParseMap(s, "texts")));
         }
         return result;
     }
@@ -117,8 +125,20 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts",
     ];
+
+    private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
+    {
+        if (!s.TryGetPropertyValue(key, out var node) || node is null) return null;
+        if (node is not JsonObject o) throw new ArgumentException($"Parameter « {key} » must be an object of texts by name: give it and call again.");
+        var map = new Dictionary<string, string>();
+        foreach (var (k, value) in o)
+            map[k] = value is JsonValue v && v.TryGetValue<string>(out var text)
+                ? text
+                : throw new ArgumentException($"{key} « {k} » must be text: give it as text and call again.");
+        return map;
+    }
 
     private static Dictionary<string, string>? ParseVariant(JsonObject s)
     {
@@ -294,6 +314,12 @@ public static class ToolCatalog
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
                 ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon; for a component, the glyph that replaces its icon."),
                 ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
+                ["texts"] = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                    ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; find_designs lists each component's texts.",
+                },
                 ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "For a board drawn on the page itself: a board of that name already there is hidden and renamed, not deleted, and this one takes its place." },
                 ["variant"] = new JsonObject
                 {

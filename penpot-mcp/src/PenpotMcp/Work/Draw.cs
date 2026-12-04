@@ -20,7 +20,8 @@ public sealed record ShapeSpec(
     string? Font = null, int? FontWeight = null, string? Glyph = null,
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
-    IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false);
+    IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
+    IReadOnlyDictionary<string, string>? Texts = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -169,7 +170,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     w = main["width"]!.GetValue<double>();
                     h = main["height"]!.GetValue<double>();
                     var shown = ComponentInstance.Override(added, s.Name, s.Text,
-                        s.Glyph is null ? null : char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)), Math.Max(0, s.Width - w));
+                        s.Glyph is null ? null : char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)), Math.Max(0, s.Width - w), s.Texts);
                     w = Math.Max(w, s.Width);
                     changes.AddRange(added);
                     if (shown.Length > 0) where += $", {shown}";
@@ -323,6 +324,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (s.Glyph is not null && s.Kind is not ("icon" or "component")) Refuse(s, "glyph", "an icon or a component");
         if (s.Text is not null && s.Kind is not ("text" or "component" or "icon")) Refuse(s, "text", "a text or a component");
         if (s.Replace && (s.Kind != "board" || s.Inside is not null)) Refuse(s, "replace", "a board drawn on the page itself");
+        if (s.Texts is not null && s.Kind != "component") Refuse(s, "texts", "a component");
         if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))
             throw new ArgumentException($"glyph {Workspace.Q(s.Glyph)} of {Workspace.Q(s.Name)} is not a code point, give 4 or 5 hex digits such as « E713 ».");
         if (s.Kind == "text" && string.IsNullOrEmpty(s.Text))

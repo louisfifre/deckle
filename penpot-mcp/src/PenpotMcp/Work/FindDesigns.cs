@@ -8,11 +8,26 @@ namespace PenpotMcp.Work;
 
 /// <summary>
 /// What exists, by name: applications, pages with their section, top-level boards, and the
-/// components of each file with their variants. Without words, everything.
+/// components of each file with their variants, texts and note. Without words, everything; words that
+/// name an application list everything in it.
 /// </summary>
 public sealed class FindDesigns(PenpotApi api)
 {
     private readonly Workspace _ws = new(api);
+
+    private static IEnumerable<JsonObject> Subtree(IReadOnlyDictionary<Guid, JsonObject> objects, Guid root)
+    {
+        var queue = new Queue<Guid>([root]);
+        var seen = new HashSet<Guid>();
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (!seen.Add(id) || !objects.TryGetValue(id, out var o)) continue;
+            yield return o;
+            if (o["shapes"] is JsonArray kids)
+                foreach (var k in kids) if (Guid.TryParse(Workspace.Str(k), out var kid)) queue.Enqueue(kid);
+        }
+    }
 
     public static string Fold(string text)
     {
@@ -33,27 +48,47 @@ public sealed class FindDesigns(PenpotApi api)
         foreach (var app in apps)
         {
             var appName = Workspace.Q(app.File.Name);
+            var whole = wanted.Length > 0 && Matches(app.File.Name);
+            bool Shows(string name) => whole || Matches(name);
             if (Matches(app.File.Name))
-                lines.Add(app.File.IsShared ? $"design system {appName} · project {Workspace.Q(app.Project.Name)}" : $"application {appName} · project {Workspace.Q(app.Project.Name)}");
+            {
+                var line = app.File.IsShared ? $"design system {appName}" : $"application {appName}";
+                if (!app.File.IsShared)
+                {
+                    var linked = await api.CallAsync("get-file-libraries", new JsonObject { ["fileId"] = app.File.Id.ToString() }, ct) as JsonArray ?? [];
+                    var libs = linked.Select(l => Workspace.Str(l?["name"]) ?? "").Where(n => n.Length > 0).ToList();
+                    if (libs.Count > 0) line += $" · design system {Workspace.Names(libs)}";
+                }
+                lines.Add(line + $" · project {Workspace.Q(app.Project.Name)}");
+            }
             var file = await api.GetFileAsync(app.File.Id, ct);
             var layout = new FileLayout(file.Pages);
             foreach (var slot in Workspace.Slots(layout))
             {
                 var where = $"{Workspace.SectionWords(slot.Section)} · {appName}";
-                if (Matches(slot.Page.Name))
+                if (Shows(slot.Page.Name))
                     lines.Add($"page {Workspace.Q(slot.Page.Name)} · {where}");
                 foreach (var (boardId, boardName) in Workspace.TopBoards(file, slot.Page.Id))
-                    if (Matches(boardName))
+                    if (Shows(boardName))
                         lines.Add($"board {Workspace.Q(boardName)} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
             }
             foreach (var set in file.Components.Select(kv => kv.Value).OfType<JsonObject>()
                          .Where(c => !ComponentChanges.IsDeleted(c))
                          .GroupBy(c => ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])))
-                         .Where(g => Matches(g.Key)))
+                         .Where(g => Shows(g.Key)))
             {
                 var variants = set.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
+                var first = set.First();
+                var texts = Guid.TryParse(Workspace.Str(first["mainInstancePage"]), out var mainPage)
+                            && Guid.TryParse(Workspace.Str(first["mainInstanceId"]), out var mainId)
+                            && file.Pages.Any(p => p.Id == mainPage)
+                    ? ComponentInstance.TextSlots(Subtree(file.Objects(mainPage), mainId)).Distinct().ToList()
+                    : [];
+                var note = Workspace.Str(first["annotation"]);
                 lines.Add($"component {Workspace.Q(set.Key)}" +
-                          (variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "") + $" · {appName}");
+                          (variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "") +
+                          (texts.Count > 0 ? $" · texts {Workspace.Names(texts)}" : "") +
+                          (note is { Length: > 0 } ? $" · note {Workspace.Q(note)}" : " · no note") + $" · {appName}");
             }
         }
         lines = lines.Distinct().ToList();
