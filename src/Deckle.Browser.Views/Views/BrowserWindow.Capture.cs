@@ -25,6 +25,8 @@ namespace Deckle.Browser.Views;
 // page too tall for one image makes the method fail or return nothing: the
 // visible part is saved instead and the confirmation says so, never a silent loss.
 //
+// PDF: CoreWebView2.PrintToPdfAsync, background graphics on.
+//
 // The dialog goes through a seam (PickCaptureFile), as the presenter switch does
 // (BrowserWindow.FullScreen): the self-check gives a path of its own output folder.
 // Neither the address nor the title of the page is logged, only the gesture.
@@ -126,8 +128,14 @@ public sealed partial class BrowserWindow
         return string.IsNullOrEmpty(data) ? null : Convert.FromBase64String(data);
     }
 
-    private static Task SavePdfAsync(CoreWebView2 core, string path) =>
-        throw new NotImplementedException();
+    // The engine's own print to PDF, background colours and images kept (a page
+    // printed without them loses its look).
+    private static async Task SavePdfAsync(CoreWebView2 core, string path)
+    {
+        CoreWebView2PrintSettings settings = core.Environment.CreatePrintSettings();
+        settings.ShouldPrintBackgrounds = true;
+        if (!await core.PrintToPdfAsync(path, settings)) throw new InvalidOperationException("The engine could not print the page.");
+    }
 
     // ── The confirmation ─────────────────────────────────────────────────
 
