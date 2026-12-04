@@ -169,6 +169,14 @@ public static class MapReview
     public static IReadOnlyList<string>? GraphMenuKeys(FoldersWindow window, string? name = null) =>
         Views.TryGetValue(window, out MapView? view) ? view.GraphMenuKeysForReview(name) : null;
 
+    // The pointer over the node of that name in the panel's graph (the middle
+    // one when no name is given), then away from it: each node's opacity
+    // while it is over, and once it has left. Null when the panel shows no
+    // graph or no node bears the name.
+    public static (IReadOnlyList<(string Name, double Opacity)> Over, IReadOnlyList<(string Name, double Opacity)> Away)? GraphHover(
+        FoldersWindow window, string? name = null) =>
+        Views.TryGetValue(window, out MapView? view) ? view.GraphHoverForReview(name) : null;
+
     // Null when the row shows the word of the mark beside its sign (none for
     // no mark); otherwise what is wrong.
     public static string? CheckMarkWord(FoldersWindow window, string name, Deckle.Folders.FileMark mark) =>

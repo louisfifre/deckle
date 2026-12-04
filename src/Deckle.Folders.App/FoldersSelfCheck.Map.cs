@@ -58,6 +58,25 @@ internal static partial class FoldersSelfCheck
         RequireBar(graphKeys.SequenceEqual(fileKeys),
             $"The graph's node menu holds [{string.Join(", ", graphKeys)}], not the list's [{string.Join(", ", fileKeys)}].");
 
+        // The pointer over a node of the graph lights it and its links and dims
+        // the others, until it leaves: over the middle node every node stays
+        // lit; over a neighbour, that neighbour and the middle node are lit and
+        // every other neighbour is dimmed; away, all are lit again.
+        var overMiddle = MapReview.GraphHover(window)
+            ?? throw new InvalidOperationException("The map's graph held no middle node to hover.");
+        RequireBar(overMiddle.Over.All(n => n.Opacity == 1), "The pointer over the graph's middle node dimmed one of its nodes.");
+        if (overMiddle.Over.Count > 2)
+        {
+            string neighbour = overMiddle.Over[1].Name;
+            var overNeighbour = MapReview.GraphHover(window, neighbour)
+                ?? throw new InvalidOperationException($"The map's graph held no node {neighbour} to hover.");
+            RequireBar(overNeighbour.Over[0].Opacity == 1 && overNeighbour.Over.First(n => n.Name == neighbour).Opacity == 1,
+                "The pointer over a neighbour in the graph dimmed that neighbour or the middle node.");
+            RequireBar(overNeighbour.Over.Skip(1).Where(n => n.Name != neighbour).All(n => n.Opacity < 1),
+                "The pointer over a neighbour in the graph did not dim the other neighbours.");
+            RequireBar(overNeighbour.Away.All(n => n.Opacity == 1), "The pointer leaving a node of the graph left a node dimmed.");
+        }
+
         // The filter by file type, now the content bar's own Filter: the code
         // files leave the list, and come back when it is ticked again.
         int allRows = MapReview.RowCount(window);

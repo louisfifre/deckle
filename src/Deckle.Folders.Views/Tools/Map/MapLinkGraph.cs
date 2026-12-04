@@ -18,7 +18,11 @@ namespace Deckle.Folders.Views;
 // colour is a theme resource, so the graph follows light, dark and contrast.
 //
 // It shows; it is not worked in (spec: "Louis does not work in it"). The
-// lists under it say the same in words, for a screen reader too.
+// lists under it say the same in words, for a screen reader too. The pointer
+// over a node lights it and its links and dims the others, until it leaves
+// (Louis, 2026-12-02): over a neighbour, that neighbour, its line and its
+// arrows, and the item in the middle, which every link ends at; over the item
+// in the middle, all of them.
 internal sealed partial class MapLinkGraph : Grid
 {
     private const double NodeGap = 6;
@@ -29,6 +33,14 @@ internal sealed partial class MapLinkGraph : Grid
     private readonly Canvas _canvas = new();
     private readonly Func<MapItem, MenuFlyout?>? _menuOf;
     private double _drawnFor = -1;
+
+    // What the pointer over a node lights: a neighbour with the line and the
+    // arrows of its link. The middle node lights with any of them.
+    private sealed record Link(Border Node, List<UIElement> Edge);
+
+    private const double DimmedOpacity = 0.3;
+    private Border? _middle;
+    private readonly List<Link> _links = [];
 
     public MapLinkGraph(MapNeighbourhood around, Func<MapItem, MenuFlyout?>? menuOf = null)
     {
@@ -53,9 +65,11 @@ internal sealed partial class MapLinkGraph : Grid
     {
         _drawnFor = side;
         _canvas.Children.Clear();
+        _links.Clear();
         var centre = new Point(side / 2, side / 2);
 
         Border middle = Node(_around.Centre, side * 0.6, isCentre: true);
+        _middle = middle;
         Rect middleBox = Place(middle, centre, side);
 
         (double X, double Y)[] slots = Slots(_around.Shown.Count);
@@ -67,7 +81,9 @@ internal sealed partial class MapLinkGraph : Grid
             Border node = Node(neighbour.Item, side * 0.46, isCentre: false);
             Rect box = Place(node, new Point(centre.X + slots[i].X * side, centre.Y + slots[i].Y * side), side);
             nodes.Add(node);
-            edges.AddRange(Edge(middleBox, box, neighbour.Direction));
+            List<UIElement> link = [.. Edge(middleBox, box, neighbour.Direction)];
+            edges.AddRange(link);
+            _links.Add(new Link(node, link));
         }
 
         if (_around.Hidden > 0)
@@ -149,6 +165,9 @@ internal sealed partial class MapLinkGraph : Grid
         ToolTipService.SetToolTip(node, MapKindText.Place(item));
         node.Tag = item;
         node.ContextRequested += OnNodeContextRequested;
+        node.PointerEntered += (_, _) => Highlight(node);
+        node.PointerExited += (_, _) => Highlight(null);
+        node.PointerCanceled += (_, _) => Highlight(null);
         return node;
     }
 
@@ -161,6 +180,51 @@ internal sealed partial class MapLinkGraph : Grid
             menu.ShowAt(node);
         e.Handled = true;
     }
+
+    // Lights this node and its links and dims the rest; null puts everything
+    // back. Only the opacity and the line's weight change, so nothing moves.
+    internal void Highlight(Border? node)
+    {
+        bool all = node is null || ReferenceEquals(node, _middle);
+        foreach (Link link in _links)
+        {
+            bool lit = node is null || all || ReferenceEquals(link.Node, node);
+            double opacity = lit ? 1 : DimmedOpacity;
+            link.Node.Opacity = opacity;
+            foreach (UIElement part in link.Edge)
+            {
+                part.Opacity = opacity;
+                if (part is Line line) line.StrokeThickness = node is not null && lit ? 2 : 1;
+            }
+        }
+        // The middle node is an end of every link: it stays lit.
+        if (_middle is not null) _middle.Opacity = 1;
+    }
+
+    // What the pointer over the node of that name (the middle one for null)
+    // shows, as the self-check reads it: each node's name with its opacity, and
+    // each link's line weight.
+    internal IReadOnlyList<(string Name, double Opacity)>? HoverForReview(string? name)
+    {
+        Border? target = name is null
+            ? _middle
+            : _links.Select(l => l.Node).FirstOrDefault(n => n.Tag is MapItem i && i.Name == name);
+        if (target is null) return null;
+        Highlight(target);
+        return Nodes();
+    }
+
+    internal IReadOnlyList<(string Name, double Opacity)> LeaveForReview()
+    {
+        Highlight(null);
+        return Nodes();
+    }
+
+    private List<(string Name, double Opacity)> Nodes() =>
+    [
+        .. (_middle is null ? [] : new[] { _middle }).Concat(_links.Select(l => l.Node))
+            .Select(n => (((MapItem)n.Tag).Name, n.Opacity)),
+    ];
 
     // The menu of a node's item, null when the owner gives none for it.
     private MenuFlyout? NodeMenu(MapItem item) => _menuOf?.Invoke(item);

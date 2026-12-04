@@ -177,6 +177,16 @@ internal sealed partial class MapView
     internal IReadOnlyList<string>? GraphMenuKeysForReview(string? name) =>
         _graph?.MenuForReview(name) is { } menu ? ItemMenu.Keys(menu) : null;
 
+    // The pointer over the node of that name in the graph (the middle one for
+    // null), then away from it: each node's opacity, so the self-check can
+    // require the node, its links' ends lit and the rest dimmed, then all lit
+    // again. Null when the panel shows no graph or no node bears the name.
+    internal (IReadOnlyList<(string Name, double Opacity)> Over, IReadOnlyList<(string Name, double Opacity)> Away)? GraphHoverForReview(string? name)
+    {
+        if (_graph?.HoverForReview(name) is not { } over) return null;
+        return (over, _graph.LeaveForReview());
+    }
+
     // Null when the row, on screen, shows the word of the mark beside its sign
     // (none for no mark); otherwise what is wrong.
     internal string? CheckMarkWordForReview(string name, FileMark mark)
