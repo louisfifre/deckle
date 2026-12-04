@@ -146,7 +146,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
                 hits = candidates.Where(k => wanted.IsMatch(PlainText.Of(k.Name))
                     && (cut < 0 || (k.Path.Length > k.Name.Length && Workspace.PathEnds(k.Path[..^(k.Name.Length + 1)], stem[..cut])))
-                    && !Above(objects, k.Id, board[0].Id).Any(IsInstanceRoot)
+                    && !Above(objects, k.Id, board[0].Id).Any(a => IsInstanceRoot(a) && (cut < 0 || !stem[..cut].Split('/').Any(seg => PlainText.Same(seg, Workspace.Str(a["name"]) ?? ""))))
                     && (c.Hidden == false || !Workspace.IsHidden(k.Shape) && !Above(objects, k.Id, board[0].Id).Any(Workspace.IsHidden))).ToList();
                 var named = hits.Count;
                 hits = hits.Where(k => !explicitOwned.Contains(k.Id)).ToList();

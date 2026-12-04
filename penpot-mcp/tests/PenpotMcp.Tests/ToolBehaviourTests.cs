@@ -2668,6 +2668,23 @@ public class ToolBehaviourTests
         Assert.Equal(115.0, content[0]!["params"]!["x"]!.GetValue<double>());
     }
 
+    [Fact]
+    public async Task Change_shapes_takes_a_wildcard_in_the_last_segment_of_an_instance_path_and_still_leaves_an_instance_alone_without_it()
+    {
+        var w = WorldWithInfoBar();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Erreur", 10, 10, 0, 0, Inside: "Card", Component: "InfoBar"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string Said(string name) => string.Concat(Runs(Named(page, name)));
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Erreur/Tit*", Text: "Alerte"));
+        Assert.Equal("Alerte", Said("Titre"));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Tit*", Text: "Autre")));
+        Assert.Contains("no shape named", e.Message);
+    }
+
     private static Task<string> ChangeOnWork(World w, params ShapeChange[] changes) =>
         new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", changes, Ct);
 
