@@ -952,6 +952,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── BrowserSettings.cs
+│   │   ├── CaptionContrast.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
 │   │   ├── FaviconCache.cs
@@ -3173,6 +3174,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BookmarksTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── BrowserSettingsTests.cs
+│   │   ├── CaptionContrastTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
 │   │   ├── FaviconCacheTests.cs
