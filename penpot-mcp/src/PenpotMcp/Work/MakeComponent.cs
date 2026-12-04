@@ -70,8 +70,8 @@ public sealed class MakeComponent(PenpotApi api)
         {
             var existing = taken.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
             throw new InvalidOperationException(
-                $"The component {Workspace.Q(full)} exists in {Workspace.Q(app.File.Name)}; no second component was made. Change its variants in place with draw_shapes inside: \"{full} [Prop=Value]\" and change_shapes, " +
-                "or give variants the new properties to add a variant." + (existing.Count > 0 ? $" Its variants: {string.Join("; ", existing)}." : ""));
+                $"The component {Workspace.Q(full)} exists in {Workspace.Q(app.File.Name)}; no second component was made. Change its variants in place with draw_shapes inside: \"{full} [Prop=Value]\" and change_shapes; " +
+                "a variant cannot be added to an existing set, so a set with more variants takes another name." + (existing.Count > 0 ? $" Its variants: {string.Join("; ", existing)}." : ""));
         }
 
         var seen = new HashSet<Guid>();

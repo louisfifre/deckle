@@ -2155,8 +2155,8 @@ public class ToolBehaviourTests
             var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Button/Accent", variants, Ct));
             Assert.Contains("The component « Button / Accent » exists", e.Message);
-            Assert.Contains("draw_shapes inside: \"Button / Accent [Prop=Value]\" and change_shapes", e.Message);
-            Assert.Contains("or give variants the new properties to add a variant", e.Message);
+            Assert.Contains("draw_shapes inside: \"Button / Accent [Prop=Value]\" and change_shapes;", e.Message);
+            Assert.Contains("a variant cannot be added to an existing set", e.Message);
             Assert.Contains("State=Hover", e.Message);
         }
         Assert.Equal(before, v.D.W.Fake.UpdateCount);
