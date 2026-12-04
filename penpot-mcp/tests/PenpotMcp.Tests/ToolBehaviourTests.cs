@@ -2909,6 +2909,28 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_repeat_with_text_sets_one_label_per_copy_and_refuses_a_wrong_length()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Accent", new Rect(0, 0, 120, 32));
+        w.Fake.AddTextToComponent(w.Design, "Accent", "Label", "Réglages", new Rect(32, 8, 80, 16));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+
+        await draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Item", 0, 0, 0, 0, Component: "Accent", Repeat: new RepeatSpec(3, 0, 40, Text: ["A", "B", "C"]))], Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var labels = new[] { "Item", "Item 2", "Item 3" }.Select(n =>
+            Runs(page.Objects.Values.Single(o => o["parentId"]?.GetValue<string>() == Named(page, n)["id"]!.GetValue<string>() && Runs(o).Any())).Single());
+        Assert.Equal(["A", "B", "C"], labels);
+
+        var wrong = await Assert.ThrowsAsync<ArgumentException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Other", 200, 0, 0, 0, Component: "Accent", Repeat: new RepeatSpec(3, 0, 40, Text: ["A", "B"]))], Ct));
+        Assert.Contains("« Other »", wrong.Message);
+    }
+
+    [Fact]
     public async Task Draw_repeat_names_the_faulty_copy_and_refuses_a_count_out_of_range_and_draws_nothing()
     {
         var w = await WorldWithExploration();

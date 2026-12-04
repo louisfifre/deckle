@@ -28,7 +28,8 @@ public sealed record ShapeSpec(
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
 
 /// <summary>Draws a shape Count times per row over Rows rows, the i-th copy of a row shifted by i*Dx and i*Dy, each row by RowDx and RowDy.</summary>
-public sealed record RepeatSpec(int Count, double Dx, double Dy, int Rows = 1, double RowDx = 0, double RowDy = 0);
+public sealed record RepeatSpec(int Count, double Dx, double Dy, int Rows = 1, double RowDx = 0, double RowDy = 0,
+    IReadOnlyList<string>? Text = null, IReadOnlyList<IReadOnlyDictionary<string, string>>? Texts = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {

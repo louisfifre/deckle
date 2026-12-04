@@ -33,6 +33,11 @@ internal static class Repeats
                 throw new ArgumentException(
                     $"Nothing was drawn. repeat of {Workspace.Q(s.Name)} needs a count from {MinCount} to {MaxCount}, rows from 1 to {MaxCount} and finite dx, dy, row_dx and row_dy: give them and call again.");
 
+            var copies = repeat.Count * repeat.Rows;
+            if (repeat.Text is { } given && given.Count != copies || repeat.Texts is { } many && many.Count != copies)
+                throw new ArgumentException(
+                    $"Nothing was drawn. repeat of {Workspace.Q(s.Name)} draws {copies} copies (count times rows), and its text and texts need one entry per copy: give {copies} and call again.");
+
             var inner = new List<ShapeSpec>();
             if (s.Kind == "board")
             {
@@ -45,7 +50,7 @@ internal static class Repeats
                     if (shapes[j].Kind == "board") names.Add(shapes[j].Name);
                 }
             }
-            for (var n = 0; n < repeat.Count * repeat.Rows; n++)
+            for (var n = 0; n < copies; n++)
             {
                 var (row, i) = (n / repeat.Count, n % repeat.Count);
                 var rank = n == 0 ? "" : $" {n + 1}";
@@ -54,6 +59,8 @@ internal static class Repeats
                     Name = Copy(s.Name, n),
                     X = s.X + i * repeat.Dx + row * repeat.RowDx,
                     Y = s.Y + i * repeat.Dy + row * repeat.RowDy,
+                    Text = repeat.Text?[n] ?? s.Text,
+                    Texts = repeat.Texts?[n] ?? s.Texts,
                     Repeat = null,
                 };
                 result.Add(board);

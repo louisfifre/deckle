@@ -257,6 +257,11 @@ public static class ToolCatalog
     {
         if (!s.TryGetPropertyValue(key, out var node) || node is null) return null;
         if (node is not JsonObject o) throw new ArgumentException($"Parameter « {key} » must be an object of texts by name: give it and call again.");
+        return MapOf(o, key);
+    }
+
+    private static Dictionary<string, string> MapOf(JsonObject o, string key)
+    {
         var map = new Dictionary<string, string>();
         foreach (var (k, value) in o)
             map[k] = value is JsonValue v && v.TryGetValue<string>(out var text)
@@ -456,6 +461,8 @@ public static class ToolCatalog
                         ["rows"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 50, ["description"] = "Rows of count copies each, default 1; names rank in reading order." },
                         ["row_dx"] = Num("Shift to the right between two rows, default 0."),
                         ["row_dy"] = Num("Shift downwards between two rows."),
+                        ["text"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["description"] = "One text per copy, in reading order (count times rows entries, else the call is refused): each sets that copy's text as the shape's own text does, a text shape's content or a component's label." },
+                        ["texts"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" } }, ["description"] = "One object of named texts per copy, in reading order (count times rows entries, else the call is refused): each is applied as the shape's own texts is on a component." },
                     },
                 },
                 ["behind"] = Str("Name of a shape of the same board (or of the page) that this shape goes just under; without it a shape sits on top of the ones drawn before. Draw a card before its icon, or give behind."),
@@ -523,7 +530,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside).";
+        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy, text and texts, the last two a list with one entry per copy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside).";
 
     private const string ComponentWords =
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon (glyph \"\" hides it) and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it). A component drawn or changed at another size stretches what spans it and its label, keeps a shape centered on it centered (its center within 1 px of the component's on that axis), and keeps any other shape's distance to the nearest edge.";
@@ -555,11 +562,13 @@ public static class ToolCatalog
     private static RepeatSpec? ParseRepeat(JsonObject s)
     {
         if (!s.TryGetPropertyValue("repeat", out var node) || node is null) return null;
-        if (node is not JsonObject o || o.Select(p => p.Key).Except(["count", "dx", "dy", "rows", "row_dx", "row_dy"]).Any())
-            throw new ArgumentException("Parameter « repeat » must be an object {count, dx, dy, rows, row_dx, row_dy}: give it and call again.");
+        if (node is not JsonObject o || o.Select(p => p.Key).Except(["count", "dx", "dy", "rows", "row_dx", "row_dy", "text", "texts"]).Any())
+            throw new ArgumentException("Parameter « repeat » must be an object {count, dx, dy, rows, row_dx, row_dy, text, texts}: give it and call again.");
         return new RepeatSpec(Args.OptionalInt(o, "count") ?? throw new ArgumentException("repeat needs a count."),
             Args.OptionalNumber(o, "dx") ?? 0, Args.OptionalNumber(o, "dy") ?? 0,
-            Args.OptionalInt(o, "rows") ?? 1, Args.OptionalNumber(o, "row_dx") ?? 0, Args.OptionalNumber(o, "row_dy") ?? 0);
+            Args.OptionalInt(o, "rows") ?? 1, Args.OptionalNumber(o, "row_dx") ?? 0, Args.OptionalNumber(o, "row_dy") ?? 0,
+            o["text"] is JsonArray t ? t.Select(n => n is JsonValue v && v.TryGetValue<string>(out var x) ? x : throw new ArgumentException("repeat text must be a list of strings.")).ToList() : null,
+            o["texts"] is JsonArray ts ? ts.Select(n => n is JsonObject m ? MapOf(m, "texts") : throw new ArgumentException("repeat texts must be a list of objects of texts by name.")).ToList() : null);
     }
 
     private static IReadOnlyList<RunSpec>? ParseRuns(JsonObject s) =>
