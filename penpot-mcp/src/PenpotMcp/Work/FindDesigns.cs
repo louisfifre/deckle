@@ -45,8 +45,11 @@ public sealed class FindDesigns(PenpotApi api)
 
         var apps = await _ws.ApplicationsAsync(ct);
         var lines = new List<string>();
+        var summary = new List<string>();
         foreach (var app in apps)
         {
+            var pageLines = new List<string>();
+            var componentCount = 0;
             var appName = Workspace.Q(app.File.Name);
             var whole = wanted.Length > 0 && Matches(app.File.Name);
             bool Shows(string name) => whole || Matches(name);
@@ -66,11 +69,14 @@ public sealed class FindDesigns(PenpotApi api)
             foreach (var slot in Workspace.Slots(layout))
             {
                 var where = $"{Workspace.SectionWords(slot.Section)} · {appName}";
-                if (Shows(slot.Page.Name))
+                var pageShown = Shows(slot.Page.Name);
+                if (pageShown)
                     lines.Add($"page {Workspace.Q(slot.Page.Name)} · {where}");
                 foreach (var isHidden in new[] { false, true })
                 {
                     var boards = Workspace.TopBoards(file, slot.Page.Id, isHidden).Where(b => Shows(b.Name)).ToList();
+                    if (!isHidden && (pageShown || boards.Count > 0))
+                        pageLines.Add($"page {Workspace.Q(slot.Page.Name)} · {where} · {Count(boards.Count, "board")}");
                     if (isHidden && !hidden)
                     {
                         if (boards.Count > 0)
@@ -86,6 +92,7 @@ public sealed class FindDesigns(PenpotApi api)
                          .GroupBy(c => ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])))
                          .Where(g => Shows(g.Key)))
             {
+                componentCount++;
                 var variants = set.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
                 var first = set.First();
                 var inside = set.Select(c =>
@@ -103,11 +110,21 @@ public sealed class FindDesigns(PenpotApi api)
                           (icons.Count > 0 ? $" · icon {string.Join(", ", icons)}" : "") +
                           (note is { Length: > 0 } ? $" · note {Workspace.Q(note)}" : " · no note") + $" · {appName}");
             }
+            if (Matches(app.File.Name) || pageLines.Count > 0 || componentCount > 0)
+                summary.Add($"{(app.File.IsShared ? "design system" : "application")} {appName} · {Count(pageLines.Count, "page")} · {Count(componentCount, "component")}");
+            summary.AddRange(pageLines);
         }
         lines = lines.Distinct().ToList();
         if (lines.Count == 0)
             return $"Nothing is named like {Workspace.Q(words ?? "")}. Applications: {Workspace.Names(apps.Select(a => a.File.Name))}. " +
                    "Call find_designs without words to list everything.";
-        return string.Join("\n", lines);
+        var full = string.Join("\n", lines);
+        if (full.Length <= TooLong) return full;
+        summary.Add($"Too long to list boards and components (about {full.Length} characters); call find_designs with words that name a page, a board or a component");
+        return string.Join("\n", summary.Distinct());
     }
+
+    private const int TooLong = 20000;
+
+    private static string Count(int n, string what) => $"{n} {what}{(n == 1 ? "" : "s")}";
 }

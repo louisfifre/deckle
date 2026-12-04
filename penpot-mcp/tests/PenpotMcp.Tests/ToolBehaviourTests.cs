@@ -2710,6 +2710,26 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Find_designs_answers_one_line_per_file_and_page_when_the_full_reply_would_pass_20000_characters()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, Enumerable.Range(0, 250).Select(i =>
+            new ShapeSpec("board", $"Essai board with a rather long name to fill the reply number {i}", i * 10, 0, 5, 5)).ToArray());
+
+        var text = await new FindDesigns(w.Api).RunAsync("essai", Ct);
+        Assert.True(text.Length < 20000);
+        var lines = text.Split('\n');
+        Assert.StartsWith("Too long to list boards and components (about ", lines[^1]);
+        Assert.EndsWith("; call find_designs with words that name a page, a board or a component", lines[^1]);
+        Assert.Contains(lines, l => l.StartsWith("application « Outpost Tools » · 1 page · 0 components"));
+        Assert.Contains(lines, l => l.StartsWith("page ") && l.EndsWith(" · 250 boards"));
+        Assert.DoesNotContain(lines, l => l.StartsWith("board "));
+
+        var small = await new FindDesigns(w.Api).RunAsync("Work", Ct);
+        Assert.DoesNotContain("Too long", small);
+    }
+
+    [Fact]
     public async Task A_text_with_a_private_use_glyph_keeps_it_when_drawn_and_changed()
     {
         var w = await WorldWithExploration();
