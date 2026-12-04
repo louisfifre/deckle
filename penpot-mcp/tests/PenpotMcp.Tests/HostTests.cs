@@ -110,9 +110,9 @@ public class HostTests
             managerTools.Select(t => t.Name).Order());
         var names = managerTools.Select(t => t.Name).ToList();
         Assert.Equal(names.IndexOf("draw_shapes") + 1, names.IndexOf("make_component"));
-        Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
+        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
             sessionTools.Single(t => t.Name == "draw_shapes").Description);
-        Assert.Equal("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code.",
+        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code.",
             managerTools.Single(t => t.Name == "draw_shapes").Description);
     }
 
@@ -180,6 +180,13 @@ public class CatalogTests
 {
     private static ToolContext Context(bool draw, bool export = true) =>
         new(new FakePenpot().Api(), new NotProvenBoardImages(), draw, export);
+
+    [Fact]
+    public void Draw_and_change_descriptions_say_how_to_center_a_text_on_a_shape()
+    {
+        foreach (var tool in ToolCatalog.Build(ClientProfile.Session, Context(true)).Where(t => t.Name is "draw_shapes" or "change_shapes"))
+            Assert.Contains("to center a text on a shape, give the text the shape's y and height and vertical_align center", tool.Description);
+    }
 
     [Theory]
     [InlineData(ClientProfile.Session)]

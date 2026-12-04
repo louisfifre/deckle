@@ -1453,4 +1453,16 @@ public class ToolBehaviourTests
         await ChangeOnWork(w, new ShapeChange("Card", "Label", VerticalAlign: "center"));
         Assert.Equal("center", Named(w.Fake.PageNamed(w.App, "Work"), "Label")["content"]!["verticalAlign"]!.GetValue<string>());
     }
+
+    [Fact]
+    public async Task Draw_writes_a_text_with_the_given_box_and_vertical_alignment_and_no_line_height_of_its_own()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("text", "Label", 10, 20, 120, 32, Text: "Hello", VerticalAlign: "center"));
+        var label = Added(w, "Label");
+        Assert.Equal("fixed", label["growType"]!.GetValue<string>());
+        Assert.Equal(32.0, label["height"]!.GetValue<double>());
+        Assert.Equal("center", label["content"]!["verticalAlign"]!.GetValue<string>());
+        Assert.Null(Leaves(label).Single()!["lineHeight"]);
+    }
 }

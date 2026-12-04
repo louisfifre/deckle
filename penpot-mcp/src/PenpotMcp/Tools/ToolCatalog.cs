@@ -33,8 +33,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code."
-                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page.",
+                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code." + TextMetrics
+                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page." + TextMetrics,
                 DrawSchema(),
                 async (a, ct) =>
                 {
@@ -71,7 +71,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board.",
+                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),
@@ -468,6 +468,9 @@ public static class ToolCatalog
             ["additionalProperties"] = false,
         };
     }
+
+    private const string TextMetrics =
+        " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards.";
 
     private static JsonObject RunsSchema(string description) => new()
     {
