@@ -949,6 +949,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BlockerOffSites.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
+│   │   ├── BrowserSettings.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
 │   │   ├── FaviconCache.cs
@@ -3138,6 +3139,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AddressInputTests.cs
 │   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BrowserSessionTests.cs
+│   │   ├── BrowserSettingsTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
 │   │   ├── FaviconCacheTests.cs
