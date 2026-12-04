@@ -14,7 +14,7 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
     private readonly Workspace _ws = new(api);
 
     public async Task<string> RunAsync(string application, string page, string board, string name, double x, double y,
-        string? fromPage, CancellationToken ct)
+        string? fromPage, bool replace, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("name is empty: give the copy its name.");
         var app = await _ws.FindApplicationAsync(application, ct);
@@ -34,9 +34,10 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
             throw new InvalidOperationException(
                 $"{(match.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(board)} on {Workspace.Q(source.Page.Name)}. " +
                 $"Boards: {Workspace.Names(boards.Select(b => b.Name))}.");
-        if (Workspace.TopBoards(file, slot.Page.Id).Any(b => PlainText.Same(b.Name, name)))
+        var taken = Workspace.TopBoards(file, slot.Page.Id).Where(b => PlainText.Same(b.Name, name)).ToList();
+        if (taken.Count > 0 && !replace)
             throw new InvalidOperationException(
-                $"{Workspace.Q(slot.Page.Name)} already has a board named {Workspace.Q(name)}: give the copy another name.");
+                $"{Workspace.Q(slot.Page.Name)} already has a board named {Workspace.Q(name)}: give the copy another name, or replace it.");
 
         var objects = file.Objects(source.Page.Id);
         var rootId = match[0].Id;
@@ -52,6 +53,13 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
         Guid Map(JsonNode? node) => Guid.TryParse(Workspace.Str(node), out var old) && ids.TryGetValue(old, out var fresh) ? fresh : Shapes.Root;
 
         var changes = new List<JsonObject>();
+        var said = "";
+        foreach (var (oldId, _) in taken)
+        {
+            var hiddenName = $"{name} (remplacé {DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
+            changes.Add(ComponentChanges.ModObj(oldId, slot.Page.Id, ("hidden", true), ("name", hiddenName)));
+            said = $"; the former {Workspace.Q(name)} is hidden and renamed {Workspace.Q(hiddenName)}";
+        }
         foreach (var (oldId, shape) in copied)
         {
             var obj = (JsonObject)shape.DeepClone();
@@ -78,6 +86,6 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
         }
         await api.UpdateFileAsync(file, changes, ct);
         return $"copied {Workspace.Q(match[0].Name)} as {Workspace.Q(name)} at {Workspace.Num(x)},{Workspace.Num(y)} on {Workspace.Q(slot.Page.Name)}, " +
-               $"{copied.Count} shapes; change it with change_shapes or draw_shapes with replace.";
+               $"{copied.Count} shapes{said}; change it with change_shapes or draw_shapes with replace.";
     }
 }

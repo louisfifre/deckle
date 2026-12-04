@@ -84,7 +84,7 @@ public static class ToolCatalog
                             ["properties"] = new JsonObject
                             {
                                 ["board"] = Str("Board on the page itself that holds the shape."),
-                                ["shape"] = Str("Name of the shape inside the board, at any depth; omit it to change the board itself."),
+                                ["shape"] = Str("Name of the shape inside the board, at any depth; « Name* » changes every visible shape whose name starts with « Name »; omit it to change the board itself."),
                                 ["text"] = Str("New text of a text shape."),
                                 ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
@@ -128,12 +128,13 @@ public static class ToolCatalog
                     ("name", Str("Name of the copy.")),
                     ("x", new JsonObject { ["type"] = "number", ["description"] = "Left edge of the copy, in page coordinates." }),
                     ("y", new JsonObject { ["type"] = "number", ["description"] = "Top edge of the copy, in page coordinates." }),
-                    ("from_page", Str("Page that holds the board, if not the same page, e.g. a reference page."))),
+                    ("from_page", Str("Page that holds the board, if not the same page, e.g. a reference page.")),
+                    ("replace", new JsonObject { ["type"] = "boolean", ["description"] = "A board named name already on the page is hidden and renamed, not deleted, and the copy takes its place." })),
                 async (a, ct) => new ToolOutput(await new CopyBoard(c.Api, profile).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), Args.Required(a, "name"),
                     Args.OptionalNumber(a, "x") ?? throw new ArgumentException("Parameter « x » is required."),
                     Args.OptionalNumber(a, "y") ?? throw new ArgumentException("Parameter « y » is required."),
-                    Args.Optional(a, "from_page"), ct)),
+                    Args.Optional(a, "from_page"), a["replace"] is JsonValue rv && rv.TryGetValue<bool>(out var replace) && replace, ct)),
                 ReadOnly: false));
         tools.Add(new("put_in_reference",
             "Copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives.",

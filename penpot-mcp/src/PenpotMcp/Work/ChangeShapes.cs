@@ -68,19 +68,28 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 found.Add((c, board[0].Id, objects[board[0].Id]));
                 continue;
             }
-            var inside = Within(objects, board[0].Id).Where(kv => PlainText.Same(Workspace.Str(kv.Value["name"]), c.Shape)).ToList();
-            if (inside.Count != 1)
+            // « Name * » stands for every shape whose name starts with « Name », as many as there are.
+            var prefix = c.Shape.EndsWith('*') ? PlainText.Of(c.Shape[..^1]) : null;
+            var inside = Within(objects, board[0].Id).Where(kv => prefix is null
+                ? PlainText.Same(Workspace.Str(kv.Value["name"]), c.Shape)
+                : PlainText.Of(Workspace.Str(kv.Value["name"]) ?? "").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                  && (c.Hidden == false || !Workspace.IsHidden(kv.Value))).ToList();
+            if (inside.Count == 0 || (prefix is null && inside.Count > 1))
             {
                 var names = Within(objects, board[0].Id).Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Distinct();
                 errors.Add($"{(inside.Count == 0 ? "no shape" : "several shapes")} named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}. Shapes: {Workspace.Names(names)}.");
                 continue;
             }
-            var (id, shape) = inside[0];
+            foreach (var (id, shape) in inside) Check(c with { Shape = Workspace.Str(shape["name"]) }, id, shape);
+        }
+
+        void Check(ShapeChange c, Guid id, JsonObject shape)
+        {
             var type = Workspace.Str(shape["type"]);
             if (c.Text is not null && type != "text")
-                errors.Add($"{Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)} is not a text: give text only to a text.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a text: give text only to a text.");
             else if (c.Radius is not null && type is not ("rect" or "frame"))
-                errors.Add($"{Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)} is {type}: give radius only to a rectangle or a board.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is {type}: give radius only to a rectangle or a board.");
             else if (c.StrokeWidth is not null && c.Stroke is null && (shape["strokes"] as JsonArray ?? []).Count == 0)
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} has no border: give stroke with stroke_width.");
             else found.Add((c, id, shape));

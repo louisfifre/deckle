@@ -42,7 +42,22 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
     private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board)
     {
         static double D(System.Text.Json.Nodes.JsonNode? n) => n?.GetValue<double>() ?? 0;
-        var lines = ChangeShapes.Within(objects, board).Where(kv => !Workspace.IsHidden(kv.Value))
+        static bool IsInstance(System.Text.Json.Nodes.JsonObject s) => Role(s) == " (instance)";
+        // A shape under a hidden shape or inside a placed instance is not listed on its own:
+        // the instance line names its texts instead.
+        bool Listed(Guid id)
+        {
+            var seen = new HashSet<Guid>();
+            while (seen.Add(id) && objects.TryGetValue(id, out var s) && Guid.TryParse(Workspace.Str(s["parentId"]), out var parent) && parent != board)
+            {
+                if (!objects.TryGetValue(parent, out var p) || Workspace.IsHidden(p) || IsInstance(p)) return false;
+                id = parent;
+            }
+            return true;
+        }
+        var inside = ChangeShapes.Within(objects, board).ToList();
+        var hidden = inside.Count(kv => Workspace.IsHidden(kv.Value) && Listed(kv.Key));
+        var lines = inside.Where(kv => !Workspace.IsHidden(kv.Value) && Listed(kv.Key))
             .Where(kv => (Workspace.Str(kv.Value["name"]) ?? "").Length > 0)
             .Select(kv =>
             {
@@ -53,9 +68,16 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
                            $"{Workspace.Num(D(s["width"]))}×{Workspace.Num(D(s["height"]))} at {Workspace.Num(D(s["x"]) - ox)},{Workspace.Num(D(s["y"]) - oy)}";
                 var leaf = s["content"]?["children"]?[0]?["children"]?[0]?["children"]?[0];
                 if (leaf is not null)
-                    line += $" · {Workspace.Str(leaf["fontFamily"])} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
+                    line += $" · {(leaf["fontId"] is null ? "default font" : Workspace.Str(leaf["fontFamily"]))} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
+                if (IsInstance(s))
+                {
+                    var texts = ChangeShapes.Within(objects, kv.Key).Where(t => Workspace.Str(t.Value["type"]) == "text" && !Workspace.IsHidden(t.Value))
+                        .Select(t => Workspace.Q(Workspace.Str(t.Value["name"]) ?? "")).Distinct().ToList();
+                    if (texts.Count > 0) line += $" · texts {string.Join(", ", texts)}";
+                }
                 return line;
             }).ToList();
+        if (hidden > 0) lines.Add($"  and {hidden} hidden shapes, left out");
         if (lines.Count == 0) return "";
         var more = lines.Count > MaxNames ? $"\n  and {lines.Count - MaxNames} more" : "";
         return "\n" + string.Join("\n", lines.Take(MaxNames)) + more;

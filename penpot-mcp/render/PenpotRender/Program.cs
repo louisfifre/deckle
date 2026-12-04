@@ -232,9 +232,24 @@ internal sealed class RenderForm : Form
         while (true)
         {
             var shot = JsonNode.Parse(await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", args))!["data"]!.GetValue<string>();
-            if (shot == last || DateTime.UtcNow > settle) return Convert.FromBase64String(shot);
+            if (DateTime.UtcNow > settle) return Convert.FromBase64String(shot);
+            // An image of one color is a canvas not painted yet: two of them agreeing prove nothing.
+            if (shot == last && !OneColor(Convert.FromBase64String(shot))) return Convert.FromBase64String(shot);
             last = shot;
             await Task.Delay(400);
         }
+    }
+
+    /// <summary>Whether every sampled pixel of the image is the same color.</summary>
+    private static bool OneColor(byte[] png)
+    {
+        using var stream = new MemoryStream(png);
+        using var image = new Bitmap(stream);
+        var first = image.GetPixel(0, 0);
+        const int Steps = 40;
+        for (var i = 0; i < Steps; i++)
+            for (var j = 0; j < Steps; j++)
+                if (image.GetPixel(i * (image.Width - 1) / (Steps - 1), j * (image.Height - 1) / (Steps - 1)) != first) return false;
+        return true;
     }
 }
