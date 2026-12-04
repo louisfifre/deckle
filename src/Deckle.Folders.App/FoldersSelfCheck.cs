@@ -131,6 +131,7 @@ internal static partial class FoldersSelfCheck
         if (loaded) await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
         if (loaded) await WalkFoldersFileSelectionAsync(window, Capture);
         if (loaded) await WalkFoldersViewPropertiesAsync(window, Capture);
+        if (loaded) await WalkFoldersPostersAsync(window, sample, Capture);
 
         foreach (string tool in window.ToolIds.Where(t => t != "files"))
             await Capture(tool, () => window.ShowToolForReviewAsync(tool));

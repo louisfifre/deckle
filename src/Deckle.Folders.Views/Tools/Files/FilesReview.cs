@@ -160,6 +160,49 @@ public static class FilesReview
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
     }
 
+    // Waits until the large row of each item shows its picture in place of the
+    // icon. Throws after a few seconds with the items still without one.
+    public static async Task RequireLargePicturesAsync(Window window, params string[] names)
+    {
+        FilesView view = Find(window);
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            if (view.MissingLargePicturesForReview(names) is []) return;
+            await Task.Delay(150);
+        }
+        throw new InvalidOperationException(
+            $"No picture on the large row of {string.Join(", ", view.MissingLargePicturesForReview(names))}.");
+    }
+
+    // Ticks or unticks the gallery's Hide extensions through the handler the
+    // bar's View menu toggle calls, then requires the tile of each name to
+    // draw the name with or without its extension, as asked, and the toggle to
+    // be offered and ticked as set.
+    public static async Task ChooseHideExtensionsAsync(FoldersWindow window, bool hide, params string[] names)
+    {
+        if (!window.HideExtensionsMenuShownForReview)
+            throw new InvalidOperationException("The Hide extensions toggle is not offered in the View menu.");
+        window.ChooseHideExtensionsForReview(hide);
+        await Task.Delay(300);
+        if (window.HideExtensionsTickedForReview != hide)
+            throw new InvalidOperationException($"The Hide extensions toggle is {(hide ? "not ticked" : "ticked")}.");
+        FilesView view = Find(window);
+        foreach (string name in names)
+        {
+            string expected = hide ? Path.GetFileNameWithoutExtension(name) : name;
+            string? drawn = view.GalleryNameForReview(name);
+            if (drawn != expected)
+                throw new InvalidOperationException($"The tile of {name} draws \"{drawn}\", not \"{expected}\".");
+        }
+    }
+
+    // Requires the Hide extensions toggle not to be offered (any view but the gallery).
+    public static void RequireNoHideExtensionsToggle(FoldersWindow window)
+    {
+        if (window.HideExtensionsMenuShownForReview)
+            throw new InvalidOperationException("The Hide extensions toggle is offered outside the gallery.");
+    }
+
     // Waits until the details panel of the file selected holds its size, date
     // and place and then its header, in that order and nothing else: the header
     // is read off the UI thread and joins the panel when it is read. Throws
@@ -242,6 +285,14 @@ public static class FilesReview
         string[] held = [.. FoldersToolCatalog.ViewProperties.Of(view)];
         if (!saved.SequenceEqual(held))
             throw new InvalidOperationException($"The file holds [{string.Join(", ", saved)}] for {view}, not [{string.Join(", ", held)}].");
+    }
+
+    // Requires the file to hold the Hide extensions choice that is shown.
+    public static void RequireHideExtensionsSaved()
+    {
+        string folder = System.IO.Path.GetDirectoryName(FoldersToolCatalog.ViewProperties.FilePath)!;
+        if (new ViewProperties(folder).HideExtensions != FoldersToolCatalog.ViewProperties.HideExtensions)
+            throw new InvalidOperationException("The file does not hold the Hide extensions choice that is shown.");
     }
 
     // Ticks or unticks a property of the bar's View > Properties submenu,

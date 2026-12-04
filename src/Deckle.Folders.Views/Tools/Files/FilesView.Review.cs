@@ -230,6 +230,41 @@ internal sealed partial class FilesView
         return missing;
     }
 
+    // The names among these whose large row still draws no picture, a photo's
+    // or a video's, or a folder's poster; each is scrolled into view first,
+    // which realizes its row and so asks for the picture. Empty once they all
+    // have one.
+    internal IReadOnlyList<string> MissingLargePicturesForReview(IReadOnlyList<string> names)
+    {
+        ListViewBase items = ItemsOf(Display);
+        var missing = new List<string>();
+        foreach (string name in names)
+        {
+            FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (row is null || Display != FileListDisplay.LargeRows)
+            {
+                missing.Add(name);
+                continue;
+            }
+            items.ScrollIntoView(row);
+            if (row.LargeThumbnail is null) missing.Add(name);
+        }
+        return missing;
+    }
+
+    // The name as the gallery's tile of that item draws it, null when the
+    // tile is not on screen.
+    internal string? GalleryNameForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null || Display != FileListDisplay.Gallery) return null;
+        Gallery.ScrollIntoView(row);
+        Gallery.UpdateLayout();
+        return Gallery.ContainerFromItem(row) is DependencyObject container
+            ? All<TextBlock>(container).FirstOrDefault(t => t.MaxLines == 2)?.Text
+            : null;
+    }
+
     private static IEnumerable<T> All<T>(DependencyObject element) where T : DependencyObject
     {
         if (element is T found) yield return found;

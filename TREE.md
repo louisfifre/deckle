@@ -1288,6 +1288,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
 │   │   │   ├── FolderPlace.cs
+│   │   │   ├── FolderPoster.cs
 │   │   │   └── MapItemArrangement.cs
 │   │   ├── Formatting/
 │   │   │   ├── EntryFormat.cs
@@ -1405,6 +1406,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.Properties.cs
 │   │   ├── FoldersSelfCheck.Search.cs
 │   │   ├── FoldersSelfCheck.Sizes.cs
+│   │   ├── FoldersSelfCheck.ViewProperties.cs
 │   │   ├── FoldersSelfCheck.Widths.cs
 │   │   ├── FoldersWalkContext.cs
 │   │   ├── LlmPhotoDescriptionModel.cs
@@ -1467,10 +1469,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
 │   │   │   │   ├── FileGroup.cs
+│   │   │   │   ├── FileListCells.cs
 │   │   │   │   ├── FileRow.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
+│   │   │   │   ├── FilesView.Columns.cs
 │   │   │   │   ├── FilesView.Measure.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
@@ -1479,6 +1483,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
+│   │   │   │   ├── ListColumn.cs
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
@@ -3383,6 +3388,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderListingBugNotes.md
 │   │   ├── FolderListingTests.cs
 │   │   ├── FolderPaneBugNotes.md
+│   │   ├── FolderPosterTests.cs
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
 │   │   ├── HeaviestFilesTests.cs

@@ -83,6 +83,14 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     public bool LargeRowsPropertiesMenuShownForReview => Bar.PropertiesMenuShownForReview;
 
+    // The gallery's Hide extensions, as the bar's View menu toggle sets it, and
+    // whether the toggle is offered (only while Gallery is the view) and ticked.
+    public void ChooseHideExtensionsForReview(bool hide) => Bar.ChooseHideExtensions(hide);
+
+    public bool HideExtensionsMenuShownForReview => Bar.HideExtensionsShownForReview;
+
+    public bool HideExtensionsTickedForReview => Bar.HideExtensionsTickedForReview;
+
     public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
 
     // The families the bar's Filter offers now.
