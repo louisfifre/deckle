@@ -15,7 +15,7 @@ public sealed class PhotoDescriptionEventsTests
     public async Task AFolderRunIsAPairedStartAndEndWithCountsAndNothingOfThePhotos()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) =
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) =
             PhotoDescriptionQueueTests.Shoot(scratch, "secret_a.JPG", "secret_b.JPG");
         var describer = new PhotoDescriptionQueueTests.ScriptedDescriber();
         describer.Fail("secret_b.JPG", PhotoDescriptionFailure.PhotoUnreadable);
@@ -40,7 +40,7 @@ public sealed class PhotoDescriptionEventsTests
     public async Task APhotoAskedAloneThatFailsSaysTheKindOfFailure()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, _) = PhotoDescriptionQueueTests.Shoot(scratch, "secret_a.JPG");
+        (ItemDescriptionStore store, _) = PhotoDescriptionQueueTests.Shoot(scratch, "secret_a.JPG");
         var describer = new PhotoDescriptionQueueTests.ScriptedDescriber();
         describer.Fail("secret_a.JPG", PhotoDescriptionFailure.ServerUnreachable);
         using var queue = new PhotoDescriptionQueue(describer);

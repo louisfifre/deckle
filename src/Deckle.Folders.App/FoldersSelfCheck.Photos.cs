@@ -62,6 +62,9 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.MarkAsync(window, SamplePhotos.Names, FileMark.None);
         });
 
+        await WalkFoldersEditMarkInMediaAsync(window);
+        await WalkFoldersDetailsPhotoInMediaAsync(window);
+
         await Capture("photos-selected", () => window.SelectForReviewAsync("DSC_0207.JPG"));
 
         await Capture("photos-marked", async () =>
@@ -69,6 +72,38 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.MarkAsync(window, SampleKept, FileMark.Keep);
             await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         });
+
+        // Filter by mark through the bar's Filter (spec, Moving among folders
+        // 7): hiding the unmarked and the Delete photos leaves only the kept
+        // ones, the counters say "n of m" and count what is shown, and the
+        // large view goes from one kept photo to the next kept one.
+        await Capture("photos-filter-keep", async () =>
+        {
+            int total = PhotosReview.AllCount(window);
+            window.ChooseMarkForReview(FileMark.None, false);
+            window.ChooseMarkForReview(FileMark.Delete, false);
+            await Task.Delay(300);
+            IReadOnlyList<string> shown = PhotosReview.ShownNames(window);
+            RequireBar(shown.Count == SampleKept.Length && shown.All(n => SampleKept.Contains(n, StringComparer.OrdinalIgnoreCase)),
+                $"Filtering by Keep left the tiles [{string.Join(", ", shown)}], not the {SampleKept.Length} kept photos.");
+            string counters = PhotosReview.Counters(window);
+            RequireBar(counters.StartsWith($"{SampleKept.Length} of {total}", StringComparison.Ordinal)
+                       && counters.Contains($"{SampleKept.Length} to keep") && counters.Contains("0 to delete"),
+                $"Filtering by Keep left the counters saying \"{counters}\", not {SampleKept.Length} of {total} with {SampleKept.Length} to keep.");
+
+            await PhotosReview.ShowLargeAsync(window, SampleKept[0]);
+            string? next = await PhotosReview.MoveLargeAsync(window, +1);
+            RequireBar(next is not null && SampleKept.Contains(next, StringComparer.OrdinalIgnoreCase),
+                $"The large view went to {next ?? "no photo"} under a Keep filter, which is not a kept photo.");
+            PhotosReview.LeaveLarge(window);
+        });
+        window.ChooseMarkForReview(FileMark.None, true);
+        window.ChooseMarkForReview(FileMark.Delete, true);
+        await Task.Delay(200);
+        RequireBar(PhotosReview.ShownNames(window).Count == PhotosReview.AllCount(window),
+            "Showing every mark again did not bring the hidden photos back.");
+
+        await WalkFoldersMediaArrangementAsync(window, Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
 
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
 
@@ -90,12 +125,34 @@ internal static partial class FoldersSelfCheck
             throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
+        // The shoot's video beside its photos (spec, Sorting photos 1): its
+        // tile shows in the gallery with the play sign, and seen large the
+        // strip beneath shows it with the sign too.
+        await Capture("photos-video", async () =>
+        {
+            if (!PhotosReview.ShownNames(window).Contains(SamplePhotos.VideoName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Media does not list the video {SamplePhotos.VideoName}.");
+            if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName))
+                throw new InvalidOperationException($"The tile of {SamplePhotos.VideoName} shows no play sign in Media.");
+            await window.SelectForReviewAsync(SamplePhotos.VideoName);
+            await PhotosReview.ShowLargeAsync(window, SamplePhotos.VideoName);
+            if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName, inStrip: true))
+                throw new InvalidOperationException($"The strip of the large view shows no play sign on {SamplePhotos.VideoName}.");
+            RequireBar(PhotosReview.LargePlayerLoaded(window), $"The large view of {SamplePhotos.VideoName} holds no player with the video set.");
+        });
+        PhotosReview.LeaveLarge(window);
+        RequireBar(PhotosReview.LargePlayerEmpty(window), "The player still held the video after the large view was left.");
+
         await Capture("photos-apply-summary", async () =>
         {
-            if (!await PhotosReview.OpenApplySummaryAsync(window))
-                throw new InvalidOperationException("The summary of the marks did not open.");
+            (bool shown, _) = window.ApplyButtonForReview();
+            RequireBar(shown, "The bar did not offer \"Apply marks…\" in Media with photos marked Delete.");
+            ApplySummaryReview summary = await window.OpenApplySummaryForReviewAsync()
+                ?? throw new InvalidOperationException("The summary of the marks did not open.");
+            RequireBar(summary.Files == SampleDeleted.Length,
+                $"The summary counted {summary.Files} files in Media, not the {SampleDeleted.Length} marked Delete.");
         }, keepPopups: true);
-        PhotosReview.CloseApplySummary(window);
+        window.CloseApplySummaryForReview();
         await Task.Delay(300);
 
         // "Rename by date taken…" on two photos, through the menu's handler,
@@ -144,6 +201,92 @@ internal static partial class FoldersSelfCheck
         gate.ThrowIfDone();
         step("folders/files-rename-by-date");
         RequireRenameDialog(await FilesReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
+
+        await WalkFoldersMediaClicksAndViewsAsync(window);
+    }
+
+    // The click, the selection and the View of Media are the file tool's
+    // (spec, "Moving among folders" 5, 8 and 9). Windows' click mode is forced
+    // to single through the seam the file tool's step uses: one click on a
+    // tile shows the photo large. Two photos selected as Ctrl+click on each
+    // selects them stay selected without the large view opening, and a click on
+    // empty space clears them. Chosen in the bar, List and Large rows show the
+    // same photos as rows, with the headings in the list, and one click on a
+    // row shows the photo large too; Gallery is the tiles again. The walk gives
+    // the bar its first View back and returns to Files.
+    private static async Task WalkFoldersMediaClicksAndViewsAsync(FoldersWindow window)
+    {
+        await window.ShowToolForReviewAsync("photos");
+        int total = PhotosReview.ShownNames(window).Count;
+        RequireBar(PhotosReview.DisplayState(window).Display == FileListDisplay.Gallery,
+            "Media did not start on its gallery.");
+
+        await PhotosReview.SingleClickOpensAsync(window, "DSC_0205.JPG");
+        PhotosReview.LeaveLarge(window);
+
+        IReadOnlyList<string> two = await PhotosReview.SelectAsync(window, "DSC_0201.JPG", "DSC_0202.JPG");
+        RequireBar(two.Count == 2 && PhotosReview.LargeName(window) is null,
+            $"Selecting two photos left [{string.Join(", ", two)}] selected, or opened the large view.");
+        await PhotosReview.TapEmptyAsync(window);
+        RequireBar(PhotosReview.SelectedNames(window).Count == 0, "A click on empty space left photos selected in Media.");
+
+        foreach (FileListDisplay display in new[] { FileListDisplay.List, FileListDisplay.LargeRows })
+        {
+            var shown = await PhotosReview.ChooseDisplayAsync(window, display);
+            RequireBar(shown.Display == display && shown.Visible && shown.Items == total,
+                $"Media in {display} showed {shown.Items} rows (visible {shown.Visible}), not the {total} photos and videos.");
+            RequireBar(shown.HeadingShown == (display == FileListDisplay.List) && (display != FileListDisplay.List || shown.Headings.Contains("Name")),
+                $"Media in {display} showed the headings [{string.Join(", ", shown.Headings)}].");
+            RequireBar(await PhotosReview.RowShownAsync(window, "DSC_0205.JPG"), $"The row of DSC_0205.JPG was not shown in Media's {display}.");
+            await PhotosReview.SelectAsync(window, "DSC_0201.JPG", "DSC_0202.JPG");
+            RequireBar(PhotosReview.SelectedNames(window).Count == 2, $"Two rows selected in Media's {display} did not stay selected.");
+            await PhotosReview.TapEmptyAsync(window);
+            await PhotosReview.SingleClickOpensAsync(window, "DSC_0205.JPG");
+            PhotosReview.LeaveLarge(window);
+        }
+
+        var gallery = await PhotosReview.ChooseDisplayAsync(window, FileListDisplay.Gallery);
+        RequireBar(gallery.Display == FileListDisplay.Gallery && gallery.Visible && gallery.Items == total,
+            "Media's Gallery did not show the tiles again.");
+
+        window.ResetDisplayChoiceForReview();
+        await window.ShowToolForReviewAsync("files");
+    }
+
+    // The bar's sort and grouping in Media (spec, "Moving among folders" 7),
+    // through the handlers their menus call, on the shoot with its marks
+    // (seven Keep, three Delete, the rest unmarked): Name descending reverses
+    // the gallery's order, Size descending leaves no tile heavier than the one
+    // before it, and grouping by Mark makes a section per mark, each header
+    // with its count. The walk puts the order and the grouping back.
+    private static async Task WalkFoldersMediaArrangementAsync(FoldersWindow window, string shoot)
+    {
+        int total = PhotosReview.AllCount(window);
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, true, FileGrouping.None);
+        await Task.Delay(300);
+        IReadOnlyList<string> names = PhotosReview.ShownNames(window);
+        RequireBar(names.Count == total && names.SequenceEqual(names.OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase)),
+            $"Sorting Media by name, descending, left the tiles [{string.Join(", ", names)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.None);
+        await Task.Delay(300);
+        long[] sizes = [.. PhotosReview.ShownNames(window).Select(n => new FileInfo(Path.Combine(shoot, n)).Length)];
+        RequireBar(sizes.Length == total && sizes.Zip(sizes.Skip(1)).All(pair => pair.First >= pair.Second),
+            $"Sorting Media by size, descending, left a tile heavier than the one before it: [{string.Join(", ", sizes)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.Mark);
+        await Task.Delay(300);
+        string[] expected = [$"Keep · {SampleKept.Length}", $"Delete · {SampleDeleted.Length}", $"No mark · {total - SampleKept.Length - SampleDeleted.Length}"];
+        IReadOnlyList<string> headers = PhotosReview.SectionHeaders(window);
+        RequireBar(headers.Order().SequenceEqual(expected.Order()),
+            $"Grouping Media by mark showed the sections [{string.Join(", ", headers)}], not [{string.Join(", ", expected)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
+        await Task.Delay(300);
+        names = PhotosReview.ShownNames(window);
+        RequireBar(names.Count == total && names.SequenceEqual(names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)) && PhotosReview.SectionHeaders(window).Count == 0,
+            "Putting Media's sort and grouping back did not restore the gallery's order.");
     }
 
     // The dialog named each photo's new name as the rule gives it from the
@@ -178,7 +321,7 @@ internal static partial class FoldersSelfCheck
     {
         FoldersToolCatalog.PhotoDescriptionModel = ReviewDescriber;
         FoldersToolCatalog.PhotoDescriptionReadiness = null;
-        string stored = Path.Combine(AppPaths.GetModuleDirectory(FoldersContribution.ModuleId), PhotoDescriptionStore.DirectoryName);
+        string stored = Path.Combine(AppPaths.GetModuleDirectory(FoldersContribution.ModuleId), ItemDescriptionStore.DirectoryName);
         try { if (Directory.Exists(stored)) Directory.Delete(stored, recursive: true); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

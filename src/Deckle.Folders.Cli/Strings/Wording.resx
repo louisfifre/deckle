@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- The wording an agent reads: usage text and the two sentences of an error. English only. -->
+  <data name="Help.Overview" xml:space="preserve"><value>deckle-folders: read and write what Deckle Folders knows of a file or a folder.
+
+Usage:
+  deckle-folders &lt;group&gt; &lt;command&gt; [--name value ...]  (describe, sort, list, sizes and map have no second word)
+  deckle-folders &lt;group&gt; &lt;command&gt; --help
+
+Every command prints JSON on standard output and exits with 0. On failure it exits with 1 and prints {"error": "what could not be done", "reason": "why"}. Only describe uses a model: the local one chosen in Deckle Folders. describe, rename apply, rename pattern --confirm and sort print progress lines {"done": n, "total": m} before the final JSON line.
+
+Commands:</value></data>
+  <data name="Help.Footer" xml:space="preserve"><value>Use the same data as the Deckle Folders app: what you write here, the person sees there. A property is named by its id or by its name (case ignored).</value></data>
+  <data name="Help.Usage" xml:space="preserve"><value>Usage:</value></data>
+  <data name="Help.Inputs" xml:space="preserve"><value>Inputs:</value></data>
+
+  <data name="Command.PropsGet.Usage" xml:space="preserve"><value>props get --path &lt;file or folder&gt;</value></data>
+  <data name="Command.PropsGet.Summary" xml:space="preserve"><value>Print every property of a file or a folder with its values; a property with no value is flagged "empty": true.</value></data>
+  <data name="Command.PropsSetText.Usage" xml:space="preserve"><value>props set-text --path &lt;file or folder&gt; --property description --value &lt;text&gt;</value></data>
+  <data name="Command.PropsSetText.Summary" xml:space="preserve"><value>Set the text of a text property (the description). The text counts as typed by the person. An empty value removes it.</value></data>
+  <data name="Command.PropsAddLabel.Usage" xml:space="preserve"><value>props add-label --path &lt;file or folder&gt; --property &lt;id or name&gt; --label &lt;label&gt;</value></data>
+  <data name="Command.PropsAddLabel.Summary" xml:space="preserve"><value>Give a file or a folder a label of a labels property (Tags or a property of the person's own). A label that exists under another case is reused.</value></data>
+  <data name="Command.PropsRemoveLabel.Usage" xml:space="preserve"><value>props remove-label --path &lt;file or folder&gt; --property &lt;id or name&gt; --label &lt;label&gt;</value></data>
+  <data name="Command.PropsRemoveLabel.Summary" xml:space="preserve"><value>Take a label off a file or a folder. The label stays offered for the property.</value></data>
+  <data name="Command.PropsCreate.Usage" xml:space="preserve"><value>props create --name &lt;name&gt;</value></data>
+  <data name="Command.PropsCreate.Summary" xml:space="preserve"><value>Create a labels property of the person's own. The name must be new, and not Description, Tags or Mark.</value></data>
+  <data name="Command.LabelsList.Usage" xml:space="preserve"><value>labels list --property &lt;id or name&gt;</value></data>
+  <data name="Command.LabelsList.Summary" xml:space="preserve"><value>Print every label given anywhere under a property, in alphabetical order.</value></data>
+  <data name="Command.MarkSet.Usage" xml:space="preserve"><value>mark set --path &lt;file&gt; --mark keep|delete|none</value></data>
+  <data name="Command.MarkSet.Summary" xml:space="preserve"><value>Mark a file Keep or Delete, or clear its mark with none. Nothing changes on the disk. A folder takes no mark.</value></data>
+  <data name="Command.MarkList.Usage" xml:space="preserve"><value>mark list --folder &lt;folder&gt;</value></data>
+  <data name="Command.MarkList.Summary" xml:space="preserve"><value>Print the marked files directly in a folder and how many are marked Keep, marked Delete and unmarked.</value></data>
+
+  <data name="Input.Path" xml:space="preserve"><value>--path: the full path of a file or a folder.</value></data>
+  <data name="Input.PathFile" xml:space="preserve"><value>--path: the full path of a file.</value></data>
+  <data name="Input.Folder" xml:space="preserve"><value>--folder: the full path of a folder.</value></data>
+  <data name="Input.Property" xml:space="preserve"><value>--property: the id or the name of a property.</value></data>
+  <data name="Input.PropertyText" xml:space="preserve"><value>--property: the id or the name of a text property; only description is one.</value></data>
+  <data name="Input.Value" xml:space="preserve"><value>--value: the text.</value></data>
+  <data name="Input.Label" xml:space="preserve"><value>--label: the label.</value></data>
+  <data name="Input.Name" xml:space="preserve"><value>--name: the name of the new property.</value></data>
+  <data name="Input.Mark" xml:space="preserve"><value>--mark: keep, delete or none.</value></data>
+
+  <data name="Error.NoCommand" xml:space="preserve"><value>No command was given.</value></data>
+  <data name="Reason.NoCommand" xml:space="preserve"><value>Run deckle-folders --help to list the commands.</value></data>
+  <data name="Error.UnknownCommand" xml:space="preserve"><value>The command is not known.</value></data>
+  <data name="Reason.UnknownCommand" xml:space="preserve"><value>There is no command "{0}". Run deckle-folders --help to list the commands.</value></data>
+  <data name="Error.BadInput" xml:space="preserve"><value>The command could not read its inputs.</value></data>
+  <data name="Reason.MissingInput" xml:space="preserve"><value>The input --{0} is missing.</value></data>
+  <data name="Reason.UnknownInput" xml:space="preserve"><value>The input "{0}" is not one of this command's inputs.</value></data>
+  <data name="Reason.InputWithoutValue" xml:space="preserve"><value>The input --{0} has no value.</value></data>
+  <data name="Reason.InputTwice" xml:space="preserve"><value>The input --{0} is given twice.</value></data>
+  <data name="Reason.StrayWord" xml:space="preserve"><value>"{0}" is not an input; inputs are written --name value.</value></data>
+  <data name="Error.PathNotFound" xml:space="preserve"><value>The file or folder was not found.</value></data>
+  <data name="Reason.PathNotFound" xml:space="preserve"><value>Nothing exists at "{0}".</value></data>
+  <data name="Error.NotAFile" xml:space="preserve"><value>The path is not a file.</value></data>
+  <data name="Reason.NotAFile" xml:space="preserve"><value>"{0}" is a folder, and a folder takes no mark.</value></data>
+  <data name="Error.NotAFolder" xml:space="preserve"><value>The path is not a folder.</value></data>
+  <data name="Reason.NotAFolder" xml:space="preserve"><value>"{0}" is not a folder that exists.</value></data>
+  <data name="Error.PropertyUnknown" xml:space="preserve"><value>The property is not known.</value></data>
+  <data name="Reason.PropertyUnknown" xml:space="preserve"><value>No property has the id or the name "{0}". The properties are: {1}.</value></data>
+  <data name="Error.PropertyWrongKind" xml:space="preserve"><value>The property does not take this.</value></data>
+  <data name="Reason.NotText" xml:space="preserve"><value>"{0}" is not a text property; only description holds text.</value></data>
+  <data name="Reason.NotLabels" xml:space="preserve"><value>"{0}" is not a labels property; use props add-label with Tags or a property of your own. The mark is set with mark set.</value></data>
+  <data name="Reason.MarkIsNotLabels" xml:space="preserve"><value>Labels of the mark property cannot be listed or changed this way: its two labels are Keep and Delete, set with mark set.</value></data>
+  <data name="Error.PropertyNotCreated" xml:space="preserve"><value>The property was not created.</value></data>
+  <data name="Reason.EmptyName" xml:space="preserve"><value>The name is empty.</value></data>
+  <data name="Reason.BuiltInName" xml:space="preserve"><value>"{0}" is the name of a property that exists already.</value></data>
+  <data name="Reason.NameTaken" xml:space="preserve"><value>A property named "{0}" exists already.</value></data>
+  <data name="Error.LabelNotChanged" xml:space="preserve"><value>The label was not changed.</value></data>
+  <data name="Reason.EmptyLabel" xml:space="preserve"><value>The label is empty.</value></data>
+  <data name="Reason.LabelNotCarried" xml:space="preserve"><value>The item does not carry the label "{0}" under this property.</value></data>
+  <data name="Error.TextNotSet" xml:space="preserve"><value>The text was not set.</value></data>
+  <data name="Reason.NoFolderAbove" xml:space="preserve"><value>The path has no folder above it.</value></data>
+  <data name="Error.MarkNotSet" xml:space="preserve"><value>The mark was not set.</value></data>
+  <data name="Reason.MarkUnknown" xml:space="preserve"><value>"{0}" is not a mark; use keep, delete or none.</value></data>
+  <data name="Error.Failed" xml:space="preserve"><value>The command failed.</value></data>
+  <data name="Reason.Failed" xml:space="preserve"><value>The disk refused the work ({0}).</value></data>
+  <data name="Command.Describe.Usage" xml:space="preserve"><value>describe --path &lt;photo&gt; | --folder &lt;folder&gt;</value></data>
+  <data name="Command.Describe.Summary" xml:space="preserve"><value>Describe a photo, or each photo of a folder that has no description, with the local model chosen in Deckle Folders. The description is stored as written by the model. Photos go one at a time; progress lines {"done": n, "total": m} come before the final JSON line. Fails in words if no model is chosen or its server is not running.</value></data>
+  <data name="Command.RenamePlan.Usage" xml:space="preserve"><value>rename plan --folder &lt;folder&gt; [--files a.jpg,b.jpg]</value></data>
+  <data name="Command.RenamePlan.Summary" xml:space="preserve"><value>Print how the photos of a folder would be renamed by the date they were taken (date first), the files that would not be, and why. Nothing changes on the disk.</value></data>
+  <data name="Command.RenameApply.Usage" xml:space="preserve"><value>rename apply --folder &lt;folder&gt; [--files a.jpg,b.jpg] --confirm</value></data>
+  <data name="Command.RenameApply.Summary" xml:space="preserve"><value>Rename the photos as rename plan shows. A photo keeps its darktable sidecars, its mark, its description and its labels. Without --confirm nothing changes: the plan is printed.</value></data>
+  <data name="Command.Sort.Usage" xml:space="preserve"><value>sort --folder &lt;folder&gt; --apply-marks [--confirm]</value></data>
+  <data name="Command.Sort.Summary" xml:space="preserve"><value>Send the files of a folder marked Delete to the Windows Recycle Bin with their sidecars, so each can be restored; files marked Keep or unmarked are not touched. Each file is reported with what happened to it. Without --confirm nothing moves: it prints what would.</value></data>
+  <data name="Input.PathPhoto" xml:space="preserve"><value>--path: the full path of a photo (give --path or --folder, not both).</value></data>
+  <data name="Input.FolderPhotos" xml:space="preserve"><value>--folder: the full path of a folder whose photos are described (give --folder or --path, not both).</value></data>
+  <data name="Input.Files" xml:space="preserve"><value>--files: optional, the names of photos in the folder, separated by commas; every photo of the folder when left out.</value></data>
+  <data name="Input.Confirm" xml:space="preserve"><value>--confirm: optional, takes no value; without it nothing changes on the disk.</value></data>
+  <data name="Input.ApplyMarks" xml:space="preserve"><value>--apply-marks: takes no value; the step to do.</value></data>
+  <data name="Error.NotDescribed" xml:space="preserve"><value>The photo was not described.</value></data>
+  <data name="Error.NotRenamed" xml:space="preserve"><value>The photos were not renamed.</value></data>
+  <data name="Error.NotSorted" xml:space="preserve"><value>The marks were not applied.</value></data>
+  <data name="Reason.PathOrFolder" xml:space="preserve"><value>Give --path or --folder, one of them.</value></data>
+  <data name="Reason.FlagWithValue" xml:space="preserve"><value>The input --{0} takes no value.</value></data>
+  <data name="Reason.NotAPhoto" xml:space="preserve"><value>"{0}" is not a photo.</value></data>
+  <data name="Reason.FolderNotListed" xml:space="preserve"><value>The files of "{0}" could not be listed.</value></data>
+  <data name="Reason.NoFilesNamed" xml:space="preserve"><value>--files names no file.</value></data>
+  <data name="Reason.NotAPhotoOfFolder" xml:space="preserve"><value>"{0}" is not a photo of "{1}".</value></data>
+  <data name="Reason.Describe.NoModelChosen" xml:space="preserve"><value>No model is chosen for describing photos, or its provider is gone or turned off. Choose a local provider and model in Deckle Folders, then run the command again.</value></data>
+  <data name="Reason.Describe.ServerUnreachable" xml:space="preserve"><value>The chosen model's server did not answer. Start it, then run the command again.</value></data>
+  <data name="Reason.Describe.ImagesNotSupported" xml:space="preserve"><value>The chosen model cannot read pictures. Choose a model that can in Deckle Folders.</value></data>
+  <data name="Reason.Describe.EndpointNotLocal" xml:space="preserve"><value>The chosen provider is not on this computer: no picture is sent there. Choose a local provider in Deckle Folders.</value></data>
+  <data name="Reason.Describe.PhotoUnreadable" xml:space="preserve"><value>The photo could not be read as a picture.</value></data>
+  <data name="Reason.Describe.Stopped" xml:space="preserve"><value>The description was stopped.</value></data>
+  <data name="Reason.Describe.Other" xml:space="preserve"><value>The model gave no description: its server refused the request, answered nothing or took too long.</value></data>
+  <data name="Command.List.Usage" xml:space="preserve"><value>list --folder &lt;folder&gt; [--properties name,type,size,date,mark,tags,description,&lt;own property&gt;]</value></data>
+  <data name="Command.List.Summary" xml:space="preserve"><value>Print the items of a folder, folders first then files in the order of the file tool, each with the properties the screen can show: type, size (a folder has none), date (the date modified), mark, tags, description and the properties of your own. The name is always given. Without --properties every one of them is given.</value></data>
+  <data name="Command.Sizes.Usage" xml:space="preserve"><value>sizes --folder &lt;folder&gt; [--top N]</value></data>
+  <data name="Command.Sizes.Summary" xml:space="preserve"><value>Measure a folder as the Sizes tool does: print its total, its loose files, each sub-folder with its size and its share of the total, and the N heaviest files beneath it (6 when --top is left out) with the folder that holds each. Ctrl+C stops the measuring: what was measured is printed with the state "cancelled".</value></data>
+  <data name="Command.Map.Usage" xml:space="preserve"><value>map --folder &lt;folder&gt;</value></data>
+  <data name="Command.Map.Summary" xml:space="preserve"><value>Print what the Map tool finds in a folder, without a model: the files an agent reads or runs, each with its kind, its length in lines, its size, what it weighs for a model in tokens (an estimate), whether an agent reads it (always, whenNeeded or never), the date it changed and how many files it is linked to; then the links, what is left out, and the totals that are always read. Ctrl+C stops the reading: what was found is printed with "stopped": true.</value></data>
+  <data name="Command.RenamePattern.Usage" xml:space="preserve"><value>rename pattern --folder &lt;folder&gt; --files a.txt,b.txt --pattern &lt;text&gt; [--start 1] [--digits 1] [--confirm]</value></data>
+  <data name="Command.RenamePattern.Summary" xml:space="preserve"><value>Rename the named files of a folder by a pattern. Tokens: {name} the name without its extension, {ext} the extension without its dot, {date} the date taken, else the date modified, as yyyy-MM-dd, {n} a counter. A pattern without {ext} keeps each extension at the end. Without --confirm nothing changes: the plan is printed; give the same call with --confirm to apply it. A file keeps its sidecars, its mark, its description, its labels and its properties.</value></data>
+  <data name="Input.Properties" xml:space="preserve"><value>--properties: optional, the properties to give, separated by commas: type, size, date, mark, tags, description or the id or the name of a property of your own; all of them when left out.</value></data>
+  <data name="Input.Top" xml:space="preserve"><value>--top: optional, how many of the heaviest files to list (6 when left out).</value></data>
+  <data name="Input.FilesNamed" xml:space="preserve"><value>--files: the names of the files to rename in the folder, separated by commas; the counter {n} follows this order.</value></data>
+  <data name="Input.Pattern" xml:space="preserve"><value>--pattern: the new name, with the tokens {name}, {ext}, {date} and {n}.</value></data>
+  <data name="Input.Start" xml:space="preserve"><value>--start: optional, the first value of {n} (1 when left out).</value></data>
+  <data name="Input.Digits" xml:space="preserve"><value>--digits: optional, the least digits of {n}, filled with zeros (1 when left out, 9 at most).</value></data>
+  <data name="Error.NotListed" xml:space="preserve"><value>The folder was not listed.</value></data>
+  <data name="Error.NotMeasured" xml:space="preserve"><value>The folder was not measured.</value></data>
+  <data name="Error.NotMapped" xml:space="preserve"><value>The folder was not mapped.</value></data>
+  <data name="Reason.TopNotANumber" xml:space="preserve"><value>--top is "{0}"; give a whole number, 0 or more.</value></data>
+  <data name="Reason.NumberInvalid" xml:space="preserve"><value>--{0} is "{1}"; give a whole number from {2} to {3}.</value></data>
+  <data name="Reason.PatternEmpty" xml:space="preserve"><value>The pattern is empty.</value></data>
+  <data name="Reason.PatternBrace" xml:space="preserve"><value>The pattern "{0}" has a brace that does not close or open.</value></data>
+  <data name="Reason.PatternToken" xml:space="preserve"><value>{0} is not a token; the tokens are {{name}}, {{ext}}, {{date}} and {{n}}.</value></data>
+  <data name="Reason.NameInvalid" xml:space="preserve"><value>The pattern gives "{0}" for "{1}", which is not a name a file can have.</value></data>
+  <data name="Reason.NotAFileOfFolder" xml:space="preserve"><value>"{0}" is not a file of "{1}".</value></data>
+  <data name="Rename.Skip.PatternSame" xml:space="preserve"><value>The name is already the one the pattern gives.</value></data>
+  <data name="Map.Kind.ContextFile" xml:space="preserve"><value>Context file</value></data>
+  <data name="Map.Kind.Skill" xml:space="preserve"><value>Skill</value></data>
+  <data name="Map.Kind.McpServer" xml:space="preserve"><value>MCP server</value></data>
+  <data name="Map.Kind.Script" xml:space="preserve"><value>Script</value></data>
+  <data name="Map.Kind.StandardFile" xml:space="preserve"><value>Standard file</value></data>
+  <data name="Map.Read.AtSessionStart" xml:space="preserve"><value>Always</value></data>
+  <data name="Map.Read.OnDemand" xml:space="preserve"><value>When needed</value></data>
+  <data name="Map.Read.NotLoaded" xml:space="preserve"><value>Never</value></data>
+  <data name="Rename.Status.Renamed" xml:space="preserve"><value>Renamed.</value></data>
+  <data name="Rename.Status.Missing" xml:space="preserve"><value>The photo was gone when its turn came.</value></data>
+  <data name="Rename.Status.TargetTaken" xml:space="preserve"><value>Another file took the new name since the plan; nothing moved.</value></data>
+  <data name="Rename.Status.Failed" xml:space="preserve"><value>The disk refused; the photo and its sidecars keep their names.</value></data>
+  <data name="Rename.Status.NotDone" xml:space="preserve"><value>Not done.</value></data>
+  <data name="Rename.Skip.NoDateTaken" xml:space="preserve"><value>The file holds no date taken.</value></data>
+  <data name="Rename.Skip.AlreadyNamed" xml:space="preserve"><value>The name already starts with the date taken.</value></data>
+  <data name="Sort.Status.Recycled" xml:space="preserve"><value>In the Recycle Bin; it can be restored from there.</value></data>
+  <data name="Sort.Status.Missing" xml:space="preserve"><value>The file was already gone.</value></data>
+  <data name="Sort.Status.Refused" xml:space="preserve"><value>Windows could not recycle it (a drive without a Recycle Bin, or a file too large for it); it stays in its folder.</value></data>
+  <data name="Sort.Status.Failed" xml:space="preserve"><value>The shell failed on it; it stays in its folder.</value></data>
+  <data name="Sort.Status.DeletedForGood" xml:space="preserve"><value>The file is gone and did not reach the Recycle Bin.</value></data>
+  <data name="Sort.Status.NotDone" xml:space="preserve"><value>Not done: the run stopped before its turn.</value></data>
+</root>

@@ -162,13 +162,13 @@ public sealed class PhotoRenamerTests
         scratch.File("x", "Shoot", "DSC_0002.JPG");
         var marks = new FileMarkStore(data, shoot);
         marks.Mark("DSC_0001.JPG", FileMark.Delete);
-        var descriptions = new PhotoDescriptionStore(data, shoot);
+        var descriptions = new ItemDescriptionStore(data, shoot);
         descriptions.Set("DSC_0001.JPG", new PhotoDescription("Un chat.", "model", new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero)));
 
         PhotoRenamer.Execute(PhotoRenamer.Plan(shoot, PhotoFolder.List(shoot).Photos, _ => Taken), marks, descriptions);
 
         var marksAgain = new FileMarkStore(data, shoot);
-        var descriptionsAgain = new PhotoDescriptionStore(data, shoot);
+        var descriptionsAgain = new ItemDescriptionStore(data, shoot);
         Assert.Equal(FileMark.Delete, marksAgain.MarkOf("2026-06-14_154207_DSC_0001.JPG"));
         Assert.Equal(FileMark.None, marksAgain.MarkOf("DSC_0001.JPG"));
         Assert.Equal("Un chat.", descriptionsAgain.DescriptionOf("2026-06-14_154207_DSC_0001.JPG")?.Text);
@@ -184,7 +184,7 @@ public sealed class PhotoRenamerTests
         scratch.File("x", "Shoot", "DSC_0001.JPG");
         var marks = new FileMarkStore(data, shoot);
         marks.Mark("DSC_0001.JPG", FileMark.Keep);
-        var descriptions = new PhotoDescriptionStore(data, shoot);
+        var descriptions = new ItemDescriptionStore(data, shoot);
         descriptions.Set("DSC_0001.JPG", new PhotoDescription("Un chat.", "model", new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero)));
         RenamePlan plan = PhotoRenamer.Plan(shoot, PhotoFolder.List(shoot).Photos, _ => Taken);
         scratch.File("other", "Shoot", "2026-06-14_154207_DSC_0001.JPG");
@@ -195,4 +195,45 @@ public sealed class PhotoRenamerTests
         Assert.Equal(FileMark.Keep, marks.MarkOf("DSC_0001.JPG"));
         Assert.True(descriptions.IsDescribed("DSC_0001.JPG"));
     }
+
+    [Fact]
+    public void ATagAndAUserPropertyFollowThePhotoAndComeBackAfterARestart()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        string shoot = scratch.Folder("Shoot");
+        string photo = scratch.File("x", "Shoot", "DSC_0001.JPG");
+        var properties = new ItemPropertyStore(data);
+        ItemProperty seen = properties.Create("Seen", out _)!;
+        properties.AddLabel(photo, ItemProperty.TagsId, "sample");
+        properties.AddLabel(photo, seen.Id, "twice");
+
+        PhotoRenamer.Execute(PhotoRenamer.Plan(shoot, PhotoFolder.List(shoot).Photos, _ => Taken), marks: null, properties: properties);
+
+        string renamed = Path.Combine(shoot, "2026-06-14_154207_DSC_0001.JPG");
+        var again = new ItemPropertyStore(data);
+        Assert.Equal(["sample"], Labels(again, renamed, ItemProperty.TagsId));
+        Assert.Equal(["twice"], Labels(again, renamed, seen.Id));
+        Assert.Empty(Labels(again, photo, ItemProperty.TagsId));
+    }
+
+    [Fact]
+    public void APhotoThatCouldNotMoveKeepsItsTag()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        string shoot = scratch.Folder("Shoot");
+        string photo = scratch.File("x", "Shoot", "DSC_0001.JPG");
+        var properties = new ItemPropertyStore(data);
+        properties.AddLabel(photo, ItemProperty.TagsId, "sample");
+        RenamePlan plan = PhotoRenamer.Plan(shoot, PhotoFolder.List(shoot).Photos, _ => Taken);
+        scratch.File("other", "Shoot", "2026-06-14_154207_DSC_0001.JPG");
+
+        PhotoRenamer.Execute(plan, marks: null, properties: properties);
+
+        Assert.Equal(["sample"], Labels(properties, photo, ItemProperty.TagsId));
+    }
+
+    private static IReadOnlyList<string> Labels(ItemPropertyStore store, string path, string propertyId) =>
+        store.Read(path).Single().Properties.Single(v => v.Property.Id == propertyId).Labels;
 }

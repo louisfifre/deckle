@@ -94,6 +94,17 @@ internal static partial class FoldersSelfCheck
             await Task.Delay(300);
             CheckPaneOrder();
             Check(window.IsGroupExpandedForReview(groupId), "The new group does not start expanded.");
+            // Expanded is not enough: its folders are drawn, so the first click
+            // on the group's name folds it, never "turns the chevron, opens nothing".
+            (int drawn, int held) = window.GroupFoldersShownForReview(groupId);
+            Check(held == 2 && drawn == held, $"The new group draws {drawn} of its {held} folders though it says it is expanded.");
+            Check(window.FolderTintForReview(projects) is { } projectsTint && window.FolderTintForReview(documents) is { } documentsTint
+                    && projectsTint != documentsTint,
+                "Two folders added one after the other do not wear different colours.");
+            Check(window.AddButtonOnTitleLineForReview(), "The plus button is not at the right of the title line of the added folders.");
+            // Pinned above the list: still there, in the same place, once the pane's folders are scrolled to their end.
+            string? pinned = await window.CheckAddButtonPinnedForReviewAsync();
+            Check(pinned is null, pinned ?? "");
             Check(window.CurrentFolderForReview is { } now && string.Equals(now, documents, StringComparison.OrdinalIgnoreCase),
                 "The window does not stand in the Documents folder.");
             string? tip = window.GroupTooltipForReview(groupId);

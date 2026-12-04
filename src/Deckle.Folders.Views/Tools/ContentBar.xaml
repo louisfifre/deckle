@@ -1,0 +1,32 @@
+<UserControl
+    x:Class="Deckle.Folders.Views.ContentBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- The bar at the top of a tool's content (spec, Moving among folders 7):
+         the view, the sort, the filters and the grouping, always in this
+         order and in this place, then "Apply marks…" when there is something to apply. Each button says its current choice; the
+         menus are built in code, as their items follow the folder. -->
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <DropDownButton x:Name="ViewButton" />
+        <DropDownButton x:Name="SortButton" />
+        <DropDownButton x:Name="FilterButton" />
+        <DropDownButton x:Name="GroupButton" />
+        <!-- "Apply marks…": in this place in every tool, shown while the files
+             of the view include some marked Delete. While the marks are
+             applied it gives way to the progress and its Stop. -->
+        <Button x:Name="ApplyButton"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="Collapsed"
+                Click="OnApplyClick" />
+        <StackPanel x:Name="Applying"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed">
+            <ProgressBar x:Name="ApplyingBar" Width="160" VerticalAlignment="Center" />
+            <TextBlock x:Name="ApplyingText" VerticalAlignment="Center" />
+            <Button x:Name="StopApplyingButton" Click="OnStopApplyingClick" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -14,7 +14,7 @@ namespace Deckle.Folders.Views;
 internal sealed partial class FilesView
 {
     private readonly IRecycleBin _bin;
-    private readonly IFileLauncher _launcher;
+    private IFileLauncher _launcher;
 
     // Rows whose item is on its way to the bin, so a second press on the same
     // row while the shell works asks for nothing more.
@@ -114,15 +114,18 @@ internal sealed partial class FilesView
             foreach (FileRow row in rows)
             {
                 row.Release(Display);
-                _rows.Remove(row);
+                while (_rows.Remove(row)) { }
+                _all.Remove(row);
             }
+            // The sections' counts follow: grouped, the items are given again.
+            if (_groups is not null) ApplyArrangement(items, [.. selected.Except(rows)]);
         }
         finally
         {
             _filling = false;
         }
         if (selectionChanged) _ = ShowSelectionAsync();
-        if (_rows.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
+        if (_all.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
 
         // The focus moves the way it came: a key press keeps a keyboard focus,
         // so the next row shows its actions; a click does not.

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The commands of Deckle Folders for agents and other programs, from a
+       command line: deckle-folders.exe. A console program on Deckle.Folders
+       alone (no WinUI, no window), on the same data root and the same stores as
+       the Folders app, so what an agent writes the person sees. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Deckle.Folders.Cli</RootNamespace>
+    <AssemblyName>deckle-folders</AssemblyName>
+  </PropertyGroup>
+
+  <!-- describe goes through the app's own adapter over Deckle.Llm, compiled
+       here from the one file (no second copy): the same stored model choice,
+       the same provider list, the same local-only rule. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Deckle.Folders\Deckle.Folders.csproj" />
+    <ProjectReference Include="..\Deckle.Llm\Deckle.Llm.csproj" />
+    <ProjectReference Include="..\Deckle.Llm.Rewrite\Deckle.Llm.Rewrite.csproj" />
+    <Compile Include="..\Deckle.Folders.App\LlmPhotoDescriptionModel.cs" Link="Shared\LlmPhotoDescriptionModel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deckle.Folders.Cli.Tests" />
+  </ItemGroup>
+</Project>

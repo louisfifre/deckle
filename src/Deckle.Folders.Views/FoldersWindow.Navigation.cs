@@ -43,6 +43,22 @@ public sealed partial class FoldersWindow
 
     private int _placeRequest;
 
+    // Whether the window's grey shapes were on screen when the tool took the
+    // centre: the tool's own then show at once (IFoldersToolHost.ReadingShownBefore).
+    public bool ReadingShownBefore { get; private set; }
+
+    // The window's shapes while the folder's reach is checked: those of the
+    // display the tool shows (Sizes and Map show a list), over the room the
+    // tool's rows will take, under the list's heading row.
+    private void BeginCentreReading()
+    {
+        ReadingShownBefore = false;
+        string tool = ActiveTool.Id;
+        FileListDisplay display = tool is "files" or "photos" ? Bar.Display : FileListDisplay.List;
+        CentreReading.Margin = new Thickness(12, display == FileListDisplay.List && tool == "files" ? 40 : 8, 12, 0);
+        CentreReading.Begin(display);
+    }
+
     // The folder the centre was last made for; null at Home.
     private string? _centreFolder;
 
@@ -67,7 +83,7 @@ public sealed partial class FoldersWindow
         if (_centreFolder is null || !FolderPaths.Comparer.Equals(_centreFolder, place.Path))
         {
             CentreHost.Visibility = Visibility.Collapsed;
-            CentreProgress.Visibility = Visibility.Visible;
+            BeginCentreReading();
         }
         _centreFolder = place.Path;
         MarkActiveTool();
@@ -76,6 +92,7 @@ public sealed partial class FoldersWindow
         ForwardButton.IsEnabled = _history.CanGoForward;
         UpButton.IsEnabled = place.Parent is not null;
         SelectFolderItem(place.Root);
+        _treeShown = ShowFolderTreeAsync(place);
         _ = Address.ShowAsync(place);
 
         AddedFolderReachability reach = await Task.Run(() => AddedFolderReach.Check(place.Root.Path));
@@ -103,11 +120,12 @@ public sealed partial class FoldersWindow
         _unreachableShown = null;
         _showingFolder = false;
         _centreFolder = null;
-        CentreProgress.Visibility = Visibility.Collapsed;
+        CentreReading.End();
         Select(null, null);
         MarkActiveTool();
         SetTopRowEnabled(false);
         SelectHomeItem();
+        _treeShown = ShowFolderTreeAsync(null);
         Address.ShowHome();
 
         if (_folders.Folders.Count == 0)
@@ -244,6 +262,12 @@ public sealed partial class FoldersWindow
     public void GoBackForReview() => GoBack();
 
     public void NavigateHomeForReview() => NavigateHome();
+
+    // Types into the address field as a person does and returns the folders it
+    // lists to complete the text; then chooses one of them, which opens it.
+    public Task<IReadOnlyList<string>> TypeAddressForReviewAsync(string text) => Address.TypeForReviewAsync(text);
+
+    public Task ChooseAddressSuggestionForReviewAsync(string suggestion) => Address.ChooseSuggestionForReviewAsync(suggestion);
 
     public bool AddressCutsASegmentForReview => Address.HasTrimmedSegment;
 

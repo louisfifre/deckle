@@ -7,7 +7,7 @@ namespace Deckle.Folders.Views;
 // What the details panel holds for an item of the map (board 12.8a; spec,
 // Picturing what a folder holds, 6 and 7): what it is and where, then three
 // sections apart: its Header (only when the file has one), its Measures, and
-// last its Links, with a toggle between the small graph (Picture, the
+// then the group of its properties (when it has a value, or in Edit), and last its Links, with a toggle between the small graph (Picture, the
 // default) and the lists "Cites" and "Cited by" in words (List). A list with
 // nothing in it is left out, and an item with no link at all has no such
 // section: "Cited by (0)" said nothing worth a line. Header and Measures
@@ -15,18 +15,34 @@ namespace Deckle.Folders.Views;
 // links section is drawn the same way (MapPanelSection).
 internal static class MapDetails
 {
-    public static UIElement For(MapInventory map, MapItem item)
+    public static UIElement For(MapInventory map, MapItem item, Func<MapItem, MenuFlyout?>? menuOf = null,
+        Action<MapLinkGraph>? graphBuilt = null)
     {
         var root = new StackPanel();
-        root.Children.Add(Sheet(item).Element);
+        DetailsSheet sheet = Sheet(item);
+        root.Children.Add(sheet.Element);
+
+        // A file's properties group and Edit are the ones of every Details
+        // pane (PropertiesEditor), after the measures and the header and
+        // before the groups of the type (Links). A server is a few lines of a
+        // shared file, not a file of its own: it has none.
+        if (item.Kind != MapItemKind.McpServer)
+        {
+            var editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, [item.Path]);
+            editor.Attach(sheet);
+            editor.PlaceSection(sheet);
+            root.Tag = editor;
+            _ = editor.LoadAsync();
+        }
 
         MapNeighbourhood around = MapNeighbourhood.Around(map, item);
         if (around.Total == 0) return root;
 
-        var picture = new MapLinkGraph(around);
+        var picture = new MapLinkGraph(around, menuOf, other => MapLinkType.Kinds(map, item, other));
+        graphBuilt?.Invoke(picture);
         var list = new StackPanel { Spacing = 12 };
-        AddLinkList(list, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))));
-        AddLinkList(list, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))));
+        AddLinkList(list, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))), map, item, MapLinkDirection.Out);
+        AddLinkList(list, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))), map, item, MapLinkDirection.In);
 
         void Show()
         {
@@ -71,7 +87,7 @@ internal static class MapDetails
                 ? sheet.Children.Skip(1)
                 : [child];
             foreach (UIElement section in sections)
-                if (section is StackPanel { Children: [TextBlock title, ..] }) titles.Add(title.Text);
+                if (section is StackPanel { Children: [TextBlock title, ..], Visibility: Visibility.Visible }) titles.Add(title.Text);
         }
         return titles;
     }
@@ -106,16 +122,22 @@ internal static class MapDetails
                 (FoldersText.Get("Map_Header_Version"), item.Header?.Version));
         return sheet.Section(
             FoldersText.Get("Map_Measures_Section"),
-            (FoldersText.Get("Map_Details_Lines"), item.Lines is int count ? MapKindText.Count(count) : null),
-            (FoldersText.Get("Map_Details_Tokens"), tokens),
-            (FoldersText.Get("Map_Details_Modified"), EntryFormat.Date(item.Modified, FoldersText.Culture)),
-            (FoldersText.Get("Map_Details_Loading"), MapKindText.Loading(item.Loading)),
-            (FoldersText.Get("Map_Details_ReadBy"), MapKindText.Readers(item.ReadAtStartBy)),
-            (FoldersText.Get("Map_Details_Startup"), startup),
-            (FoldersText.Get("Map_Details_Location"), location));
+            (FoldersText.Get("Details_Size"), item.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null, (string?)null),
+            (FoldersText.Get("Map_Details_Lines"), item.Lines is int count ? MapKindText.Count(count) : null, null),
+            (FoldersText.Get("Map_Details_Tokens"), tokens, null),
+            (FoldersText.Get("Map_Details_Modified"), EntryFormat.Date(item.Modified, FoldersText.Culture), null),
+            (FoldersText.Get("Map_Details_Loading"), MapKindText.Loading(item.Loading), MapKindText.LoadingTip(item.Loading)),
+            (FoldersText.Get("Map_Details_ReadBy"), MapKindText.Readers(item.ReadAtStartBy), null),
+            (FoldersText.Get("Map_Details_Startup"), startup, null),
+            (FoldersText.Get("Map_Details_Location"), location, null));
     }
 
     // Plain text (Open 23), the list every panel draws (LinkList).
-    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links) =>
-        LinkList.Add(section, titleKey, links.Select(l => new LinkLine(l.Item.Name, MapKindText.Place(l.Item), l.Mutual)));
+    // Each link says its type beside its name, the same words as the picture's
+    // line (MapLinkType): its way (both ways when the other cites back), then
+    // its kind.
+    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links,
+        MapInventory map, MapItem item, MapLinkDirection way) =>
+        LinkList.Add(section, titleKey, links.Select(l => new LinkLine(l.Item.Name, MapKindText.Place(l.Item), l.Mutual,
+            MapLinkType.Text(l.Mutual ? MapLinkDirection.Both : way, MapLinkType.Kinds(map, item, l.Item)))));
 }

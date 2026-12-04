@@ -946,6 +946,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Data/
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
+│   │   ├── BlockerOffSites.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── Deckle.Browser.csproj
@@ -956,6 +957,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── History.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -1026,11 +1028,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── EngineZoomKeys.cs
+│   │   │   ├── FlyoutButton.cs
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
@@ -1248,6 +1252,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
+│   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapHeader.cs
 │   │   ├── MapHeaderReader.cs
@@ -1272,14 +1278,19 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.AddedFolders.cs
 │   │   │   ├── FolderGroup.cs
 │   │   │   ├── FolderGrouping.cs
-│   │   │   └── FolderIconRule.cs
+│   │   │   ├── FolderIconRule.cs
+│   │   │   └── FolderTintPick.cs
 │   │   ├── Browsing/
 │   │   │   ├── AddressResolver.cs
 │   │   │   ├── AddressShortForm.cs
 │   │   │   ├── DeckleFoldersSource.FileRecycling.cs
 │   │   │   ├── Destination.cs
+│   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
-│   │   │   └── FolderPlace.cs
+│   │   │   ├── FolderPlace.cs
+│   │   │   ├── FolderPoster.cs
+│   │   │   ├── ItemLabels.cs
+│   │   │   └── MapItemArrangement.cs
 │   │   ├── Formatting/
 │   │   │   ├── EntryFormat.cs
 │   │   │   └── SelectionSummary.cs
@@ -1304,6 +1315,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Marks/
 │   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
+│   │   │   ├── ApplyFailure.cs
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
@@ -1311,20 +1323,29 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
 │   │   │   ├── IPhotoDescriber.cs
+│   │   │   ├── ItemDescriptionStore.cs
 │   │   │   ├── MarksApplier.cs
+│   │   │   ├── PhotoArrangement.cs
 │   │   │   ├── PhotoDescriber.cs
 │   │   │   ├── PhotoDescription.cs
 │   │   │   ├── PhotoDescriptionModelChoice.cs
 │   │   │   ├── PhotoDescriptionPrompt.cs
 │   │   │   ├── PhotoDescriptionQueue.cs
 │   │   │   ├── PhotoDescriptionRun.cs
-│   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
-│   │   │   └── PhotoSidecars.cs
+│   │   │   ├── PhotoSidecars.cs
+│   │   │   └── VideoDuration.cs
+│   │   ├── Properties/
+│   │   │   ├── DeckleFoldersSource.Agents.cs
+│   │   │   ├── DeckleFoldersSource.Properties.cs
+│   │   │   ├── DeckleFoldersSource.ViewProperties.cs
+│   │   │   ├── ItemProperty.cs
+│   │   │   ├── ItemPropertyStore.cs
+│   │   │   └── ViewProperties.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -1355,6 +1376,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScan.cs
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
+│   │   ├── Songs/
+│   │   │   ├── DeckleFoldersSource.Songs.cs
+│   │   │   ├── ISongTagSource.cs
+│   │   │   ├── SongFormats.cs
+│   │   │   ├── SongReader.cs
+│   │   │   ├── SongTags.cs
+│   │   │   └── WindowsSongTagSource.cs
 │   │   ├── Deckle.Folders.csproj
 │   │   ├── DeckleFoldersSource.cs
 │   │   └── DeckleFoldersSource.SilentFailures.cs
@@ -1369,19 +1397,56 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersContribution.cs
 │   │   ├── FoldersDataMigration.cs
 │   │   ├── FoldersSelfCheck.AddedFolders.cs
+│   │   ├── FoldersSelfCheck.AddressCompletion.cs
+│   │   ├── FoldersSelfCheck.Chrome.cs
+│   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
+│   │   ├── FoldersSelfCheck.Details.cs
+│   │   ├── FoldersSelfCheck.FileKeys.cs
 │   │   ├── FoldersSelfCheck.FileSelection.cs
 │   │   ├── FoldersSelfCheck.FolderIcons.cs
 │   │   ├── FoldersSelfCheck.Groups.cs
 │   │   ├── FoldersSelfCheck.Map.cs
 │   │   ├── FoldersSelfCheck.Photos.cs
+│   │   ├── FoldersSelfCheck.Posters.cs
 │   │   ├── FoldersSelfCheck.Previews.cs
+│   │   ├── FoldersSelfCheck.Properties.cs
+│   │   ├── FoldersSelfCheck.Reading.cs
 │   │   ├── FoldersSelfCheck.Search.cs
 │   │   ├── FoldersSelfCheck.Sizes.cs
+│   │   ├── FoldersSelfCheck.ViewProperties.cs
 │   │   ├── FoldersSelfCheck.Widths.cs
 │   │   ├── FoldersWalkContext.cs
 │   │   ├── LlmPhotoDescriptionModel.cs
 │   │   └── Program.cs
+│   ├── Deckle.Folders.Cli/
+│   │   ├── Strings/
+│   │   │   └── Wording.resx
+│   │   ├── AgentCommandHandler.cs
+│   │   ├── AgentServices.cs
+│   │   ├── CommandCatalog.cs
+│   │   ├── CommandContext.cs
+│   │   ├── CommandFailure.cs
+│   │   ├── CommandLineParser.cs
+│   │   ├── CommandSpec.cs
+│   │   ├── Deckle.Folders.Cli.csproj
+│   │   ├── DescribeCommands.cs
+│   │   ├── HelpText.cs
+│   │   ├── ItemPaths.cs
+│   │   ├── JsonOutput.cs
+│   │   ├── LabelsCommands.cs
+│   │   ├── ListCommands.cs
+│   │   ├── MapCommands.cs
+│   │   ├── MarkCommands.cs
+│   │   ├── Program.cs
+│   │   ├── PropertyLookup.cs
+│   │   ├── PropsCommands.cs
+│   │   ├── RenameCommands.cs
+│   │   ├── RenamePatternCommands.cs
+│   │   ├── SizesCommands.cs
+│   │   ├── SortCommands.cs
+│   │   ├── SyncProgress.cs
+│   │   └── Wording.cs
 │   ├── Deckle.Folders.Views/
 │   │   ├── Address/
 │   │   │   ├── AddressBar.Icon.cs
@@ -1390,7 +1455,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressBar.xaml.cs
 │   │   │   └── AddressCrumb.cs
 │   │   ├── Details/
-│   │   │   └── DetailsSheet.cs
+│   │   │   ├── DetailsSheet.cs
+│   │   │   ├── FileDetailsSections.cs
+│   │   │   ├── FileReading.cs
+│   │   │   ├── FolderSizeCell.cs
+│   │   │   ├── FolderSizes.cs
+│   │   │   ├── LabelChips.cs
+│   │   │   ├── LinkList.cs
+│   │   │   ├── PropertiesEditor.cs
+│   │   │   ├── PropertiesEditor.Render.cs
+│   │   │   ├── PropertiesEditor.Review.cs
+│   │   │   └── WrapLayout.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1407,81 +1482,103 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
+│   │   │   │   ├── FileGroup.cs
+│   │   │   │   ├── FileListCells.cs
 │   │   │   │   ├── FileRow.cs
+│   │   │   │   ├── FileRowStored.cs
+│   │   │   │   ├── FileRowTemplates.xaml
+│   │   │   │   ├── FileRowTemplates.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
+│   │   │   │   ├── FilesView.Columns.cs
+│   │   │   │   ├── FilesView.Measure.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
+│   │   │   │   ├── FilesView.Properties.cs
 │   │   │   │   ├── FilesView.Rename.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
+│   │   │   │   ├── ListColumn.cs
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
 │   │   │   │   ├── MapDetails.cs
-│   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
 │   │   │   │   ├── MapLinkGraph.cs
+│   │   │   │   ├── MapLinkType.cs
 │   │   │   │   ├── MapPanelSection.cs
 │   │   │   │   ├── MapReview.cs
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
+│   │   │   │   ├── MapView.Menu.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
-│   │   │   │   ├── ApplySummary.cs
 │   │   │   │   ├── PhotoDescriptions.cs
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
-│   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
+│   │   │   │   ├── PhotosView.Properties.cs
 │   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
+│   │   │   │   ├── PhotosView.Rows.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
 │   │   │   │   ├── PhotoText.cs
-│   │   │   │   └── PhotoTile.cs
+│   │   │   │   ├── PhotoTile.cs
+│   │   │   │   └── PhotoTileGroup.cs
 │   │   │   ├── Sizes/
-│   │   │   │   ├── SizeRow.cs
+│   │   │   │   ├── SizesFilesHost.cs
 │   │   │   │   ├── SizesPanel.xaml
 │   │   │   │   ├── SizesPanel.xaml.cs
 │   │   │   │   ├── SizesReview.cs
 │   │   │   │   ├── SizesTool.cs
-│   │   │   │   ├── SizesView.xaml
-│   │   │   │   └── SizesView.xaml.cs
+│   │   │   │   └── SizesView.cs
+│   │   │   ├── ApplySummary.cs
+│   │   │   ├── ClickToOpen.cs
+│   │   │   ├── ContentBar.xaml
+│   │   │   ├── ContentBar.xaml.cs
 │   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
 │   │   │   ├── ItemMenu.cs
 │   │   │   ├── ItemMenuButton.xaml
 │   │   │   ├── ItemMenuButton.xaml.cs
+│   │   │   ├── ReadingPlaceholder.xaml
+│   │   │   ├── ReadingPlaceholder.xaml.cs
 │   │   │   ├── RenameByDateDialog.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
 │   │   ├── FoldersGlyphs.cs
 │   │   ├── FoldersText.cs
+│   │   ├── FoldersWindow.ApplyMarks.cs
+│   │   ├── FoldersWindow.Chrome.Review.cs
+│   │   ├── FoldersWindow.ContentBar.cs
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs
 │   │   ├── FoldersWindow.Folders.cs
+│   │   ├── FoldersWindow.FolderTree.cs
 │   │   ├── FoldersWindow.Gestures.cs
 │   │   ├── FoldersWindow.Groups.cs
 │   │   ├── FoldersWindow.Home.cs
 │   │   ├── FoldersWindow.Navigation.cs
 │   │   ├── FoldersWindow.Review.cs
+│   │   ├── FoldersWindow.Review.Properties.cs
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
 │   │   ├── FoldersWindow.xaml.cs
+│   │   ├── FolderTreeEntry.cs
 │   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/
@@ -3093,6 +3190,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── BrowserWindowLifetimeBugNotes.md
@@ -3102,6 +3200,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
+│   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
@@ -3112,6 +3211,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
@@ -3236,6 +3336,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
+│   │   ├── MapFileFamilyTests.cs
+│   │   ├── MapFileReaderTests.cs
 │   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
@@ -3251,6 +3353,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersAppIdentityTests.cs
 │   │   ├── FoldersDataMigrationTests.cs
 │   │   └── LlmPhotoDescriptionModelTests.cs
+│   ├── Deckle.Folders.Cli.Tests/
+│   │   ├── AgentJobsCommandTests.cs
+│   │   ├── CommandLineTests.cs
+│   │   ├── CommandRun.cs
+│   │   ├── Deckle.Folders.Cli.Tests.csproj
+│   │   ├── FolderJobsCommandTests.cs
+│   │   ├── LabelsAndMarkCommandTests.cs
+│   │   └── PropsCommandTests.cs
 │   ├── Deckle.Folders.Tests/
 │   │   ├── Icons/
 │   │   │   ├── FileIconKeyTests.cs
@@ -3267,23 +3377,27 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── FileMarkStoreTests.cs
+│   │   │   ├── ItemDescriptionStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
+│   │   │   ├── PhotoArrangementTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
-│   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs
 │   │   │   ├── RawReadingMaintenanceTests.cs
-│   │   │   └── SamplePhotosTests.cs
+│   │   │   ├── SamplePhotosTests.cs
+│   │   │   └── VideoDurationTests.cs
 │   │   ├── Recycling/
 │   │   │   ├── RecycleOutcomeTests.cs
 │   │   │   └── ShellRecycleBinTests.cs
 │   │   ├── Search/
 │   │   │   ├── PackagedCommandPaletteProbeTests.cs
 │   │   │   └── SearchRoutingTests.cs
+│   │   ├── Songs/
+│   │   │   └── SongReaderTests.cs
 │   │   ├── AddedFolderStoreTests.cs
 │   │   ├── AddressResolverTests.cs
 │   │   ├── AddressShortFormTests.cs
@@ -3293,14 +3407,19 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DenyListing.cs
 │   │   ├── DestinationHistoryTests.cs
 │   │   ├── EntryFormatTests.cs
+│   │   ├── FolderArrangementTests.cs
 │   │   ├── FolderGroupingTests.cs
 │   │   ├── FolderIconRuleTests.cs
 │   │   ├── FolderListingBugNotes.md
 │   │   ├── FolderListingTests.cs
 │   │   ├── FolderPaneBugNotes.md
+│   │   ├── FolderPosterTests.cs
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
+│   │   ├── FoldersTextKeyTests.cs
 │   │   ├── HeaviestFilesTests.cs
+│   │   ├── ItemPropertyStoreTests.cs
+│   │   ├── MapItemArrangementTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoBackupPrivilege.cs
@@ -3314,6 +3433,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SizeScanGateTests.cs
 │   │   ├── SizeScanTests.cs
 │   │   ├── SizesSampleTests.cs
+│   │   ├── ViewPropertiesTests.cs
 │   │   ├── WindowShortcutBugNotes.md
 │   │   └── WindowShortcutTooltipTests.cs
 │   ├── Deckle.Home.Tests/

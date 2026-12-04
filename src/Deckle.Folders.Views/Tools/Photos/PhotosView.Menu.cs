@@ -1,3 +1,4 @@
+using Deckle.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -30,13 +31,19 @@ internal sealed partial class PhotosView
         if (sender is FrameworkElement { DataContext: PhotoTile tile } anchor) BuildMenu(tile).ShowAt(anchor);
     }
 
+    // The button of three dots of a row (FileRowTemplates asks its owner).
+    public void ShowRowMenu(FrameworkElement anchor, FileRow row)
+    {
+        if (TileOf(row) is { } tile) BuildMenu(tile).ShowAt(anchor);
+    }
+
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs e)
     {
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is not PhotoTile tile) return;
+        if (TileOf((e.OriginalSource as FrameworkElement)?.DataContext) is not { } tile) return;
         MenuFlyout menu = BuildMenu(tile);
         if (e.TryGetPosition(sender, out Windows.Foundation.Point position))
             menu.ShowAt((FrameworkElement)sender, new FlyoutShowOptions { Position = position });
-        else if (Gallery.ContainerFromItem(tile) is FrameworkElement container)
+        else if (ContainerOf(tile) is FrameworkElement container)
             menu.ShowAt(container);
         else
             menu.ShowAt((FrameworkElement)sender);
@@ -45,7 +52,7 @@ internal sealed partial class PhotosView
 
     private MenuFlyout BuildMenu(PhotoTile tile)
     {
-        if (!Gallery.SelectedItems.Contains(tile)) Gallery.SelectedItem = tile;
+        if (!SelectedTiles().Contains(tile)) SelectOnly(tile);
         PhotoTile[] targets = [.. SelectedTiles()];
         return ItemMenu.Build(new ItemMenuCommands(
             IsFile: true,
@@ -55,7 +62,7 @@ internal sealed partial class PhotosView
             Recycle: () => _ = RecycleAsync(tile),
             Mark: mark =>
             {
-                if (!_applying) _ = SetMark(targets, mark);
+                if (!_host.ApplyingMarks) _ = SetMark(targets, mark);
             },
             RenameByDate: () => _ = RenameByDateAsync(targets)));
     }
@@ -80,7 +87,7 @@ internal sealed partial class PhotosView
     // kept stays in the gallery, and the bar says so.
     private async Task RecycleAsync(PhotoTile tile)
     {
-        if (_applying || _place is null) return;
+        if (_host.ApplyingMarks || _place is null) return;
         string path = tile.Photo.Path;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         RecycleOutcome outcome = await Task.Run(() => _bin.RecycleItem(path));
@@ -102,6 +109,16 @@ internal sealed partial class PhotosView
         if (noticeKey is not null) Tell(InfoBarSeverity.Warning, FoldersText.Format(noticeKey, gone.Name));
         string? keep = SelectedTiles().FirstOrDefault(t => t != gone)?.Photo.Path;
         await ShowAsync(place, keep, CancellationToken.None);
+    }
+
+    // The folder the bar below was last used for: it closes when the view shows
+    // another folder, so it never speaks of files that are not on screen.
+    private string? _applyFolder;
+
+    private void CloseApplyResultOutsideItsFolder()
+    {
+        if (_place is not { } place || !FolderPaths.Comparer.Equals(_applyFolder ?? "", place.Path))
+            ApplyResult.IsOpen = false;
     }
 
     private void Tell(InfoBarSeverity severity, string message)
