@@ -14,6 +14,34 @@ namespace Deckle.Folders.App;
 // selected, so the states after it see what they saw before.
 internal static partial class FoldersSelfCheck
 {
+    // The bar offers "Apply marks…" in the tool shown; pressed, its summary says
+    // how many files go to the Recycle Bin and their weight, that they can be
+    // recovered, and that the kept and unmarked files do not change; Cancel
+    // closes it and the files stay. Shared by Files and Media.
+    private static async Task WalkFoldersApplySummaryAsync(FoldersWindow window, string tool, int files, long? bytes)
+    {
+        (bool shown, string text) = window.ApplyButtonForReview();
+        RequireBar(shown, $"The bar did not offer \"Apply marks…\" in {tool} with files marked Delete.");
+        RequireBar(text == "Apply marks…", $"The bar's apply button read \"{text}\", not \"Apply marks…\".");
+        ApplySummaryReview summary = await window.OpenApplySummaryForReviewAsync()
+            ?? throw new InvalidOperationException($"The summary of the marks did not open in {tool}.");
+        try
+        {
+            RequireBar(summary.Files == files, $"The summary counted {summary.Files} files in {tool}, not {files}.");
+            if (bytes is { } expected)
+                RequireBar(summary.Bytes == expected, $"The summary weighed {summary.Bytes} bytes in {tool}, not {expected}.");
+            RequireBar(summary.Title.StartsWith(files.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal),
+                $"The summary's title read \"{summary.Title}\" and does not start with the count {files}.");
+            RequireBar(summary.ConfirmText.Contains("Recycle Bin", StringComparison.Ordinal) && summary.CancelText == "Cancel",
+                $"The summary's buttons read \"{summary.ConfirmText}\" and \"{summary.CancelText}\".");
+        }
+        finally
+        {
+            window.CloseApplySummaryForReview();
+            await Task.Delay(300);
+        }
+    }
+
     private static async Task WalkFoldersFileSelectionAsync(
         FoldersWindow window, Func<string, Func<Task>?, Task> capture)
     {
@@ -42,7 +70,16 @@ internal static partial class FoldersSelfCheck
             await FilesReview.MarkAsync(window, marked, FileMark.Delete);
         });
         await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
+
+        // "Apply marks…" in the bar with that one file marked Delete (spec,
+        // "Marking files to keep or delete" 4 and 5): offered, its summary
+        // counts the one file and its weight, and Cancel leaves the file where
+        // it is, still marked. Cleared, the bar offers it no more.
+        await WalkFoldersApplySummaryAsync(window, "Files", 1,
+            new FileInfo(Path.Combine(window.CurrentFolderForReview ?? "", marked)).Length);
         await FilesReview.MarkAsync(window, marked, FileMark.None);
+        (bool offered, _) = window.ApplyButtonForReview();
+        RequireBar(!offered, "\"Apply marks…\" stayed in the bar with no file marked Delete in Files.");
 
         // The bar's sort and grouping, set through the handlers its menus call
         // (spec, "Moving among folders" 7): Size descending puts the biggest

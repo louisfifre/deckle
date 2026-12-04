@@ -138,10 +138,14 @@ internal static partial class FoldersSelfCheck
 
         await Capture("photos-apply-summary", async () =>
         {
-            if (!await PhotosReview.OpenApplySummaryAsync(window))
-                throw new InvalidOperationException("The summary of the marks did not open.");
+            (bool shown, _) = window.ApplyButtonForReview();
+            RequireBar(shown, "The bar did not offer \"Apply marks…\" in Media with photos marked Delete.");
+            ApplySummaryReview summary = await window.OpenApplySummaryForReviewAsync()
+                ?? throw new InvalidOperationException("The summary of the marks did not open.");
+            RequireBar(summary.Files == SampleDeleted.Length,
+                $"The summary counted {summary.Files} files in Media, not the {SampleDeleted.Length} marked Delete.");
         }, keepPopups: true);
-        PhotosReview.CloseApplySummary(window);
+        window.CloseApplySummaryForReview();
         await Task.Delay(300);
 
         // "Rename by date taken…" on two photos, through the menu's handler,
