@@ -634,4 +634,20 @@
   <data name="SettingsPage_ResetDetail" xml:space="preserve">
     <value>The search engines you added stay.</value>
   </data>
+
+  <data name="PermissionsSettingsSection.Title" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="PermissionsSettingsEmpty.Text" xml:space="preserve">
+    <value>No site has asked for a permission yet.</value>
+  </data>
+  <data name="PermissionsSettings_CountOne" xml:space="preserve">
+    <value>1 site</value>
+  </data>
+  <data name="PermissionsSettings_CountMany" xml:space="preserve">
+    <value>{0} sites</value>
+  </data>
+  <data name="PermissionsSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0} for {1}</value>
+  </data>
 </root>

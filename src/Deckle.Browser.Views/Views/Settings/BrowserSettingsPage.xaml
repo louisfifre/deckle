@@ -24,6 +24,7 @@
                 <local:SearchSettings />
                 <local:HistorySettings />
                 <local:PrivacySettings />
+                <local:PermissionsSettings />
             </StackPanel>
         </Grid>
     </ScrollViewer>

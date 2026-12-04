@@ -36,6 +36,10 @@ public sealed class SitePermissions
                            .Select(a => new StoredPermission(a.Key.Origin, a.Key.Kind, a.Value))];
     }
 
+    public IReadOnlyList<StoredPermission> All() =>
+        [.. _answers.OrderBy(a => a.Key.Kind).ThenBy(a => a.Key.Origin, StringComparer.Ordinal)
+                    .Select(a => new StoredPermission(a.Key.Origin, a.Key.Kind, a.Value))];
+
     public int Count => _answers.Count;
 
     private static string Key(string origin) => origin.Trim().ToLowerInvariant();

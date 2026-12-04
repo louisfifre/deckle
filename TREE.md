@@ -1034,6 +1034,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── BrowserSettingsPage.xaml.cs
 │   │   │   │   ├── HistorySettings.xaml
 │   │   │   │   ├── HistorySettings.xaml.cs
+│   │   │   │   ├── PermissionsSettings.xaml
+│   │   │   │   ├── PermissionsSettings.xaml.cs
 │   │   │   │   ├── PrivacySettings.xaml
 │   │   │   │   ├── PrivacySettings.xaml.cs
 │   │   │   │   ├── ResetWheel.cs

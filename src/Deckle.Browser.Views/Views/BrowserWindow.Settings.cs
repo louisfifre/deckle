@@ -22,7 +22,7 @@ public sealed partial class BrowserWindow
     private BrowserSettingsPage? _settingsPage;
     private bool _settingsShown;
 
-    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines, _settings, SaveSettings, _history, SaveHistory, DeleteCookiesAsync);
+    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines, _settings, SaveSettings, _history, SaveHistory, DeleteCookiesAsync, _permissions, RemovePermission);
 
     private BrowserSettingsContext? _settingsContext;
 
@@ -104,6 +104,7 @@ public sealed partial class BrowserWindow
             Grid.SetRow(_settingsPage, 1);
             PageCardGrid.Children.Insert(PageCardGrid.Children.IndexOf(PageHost) + 1, _settingsPage);
         }
+        _settingsPage.Refresh();
         _settingsShown = true;
         PageHost.Visibility = Visibility.Collapsed;
         NoticeBar.Visibility = Visibility.Collapsed;

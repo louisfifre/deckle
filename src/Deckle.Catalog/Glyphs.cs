@@ -129,6 +129,11 @@ public static class Glyphs
         public const string FindPrevious = "\uE70E";
         // Chevron down: next match.
         public const string FindNext = "\uE70D";
+        public const string Camera = "\uE722";
+        public const string Microphone = "\uE720";
+        public const string Location = "\uE81D";
+        public const string Notifications = "\uEA8F";
+        public const string Clipboard = "\uE77F";
     }
 
     // The Mail window (Icons.xaml, Mail cluster). Written as escapes: the
