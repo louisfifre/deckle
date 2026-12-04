@@ -48,7 +48,7 @@ public sealed class AddressInputTests
     [InlineData("what is example.com", "what%20is%20example.com")]
     public void AnythingElseIsASearch(string typed, string escaped)
     {
-        Uri expected = new(string.Format(AddressInput.SearchTemplate, escaped));
+        Uri expected = new("https://www.google.com/search?q=" + escaped);
 
         Assert.Equal(expected, AddressInput.Resolve(typed));
     }
@@ -75,8 +75,22 @@ public sealed class AddressInputTests
     }
 
     [Fact]
-    public void TheSearchTemplateTakesTheEscapedTextAtItsPlaceholder()
+    public void TheSearchGoesToTheDefaultEngineGiven()
     {
-        Assert.Contains("{0}", AddressInput.SearchTemplate);
+        var engines = new SearchEngines();
+        engines.Add("Example", "https://example.com/?q=%s");
+        engines.SetDefault("Example");
+
+        Assert.Equal(new Uri("https://example.com/?q=two%20words"), AddressInput.Resolve("two words", engines));
+    }
+
+    [Fact]
+    public void AnAddressIsOpenedWhateverTheDefaultEngine()
+    {
+        var engines = new SearchEngines();
+        engines.Add("Example", "https://example.com/?q=%s");
+        engines.SetDefault("Example");
+
+        Assert.Equal(new Uri("https://deckle.test/"), AddressInput.Resolve("deckle.test", engines));
     }
 }

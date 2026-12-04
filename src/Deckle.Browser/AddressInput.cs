@@ -3,17 +3,14 @@ namespace Deckle.Browser;
 // What the user typed in the address field, turned into the page to open.
 public static class AddressInput
 {
-    // The search the text goes to when it is not an address. One constant,
-    // {0} being the escaped text, so changing the engine is one line.
-    public const string SearchTemplate = "https://www.google.com/search?q={0}";
-
     private static readonly string[] OpenSchemes = ["http", "https", "file", "about"];
 
     /// <summary>The URI to open for what was typed, or null when nothing was
     /// typed. An address that names a scheme is kept as it is; a host
     /// (<c>example.com</c>, <c>localhost:5000/x</c>) opens over https; anything
-    /// else is a search.</summary>
-    public static Uri? Resolve(string typed)
+    /// else is a search, by the default engine of <paramref name="engines"/>
+    /// (Google when none is given).</summary>
+    public static Uri? Resolve(string typed, SearchEngines? engines = null)
     {
         string text = (typed ?? "").Trim();
         if (text.Length == 0) return null;
@@ -21,7 +18,7 @@ public static class AddressInput
         if (HasOpenScheme(text, out Uri? explicitUri)) return explicitUri;
         if (LooksLikeHost(text) && Uri.TryCreate("https://" + text, UriKind.Absolute, out Uri? host)) return host;
 
-        return new Uri(string.Format(SearchTemplate, Uri.EscapeDataString(text)));
+        return (engines ?? new SearchEngines()).AddressFor(text);
     }
 
     private static bool HasOpenScheme(string text, out Uri? uri)

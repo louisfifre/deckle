@@ -963,6 +963,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
+│   │   ├── SearchEngines.cs
 │   │   ├── SessionStore.cs
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
@@ -3149,6 +3150,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
+│   │   ├── SearchEnginesTests.cs
 │   │   ├── SessionStoreTests.cs
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameCredentialsTests.cs
