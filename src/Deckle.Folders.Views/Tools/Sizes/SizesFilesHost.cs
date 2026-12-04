@@ -31,8 +31,9 @@ internal sealed class SizesFilesHost(IFoldersToolHost window, Action<string?, UI
     {
     }
 
-    public void SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden) =>
-        window.SetFilterState(familiesPresent, hidden);
+    public void SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? labelsPresent = null) =>
+        window.SetFilterState(familiesPresent, hidden, labelsPresent);
 
     public void SetBarCommands(UIElement? commands) => window.SetBarCommands(commands);
 

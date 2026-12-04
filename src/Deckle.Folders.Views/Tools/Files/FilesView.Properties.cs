@@ -27,6 +27,9 @@ internal sealed partial class FilesView
         // What the store holds of the item changed: a column or the line may show it.
         row.ForgetStored();
         if (_realized.Contains(row)) EnsureStored(row);
+        // A label given or taken moves the file between sections, or in or out of a label filter.
+        FolderViewOptions options = _host.ViewOptions;
+        if (options.Group == FileGrouping.Property || options.RequiredLabels.Count > 0) OnBarOptionsChanged();
         if (row.Entry.IsFolder) return;
         string folder = System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "";
         string name = row.Name;

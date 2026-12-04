@@ -211,7 +211,9 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         // The bar's Filter offers the families the folder holds, and says how
         // many items its file types and marks hide.
         FolderViewOptions options = _host.ViewOptions;
-        _host.SetFilterState(MapFileFamilies.PresentIn(map.Items), MapItemArrangement.CountHidden(map.Items, MarkOf, options));
+        var labels = new LabelView(map.Items.Select(i => i.Path), options, FoldersToolCatalog.Labels);
+        _host.SetFilterState(MapFileFamilies.PresentIn(map.Items), MapItemArrangement.CountHidden(map.Items, MarkOf, options, labels),
+            labels.Present);
 
         int shown = Fill(map);
 
@@ -243,7 +245,8 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         FolderViewOptions options = _host.ViewOptions;
         bool bySections = options.Group == FileGrouping.Type;
         MapListFilter filter = CurrentFilter();
-        IReadOnlyList<MapItem> kept = MapItemArrangement.Keep(filter.Apply(map.Items), MarkOf, options);
+        IReadOnlyList<MapItem> kept = MapItemArrangement.Keep(filter.Apply(map.Items), MarkOf, options,
+            new LabelView(map.Items.Select(i => i.Path), options, FoldersToolCatalog.Labels));
         IReadOnlyList<MapItem> shown = MapItemArrangement.Sort(kept, options.Sort, options.Descending);
         var sharedNames = map.Items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);

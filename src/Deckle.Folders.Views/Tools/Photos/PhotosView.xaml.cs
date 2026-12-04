@@ -339,17 +339,20 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         var byPath = new Dictionary<string, PhotoTile>(FolderPaths.Comparer);
         foreach (PhotoTile tile in _all) byPath[tile.Photo.Path] = tile;
-        PhotoArranged arranged = PhotoArrangement.Arrange(_all.Select(t => t.Photo), p => byPath[p.Path].Mark, _host.ViewOptions);
-        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
+        PhotoArranged arranged = PhotoArrangement.Arrange(_all.Select(t => t.Photo), p => byPath[p.Path].Mark, _host.ViewOptions,
+            FoldersToolCatalog.Labels);
+        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden, arranged.LabelsPresent);
 
-        _tiles = [.. arranged.Photos.Select(p => byPath[p.Path])];
+        // Grouped by a property, a photo with two labels is in two sections;
+        // the order the strip and the large view walk holds it once.
+        _tiles = [.. arranged.Photos.Select(p => byPath[p.Path]).Distinct()];
         if (_host.ViewOptions.Group == FileGrouping.None)
         {
             Gallery.ItemsSource = _tiles;
             return;
         }
         List<PhotoTileGroup> groups = [.. arranged.Sections.Select(s =>
-            new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count), s.Photos.Select(p => byPath[p.Path])))];
+            new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path])))];
         Gallery.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
     }
 

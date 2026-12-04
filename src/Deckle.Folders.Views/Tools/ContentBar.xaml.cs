@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Deckle.FolderMap;
@@ -25,6 +26,10 @@ internal sealed partial class ContentBar : UserControl
         Text = FoldersText.Get("ContentBar_View_HideExtensions"),
         IsChecked = FoldersToolCatalog.ViewProperties.HideExtensions,
     };
+    private readonly Dictionary<string, RadioMenuFlyoutItem> _groupProperties = [];
+    private readonly List<(string PropertyId, MenuFlyoutSubItem Menu)> _labelMenus = [];
+    private MenuFlyout _groupMenu = new();
+    private IReadOnlyDictionary<string, IReadOnlyList<string>> _labels = new Dictionary<string, IReadOnlyList<string>>();
     private IReadOnlyList<MapFileFamily> _families = [];
     private int _hidden;
 
@@ -103,6 +108,24 @@ internal sealed partial class ContentBar : UserControl
         HiddenFamilies = shown ? Options.HiddenFamilies.Remove(family) : Options.HiddenFamilies.Add(family),
     });
 
+    // The grouping by one Labels property, as its item in the Group menu does.
+    internal void ChooseGroupProperty(string propertyId) =>
+        Change(Options with { Group = FileGrouping.Property, GroupPropertyId = propertyId });
+
+    // A label ticked or unticked under a property of the Filter. A property
+    // with no label ticked filters nothing.
+    internal void ChooseLabel(string propertyId, string label, bool shown)
+    {
+        ImmutableHashSet<string> chosen = Options.RequiredLabels.GetValueOrDefault(propertyId) ?? [];
+        chosen = shown ? chosen.Add(label) : chosen.Remove(label);
+        Change(Options with
+        {
+            RequiredLabels = chosen.Count == 0
+                ? Options.RequiredLabels.Remove(propertyId)
+                : Options.RequiredLabels.SetItem(propertyId, chosen),
+        });
+    }
+
     internal void ChooseMark(FileMark mark, bool shown) => Change(Options with
     {
         HiddenMarks = shown ? Options.HiddenMarks.Remove(mark) : Options.HiddenMarks.Add(mark),
@@ -118,6 +141,17 @@ internal sealed partial class ContentBar : UserControl
             _families = families;
             BuildFilterMenu();
         }
+    }
+
+    // The labels the view's files carry, per property: the Filter offers one
+    // submenu per property that has some.
+    internal void SetLabels(IReadOnlyDictionary<string, IReadOnlyList<string>> labels)
+    {
+        bool same = labels.Count == _labels.Count
+            && labels.All(l => _labels.TryGetValue(l.Key, out IReadOnlyList<string>? mine) && mine.SequenceEqual(l.Value));
+        if (same) return;
+        _labels = labels;
+        BuildFilterMenu();
     }
 
     // How many files the filters hide, which the Filter button says.
@@ -169,6 +203,21 @@ internal sealed partial class ContentBar : UserControl
 
     internal IReadOnlyList<MapFileFamily> FamiliesForReview => _families;
 
+    internal IReadOnlyList<(string Property, IReadOnlyList<(string Label, bool IsChecked)> Labels)> FilterLabelsForReview =>
+    [
+        .. _labelMenus.Select(m => (m.Menu.Text,
+            (IReadOnlyList<(string, bool)>)[.. m.Menu.Items.OfType<ToggleMenuFlyoutItem>().Select(i => (i.Text, i.IsChecked))])),
+    ];
+
+    internal IReadOnlyList<string> GroupPropertiesForReview
+    {
+        get
+        {
+            BuildGroupProperties();
+            return [.. _groupProperties.Values.Select(i => i.Text)];
+        }
+    }
+
     // ── Building ──────────────────────────────────────────────────────────
 
     private void Change(FolderViewOptions options)
@@ -176,7 +225,11 @@ internal sealed partial class ContentBar : UserControl
         Options = options;
         _sorts[options.Sort].IsChecked = true;
         _directions[options.Descending].IsChecked = true;
-        _groupings[options.Group].IsChecked = true;
+        if (options.Group == FileGrouping.Property)
+        {
+            if (_groupProperties.TryGetValue(options.GroupPropertyId ?? "", out RadioMenuFlyoutItem? chosen)) chosen.IsChecked = true;
+        }
+        else _groupings[options.Group].IsChecked = true;
         Refresh();
         OptionsChanged?.Invoke();
     }
@@ -284,7 +337,29 @@ internal sealed partial class ContentBar : UserControl
             _groupings[group] = item;
             menu.Items.Add(item);
         }
+        // One item per Labels property, Tags first: built again each time the
+        // menu opens, so a property made since is there.
+        _groupMenu = menu;
+        menu.Opening += (_, _) => BuildGroupProperties();
         return menu;
+    }
+
+    private void BuildGroupProperties()
+    {
+        foreach (RadioMenuFlyoutItem old in _groupProperties.Values) _groupMenu.Items.Remove(old);
+        if (_groupProperties.Count > 0) _groupMenu.Items.Remove(_groupMenu.Items.OfType<MenuFlyoutSeparator>().Last());
+        _groupProperties.Clear();
+        IReadOnlyList<ItemProperty> properties = FoldersToolCatalog.ItemProperties.LabelsProperties();
+        _groupMenu.Items.Add(new MenuFlyoutSeparator());
+        foreach (ItemProperty property in properties)
+        {
+            string id = property.Id;
+            RadioMenuFlyoutItem item = new() { Text = ListColumn.NameOf(id), GroupName = "Group" };
+            item.IsChecked = Options.Group == FileGrouping.Property && Options.GroupPropertyId == id;
+            item.Click += (_, _) => ChooseGroupProperty(id);
+            _groupProperties[id] = item;
+            _groupMenu.Items.Add(item);
+        }
     }
 
     // Two submenus of toggles: the families the folder holds, and the marks.
@@ -312,6 +387,25 @@ internal sealed partial class ContentBar : UserControl
             marks.Items.Add(Toggle(text, !Options.HiddenMarks.Contains(mark), shown => ChooseMark(chosen, shown)));
         }
         _filterMenu.Items.Add(marks);
+
+        // One submenu per Labels property that has labels among the view's
+        // files, Tags first then the person's own by name; a label ticked
+        // keeps the files that carry it.
+        _labelMenus.Clear();
+        foreach (ItemProperty property in _labels.Count == 0 ? [] : FoldersToolCatalog.ItemProperties.LabelsProperties())
+        {
+            if (!_labels.TryGetValue(property.Id, out IReadOnlyList<string>? present) || present.Count == 0) continue;
+            string id = property.Id;
+            ImmutableHashSet<string> ticked = Options.RequiredLabels.GetValueOrDefault(id) ?? [];
+            var menu = new MenuFlyoutSubItem { Text = ListColumn.NameOf(id) };
+            foreach (string label in present)
+            {
+                string chosen = label;
+                menu.Items.Add(Toggle(label, ticked.Contains(label), shown => ChooseLabel(id, chosen, shown)));
+            }
+            _labelMenus.Add((id, menu));
+            _filterMenu.Items.Add(menu);
+        }
     }
 
     internal static string FamilyName(MapFileFamily family) => FoldersText.Get("ContentBar_Family_" + family);
@@ -347,7 +441,9 @@ internal sealed partial class ContentBar : UserControl
             FoldersText.Get("ContentBar_Sort"),
             FoldersText.Get("ContentBar_Sort_" + Options.Sort),
             FoldersText.Get(Options.Descending ? "ContentBar_Sort_Descending" : "ContentBar_Sort_Ascending"));
-        GroupButton.Content = Label("ContentBar_Group", FoldersText.Get("ContentBar_Group_" + Options.Group));
+        GroupButton.Content = Label("ContentBar_Group", Options.Group == FileGrouping.Property
+            ? ListColumn.NameOf(Options.GroupPropertyId ?? "")
+            : FoldersText.Get("ContentBar_Group_" + Options.Group));
         FilterButton.Content = _hidden > 0
             ? FoldersText.Format("ContentBar_Filter_Hidden_Format", FoldersText.Get("ContentBar_Filter"), _hidden)
             : FoldersText.Get("ContentBar_Filter");

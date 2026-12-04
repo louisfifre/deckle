@@ -456,6 +456,7 @@
   <data name="ContentBar_Group_None" xml:space="preserve"><value>None</value></data>
   <data name="ContentBar_Group_Type" xml:space="preserve"><value>Type</value></data>
   <data name="ContentBar_Group_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="ContentBar_Group_NoLabel_Format" xml:space="preserve"><value>No {0}</value></data>
   <data name="ContentBar_Group_Folders" xml:space="preserve"><value>Folders</value></data>
   <data name="ContentBar_Group_Header_Format" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="ContentBar_Family_Documents" xml:space="preserve"><value>Documents</value></data>

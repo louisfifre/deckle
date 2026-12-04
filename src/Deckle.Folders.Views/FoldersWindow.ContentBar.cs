@@ -23,6 +23,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     {
         BarCommands.Content = null;
         Bar.SetFamilies([]);
+        Bar.SetLabels(new Dictionary<string, IReadOnlyList<string>>());
         Bar.SetHidden(0);
         ((IFoldersToolHost)this).SetMarksInView(null, 0, null);
     }
@@ -33,9 +34,11 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     void IFoldersToolHost.SetDisplayShown(FileListDisplay display) => Bar.ShowDisplay(display);
 
-    void IFoldersToolHost.SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden)
+    void IFoldersToolHost.SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? labelsPresent)
     {
         Bar.SetFamilies(familiesPresent);
+        Bar.SetLabels(labelsPresent ?? new Dictionary<string, IReadOnlyList<string>>());
         Bar.SetHidden(hidden);
     }
 
@@ -93,6 +96,19 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     public bool HideExtensionsMenuShownForReview => Bar.HideExtensionsShownForReview;
 
     public bool HideExtensionsTickedForReview => Bar.HideExtensionsTickedForReview;
+
+    // A label of the bar's Filter, ticked or unticked as a click does; the
+    // grouping by a property (null: none) as the Group menu's click does.
+    public void ChooseLabelForReview(string propertyId, string label, bool shown) => Bar.ChooseLabel(propertyId, label, shown);
+
+    public void ChooseGroupPropertyForReview(string propertyId) => Bar.ChooseGroupProperty(propertyId);
+
+    // The Filter's property submenus as the bar builds them: the property's
+    // name, then its labels with their state; and the Group menu's property items.
+    public IReadOnlyList<(string Property, IReadOnlyList<(string Label, bool IsChecked)> Labels)> FilterLabelsForReview =>
+        Bar.FilterLabelsForReview;
+
+    public IReadOnlyList<string> GroupPropertiesForReview => Bar.GroupPropertiesForReview;
 
     public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
 

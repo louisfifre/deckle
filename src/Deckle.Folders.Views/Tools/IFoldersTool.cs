@@ -123,7 +123,10 @@ public interface IFoldersToolHost
     // files the tool holds (it offers these only; none leaves the file-type
     // choices disabled), and how many files the filters hide, which its
     // button says. The window clears both when another tool takes the centre.
-    void SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden);
+    // The labels the files carry, per Labels property (null: none), are what
+    // the Filter offers under its property submenus.
+    void SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? labelsPresent = null);
 
     // The tool's own commands, in the slot on the right of the bar, or null
     // for none. Called from ShowAsync, since the window empties the slot

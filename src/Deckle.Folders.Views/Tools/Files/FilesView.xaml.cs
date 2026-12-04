@@ -249,9 +249,12 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     {
         var byPath = new Dictionary<string, FileRow>(FolderPaths.Comparer);
         foreach (FileRow row in _all) byPath[row.Entry.Path] = row;
-        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.SortEntry), e => byPath[e.Path].Mark, _host.ViewOptions);
-        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
+        FolderArranged arranged = FolderArrangement.Arrange(_all.Select(r => r.SortEntry), e => byPath[e.Path].Mark, _host.ViewOptions,
+            FoldersToolCatalog.Labels);
+        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden, arranged.LabelsPresent);
 
+        // Grouped by a property, a file with two labels is in two sections: the
+        // rows keep the order shown, a file twice, where the control's indexes read.
         _rows = [.. arranged.Entries.Select(e => byPath[e.Path])];
         ReportMarksInView();
         if (_host.ViewOptions.Group == FileGrouping.None)
@@ -262,17 +265,19 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         else
         {
             _groups = [.. arranged.Sections.Select(s =>
-                new FileGroup(SectionHeader(s, s.Entries.Count), s.Entries.Select(e => byPath[e.Path])))];
+                new FileGroup(SectionHeader(s, s.Entries.Count, _host.ViewOptions.GroupPropertyId), s.Entries.Select(e => byPath[e.Path])))];
             items.ItemsSource = new CollectionViewSource { Source = _groups, IsSourceGrouped = true }.View;
         }
         if (selected.Count > 0)
             SelectIndexes(items, [.. Enumerable.Range(0, _rows.Count).Where(i => selected.Contains(_rows[i]))]);
     }
 
-    internal static string SectionHeader(FolderSection section, int count)
+    internal static string SectionHeader(FolderSection section, int count, string? groupPropertyId = null)
     {
         string name = section.Kind switch
         {
+            FolderSectionKind.Label => section.Label ?? FoldersText.Format("ContentBar_Group_NoLabel_Format",
+                ListColumn.NameOf(groupPropertyId ?? "").ToLower(System.Globalization.CultureInfo.CurrentCulture)),
             FolderSectionKind.Folders => FoldersText.Get("ContentBar_Group_Folders"),
             FolderSectionKind.Family => ContentBar.FamilyName(section.Family!.Value),
             _ => section.Mark switch
@@ -400,7 +405,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     // The selection of the shown display, in the folder's order. Read from
     // its ranges of indexes, which Ctrl+A on thousands of items keeps as one.
     private List<FileRow> SelectedRows() =>
-        [.. SelectedIndexes(ItemsOf(Display)).Where(i => i < _rows.Count).Select(i => _rows[i])];
+        [.. SelectedIndexes(ItemsOf(Display)).Where(i => i < _rows.Count).Select(i => _rows[i]).Distinct()];
 
     private static IEnumerable<int> SelectedIndexes(ListViewBase items) =>
         items.SelectedRanges

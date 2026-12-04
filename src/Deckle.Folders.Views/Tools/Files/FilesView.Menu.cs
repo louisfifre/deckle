@@ -98,8 +98,8 @@ internal sealed partial class FilesView
             _host.SetMarksInView(null, 0, null);
             return;
         }
-        _host.SetMarksInView(place.Path, _rows.Count(r => !r.Entry.IsFolder && r.Mark == FileMark.Delete),
-            () => [.. _rows.Where(r => !r.Entry.IsFolder)
+        _host.SetMarksInView(place.Path, _rows.Distinct().Count(r => !r.Entry.IsFolder && r.Mark == FileMark.Delete),
+            () => [.. _rows.Distinct().Where(r => !r.Entry.IsFolder)
                 .Select(r => new PhotoFile(r.Name, r.Entry.Path, r.Entry.Size ?? 0, r.Entry.Modified))]);
     }
 

@@ -114,7 +114,7 @@ internal sealed partial class FilesView
             foreach (FileRow row in rows)
             {
                 row.Release(Display);
-                _rows.Remove(row);
+                while (_rows.Remove(row)) { }
                 _all.Remove(row);
             }
             // The sections' counts follow: grouped, the items are given again.

@@ -35,6 +35,36 @@ public static class FilesReview
             throw new InvalidOperationException(problem);
     }
 
+    // Groups by a Labels property (by name: Tags, or one of the person's own)
+    // through the handler the Group menu's item calls, and requires the Group
+    // menu to offer it and the section headers to be these, with their counts.
+    public static async Task GroupByPropertyAsync(FoldersWindow window, string property, params string[] headers)
+    {
+        if (!window.GroupPropertiesForReview.Contains(property))
+            throw new InvalidOperationException($"The Group menu does not offer {property}.");
+        window.ChooseGroupPropertyForReview(PropertyId(property));
+        await Task.Delay(300);
+        IReadOnlyList<string> held = Find(window).SectionHeadersForReview;
+        if (!held.SequenceEqual(headers))
+            throw new InvalidOperationException(
+                $"Grouped by {property}, the sections are [{string.Join(" | ", held)}], not [{string.Join(" | ", headers)}].");
+    }
+
+    // Ticks or unticks a label under a property of the Filter through the
+    // handler its toggle calls, and requires the rows to be as many as `rows`.
+    public static async Task FilterByLabelAsync(FoldersWindow window, string property, string label, bool shown, int rows)
+    {
+        if (!window.FilterLabelsForReview.Any(p => p.Property == property && p.Labels.Any(l => l.Label == label)))
+            throw new InvalidOperationException($"The Filter does not offer the label {label} under {property}.");
+        window.ChooseLabelForReview(PropertyId(property), label, shown);
+        await Task.Delay(300);
+        RequireRowCount(window, rows);
+    }
+
+    private static string PropertyId(string name) =>
+        FoldersToolCatalog.ItemProperties.LabelsProperties().FirstOrDefault(p => p.Name == name)?.Id
+        ?? throw new InvalidOperationException($"There is no Labels property named {name}.");
+
     // The row of that name with its two actions shown, as the pointer over it
     // shows them; nothing is pressed. Throws when the row is not on screen,
     // so the image that should show it fails.

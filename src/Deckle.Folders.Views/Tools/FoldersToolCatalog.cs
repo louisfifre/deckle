@@ -59,6 +59,10 @@ public static class FoldersToolCatalog
         }
     }
 
+    // Where the bar's filter and grouping read the labels of an item path.
+    internal static ItemLabels Labels =>
+        new([.. ItemProperties.LabelsProperties().Select(p => p.Id)], ItemProperties.LabelsOf);
+
     // The properties the list and the large rows show, one choice for the
     // process: every folder and every window shows the same, and the next
     // start reads it again (ViewProperties).
