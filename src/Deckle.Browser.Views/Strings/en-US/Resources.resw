@@ -404,9 +404,6 @@
   <data name="External_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
-  <data name="BrowserMediaTitleButton.ToolTipService.ToolTip" xml:space="preserve">
-    <value>Show the page that plays</value>
-  </data>
   <data name="BrowserMediaTitleButton.AutomationProperties.Name" xml:space="preserve">
     <value>Show the page that plays</value>
   </data>
@@ -415,6 +412,12 @@
   </data>
   <data name="BrowserMediaCloseButton.AutomationProperties.Name" xml:space="preserve">
     <value>Stop and hide</value>
+  </data>
+  <data name="BrowserMediaRailShowItem.Text" xml:space="preserve">
+    <value>Show the tab</value>
+  </data>
+  <data name="BrowserMediaSeekSlider.AutomationProperties.Name" xml:space="preserve">
+    <value>Position</value>
   </data>
   <data name="BrowserMediaPreviousButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Previous</value>

@@ -235,13 +235,16 @@ public sealed partial class BrowserWindow
 
     public bool MediaCardShownForReview => MediaCard.Visibility == Visibility.Visible;
 
-    public string MediaTitleForReview => MediaTitleText.Text;
+    public double MediaCardHeightForReview => MediaCard.ActualHeight;
 
-    public string MediaArtistForReview => MediaArtistText.Text;
+    public string MediaTitleForReview => _mediaShownTitle;
+
+    public string MediaArtistForReview => _mediaShownArtist;
 
     /// <summary>Every text the media card shows now (each TextBlock under it), as a person reads the card.
-    /// Read only: what the card says about the tab that plays is judged by the walk, not changed here.</summary>
-    public IReadOnlyList<string> MediaCardTextsForReview => [.. FindAll<TextBlock>(MediaCard).Select(t => t.Text)];
+    /// With the title button's tooltip, which holds the whole title and the site. Read only: what the card says about the tab that plays is judged by the walk, not changed here.</summary>
+    public IReadOnlyList<string> MediaCardTextsForReview => [.. FindAll<TextBlock>(MediaCard).Select(t => t.Text),
+         Microsoft.UI.Xaml.Controls.ToolTipService.GetToolTip(MediaTitleButton) as string ?? ""];
 
     /// <summary>What the panel shows to name an item: the title as its line reads it, and the site name
     /// the field shows for its address (empty when the page is not on the web). Empty list for an unknown item.</summary>
@@ -272,6 +275,16 @@ public sealed partial class BrowserWindow
     /// <summary>The item the card follows.</summary>
     public Guid? MediaItemForReview => _mediaItem?.Item.Id;
 
+    /// <summary>The bar set to a fraction of the duration, as a key or the automation sets it; false while the bar is hidden.</summary>
+    public bool SeekMediaForReview(double fraction)
+    {
+        if (MediaSeekSlider.Visibility != Visibility.Visible) return false;
+        MediaSeekSlider.Value = MediaSeekSlider.Maximum * fraction;
+        return true;
+    }
+
+    public bool MediaSeekShownForReview => MediaSeekSlider.Visibility == Visibility.Visible;
+
     public bool MediaNextEnabledForReview => MediaNextButton.IsEnabled;
 
     public bool MediaPipEnabledForReview => MediaPipButton.IsEnabled;
@@ -281,6 +294,12 @@ public sealed partial class BrowserWindow
     public bool ClickMediaMuteForReview() => InvokeByAutomation(MediaMuteButton);
 
     public bool ClickMediaCloseForReview() => InvokeByAutomation(MediaCloseButton);
+
+    public bool MediaRailShownForReview => MediaRailButton.Visibility == Visibility.Visible;
+
+    public string MediaRailTipForReview => Microsoft.UI.Xaml.Controls.ToolTipService.GetToolTip(MediaRailButton) as string ?? "";
+
+    public bool ClickMediaRailForReview() => MediaRailShownForReview && InvokeByAutomation(MediaRailButton);
 
     public bool ClickMediaTitleForReview() => InvokeByAutomation(MediaTitleButton);
 
