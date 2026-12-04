@@ -303,7 +303,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
                 sets.AddRange(Shapes.Placed(r));
                 if (isText && !content) sets.Add(("position-data", null));
-                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");
+                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)}{FrameWords(frame, c)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");
             }
             if (shape["shapeRef"] is not null)
             {
@@ -465,7 +465,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
         ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, place.Width, place.Height));
         var placed = boxes[0].Item2;
-        var placedWords = c.Places ? $", at {Workspace.Num(D(placed["x"]) - frameX)},{Workspace.Num(D(placed["y"]) - frameY)} size {Workspace.Num(D(placed["width"]))}×{Workspace.Num(D(placed["height"]))}{Draw.AskedWords(place.Width, place.Height, D(placed["width"]), D(placed["height"]))}" : "";
+        var placedWords = c.Places ? $", at {Workspace.Num(D(placed["x"]) - frameX)},{Workspace.Num(D(placed["y"]) - frameY)}{FrameWords(frame, c)} size {Workspace.Num(D(placed["width"]))}×{Workspace.Num(D(placed["height"]))}{Draw.AskedWords(place.Width, place.Height, D(placed["width"]), D(placed["height"]))}" : "";
         var hidden = Workspace.ReplacedName(name);
         updates.Add(nested
             ? ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden), ("component-id", null), ("component-file", null), ("shape-ref", null))
@@ -479,6 +479,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
 
     private static IEnumerable<JsonObject> Paragraphs(JsonObject root) =>
         (root["children"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(set => (set["children"] as JsonArray ?? []).OfType<JsonObject>());
+
+    private static string FrameWords(JsonObject? frame, ShapeChange c) =>
+        frame is not null && Workspace.Str(frame["id"]) != Shapes.Root.ToString() && Workspace.Str(frame["name"]) is { } name
+        && (string.IsNullOrWhiteSpace(c.Board) || !Workspace.PathEnds(c.Board, name))
+            ? $" in {Workspace.Q(name)}" : "";
 
     private static string In(ShapeChange c) => string.IsNullOrWhiteSpace(c.Board) ? "the page" : Workspace.Q(c.Board);
 

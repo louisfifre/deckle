@@ -1328,6 +1328,27 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_counts_x_and_y_of_a_shape_inside_an_instance_from_the_instance_corner_and_says_the_frame()
+    {
+        var w = WorldWithPanel();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 100, 100, 600, 300),
+            new ShapeSpec("component", "Box", 40, 30, 0, 0, Inside: "Card", Component: "Panel"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Box/Pied", X: 25, Y: 60));
+
+        Assert.Equal((165.0, 190.0), (Named(page, "Pied")["x"]!.GetValue<double>(), Named(page, "Pied")["y"]!.GetValue<double>()));
+        Assert.Contains("« Pied » in « Card »: at 25,60 in « Box » size", text);
+        var direct = await ChangeOnWork(w, new ShapeChange("Card", "Box", Dx: 5));
+        Assert.DoesNotContain("in « Card » size", direct);
+        Assert.Contains("x and y of a shape inside an instance (Instance/Shape) count from the instance's corner",
+            PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session, new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false))
+                .Single(t => t.Name == "change_shapes").Description);
+    }
+
+    [Fact]
     public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_bare_one_takes_any_size()
     {
         var w = await WorldWithExploration();
