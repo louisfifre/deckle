@@ -2,7 +2,7 @@ namespace PenpotMcp.Work;
 
 /// <summary>
 /// Expands the repeat of draw_shapes before any check: a shape with a repeat becomes Count shapes, the
-/// i-th shifted by i*Dx and i*Dy; the first keeps the name, the others take it followed by their rank, or continue its number when it ends with one (Site 1, Site 2, Site 3).
+/// i-th of a row shifted by i*Dx and i*Dy and each row by Row*RowDx and Row*RowDy; the first keeps the name, the others take it followed by their rank, or continue its number when it ends with one (Site 1, Site 2, Site 3).
 /// A repeated board takes along the shapes listed after it that sit inside it, at any depth, so each copy
 /// is whole; those shapes follow their own copy of the board.
 /// </summary>
@@ -28,9 +28,10 @@ internal static class Repeats
             if (taken.Contains(k)) continue;
             var s = shapes[k];
             if (s.Repeat is not { } repeat) { result.Add(s); continue; }
-            if (repeat.Count < MinCount || repeat.Count > MaxCount || !double.IsFinite(repeat.Dx) || !double.IsFinite(repeat.Dy))
+            if (repeat.Count < MinCount || repeat.Count > MaxCount || repeat.Rows < 1 || repeat.Rows > MaxCount
+                || !double.IsFinite(repeat.Dx) || !double.IsFinite(repeat.Dy) || !double.IsFinite(repeat.RowDx) || !double.IsFinite(repeat.RowDy))
                 throw new ArgumentException(
-                    $"Nothing was drawn. repeat of {Workspace.Q(s.Name)} needs a count from {MinCount} to {MaxCount} and finite dx and dy: give them and call again.");
+                    $"Nothing was drawn. repeat of {Workspace.Q(s.Name)} needs a count from {MinCount} to {MaxCount}, rows from 1 to {MaxCount} and finite dx, dy, row_dx and row_dy: give them and call again.");
 
             var inner = new List<ShapeSpec>();
             if (s.Kind == "board")
@@ -44,10 +45,17 @@ internal static class Repeats
                     if (shapes[j].Kind == "board") names.Add(shapes[j].Name);
                 }
             }
-            for (var i = 0; i < repeat.Count; i++)
+            for (var n = 0; n < repeat.Count * repeat.Rows; n++)
             {
-                var rank = i == 0 ? "" : $" {i + 1}";
-                var board = s with { Name = Copy(s.Name, i), X = s.X + i * repeat.Dx, Y = s.Y + i * repeat.Dy, Repeat = null };
+                var (row, i) = (n / repeat.Count, n % repeat.Count);
+                var rank = n == 0 ? "" : $" {n + 1}";
+                var board = s with
+                {
+                    Name = Copy(s.Name, n),
+                    X = s.X + i * repeat.Dx + row * repeat.RowDx,
+                    Y = s.Y + i * repeat.Dy + row * repeat.RowDy,
+                    Repeat = null,
+                };
                 result.Add(board);
                 if (inner.Count == 0) continue;
                 var renamed = inner.Select(c => c with

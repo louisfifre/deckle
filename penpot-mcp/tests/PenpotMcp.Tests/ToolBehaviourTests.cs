@@ -2015,6 +2015,17 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_repeat_with_rows_draws_a_grid_named_in_reading_order()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Tile", 10, 20, 30, 30, Repeat: new RepeatSpec(3, 40, 0, Rows: 2, RowDx: 5, RowDy: 50)));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var tiles = new[] { "Tile", "Tile 2", "Tile 3", "Tile 4", "Tile 5", "Tile 6" }.Select(n => Named(page, n)).ToList();
+        Assert.Equal([10.0, 50.0, 90.0, 15.0, 55.0, 95.0], tiles.Select(t => t["x"]!.GetValue<double>()));
+        Assert.Equal([20.0, 20.0, 20.0, 70.0, 70.0, 70.0], tiles.Select(t => t["y"]!.GetValue<double>()));
+    }
+
+    [Fact]
     public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
     {
         Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));

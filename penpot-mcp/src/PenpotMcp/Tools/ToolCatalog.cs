@@ -448,6 +448,9 @@ public static class ToolCatalog
                         ["count"] = new JsonObject { ["type"] = "integer", ["minimum"] = 2, ["maximum"] = 50 },
                         ["dx"] = Num("Shift to the right between two copies, default 0."),
                         ["dy"] = Num("Shift downwards between two copies, default 0."),
+                        ["rows"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 50, ["description"] = "Rows of count copies each, default 1; names rank in reading order." },
+                        ["row_dx"] = Num("Shift to the right between two rows, default 0."),
+                        ["row_dy"] = Num("Shift downwards between two rows."),
                     },
                 },
                 ["behind"] = Str("Name of a shape of the same board (or of the page) that this shape goes just under; without it a shape sits on top of the ones drawn before. Draw a card before its icon, or give behind."),
@@ -515,7 +518,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy}: the i-th copy is shifted by i*dx and i*dy and named like the first followed by its rank (Tile 2, Tile 3), or continuing its number when it ends with one (Site 1, Site 2, Site 3); a repeated board takes along the shapes listed after it that sit inside it.";
+        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy, and for a grid rows, row_dx, row_dy}: the i-th copy is shifted by i*dx and i*dy (each row by its number times row_dx and row_dy) and named like the first followed by its rank (Tile 2, Tile 3), or continuing its number when it ends with one (Site 1, Site 2, Site 3); a repeated board takes along the shapes listed after it that sit inside it.";
 
     private const string ComponentWords =
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts.";
@@ -547,10 +550,11 @@ public static class ToolCatalog
     private static RepeatSpec? ParseRepeat(JsonObject s)
     {
         if (!s.TryGetPropertyValue("repeat", out var node) || node is null) return null;
-        if (node is not JsonObject o || o.Select(p => p.Key).Except(["count", "dx", "dy"]).Any())
-            throw new ArgumentException("Parameter « repeat » must be an object {count, dx, dy}: give it and call again.");
+        if (node is not JsonObject o || o.Select(p => p.Key).Except(["count", "dx", "dy", "rows", "row_dx", "row_dy"]).Any())
+            throw new ArgumentException("Parameter « repeat » must be an object {count, dx, dy, rows, row_dx, row_dy}: give it and call again.");
         return new RepeatSpec(Args.OptionalInt(o, "count") ?? throw new ArgumentException("repeat needs a count."),
-            Args.OptionalNumber(o, "dx") ?? 0, Args.OptionalNumber(o, "dy") ?? 0);
+            Args.OptionalNumber(o, "dx") ?? 0, Args.OptionalNumber(o, "dy") ?? 0,
+            Args.OptionalInt(o, "rows") ?? 1, Args.OptionalNumber(o, "row_dx") ?? 0, Args.OptionalNumber(o, "row_dy") ?? 0);
     }
 
     private static IReadOnlyList<RunSpec>? ParseRuns(JsonObject s) =>

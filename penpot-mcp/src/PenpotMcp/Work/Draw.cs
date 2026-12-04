@@ -27,8 +27,8 @@ public sealed record ShapeSpec(
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
 
-/// <summary>Draws a shape Count times, the i-th copy shifted by i*Dx and i*Dy.</summary>
-public sealed record RepeatSpec(int Count, double Dx, double Dy);
+/// <summary>Draws a shape Count times per row over Rows rows, the i-th copy of a row shifted by i*Dx and i*Dy, each row by RowDx and RowDy.</summary>
+public sealed record RepeatSpec(int Count, double Dx, double Dy, int Rows = 1, double RowDx = 0, double RowDy = 0);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
