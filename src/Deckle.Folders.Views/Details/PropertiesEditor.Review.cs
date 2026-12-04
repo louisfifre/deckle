@@ -36,10 +36,12 @@ internal sealed partial class PropertiesEditor
     // property was created. Null too when Edit is not on.
     internal async Task<string?> AddPropertyForReviewAsync(string name)
     {
-        if (_newName is not { } box || _refusal is not { } refusal) return null;
+        if (_newName is not { } box || _refusal is null) return null;
         box.Text = name;
         await AddPropertyAsync();
-        return refusal.Visibility == Visibility.Visible ? refusal.Text : null;
+        // A created property renders the pane again, with a new refusal line,
+        // hidden: the line read is the one shown now, not the one before.
+        return _refusal is { Visibility: Visibility.Visible } refusal ? refusal.Text : null;
     }
 
     // The description typed in its box, then saved as the box saves it:

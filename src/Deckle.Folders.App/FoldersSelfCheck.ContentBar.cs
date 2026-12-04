@@ -5,8 +5,8 @@ namespace Deckle.Folders.App;
 // The one content bar of the window (spec, Moving among folders 7): in each
 // of Files, Media, Sizes and Map the window holds exactly one, shown, with its
 // four drop-downs enabled, at the place and the height of the first one seen;
-// the View is disabled in Sizes and Map, with its tooltip; the slot on its right holds the commands of Media and of Map and is empty
-// in Files and in Sizes, which the window empties when the tool changes. The
+// the View is disabled in Sizes and Map, with its tooltip; the slot on its right holds the commands of Media, of Sizes (its
+// progress, Stop and state) and of Map, and is empty in Files, which the window empties when the tool changes. The
 // map's file types through the bar's Filter are in WalkFoldersMapAsync. Ends
 // in Files, where the walk found it.
 internal static partial class FoldersSelfCheck
@@ -14,7 +14,7 @@ internal static partial class FoldersSelfCheck
     private static async Task WalkFoldersContentBarAsync(FoldersWindow window)
     {
         ContentBarReview? first = null;
-        foreach ((string tool, bool commands) in new[] { ("files", false), ("photos", true), ("sizes", false), ("map", true) })
+        foreach ((string tool, bool commands) in new[] { ("files", false), ("photos", true), ("sizes", true), ("map", true) })
         {
             await window.ShowToolForReviewAsync(tool);
             ContentBarReview bar = window.ContentBarForReview();

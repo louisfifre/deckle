@@ -58,6 +58,11 @@ internal static partial class FoldersSelfCheck
             ?? throw new InvalidOperationException("The map's list held no LICENSE row.");
         RequireBar(graphKeys.SequenceEqual(fileKeys),
             $"The graph's node menu holds [{string.Join(", ", graphKeys)}], not the list's [{string.Join(", ", fileKeys)}].");
+        // Asking for a row's menu selects that row, as a right click does in
+        // File Explorer: the skill is selected again for its graph and links.
+        // Its panel and graph are built once the tool has shown the selection.
+        await window.SelectForReviewAsync(@".claude\skills\publier-version\SKILL.md");
+        for (int waited = 0; MapReview.GraphLineTips(window) is not { Count: > 0 } && waited < 3000; waited += 100) await Task.Delay(100);
 
         // The pointer over a node of the graph lights it and its links and dims
         // the others, until it leaves: over the middle node every node stays

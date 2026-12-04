@@ -411,8 +411,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     private MapListFilter CurrentFilter() => new(AlwaysReadBox.IsChecked == true, _hiddenKinds);
 
     // The panel of an item.
-    private UIElement DetailsOf(MapInventory map, MapItem item) =>
-        _details = MapDetails.For(map, item, BuildGraphMenu, g => _graph = g);
+    private UIElement DetailsOf(MapInventory map, MapItem item)
+    {
+        _graph = null;
+        return _details = MapDetails.For(map, item, BuildGraphMenu, g => _graph = g);
+    }
 
     // The graph of the panel last built, none when the item has no link.
     private MapLinkGraph? _graph;

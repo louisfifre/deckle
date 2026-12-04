@@ -58,8 +58,16 @@ internal sealed partial class MapView
     private void ShowMenu(MenuFlyout menu, FrameworkElement anchor)
     {
         _shownMenu = menu;
+        // The self-check's window stands off every monitor, and a menu left
+        // free to leave the window is brought back onto one, where the run's
+        // guard sees it: shown for the review, it stays in the window, as the
+        // window's own review menus do (FoldersWindow.ShowReviewMenu).
+        if (_menuInWindowForReview) menu.ShouldConstrainToRootBounds = true;
+        _menuInWindowForReview = false;
         menu.ShowAt(anchor);
     }
+
+    private bool _menuInWindowForReview;
 
     // The row asked on is selected first, as the file tool does, so the menu
     // never acts on what the person cannot see chosen.
@@ -166,6 +174,7 @@ internal sealed partial class MapView
         ItemMenuButton? button = Descendants<ItemMenuButton>(container).FirstOrDefault();
         if (button is null) return null;
         button.SetPointerOver(true);
+        _menuInWindowForReview = true;
         OnRowMenuClick(button, new RoutedEventArgs());
         return _shownMenu is { } menu ? ItemMenu.Keys(menu) : null;
     }

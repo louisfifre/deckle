@@ -34,7 +34,8 @@ internal static partial class FoldersSelfCheck
         await window.SetPropertiesEditForReviewAsync(true);
         Require(!string.IsNullOrEmpty(await window.AddPropertyForReviewAsync("  ")), "An empty property name was not refused in words.");
         Require(!string.IsNullOrEmpty(await window.AddPropertyForReviewAsync("tags")), "A built-in property name was not refused in words.");
-        Require(await window.AddPropertyForReviewAsync("Seen") is null, "The property Seen was not created.");
+        string? seenRefused = await window.AddPropertyForReviewAsync("Seen");
+        Require(seenRefused is null, $"The property Seen was not created: {seenRefused}");
         Require(!string.IsNullOrEmpty(await window.AddPropertyForReviewAsync("seen")), "A name already taken was not refused in words.");
         await window.SetPropertiesEditForReviewAsync(false);
 

@@ -84,12 +84,14 @@ internal static partial class FoldersSelfCheck
         await WalkFoldersFileKeysAsync(window);
 
         // The bar's sort and grouping, set through the handlers its menus call
-        // (spec, "Moving among folders" 7): Size descending puts the biggest
-        // file first after the folders, and Group Type makes one section per
-        // family, the folders in a first one, each header with its count. The
+        // (spec, "Moving among folders" 7): Group Type makes one section per
+        // family, the folders in a first one, each header with its count, and
+        // Size descending orders each section, so the first file is the
+        // biggest of the first family: Tarifs-2026.pdf among the Documents,
+        // while the bigger notes-2023.zip heads the Other section below. The
         // walk then puts the order and the grouping back for the states below.
         await capture("files-sorted-grouped", () => FilesReview.SortAndGroupAsync(
-            window, FileSortKey.Size, true, FileGrouping.Type, "notes-2023.zip",
+            window, FileSortKey.Size, true, FileGrouping.Type, "Tarifs-2026.pdf",
             "Folders · 4", "Documents · 4", "Other · 1"));
         await capture("files-sorted-grouped-gallery", () => FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery));
         await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
@@ -119,6 +121,10 @@ internal static partial class FoldersSelfCheck
 
         await capture("files-empty-folder", async () =>
         {
+            // CurrentFolderForReview is the added folder, the root, whichever
+            // of its folders the window stands in: the folder entered is named
+            // from it before going in.
+            string entered = Path.Combine(window.CurrentFolderForReview ?? "", SampleFolder.EmptyFolderName);
             await window.OpenForReviewAsync(SampleFolder.EmptyFolderName);
             // None of the folder left may stay in the centre.
             FilesReview.RequireRowCount(window, 0);
@@ -134,7 +140,7 @@ internal static partial class FoldersSelfCheck
             try
             {
                 string? marked = await window.FolderTreeMarkForReviewAsync();
-                if (marked is null || !string.Equals(marked, window.CurrentFolderForReview, StringComparison.OrdinalIgnoreCase))
+                if (marked is null || !string.Equals(marked, entered, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"The folder tree marks {marked ?? "nothing"}, not the folder entered.");
             }
             finally

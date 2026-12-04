@@ -119,12 +119,17 @@ public sealed partial class FoldersWindow
     }
 
     // The address field's width as drawn.
-    public double AddressWidthForReview => Address.ActualWidth;
+    // The address's column, which carries the floor (AddressMinWidth, the
+    // column's MinWidth); the field inside keeps its margin of 2 on each side.
+    public double AddressWidthForReview => TopRow.ColumnDefinitions[1].ActualWidth;
 
     // Opens the More menu and presses its details item as a click takes it;
     // returns false when the menu has no such item.
     public async Task<bool> PressMoreDetailsForReviewAsync()
     {
+        // In the window, as the window's other review menus (ShowReviewMenu):
+        // free, the menu of a window off every monitor is brought onto one.
+        MoreFlyout.ShouldConstrainToRootBounds = true;
         MoreFlyout.ShowAt(TopRowMore);
         await Task.Delay(300);
         ToggleMenuFlyoutItem? item = MoreFlyout.Items.OfType<ToggleMenuFlyoutItem>().FirstOrDefault(i => Equals(i.Tag, MoreDetailsTag));
