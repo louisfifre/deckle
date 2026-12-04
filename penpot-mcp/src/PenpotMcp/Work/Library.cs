@@ -76,7 +76,7 @@ internal sealed class Library(List<(Guid LibraryId, string LibraryName, PenpotFi
         foreach (var (property, value) in given)
         {
             if (!wanted.ContainsKey(property.Trim()))
-                throw new InvalidOperationException($"{Workspace.Q(name)} has no property {Workspace.Q(property)}: its properties are {Workspace.Names(wanted.Keys)}.");
+                throw new InvalidOperationException($"{Workspace.Q(name)} has no property {Workspace.Q(property)}: its properties are {string.Join("; ", wanted.Keys.Select(k => $"{k} ({string.Join(", ", siblings.Select(x => ComponentChanges.VariantProperties(x.C).GetValueOrDefault(k)).OfType<string>().Distinct())})"))}.");
             wanted[property.Trim()] = value.Trim();
         }
         var hits = siblings.Where(k => SameProperties(ComponentChanges.VariantProperties(k.C), wanted)).ToList();

@@ -366,6 +366,20 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Copy_board_names_the_paths_when_inside_gives_two_boards_the_same_name()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"),
+            new ShapeSpec("board", "Tab", 0, 300, 50, 50));
+        await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 500, 0, null, false, Ct);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Tab", "Tab 2", 0, 0, null, false, Ct, "Pane"));
+        Assert.Contains("« Window/Pane », « Window 2/Pane »; write Parent/Child to choose", e.Message);
+    }
+
+    [Fact]
     public async Task Draw_inside_takes_a_path_when_a_copy_gives_two_boards_the_same_name_and_a_board_drawn_in_the_call_wins_a_bare_name()
     {
         var w = await WorldWithExploration();
@@ -2055,6 +2069,8 @@ public class ToolBehaviourTests
 
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Pressed" })));
         Assert.Contains("No single variant", e.Message);
+        var wrong = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["States"] = "Rest" })));
+        Assert.Contains("its properties are State (Rest, Hover", wrong.Message);
         var e2 = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Rest" }, Fill: "#000000")));
         Assert.Contains("variant with other changes", e2.Message);
     }
