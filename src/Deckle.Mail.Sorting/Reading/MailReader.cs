@@ -42,7 +42,9 @@ public static partial class MailReader
         var parts = encrypted ? [] : LeafParts(message.Body);
 
         var html = encrypted ? null : message.HtmlBody;
-        var text = encrypted ? "" : message.TextBody ?? (html is null ? "" : HtmlText.Convert(html));
+        // An invitation sent as a lone text/calendar part has no other body: its
+        // event (summary, start, place) is the text a model must read.
+        var text = encrypted ? "" : message.TextBody ?? (html is null ? CalendarBody(parts) ?? "" : HtmlText.Convert(html));
 
         var unreadable = encrypted ? UnreadableReason.Encrypted
             : CountNonBlank(text) < MinimumReadableCharacters && parts.Any(leaf => leaf.Part.ContentType.IsMimeType("image", "*"))
@@ -74,8 +76,18 @@ public static partial class MailReader
             BulkHeaders = message.Headers.Contains("List-Unsubscribe"),
             // Auto-Submitted: no means a person sent it; any other value is a machine's.
             AutoReply = message.Headers["Auto-Submitted"] is { } auto && !auto.Trim().Equals("no", StringComparison.OrdinalIgnoreCase),
+            To = message.To.Mailboxes.Select(m => m.ToString()).ToList(),
+            Cc = message.Cc.Mailboxes.Select(m => m.ToString()).ToList(),
         };
     }
+
+    // The calendar part that stands for the body: one not sent as a file.
+    private static string? CalendarBody(List<(MimeEntity Part, Multipart? Parent)> parts) =>
+        parts.Select(leaf => leaf.Part).OfType<TextPart>()
+            .FirstOrDefault(part => part.ContentType.IsMimeType("text", "calendar") && !IsSentAsFile(part))?.Text;
+
+    private static bool IsSentAsFile(MimePart part) =>
+        part.ContentDisposition?.Disposition == ContentDisposition.Attachment || !string.IsNullOrEmpty(part.FileName);
 
     // MimeKit strips the angle brackets of message ids; the core's ids keep them.
     private static string Bracket(string id) => $"<{id.Trim('<', '>')}>";
@@ -225,10 +237,11 @@ public static partial class MailReader
             return false;
         }
 
-        // Signatures prove the mail; a calendar alternative only repeats the invitation in the body.
+        // Signatures prove the mail; a calendar alternative only repeats the
+        // invitation in the body, and a calendar part not sent as a file is the body.
         if (type.IsMimeType("application", "pkcs7-signature") || type.IsMimeType("application", "pgp-signature")
             || type.IsMimeType("application", "x-pkcs7-signature")
-            || (type.IsMimeType("text", "calendar") && parent?.ContentType.IsMimeType("multipart", "alternative") == true))
+            || (type.IsMimeType("text", "calendar") && (parent?.ContentType.IsMimeType("multipart", "alternative") == true || !IsSentAsFile(mime))))
         {
             return false;
         }

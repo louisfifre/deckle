@@ -13,4 +13,10 @@ public sealed record ReadMail(Mail Envelope, string Text)
 
     /// <summary>True when an Auto-Submitted header says a machine sent it (anything but "no").</summary>
     public bool AutoReply { get; init; }
+
+    /// <summary>The To addresses as written, so a model can tell whom a request is addressed to.</summary>
+    public IReadOnlyList<string> To { get; init; } = [];
+
+    /// <summary>The Cc addresses as written: an owner only in copy is not the one asked.</summary>
+    public IReadOnlyList<string> Cc { get; init; } = [];
 }
