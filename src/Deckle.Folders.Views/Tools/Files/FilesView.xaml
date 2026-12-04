@@ -226,6 +226,7 @@
                                  does not fit. -->
                             <TextBlock Margin="10,8"
                                        Text="{x:Bind PreviewText, Mode=OneWay}"
+                                       FontFamily="{x:Bind PreviewFontFamily}"
                                        Visibility="{x:Bind PreviewTextVisibility, Mode=OneWay}"
                                        Style="{StaticResource CaptionTextBlockStyle}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"

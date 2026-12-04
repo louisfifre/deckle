@@ -240,6 +240,17 @@ public static class FilesReview
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
     }
 
+    // Requires the gallery tile of this code file to show the beginning of its
+    // text, in a monospace font, with the text starting as given.
+    public static void RequireCodePreview(Window window, string name, string startsWith)
+    {
+        (string Text, bool Monospace)? preview = Find(window).TextPreviewForReview(name);
+        if (preview is null) throw new InvalidOperationException($"The tile of {name} shows no text.");
+        if (!preview.Value.Text.StartsWith(startsWith, StringComparison.Ordinal))
+            throw new InvalidOperationException($"The tile of {name} shows \"{preview.Value.Text}\", not a text starting with \"{startsWith}\".");
+        if (!preview.Value.Monospace) throw new InvalidOperationException($"The text of the tile of {name} is not in a monospace font.");
+    }
+
     // Waits until the large row of each item shows its picture in place of the
     // icon. Throws after a few seconds with the items still without one.
     public static async Task RequireLargePicturesAsync(Window window, params string[] names)

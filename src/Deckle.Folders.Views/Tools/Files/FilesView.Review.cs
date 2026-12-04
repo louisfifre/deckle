@@ -299,6 +299,16 @@ internal sealed partial class FilesView
         return missing;
     }
 
+    // The text preview of this file's gallery tile and whether it is drawn in
+    // a monospace font; null while the tile has no text.
+    internal (string Text, bool Monospace)? TextPreviewForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row?.PreviewText is not { } text) return null;
+        string family = row.PreviewFontFamily.Source;
+        return (text, family.Contains("Mono", StringComparison.OrdinalIgnoreCase) || family.Contains("Consolas", StringComparison.OrdinalIgnoreCase));
+    }
+
     // The names among these whose large row still draws no picture, a photo's
     // or a video's, or a folder's poster; each is scrolled into view first,
     // which realizes its row and so asks for the picture. Empty once they all

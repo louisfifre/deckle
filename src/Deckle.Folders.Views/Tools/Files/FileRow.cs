@@ -326,6 +326,14 @@ internal sealed class FileRow : INotifyPropertyChanged
         }
     }
 
+    // Monospace for a code or data file, the type ramp's own font for prose.
+    private static readonly Microsoft.UI.Xaml.Media.FontFamily MonospaceFont = new("Cascadia Mono, Consolas");
+
+    public Microsoft.UI.Xaml.Media.FontFamily PreviewFontFamily =>
+        !Entry.IsFolder && TextPreviewReader.IsCode(Entry.Path)
+            ? MonospaceFont
+            : (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["ContentControlThemeFontFamily"];
+
     public Visibility PreviewTextVisibility => _previewText is null ? Visibility.Collapsed : Visibility.Visible;
 
     private bool HasPreview => _thumbnail is not null || _previewText is not null;
