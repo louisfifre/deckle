@@ -47,6 +47,28 @@ internal static class ComfortWalk
         + "<p style=\"padding:0 48px\">The second line has another needle, and nothing else.</p>"
         + "<p style=\"padding:0 48px\">The last line ends with a needle.</p></body></html>";
 
+    private const string ArticleTitle = "A long walk through the walk pages";
+
+    private static string ArticlePage()
+    {
+        var text = new StringBuilder();
+        for (int i = 1; i <= 6; i++)
+            text.Append($"<p>Paragraph {i} of the walk article. A reader opens a page like this one to read it without what surrounds it, "
+                + "and a page that is an article holds a long run of sentences in plain paragraphs, one after another, so that the engine "
+                + "finds the text worth reading. This one goes on for a while, with commas, and with enough words that its length counts "
+                + "for the measure of what the page is about, and not for what sits around it in the bars and the side columns.</p>");
+        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + ArticleTitle + "</title></head>"
+            + "<body><nav id=\"top\"><a href=\"/page1.html\">Site navigation home</a> <a href=\"/page2.html\">Site navigation news</a> "
+            + "<a href=\"/page3.html\">Site navigation about</a></nav>"
+            + "<article><h1>" + ArticleTitle + "</h1>" + text + "</article>"
+            + "<aside><ul><li><a href=\"/page1.html\">Side link one</a></li><li><a href=\"/page2.html\">Side link two</a></li>"
+            + "<li><a href=\"/page3.html\">Side link three</a></li></ul></aside></body></html>";
+    }
+
+    private const string FormPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>A short form</title></head>"
+        + "<body><form><label>Name <input name=\"n\"></label><button>Send</button></form></body></html>";
+
     private const string AudioPage =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Audio page</title></head>"
         + "<body style=\"margin:0;background:#4a235a;color:#fff;font-family:Segoe UI,sans-serif\">"
@@ -150,6 +172,8 @@ internal static class ComfortWalk
                 + $"<h1 style=\"padding:48px\">{title}</h1></body></html>");
         }
         await File.WriteAllTextAsync(Path.Combine(pages, "needle.html"), NeedlePage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "article.html"), ArticlePage());
+        await File.WriteAllTextAsync(Path.Combine(pages, "form.html"), FormPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "audio.html"), AudioPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "playlist.html"), PlaylistPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "video.html"), VideoPage);
@@ -910,6 +934,74 @@ internal static class ComfortWalk
             });
         }
         browser.CloseTab(video);
+        await browser.SelectAsync(home);
+        await Task.Delay(300);
+        const string ReadPage = "(function(){return {title:document.title,paragraphs:document.querySelectorAll('p').length,"
+            + "navigation:document.body.innerText.indexOf('Site navigation')>=0,side:document.body.innerText.indexOf('Side link')>=0,"
+            + "reading:document.documentElement.hasAttribute('data-deckle-reader'),font:getComputedStyle(document.body).fontFamily};})()";
+
+        async Task<System.Text.Json.JsonElement> ReadShownPage()
+        {
+            using var parsed = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(ReadPage));
+            return parsed.RootElement.Clone();
+        }
+
+        Guid article = await browser.OpenTabAsync(new Uri($"{Origin}/article.html"));
+        await Gesture("reader-button-shows-on-an-article", async s =>
+        {
+            s.Via = "the button's visibility after the page loaded";
+            Check(await browser.ProbeReaderForReviewAsync(), "the article page was not found readerable");
+            await WaitUntil(() => browser.ReaderButtonShownForReview, "the reader button shown");
+        });
+        await Gesture("shortcut-reader-view-opens-the-article", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            System.Text.Json.JsonElement before = await ReadShownPage();
+            Check(before.GetProperty("navigation").GetBoolean() && before.GetProperty("side").GetBoolean(), "the article page lacks its navigation bar or side links");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown");
+            System.Text.Json.JsonElement reader = await ReadShownPage();
+            Check(reader.GetProperty("reading").GetBoolean(), "the document is not the reader's");
+            Check(reader.GetProperty("title").GetString() == ArticleTitle, $"the reader's title was \"{reader.GetProperty("title").GetString()}\"");
+            Check(reader.GetProperty("paragraphs").GetInt32() == 6, $"the reader holds {reader.GetProperty("paragraphs").GetInt32()} paragraphs, not 6");
+            Check(!reader.GetProperty("navigation").GetBoolean() && !reader.GetProperty("side").GetBoolean(), "the navigation bar or the side links are still shown");
+            Check(reader.GetProperty("font").GetString()!.Contains("Segoe UI", StringComparison.Ordinal), "the reader's font is not the system's");
+            Check(browser.ReaderButtonShownForReview, "the reader button is not shown while the reader shows");
+        });
+        await Gesture("shortcut-reader-view-brings-the-page-back", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            await browser.WaitForReaderIdleForReview();
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left");
+            await WaitScriptIs("document.documentElement.hasAttribute('data-deckle-reader')", "false", "the original page back");
+            await WaitScriptIs("document.body.innerText.indexOf('Site navigation')>=0", "true", "the navigation bar back");
+            await WaitUntil(() => browser.ReaderButtonShownForReview, "the reader button shown again");
+        });
+        await Gesture("reader-button-opens-and-back-leaves", async s =>
+        {
+            s.Via = "the button's own invoke, then the back command's handler";
+            await browser.WaitForReaderIdleForReview();
+            s.Mark();
+            Check(browser.ClickReaderForReview(), "the reader button could not be pressed");
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown by the button");
+            await browser.WaitForReaderIdleForReview();
+            browser.RunShortcutForReview(ShortcutCommand.Back);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left by Back");
+            await WaitScriptIs("document.body.innerText.indexOf('Site navigation')>=0", "true", "the original page back");
+        });
+        browser.CloseTab(article);
+
+        Guid form = await browser.OpenTabAsync(new Uri($"{Origin}/form.html"));
+        await Gesture("reader-button-hidden-on-a-form", async s =>
+        {
+            s.Via = "the button's visibility after the probe ran";
+            Check(!await browser.ProbeReaderForReviewAsync(), "a short form was found readerable");
+            Check(!browser.ReaderButtonShownForReview, "the reader button shows on a short form");
+        });
+        browser.CloseTab(form);
         await browser.SelectAsync(home);
         await Task.Delay(300);
         context.Step("browser/comfort done");

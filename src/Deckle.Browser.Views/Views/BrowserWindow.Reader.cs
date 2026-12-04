@@ -104,4 +104,22 @@ public sealed partial class BrowserWindow
         SetReader(panel, ReaderState.None);
         core.Reload();
     }
+
+    public bool ReaderButtonShownForReview => ReaderButton.Visibility == Visibility.Visible;
+
+    public bool ReaderReadingForReview => _shown?.Reader == ReaderState.Reading;
+
+    public bool ClickReaderForReview() => InvokeByAutomation(ReaderButton);
+
+    public async Task<bool> ProbeReaderForReviewAsync()
+    {
+        if (_shown is not { } panel || panel.View?.CoreWebView2 is not { } core) return false;
+        await ProbeReaderAsync(panel, core);
+        return panel.Reader != ReaderState.None;
+    }
+
+    public async Task WaitForReaderIdleForReview()
+    {
+        while (_readerBusy) await Task.Delay(20);
+    }
 }
