@@ -2558,6 +2558,48 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_text_with_a_private_use_glyph_keeps_it_when_drawn_and_changed()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 100),
+            new ShapeSpec("text", "Title", 0, 0, 200, 20, Inside: "Card", Text: "\uE713 Settings"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(["\uE713 Settings"], Runs(Named(page, "Title")));
+        await ChangeOnWork(w, new ShapeChange("Card", "Title", Text: "\uE715 Mail \uF8FF"));
+        Assert.Equal(["\uE715 Mail \uF8FF"], Runs(Named(page, "Title")));
+    }
+
+    [Fact]
+    public async Task Setting_only_the_width_of_a_text_leaves_its_y_and_its_boxes_where_they_were()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 50, 70, 300, 100),
+            new ShapeSpec("text", "Plain", 0, 0, 200, 20, Inside: "Card", Text: "Hello world"),
+            new ShapeSpec("text", "Centered", 0, 0, 200, 40, Inside: "Card", Text: "Hello world", VerticalAlign: "center", TextAlign: "center"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Named(page, "Plain")["growType"] = "auto-height";
+        var before = (Named(page, "Plain")["y"]!.GetValue<double>(), Named(page, "Centered")["y"]!.GetValue<double>());
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Plain", Width: 150), new ShapeChange("Card", "Centered", Width: 120));
+
+        foreach (var name in new[] { "Plain", "Centered" })
+        {
+            var text = Named(page, name);
+            Assert.Equal(70.0, text["y"]!.GetValue<double>());
+            Assert.Equal(70.0, text["selrect"]!["y"]!.GetValue<double>());
+            Assert.Equal(70.0, text["points"]![0]!["y"]!.GetValue<double>());
+            Assert.Equal(50.0, text["x"]!.GetValue<double>());
+        }
+        Assert.Equal((70.0, 70.0), before);
+        Assert.Equal(150.0, Named(page, "Plain")["width"]!.GetValue<double>());
+        Assert.Equal(20.0, Named(page, "Plain")["height"]!.GetValue<double>());
+        var sets = w.Fake.AllChanges.Where(c => c["type"]!.GetValue<string>() == "mod-obj").SelectMany(c => c["operations"]!.AsArray())
+            .Select(o => o!["attr"]!.GetValue<string>()).Distinct().Order().ToList();
+        Assert.DoesNotContain("grow-type", sets);
+        Assert.DoesNotContain("vertical-align", sets);
+    }
+
+    [Fact]
     public async Task Change_shapes_refuses_two_explicit_changes_that_find_the_same_shape_naming_both_positions_but_lets_an_explicit_one_win_over_a_wildcard()
     {
         var w = await WorldWithExploration();
