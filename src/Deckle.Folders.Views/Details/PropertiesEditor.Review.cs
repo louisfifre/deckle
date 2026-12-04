@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
@@ -16,6 +17,17 @@ internal sealed partial class PropertiesEditor
         if (value is null || !_boxes.TryGetValue(value.Property.Id, out AutoSuggestBox? box)) return false;
         box.Text = label;
         await SubmitQueryAsync(box, value.Property.Id, label);
+        return true;
+    }
+
+    // Keep or Delete pressed as a click on its toggle presses it. False when
+    // Edit is not on or the selection holds no file.
+    internal async Task<bool> PressMarkForReviewAsync(FileMark mark)
+    {
+        ToggleButton? toggle = mark == FileMark.Keep ? _keepToggle : _deleteToggle;
+        if (toggle is null) return false;
+        toggle.IsChecked = toggle.IsChecked != true;
+        await PressMarkAsync(mark);
         return true;
     }
 

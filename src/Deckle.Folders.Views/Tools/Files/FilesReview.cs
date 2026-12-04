@@ -61,6 +61,22 @@ public static class FilesReview
             throw new InvalidOperationException(problem);
     }
 
+    // Requires the item's row to show the word of that mark (none for
+    // FileMark.None) once the store has been read again: a mark given in the
+    // Details pane reaches the row. Throws with what is wrong.
+    public static async Task RequireMarkWordAsync(Window window, string name, FileMark mark)
+    {
+        FilesView view = Find(window);
+        string? problem = null;
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            await Task.Delay(150);
+            problem = view.CheckMarkWordForReview(name, mark);
+            if (problem is null) return;
+        }
+        throw new InvalidOperationException(problem);
+    }
+
     // Several items selected as Ctrl+click on each selects them, with the
     // panel of the group. Throws when one is not in the folder.
     public static async Task SelectAsync(Window window, params string[] names)

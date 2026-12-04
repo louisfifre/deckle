@@ -30,6 +30,8 @@ internal sealed partial class PropertiesEditor
         if (!_loaded) return;
         _content.Children.Clear();
         _boxes.Clear();
+        _keepToggle = null;
+        _deleteToggle = null;
         _description = null;
         _newName = null;
         if (_editing) RenderEditing();
@@ -191,6 +193,15 @@ internal sealed partial class PropertiesEditor
             && l.Contains(typed.Trim(), StringComparison.CurrentCultureIgnoreCase)),
     ];
 
+    // A press of Keep or Delete, once the toggle has taken its new state: the
+    // mark when it is on, none when the press released it.
+    private Task PressMarkAsync(FileMark pressed)
+    {
+        ToggleButton? toggle = pressed == FileMark.Keep ? _keepToggle : _deleteToggle;
+        if (toggle is null || _keepToggle is null || _deleteToggle is null) return Task.CompletedTask;
+        return SetMarkAsync(toggle.IsChecked == true ? pressed : FileMark.None, _keepToggle, _deleteToggle);
+    }
+
     // Keep and Delete, one at most.
     private void EditMark(StackPanel block, ItemPropertyValue value)
     {
@@ -201,8 +212,10 @@ internal sealed partial class PropertiesEditor
         ToggleButton keep = MarkToggle(PhotoGlyphs.Keep, FoldersText.Get("Marks_Keep"), held == MarkLabels.Keep);
         ToggleButton delete = MarkToggle(PhotoGlyphs.Delete, FoldersText.Get("Marks_Delete"), held == MarkLabels.Delete);
         Grid.SetColumn(delete, 1);
-        keep.Click += async (_, _) => await SetMarkAsync(keep.IsChecked == true ? FileMark.Keep : FileMark.None, keep, delete);
-        delete.Click += async (_, _) => await SetMarkAsync(delete.IsChecked == true ? FileMark.Delete : FileMark.None, keep, delete);
+        _keepToggle = keep;
+        _deleteToggle = delete;
+        keep.Click += async (_, _) => await PressMarkAsync(FileMark.Keep);
+        delete.Click += async (_, _) => await PressMarkAsync(FileMark.Delete);
         buttons.Children.Add(keep);
         buttons.Children.Add(delete);
         block.Children.Add(buttons);

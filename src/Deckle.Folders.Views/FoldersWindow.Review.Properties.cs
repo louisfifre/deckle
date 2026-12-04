@@ -24,6 +24,13 @@ public sealed partial class FoldersWindow
     public async Task SetPropertiesEditForReviewAsync(bool on) =>
         await (await PropertiesEditorForReviewAsync()).SetEditingAsync(on);
 
+    // Keep or Delete pressed in Edit, as its toggle is.
+    public async Task PressMarkForReviewAsync(FileMark mark)
+    {
+        if (!await (await PropertiesEditorForReviewAsync()).PressMarkForReviewAsync(mark))
+            throw new InvalidOperationException("The pane offers no Keep or Delete toggle for this selection.");
+    }
+
     // The label typed in the property's box and Enter pressed.
     public async Task AddLabelForReviewAsync(string propertyName, string label)
     {

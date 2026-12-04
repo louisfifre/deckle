@@ -47,6 +47,8 @@ internal sealed partial class PropertiesEditor
     private string _descriptionKept = "";
     private TextBox? _newName;
     private TextBlock? _refusal;
+    private ToggleButton? _keepToggle;
+    private ToggleButton? _deleteToggle;
 
     public PropertiesEditor(ItemPropertyStore store, FileMarkQueue queue, IReadOnlyList<string> paths)
     {

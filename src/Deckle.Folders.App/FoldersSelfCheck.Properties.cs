@@ -43,6 +43,31 @@ internal static partial class FoldersSelfCheck
         Require((await window.PropertiesTextsForReviewAsync()).Contains("Seen"), "The property Seen was not offered on another file.");
         await window.SetPropertiesEditForReviewAsync(false);
 
+        // The mark in Edit: Keep pressed shows in the pane's reading and on the
+        // file's row; pressed again it is released.
+        await window.SelectForReviewAsync("Tarifs-2026.pdf");
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.PressMarkForReviewAsync(FileMark.Keep);
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require((await window.PropertiesTextsForReviewAsync()).Contains("Keep"), "The mark Keep did not show after leaving Edit.");
+        await FilesReview.RequireMarkWordAsync(window, "Tarifs-2026.pdf", FileMark.Keep);
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.PressMarkForReviewAsync(FileMark.Keep);
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require(!(await window.PropertiesTextsForReviewAsync()).Contains("Keep"), "Pressing Keep again did not clear the mark.");
+        await FilesReview.RequireMarkWordAsync(window, "Tarifs-2026.pdf", FileMark.None);
+
+        // Several items selected: the description gives way to its sentence and
+        // a label goes to every one of them.
+        await FilesReview.SelectAsync(window, "Tarifs-2026.pdf", "notes-2023.zip");
+        await window.SetPropertiesEditForReviewAsync(true);
+        Require((await window.PropertiesTextsForReviewAsync()).Contains("Select one item to write its description"),
+            "The description of several items did not say to select one item.");
+        await window.AddLabelForReviewAsync("Tags", "both");
+        await window.SetPropertiesEditForReviewAsync(false);
+        await window.SelectForReviewAsync("Tarifs-2026.pdf");
+        Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the first.");
         await window.SelectForReviewAsync("notes-2023.zip");
+        Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the second.");
     }
 }
