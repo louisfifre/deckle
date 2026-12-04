@@ -16,6 +16,7 @@ namespace Deckle.Browser.App;
 //   2. F11 puts the window in full screen: the presenter asked for, the panel
 //      gone, the page card flush with the edges; photographed (fullscreen);
 //      F11 again brings all of it back;
+//      the row's full-screen button does what F11 does;
 //   3. the page's own full screen does the same, and its end ends the
 //      window's (the handler of the engine's event: see the step);
 //   4. a page longer than the window shows the engine's overlay scroll bars:
@@ -103,6 +104,22 @@ internal static class WindowWalk
 
         await Task.Delay(300);
         Check("fullscreen-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
+            $"before: {paneBefore} | after: {browser.PaneStateForReview}");
+
+        // 2b. The row's buttons: toggle and full screen on the left, back,
+        // forward and reload on the right; the full-screen button runs F11's
+        // path, and F11 brings the window back.
+        string order = browser.ButtonRowOrderForReview;
+        Check("button-row-order", order == "pane-toggle,full-screen,back,forward,reload", order);
+        bool invoked = browser.ClickFullScreenForReview();
+        Check("fullscreen-button-enters", invoked && browser.IsFullScreen && Presenter.Last == true && !browser.PaneVisibleForReview,
+            $"invoked={invoked}; full={browser.IsFullScreen}; presenter={Presenter.Last}");
+        await Task.Delay(100);
+        browser.RunShortcut(ShortcutCommand.FullScreen);
+        Check("fullscreen-key-leaves-after-the-button", !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview,
+            $"full={browser.IsFullScreen}; presenter={Presenter.Last}");
+        await Task.Delay(300);
+        Check("fullscreen-button-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
             $"before: {paneBefore} | after: {browser.PaneStateForReview}");
 
         // 3. The page's own full screen, through the handler of the engine's
