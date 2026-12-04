@@ -41,10 +41,23 @@ internal sealed partial class FilesView
         {
             FoldersToolCatalog.ViewProperties.Changed -= OnViewPropertiesChanged;
             FoldersToolCatalog.ViewProperties.Changed += OnViewPropertiesChanged;
+            FoldersToolCatalog.ViewProperties.HideExtensionsChanged -= OnHideExtensionsChanged;
+            FoldersToolCatalog.ViewProperties.HideExtensionsChanged += OnHideExtensionsChanged;
             SyncViewProperties();
         };
-        Unloaded += (_, _) => FoldersToolCatalog.ViewProperties.Changed -= OnViewPropertiesChanged;
+        Unloaded += (_, _) =>
+        {
+            FoldersToolCatalog.ViewProperties.Changed -= OnViewPropertiesChanged;
+            FoldersToolCatalog.ViewProperties.HideExtensionsChanged -= OnHideExtensionsChanged;
+        };
     }
+
+    // The gallery's names follow the option at once, on the rows already read.
+    private void OnHideExtensionsChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        bool hide = FoldersToolCatalog.ViewProperties.HideExtensions;
+        foreach (FileRow row in _all) row.SetHideExtension(hide);
+    });
 
     private void OnViewPropertiesChanged(PropertyView view) => DispatcherQueue.TryEnqueue(SyncViewProperties);
 

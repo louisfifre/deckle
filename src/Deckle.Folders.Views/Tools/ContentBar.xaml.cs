@@ -20,12 +20,18 @@ internal sealed partial class ContentBar : UserControl
     private readonly MenuFlyout _filterMenu = new();
     private readonly MenuFlyoutSeparator _propertiesSeparator = new();
     private readonly MenuFlyoutSubItem _propertiesMenu = new() { Text = FoldersText.Get("ContentBar_View_Properties") };
+    private readonly ToggleMenuFlyoutItem _hideExtensionsItem = new()
+    {
+        Text = FoldersText.Get("ContentBar_View_HideExtensions"),
+        IsChecked = FoldersToolCatalog.ViewProperties.HideExtensions,
+    };
     private IReadOnlyList<MapFileFamily> _families = [];
     private int _hidden;
 
     public ContentBar()
     {
         InitializeComponent();
+        _hideExtensionsItem.Click += (_, _) => ChooseHideExtensions(_hideExtensionsItem.IsChecked);
         ViewButton.Flyout = BuildViewMenu();
         SortButton.Flyout = BuildSortMenu();
         GroupButton.Flyout = BuildGroupMenu();
@@ -72,6 +78,18 @@ internal sealed partial class ContentBar : UserControl
         if (shown) choice.Add(PropertyView.LargeRows, id);
         else choice.Remove(PropertyView.LargeRows, id);
     }
+
+    // The gallery's "Hide extensions", ticked or unticked as a click does; the
+    // choice is kept by ViewProperties and the gallery follows.
+    internal void ChooseHideExtensions(bool hide)
+    {
+        _hideExtensionsItem.IsChecked = hide;
+        FoldersToolCatalog.ViewProperties.HideExtensions = hide;
+    }
+
+    internal bool HideExtensionsShownForReview => _hideExtensionsItem.Visibility == Visibility.Visible;
+
+    internal bool HideExtensionsTickedForReview => _hideExtensionsItem.IsChecked;
 
     internal void ChooseFamily(MapFileFamily family, bool shown) => Change(Options with
     {
@@ -139,7 +157,13 @@ internal sealed partial class ContentBar : UserControl
         // view; built each time the menu opens, so a property made since is there.
         menu.Items.Add(_propertiesSeparator);
         menu.Items.Add(_propertiesMenu);
-        menu.Opening += (_, _) => BuildPropertiesMenu();
+        // The gallery's one option, offered while that is the view.
+        menu.Items.Add(_hideExtensionsItem);
+        menu.Opening += (_, _) =>
+        {
+            BuildPropertiesMenu();
+            _hideExtensionsItem.IsChecked = FoldersToolCatalog.ViewProperties.HideExtensions;
+        };
         return menu;
     }
 
@@ -265,7 +289,9 @@ internal sealed partial class ContentBar : UserControl
     private void Refresh()
     {
         Visibility properties = Display == FileListDisplay.LargeRows ? Visibility.Visible : Visibility.Collapsed;
-        _propertiesSeparator.Visibility = properties;
+        Visibility hideExtensions = Display == FileListDisplay.Gallery ? Visibility.Visible : Visibility.Collapsed;
+        _propertiesSeparator.Visibility = Display == FileListDisplay.List ? Visibility.Collapsed : Visibility.Visible;
+        _hideExtensionsItem.Visibility = hideExtensions;
         _propertiesMenu.Visibility = properties;
         ViewButton.Content = Label("ContentBar_View", FoldersText.Get(Display switch
         {

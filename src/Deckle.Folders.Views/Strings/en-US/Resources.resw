@@ -114,6 +114,7 @@
   <data name="Property_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Files_Columns_Name" xml:space="preserve"><value>Columns</value></data>
   <data name="ContentBar_View_Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="ContentBar_View_HideExtensions" xml:space="preserve"><value>Hide extensions</value></data>
   <data name="FilesHeaderShare.Text" xml:space="preserve"><value>Share</value></data>
   <data name="Files_Empty" xml:space="preserve"><value>This folder is empty.</value></data>
   <data name="Files_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>

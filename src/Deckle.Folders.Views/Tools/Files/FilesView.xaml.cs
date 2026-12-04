@@ -168,7 +168,11 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _all.Clear();
         _all.AddRange(listing.Entries.Select((e, i) => new FileRow(e, marks[i])));
         _realized.Clear();
-        foreach (FileRow row in _all) row.SetLineProperties(_largeIds);
+        foreach (FileRow row in _all)
+        {
+            row.SetLineProperties(_largeIds);
+            row.SetHideExtension(FoldersToolCatalog.ViewProperties.HideExtensions);
+        }
         StartMeasuringRows();
         FileRow? selected;
         _filling = true;
