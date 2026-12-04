@@ -1160,6 +1160,24 @@ internal static class ComfortWalk
             await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left by Back");
             await WaitScriptIs("document.body.innerText.indexOf('Site navigation')>=0", "true", "the original page back");
         });
+        await Gesture("reader-find-by-typing", async s =>
+        {
+            s.Via = "a character posted to the engine's input window (no key of the keyboard is pressed)";
+            await browser.WaitForReaderIdleForReview();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown");
+            await browser.WaitForReaderIdleForReview();
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            s.Mark();
+            Check(EngineKeys.Type('k'), "the page's input window is not focused");
+            await WaitUntil(() => browser.FindBarShownForReview, "the find bar opened by typing in the reader");
+            Check(browser.FindTextForReview == "k", $"the find box holds \"{browser.FindTextForReview}\", not the typed k");
+            Check(browser.ClickFindCloseForReview(), "the close button offered no invoke");
+            await WaitUntil(() => !browser.FindBarShownForReview, "the bar hidden");
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left");
+        });
         browser.CloseTab(article);
 
         Guid form = await browser.OpenTabAsync(new Uri($"{Origin}/form.html"));
