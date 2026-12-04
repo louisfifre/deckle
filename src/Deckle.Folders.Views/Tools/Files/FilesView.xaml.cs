@@ -515,28 +515,32 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     private void OnItemsKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.OriginalSource is ButtonBase) return;
-        List<FileRow> selected = SelectedRows();
-        if (selected.Count == 0) return;
         bool modified = IsDown(VirtualKey.Control) || IsDown(VirtualKey.Menu);
-        switch (e.Key)
+        if (HandleItemKey(e.Key, modified, IsDown(VirtualKey.Shift))) e.Handled = true;
+    }
+
+    // What a key does on the rows selected; true when it was taken. The
+    // self-check presses the keys through here.
+    private bool HandleItemKey(VirtualKey key, bool modified, bool shift)
+    {
+        List<FileRow> selected = SelectedRows();
+        if (selected.Count == 0) return false;
+        switch (key)
         {
             case VirtualKey.Enter when selected.Count == 1:
                 Activate(selected[0]);
-                e.Handled = true;
-                break;
-            case VirtualKey.Delete when !modified && !IsDown(VirtualKey.Shift):
+                return true;
+            case VirtualKey.Delete when !modified && !shift:
                 _ = RecycleAsync(selected);
-                e.Handled = true;
-                break;
+                return true;
             case VirtualKey.K when !modified:
-                e.Handled = MarkByKey(selected, FileMark.Keep);
-                break;
+                return MarkByKey(selected, FileMark.Keep);
             case VirtualKey.X when !modified:
-                e.Handled = MarkByKey(selected, FileMark.Delete);
-                break;
+                return MarkByKey(selected, FileMark.Delete);
             case VirtualKey.U when !modified:
-                e.Handled = MarkByKey(selected, FileMark.None);
-                break;
+                return MarkByKey(selected, FileMark.None);
+            default:
+                return false;
         }
     }
 

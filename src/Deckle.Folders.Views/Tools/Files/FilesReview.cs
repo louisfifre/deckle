@@ -83,6 +83,35 @@ public static class FilesReview
         Find(window).MenuKeysForReview(name)
         ?? throw new InvalidOperationException($"The row {name} is not in the file tool's folder.");
 
+    // A launcher that only records, in place of Windows': what Open and Show in
+    // File Explorer ask of it never leaves the app.
+    public static void UseLauncher(Window window, IFileLauncher launcher) => Find(window).LauncherForReview = launcher;
+
+    // The menu entry of that key (as MenuKeys names them) on that row, run as
+    // a click on it runs it. Throws when the row or the entry is absent.
+    public static void InvokeMenu(Window window, string name, string key)
+    {
+        if (!Find(window).InvokeMenuForReview(name, key))
+            throw new InvalidOperationException($"The menu of {name} in the file tool has no entry {key}.");
+    }
+
+    // K, X, U or Enter pressed with the rows selected, as the keyboard sends
+    // it to the list. Throws when the list does not take the key.
+    public static async Task PressKeyAsync(Window window, char key)
+    {
+        Windows.System.VirtualKey pressed = key switch
+        {
+            'K' => Windows.System.VirtualKey.K,
+            'X' => Windows.System.VirtualKey.X,
+            'U' => Windows.System.VirtualKey.U,
+            '\r' => Windows.System.VirtualKey.Enter,
+            _ => throw new ArgumentException($"The self-check does not press {key}.", nameof(key)),
+        };
+        if (!Find(window).PressKeyForReview(pressed))
+            throw new InvalidOperationException($"The file tool did not take the key {(key == '\r' ? "Enter" : key)} on its selection.");
+        await Task.Delay(200);
+    }
+
     // Marks that file as the menu's Keep, Delete or Clear mark does, then
     // requires its row, in the shown display, to show the word of that mark
     // beside its sign (none for FileMark.None) and its accessible name to say

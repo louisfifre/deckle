@@ -81,6 +81,8 @@ internal static partial class FoldersSelfCheck
         (bool offered, _) = window.ApplyButtonForReview();
         RequireBar(!offered, "\"Apply marks…\" stayed in the bar with no file marked Delete in Files.");
 
+        await WalkFoldersFileKeysAsync(window);
+
         // The bar's sort and grouping, set through the handlers its menus call
         // (spec, "Moving among folders" 7): Size descending puts the biggest
         // file first after the folders, and Group Type makes one section per
@@ -127,6 +129,7 @@ internal static partial class FoldersSelfCheck
         });
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");
+        await WalkFoldersFolderTreeAsync(window, window.CurrentFolderForReview ?? "");
 
         // The panel's two other states: hidden by the toggle (the centre
         // takes the width), and shown with nothing selected (its one line).

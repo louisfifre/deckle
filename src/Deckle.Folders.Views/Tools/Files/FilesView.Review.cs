@@ -48,6 +48,25 @@ internal sealed partial class FilesView
         return true;
     }
 
+    // The launcher the menu's Open and Show in File Explorer, and Enter on a
+    // file, ask: the self-check puts one that only records.
+    internal IFileLauncher LauncherForReview
+    {
+        set => _launcher = value;
+    }
+
+    // A key pressed on the rows selected, through the handler a key reaches:
+    // K, X and U (marks), Enter. Delete is never pressed from here (it sends
+    // the rows to the Recycle Bin). False when the key was not taken.
+    internal bool PressKeyForReview(Windows.System.VirtualKey key) =>
+        key != Windows.System.VirtualKey.Delete && HandleItemKey(key, modified: false, shift: false);
+
+    // The entry of that key in the menu of that row, run as a click on it runs
+    // it. False when the row or the entry is absent.
+    internal bool InvokeMenuForReview(string name, string key) =>
+        _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } row
+        && ItemMenu.Invoke(BuildMenu(row), key);
+
     // Windows' click mode forced for the walk (null: as Windows is set), so
     // the single click is seen without changing the machine's setting.
     internal bool? SingleClickForReview { get; set; }

@@ -1498,6 +1498,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
+│   │   │   │   ├── MapView.Menu.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs

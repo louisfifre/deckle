@@ -14,7 +14,7 @@ namespace Deckle.Folders.Views;
 internal sealed partial class FilesView
 {
     private readonly IRecycleBin _bin;
-    private readonly IFileLauncher _launcher;
+    private IFileLauncher _launcher;
 
     // Rows whose item is on its way to the bin, so a second press on the same
     // row while the shell works asks for nothing more.

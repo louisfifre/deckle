@@ -135,9 +135,14 @@ public sealed partial class FoldersWindow
             FolderTreeEntry entry => entry.Path,
             _ => null,
         };
-        if (path is null || Place is not { } place || FolderPaths.Comparer.Equals(path, place.Path)) return;
+        if (path is not null) _ = GoToTreeFolderAsync(path);
+    }
+
+    private Task GoToTreeFolderAsync(string path)
+    {
+        if (Place is not { } place || FolderPaths.Comparer.Equals(path, place.Path)) return Task.CompletedTask;
         _pane.CloseIfOverPage();
-        _ = NavigateTo(place.Enter(path));
+        return NavigateTo(place.Enter(path));
     }
 
     // Shown while the pane is open and an added folder is in; the
@@ -157,6 +162,40 @@ public sealed partial class FoldersWindow
 
     private void FitFolderTreeHeightSoon() =>
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FitFolderTreeHeight);
+
+    private TreeViewNode? TreeNodeOf(string path)
+    {
+        Queue<TreeViewNode> pending = new(FolderTree.RootNodes);
+        while (pending.Count > 0)
+        {
+            TreeViewNode node = pending.Dequeue();
+            if (IsTreeNodeOf(node, path)) return node;
+            foreach (TreeViewNode child in node.Children) pending.Enqueue(child);
+        }
+        return null;
+    }
+
+    // The node of that folder expanded as its chevron expands it, and the
+    // names of the folders it then lists; null when the tree holds no such
+    // node (or shows none).
+    public async Task<IReadOnlyList<string>?> ExpandFolderTreeForReviewAsync(string path)
+    {
+        await _treeShown;
+        if (TreeNodeOf(path) is not { } node) return null;
+        node.IsExpanded = true;
+        await LoadChildrenAsync(node);
+        return [.. node.Children.Select(c => ((FolderTreeEntry)c.Content).Name)];
+    }
+
+    // A click on the node of that folder, as the tree takes it. False when the
+    // tree holds no such node.
+    public async Task<bool> InvokeFolderTreeForReviewAsync(string path)
+    {
+        await _treeShown;
+        if (TreeNodeOf(path) is null) return false;
+        await GoToTreeFolderAsync(path);
+        return true;
+    }
 
     // What the self-check reads: the folder the tree marks, once the tree
     // has settled; null when no tree shows.
