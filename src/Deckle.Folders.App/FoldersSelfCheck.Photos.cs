@@ -120,6 +120,22 @@ internal static partial class FoldersSelfCheck
             throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
+        // The shoot's video beside its photos (spec, Sorting photos 1): its
+        // tile shows in the gallery with the play sign, and seen large the
+        // strip beneath shows it with the sign too.
+        await Capture("photos-video", async () =>
+        {
+            if (!PhotosReview.ShownNames(window).Contains(SamplePhotos.VideoName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Media does not list the video {SamplePhotos.VideoName}.");
+            if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName))
+                throw new InvalidOperationException($"The tile of {SamplePhotos.VideoName} shows no play sign in Media.");
+            await window.SelectForReviewAsync(SamplePhotos.VideoName);
+            await PhotosReview.ShowLargeAsync(window, SamplePhotos.VideoName);
+            if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName, inStrip: true))
+                throw new InvalidOperationException($"The strip of the large view shows no play sign on {SamplePhotos.VideoName}.");
+        });
+        PhotosReview.LeaveLarge(window);
+
         await Capture("photos-apply-summary", async () =>
         {
             if (!await PhotosReview.OpenApplySummaryAsync(window))

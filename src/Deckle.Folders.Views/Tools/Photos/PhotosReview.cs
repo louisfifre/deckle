@@ -74,6 +74,21 @@ public static class PhotosReview
         return view.LargeMarkForReview;
     }
 
+    // Whether the named video's tile shows its play sign, in the gallery or
+    // (once seen large) in the strip beneath the large view.
+    // The tile is scrolled into view and given up to two seconds to be realized.
+    public static async Task<bool> PlaySignShownAsync(Window window, string name, bool inStrip = false)
+    {
+        PhotosView view = Find(window);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!view.PlaySignShownForReview(name, inStrip))
+        {
+            if (clock.Elapsed > TimeSpan.FromSeconds(2)) return false;
+            await Task.Delay(100);
+        }
+        return true;
+    }
+
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();
 
     // Returns once the summary is on screen; false when there was nothing to

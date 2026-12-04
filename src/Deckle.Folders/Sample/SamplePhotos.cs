@@ -20,6 +20,12 @@ public static class SamplePhotos
 {
     public const string ShootFolder = "2026-06-14 Mariage";
 
+    // The shoot's one video: a one-second clip of a plain colour, written as an
+    // uncompressed AVI (no codec, so no dependency), which Windows plays,
+    // measures and draws a thumbnail of. It sits beside the photos and is not
+    // among Names, which lists the photos.
+    public const string VideoName = "VID_0224.avi";
+
     private const int Width = 48;
     private const int Height = 32;
 
@@ -71,10 +77,65 @@ public static class SamplePhotos
             File.WriteAllBytes(path, shot.Raw ? exif : Jpeg(shot.Colour, exif));
             File.SetLastWriteTime(path, shot.Blank ? new DateTime(2019, 3, 2, 18, 0, 0) : Start.AddMinutes(shot.Minute + 1));
         }
+        string video = Path.Combine(shoot, VideoName);
+        File.WriteAllBytes(video, Avi((96, 110, 124)));
+        File.SetLastWriteTime(video, Start.AddMinutes(37));
         return shoot;
     }
 
     public static IReadOnlyList<string> Names => [.. Shots.Select(s => s.Name)];
+
+    // ── AVI ──────────────────────────────────────────────────────────────
+
+    private const int VideoFrames = 10;
+    private const int VideoRate = 10;                            // frames per second
+
+    // A RIFF AVI of 24-bit uncompressed frames (BI_RGB, bottom-up, rows
+    // padded to 4 bytes), each one flat colour, with its index.
+    private static byte[] Avi((byte R, byte G, byte B) colour)
+    {
+        int stride = (Width * 3 + 3) & ~3;
+        byte[] frame = new byte[stride * Height];
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                int i = y * stride + x * 3;
+                frame[i] = colour.B;
+                frame[i + 1] = colour.G;
+                frame[i + 2] = colour.R;
+            }
+
+        byte[] mainHeader = [.. U32(1_000_000 / VideoRate), .. U32(0), .. U32(0), .. U32(0x10) /* has index */,
+            .. U32(VideoFrames), .. U32(0), .. U32(1), .. U32((uint)frame.Length), .. U32(Width), .. U32(Height),
+            .. U32(0), .. U32(0), .. U32(0), .. U32(0)];
+        byte[] streamHeader = [.. "vids"u8.ToArray(), .. "DIB "u8.ToArray(), .. U32(0), .. U16(0), .. U16(0), .. U32(0),
+            .. U32(1), .. U32(VideoRate), .. U32(0), .. U32(VideoFrames), .. U32((uint)frame.Length), .. U32(0xFFFFFFFF),
+            .. U32(0), .. U16(0), .. U16(0), .. U16(Width), .. U16(Height)];
+        byte[] streamFormat = [.. U32(40), .. U32(Width), .. U32(Height), .. U16(1), .. U16(24), .. U32(0),
+            .. U32((uint)frame.Length), .. U32(0), .. U32(0), .. U32(0), .. U32(0)];
+
+        byte[] strl = List("strl", [.. Chunk("strh", streamHeader), .. Chunk("strf", streamFormat)]);
+        byte[] hdrl = List("hdrl", [.. Chunk("avih", mainHeader), .. strl]);
+
+        var movi = new List<byte>();
+        var index = new List<byte>();
+        for (int i = 0; i < VideoFrames; i++)
+        {
+            index.AddRange("00db"u8.ToArray());
+            index.AddRange(U32(0x10));                           // key frame
+            index.AddRange(U32((uint)(4 + movi.Count)));         // from the 'movi' tag
+            index.AddRange(U32((uint)frame.Length));
+            movi.AddRange(Chunk("00db", frame));
+        }
+        byte[] body = [.. "AVI "u8.ToArray(), .. hdrl, .. List("movi", [.. movi]), .. Chunk("idx1", [.. index])];
+        return [.. "RIFF"u8.ToArray(), .. U32((uint)body.Length), .. body];
+    }
+
+    private static byte[] Chunk(string id, byte[] data) =>
+        [.. Encoding.ASCII.GetBytes(id), .. U32((uint)data.Length), .. data, .. (data.Length % 2 == 1 ? new byte[1] : [])];
+
+    private static byte[] List(string type, byte[] content) =>
+        [.. "LIST"u8.ToArray(), .. U32((uint)(content.Length + 4)), .. Encoding.ASCII.GetBytes(type), .. content];
 
     // ── JPEG ─────────────────────────────────────────────────────────────
 

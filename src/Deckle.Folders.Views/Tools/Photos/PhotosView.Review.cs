@@ -24,6 +24,40 @@ internal sealed partial class PhotosView
         return _largeTile?.Name;
     }
 
+    // Whether the named media's tile shows the play sign in the gallery, or in
+    // the large view's strip: the sign is looked for in the realized tile, as
+    // the person sees it, and counts only when it and everything around it is
+    // visible. False for a tile not realized or without a sign.
+    internal bool PlaySignShownForReview(string name, bool inStrip)
+    {
+        PhotoTile? tile = _tiles.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tile is null) return false;
+        if (inStrip) Strip.ScrollIntoView(tile); else Gallery.ScrollIntoView(tile);
+        DependencyObject? container = inStrip ? Strip.ContainerFromItem(tile) : Gallery.ContainerFromItem(tile);
+        return container is not null && HasVisiblePlaySign(container);
+    }
+
+    private static bool HasVisiblePlaySign(DependencyObject parent)
+    {
+        int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is Microsoft.UI.Xaml.Controls.FontIcon { Glyph: PhotoGlyphs.Play } icon && IsShown(icon)) return true;
+            if (HasVisiblePlaySign(child)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsShown(UIElement element)
+    {
+        for (DependencyObject? at = element; at is not null; at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at))
+        {
+            if (at is UIElement { Visibility: Visibility.Collapsed }) return false;
+        }
+        return true;
+    }
+
     internal Task SetMarkForReview(IReadOnlyList<PhotoTile> tiles, FileMark mark) => SetMark(tiles, mark);
 
     internal void OpenLargeForReview(string name)
