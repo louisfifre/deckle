@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Deckle.Browser;
 using Deckle.Browser.Views;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
@@ -15,12 +16,14 @@ namespace Deckle.Browser.App;
 //   2. F11 puts the window in full screen: the presenter asked for, the panel
 //      gone, the page card flush with the edges; photographed (fullscreen);
 //      F11 again brings all of it back;
+//      the row's full-screen button does what F11 does;
 //   3. the page's own full screen does the same, and its end ends the
 //      window's (the handler of the engine's event: see the step);
 //   4. a page longer than the window shows the engine's overlay scroll bars:
 //      they take no width from the page;
-//   5. a tab's line draws no grip at rest and draws it under the pointer;
+//   5. a tab's line under the pointer shows its close cross (the line has no grip);
 //      photographed with the pointer over a line (tab-hover);
+//   5b. the panel's width set at its edge is kept in the session and bounded;
 //   6. at rest the window does no work more often than once a second (the
 //      quality rubric's D3.9): the 100 ms stall watch stops once nothing has
 //      happened for 5 s, and a gesture starts it again.
@@ -103,6 +106,22 @@ internal static class WindowWalk
         Check("fullscreen-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
             $"before: {paneBefore} | after: {browser.PaneStateForReview}");
 
+        // 2b. The row's buttons: toggle, full screen and capture on the left, back,
+        // forward and reload on the right; the full-screen button runs F11's
+        // path, and F11 brings the window back.
+        string order = browser.ButtonRowOrderForReview;
+        Check("button-row-order", order == "pane-toggle,full-screen,capture,back,forward,reload", order);
+        bool invoked = browser.ClickFullScreenForReview();
+        Check("fullscreen-button-enters", invoked && browser.IsFullScreen && Presenter.Last == true && !browser.PaneVisibleForReview,
+            $"invoked={invoked}; full={browser.IsFullScreen}; presenter={Presenter.Last}");
+        await Task.Delay(100);
+        browser.RunShortcut(ShortcutCommand.FullScreen);
+        Check("fullscreen-key-leaves-after-the-button", !browser.IsFullScreen && Presenter.Last == false && browser.PaneVisibleForReview,
+            $"full={browser.IsFullScreen}; presenter={Presenter.Last}");
+        await Task.Delay(300);
+        Check("fullscreen-button-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
+            $"before: {paneBefore} | after: {browser.PaneStateForReview}");
+
         // 3. The page's own full screen, through the handler of the engine's
         // event: the engine refuses requestFullscreen to this window ("not
         // granted", run as a click through the DevTools protocol, on file and
@@ -131,12 +150,12 @@ internal static class WindowWalk
             + " const w = innerWidth - document.documentElement.clientWidth; d.remove(); return w; })()");
         Check("scrollbars-overlay-the-page", scroll.Trim() == "0", $"widthTakenByBar={scroll}");
 
-        // 5. The grip of a tab's line.
+        // 5. A tab's line under the pointer: the close cross shows (the line
+        // carries no grip; the cross is its only mark).
         Guid tab = browser.Session.Tabs[0].Id;
-        bool atRest = browser.TabGripShownForReview(tab);
         browser.HoverTabForReview(tab, true);
-        bool underPointer = await WaitUntil(() => browser.TabGripShownForReview(tab), 2000);
-        Check("tab-grip-only-under-pointer", !atRest && underPointer, $"atRest={atRest}; underPointer={underPointer}");
+        bool underPointer = await WaitUntil(() => browser.TabCloseShownForReview(tab), 2000);
+        Check("tab-close-shows-under-pointer", underPointer, $"underPointer={underPointer}");
         if (Wants("tab-hover"))
         {
             await Task.Delay(300);
@@ -144,6 +163,25 @@ internal static class WindowWalk
                 context.Run, browser, "browser", "tab-hover", "A tab's line under the pointer", loaded, 0));
         }
         browser.HoverTabForReview(tab, false);
+
+        // 5b. The panel's width: the end of a drag keeps it in the session
+        // (a pointer drag is not made: no pointer moves a window off every
+        // monitor), a fresh load reads it back, the bounds hold, and the grip
+        // shows in the open pane only.
+        bool gripOpen = browser.PanelGripShownForReview;
+        double wide = browser.ResizePanelForReview(420);
+        double keptWide = SessionStore.Load(browser.SessionPath).PanelWidth;
+        double tooWide = browser.ResizePanelForReview(2000);
+        double keptTooWide = SessionStore.Load(browser.SessionPath).PanelWidth;
+        double tooNarrow = browser.ResizePanelForReview(10);
+        double keptTooNarrow = SessionStore.Load(browser.SessionPath).PanelWidth;
+        browser.ResizePanelForReview(PanelWidth.Default);
+        Check("panel-width-kept-and-bounded",
+            gripOpen && wide == 420 && keptWide == 420
+            && tooWide == PanelWidth.Max && keptTooWide == PanelWidth.Max
+            && tooNarrow == PanelWidth.Min && keptTooNarrow == PanelWidth.Min
+            && browser.PanelWidthForReview == PanelWidth.Default,
+            $"grip={gripOpen}; 420 -> {wide}/{keptWide}; 2000 -> {tooWide}/{keptTooWide}; 10 -> {tooNarrow}/{keptTooNarrow}");
 
         // 6. The stall watch at rest, then after a gesture (Ctrl+B twice: the
         // panel folds and opens again, as it was). The two presses are apart:

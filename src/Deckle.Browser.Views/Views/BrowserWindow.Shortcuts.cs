@@ -1,6 +1,7 @@
 using Microsoft.UI.Input;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
@@ -36,6 +37,7 @@ public sealed partial class BrowserWindow
         if (e.Key == VirtualKey.Escape) OnFullScreenEscape();
 
         var gesture = new KeyGesture(e.Key.ToString(), IsDown(VirtualKey.Control), IsDown(VirtualKey.Shift), IsDown(VirtualKey.Menu));
+        if (HandleTextRedoKey(gesture, FocusManager.GetFocusedElement(Content.XamlRoot) as TextBox)) { e.Handled = true; return; }
         // In an app's window, a key that means tabs or the panel stays the page's.
         if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return;
         e.Handled = true;
@@ -49,6 +51,23 @@ public sealed partial class BrowserWindow
         if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return false;
         DispatcherQueue.TryEnqueue(() => RunShortcut(command));
         return true;
+    }
+
+    // Redo in the browser's own text fields (the address field, the find bar's
+    // box, any TextBox of the window), once for the window: Ctrl+Shift+Z redoes
+    // when the box can, Ctrl+Y does nothing (RedoKey, spec rule 10). The box's
+    // own Ctrl+Y would run after this tunnelling handler, so handling the key
+    // here is what stops it. True when the key is taken.
+    private static bool HandleTextRedoKey(KeyGesture gesture, TextBox? box)
+    {
+        if (box is null) return false;
+        if (RedoKey.IsRefused(gesture)) return true;
+        if (RedoKey.IsAccepted(gesture) && box.CanRedo)
+        {
+            box.Redo();
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Runs what a shortcut asks, as its keys do.</summary>
@@ -70,10 +89,15 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.MoveTabDown: MoveShownTab(+1); break;
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
+            case ShortcutCommand.CapturePage: _ = CapturePageAsync(); break;
+            case ShortcutCommand.SavePage: _ = SavePageShownAsync(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
             case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
+            case ShortcutCommand.ShowHistory: OpenHistory(); break;
+            case ShortcutCommand.AddBookmark: AddBookmark(); break;
+            case ShortcutCommand.ShowBookmarks: OpenBookmarks(); break;
             // The same as the window's close button, so the tabs are saved and come
             // back at the next start; with no app window left the process ends.
             case ShortcutCommand.Quit: Close(); break;
@@ -82,6 +106,7 @@ public sealed partial class BrowserWindow
                 break;
             case ShortcutCommand.NextPane: MovePaneFocus(+1); break;
             case ShortcutCommand.PreviousPane: MovePaneFocus(-1); break;
+            case ShortcutCommand.ReaderView: _ = ToggleReaderAsync(); break;
         }
     }
 
@@ -197,6 +222,28 @@ public sealed partial class BrowserWindow
         core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
     }
 
+    // Ctrl+S and the page menu's Save page as: the engine's own save dialog for the shown page
+    // (its file name and type are the engine's). A cancelled dialog is not a failure.
+    private async Task SavePageShownAsync()
+    {
+        using var gesture = new GestureScope(BrowserGesture.SavePage);
+        if (ShownCore is not { } core)
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        try
+        {
+            CoreWebView2SaveAsUIResult result = await core.ShowSaveAsUIAsync();
+            if (result != CoreWebView2SaveAsUIResult.Success) gesture.Outcome = result.ToString().ToLowerInvariant();
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            // The page is gone or the engine cannot save this kind of page.
+            gesture.Outcome = "refused";
+        }
+    }
+
     private void ReopenClosedTab()
     {
         using var gesture = new GestureScope(BrowserGesture.ReopenClosedTab);
@@ -242,6 +289,19 @@ public sealed partial class BrowserWindow
             return;
         }
         ShowDownloads();
+    }
+
+    // Ctrl+H: the history flyout anchors at the downloads button, so the panel
+    // opens first in the rail, as for Ctrl+J.
+    private void OpenHistory()
+    {
+        if (!_pane.IsOpen)
+        {
+            _pane.SetOpen(true);
+            DispatcherQueue.TryEnqueue(ShowHistory);
+            return;
+        }
+        ShowHistory();
     }
 
     // Ctrl+1 to Ctrl+9 show the pinned sites in their order, then the tabs that

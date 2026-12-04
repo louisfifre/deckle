@@ -1,6 +1,7 @@
 using Deckle.Catalog;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
@@ -25,6 +26,11 @@ namespace Deckle.Browser.Views;
 // Without a kept handler, next presses YouTube's own next button (else it is
 // disabled) and previous restarts the media. Play/pause, picture-in-picture are
 // scripts too; mute is the engine's (CoreWebView2.IsMuted).
+//
+// Leaving the tab of a video that plays with sound (the selection changes, in
+// ApplySelection) puts the video in a picture-in-picture window, by the page's own
+// requestPictureInPicture; coming back takes it out, only when the browser put it
+// there (PanelItem.PictureInPictureEntered). The rule is AutoPictureInPicture.
 //
 // The title and the artist are what the page says: never logged.
 public sealed partial class BrowserWindow
@@ -73,13 +79,32 @@ public sealed partial class BrowserWindow
         + "if(kept.nexttrack){try{kept.nexttrack({action:'nexttrack'});}catch(x){}return;}"
         + "var b=document.querySelector('.ytp-next-button');if(b)b.click();})()";
 
-    private const string PictureInPictureScript =
-        "(function(){var v=document.querySelector('video');if(!v)return;"
+    // The script that opens or closes picture-in-picture for the video a selector finds: the card's takes the
+    // first video of the page, the page menu's the one the right click reached.
+    private static string PictureInPictureFor(string selector) =>
+        "(function(){var v=" + selector + ";if(!v)return;"
         + "if(document.pictureInPictureElement)document.exitPictureInPicture();"
         + "else v.requestPictureInPicture().catch(function(){});})()";
 
-    private static async Task RegisterMediaScriptAsync(CoreWebView2 core) =>
+    // The browser's own picture-in-picture: the video that plays goes into the window
+    // (answers true when it asked), and comes out of it again. Not a toggle: a window
+    // the person opened is never closed by it.
+    private const string EnterPictureInPictureScript =
+        "(function(){if(document.pictureInPictureElement)return false;"
+        + "var v=[].slice.call(document.querySelectorAll('video')).find(function(x){return !x.paused&&!x.ended});"
+        + "if(!v||v.disablePictureInPicture)return false;"
+        + "v.requestPictureInPicture().catch(function(){});return true;})()";
+
+    private const string ExitPictureInPictureScript =
+        "(function(){if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){});})()";
+
+    private static readonly string PictureInPictureScript = PictureInPictureFor("document.querySelector('video')");
+
+    private static async Task RegisterMediaScriptAsync(CoreWebView2 core)
+    {
         await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaSessionScript);
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(VideoMarkScript);
+    }
 
     private readonly HashSet<Guid> _mediaDismissed = [];
     private DispatcherQueueTimer? _mediaTimer;
@@ -87,9 +112,14 @@ public sealed partial class BrowserWindow
     private bool _mediaPausedByCard;
     private bool _mediaReading;
     private MediaReading? _mediaLast;
+    private bool _mediaSeeking;
+    private bool _mediaSeekShowing;
+    private string _mediaShownTitle = "";
+    private string _mediaShownArtist = "";
 
     private void WireMedia()
     {
+        WireMediaSeek();
         _mediaTimer = DispatcherQueue.CreateTimer();
         _mediaTimer.Interval = TimeSpan.FromSeconds(1);
         _mediaTimer.IsRepeating = true;
@@ -129,15 +159,16 @@ public sealed partial class BrowserWindow
     private void UpdateMediaCard()
     {
         if (_mediaTimer is null) return;
-        bool show = _mediaItem is { } item && !_mediaDismissed.Contains(item.Item.Id) && _pane.IsOpen;
-        MediaCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        bool show = _mediaItem is { } item && !_mediaDismissed.Contains(item.Item.Id);
+        MediaCard.Visibility = show && _pane.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        MediaRailButton.Visibility = show && !_pane.IsOpen ? Visibility.Visible : Visibility.Collapsed;
         if (!show)
         {
             _mediaTimer.Stop();
             return;
         }
-        MediaTitleText.Text = _mediaItem!.Tooltip;
-        ShowMediaSite();
+        ShowMediaTexts(null);
+        ShowMediaIcon();
         // The card reads the page each second only while it plays: a page paused
         // (from the card or its own) has nothing to follow, and each read wakes
         // the stall watch, which must rest when nothing happens. A gesture on the
@@ -172,33 +203,59 @@ public sealed partial class BrowserWindow
     private static string PanelSiteLabel(PanelItem panel) =>
         SiteName.Display(Uri.TryCreate(panel.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null);
 
-    // The site of the item that plays, under the artist; hidden when it has none.
-    private void ShowMediaSite()
+    // The site's icon of the item that plays, the globe while it has none.
+    private void ShowMediaIcon()
     {
+        ImageSource? icon = _mediaItem?.Icon;
+        MediaSiteIcon.Source = icon;
+        MediaSiteIcon.Visibility = icon is null ? Visibility.Collapsed : Visibility.Visible;
+        MediaSiteGlyph.Visibility = icon is null ? Visibility.Visible : Visibility.Collapsed;
+        MediaRailIcon.Source = icon;
+        MediaRailIcon.Visibility = MediaSiteIcon.Visibility;
+        MediaRailGlyph.Visibility = MediaSiteGlyph.Visibility;
+    }
+
+    // The title with the artist after a dash; the tooltip holds the whole text and the site.
+    private void ShowMediaTexts(MediaReading? reading)
+    {
+        string title = reading is { Title.Length: > 0 } ? reading.Title : _mediaItem?.Tooltip ?? "";
+        string artist = reading?.Artist ?? "";
+        _mediaShownTitle = title;
+        _mediaShownArtist = artist;
+        string line = artist.Length > 0 ? $"{title} \u2013 {artist}" : title;
         string site = _mediaItem is { } item ? PanelSiteLabel(item) : "";
-        MediaSiteText.Text = site;
-        MediaSiteText.Visibility = site.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MediaTitleText.Text = line;
+        Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaTitleButton, site.Length > 0 ? $"{line}\n{site}" : line);
+        Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaRailButton, line);
     }
 
     private void ShowMedia(MediaReading reading, bool muted)
     {
         _mediaLast = reading;
-        MediaTitleText.Text = reading.Title.Length > 0 ? reading.Title : _mediaItem?.Tooltip ?? "";
-        MediaArtistText.Text = reading.Artist;
-        MediaArtistText.Visibility = reading.Artist.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ShowMediaSite();
-        MediaProgress.Value = reading.Progress;
-        MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
-        MediaDurationText.Text = reading.Duration > 0 ? MediaReading.FormatTime(reading.Duration) : "";
-        MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
+        ShowMediaTexts(reading);
+        ShowMediaIcon();
+        MediaSeekSlider.Visibility = reading.Duration > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!_mediaSeeking)
+        {
+            _mediaSeekShowing = true;
+            MediaSeekSlider.Maximum = Math.Max(1, reading.Duration);
+            MediaSeekSlider.Value = Math.Min(reading.Position, MediaSeekSlider.Maximum);
+            _mediaSeekShowing = false;
+            MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
+        }
+        MediaDurationText.Text = reading.Duration > 0 ? "/ " + MediaReading.FormatTime(reading.Duration) : "";
+        MediaPlayPauseIcon.Glyph = MediaRailState.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaPlayPauseButton, playPause);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaPlayPauseButton, playPause);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaRailButton, playPause);
         MediaMuteIcon.Glyph = muted ? Glyphs.Browser.Mute : Glyphs.Browser.Volume;
         string mute = BrowserText.Get(muted ? "Media_Unmute" : "Media_Mute");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaMuteButton, mute);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaMuteButton, mute);
         MediaNextButton.IsEnabled = reading.HasNext;
+        MediaNextButton.Visibility = reading.HasNext ? Visibility.Visible : Visibility.Collapsed;
+        MediaPreviousButton.Visibility = reading.HasPrevious ? Visibility.Visible : Visibility.Collapsed;
         MediaPipButton.IsEnabled = reading.HasVideo;
     }
 
@@ -212,6 +269,35 @@ public sealed partial class BrowserWindow
             return;
         }
         await ReadMediaAsync();
+    }
+
+    private static string SeekScript(double seconds) =>
+        "(function(){" + PickMedia + "if(e)e.currentTime=" + seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ";})()";
+
+    // A drag or a click on the bar sets the time when the pointer is released;
+    // a key or the automation's value sets it at once.
+    private void WireMediaSeek()
+    {
+        MediaSeekSlider.AddHandler(UIElement.PointerPressedEvent,
+            new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => _mediaSeeking = true), true);
+        Microsoft.UI.Xaml.Input.PointerEventHandler release = (_, _) => CommitMediaSeek();
+        MediaSeekSlider.AddHandler(UIElement.PointerReleasedEvent, release, true);
+        MediaSeekSlider.AddHandler(UIElement.PointerCaptureLostEvent, release, true);
+    }
+
+    private void OnMediaSeekChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_mediaSeekShowing) return;
+        MediaPositionText.Text = MediaReading.FormatTime(e.NewValue);
+        if (!_mediaSeeking) CommitMediaSeek();
+    }
+
+    private void CommitMediaSeek()
+    {
+        if (_mediaItem is null) return;
+        _mediaSeeking = false;
+        using var gesture = new GestureScope(BrowserGesture.MediaSeek);
+        _ = RunMediaScriptAsync(SeekScript(MediaSeekSlider.Value));
     }
 
     private void OnMediaTitleClick(object sender, RoutedEventArgs e)
@@ -262,6 +348,40 @@ public sealed partial class BrowserWindow
     {
         using var gesture = new GestureScope(BrowserGesture.MediaPictureInPicture);
         _ = RunMediaScriptAsync(PictureInPictureScript);
+    }
+
+    // The tab being left plays a video with sound: the video goes on in a
+    // picture-in-picture window (AutoPictureInPicture says when). The mark is
+    // set before the script answers, so a quick return finds it; it is taken
+    // back when the page did not ask.
+    private void LeaveForPictureInPicture(PanelItem previous)
+    {
+        if (previous.View?.CoreWebView2 is not { } core) return;
+        if (AutoPictureInPicture.OnLeave(previous.IsPlaying, core.IsMuted) != PictureInPictureMove.Enter) return;
+        previous.PictureInPictureEntered = true;
+        _ = EnterPictureInPictureAsync(previous, core);
+    }
+
+    private static async Task EnterPictureInPictureAsync(PanelItem panel, CoreWebView2 core)
+    {
+        try
+        {
+            if (await core.ExecuteScriptAsync(EnterPictureInPictureScript) != "true") panel.PictureInPictureEntered = false;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            panel.PictureInPictureEntered = false;
+        }
+    }
+
+    // The tab is shown again: a window the browser opened closes, a window the
+    // person opened stays.
+    private static void ReturnFromPictureInPicture(PanelItem next)
+    {
+        bool entered = next.PictureInPictureEntered;
+        next.PictureInPictureEntered = false;
+        if (AutoPictureInPicture.OnReturn(entered) != PictureInPictureMove.Exit) return;
+        if (next.View?.CoreWebView2 is { } core) _ = core.ExecuteScriptAsync(ExitPictureInPictureScript);
     }
 
     // Close pauses what plays and hides the card, until a page starts again.

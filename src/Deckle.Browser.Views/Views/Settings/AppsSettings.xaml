@@ -1,0 +1,18 @@
+<UserControl
+    x:Class="Deckle.Browser.Views.AppsSettings"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:catalog="using:Deckle.Catalog">
+
+    <catalog:SettingsSection x:Name="Section" x:Uid="AppsSettingsSection">
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+            <StackPanel x:Name="Tiles" Spacing="{StaticResource SettingsCardSpacing}" />
+            <TextBlock x:Name="EmptyNote"
+                       x:Uid="AppsSettingsEmpty"
+                       Style="{StaticResource BodyTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed" />
+        </StackPanel>
+    </catalog:SettingsSection>
+</UserControl>

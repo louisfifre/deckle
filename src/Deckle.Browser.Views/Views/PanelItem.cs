@@ -14,6 +14,9 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     private ImageSource? _icon;
     private bool _isSelected;
     private bool _isHovered;
+    private bool _isBeside;
+    private bool _canShowBeside;
+    private bool _inSplit;
     private bool _isPlaying;
     private bool _inRail;
     private string _title = "";
@@ -27,6 +30,12 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     /// one by the page that opened it), so a second selection never starts it
     /// again.</summary>
     public bool Started { get; set; }
+
+    /// <summary>True while the page's video is in a picture-in-picture window the browser opened
+    /// (AutoPictureInPicture), so that coming back closes it; never set for a window the person opened.</summary>
+    public bool PictureInPictureEntered { get; set; }
+
+    public ReaderState Reader { get; set; }
 
     /// <summary>What the page's card says above the page, if anything.</summary>
     public PageNotice Notice { get; set; }
@@ -118,6 +127,39 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     // The selected tile shows an accent outline, 2 px.
     public Visibility SelectedVisibility => _isSelected ? Visibility.Visible : Visibility.Collapsed;
 
+    public bool IsBeside
+    {
+        get => _isBeside;
+        set
+        {
+            if (Set(ref _isBeside, value)) Raise(nameof(BesideVisibility));
+        }
+    }
+
+    public Visibility BesideVisibility => _isBeside ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool CanShowBeside
+    {
+        get => _canShowBeside;
+        set
+        {
+            if (Set(ref _canShowBeside, value)) Raise(nameof(ShowBesideVisibility));
+        }
+    }
+
+    public Visibility ShowBesideVisibility => _canShowBeside ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool InSplit
+    {
+        get => _inSplit;
+        set
+        {
+            if (Set(ref _inSplit, value)) Raise(nameof(CloseSplitVisibility));
+        }
+    }
+
+    public Visibility CloseSplitVisibility => _inSplit ? Visibility.Visible : Visibility.Collapsed;
+
     public bool IsHovered
     {
         get => _isHovered;
@@ -125,12 +167,11 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         {
             if (!Set(ref _isHovered, value)) return;
             Raise(nameof(CloseVisibility));
-            Raise(nameof(GripVisibility));
         }
     }
 
     /// <summary>True while the panel is a rail: a tab's line is its icon alone.
-    /// Its title, grip and close button cut by the rail's edge left a stray
+    /// Its title and close button cut by the rail's edge left a stray
     /// sliver of each beside the icon.</summary>
     public bool InRail
     {
@@ -140,7 +181,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
             if (!Set(ref _inRail, value)) return;
             Raise(nameof(TitleVisibility));
             Raise(nameof(CloseVisibility));
-            Raise(nameof(GripVisibility));
         }
     }
 
@@ -148,9 +188,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 
     // The close button of a tab's line shows on hover and on the selected one.
     public Visibility CloseVisibility => !_inRail && (_isHovered || _isSelected) ? Visibility.Visible : Visibility.Collapsed;
-
-    // The grip that says a line can be dragged shows under the pointer only.
-    public Visibility GripVisibility => !_inRail && _isHovered ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsPlaying
     {

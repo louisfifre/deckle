@@ -86,6 +86,33 @@ internal static class WebAppShell
         }
     }
 
+    public static (string Target, string Arguments)? ReadShortcut(string lnkPath)
+    {
+        const int Capacity = 4096;
+        IntPtr path = Marshal.AllocHGlobal(Capacity * sizeof(char));
+        IntPtr arguments = Marshal.AllocHGlobal(Capacity * sizeof(char));
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            Marshal.WriteInt16(path, 0);
+            Marshal.WriteInt16(arguments, 0);
+            ((IPersistFile)link).Load(lnkPath, 0);
+            link.GetPath(path, Capacity, IntPtr.Zero, 0);
+            link.GetArguments(arguments, Capacity);
+            return (Marshal.PtrToStringUni(path) ?? "", Marshal.PtrToStringUni(arguments) ?? "");
+        }
+        catch (Exception ex) when (ex is COMException or IOException or InvalidCastException)
+        {
+            return null;
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(link);
+            Marshal.FreeHGlobal(path);
+            Marshal.FreeHGlobal(arguments);
+        }
+    }
+
     private static void SetString(IPropertyStore store, PropertyKey key, string? value)
     {
         var variant = new PropVariant { Type = value is null ? VT_EMPTY : VT_LPWSTR };

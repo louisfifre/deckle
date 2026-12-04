@@ -47,6 +47,28 @@ internal static class ComfortWalk
         + "<p style=\"padding:0 48px\">The second line has another needle, and nothing else.</p>"
         + "<p style=\"padding:0 48px\">The last line ends with a needle.</p></body></html>";
 
+    private const string ArticleTitle = "A long walk through the walk pages";
+
+    private static string ArticlePage()
+    {
+        var text = new StringBuilder();
+        for (int i = 1; i <= 6; i++)
+            text.Append($"<p>Paragraph {i} of the walk article. A reader opens a page like this one to read it without what surrounds it, "
+                + "and a page that is an article holds a long run of sentences in plain paragraphs, one after another, so that the engine "
+                + "finds the text worth reading. This one goes on for a while, with commas, and with enough words that its length counts "
+                + "for the measure of what the page is about, and not for what sits around it in the bars and the side columns.</p>");
+        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + ArticleTitle + "</title></head>"
+            + "<body><nav id=\"top\"><a href=\"/page1.html\">Site navigation home</a> <a href=\"/page2.html\">Site navigation news</a> "
+            + "<a href=\"/page3.html\">Site navigation about</a></nav>"
+            + "<article><h1>" + ArticleTitle + "</h1>" + text + "</article>"
+            + "<aside><ul><li><a href=\"/page1.html\">Side link one</a></li><li><a href=\"/page2.html\">Side link two</a></li>"
+            + "<li><a href=\"/page3.html\">Side link three</a></li></ul></aside></body></html>";
+    }
+
+    private const string FormPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>A short form</title></head>"
+        + "<body><form><label>Name <input name=\"n\"></label><button>Send</button></form></body></html>";
+
     private const string AudioPage =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Audio page</title></head>"
         + "<body style=\"margin:0;background:#4a235a;color:#fff;font-family:Segoe UI,sans-serif\">"
@@ -73,6 +95,28 @@ internal static class ComfortWalk
         + " navigator.mediaSession.setActionHandler('previoustrack', () => { window.__previous = (window.__previous || 0) + 1; });"
         + "}</script>"
         + "</body></html>";
+
+    // A page with a video that has a picture and a sound, from a canvas and a
+    // WebAudio oscillator (a file with a video track cannot be written here): the
+    // one page of the walk whose requestPictureInPicture is the engine's own, so
+    // the real window opens, and closes again before the step ends. The sound is
+    // about -54 dBFS, and the walk starts it muted.
+    private const string VideoPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Video page</title></head>"
+        + "<body style=\"margin:0;background:#7b241c;color:#fff;font-family:Segoe UI,sans-serif\">"
+        + "<h1 style=\"padding:48px\">A page with a video</h1>"
+        + "<video id=\"v\" width=\"320\" height=\"180\"></video>"
+        + "<script>"
+        + "var c = document.createElement('canvas'); c.width = 320; c.height = 180; var x = c.getContext('2d'); var n = 0;"
+        + "setInterval(function () { x.fillStyle = 'hsl(' + ((n++ * 9) % 360) + ',60%,40%)'; x.fillRect(0, 0, 320, 180); }, 100);"
+        + "window.startVideo = async function () {"
+        + " var ac = new AudioContext(); await ac.resume();"
+        + " var o = ac.createOscillator(); var g = ac.createGain(); g.gain.value = 0.002;"
+        + " var d = ac.createMediaStreamDestination(); o.connect(g); g.connect(d); o.start();"
+        + " var v = document.getElementById('v');"
+        + " v.srcObject = new MediaStream([c.captureStream(10).getVideoTracks()[0], d.stream.getAudioTracks()[0]]);"
+        + " await v.play(); };"
+        + "</script></body></html>";
 
     // The tone's amplitude, of 32767: about -61 dBFS, as in PinnedReturnWalk. Each
     // page that plays it is muted at its web view before it starts, so nothing
@@ -128,8 +172,11 @@ internal static class ComfortWalk
                 + $"<h1 style=\"padding:48px\">{title}</h1></body></html>");
         }
         await File.WriteAllTextAsync(Path.Combine(pages, "needle.html"), NeedlePage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "article.html"), ArticlePage());
+        await File.WriteAllTextAsync(Path.Combine(pages, "form.html"), FormPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "audio.html"), AudioPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "playlist.html"), PlaylistPage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "video.html"), VideoPage);
         await File.WriteAllBytesAsync(Path.Combine(pages, "tone.wav"), Tone());
         browser.MapVirtualHost(Host, pages);
 
@@ -301,6 +348,85 @@ internal static class ComfortWalk
             await WaitUntil(() => !browser.DownloadsFlyoutOpenForReview, "the downloads flyout closed");
         });
 
+        // Ctrl+H: two pages of the local server are visited, the shortcut opens the history flyout and
+        // its lines are read: the most recent page is the first line, under the heading of today. Escape
+        // (the handler's own close, as the walk presses no key) closes it. Titles of the walk's own pages only.
+        await Gesture("shortcut-show-history", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Guid before = browser.Session.SelectedId ?? Guid.Empty;
+            Guid first = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[0].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[0].Title, "the first page's title");
+            await Task.Delay(300);
+            Guid second = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[1].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[1].Title, "the second page's title");
+            // The title can arrive before the navigation completes, which is when the visit is recorded.
+            await WaitUntil(() => browser.NewestHistoryTitleForReview == Pages[1].Title, "the second page recorded as the newest visit");
+            s.Mark();
+            browser.ShowHistoryForReview();
+            await WaitUntil(() => browser.HistoryFlyoutOpenForReview, "the history flyout open");
+            IReadOnlyList<string> rows = browser.HistoryRowsForReview;
+            Check(rows.Count >= 3, $"the history shows {rows.Count} rows, fewer than a heading and two pages");
+            Check(!browser.HistoryEmptyShownForReview, "the history says it is empty");
+            string firstPage = rows.FirstOrDefault(r => r.Contains('|')) ?? "";
+            Check(firstPage.StartsWith(Pages[1].Title + " |", StringComparison.Ordinal),
+                $"the first page line is not the most recent page (\"{Pages[1].Title}\"): {string.Join(" // ", rows)}");
+            int earlier = rows.ToList().FindIndex(r => r.StartsWith(Pages[0].Title + " |", StringComparison.Ordinal));
+            Check(earlier > rows.ToList().IndexOf(firstPage), "the earlier page is not below the most recent one");
+            browser.PressEscapeInHistoryForReview();
+            await WaitUntil(() => !browser.HistoryFlyoutOpenForReview, "the history flyout closed");
+            browser.CloseTab(second);
+            browser.CloseTab(first);
+            await browser.SelectAsync(before);
+        });
+
+        // Ctrl+D and Ctrl+Shift+O: a page of the local server is kept, the confirmation says so (and says
+        // "Already" the second time), the name is renamed from it, the bookmarks flyout shows the line, renames it
+        // through the line's path, removes it and says the list is empty. The file is read back from disk, empty.
+        // Handlers' own paths, no key is pressed; titles of the walk's own page only.
+        await Gesture("shortcut-bookmarks", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Guid before = browser.Session.SelectedId ?? Guid.Empty;
+            Guid page = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[2].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[2].Title, "the page's title");
+            s.Mark();
+            browser.AddBookmarkForReview();
+            await WaitUntil(() => browser.BookmarkConfirmationOpenForReview, "the confirmation open");
+            Check(browser.BookmarkConfirmationTextForReview == "Bookmark added", $"the confirmation says \"{browser.BookmarkConfirmationTextForReview}\"");
+            Check(browser.BookmarkConfirmationNameForReview == Pages[2].Title, "the confirmation does not show the page's title as the name");
+            int closedBefore = browser.BookmarkConfirmationsClosedForReview;
+            browser.RenameInConfirmationForReview("Kept page");
+            await WaitUntil(() => !browser.BookmarkConfirmationOpenForReview, "the confirmation closed");
+            await WaitUntil(() => browser.BookmarkConfirmationsClosedForReview > closedBefore, "the confirmation finished closing");
+
+            browser.AddBookmarkForReview();
+            await WaitUntil(() => browser.BookmarkConfirmationOpenForReview, "the confirmation open again");
+            Check(browser.BookmarkConfirmationTextForReview == "Already in your bookmarks", $"the second confirmation says \"{browser.BookmarkConfirmationTextForReview}\"");
+            Check(browser.BookmarksCountForReview == 1, $"{browser.BookmarksCountForReview} bookmarks after keeping the same page twice");
+            browser.HideBookmarkConfirmation();
+            await WaitUntil(() => !browser.BookmarkConfirmationOpenForReview, "the second confirmation closed");
+
+            browser.ShowBookmarksForReview();
+            await WaitUntil(() => browser.BookmarksFlyoutOpenForReview, "the bookmarks flyout open");
+            IReadOnlyList<string> rows = browser.BookmarkRowsForReview;
+            Check(rows.Count == 1 && rows[0].StartsWith("Kept page |", StringComparison.Ordinal), $"the bookmarks show: {string.Join(" // ", rows)}");
+            Check(!browser.BookmarksEmptyShownForReview, "the bookmarks say they are empty");
+            browser.RenameBookmarkLineForReview(0, "Renamed page");
+            Check(browser.BookmarkRowsForReview is [{ } renamed] && renamed.StartsWith("Renamed page |", StringComparison.Ordinal),
+                $"after the rename the bookmarks show: {string.Join(" // ", browser.BookmarkRowsForReview)}");
+            browser.RemoveBookmarkLineForReview(0);
+            Check(browser.BookmarksEmptyShownForReview, "the bookmarks do not say they are empty after the removal");
+            Check(browser.BookmarksEmptyTextForReview == "No bookmarks yet. Press Ctrl+D to keep a page.", $"the empty text is \"{browser.BookmarksEmptyTextForReview}\"");
+            browser.PressEscapeInBookmarksForReview();
+            await WaitUntil(() => !browser.BookmarksFlyoutOpenForReview, "the bookmarks flyout closed");
+
+            Bookmarks onDisk = BookmarkStore.Load(browser.BookmarksPathForReview, out string? reason);
+            Check(reason is null && onDisk.Count == 0, $"the file holds {onDisk.Count} bookmarks after the removal (unreadable: {reason})");
+            browser.CloseTab(page);
+            await browser.SelectAsync(before);
+        });
+
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
         {
@@ -445,7 +571,7 @@ internal static class ComfortWalk
         {
             s.Via = "the keys posted to the engine's input window (no key of the keyboard is pressed)";
             browser.FocusPageForReview();
-            await Task.Delay(300);
+            await WaitUntil(EngineKeys.FocusIsEngineInput, "the page's input window has the focus");
             const string Ratio = "String(window.devicePixelRatio)";
             string start = await browser.ExecuteScriptAsync(Ratio);
             Check(browser.ZoomKeyWindowsForReview > 0, "no engine input window carries the zoom keys");
@@ -562,6 +688,51 @@ internal static class ComfortWalk
             await Task.Delay(600);
             Check(!browser.FindBarShownForReview, "the find bar opened while a field of the page had the focus");
         });
+        await Gesture("no-spellcheck", async s =>
+        {
+            s.Via = "a read of the page's own spellcheck properties";
+            await browser.ExecuteScriptAsync("(function(){var i=document.createElement('input');i.id='redo';document.body.appendChild(i);})()");
+            Check(await browser.ExecuteScriptAsync("document.documentElement.spellcheck") == "false", "the page's root still checks spelling");
+            Check(await browser.ExecuteScriptAsync("document.getElementById('redo').spellcheck") == "false", "a field of the page still checks spelling");
+        });
+        await Gesture("redo-in-page-field", async s =>
+        {
+            s.Via = "keys posted to the engine's input window while a field of the page has the focus";
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            await browser.ExecuteScriptAsync("document.getElementById('redo').focus()");
+            await Task.Delay(300);
+            Check(EngineKeys.Type('a') && EngineKeys.Type('b'), "the page's input window is not focused");
+            await WaitScriptIs("document.getElementById('redo').value", "\"ab\"", "the page's field holds the typed ab");
+            s.Mark();
+            Check(EngineKeys.PressWithCtrl(0x5A), "the page's input window is not focused");
+            await WaitUntilScriptIsNot("document.getElementById('redo').value", "\"ab\"", "the field undone");
+            string undone = await browser.ExecuteScriptAsync("document.getElementById('redo').value");
+            Check(EngineKeys.PressWithCtrl(0x59), "the page's input window is not focused");
+            await Task.Delay(500);
+            string afterY = await browser.ExecuteScriptAsync("document.getElementById('redo').value");
+            Check(afterY == undone, $"Ctrl+Y redid the field ({afterY} after {undone})");
+            Check(EngineKeys.PressWithCtrlShift(0x5A), "the page's input window is not focused");
+            await WaitUntilScriptIsNot("document.getElementById('redo').value", undone, "the field redone by Ctrl+Shift+Z");
+        });
+        await Gesture("redo-in-address-field", async s =>
+        {
+            s.Via = "keys posted to the window with the address field focused (no key of the keyboard is pressed)";
+            Check(browser.TypeAddressForReview(""), $"the address field did not take the focus ({browser.TypeAddressNote})");
+            await Task.Delay(200);
+            Check(EngineKeys.Type('a') && EngineKeys.Type('b'), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview == "ab", "the address field holds the typed ab");
+            s.Mark();
+            Check(EngineKeys.PressWithCtrl(0x5A), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview != "ab", "the address field undone");
+            string undone = browser.AddressTextForReview;
+            Check(EngineKeys.PressWithCtrl(0x59), "no window has the focus");
+            await Task.Delay(500);
+            Check(browser.AddressTextForReview == undone, $"Ctrl+Y redid the address field ({browser.AddressTextForReview})");
+            Check(EngineKeys.PressWithCtrlShift(0x5A), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview != undone, "the address field redone by Ctrl+Shift+Z");
+            browser.PressEscapeInAddressForReview();
+        });
         await Note($"type in a page field: bar shown {browser.FindBarShownForReview} (expected False)");
         browser.CloseTab(haystack);
         await browser.SelectAsync(home);
@@ -595,6 +766,7 @@ internal static class ComfortWalk
             await Task.Delay(1500);
             await Note($"media: the card shows the title \"{browser.MediaTitleForReview}\" and the artist \"{browser.MediaArtistForReview}\": "
                        + (browser.MediaTitleForReview == "Walk tone" && browser.MediaArtistForReview == "Deckle" ? "pass" : "FAIL"));
+            await Note($"media: the card is {browser.MediaCardHeightForReview} px high");
             if (browser.MediaTitleForReview != "Walk tone") failures.Add($"the media card's title read \"{browser.MediaTitleForReview}\"");
 
             // D5.7, as data: what the card says of what plays and of the tab it plays in. The
@@ -750,8 +922,304 @@ internal static class ComfortWalk
                 await Note("media: picture in picture pressed through the card's automation peer; the page's requestPictureInPicture was called once (window.__pip = 1). "
                            + "The real picture-in-picture window was NOT opened (the page replaced the function); it is left to Louis's trial");
             });
+            const double OldCardHeight = 138;
+            await Gesture("media-card-is-compact", async s =>
+            {
+                s.Mark();
+                double height = browser.MediaCardHeightForReview;
+                await Note($"media: the card is {height} px high with a video playing (it was {OldCardHeight} px)");
+                Check(height > 0 && height <= OldCardHeight * 2 / 3, $"the card is {height} px high, more than two thirds of {OldCardHeight}");
+            });
+            await Gesture("media-seek-bar-seeks", async s =>
+            {
+                Check(browser.MediaSeekShownForReview, "the bar was hidden for a video with a duration");
+                s.Mark();
+                Check(browser.SeekMediaForReview(0.5), "the bar could not be set");
+                await Task.Delay(300);
+                double at = double.Parse((await browser.ExecuteScriptAsync("document.getElementById('v').currentTime")).Trim('"'), CultureInfo.InvariantCulture);
+                double length = double.Parse((await browser.ExecuteScriptAsync("document.getElementById('v').duration")).Trim('"'), CultureInfo.InvariantCulture);
+                await Note($"media: the bar set to half; the video reads {at:0.00} s of {length:0.00} s");
+                Check(length > 0 && at > length * 0.4 && at < length * 0.7, $"the video reads {at} s of {length} s after the bar was set to half");
+            });
+            await Gesture("media-rail-player-pauses", async s =>
+            {
+                browser.SetPaneOpen(false);
+                await WaitUntil(() => browser.MediaRailShownForReview, "the player shown in the closed navigation");
+                Check(!browser.MediaCardShownForReview, "the card showed beside the player of the closed navigation");
+                await WaitUntil(() => browser.MediaRailTipForReview.Contains("Walk playlist", StringComparison.Ordinal), "the player's tooltip saying the title");
+                s.Mark();
+                Check(browser.ClickMediaRailForReview(), "the player offered no invoke");
+                await WaitScriptIs("document.getElementById('v').paused", "true", "the video paused by the player");
+                browser.SetPaneOpen(true);
+                await WaitUntil(() => browser.MediaCardShownForReview && !browser.MediaRailShownForReview, "the card back with the navigation open");
+            });
         }
+
+        await browser.ExecuteScriptAsync("document.getElementById('v').loop = false; document.getElementById('v').style.background = '#c00'; document.body.style.minHeight = '3000px'; scrollTo(0, 40); 0");
+        browser.PageMenuInRootForReview = true;
+        async Task RightClickAsync(double x, double y)
+        {
+            string at = string.Create(CultureInfo.InvariantCulture, $"\"x\":{x:0.##},\"y\":{y:0.##}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseMoved\",{at}}}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mousePressed\",{at},\"button\":\"right\",\"buttons\":2,\"clickCount\":1}}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseReleased\",{at},\"button\":\"right\",\"buttons\":0,\"clickCount\":1}}");
+        }
+        async Task<(double Tx, double Ty, double Vx, double Vy)> PointsAsync()
+        {
+            using var points = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(
+                "(function(){var h=document.querySelector('h1').getBoundingClientRect(),v=document.getElementById('v').getBoundingClientRect();"
+                + "return {tx:h.left+60,ty:h.top+h.height/2,vx:v.left+v.width/2,vy:v.top+v.height/2};})()"));
+            System.Text.Json.JsonElement p = points.RootElement;
+            return (p.GetProperty("tx").GetDouble(), p.GetProperty("ty").GetDouble(), p.GetProperty("vx").GetDouble(), p.GetProperty("vy").GetDouble());
+        }
+        async Task<IReadOnlyList<BrowserWindow.ReviewMenuEntry>> OpenPageMenuAsync(double x, double y)
+        {
+            await RightClickAsync(x, y);
+            return await browser.PageMenuEntriesForReviewAsync();
+        }
+        async Task ClosePageMenuAsync() =>
+            Check(await browser.ClosePageMenuForReviewAsync(), "the page menu stayed open after it was hidden");
+        string[] Ids(IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries) => [.. entries.Select(e => e.AutomationId)];
+        bool Enabled(IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries, string id) => entries.FirstOrDefault(e => e.AutomationId == id)?.IsEnabled == true;
+
+        (double tx, double ty, double vx, double vy) = await PointsAsync();
+        string[] pageIds = ["PageMenu_Back", "PageMenu_Reload", "PageMenu_SavePage", "PageMenu_Print"];
+        await Gesture("page-menu-on-the-page", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button)";
+            s.Mark();
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await OpenPageMenuAsync(tx, ty);
+            try
+            {
+                Check(Ids(entries).SequenceEqual(pageIds), $"the menu on the page text offered [{string.Join(", ", Ids(entries))}]");
+                Check(entries.All(e => e.Drawn), "an entry of the menu was not drawn");
+                Check(Enabled(entries, "PageMenu_Reload") && Enabled(entries, "PageMenu_SavePage") && Enabled(entries, "PageMenu_Print"),
+                    "Reload, Save page as or Print was disabled");
+                Windows.Foundation.Point anchor = browser.PageMenuAnchorForReview;
+                Check(Math.Abs(anchor.X - tx) <= 2 && Math.Abs(anchor.Y - ty) <= 2,
+                    $"the menu was anchored at {anchor.X:0.#},{anchor.Y:0.#} for a click at {tx:0.#},{ty:0.#}");
+                await Note($"page menu: on the page text [{string.Join(", ", entries.Select(e => e.Text + (e.IsEnabled ? "" : " (off)")))}]; anchor {anchor.X:0.#},{anchor.Y:0.#} for a click at {tx:0.#},{ty:0.#}");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        (tx, ty, vx, vy) = await PointsAsync();
+        string[] videoIds = [.. pageIds, "PageMenu_LoopVideo", "PageMenu_ShowVideoControls", "PageMenu_SaveVideoFrame", "PageMenu_CopyVideoFrame", "PageMenu_PictureInPicture"];
+        await Gesture("page-menu-on-a-video", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button)";
+            s.Mark();
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await OpenPageMenuAsync(vx, vy);
+            try
+            {
+                Check(Ids(entries).SequenceEqual(videoIds), $"the menu on the video offered [{string.Join(", ", Ids(entries))}] (the engine said: {browser.PageMenuTargetForReview})");
+                Check(Enabled(entries, "PageMenu_SaveVideoFrame") && Enabled(entries, "PageMenu_CopyVideoFrame") && Enabled(entries, "PageMenu_SavePage"),
+                    "Save video frame as, Copy video frame or Save page as was disabled");
+                Check(entries.First(e => e.AutomationId == "PageMenu_LoopVideo").IsOn == false, "Loop showed on for a video that does not loop");
+                Check(entries.First(e => e.AutomationId == "PageMenu_ShowVideoControls").IsOn == false, "Show controls showed on for a video with none");
+                await Note($"page menu: on the video [{string.Join(", ", entries.Select(e => e.Text))}]; Loop {(entries[4].IsOn)}, Show controls {(entries[5].IsOn)}");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        await Gesture("page-menu-loop-switch-toggles-the-video", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button), then the entry's UI Automation invoke";
+            await OpenPageMenuAsync(vx, vy);
+            s.Mark();
+            Check(browser.ChooseMenuEntryForReview("PageMenu_LoopVideo"), "the Loop entry offered no invoke");
+            await WaitScriptIs("document.getElementById('v').loop", "true", "the video's loop set");
+            await Task.Delay(300);
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> again = await OpenPageMenuAsync(vx, vy);
+            try
+            {
+                Check(again.FirstOrDefault(e => e.AutomationId == "PageMenu_LoopVideo")?.IsOn == true, "Loop did not show on after it was switched on");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        await Gesture("page-menu-picture-in-picture-asks-the-page", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button), then the entry's UI Automation invoke";
+            string before = await browser.ExecuteScriptAsync("window.__pip || 0");
+            await OpenPageMenuAsync(vx, vy);
+            s.Mark();
+            Check(browser.ChooseMenuEntryForReview("PageMenu_PictureInPicture"), "the Picture in picture entry offered no invoke");
+            await WaitUntilScriptIsNot("window.__pip || 0", before, "the page's requestPictureInPicture called");
+            await Note("page menu: picture in picture asked the page for its stand-in; no real window opened");
+        });
+        await Gesture("page-menu-video-frame-is-the-video", async s =>
+        {
+            s.Via = "the capture the two frame entries share (no dialog, no clipboard)";
+            s.Mark();
+            await OpenPageMenuAsync(vx, vy);
+            await ClosePageMenuAsync();
+            byte[]? png = await browser.CaptureVideoFrameForReviewAsync();
+            Check(png is { Length: > 0 }, "no frame was captured for the marked video");
+            using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            using (var writer = new Windows.Storage.Streams.DataWriter(stream))
+            {
+                writer.WriteBytes(png!);
+                await writer.StoreAsync();
+                writer.DetachStream();
+            }
+            stream.Seek(0);
+            Windows.Graphics.Imaging.BitmapDecoder decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+            using var rect = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(
+                "(function(){var r=document.getElementById('v').getBoundingClientRect();return {w:r.width,h:r.height,d:devicePixelRatio};})()"));
+            double wantedW = rect.RootElement.GetProperty("w").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
+            double wantedH = rect.RootElement.GetProperty("h").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
+            Windows.Graphics.Imaging.PixelDataProvider pixels = await decoder.GetPixelDataAsync();
+            byte[] data = pixels.DetachPixelData();
+            int width = (int)decoder.PixelWidth, height = (int)decoder.PixelHeight;
+            (byte b, byte g, byte r) At(int x, int y) { int i = (y * width + x) * 4; return (data[i], data[i + 1], data[i + 2]); }
+            (byte b, byte g, byte r) top = At(width / 2, 1), bottom = At(width / 2, height - 2), middle = At(width / 2, height / 2);
+            await Note($"page menu: the video frame is {width}x{height} (the video {wantedW:0}x{wantedH:0}); top pixel rgb({top.r},{top.g},{top.b}), middle rgb({middle.r},{middle.g},{middle.b}), bottom rgb({bottom.r},{bottom.g},{bottom.b}); the video is red on a page of rgb(30,86,49)");
+            Check(Math.Abs(width - wantedW) <= 2 && Math.Abs(height - wantedH) <= 2, $"the frame is {width}x{height}, the video {wantedW:0}x{wantedH:0}");
+            Check(top.r > 150 && top.g < 40 && bottom.r > 150 && bottom.g < 40 && middle.r > 150, "the frame's edges show the page, not the video");
+        });
+        browser.PageMenuInRootForReview = false;
+
         browser.CloseTab(playlist);
+        await browser.SelectAsync(home);
+        await Task.Delay(300);
+
+        // ── A video that plays goes on in picture-in-picture when its tab is left ──
+        Guid video = await browser.OpenTabAsync(new Uri($"{Origin}/video.html"));
+        await Task.Delay(300);
+        if (!browser.SetMutedForReview(video, true)) failures.Add("the video page has no web view to mute");
+        await browser.CallDevToolsForReviewAsync("Runtime.evaluate",
+            "{\"expression\":\"window.startVideo()\",\"userGesture\":true,\"awaitPromise\":true}");
+        bool videoPlays = await Until(() => browser.IsPlayingForReview(video), 8000);
+        await Note($"media: the video page plays: {(videoPlays ? "pass" : "FAIL")}");
+        if (!videoPlays)
+        {
+            failures.Add("the video page never counted as playing");
+        }
+        else
+        {
+            const string inWindow = "document.pictureInPictureElement ? 'in' : 'out'";
+            async Task WaitVideoPageIs(string expected, string what, int timeoutMs = 8000)
+            {
+                var clock = Stopwatch.StartNew();
+                string seen;
+                while ((seen = await browser.ExecuteScriptForReviewAsync(video, inWindow)) != $"\"{expected}\"")
+                {
+                    if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"{what}: the page says {seen} after {timeoutMs} ms");
+                    await Task.Delay(50);
+                }
+            }
+
+            await Gesture("media-leaving-a-playing-video-enters-picture-in-picture", async s =>
+            {
+                // The sound is the video's own, at about -54 dBFS: unmuted for this step only.
+                Check(browser.SetMutedForReview(video, false), "the video page has no web view to unmute");
+                s.Mark();
+                await browser.SelectAsync(home);
+                await WaitVideoPageIs("in", "the video in a picture-in-picture window");
+                await Note("media: the video that plays with sound left its tab and went into picture-in-picture (document.pictureInPictureElement set)");
+            });
+            await Gesture("media-returning-to-a-video-leaves-picture-in-picture", async s =>
+            {
+                s.Mark();
+                await browser.SelectAsync(video);
+                await WaitVideoPageIs("out", "the video back in the page");
+                await Note("media: the tab of the video shown again took it out of picture-in-picture (document.pictureInPictureElement cleared)");
+            });
+            await Gesture("media-leaving-a-muted-video-keeps-it-in-the-page", async s =>
+            {
+                Check(browser.SetMutedForReview(video, true), "the video page has no web view to mute");
+                s.Mark();
+                await browser.SelectAsync(home);
+                await Task.Delay(1500);
+                Check(await browser.ExecuteScriptForReviewAsync(video, inWindow) == "\"out\"", "a muted video went into picture-in-picture");
+                await Note("media: a muted video left its tab and stayed in the page");
+            });
+        }
+        browser.CloseTab(video);
+        await browser.SelectAsync(home);
+        await Task.Delay(300);
+        const string ReadPage = "(function(){return {title:document.title,paragraphs:document.querySelectorAll('p').length,"
+            + "navigation:document.body.innerText.indexOf('Site navigation')>=0,side:document.body.innerText.indexOf('Side link')>=0,"
+            + "reading:document.documentElement.hasAttribute('data-deckle-reader'),font:getComputedStyle(document.body).fontFamily};})()";
+
+        async Task<System.Text.Json.JsonElement> ReadShownPage()
+        {
+            using var parsed = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(ReadPage));
+            return parsed.RootElement.Clone();
+        }
+
+        Guid article = await browser.OpenTabAsync(new Uri($"{Origin}/article.html"));
+        await Gesture("reader-button-shows-on-an-article", async s =>
+        {
+            s.Via = "the button's visibility after the page loaded";
+            Check(await browser.ProbeReaderForReviewAsync(), "the article page was not found readerable");
+            await WaitUntil(() => browser.ReaderButtonShownForReview, "the reader button shown");
+        });
+        await Gesture("shortcut-reader-view-opens-the-article", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            System.Text.Json.JsonElement before = await ReadShownPage();
+            Check(before.GetProperty("navigation").GetBoolean() && before.GetProperty("side").GetBoolean(), "the article page lacks its navigation bar or side links");
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown");
+            System.Text.Json.JsonElement reader = await ReadShownPage();
+            Check(reader.GetProperty("reading").GetBoolean(), "the document is not the reader's");
+            Check(reader.GetProperty("title").GetString() == ArticleTitle, $"the reader's title was \"{reader.GetProperty("title").GetString()}\"");
+            Check(reader.GetProperty("paragraphs").GetInt32() == 6, $"the reader holds {reader.GetProperty("paragraphs").GetInt32()} paragraphs, not 6");
+            Check(!reader.GetProperty("navigation").GetBoolean() && !reader.GetProperty("side").GetBoolean(), "the navigation bar or the side links are still shown");
+            Check(reader.GetProperty("font").GetString()!.Contains("Segoe UI", StringComparison.Ordinal), "the reader's font is not the system's");
+            Check(browser.ReaderButtonShownForReview, "the reader button is not shown while the reader shows");
+        });
+        await Gesture("shortcut-reader-view-brings-the-page-back", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            await browser.WaitForReaderIdleForReview();
+            s.Mark();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left");
+            await WaitScriptIs("document.documentElement.hasAttribute('data-deckle-reader')", "false", "the original page back");
+            await WaitScriptIs("document.body.innerText.indexOf('Site navigation')>=0", "true", "the navigation bar back");
+            await WaitUntil(() => browser.ReaderButtonShownForReview, "the reader button shown again");
+        });
+        await Gesture("reader-button-opens-and-back-leaves", async s =>
+        {
+            s.Via = "the button's own invoke, then the back command's handler";
+            await browser.WaitForReaderIdleForReview();
+            s.Mark();
+            Check(browser.ClickReaderForReview(), "the reader button could not be pressed");
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown by the button");
+            await browser.WaitForReaderIdleForReview();
+            browser.RunShortcutForReview(ShortcutCommand.Back);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left by Back");
+            await WaitScriptIs("document.body.innerText.indexOf('Site navigation')>=0", "true", "the original page back");
+        });
+        await Gesture("reader-find-by-typing", async s =>
+        {
+            s.Via = "a character posted to the engine's input window (no key of the keyboard is pressed)";
+            await browser.WaitForReaderIdleForReview();
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => browser.ReaderReadingForReview, "the reader view shown");
+            await browser.WaitForReaderIdleForReview();
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            s.Mark();
+            Check(EngineKeys.Type('k'), "the page's input window is not focused");
+            await WaitUntil(() => browser.FindBarShownForReview, "the find bar opened by typing in the reader");
+            Check(browser.FindTextForReview == "k", $"the find box holds \"{browser.FindTextForReview}\", not the typed k");
+            Check(browser.ClickFindCloseForReview(), "the close button offered no invoke");
+            await WaitUntil(() => !browser.FindBarShownForReview, "the bar hidden");
+            browser.RunShortcutForReview(ShortcutCommand.ReaderView);
+            await WaitUntil(() => !browser.ReaderReadingForReview, "the reader left");
+        });
+        browser.CloseTab(article);
+
+        Guid form = await browser.OpenTabAsync(new Uri($"{Origin}/form.html"));
+        await Gesture("reader-button-hidden-on-a-form", async s =>
+        {
+            s.Via = "the button's visibility after the probe ran";
+            Check(!await browser.ProbeReaderForReviewAsync(), "a short form was found readerable");
+            Check(!browser.ReaderButtonShownForReview, "the reader button shows on a short form");
+        });
+        browser.CloseTab(form);
         await browser.SelectAsync(home);
         await Task.Delay(300);
         context.Step("browser/comfort done");

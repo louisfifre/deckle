@@ -9,12 +9,22 @@
          web content has the keyboard focus. The window's own key handling
          (BrowserWindow.Shortcuts) takes them from the Shortcuts table. -->
     <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border x:Name="AppTitleStrip"
+                Height="32"
+                Visibility="Collapsed"
+                Background="Transparent"
+                AutomationProperties.AccessibilityView="Raw" />
 
         <!-- No title bar of its own: the panel's button row stands in for it
              (SetTitleBar) and the caption buttons sit at the top right, above
              the page. The pane is Zen's panel: our own controls in the pane's
              slots, not navigation items. -->
         <NavigationView x:Name="Nav"
+                        Grid.Row="1"
                         x:Uid="BrowserNavigation"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
@@ -64,14 +74,42 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- The button row: pane toggle, back, forward, reload. It
-                         is the window's drag region (SetTitleBar); in the rail
-                         it stands in a column. The glyphs are 12, Explorer's
-                         size for its back, forward and refresh: at the title
-                         bar's 16 they read as large beside the page (Louis,
-                         2026-11-29). -->
+                    <!-- The panel's right edge: a thin grip that sets the open
+                         pane's width by a drag (PanelResizeGrip). Over every
+                         row, last in the grid so it takes the pointer on the
+                         edge; shown in the open pane only. -->
+                    <local:PanelResizeGrip x:Name="PanelGrip"
+                                           Grid.RowSpan="7"
+                                           Width="6"
+                                           HorizontalAlignment="Right"
+                                           Background="Transparent"
+                                           IsTabStop="False"
+                                           Canvas.ZIndex="1"
+                                           PointerPressed="OnPanelGripPressed"
+                                           PointerMoved="OnPanelGripMoved"
+                                           PointerReleased="OnPanelGripReleased"
+                                           PointerCaptureLost="OnPanelGripCaptureLost" />
+
+                    <!-- The button row: on the left the pane toggle, full
+                         screen and capture, on the right
+                         back, forward and reload (Louis, 2026-12-03). It is
+                         the window's drag region (SetTitleBar). In the rail
+                         the two groups stand one above the other, in one
+                         column (ApplyPaneState). The glyphs are 12,
+                         Explorer's size for its back, forward and refresh: at
+                         the title bar's 16 they read as large beside the page
+                         (Louis, 2026-11-29). -->
                     <Grid x:Name="ButtonRow" Background="Transparent" MinHeight="40">
-                        <StackPanel x:Name="ButtonStack" Orientation="Horizontal" Spacing="2" Margin="4,4,0,4"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="ButtonStackLeft" Orientation="Horizontal" Spacing="2" Margin="4,4,0,4"
                                     HorizontalAlignment="Left">
                             <Button x:Name="PaneToggleButton"
                                     x:Uid="BrowserPaneToggleButton"
@@ -80,6 +118,30 @@
                                     Click="OnPaneToggleClick">
                                 <FontIcon Glyph="{StaticResource Icon.Browser.Pane}" FontSize="12" />
                             </Button>
+                            <Button x:Name="FullScreenButton"
+                                    x:Uid="BrowserFullScreenButton"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    Width="36" Height="32" Padding="0"
+                                    Click="OnFullScreenClick">
+                                <FontIcon Glyph="{StaticResource Icon.Browser.FullScreen}" FontSize="12" />
+                            </Button>
+                            <Button x:Name="CaptureButton"
+                                    x:Uid="BrowserCaptureButton"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    Width="36" Height="32" Padding="0"
+                                    Click="OnCaptureClick">
+                                <FontIcon Glyph="{StaticResource Icon.Browser.Capture}" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="PrivateLabel"
+                                   x:Uid="BrowserPrivateLabel"
+                                   Grid.Column="1"
+                                   Visibility="Collapsed"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel x:Name="ButtonStackRight" Orientation="Horizontal" Spacing="2" Margin="0,4,4,4"
+                                    Grid.Column="2" HorizontalAlignment="Right">
                             <Button x:Name="BackButton"
                                     x:Uid="BrowserBackButton"
                                     Style="{StaticResource SubtleButtonStyle}"
@@ -103,12 +165,6 @@
                                     Click="OnReloadClick">
                                 <FontIcon Glyph="{StaticResource Icon.Refresh}" FontSize="12" />
                             </Button>
-                            <TextBlock x:Name="PrivateLabel"
-                                       x:Uid="BrowserPrivateLabel"
-                                       Visibility="Collapsed"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0"
-                                       Style="{StaticResource BodyStrongTextBlockStyle}" />
                         </StackPanel>
                     </Grid>
 
@@ -116,6 +172,25 @@
                          the whole address once it has the focus. Collapsed in
                          the rail. -->
                     <Grid x:Name="AddressRow" Grid.Row="1" Margin="8,4,8,8" ColumnSpacing="4">
+                        <!-- Ctrl+D's confirmation, in place under the address
+                             field: the name (Enter or closing keeps it) and a
+                             Remove. Light dismiss and Escape close it. -->
+                        <Grid.Resources>
+                            <Flyout x:Name="BookmarkFlyout" Placement="Bottom"
+                                    Opened="OnBookmarkFlyoutOpened" Closed="OnBookmarkFlyoutClosed">
+                                <StackPanel Width="280" Spacing="8">
+                                    <TextBlock x:Name="BookmarkStatus"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBox x:Name="BookmarkNameBox"
+                                             x:Uid="BrowserBookmarkNameBox"
+                                             KeyDown="OnBookmarkNameKeyDown" />
+                                    <Button x:Name="BookmarkRemoveButton"
+                                            x:Uid="BrowserBookmarkRemoveButton"
+                                            HorizontalAlignment="Right"
+                                            Click="OnBookmarkRemoveClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Grid.Resources>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -145,24 +220,25 @@
                                 </DataTemplate>
                             </AutoSuggestBox.ItemTemplate>
                         </AutoSuggestBox>
-                        <!-- The blocker's state: a shield whose tooltip says how
-                             many requests were blocked on this page. A state,
-                             not a toggle. -->
-                        <FontIcon x:Name="AdblockShield"
-                                  Grid.Column="1"
-                                  Glyph="{StaticResource Icon.Browser.Shield}" FontSize="16"
-                                  Margin="4,0,4,0"
-                                  VerticalAlignment="Center"
-                                  Opacity="0.55"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                        <!-- Site settings: the answers kept for the page's
-                             site, each with a Remove. -->
+                        <Button x:Name="ReaderButton"
+                                Grid.Column="1"
+                                x:Uid="BrowserReaderButton"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Width="32" Height="32" Padding="0"
+                                Visibility="Collapsed"
+                                Click="OnReaderClick">
+                            <FontIcon Glyph="{StaticResource Icon.Browser.Reader}" FontSize="14" />
+                        </Button>
+                        <!-- The site button: the connection, the blocker's
+                             switch and the answers kept for the page's site,
+                             each with a Remove. Its glyph says whether the
+                             blocker is on for the site. -->
                         <local:FlyoutButton x:Name="SiteSettingsButton"
                                 Grid.Column="2"
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">
-                            <FontIcon Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
+                            <FontIcon x:Name="SiteSettingsGlyph" Glyph="{StaticResource Icon.Browser.SiteSettings}" FontSize="14" />
                             <local:FlyoutButton.Flyout>
                                 <Flyout x:Name="SiteSettingsFlyout" Placement="Bottom" Opening="OnSiteSettingsOpening">
                                     <StackPanel x:Name="SiteSettingsPanel" Width="280" Spacing="8" />
@@ -203,6 +279,8 @@
                                             <MenuFlyout>
                                                 <MenuFlyoutItem x:Uid="BrowserUnpinItem" AutomationProperties.AutomationId="TileMenu_Unpin" Tag="{x:Bind}" Click="OnUnpinClick" />
                                                 <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TileMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
+                                                <MenuFlyoutItem x:Uid="BrowserShowBesideItem" AutomationProperties.AutomationId="TileMenu_ShowBeside" Visibility="{x:Bind ShowBesideVisibility, Mode=OneWay}" Tag="{x:Bind}" Click="OnShowBesideClick" />
+                                                <MenuFlyoutItem x:Uid="BrowserCloseSplitItem" AutomationProperties.AutomationId="TileMenu_CloseSplit" Visibility="{x:Bind CloseSplitVisibility, Mode=OneWay}" Click="OnCloseSplitClick" />
                                             </MenuFlyout>
                                         </Grid.ContextFlyout>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
@@ -246,11 +324,11 @@
                     </Button>
 
                     <!-- The tabs: a line is the icon first, the title, then on
-                         hover a grip, and the close button at the right edge,
-                         on hover or selection. Dragging a line reorders the
-                         session's tabs. A grip drawn on every line read as an
-                         odd mark and took the close button's place (Louis,
-                         2026-11-29): it shows only under the pointer. -->
+                         the close button at the right edge, on hover or
+                         selection. Dragging a line reorders the session's
+                         tabs; the line carries no grip, the cross is the only
+                         mark on it (Louis, 2026-12-03: a grip with no hand
+                         over it says nothing). -->
                     <ListView x:Name="TabList"
                               x:Uid="BrowserTabList"
                               Grid.Row="4"
@@ -282,15 +360,27 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.ContextFlyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Uid="BrowserPinItem" AutomationProperties.AutomationId="TabMenu_Pin" Tag="{x:Bind}" Click="OnPinClick" />
                                             <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TabMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
+                                            <MenuFlyoutItem x:Uid="BrowserShowBesideItem" AutomationProperties.AutomationId="TabMenu_ShowBeside" Visibility="{x:Bind ShowBesideVisibility, Mode=OneWay}" Tag="{x:Bind}" Click="OnShowBesideClick" />
+                                            <MenuFlyoutItem x:Uid="BrowserCloseSplitItem" AutomationProperties.AutomationId="TabMenu_CloseSplit" Visibility="{x:Bind CloseSplitVisibility, Mode=OneWay}" Click="OnCloseSplitClick" />
                                             <MenuFlyoutItem x:Uid="BrowserCloseItem" AutomationProperties.AutomationId="TabMenu_Close" Tag="{x:Bind}" Click="OnCloseTabClick" />
                                         </MenuFlyout>
                                     </Grid.ContextFlyout>
+                                    <Border Grid.ColumnSpan="3"
+                                            Margin="-10,0,-4,0"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            IsHitTestVisible="False"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            Visibility="{x:Bind BesideVisibility, Mode=OneWay}">
+                                        <Border Width="3" Height="16"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                CornerRadius="1.5"
+                                                Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                                    </Border>
                                     <Grid Width="16" Height="16" VerticalAlignment="Center">
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
                                                Visibility="{x:Bind IconVisibility, Mode=OneWay}"
@@ -304,12 +394,7 @@
                                                Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
-                                    <FontIcon Grid.Column="2"
-                                              Glyph="{StaticResource Icon.Browser.Grip}" FontSize="14"
-                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                              VerticalAlignment="Center"
-                                              Visibility="{x:Bind GripVisibility, Mode=OneWay}" />
-                                    <Button Grid.Column="3"
+                                    <Button Grid.Column="2"
                                             x:Uid="BrowserCloseTabButton"
                                             Tag="{x:Bind}"
                                             Style="{StaticResource SubtleButtonStyle}"
@@ -328,12 +413,13 @@
                     <!-- The foot, the last row of the panel: the tabs' list
                          above it takes the height left. -->
                     <!-- The media card: shown while any page plays sound, above
-                         the foot. A Windows 11 card: the title and who plays
-                         it, how far in, the transport and the page's sound. -->
+                         the foot, on two lines: the site's icon, the title and
+                         the close button; then the transport, the bar and the
+                         page's sound. -->
                     <Border x:Name="MediaCard"
                             Grid.Row="5"
                             Margin="8,4,8,4"
-                            Padding="12,8,12,8"
+                            Padding="8,4,8,4"
                             Visibility="Collapsed"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -345,84 +431,272 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <!-- The title: a click selects the item that plays. -->
                                 <Button x:Name="MediaTitleButton"
                                         x:Uid="BrowserMediaTitleButton"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Padding="4,2,4,2"
+                                        Height="28"
+                                        Padding="6,0,6,0"
                                         HorizontalAlignment="Stretch"
                                         HorizontalContentAlignment="Left"
                                         Click="OnMediaTitleClick">
-                                    <StackPanel>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="16" Height="16" VerticalAlignment="Center">
+                                            <Image x:Name="MediaSiteIcon" Width="16" Height="16" Visibility="Collapsed" />
+                                            <FontIcon x:Name="MediaSiteGlyph"
+                                                      Glyph="{StaticResource Icon.Browser.Globe}" FontSize="14"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </Grid>
                                         <TextBlock x:Name="MediaTitleText"
+                                                   Grid.Column="1"
                                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock x:Name="MediaArtistText"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock x:Name="MediaSiteText"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
+                                                   TextTrimming="CharacterEllipsis"
+                                                   MaxLines="1"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
                                 </Button>
                                 <Button x:Name="MediaCloseButton"
                                         Grid.Column="1"
                                         x:Uid="BrowserMediaCloseButton"
                                         Style="{StaticResource SubtleButtonStyle}"
                                         Width="28" Height="28" Padding="0"
-                                        VerticalAlignment="Top"
+                                        VerticalAlignment="Center"
                                         Click="OnMediaCloseClick">
                                     <FontIcon Glyph="{StaticResource Icon.Cancel}" FontSize="10" />
                                 </Button>
                             </Grid>
-                            <ProgressBar x:Name="MediaProgress" Minimum="0" Maximum="1" Value="0" />
-                            <Grid>
-                                <TextBlock x:Name="MediaPositionText"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="MediaDurationText"
-                                           HorizontalAlignment="Right"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
+                            <Grid ColumnSpacing="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="MediaPreviousButton" x:Uid="BrowserMediaPreviousButton"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
+                                        Visibility="Collapsed"
                                         Click="OnMediaPreviousClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Transport.Previous}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Previous}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="MediaPlayPauseButton" x:Uid="BrowserMediaPlayPauseButton"
+                                        Grid.Column="1"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaPlayPauseClick">
-                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="16" />
+                                    <FontIcon x:Name="MediaPlayPauseIcon" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="14" />
                                 </Button>
                                 <Button x:Name="MediaNextButton" x:Uid="BrowserMediaNextButton"
+                                        Grid.Column="2"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
+                                        Visibility="Collapsed"
                                         Click="OnMediaNextClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Transport.Next}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Transport.Next}" FontSize="12" />
                                 </Button>
+                                <Slider x:Name="MediaSeekSlider"
+                                        x:Uid="BrowserMediaSeekSlider"
+                                        Grid.Column="3"
+                                        Margin="6,0,6,0"
+                                        VerticalAlignment="Center"
+                                        Minimum="0" Maximum="1" Value="0"
+                                        StepFrequency="1" SmallChange="5" LargeChange="15"
+                                        IsThumbToolTipEnabled="False"
+                                        ValueChanged="OnMediaSeekChanged">
+                                    <Slider.Resources>
+                                        <x:Double x:Key="SliderTrackThemeHeight">2</x:Double>
+                                        <x:Double x:Key="SliderHorizontalHeight">28</x:Double>
+                                        <x:Double x:Key="SliderHorizontalThumbWidth">12</x:Double>
+                                        <x:Double x:Key="SliderHorizontalThumbHeight">12</x:Double>
+                                    </Slider.Resources>
+                                </Slider>
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <TextBlock x:Name="MediaPositionText"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock x:Name="MediaDurationText"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
                                 <Button x:Name="MediaMuteButton" x:Uid="BrowserMediaMuteButton"
+                                        Grid.Column="5"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaMuteClick">
-                                    <FontIcon x:Name="MediaMuteIcon" Glyph="{StaticResource Icon.Browser.Volume}" FontSize="14" />
+                                    <FontIcon x:Name="MediaMuteIcon" Glyph="{StaticResource Icon.Browser.Volume}" FontSize="12" />
                                 </Button>
                                 <Button x:Name="MediaPipButton" x:Uid="BrowserMediaPipButton"
+                                        Grid.Column="6"
                                         Style="{StaticResource SubtleButtonStyle}"
-                                        Width="36" Height="32" Padding="0"
+                                        Width="28" Height="28" Padding="0"
                                         Click="OnMediaPipClick">
-                                    <FontIcon Glyph="{StaticResource Icon.Browser.PictureInPicture}" FontSize="14" />
+                                    <FontIcon Glyph="{StaticResource Icon.Browser.PictureInPicture}" FontSize="12" />
                                 </Button>
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
+                    <!-- The player of the closed navigation: the site's icon with the
+                         state of the media (a glyph, not a colour) in its corner. -->
+                    <Button x:Name="MediaRailButton"
+                            Grid.Row="5"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Width="40" Height="40" Padding="0"
+                            Margin="4,4,4,4"
+                            HorizontalAlignment="Left"
+                            Visibility="Collapsed"
+                            Click="OnMediaPlayPauseClick">
+                        <Button.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="BrowserMediaRailShowItem" AutomationProperties.AutomationId="MediaRailMenu_Show" Click="OnMediaTitleClick" />
+                            </MenuFlyout>
+                        </Button.ContextFlyout>
+                        <Grid Width="28" Height="28">
+                            <Image x:Name="MediaRailIcon" Width="20" Height="20" Visibility="Collapsed" />
+                            <FontIcon x:Name="MediaRailGlyph"
+                                      Glyph="{StaticResource Icon.Browser.Globe}" FontSize="18"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Border Width="14" Height="14"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    CornerRadius="7"
+                                    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1">
+                                <FontIcon x:Name="MediaRailState" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="7" />
+                            </Border>
+                        </Grid>
+                    </Button>
+
                     <Grid x:Name="PanelFoot" Grid.Row="6" Margin="4,4,4,8" RowSpacing="2">
+                        <!-- The history, a flyout like the downloads one and anchored at
+                             the same button (ShowHistory): the list is virtualized, the
+                             page lines and the day headers are rows of one list. -->
+                        <Grid.Resources>
+                            <Flyout x:Name="HistoryFlyout" Placement="Top" Opening="OnHistoryOpening" Closed="OnHistoryClosed">
+                                <StackPanel Width="320" Spacing="8">
+                                    <TextBlock x:Name="HistoryEmpty"
+                                               x:Uid="BrowserHistoryEmpty"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Visibility="Collapsed" />
+                                    <ListView x:Name="HistoryList"
+                                              x:Uid="BrowserHistoryList"
+                                              MaxHeight="400"
+                                              SelectionMode="None"
+                                              IsItemClickEnabled="True"
+                                              ItemClick="OnHistoryItemClick"
+                                              KeyDown="OnHistoryKeyDown">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="local:HistoryLine">
+                                                <Grid ColumnSpacing="8" MinHeight="32">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.ColumnSpan="2"
+                                                               Text="{x:Bind Title}"
+                                                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                               Visibility="{x:Bind HeaderVisibility}"
+                                                               VerticalAlignment="Center" />
+                                                    <Grid Width="16" Height="16" VerticalAlignment="Center"
+                                                          Visibility="{x:Bind PageVisibility}">
+                                                        <Image Source="{x:Bind Icon}" Width="16" Height="16" />
+                                                        <FontIcon Glyph="&#xE774;" FontSize="14"
+                                                                  Visibility="{x:Bind GlyphVisibility}"
+                                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" Padding="0,2,0,2"
+                                                                Visibility="{x:Bind PageVisibility}">
+                                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{x:Bind Domain}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Flyout>
+                            <!-- The bookmarks, a flyout built as the history one and
+                                 anchored at the same button (ShowBookmarks). Each line
+                                 has a More options button and the same menu on
+                                 right-click and the context-menu key. -->
+                            <Flyout x:Name="BookmarksFlyout" Placement="Top"
+                                    Opening="OnBookmarksOpening" Closed="OnBookmarksClosed">
+                                <StackPanel Width="320" Spacing="8">
+                                    <TextBlock x:Name="BookmarksEmpty"
+                                               x:Uid="BrowserBookmarksEmpty"
+                                               TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Visibility="Collapsed" />
+                                    <ListView x:Name="BookmarksList"
+                                              x:Uid="BrowserBookmarksList"
+                                              MaxHeight="400"
+                                              SelectionMode="None"
+                                              IsItemClickEnabled="True"
+                                              ItemClick="OnBookmarksItemClick"
+                                              KeyDown="OnBookmarksKeyDown">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="local:BookmarkLine">
+                                                <Grid ColumnSpacing="8" MinHeight="40">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.ContextFlyout>
+                                                        <MenuFlyout>
+                                                            <MenuFlyoutItem x:Uid="BrowserBookmarkRenameItem" Tag="{x:Bind}" Click="OnBookmarkRenameClick" />
+                                                            <MenuFlyoutItem x:Uid="BrowserBookmarkRemoveItem" Tag="{x:Bind}" Click="OnBookmarkRemoveItemClick" />
+                                                        </MenuFlyout>
+                                                    </Grid.ContextFlyout>
+                                                    <Grid Width="16" Height="16" VerticalAlignment="Center">
+                                                        <Image Source="{x:Bind Icon}" Width="16" Height="16" />
+                                                        <FontIcon Glyph="{StaticResource Icon.Browser.Globe}" FontSize="14"
+                                                                  Visibility="{x:Bind GlyphVisibility}"
+                                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" Padding="0,2,0,2" VerticalAlignment="Center"
+                                                                Visibility="{x:Bind ViewVisibility, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{x:Bind Domain}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <TextBox Grid.Column="1" VerticalAlignment="Center"
+                                                             x:Uid="BrowserBookmarkLineNameBox"
+                                                             Text="{x:Bind Title, Mode=OneWay}"
+                                                             Tag="{x:Bind}"
+                                                             Visibility="{x:Bind EditVisibility, Mode=OneWay}"
+                                                             KeyDown="OnBookmarkLineNameKeyDown"
+                                                             LostFocus="OnBookmarkLineNameLostFocus" />
+                                                    <Button Grid.Column="2" x:Uid="BrowserBookmarkMoreButton"
+                                                            Style="{StaticResource SubtleButtonStyle}"
+                                                            Width="32" Height="32" Padding="0"
+                                                            Visibility="{x:Bind ViewVisibility, Mode=OneWay}">
+                                                        <FontIcon Glyph="{StaticResource Icon.Browser.More}" FontSize="14" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout>
+                                                                <MenuFlyoutItem x:Uid="BrowserBookmarkRenameItem" Tag="{x:Bind}" Click="OnBookmarkRenameClick" />
+                                                                <MenuFlyoutItem x:Uid="BrowserBookmarkRemoveItem" Tag="{x:Bind}" Click="OnBookmarkRemoveItemClick" />
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Flyout>
+                        </Grid.Resources>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -449,7 +723,10 @@
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="40" Height="32" Padding="0"
                                 Grid.Column="2"
-                                IsEnabled="False">
+                                Click="OnSettingsClick">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="SettingsSelectedBrush" Color="{ThemeResource SubtleFillColorSecondary}" />
+                            </Button.Resources>
                             <FontIcon Glyph="{StaticResource Icon.Settings}" FontSize="16" />
                         </Button>
                     </Grid>
@@ -506,7 +783,7 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         Background="{ThemeResource LayerFillColorDefaultBrush}">
-                    <Grid>
+                    <Grid x:Name="PageCardGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -521,7 +798,41 @@
                                 <Button x:Name="PageNoticeButton" Click="OnPageNoticeAction" />
                             </InfoBar.ActionButton>
                         </InfoBar>
-                        <Grid x:Name="PageHost" Grid.Row="1" />
+                        <Grid x:Name="PageHost" Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="SplitLeftColumn" Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition x:Name="SplitRightColumn" Width="0" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="ActivePageLine"
+                                    Height="2"
+                                    Margin="8,0,8,0"
+                                    VerticalAlignment="Top"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                            <local:SplitDivider x:Name="SplitDivider"
+                                                x:Uid="BrowserSplitDivider"
+                                                Grid.Column="1"
+                                                Width="8"
+                                                Background="Transparent"
+                                                IsTabStop="True"
+                                                UseSystemFocusVisuals="True"
+                                                Visibility="Collapsed"
+                                                PointerPressed="OnSplitDividerPressed"
+                                                PointerMoved="OnSplitDividerMoved"
+                                                PointerReleased="OnSplitDividerReleased"
+                                                PointerCaptureLost="OnSplitDividerCaptureLost"
+                                                KeyDown="OnSplitDividerKeyDown">
+                                <Border x:Name="SplitDividerBar"
+                                        Width="2"
+                                        Margin="0,8,0,8"
+                                        CornerRadius="1"
+                                        HorizontalAlignment="Center"
+                                        IsHitTestVisible="False"
+                                        Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                            </local:SplitDivider>
+                        </Grid>
                         <!-- Find in page (Ctrl+F): at the top right of the card.
                              Typing searches, Enter goes to the next match,
                              Shift+Enter to the previous, Escape closes. -->
@@ -578,6 +889,7 @@
              is the title bar's, read once the window is laid out; until then
              Windows 11's standard three buttons, 46 by 32 each. -->
         <Border x:Name="CaptionCorner"
+                Grid.RowSpan="2"
                 Width="138" Height="32"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"

@@ -39,7 +39,7 @@ public sealed partial class BrowserWindow
         + "var field=inField(document.activeElement);waiting++;"
         + "setTimeout(function(){waiting--;var now=Date.now();if(typed===null||now-at>1000)typed='';at=now;"
         + "if(!field&&!e.defaultPrevented&&!(typed===''&&/\\s/.test(e.key)))typed+=e.key;},0);},true);"
-        + "Object.defineProperty(window,'__deckleTypedTake',{value:function(){"
+        + "Object.defineProperty(window,'__deckleTypedTake',{configurable:true,value:function(){"
         + "if(waiting>0||typed===null)return null;var t=Date.now()-at>1000?'':typed;typed=null;return t;}});})()";
 
     private const string TakeTypedScript = "window.__deckleTypedTake?window.__deckleTypedTake():''";

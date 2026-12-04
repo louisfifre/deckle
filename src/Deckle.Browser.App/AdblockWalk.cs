@@ -14,7 +14,7 @@ namespace Deckle.Browser.App;
 //
 //   1. the rule blocks the image: the shown page's count reads 1, the image did
 //      not load, and the style sheet did (the page reads it);
-//   2. the shield's tooltip says "1 blocked on this page";
+//   2. the site button's tooltip names the site and its glyph is the site settings';
 //   3. the window is photographed (slug "adblock");
 //   4. the converter of uBlock Origin's scriptlets runs on a tiny local module
 //      written here in place of scriptlets.js: it must give back both entries
@@ -60,14 +60,19 @@ internal static class AdblockWalk
         if (!imageBlocked) failures.Add($"the advertisement image state read {imageState}");
         if (!styleLoaded) failures.Add($"the page's own style sheet did not apply ({background})");
 
-        string tooltip = browser.AdblockTooltipText;
-        bool tooltipOk = tooltip.Contains('1') && tooltip.Contains("blocked", StringComparison.OrdinalIgnoreCase);
-        await Note($"the shield says \"{tooltip}\": {(tooltipOk ? "pass" : "FAIL")}");
-        if (!tooltipOk) failures.Add($"the shield's tooltip read \"{tooltip}\"");
+        string tooltip = browser.SiteButtonTooltipText;
+        bool tooltipOk = tooltip == Host && !browser.SiteButtonShowsShield;
+        await Note($"the site button says \"{tooltip}\" and shows the site settings glyph (expected {Host}): {(tooltipOk ? "pass" : "FAIL")}");
+        if (!tooltipOk) failures.Add($"the site button's tooltip read \"{tooltip}\" (shield {browser.SiteButtonShowsShield})");
 
         // The site settings' switch turns the blocker off for this site alone:
-        // the page reloads, its image is no longer blocked and the shield says
-        // so; turned back on, the blocker blocks the image again.
+        // the page reloads, its image is no longer blocked and the site button
+        // shows the shield and says so; turned back on, the blocker blocks the image again.
+        string connection = browser.SiteConnectionTextForReview;
+        bool connectionOk = connection == "Connection is secure";
+        await Note($"the site settings say the https page's connection is secure: {(connectionOk ? "pass" : "FAIL")} (\"{connection}\")");
+        if (!connectionOk) failures.Add($"the site settings said \"{connection}\" of an https page");
+
         bool? switchOn = browser.SiteBlockerSwitchForReview;
         await Note($"the site settings show the ad blocker on for this site: {(switchOn == true ? "pass" : "FAIL")} ({switchOn?.ToString() ?? "no switch"})");
         if (switchOn != true) failures.Add($"the site settings' ad blocker switch read {switchOn?.ToString() ?? "absent"}");
@@ -76,12 +81,13 @@ internal static class AdblockWalk
         bool reloadedOff = browser.ToggleSiteBlockerForReview() && await ReloadedAsync(browser);
         await Task.Delay(1500);
         int blockedOff = browser.BlockedCount;
-        string tooltipOff = browser.AdblockTooltipText;
-        bool offShown = browser.SiteBlockerSwitchForReview == false && tooltipOff.Contains("off", StringComparison.OrdinalIgnoreCase);
-        await Note($"the blocker off for this site: the page reloaded {reloadedOff}, count {blockedOff} (expected 0), the shield says \"{tooltipOff}\": "
+        string tooltipOff = browser.SiteButtonTooltipText;
+        bool offShown = browser.SiteBlockerSwitchForReview == false && tooltipOff.Contains("off", StringComparison.OrdinalIgnoreCase)
+            && tooltipOff.StartsWith(Host, StringComparison.Ordinal) && browser.SiteButtonShowsShield;
+        await Note($"the blocker off for this site: the page reloaded {reloadedOff}, count {blockedOff} (expected 0), the site button says \"{tooltipOff}\" with the shield: "
                    + (reloadedOff && blockedOff == 0 && offShown ? "pass" : "FAIL"));
         if (!reloadedOff || blockedOff != 0 || !offShown)
-            failures.Add($"turned off for the site, the blocker still counted {blockedOff} (reloaded {reloadedOff}, shield \"{tooltipOff}\")");
+            failures.Add($"turned off for the site, the blocker still counted {blockedOff} (reloaded {reloadedOff}, site button \"{tooltipOff}\")");
 
         await browser.ExecuteScriptAsync(BeforeSwitchMark);
         bool reloadedOn = browser.ToggleSiteBlockerForReview() && await ReloadedAsync(browser);
@@ -90,6 +96,7 @@ internal static class AdblockWalk
         await Note($"the blocker back on for this site: the page reloaded {reloadedOn}, count {blockedOn} (expected 1): "
                    + (reloadedOn && blockedOn == 1 && browser.SiteBlockerSwitchForReview == true ? "pass" : "FAIL"));
         if (!reloadedOn || blockedOn != 1) failures.Add($"turned back on, the blocker counted {blockedOn} (reloaded {reloadedOn})");
+        if (browser.SiteButtonShowsShield) failures.Add("turned back on, the site button still shows the shield");
 
         if (capture)
         {
