@@ -21,7 +21,7 @@ public sealed record ShapeSpec(
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
-    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null);
+    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null, string? StrokeAlign = null);
 
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
@@ -261,7 +261,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             {
                 var (c, o) = Shapes.ParseColor(sh.Color);
                 return new Shadow(sh.X, sh.Y, sh.Blur, sh.Spread, c, o);
-            }).ToList(), s.BackgroundBlur);
+            }).ToList(), s.BackgroundBlur, s.StrokeAlign ?? "inner");
     }
 
     private static Gradient? ToGradient(GradientSpec? g) =>
@@ -357,6 +357,13 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} needs a stroke: give stroke or stroke_gradient too, or omit stroke_width.");
             if (!(s.StrokeWidth > 0))
                 throw new ArgumentException($"stroke_width of {Workspace.Q(s.Name)} must be above 0.");
+        }
+        if (s.StrokeAlign is not null)
+        {
+            if (s.Stroke is null && s.StrokeGradient is null)
+                throw new ArgumentException($"stroke_align of {Workspace.Q(s.Name)} needs a stroke: give stroke or stroke_gradient too, or omit stroke_align.");
+            if (s.StrokeAlign is not ("inner" or "center" or "outer"))
+                throw new ArgumentException($"stroke_align « {s.StrokeAlign} » of {Workspace.Q(s.Name)} is unknown: use inner, center or outer.");
         }
         if (s.Opacity is not null)
         {

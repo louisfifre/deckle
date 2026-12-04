@@ -9,11 +9,11 @@ public sealed record ShapeChange(string Board, string? Shape = null, string? Tex
     double? X = null, double? Y = null, double? Width = null, double? Height = null,
     double? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
     double? Dx = null, double? Dy = null,
-    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null, string? Name = null)
+    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null, string? Name = null, string? StrokeAlign = null)
 {
     public bool Restyles => FontFamily is not null || FontWeight is not null || FontSize is not null || Runs is not null || VerticalAlign is not null;
     public bool Places => X is not null || Y is not null || Width is not null || Height is not null || Dx is not null || Dy is not null;
-    public bool Styles => Radius is not null || Stroke is not null || StrokeWidth is not null || Opacity is not null;
+    public bool Styles => Radius is not null || Stroke is not null || StrokeWidth is not null || Opacity is not null || StrokeAlign is not null;
 }
 
 /// <summary>
@@ -31,7 +31,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         foreach (var c in changes)
         {
             if (c.Text is null && c.Fill is null && c.Hidden is null && c.Order is null && c.Name is null && !c.Places && !c.Styles && !c.Restyles)
-                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order or name.");
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name or stroke_align.");
             if ((c.X is not null && c.Dx is not null) || (c.Y is not null && c.Dy is not null))
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has x with dx or y with dy: give one of each pair.");
             if (c.Radius is < 0 || c.StrokeWidth is <= 0 || c.Opacity is < 0 or > 1)
@@ -48,6 +48,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.FontFamily is not null && string.IsNullOrWhiteSpace(c.FontFamily)) throw new ArgumentException($"font_family of {who} is empty: give the family name of a team font.");
             if (c.FontWeight is <= 0 || c.FontSize is <= 0 || c.Runs?.Any(r => r.FontWeight is <= 0 || r.FontSize is <= 0) == true)
                 throw new ArgumentException($"font_weight and font_size of {who} must be above 0.");
+            if (c.StrokeAlign is not null and not ("inner" or "center" or "outer"))
+                throw new ArgumentException($"stroke_align « {c.StrokeAlign} » of {who} is unknown: use inner, center or outer.");
             if (c.Name is not null && string.IsNullOrWhiteSpace(c.Name))
                 throw new ArgumentException($"name of {who} is empty: give the new name.");
             if (c.Order is not null and not ("front" or "back"))
@@ -125,8 +127,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} cannot be renamed {Workspace.Q(c.Name)}: a visible shape beside it already has that name.");
             else if (c.Radius is not null && type is not ("rect" or "frame"))
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is {type}: give radius only to a rectangle or a board.");
-            else if (c.StrokeWidth is not null && c.Stroke is null && (shape["strokes"] as JsonArray ?? []).Count == 0)
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} has no border: give stroke with stroke_width.");
+            else if ((c.StrokeWidth is not null || c.StrokeAlign is not null) && c.Stroke is null && (shape["strokes"] as JsonArray ?? []).Count == 0)
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} has no border: give stroke with stroke_width or stroke_align.");
             else found.Add((c, id, shape));
         }
         if (errors.Count > 0)
@@ -182,7 +184,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 foreach (var corner in new[] { "r1", "r2", "r3", "r4" }) sets.Add((corner, radius));
                 said.Add($"radius {Workspace.Num(radius)}");
             }
-            if (c.Stroke is not null || c.StrokeWidth is not null)
+            if (c.Stroke is not null || c.StrokeWidth is not null || c.StrokeAlign is not null)
             {
                 var current = (shape["strokes"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault();
                 var width = c.StrokeWidth ?? current?["strokeWidth"]?.GetValue<double>() ?? 1;
@@ -193,6 +195,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     {
                         var copy = (JsonObject)s.DeepClone();
                         copy["strokeWidth"] = width;
+                        if (c.StrokeAlign is not null) copy["strokeAlignment"] = c.StrokeAlign;
                         return (JsonNode)copy;
                     }).ToArray());
                 else
@@ -201,11 +204,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     strokes = new JsonArray(new JsonObject
                     {
                         ["strokeColor"] = color, ["strokeOpacity"] = opacity, ["strokeWidth"] = width,
-                        ["strokeStyle"] = "solid", ["strokeAlignment"] = "inner",
+                        ["strokeStyle"] = "solid", ["strokeAlignment"] = c.StrokeAlign ?? "inner",
                     });
                 }
                 sets.Add(("strokes", strokes));
-                said.Add(c.Stroke == "none" ? "no border" : $"border {c.Stroke ?? "kept"} {Workspace.Num(width)} px");
+                said.Add(c.Stroke == "none" ? "no border" : $"border {c.Stroke ?? "kept"} {Workspace.Num(width)} px{(c.StrokeAlign is null ? "" : $", {c.StrokeAlign}")}");
             }
             if (c.Name is not null) { sets.Add(("name", c.Name)); said.Add($"renamed {Workspace.Q(c.Name)}"); }
             if (c.Opacity is { } layerOpacity) { sets.Add(("opacity", layerOpacity)); said.Add($"opacity {Workspace.Num(layerOpacity)}"); }
@@ -230,7 +233,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 if (c.Hidden is not null) touched.Add("visibility-group");
                 if (c.Places) touched.Add("geometry-group");
                 if (c.Radius is not null) touched.Add("radius-group");
-                if (c.Stroke is not null || c.StrokeWidth is not null) touched.Add("stroke-group");
+                if (c.Stroke is not null || c.StrokeWidth is not null || c.StrokeAlign is not null) touched.Add("stroke-group");
                 if (c.Opacity is not null) touched.Add("layer-effects-group");
                 sets.Add(("touched", new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray())));
             }

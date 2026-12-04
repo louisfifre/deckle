@@ -105,10 +105,11 @@ public static class ToolCatalog
                                 ["width"] = new JsonObject { ["type"] = "number", ["description"] = "New width; for a text, the width it wraps at. What is inside keeps its size." },
                                 ["height"] = new JsonObject { ["type"] = "number", ["description"] = "New height." },
                                 ["radius"] = new JsonObject { ["type"] = "number", ["description"] = "Corner radius of a rectangle or a board, all four corners." },
-                                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape; « none » takes the border away."),
+                                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape unless stroke_align says otherwise; « none » takes the border away."),
                                 ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
                                 ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
                                 ["name"] = Str("New name of the shape found; refused when a visible shape beside it already has that name."),
+                                ["stroke_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("inner", "center", "outer"), ["description"] = "Where the border sits on the edge: inner, center or outer; on a shape that has a border, or with stroke." },
                                 ["order"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("front", "back"), ["description"] = "Stacking: front puts the shape on top of its siblings, back under all of them." },
                             },
                         },
@@ -200,7 +201,7 @@ public static class ToolCatalog
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
                 ParseMap(s, "texts"),
-                ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind")));
+                ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind"), Args.Optional(s, "stroke_align")));
         }
         return result;
     }
@@ -212,7 +213,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind", "stroke_align",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -225,8 +226,8 @@ public static class ToolCatalog
                 Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
                 Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"),
-                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"))
-            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order or name.")).ToList();
+                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"), Args.Optional(o, "stroke_align"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name or stroke_align.")).ToList();
     }
 
     private static List<string>? ParseNames(JsonObject a, string key) =>
@@ -414,9 +415,10 @@ public static class ToolCatalog
                         }),
                     ["description"] = "Corner radius in pixels, one number or 4 (top-left, top-right, bottom-right, bottom-left), for a board or a rectangle.",
                 },
-                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse."),
+                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse unless stroke_align says otherwise."),
                 ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke or stroke_gradient."),
                 ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
+                ["stroke_align"] = Enum("Where the border sits on the edge: inner (default, inside the shape), center or outer; cells side by side show a doubled line with inner. Only with stroke or stroke_gradient.", "inner", "center", "outer"),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text; without it a text takes Segoe UI when the team has it, else Penpot's default font."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; for a text, with font or when the team has Segoe UI." },
                 ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),

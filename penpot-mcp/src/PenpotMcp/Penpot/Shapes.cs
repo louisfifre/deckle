@@ -15,7 +15,7 @@ public sealed record Look(
     string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
     string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null,
     Gradient? FillGradient = null, Gradient? StrokeGradient = null, IReadOnlyList<Shadow>? Shadows = null,
-    double? BackgroundBlur = null);
+    double? BackgroundBlur = null, string StrokeAlignment = "inner");
 
 /// <summary>A linear gradient; points are fractions of the shape's box, colors are already split into #RRGGBB and opacity.</summary>
 public sealed record Gradient(
@@ -245,7 +245,7 @@ public static class Shapes
                 ["strokeOpacity"] = 1,
                 ["strokeWidth"] = look.StrokeWidth,
                 ["strokeStyle"] = "solid",
-                ["strokeAlignment"] = "inner",
+                ["strokeAlignment"] = look.StrokeAlignment,
             });
         return look.StrokeColor is null
             ? new JsonArray()
@@ -255,7 +255,7 @@ public static class Shapes
                 ["strokeOpacity"] = look.StrokeOpacity,
                 ["strokeWidth"] = look.StrokeWidth,
                 ["strokeStyle"] = "solid",
-                ["strokeAlignment"] = "inner",
+                ["strokeAlignment"] = look.StrokeAlignment,
             });
     }
 

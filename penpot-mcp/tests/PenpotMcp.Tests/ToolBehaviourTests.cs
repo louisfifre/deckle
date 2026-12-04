@@ -529,6 +529,24 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Stroke_align_sets_where_the_border_sits_in_draw_shapes_and_change_shapes_and_is_inner_by_default()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Cell", 0, 0, 10, 10, Stroke: "#000000", StrokeAlign: "outer"),
+            new ShapeSpec("rectangle", "Plain", 0, 0, 10, 10, Stroke: "#000000"));
+        Assert.Equal("outer", Added(w, "Cell")["strokes"]![0]!["strokeAlignment"]!.GetValue<string>());
+        Assert.Equal("inner", Added(w, "Plain")["strokes"]![0]!["strokeAlignment"]!.GetValue<string>());
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 50, 50));
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Mid", 0, 0, 10, 10, Inside: "Card", Stroke: "#112233"));
+        await ChangeOnWork(w, new ShapeChange("Card", "Mid", StrokeAlign: "center"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal("center", Named(page, "Mid")["strokes"]![0]!["strokeAlignment"]!.GetValue<string>());
+        Assert.Equal("#112233", Named(page, "Mid")["strokes"]![0]!["strokeColor"]!.GetValue<string>());
+        await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "Bad", 0, 0, 5, 5, Stroke: "#000000", StrokeAlign: "around")));
+        await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "NoStroke", 0, 0, 5, 5, StrokeAlign: "outer")));
+    }
+
+    [Fact]
     public async Task Draw_a_text_names_the_weights_the_font_has_when_one_is_missing()
     {
         var w = await WorldWithExploration();
