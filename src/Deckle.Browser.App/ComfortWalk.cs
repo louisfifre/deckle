@@ -766,6 +766,7 @@ internal static class ComfortWalk
             await Task.Delay(1500);
             await Note($"media: the card shows the title \"{browser.MediaTitleForReview}\" and the artist \"{browser.MediaArtistForReview}\": "
                        + (browser.MediaTitleForReview == "Walk tone" && browser.MediaArtistForReview == "Deckle" ? "pass" : "FAIL"));
+            await Note($"media: the card is {browser.MediaCardHeightForReview} px high");
             if (browser.MediaTitleForReview != "Walk tone") failures.Add($"the media card's title read \"{browser.MediaTitleForReview}\"");
 
             // D5.7, as data: what the card says of what plays and of the tab it plays in. The
@@ -920,6 +921,37 @@ internal static class ComfortWalk
                 await WaitScriptIs("window.__pip || 0", "1", "the page's requestPictureInPicture called once");
                 await Note("media: picture in picture pressed through the card's automation peer; the page's requestPictureInPicture was called once (window.__pip = 1). "
                            + "The real picture-in-picture window was NOT opened (the page replaced the function); it is left to Louis's trial");
+            });
+            const double OldCardHeight = 138;
+            await Gesture("media-card-is-compact", async s =>
+            {
+                s.Mark();
+                double height = browser.MediaCardHeightForReview;
+                await Note($"media: the card is {height} px high with a video playing (it was {OldCardHeight} px)");
+                Check(height > 0 && height <= OldCardHeight * 2 / 3, $"the card is {height} px high, more than two thirds of {OldCardHeight}");
+            });
+            await Gesture("media-seek-bar-seeks", async s =>
+            {
+                Check(browser.MediaSeekShownForReview, "the bar was hidden for a video with a duration");
+                s.Mark();
+                Check(browser.SeekMediaForReview(0.5), "the bar could not be set");
+                await Task.Delay(300);
+                double at = double.Parse((await browser.ExecuteScriptAsync("document.getElementById('v').currentTime")).Trim('"'), CultureInfo.InvariantCulture);
+                double length = double.Parse((await browser.ExecuteScriptAsync("document.getElementById('v').duration")).Trim('"'), CultureInfo.InvariantCulture);
+                await Note($"media: the bar set to half; the video reads {at:0.00} s of {length:0.00} s");
+                Check(length > 0 && at > length * 0.4 && at < length * 0.7, $"the video reads {at} s of {length} s after the bar was set to half");
+            });
+            await Gesture("media-rail-player-pauses", async s =>
+            {
+                browser.SetPaneOpen(false);
+                await WaitUntil(() => browser.MediaRailShownForReview, "the player shown in the closed navigation");
+                Check(!browser.MediaCardShownForReview, "the card showed beside the player of the closed navigation");
+                await WaitUntil(() => browser.MediaRailTipForReview.Contains("Walk playlist", StringComparison.Ordinal), "the player's tooltip saying the title");
+                s.Mark();
+                Check(browser.ClickMediaRailForReview(), "the player offered no invoke");
+                await WaitScriptIs("document.getElementById('v').paused", "true", "the video paused by the player");
+                browser.SetPaneOpen(true);
+                await WaitUntil(() => browser.MediaCardShownForReview && !browser.MediaRailShownForReview, "the card back with the navigation open");
             });
         }
 
