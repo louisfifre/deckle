@@ -65,22 +65,26 @@ internal sealed partial class MapView
     // never acts on what the person cannot see chosen.
     internal MenuFlyout BuildMenu(MapRow row)
     {
-        if (!ReferenceEquals(Rows.SelectedItem, row)) Rows.SelectedItem = row;
-        return BuildMenu(row.Item);
+        if (!SelectedRows().Any(r => r.Item.Id == row.Item.Id)) Rows.SelectedItem = row;
+        return BuildMenu(row.Item, [.. SelectedRows().Select(r => r.Item)]);
     }
 
     // The menu of an item wherever it is asked: a row, or a node of the graph,
-    // which does not change the selection.
-    internal MenuFlyout BuildMenu(MapItem item)
+    // which does not change the selection. Open, Show in File Explorer and the
+    // bin act on the item asked on; a mark goes to every item selected, as in
+    // the file tool.
+    internal MenuFlyout BuildMenu(MapItem item) => BuildMenu(item, [item]);
+
+    private MenuFlyout BuildMenu(MapItem item, IReadOnlyList<MapItem> marked)
     {
         bool file = item.Kind != MapItemKind.McpServer;
         return ItemMenu.Build(new ItemMenuCommands(
             IsFile: file,
-            CanClear: file && MarkOf(item) != FileMark.None,
+            CanClear: marked.Any(i => i.Kind != MapItemKind.McpServer && MarkOf(i) != FileMark.None),
             Open: () => _ = OpenAsync(item),
             ShowInFolder: () => _ = ShowInFolderAsync(item),
             Recycle: file ? () => _ = RecycleAsync(item) : null,
-            Mark: mark => SetMarks([item], mark)));
+            Mark: mark => SetMarks(marked, mark)));
     }
 
     private MenuFlyout? BuildGraphMenu(MapItem item)

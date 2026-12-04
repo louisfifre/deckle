@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -59,6 +61,9 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         _queue = queue;
         InitializeComponent();
         MapReview.Register(host, this);
+        // Handled too: the list's scroll viewer handles the pointer it is
+        // pressed with on the empty part below the rows.
+        AddHandler(TappedEvent, new TappedEventHandler(OnViewTapped), true);
         // The commands live in the window's content bar, not in this tree: an
         // element has one parent.
         Root.Children.Remove(Toolbar);
@@ -244,9 +249,10 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     }
 
     // The bar's choices changed. The sort and the filters by file type and by
-    // mark apply to the items; grouping by type is the sections, and any other
-    // grouping leaves the list flat. The bar's View has no effect here: the
-    // map has one display of its own.
+    // mark apply to the items; grouping by type is the sections by kind,
+    // grouping by a property is one section per label, and the other groupings
+    // leave the list flat. The bar's View is disabled here (LockView): the map
+    // shows a list by its nature.
     void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Show();
 
     // Fills the list with the rows the boxes and the bar keep, sorted as the
@@ -256,26 +262,43 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     {
         FolderViewOptions options = _host.ViewOptions;
         bool bySections = options.Group == FileGrouping.Type;
+        string? labelProperty = options.Group == FileGrouping.Property ? options.GroupPropertyId : null;
         MapListFilter filter = CurrentFilter();
-        IReadOnlyList<MapItem> kept = MapItemArrangement.Keep(filter.Apply(map.Items), MarkOf, options,
-            new LabelView(map.Items.Select(i => i.Path), options, FoldersToolCatalog.Labels));
+        var labels = new LabelView(map.Items.Select(i => i.Path), options, FoldersToolCatalog.Labels);
+        IReadOnlyList<MapItem> kept = MapItemArrangement.Keep(filter.Apply(map.Items), MarkOf, options, labels);
         IReadOnlyList<MapItem> shown = MapItemArrangement.Sort(kept, options.Sort, options.Descending);
         var sharedNames = map.Items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         MapRow RowOf(MapItem i) => new(i, map.Neighbours(i).Count, sharedNames.Contains(i.Name), kindShown: !bySections, MarkOf(i));
 
+        // What was selected stays selected through a new arrangement or a mark.
+        HashSet<string> keepIds = [.. SelectedRows().Select(r => r.Item.Id)];
+
         List<MapRow> rows;
         object source;
+        List<MapRowGroup>? groups = null;
         if (bySections)
         {
-            List<MapRowGroup> groups = [.. MapItemArrangement.Sections(shown).Select(s => new MapRowGroup(s, s.Items.Select(RowOf)))];
+            groups = [.. MapItemArrangement.Sections(shown).Select(s => new MapRowGroup(s, s.Items.Select(RowOf)))];
+        }
+        else if (labelProperty is not null)
+        {
+            // One section per label, an item with two labels in both (a row each,
+            // so a selection is told by the item), the items with none last.
+            groups = [.. MapItemArrangement.LabelSections(shown, labelProperty, labels).Select(s =>
+                new MapRowGroup(FilesView.LabelName(s.Label, labelProperty), s.Items.Select(RowOf)))];
+        }
+        if (groups is not null)
+        {
             rows = [.. groups.SelectMany(g => g)];
             source = new CollectionViewSource { IsSourceGrouped = true, Source = groups }.View;
+            _sections = [.. groups.Select(g => (g.Title, g.Count))];
         }
         else
         {
             rows = [.. shown.Select(RowOf)];
             source = rows;
+            _sections = [];
         }
 
         HeaderKindColumn.Width = bySections ? new GridLength(0) : MapRow.MapKindColumnWidth;
@@ -294,14 +317,25 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         try
         {
             Rows.ItemsSource = source;
+            List<MapRow> again = keepIds.Count > 1 ? [.. rows.Where(r => keepIds.Contains(r.Item.Id))] : [];
             selected = _selection is null ? null : rows.FirstOrDefault(r => Matches(map, r.Item, _selection));
-            Rows.SelectedItem = selected;
-            if (selected is not null) Rows.ScrollIntoView(selected);
+            if (again.Count > 1)
+            {
+                foreach (MapRow row in again) Rows.SelectedItems.Add(row);
+                selected = again.FirstOrDefault(r => r.Item.Id == _lastSelected?.Item.Id) ?? again[^1];
+                _lastSelected = selected;
+                ShowSelection(map);
+            }
+            else
+            {
+                Rows.SelectedItem = selected;
+                if (selected is not null) Rows.ScrollIntoView(selected);
 
-            // A selection this tool cannot show (a photo chosen in the file
-            // tool, a row the filter hides) stays the window's, but the panel
-            // closes: it would describe something not on screen.
-            _host.Select(_selection, selected is null ? null : DetailsOf(map, selected.Item));
+                // A selection this tool cannot show (a photo chosen in the file
+                // tool, a row the filter hides) stays the window's, but the panel
+                // closes: it would describe something not on screen.
+                _host.Select(_selection, selected is null ? null : DetailsOf(map, selected.Item));
+            }
         }
         finally
         {
@@ -397,19 +431,63 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         FolderPaths.Comparer.Equals(SelectionOf(map, item), selection)
         || (item.Kind != MapItemKind.McpServer && FolderPaths.Comparer.Equals(item.Path, selection));
 
+    // The row last added to the selection, which the window's path and the
+    // single panel follow.
+    private MapRow? _lastSelected;
+
+    // The sections of the list as it is grouped now (title, rows), none when flat.
+    private IReadOnlyList<(string Title, int Count)> _sections = [];
+
+    // The items selected, each once: an item with two labels has a row in each
+    // section, and selecting one selects the item.
+    private List<MapRow> SelectedRows() =>
+        [.. Rows.SelectedItems.OfType<MapRow>().DistinctBy(r => r.Item.Id)];
+
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_filling || _map is not { } map) return;
-        if (Rows.SelectedItem is MapRow row)
-        {
-            _selection = SelectionOf(map, row.Item);
-            _host.Select(_selection, DetailsOf(map, row.Item));
-        }
-        else
+        if (e.AddedItems.OfType<MapRow>().LastOrDefault() is { } added) _lastSelected = added;
+        ShowSelection(map);
+    }
+
+    // One item has its own panel; several, the panel of the group, as in the
+    // file tool (SelectionDetails); the window keeps the last one selected.
+    private void ShowSelection(MapInventory map)
+    {
+        List<MapRow> selected = SelectedRows();
+        if (_lastSelected is null || !selected.Any(r => r.Item.Id == _lastSelected.Item.Id)) _lastSelected = selected.LastOrDefault();
+        if (selected.Count == 0 || _lastSelected is not { } last)
         {
             _selection = null;
             _host.Select(null, null);
+            return;
         }
+        _selection = SelectionOf(map, last.Item);
+        if (selected.Count == 1)
+        {
+            _host.Select(_selection, DetailsOf(map, last.Item));
+            return;
+        }
+        FolderEntry[] entries = [.. selected.Select(r => r.Item).DistinctBy(i => i.Path, FolderPaths.Comparer)
+            .Select(i => new FolderEntry(i.Name, i.Path, false, i.Size, i.Modified))];
+        UIElement panel = SelectionDetails.For(entries, map.Folder);
+        _details = panel;
+        _host.Select(_selection, panel);
+    }
+
+    // A click on the view's empty part (below the rows, on the header) clears
+    // the selection, as in File Explorer and the file tool. A click on a row, a
+    // button, a scroll bar or a bar above the list keeps it.
+    private void OnViewTapped(object sender, TappedRoutedEventArgs e) =>
+        ClearSelectionUnlessOn(e.OriginalSource as DependencyObject);
+
+    private bool ClearSelectionUnlessOn(DependencyObject? source)
+    {
+        for (DependencyObject? d = source; d is not null && !ReferenceEquals(d, this); d = VisualTreeHelper.GetParent(d))
+            if (d is SelectorItem or ButtonBase or ScrollBar or InfoBar) return false;
+        if (Rows.SelectedItems.Count == 0) return false;
+        Rows.SelectedItems.Clear();
+        return true;
     }
 
     private void OnFilterClick(object sender, RoutedEventArgs e)
@@ -465,4 +543,28 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
     // Presses Stop, as a click does.
     internal void StopForReview() => OnStopClick(StopButton, new RoutedEventArgs());
+
+    // Selects these items as Ctrl+click on each would, in that order, so the
+    // last one is the one the window keeps. False when one is not in the list.
+    internal bool SelectForReview(IReadOnlyList<string> names)
+    {
+        MapRow?[] rows = [.. names.Select(n => RowForReview(n))];
+        if (rows.Any(r => r is null)) return false;
+        Rows.SelectedItems.Clear();
+        foreach (MapRow? row in rows) Rows.SelectedItems.Add(row);
+        Rows.ScrollIntoView(rows[^1]);
+        return true;
+    }
+
+    // The names of the items selected now, each once, in the list's order.
+    internal IReadOnlyList<string> SelectedNamesForReview =>
+        [.. SelectedRows().OrderBy(r => _rows.IndexOf(r) is var at && at >= 0 ? at : int.MaxValue).Select(r => r.Name)];
+
+    // A click on the empty part of the view, through the handler a click takes.
+    // True when it cleared a selection and none is left.
+    internal bool TapEmptyForReview() => ClearSelectionUnlessOn(Rows) && Rows.SelectedItems.Count == 0;
+
+    // The titles of the sections of the list now, with their row counts; none
+    // when it is flat.
+    internal IReadOnlyList<(string Title, int Count)> SectionsForReview => _sections;
 }

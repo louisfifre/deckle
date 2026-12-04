@@ -133,7 +133,7 @@
                   Grid.Row="2"
                   Margin="0,4,0,0"
                   VerticalAlignment="Top"
-                  SelectionMode="Single"
+                  SelectionMode="Extended"
                   IsItemClickEnabled="False"
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnRowsDoubleTapped"

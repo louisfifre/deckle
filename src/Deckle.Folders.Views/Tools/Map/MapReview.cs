@@ -111,6 +111,26 @@ public static class MapReview
     public static void SetBySections(FoldersWindow window, bool bySections) =>
         window.ChooseGroupForReview(bySections ? FileGrouping.Type : FileGrouping.None);
 
+    // Several rows selected as Ctrl+click on each does, then the panel of the
+    // group; the names selected afterwards. Throws when a row is not in the list.
+    public static IReadOnlyList<string> SelectRows(FoldersWindow window, params string[] names)
+    {
+        if (!Views.TryGetValue(window, out MapView? view) || !view.SelectForReview(names))
+            throw new InvalidOperationException($"One of {string.Join(", ", names)} is not in the map's list.");
+        return view.SelectedNamesForReview;
+    }
+
+    public static IReadOnlyList<string> SelectedNames(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.SelectedNamesForReview : [];
+
+    // A click on the empty part of the map's list, which clears the selection.
+    public static bool TapEmpty(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) && view.TapEmptyForReview();
+
+    // The sections of the list as grouped now: title and row count.
+    public static IReadOnlyList<(string Title, int Count)> Sections(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.SectionsForReview : [];
+
     // The size of each row's file, top to bottom (null for an item with none);
     // empty before the map was shown.
     public static IReadOnlyList<long?> RowSizes(FoldersWindow window) =>
