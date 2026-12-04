@@ -269,12 +269,11 @@ public sealed partial class BrowserWindow
     // of the target replaces the previous one.
     private void AdblockNavigationStarting(PanelItem panel, CoreWebView2 core, Uri target, bool redirected)
     {
-        if (!redirected)
-        {
-            panel.BlockedCount = 0;
-            panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
-            if (_shown == panel) UpdateShield();
-        }
+        // A redirect keeps the count but moves the page to the site it leads to,
+        // so the site settings and their switch name the site the page lands on.
+        if (!redirected) panel.BlockedCount = 0;
+        panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
+        if (_shown == panel) UpdateShield();
         _ = InstallCosmeticAsync(panel, core, target, BlockerOff.IsOff(target.AbsoluteUri));
     }
 
@@ -394,6 +393,19 @@ public sealed partial class BrowserWindow
             return SiteSettingsPanel.Children.OfType<ToggleSwitch>().FirstOrDefault()?.IsOn;
         }
     }
+
+    /// <summary>The site the site settings name, as the flyout fills it when it opens.</summary>
+    public string SiteSettingsTitleForReview
+    {
+        get
+        {
+            FillSiteSettings();
+            return SiteSettingsPanel.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
+        }
+    }
+
+    /// <summary>Whether the blocker is stored off for the site of this address.</summary>
+    public bool BlockerOffForReview(string pageUrl) => BlockerOff.IsOff(pageUrl);
 
     /// <summary>Turns that switch over, which runs what a click on it runs; false when there is none.</summary>
     public bool ToggleSiteBlockerForReview()
