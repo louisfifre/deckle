@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "personal",
+  "why": "A personal mail with no Subject header at all, whose title must come from the body: a friend asks for a plumber's number.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["plombier", "numéro", "julie"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Tu aurais le numéro de ton plombier ?"
+  }
+}

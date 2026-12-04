@@ -1,0 +1,64 @@
+Return-Path: <bounce@mail.librairie-aubord.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.librairie-aubord.example.com; dkim=pass header.d=librairie-aubord.example.com; dmarc=pass header.from=librairie-aubord.example.com
+From: Librairie Au Bord du Monde <lettre@librairie-aubord.example.com>
+To: camille@example.com
+Subject: Nos coups de coeur de novembre
+Date: Thu, 3 Dec 2026 08:00:00 +0100
+Message-ID: <lettre-2026-12-03@mail.librairie-aubord.example.com>
+List-Id: Lettre de la librairie <lettre.librairie-aubord.example.com>
+List-Unsubscribe: <https://mail.librairie-aubord.example.com/unsub/77f3>, <mailto:unsub@mail.librairie-aubord.example.com>
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-LB-4471"
+
+--alt-LB-4471
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Nos coups de coeur de novembre
+
+Les libraires ont lu pour vous :
+- "Le phare de février", roman, 312 pages
+- "Cartes du ciel", beau livre pour les enfants curieux
+- "Cuisiner l'hiver", recettes de saison
+
+Retrouvez toute la sélection sur https://www.librairie-aubord.example.com/selection
+
+Librairie Au Bord du Monde - 6 rue des Essais, 75011 Paris
+Pour vous désabonner : https://mail.librairie-aubord.example.com/unsub/77f3
+
+--alt-LB-4471
+Content-Type: multipart/related; boundary="rel-LB-4471"
+
+--rel-LB-4471
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<table width="600" align="center"><tr><td>
+<img src="cid:logo-lb@librairie-aubord.example.com" alt="Au Bord du Monde" width="120" height="40">
+<h2>Nos coups de coeur de novembre</h2>
+<p>Les libraires ont lu pour vous :</p>
+<ul>
+<li>"Le phare de février", roman, 312 pages</li>
+<li>"Cartes du ciel", beau livre pour les enfants curieux</li>
+<li>"Cuisiner l'hiver", recettes de saison</li>
+</ul>
+<p><a href="https://www.librairie-aubord.example.com/selection">Retrouvez toute la sélection</a></p>
+<p style="font-size:11px">Librairie Au Bord du Monde - 6 rue des Essais, 75011 Paris.
+<a href="https://mail.librairie-aubord.example.com/unsub/77f3">Se désabonner</a></p>
+<img src="https://track.librairie-aubord.example.com/o.gif?id=77f3" width="1" height="1" alt="">
+</td></tr></table>
+</body></html>
+--rel-LB-4471
+Content-Type: image/gif; name="logo.gif"
+Content-Disposition: inline; filename="logo.gif"
+Content-ID: <logo-lb@librairie-aubord.example.com>
+Content-Transfer-Encoding: base64
+
+R0lGODlhIGZha2UgcGl4ZWw=
+
+--rel-LB-4471--
+
+--alt-LB-4471--

@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "reminder",
+  "why": "A robot reminder that is a real to-do with a day and an hour stated in the text.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-27", "time": "17:00:00" },
+  "matterNumbers": [],
+  "titleMentionsAny": ["timesheet", "reminder", "submit"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "has not been submitted yet"
+  }
+}

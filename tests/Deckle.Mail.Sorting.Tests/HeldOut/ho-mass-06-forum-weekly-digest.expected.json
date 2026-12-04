@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "newsletter",
+  "why": "A forum weekly digest full of topic links and the word 'help' in topic titles, which asks nothing of the owner.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["digest", "forum", "weekly"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Is it too late to plant garlic?"
+  }
+}

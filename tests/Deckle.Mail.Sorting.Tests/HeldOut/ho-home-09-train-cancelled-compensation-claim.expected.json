@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "travel",
+  "why": "Cancelled-train mail where compensation is optional but must be claimed by a stated date; an optional action with a deadline, not a mere notice.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-31", "time": null },
+  "matterNumbers": ["RLM42P"],
+  "titleMentionsAny": ["indemnisation", "train", "supprimé"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant le 31 décembre 2026"
+  }
+}

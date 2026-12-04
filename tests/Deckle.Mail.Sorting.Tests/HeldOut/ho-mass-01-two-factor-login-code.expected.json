@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "notification",
+  "why": "A one-time login code the owner has just requested: machine mail that asks nothing and is useless within minutes.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["code", "connexion"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Il est valable 10 minutes."
+  }
+}

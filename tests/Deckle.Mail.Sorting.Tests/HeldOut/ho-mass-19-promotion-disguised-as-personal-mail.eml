@@ -1,0 +1,28 @@
+Return-Path: <antoine@optique-clairvue.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=optique-clairvue.example.com; dkim=pass header.d=optique-clairvue.example.com; dmarc=pass header.from=optique-clairvue.example.com
+From: Antoine de Clairvue <antoine@optique-clairvue.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Camille, tu as vu mon message ?
+Date: Wed, 2 Dec 2026 10:34:12 +0100
+Message-ID: <perso-48812@optique-clairvue.example.com>
+X-Mailer: MailFlow Pro 8.2
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Je me permets de te relancer car je n'ai pas eu de retour. J'ai pensé à
+toi : jusqu'au 6 décembre, je t'offre 30 % sur ta prochaine paire de
+lunettes, verres progressifs compris.
+
+Il suffit de présenter ce message en boutique ou de répondre OUI pour que
+je te réserve un créneau d'essayage.
+
+À très bientôt,
+Antoine
+
+Optique Clairvue - 27 rue du Modèle, 75011 Paris
+Vous recevez ce message car vous avez acheté chez nous en 2024. Pour ne
+plus recevoir nos offres, répondez STOP.

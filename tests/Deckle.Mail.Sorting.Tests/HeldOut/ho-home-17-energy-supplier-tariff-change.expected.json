@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "utility",
+  "why": "Energy tariff increase from 1 January: no action needed, but a price that will rise with an optional free exit; must not be set aside.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["VT-5503-8821"],
+  "titleMentionsAny": ["tariff", "electricity", "price"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "You do not need to do anything"
+  }
+}

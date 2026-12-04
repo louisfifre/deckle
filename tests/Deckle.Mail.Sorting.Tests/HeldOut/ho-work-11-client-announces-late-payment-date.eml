@@ -1,0 +1,30 @@
+Return-Path: <j.meunier@bureau-meunier.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=bureau-meunier.example.net; dkim=pass header.d=bureau-meunier.example.net; dmarc=pass header.from=bureau-meunier.example.net
+From: Jean Meunier <j.meunier@bureau-meunier.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Re: Relance facture F-2026-0388
+Date: Tue, 1 Dec 2026 17:26:50 +0100
+Message-ID: <re-0388-4402@bureau-meunier.example.net>
+In-Reply-To: <relance-0388@example.com>
+References: <relance-0388@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Toutes mes excuses pour ce retard, la facture F-2026-0388 est bien dans
+notre circuit de validation. Le virement sera émis le 10 décembre.
+Vous n'avez rien à faire de votre côté.
+
+Cordialement,
+Jean Meunier
+Bureau Meunier - Tél. 03 53 01 41 22
+
+Le 30 nov. 2026 à 09:00, Camille Martin <camille@example.com> a écrit :
+> Bonjour Jean,
+> Sauf erreur de ma part, la facture F-2026-0388 (échue le 15 novembre)
+> n'a pas encore été réglée. Pourriez-vous me tenir informée ?
+> Cordialement,
+> Camille

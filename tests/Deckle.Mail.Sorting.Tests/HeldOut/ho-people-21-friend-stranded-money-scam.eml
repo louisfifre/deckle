@@ -1,0 +1,21 @@
+Return-Path: <bounce@mailer.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=mailer.example.net; dkim=none; dmarc=fail header.from=example.org
+From: Marc Delorme <marc.delorme@example.org>
+Reply-To: marc.delorme.urgent@example.net
+To: Camille Martin <camille@example.com>
+Subject: Besoin d'aide urgent
+Date: Tue, 1 Dec 2026 15:52:09 +0100
+Message-ID: <e5f1a07c-3b22@mailer.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Salut Camille,
+
+Je suis bloqué à l'aéroport de Lisbonne, on m'a volé mon portefeuille avec toutes mes cartes. Je n'ai que mon téléphone. Peux-tu m'avancer 400 euros par virement ce soir pour que je puisse payer l'hôtel ? Je te rembourse dès mon retour, promis.
+
+Ne m'appelle pas, mon téléphone n'a presque plus de batterie. Réponds-moi seulement ici et je t'envoie mes coordonnées pour le virement.
+
+Merci du fond du cœur,
+Marc

@@ -1,0 +1,27 @@
+Return-Path: <bounces+residence-lilas@lists.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=lists.example.org; dkim=pass header.d=lists.example.org; dmarc=pass header.from=example.net
+From: Gerard Dubois <gerard.dubois@example.net>
+To: residence-lilas@lists.example.org
+Subject: [Residence Lilas] Ascenseur batiment B en panne
+Date: Mon, 30 Nov 2026 08:14:55 +0100
+Message-ID: <20261130081455.5530@example.net>
+List-Id: Residence des Lilas <residence-lilas.lists.example.org>
+List-Post: <mailto:residence-lilas@lists.example.org>
+Precedence: list
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour à tous,
+
+L'ascenseur du bâtiment B est de nouveau en panne depuis ce matin. J'ai appelé le syndic : le technicien viendra mercredi 2 décembre et l'ascenseur ne sera pas remis en service avant jeudi.
+
+Pensez aux voisins qui ont du mal à monter les étages, si vous pouvez les aider avec leurs courses.
+
+Cordialement,
+Gérard Dubois, bâtiment B, 3e étage
+
+--
+Pour écrire à tous les résidents : residence-lilas@lists.example.org
+Liste de diffusion de la résidence des Lilas, réservée aux résidents.

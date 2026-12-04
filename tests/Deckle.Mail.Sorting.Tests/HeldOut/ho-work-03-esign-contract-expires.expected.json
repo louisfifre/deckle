@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "signature",
+  "why": "A machine-sent e-signature request that is a real ask with an expiry date and time in the text.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-04", "time": "18:00:00" },
+  "matterNumbers": ["ENV-5F2A91C4"],
+  "titleMentionsAny": ["sign", "agreement", "contract"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "This request expires on December 4, 2026"
+  }
+}

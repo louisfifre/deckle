@@ -1,0 +1,43 @@
+Return-Path: <s.baron@cabinet-baron.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=cabinet-baron.example.org; dkim=pass header.d=cabinet-baron.example.org; dmarc=pass header.from=cabinet-baron.example.org
+From: Sophie Baron <s.baron@cabinet-baron.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?Q?Annul=C3=A9_=3A_Point_trimestriel_-_mardi_1er_d=C3=A9cembre_10h?=
+Date: Mon, 30 Nov 2026 16:47:10 +0100
+Message-ID: <cancel-33910@cabinet-baron.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1_cancel33910"
+
+--b1_cancel33910
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Cette réunion a été annulée par l'organisatrice.
+
+Point trimestriel
+Mardi 1er décembre 2026, 10:00 - 11:00
+Lieu : Cabinet Baron, salle Loire
+
+Un nouveau créneau sera proposé en janvier.
+--b1_cancel33910
+Content-Type: text/calendar; charset=utf-8; method=CANCEL
+Content-Transfer-Encoding: 8bit
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Cabinet Baron//Agenda//FR
+METHOD:CANCEL
+BEGIN:VEVENT
+UID:evt-33910@cabinet-baron.example.org
+DTSTAMP:20261130T154710Z
+DTSTART;TZID=Europe/Paris:20261201T100000
+DTEND;TZID=Europe/Paris:20261201T110000
+SUMMARY:Point trimestriel
+ORGANIZER;CN=Sophie Baron:mailto:s.baron@cabinet-baron.example.org
+ATTENDEE;CN=Camille Martin:mailto:camille@example.com
+STATUS:CANCELLED
+SEQUENCE:2
+END:VEVENT
+END:VCALENDAR
+--b1_cancel33910--

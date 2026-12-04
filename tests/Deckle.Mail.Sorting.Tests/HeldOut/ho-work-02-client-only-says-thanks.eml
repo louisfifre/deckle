@@ -1,0 +1,27 @@
+Return-Path: <paul.denis@brasserie-lumiere.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=brasserie-lumiere.example.net; dkim=pass header.d=brasserie-lumiere.example.net; dmarc=pass header.from=brasserie-lumiere.example.net
+From: Paul Denis <paul.denis@brasserie-lumiere.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Re: Livraison des fichiers du logo
+Date: Tue, 24 Nov 2026 18:21:05 +0100
+Message-ID: <CAK9d2a7e1@mail.brasserie-lumiere.example.net>
+In-Reply-To: <b83f1d77@example.com>
+References: <b83f1d77@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonsoir Camille,
+
+Bien reçu, les fichiers s'ouvrent parfaitement et le logo est superbe.
+Merci beaucoup pour votre travail, toute l'équipe est ravie !
+
+Bonne soirée,
+Paul
+
+Le 24 nov. 2026 à 16:40, Camille Martin <camille@example.com> a écrit :
+> Bonjour Paul,
+> Les fichiers du logo (SVG, PNG, PDF) sont disponibles au lien envoyé ce matin.
+> Bien cordialement,
+> Camille

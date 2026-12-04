@@ -1,0 +1,21 @@
+Return-Path: <treasurer@riverside-chess.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=riverside-chess.example.org; dkim=pass header.d=riverside-chess.example.org; dmarc=pass header.from=riverside-chess.example.org
+From: Riverside Chess Club - Treasurer <treasurer@riverside-chess.example.org>
+To: Camille Martin <camille@example.com>
+Subject: Membership fee 2027 - reminder
+Date: Thu, 26 Nov 2026 10:05:31 +0100
+Message-ID: <20261126100531.3077@riverside-chess.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Dear Camille,
+
+Our records show that your membership fee for 2027 (30 EUR, member no. M-0457) has not been received yet. To keep your insurance cover for the January tournaments, please pay it before 15 December, by bank transfer or by cheque at the Thursday club night.
+
+If you have already paid in the last few days, please ignore this message and accept our thanks.
+
+Best regards,
+Martha Quinn
+Treasurer, Riverside Chess Club

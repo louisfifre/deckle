@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "A discussion post on a mailing list identified only by List-Id (no List-Unsubscribe, bulkHeaders false), addressed to the list and not to the owner, with a rhetorical question to the whole group.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["piste", "cyclable", "liste"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Je pense qu'on peut faire remonter"
+  }
+}

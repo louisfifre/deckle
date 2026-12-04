@@ -1,0 +1,23 @@
+Return-Path: <compta@syndic-delorme-gestion.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=syndic-delorme-gestion.example.net; dkim=none; dmarc=fail header.from=syndic-delorme.example.org
+From: Cabinet Delorme Syndic <comptabilite@syndic-delorme.example.org>
+To: Camille Martin <camille@example.com>
+Subject: Appel de fonds 4e trimestre - nouvelles coordonnees bancaires
+Date: Thu, 26 Nov 2026 08:03:27 +0100
+Message-ID: <7f3a91c2.appel4t@syndic-delorme-gestion.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Madame Martin,
+
+Suite à un changement de banque du syndicat des copropriétaires, l'appel de fonds du 4e trimestre 2026 doit désormais être réglé sur un nouveau compte.
+
+Merci de répondre à ce message pour recevoir les nouvelles coordonnées bancaires et d'effectuer le virement avant le 5 décembre 2026 afin d'éviter des pénalités de retard.
+
+Tout paiement sur l'ancien compte ne sera pas pris en compte.
+
+Cordialement,
+Service comptabilité
+Cabinet Delorme Syndic

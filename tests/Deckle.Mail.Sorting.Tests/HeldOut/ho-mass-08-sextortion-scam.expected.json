@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "scam",
+  "why": "A sextortion scam spoofing the owner's own address, failing SPF with no DMARC: sender not verified, so it lands in Triage whatever it says.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["scam", "compromised", "blackmail"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "I will get straight to the point."
+  }
+}

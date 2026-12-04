@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "rescheduling",
+  "why": "A friend cancels Thursday's lunch and offers two new slots; Camille must choose one, but no reply date is stated so the deadline stays null.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["déjeuner", "créneau", "choisir"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Dis-moi lequel te convient le mieux"
+  }
+}

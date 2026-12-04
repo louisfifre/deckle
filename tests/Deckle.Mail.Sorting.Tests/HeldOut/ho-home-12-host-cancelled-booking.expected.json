@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "booking",
+  "why": "Host cancelled a stay: refund is automatic and no action is demanded, yet accommodation must be found again; HTML-only, honest hesitation between Information and Triage.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["NS-558291"],
+  "titleMentionsAny": ["cancelled", "booking", "stay"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "has cancelled your reservation"
+  }
+}

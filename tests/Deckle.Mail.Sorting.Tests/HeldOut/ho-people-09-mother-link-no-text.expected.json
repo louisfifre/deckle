@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "link",
+  "why": "Mother sends a bare link with no comment: no explicit ask and no stated fact, so the labelling rule keeps it out of SetAside.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["lien", "maman", "article"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "exposition-jardins-d-hiver-paris-11e"
+  }
+}

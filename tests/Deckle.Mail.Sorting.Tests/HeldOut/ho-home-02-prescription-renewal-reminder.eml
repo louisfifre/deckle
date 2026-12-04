@@ -1,0 +1,24 @@
+Return-Path: <contact@pharmacie-du-parc.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=pharmacie-du-parc.example.net; dkim=pass header.d=pharmacie-du-parc.example.net; dmarc=pass header.from=pharmacie-du-parc.example.net
+From: Pharmacie du Parc <contact@pharmacie-du-parc.example.net>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?T3Jkb25uYW5jZSBiaWVudMO0dCBleHBpcsOpZQ==?=
+Date: Wed, 25 Nov 2026 10:02:11 +0100
+Message-ID: <a81f3c2e-5d0b-4a7e-9c41-0d2b6e19f001@pharmacie-du-parc.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Madame Martin,
+
+Votre ordonnance de traitement chronique n'est plus renouvelable après la dernière délivrance du 20 novembre. Elle arrive à échéance le 14 décembre 2026.
+
+Pour éviter une interruption de traitement, pensez à prendre rendez-vous avec votre médecin avant le 14 décembre afin d'obtenir une nouvelle ordonnance, puis à nous la transmettre (en pharmacie ou par photo à cette adresse).
+
+Si vous avez déjà rendez-vous, ne tenez pas compte de ce message.
+
+Cordialement,
+L'équipe de la Pharmacie du Parc
+27 rue des Tilleuls, 75011 Paris - 01 99 00 25 60
+Ouvert du lundi au samedi, 9h00-19h30

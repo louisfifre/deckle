@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "vote",
+  "why": "Group carpool poll: every recipient must answer A or B by Thursday evening; deadline is read from the Tuesday Date header, no time stated precisely.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-26", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["carpool", "vote", "reply"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "reply with A or B by Thursday"
+  }
+}

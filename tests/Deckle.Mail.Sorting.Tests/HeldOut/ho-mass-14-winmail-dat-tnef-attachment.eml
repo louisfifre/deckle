@@ -1,0 +1,40 @@
+Return-Path: <y.lemaire@cabinet-rivage.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=cabinet-rivage.example.com; dkim=pass header.d=cabinet-rivage.example.com; dmarc=pass header.from=cabinet-rivage.example.com
+From: Yann Lemaire <y.lemaire@cabinet-rivage.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Planning des travaux - salle de bain
+Date: Mon, 23 Nov 2026 16:05:19 +0100
+Message-ID: <DB8PR04MB5512A1C0F3@cabinet-rivage.example.com>
+X-Mailer: Microsoft Outlook 16.0
+Thread-Topic: Planning des travaux - salle de bain
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="_004_DB8PR04MB5512A1C0F3_"
+
+--_004_DB8PR04MB5512A1C0F3_
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour Madame Martin,
+
+Veuillez trouver ci-joint le planning prévisionnel des travaux de votre
+salle de bain, avec les passages de chaque corps de métier.
+
+Merci de me confirmer avant jeudi si les dates vous conviennent, afin
+que je puisse réserver le plombier.
+
+Cordialement,
+
+Yann Lemaire
+Conducteur de travaux
+Cabinet Rivage - 41 quai des Essais, 44000 Nantes
+Tél. 02 61 91 40 22
+
+--_004_DB8PR04MB5512A1C0F3_
+Content-Type: application/ms-tnef; name="winmail.dat"
+Content-Disposition: attachment; filename="winmail.dat"
+Content-Transfer-Encoding: base64
+
+eJ8+IgEAIGZha2UgdG5lZiBwbGFubmluZw==
+
+--_004_DB8PR04MB5512A1C0F3_--

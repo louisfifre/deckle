@@ -1,0 +1,16 @@
+Return-Path: <francoise.martin@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Francoise Martin <francoise.martin@example.net>
+To: Camille Martin <camille@example.com>
+Subject: Lien
+Date: Sun, 29 Nov 2026 11:03:27 +0100
+Message-ID: <20261129110327.2214@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+X-Mailer: Mail Phone 4.2
+
+https://www.example.com/actualites/exposition-jardins-d-hiver-paris-11e
+
+Envoye de mon telephone

@@ -1,0 +1,29 @@
+Return-Path: <reservations@hotel-belmare.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=hotel-belmare.example.com; dkim=pass header.d=hotel-belmare.example.com; dmarc=pass header.from=hotel-belmare.example.com
+From: Hotel Belmare <reservations@hotel-belmare.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Booking confirmation BM-2026-77310 - Hotel Belmare, Porto
+Date: Fri, 27 Nov 2026 18:41:02 +0100
+Message-ID: <BM-2026-77310.conf@hotel-belmare.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Dear Ms Martin,
+
+Thank you for booking with Hotel Belmare. This message confirms your reservation, which has been paid in full.
+
+Booking number: BM-2026-77310
+Room: Double room, city view
+Arrival: Thursday 3 December 2026 (check-in from 15:00)
+Departure: Sunday 6 December 2026 (check-out before 11:00)
+Total paid: EUR 357.00 (taxes included)
+
+Free cancellation is available until 1 December 2026, 18:00 local time.
+
+Hotel Belmare
+Rua das Flores 12, 4000-001 Porto
+Tel: +33 1 99 00 55 10
+
+This is an automatic confirmation. Please keep it for your records.

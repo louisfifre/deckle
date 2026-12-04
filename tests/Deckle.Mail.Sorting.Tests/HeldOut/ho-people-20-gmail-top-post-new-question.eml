@@ -1,0 +1,33 @@
+Return-Path: <rachel.moreau@example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: Rachel Moreau <rachel.moreau@example.com>
+To: Camille Martin <camille@example.com>
+Subject: Re: Flowers for Anna's party
+Date: Wed, 25 Nov 2026 09:17:44 +0100
+Message-ID: <CAJk8d2xP.3q1w@mail.example.com>
+In-Reply-To: <20261124180212.4471@example.com>
+References: <20261124180212.4471@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="000000000000a1b2c3d4"
+
+--000000000000a1b2c3d4
+Content-Type: text/plain; charset="UTF-8"
+
+Thanks, that works for me! Could you also send me the florist's address before Friday? I will pick up the bouquet on my way.
+
+Rachel
+
+On Tue, 24 Nov 2026 at 18:02, Camille Martin <camille@example.com> wrote:
+
+> Hi Rachel,
+> I ordered the bouquet at the florist near the market. It will be ready on
+> Saturday morning, and I paid already, so we split the cost later.
+> Camille
+
+--000000000000a1b2c3d4
+Content-Type: text/html; charset="UTF-8"
+
+<div dir="ltr">Thanks, that works for me! Could you also send me the florist's address before Friday? I will pick up the bouquet on my way.<div><br></div><div>Rachel</div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Tue, 24 Nov 2026 at 18:02, Camille Martin &lt;<a href="mailto:camille@example.com">camille@example.com</a>&gt; wrote:<br></div><blockquote class="gmail_quote" style="margin:0px 0px 0px 0.8ex;border-left:1px solid rgb(204,204,204);padding-left:1ex">Hi Rachel,<br>I ordered the bouquet at the florist near the market. It will be ready on Saturday morning, and I paid already, so we split the cost later.<br>Camille</blockquote></div></div>
+
+--000000000000a1b2c3d4--

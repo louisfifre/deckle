@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "calendar",
+  "why": "An appointment moved to a new date, with the updated .ics sent as a real attachment file (unlike a calendar alternative part).",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["point", "déplacé", "projet"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "déplacé au mardi 8 décembre"
+  }
+}

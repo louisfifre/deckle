@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "calendar",
+  "why": "A cancellation sent as a text/calendar alternative part (METHOD:CANCEL): no attachment, no ask, but her agenda changes.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["annulé", "réunion", "trimestriel"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "annulée par l'organisatrice"
+  }
+}

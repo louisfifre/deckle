@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "Invoice with PDF already paid by direct debit the same day: the word 'facture' and an amount, but nothing to do and nothing changes.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": ["FN-2026-11-440871"],
+  "titleMentionsAny": ["facture", "prélèvement", "novembre"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Aucun paiement n'est à effectuer"
+  }
+}

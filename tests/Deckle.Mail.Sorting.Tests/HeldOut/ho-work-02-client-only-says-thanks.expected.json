@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "A client reply that only thanks and confirms reception: no question, no change, despite being in a live client thread.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["merci", "logo", "fichiers"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "le logo est superbe"
+  }
+}

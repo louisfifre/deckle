@@ -1,0 +1,47 @@
+Return-Path: <no-reply@store.pocketapps.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=store.pocketapps.example.com; dkim=pass header.d=pocketapps.example.com; dmarc=pass header.from=pocketapps.example.com
+From: PocketApps Store <no-reply@pocketapps.example.com>
+To: achats@example.com
+Subject: Votre reçu PocketApps - commande MX7Q-20413
+Date: Sat, 28 Nov 2026 18:22:10 +0100
+Message-ID: <receipt.MX7Q-20413@store.pocketapps.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_alt_5512_pa"
+
+--=_alt_5512_pa
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Merci pour votre achat, Camille.
+
+Commande : MX7Q-20413
+Date : 28 novembre 2026
+Article : Carnet de voyage Pro (abonnement annuel)
+Total : 29,99 EUR TTC (dont TVA 5,00 EUR)
+Moyen de paiement : carte enregistrée
+
+Cet achat est déjà débité. Vous pouvez retrouver ce reçu dans
+Compte > Historique d'achats.
+
+Un problème avec cet achat ? Rendez-vous sur
+https://store.pocketapps.example.com/aide
+
+PocketApps Europe SARL - 20 rue de l'Essai, 59000 Lille
+--=_alt_5512_pa
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<table width="600"><tr><td>
+<h2>Merci pour votre achat, Camille.</h2>
+<p>Commande : MX7Q-20413<br>Date : 28 novembre 2026<br>
+Article : Carnet de voyage Pro (abonnement annuel)<br>
+Total : 29,99 EUR TTC (dont TVA 5,00 EUR)</p>
+<p>Cet achat est déjà débité.</p>
+<p><a href="https://store.pocketapps.example.com/aide">Un problème avec cet achat ?</a></p>
+<p style="font-size:11px">PocketApps Europe SARL - 20 rue de l'Essai, 59000 Lille</p>
+</td></tr></table>
+</body></html>
+--=_alt_5512_pa--
