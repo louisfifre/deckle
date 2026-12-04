@@ -213,6 +213,18 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 ? $"Nothing was changed. {errors[0]}"
                 : $"Nothing was changed; {errors.Count} changes need a fix:\n- " + string.Join("\n- ", errors));
 
+        for (var i = 0; i < found.Count; i++)
+        {
+            if (found[i].Change is not { Text: { } newText, Variant: null } || Workspace.Str(found[i].Shape["type"]) != "text") continue;
+            var head = found.FindIndex(x => x.Change.Variant is not null && Above(objects, found[i].Id, Shapes.Root).Any(a => Workspace.Str(a["id"]) == x.Id.ToString()));
+            if (head < 0) continue;
+            var inner = Within(objects, found[head].Id).Select(kv => kv.Value).Prepend(found[head].Shape).ToList();
+            var key = ComponentInstance.Keyed(inner).First(k => ReferenceEquals(k.Shape, found[i].Shape)).Key;
+            var texts = new Dictionary<string, string>(found[head].Change.Texts ?? new Dictionary<string, string>()) { [key] = newText };
+            found[head] = found[head] with { Change = found[head].Change with { Texts = texts } };
+            found.RemoveAt(i--);
+        }
+
         var updates = new List<JsonObject>();
         var lines = new List<string>();
         var mains = new List<string>();

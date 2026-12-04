@@ -2129,6 +2129,33 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_sets_texts_on_the_new_variant_given_with_the_variant_or_in_a_change_of_the_same_call()
+    {
+        var v = new VariantWorld();
+        foreach (var state in new[] { "Rest", "Hover" })
+        {
+            var id = Guid.NewGuid();
+            v.D.Page.Objects[id] = (JsonObject)Shapes.Text(id, v.D.Page.Id, v.Kids[state], "Libellé", new Rect(30, 105, 80, 20), "Libellé", 14)["obj"]!.DeepClone();
+            v.D.Page.Objects[v.Kids[state]]["shapes"]!.AsArray().Add(id.ToString());
+        }
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Go", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }),
+            new ShapeSpec("component", "Stop", 5, 60, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }));
+        await ChangeOnWork(w,
+            new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Hover" }, Texts: new Dictionary<string, string> { ["Libellé"] = "Valider" }),
+            new ShapeChange("Card", "Stop", Variant: new Dictionary<string, string> { ["State"] = "Hover" }),
+            new ShapeChange("Card", "Stop/Libellé", Text: "Arrêter"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string Said(string owner) => string.Concat(Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Libellé"
+            && o["parentId"]?.GetValue<string>() == Named(page, owner)["id"]!.GetValue<string>())));
+        Assert.Equal(("Valider", "Arrêter"), (Said("Go"), Said("Stop")));
+    }
+
+    [Fact]
     public async Task Change_shapes_switches_the_variant_of_an_instance_nested_in_another_instance_and_marks_it_as_a_swap()
     {
         var v = new VariantWorld();
