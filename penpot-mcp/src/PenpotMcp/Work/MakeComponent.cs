@@ -59,6 +59,21 @@ public sealed class MakeComponent(PenpotApi api)
             return $"note of {Workspace.Q(boardName)} set: {Workspace.Q(note)}" + (annotated.Count > 1 ? $" ({annotated.Count} variants)" : "");
         }
 
+        var (name, path) = ComponentChanges.Split(boardName);
+        if (name.Length == 0)
+            throw new InvalidOperationException($"{Workspace.Q(boardName)} has no name to give a component: rename the board, then call again.");
+        var full = ComponentChanges.FullName(path, name);
+        var taken = file.Components.Select(kv => kv.Value).OfType<JsonObject>()
+            .Where(c => !ComponentChanges.IsDeleted(c)
+                        && string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), full, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (taken.Count > 0)
+        {
+            var existing = taken.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
+            throw new InvalidOperationException(
+                $"The component {Workspace.Q(full)} exists in {Workspace.Q(app.File.Name)}; no second component was made. Change its variants in place with draw_shapes inside: \"{full} [Prop=Value]\" and change_shapes, " +
+                "or give variants the new properties to add a variant." + (existing.Count > 0 ? $" Its variants: {string.Join("; ", existing)}." : ""));
+        }
+
         var seen = new HashSet<Guid>();
         for (Guid? at = boardId; at is { } id && seen.Add(id) && objects.TryGetValue(id, out var s); at = ParentOf(s))
             if (s["componentId"] is not null)
@@ -72,18 +87,6 @@ public sealed class MakeComponent(PenpotApi api)
             && parentShape["isVariantContainer"] is JsonValue inSet && inSet.TryGetValue<bool>(out var inside) && inside)
             throw new InvalidOperationException(
                 $"{Workspace.Q(boardName)} sits inside a variant set: a variant is a component already, make a component from another board.");
-
-        var (name, path) = ComponentChanges.Split(boardName);
-        if (name.Length == 0)
-            throw new InvalidOperationException($"{Workspace.Q(boardName)} has no name to give a component: rename the board, then call again.");
-        var full = ComponentChanges.FullName(path, name);
-        foreach (var (_, value) in file.Components)
-        {
-            if (value is not JsonObject c || c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone) continue;
-            if (string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), full, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(
-                    $"{Workspace.Q(app.File.Name)} already has a component named {Workspace.Q(full)}: give the board another name.");
-        }
 
         var changes = new List<JsonObject>();
         var visited = new HashSet<Guid> { boardId };

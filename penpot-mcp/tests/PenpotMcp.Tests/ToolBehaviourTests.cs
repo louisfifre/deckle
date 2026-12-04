@@ -2143,6 +2143,42 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Make_component_refuses_a_name_a_component_has_and_gives_the_gesture_to_change_it_in_place()
+    {
+        var v = await MadeVariants();
+        var before = v.D.W.Fake.UpdateCount;
+        var redrawn = v.D.W.Fake.AddBoard(v.D.System, v.D.Page, "Button/Accent", new Rect(0, 300, 120, 40));
+        Assert.True(v.D.Page.Objects.ContainsKey(redrawn));
+
+        foreach (var variants in new[] { null, States() })
+        {
+            var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Button/Accent", variants, Ct));
+            Assert.Contains("The component « Button / Accent » exists", e.Message);
+            Assert.Contains("draw_shapes inside: \"Button / Accent [Prop=Value]\" and change_shapes", e.Message);
+            Assert.Contains("or give variants the new properties to add a variant", e.Message);
+            Assert.Contains("State=Hover", e.Message);
+        }
+        Assert.Equal(before, v.D.W.Fake.UpdateCount);
+        Assert.Equal(3, v.D.System.Components.Count);
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_a_second_component_of_the_name_of_a_plain_one()
+    {
+        var d = new DesignWorld();
+        await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
+        d.W.Fake.AddBoard(d.System, d.Page, "Button/Accent", new Rect(0, 300, 120, 40));
+        var before = d.W.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button/Accent", Ct));
+        Assert.Contains("exists", e.Message);
+        Assert.DoesNotContain("Its variants", e.Message);
+        Assert.Equal(before, d.W.Fake.UpdateCount);
+        Assert.Single(d.System.Components);
+    }
+
+    [Fact]
     public async Task Make_component_refuses_without_writing_a_board_inside_a_variant_container()
     {
         var v = new VariantWorld();

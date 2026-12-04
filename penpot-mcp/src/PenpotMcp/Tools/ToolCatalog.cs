@@ -65,7 +65,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi && profile == ClientProfile.Manager)
             tools.Add(new("make_component",
-                "Turns a board of a reference page into a main component of its file, so that draw_shapes can place it by name. The file must be shared as a library.",
+                "Turns a board of a reference page into a main component of its file, so that draw_shapes can place it by name. The file must be shared as a library. A name a component of the file already has is refused (no second component): change that component in place with draw_shapes inside \"Name [Prop=Value]\" and change_shapes.",
                 Schema(["application", "page", "board"],
                     ("application", Str("File name, as find_designs gives it.")),
                     ("page", Str("Reference page that holds the board.")),
