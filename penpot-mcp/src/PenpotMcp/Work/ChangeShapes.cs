@@ -322,6 +322,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
                 sets.AddRange(Shapes.Placed(r));
                 if (isText && !content) sets.Add(("position-data", null));
+                if (c.Width is not null && ComponentInstance.AutoWidth(shape)) sets.Add(("grow-type", "fixed"));
                 said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)}{FrameWords(frame, c)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");
             }
             if (shape["shapeRef"] is not null)
@@ -349,6 +350,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                         ? Shapes.Placed(box with { X = box.X + moved.X, Y = box.Y + moved.Y }).Append(("touched", TouchedWith(o, "geometry-group"))).ToList()
                         : Shapes.Moved(o, moved.X, moved.Y).ToList();
                     if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
+                    if (stretched.ContainsKey(inner) && ComponentInstance.AutoWidth(o)) follow.Add(("grow-type", "fixed"));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
             lines.Add($"{(c.Shape is null ? "board " + In(c) : $"{Workspace.Q(c.Shape)} in {In(c)}")}: {string.Join(", ", said)}");
@@ -432,6 +434,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 {
                     edits.AddRange([("content", clone["content"]!.DeepClone()), ("position-data", null)]);
                     groups["touched"] = TouchedWith(groups, "content-group");
+                    if (ComponentInstance.AutoWidth(inner[i].Shape) && (inner[i].Shape["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "geometry-group"))
+                        edits.Add(("grow-type", "fixed"));
                 }
                 if (Workspace.IsHidden(clone) != Workspace.IsHidden(inner[i].Shape))
                 {

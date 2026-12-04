@@ -2730,6 +2730,31 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Changing_the_text_of_an_instance_keeps_the_width_given_to_its_label()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Tag", new Rect(0, 0, 140, 24));
+        w.Fake.AddTextToComponent(w.Design, "Tag", "Label", "Tag", new Rect(10, 2, 100, 20));
+        w.Design.Pages[0].Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Label")["growType"] = "auto-width";
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w, new ShapeSpec("component", "Tag A", 0, 100, 0, 0, Component: "Tag", Text: "Sort"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        JsonObject Label() => page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Label" && o["shapeRef"] is not null);
+
+        await ChangeOnWork(w, new ShapeChange("Tag A", "Label", Width: 200));
+
+        await ChangeOnWork(w, new ShapeChange("Tag A", Texts: new Dictionary<string, string> { ["Label"] = "Sort and filter" }));
+        Assert.Equal(200.0, Label()["width"]!.GetValue<double>());
+        Assert.Equal(200.0, Label()["selrect"]!["width"]!.GetValue<double>());
+        Assert.Equal("fixed", Label()["growType"]!.GetValue<string>());
+        Assert.Equal(["Sort and filter"], Runs(Label()));
+
+        await ChangeOnWork(w, new ShapeChange("Tag A", Text: "Sort"));
+        Assert.Equal(200.0, Label()["width"]!.GetValue<double>());
+        Assert.Equal("fixed", Label()["growType"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task A_text_with_a_private_use_glyph_keeps_it_when_drawn_and_changed()
     {
         var w = await WorldWithExploration();

@@ -175,6 +175,9 @@ public static class ComponentInstance
         shapes.Where(o => o["type"]?.GetValue<string>() == "text" && o["hidden"] is not JsonValue
                           && (o["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "content-group"));
 
+    public static bool AutoWidth(JsonObject o) =>
+        o["type"]?.GetValue<string>() == "text" && o["growType"]?.GetValue<string>() == "auto-width";
+
     public static bool IsLabel(JsonObject o) => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o);
 
     public static bool IsGlyphText(JsonObject o) =>
@@ -210,7 +213,7 @@ public static class ComponentInstance
             kept["children"] = new JsonArray(first.DeepClone());
         }
         text.Remove("positionData");
-        text["touched"] = new JsonArray("content-group");
+        Touch(text, "content-group");
     }
 
     /// <summary>The color of every run of a text.</summary>
@@ -275,6 +278,7 @@ public static class ComponentInstance
             if (!resized.Rects.TryGetValue(id, out var rect)) continue;
             foreach (var (attr, val) in Shapes.Placed(rect)) shape[attr] = val;
             if (shape["type"]?.GetValue<string>() == "text") shape.Remove("positionData");
+            if (AutoWidth(shape)) shape["growType"] = "fixed";
             var touched = shape["touched"] as JsonArray ?? new JsonArray();
             if (!touched.Any(t => t?.GetValue<string>() == "geometry-group")) touched.Add("geometry-group");
             shape["touched"] = touched;
