@@ -79,11 +79,13 @@ public sealed class FindDesigns(PenpotApi api)
             {
                 var variants = set.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
                 var first = set.First();
-                var texts = Guid.TryParse(Workspace.Str(first["mainInstancePage"]), out var mainPage)
-                            && Guid.TryParse(Workspace.Str(first["mainInstanceId"]), out var mainId)
-                            && file.Pages.Any(p => p.Id == mainPage)
-                    ? ComponentInstance.TextSlots(Subtree(file.Objects(mainPage), mainId)).Distinct().ToList()
-                    : [];
+                var texts = set.SelectMany(c =>
+                        Guid.TryParse(Workspace.Str(c["mainInstancePage"]), out var mainPage)
+                        && Guid.TryParse(Workspace.Str(c["mainInstanceId"]), out var mainId)
+                        && file.Pages.Any(p => p.Id == mainPage)
+                            ? ComponentInstance.TextSlots(Subtree(file.Objects(mainPage), mainId))
+                            : [])
+                    .Distinct().ToList();
                 var note = Workspace.Str(first["annotation"]);
                 lines.Add($"component {Workspace.Q(set.Key)}" +
                           (variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "") +
