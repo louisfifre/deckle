@@ -1019,6 +1019,30 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_wildcard_skips_shapes_inside_an_instance_and_hidden_shapes_unless_it_shows_them()
+    {
+        var w = WorldWithInfoBar();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Info", 10, 10, 0, 0, Inside: "Card", Component: "InfoBar"),
+            new ShapeSpec("text", "Message note", 10, 80, 200, 20, Inside: "Card", Text: "note"),
+            new ShapeSpec("text", "Message old", 10, 120, 200, 20, Inside: "Card", Text: "old"));
+        await ChangeOnWork(w, new ShapeChange("Card", "Message old", Hidden: true));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string Said(string name) => string.Concat(Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == name && o["type"]!.GetValue<string>() == "text")));
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Message*", Text: "X"));
+        Assert.Equal(("X", "Message de l'InfoBar.", "old"), (Said("Message note"), Said("Message"), Said("Message old")));
+        Assert.StartsWith("changed 1 shapes", text);
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Message*", Hidden: false));
+        Assert.Null(Named(page, "Message old")["hidden"]);
+        Assert.StartsWith("changed 1 shapes", await ChangeOnWork(w, new ShapeChange("Card", "Inf*", Opacity: 0.5)));
+        Assert.Equal(0.5, Named(page, "Info")["opacity"]!.GetValue<double>());
+    }
+
+    [Fact]
     public async Task Change_shapes_names_what_exists_when_a_board_or_shape_is_unknown_and_changes_nothing()
     {
         var w = new World();

@@ -96,7 +96,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 var cut = stem.LastIndexOf('/');
                 hits = candidates.Where(k => PlainText.Of(k.Name).StartsWith(stem[(cut + 1)..], StringComparison.OrdinalIgnoreCase)
                     && (cut < 0 || (k.Path.Length > k.Name.Length && Workspace.PathEnds(k.Path[..^(k.Name.Length + 1)], stem[..cut])))
-                    && (c.Hidden == false || !Workspace.IsHidden(k.Shape))).ToList();
+                    && !Above(objects, k.Id, board[0].Id).Any(IsInstanceRoot)
+                    && (c.Hidden == false || !Workspace.IsHidden(k.Shape) && !Above(objects, k.Id, board[0].Id).Any(Workspace.IsHidden))).ToList();
             }
             else
             {
@@ -308,6 +309,18 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         }
         if (c.VerticalAlign is not null) root["verticalAlign"] = c.VerticalAlign;
         text.Remove("positionData");
+    }
+
+    private static bool IsInstanceRoot(JsonObject shape) =>
+        shape["componentRoot"] is JsonValue r && r.TryGetValue<bool>(out var root) && root
+        && !(shape["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main);
+
+    private static IEnumerable<JsonObject> Above(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id, Guid root)
+    {
+        var seen = new HashSet<Guid> { id };
+        while (objects.TryGetValue(id, out var shape) && Guid.TryParse(Workspace.Str(shape["parentId"]), out id) && id != root && seen.Add(id)
+               && objects.TryGetValue(id, out var parent))
+            yield return parent;
     }
 
     private static string PathIn(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id, Guid root)
