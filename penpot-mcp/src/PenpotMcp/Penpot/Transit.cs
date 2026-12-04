@@ -38,9 +38,17 @@ public static class Transit
         // selrect and points are records of Penpot (Rect, Point); in a set operation they must arrive tagged.
         var geometryAttr = o["type"] is JsonValue t3 && t3.TryGetValue<string>(out var type3) && type3 == "set"
                            && o["attr"] is JsonValue a3 && a3.TryGetValue<string>(out var attr3) ? attr3 : null;
+        var moving = o["type"] is JsonValue t4 && t4.TryGetValue<string>(out var type4) && type4 == "mov-objects";
         var result = new JsonObject();
         foreach (var (key, value) in o)
         {
+            if (moving && key is "pageId" or "parentId" or "shapes")
+            {
+                result["~:" + Kebab(key)] = value is JsonArray ids
+                    ? new JsonArray(ids.Select(n => (JsonNode)JsonValue.Create("~u" + n!.GetValue<string>())!).ToArray())
+                    : JsonValue.Create("~u" + value!.GetValue<string>());
+                continue;
+            }
             var encoded = uuidVal && key == "val" && value is JsonValue v && v.TryGetValue<string>(out var s) && Guid.TryParse(s, out var g)
                 ? JsonValue.Create("~u" + g.ToString("D"))
                 : touchedVal && key == "val" && value is JsonArray groups

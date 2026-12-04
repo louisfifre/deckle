@@ -260,6 +260,16 @@ public class FileLayoutTests
     }
 
     [Fact]
+    public void A_move_to_a_place_in_the_stack_sends_its_ids_as_transit_uuids()
+    {
+        var (page, parent, shape) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var encoded = Transit.Encode(ComponentChanges.MovObjects(page, parent, shape, 0))!.ToJsonString();
+        Assert.Contains($"\"~:page-id\":\"~u{page}\"", encoded);
+        Assert.Contains($"\"~:parent-id\":\"~u{parent}\"", encoded);
+        Assert.Contains($"\"~:shapes\":[\"~u{shape}\"]", encoded);
+    }
+
+    [Fact]
     public void A_moved_selrect_and_points_go_as_penpot_records()
     {
         var change = ComponentChanges.ModObj(Guid.NewGuid(), Guid.NewGuid(), Shapes.Placed(new Rect(1, 2, 3, 4)));
