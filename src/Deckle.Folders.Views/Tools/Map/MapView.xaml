@@ -17,6 +17,8 @@
         <GridLength x:Key="MapLinesColumnWidth">52</GridLength>
         <GridLength x:Key="MapTokensColumnWidth">96</GridLength>
         <GridLength x:Key="MapModifiedColumnWidth">80</GridLength>
+        <!-- The place of the button of three dots (ItemMenuButton), the same on every row. -->
+        <GridLength x:Key="MapMenuColumnWidth">32</GridLength>
         <!-- Explorer's compact rows, not ListView's touch-sized default. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
         <Style x:Key="MapHeaderTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
@@ -108,6 +110,7 @@
                 <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Uid="MapHeaderName" Style="{StaticResource MapHeaderTextStyle}" />
             <TextBlock x:Name="HeaderKind" x:Uid="MapHeaderKind" Grid.Column="1" Style="{StaticResource MapHeaderTextStyle}" />
@@ -135,7 +138,8 @@
                   SelectionChanged="OnSelectionChanged"
                   DoubleTapped="OnRowsDoubleTapped"
                   Tapped="OnRowsTapped"
-                  KeyDown="OnRowsKeyDown">
+                  KeyDown="OnRowsKeyDown"
+                  ContextRequested="OnRowsContextRequested">
             <!-- No transitions: entering a folder or a new list shows its rows at
                  once, as File Explorer does, without the rows' fold and rise
                  (Louis, 2026-12-02). -->
@@ -199,10 +203,12 @@
                             <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                            <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
@@ -214,7 +220,18 @@
                                        Text="{x:Bind Name}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2"
+                            <!-- The mark: a sign and its word; nothing without one. -->
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind MarkVisibility}">
+                                <FontIcon Glyph="{x:Bind MarkGlyph}" FontSize="12" />
+                                <TextBlock Text="{x:Bind MarkWord}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3"
                                        Text="{x:Bind Folder}"
                                        Visibility="{x:Bind FolderVisibility}"
                                        Style="{StaticResource MapHeaderTextStyle}" />
@@ -224,6 +241,10 @@
                         <TextBlock Grid.Column="3" Text="{x:Bind Lines}" Style="{StaticResource MapFigureTextStyle}" />
                         <TextBlock Grid.Column="4" Text="{x:Bind Tokens}" Style="{StaticResource MapFigureTextStyle}" />
                         <TextBlock Grid.Column="5" Text="{x:Bind Modified}" Style="{StaticResource MapFigureTextStyle}" />
+                        <local:ItemMenuButton Grid.Column="6"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              MenuClick="OnRowMenuClick" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -247,6 +268,7 @@
                         <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                         <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                         <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                        <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="TotalLabel"
                                Style="{StaticResource BodyStrongTextBlockStyle}"

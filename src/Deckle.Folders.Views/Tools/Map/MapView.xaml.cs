@@ -50,10 +50,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     // the folder was shown: what the bar's mark filter and grouping read.
     private Dictionary<string, FileMark> _marks = [];
 
-    public MapView(IFoldersToolHost host, IFileLauncher launcher, string moduleDirectory, FileMarkQueue queue)
+    public MapView(IFoldersToolHost host, IFileLauncher launcher, IRecycleBin bin, string moduleDirectory, FileMarkQueue queue)
     {
         _host = host;
         _launcher = launcher;
+        _bin = bin;
         _moduleDirectory = moduleDirectory;
         _queue = queue;
         InitializeComponent();
@@ -128,6 +129,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         _map = map;
         _host.RememberMap(map);
         _shownFolder = place.Path;
+        _place = place;
         _selection = selection;
         EmptyTitle.Text = FoldersText.Format("Map_Empty_Format", place.Name);
         Show();
@@ -152,6 +154,9 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         return marks;
     }
 
+    // The folder shown, kept to read it again once an item has gone to the bin.
+    private FolderPlace? _place;
+
     private FileMark MarkOf(MapItem item) => _marks.GetValueOrDefault(item.Id, FileMark.None);
 
     // Takes away what the old folder's inventory drew: the lists, the graph,
@@ -159,6 +164,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     private void ClearForOtherFolder()
     {
         _shownFolder = null;
+        _place = null;
         _map = null;
         _host.SetMarksInView(null, 0, null);
         _filling = true;
@@ -251,7 +257,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         IReadOnlyList<MapItem> shown = MapItemArrangement.Sort(kept, options.Sort, options.Descending);
         var sharedNames = map.Items.GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        MapRow RowOf(MapItem i) => new(i, map.Neighbours(i).Count, sharedNames.Contains(i.Name), kindShown: !bySections);
+        MapRow RowOf(MapItem i) => new(i, map.Neighbours(i).Count, sharedNames.Contains(i.Name), kindShown: !bySections, MarkOf(i));
 
         List<MapRow> rows;
         object source;
@@ -366,7 +372,10 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
 
     // The panel of an item.
     private UIElement DetailsOf(MapInventory map, MapItem item) =>
-        _details = MapDetails.For(map, item);
+        _details = MapDetails.For(map, item, BuildGraphMenu, g => _graph = g);
+
+    // The graph of the panel last built, none when the item has no link.
+    private MapLinkGraph? _graph;
 
     // The panel last built, for the self-check to read the order of its sections.
     private UIElement? _details;

@@ -1289,6 +1289,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── FolderListing.cs
 │   │   │   ├── FolderPlace.cs
 │   │   │   ├── FolderPoster.cs
+│   │   │   ├── ItemLabels.cs
 │   │   │   └── MapItemArrangement.cs
 │   │   ├── Formatting/
 │   │   │   ├── EntryFormat.cs

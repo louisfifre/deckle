@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
@@ -69,16 +70,18 @@ internal sealed partial class MapView
         e.Handled = true;
     }
 
-    private async Task OpenAsync(MapRow row)
+    private Task OpenAsync(MapRow row) => OpenAsync(row.Item);
+
+    private async Task OpenAsync(MapItem item)
     {
         Notice.IsOpen = false;
-        string path = row.Item.Path;
+        string path = item.Path;
         IFileLauncher launcher = _launcher;
         LaunchOutcome outcome = await Task.Run(() => launcher.Open(path));
         string? message = outcome.Status switch
         {
-            LaunchStatus.Missing => FoldersText.Format("Files_Gone_Format", row.Item.Name),
-            LaunchStatus.Failed => FoldersText.Format("Files_Open_Failed_Format", row.Item.Name),
+            LaunchStatus.Missing => FoldersText.Format("Files_Gone_Format", item.Name),
+            LaunchStatus.Failed => FoldersText.Format("Files_Open_Failed_Format", item.Name),
             _ => null,
         };
         if (message is null) return;

@@ -15,7 +15,8 @@ namespace Deckle.Folders.Views;
 // links section is drawn the same way (MapPanelSection).
 internal static class MapDetails
 {
-    public static UIElement For(MapInventory map, MapItem item)
+    public static UIElement For(MapInventory map, MapItem item, Func<MapItem, MenuFlyout?>? menuOf = null,
+        Action<MapLinkGraph>? graphBuilt = null)
     {
         var root = new StackPanel();
         root.Children.Add(Sheet(item).Element);
@@ -23,7 +24,8 @@ internal static class MapDetails
         MapNeighbourhood around = MapNeighbourhood.Around(map, item);
         if (around.Total == 0) return root;
 
-        var picture = new MapLinkGraph(around);
+        var picture = new MapLinkGraph(around, menuOf);
+        graphBuilt?.Invoke(picture);
         var list = new StackPanel { Spacing = 12 };
         AddLinkList(list, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))));
         AddLinkList(list, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))));

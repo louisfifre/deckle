@@ -2,6 +2,8 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
@@ -25,11 +27,13 @@ internal sealed partial class MapLinkGraph : Grid
 
     private readonly MapNeighbourhood _around;
     private readonly Canvas _canvas = new();
+    private readonly Func<MapItem, MenuFlyout?>? _menuOf;
     private double _drawnFor = -1;
 
-    public MapLinkGraph(MapNeighbourhood around)
+    public MapLinkGraph(MapNeighbourhood around, Func<MapItem, MenuFlyout?>? menuOf = null)
     {
         _around = around;
+        _menuOf = menuOf;
         Height = 288;
         Children.Add(_canvas);
         AutomationProperties.SetName(this, FoldersText.Format("Map_Graph_Name_Format", around.Centre.Name));
@@ -143,8 +147,32 @@ internal sealed partial class MapLinkGraph : Grid
             Child = content,
         };
         ToolTipService.SetToolTip(node, MapKindText.Place(item));
+        node.Tag = item;
+        node.ContextRequested += OnNodeContextRequested;
         return node;
     }
+
+    private void OnNodeContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: MapItem item } node || NodeMenu(item) is not { } menu) return;
+        if (e.TryGetPosition(node, out Point position))
+            menu.ShowAt(node, new FlyoutShowOptions { Position = position });
+        else
+            menu.ShowAt(node);
+        e.Handled = true;
+    }
+
+    // The menu of a node's item, null when the owner gives none for it.
+    private MenuFlyout? NodeMenu(MapItem item) => _menuOf?.Invoke(item);
+
+    // The menu a right click on the node of that name (the middle one when no
+    // name is given) asks for, built the way the click builds it; null when no
+    // node bears the name.
+    internal MenuFlyout? MenuForReview(string? name) =>
+        _canvas.Children.OfType<FrameworkElement>()
+            .FirstOrDefault(n => n.Tag is MapItem i && (name is null ? ReferenceEquals(i, _around.Centre) : i.Name == name))?.Tag is MapItem item
+            ? NodeMenu(item)
+            : null;
 
     // Puts an element centred on a point, kept inside the square.
     private Rect Place(FrameworkElement element, Point at, double side)
