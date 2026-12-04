@@ -2,6 +2,9 @@
   <Folder Name="/src/">
     <Project Path="src/PenpotMcp/PenpotMcp.csproj" />
   </Folder>
+  <Folder Name="/render/">
+    <Project Path="render/PenpotRender/PenpotRender.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PenpotMcp.Tests/PenpotMcp.Tests.csproj" />
   </Folder>

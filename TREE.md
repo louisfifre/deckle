@@ -242,12 +242,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Proof2-Draw.ps1
 │   │   ├── Proof3-Export.ps1
 │   │   └── Proof4-Draw-Components.ps1
+│   ├── render/
+│   │   └── PenpotRender/
+│   │       ├── PenpotRender.csproj
+│   │       └── Program.cs
 │   ├── src/
 │   │   └── PenpotMcp/
 │   │       ├── Hosting/
 │   │       │   ├── McpProtocolAdapter.cs
 │   │       │   ├── PenpotMcpHost.cs
-│   │       │   └── PenpotMcpSettings.cs
+│   │       │   ├── PenpotMcpSettings.cs
+│   │       │   └── RenderEndpoints.cs
 │   │       ├── Layout/
 │   │       │   ├── FileLayout.cs
 │   │       │   └── PageNames.cs
@@ -275,6 +280,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── OpenExploration.cs
 │   │       │   ├── PageOrder.cs
 │   │       │   ├── PutInReference.cs
+│   │       │   ├── RenderQueue.cs
 │   │       │   ├── ShowBoards.cs
 │   │       │   └── Workspace.cs
 │   │       ├── PenpotMcp.csproj
@@ -293,6 +299,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       ├── HostTests.cs
 │   │       ├── PenpotApiTests.cs
 │   │       ├── PenpotMcp.Tests.csproj
+│   │       ├── RenderTests.cs
 │   │       ├── Support.cs
 │   │       └── ToolBehaviourTests.cs
 │   ├── .gitignore

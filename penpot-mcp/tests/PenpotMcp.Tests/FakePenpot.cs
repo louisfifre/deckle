@@ -35,6 +35,7 @@ public sealed class FakePenpot : HttpMessageHandler
     public Dictionary<Guid, (string Name, Guid TeamId)> Projects { get; } = new();
     public Dictionary<Guid, FakeFile> Files { get; } = new();
     public List<string> Commands { get; } = [];
+    public List<string?> Authorizations { get; } = [];
     public List<JsonObject> AllChanges { get; } = [];
     public List<JsonObject> Fonts { get; } = [];
     public int UpdateCount => Commands.Count(c => c == "update-file");
@@ -157,8 +158,9 @@ public sealed class FakePenpot : HttpMessageHandler
     {
         var command = request.RequestUri!.Segments[^1];
         Commands.Add(command);
-        var text = request.Content!.ReadAsStringAsync(ct).GetAwaiter().GetResult();
-        var body = request.Content.Headers.ContentType?.MediaType == "application/transit+json"
+        Authorizations.Add(request.Headers.Authorization?.ToString());
+        var text = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult() ?? "{}";
+        var body = request.Content?.Headers.ContentType?.MediaType == "application/transit+json"
             ? TransitBody.Parse(text)
             : JsonNode.Parse(text)!.AsObject();
         try
@@ -221,6 +223,8 @@ public sealed class FakePenpot : HttpMessageHandler
                 return new JsonArray(Fonts.Select(f => f.DeepClone()).ToArray());
             case "update-file":
                 return Update(body);
+            case "get-page":
+                return new JsonObject { ["objects"] = new JsonObject() };
             default:
                 throw new FakeError(404, "not-found", $"The fake knows no command {command}.");
         }

@@ -29,9 +29,10 @@ public static class PenpotMcpHost
 
         var http = penpotHandler is null ? new HttpClient() : new HttpClient(penpotHandler, disposeHandler: false);
         http.BaseAddress = new Uri(settings.BaseUrl.TrimEnd('/') + "/");
-        var context = new ToolContext(new PenpotApi(http, settings.PenpotToken), images ?? new NotProvenBoardImages(),
-            settings.DrawThroughApi, settings.ExportThroughApi);
-        var instructions = Instructions.For(settings.DrawThroughApi, settings.ExportThroughApi);
+        var renderQueue = settings.RenderToken is null ? null : images as RenderQueue ?? new RenderQueue();
+        var context = new ToolContext(new PenpotApi(http, settings.PenpotToken), images ?? (IBoardImages?)renderQueue ?? new NotProvenBoardImages(),
+            settings.DrawThroughApi, settings.ExportThroughApi || renderQueue is not null);
+        var instructions = Instructions.For(settings.DrawThroughApi, context.ExportThroughApi);
 
         builder.Services
             .AddMcpServer()
@@ -74,6 +75,7 @@ public static class PenpotMcpHost
             ctx.Items[ProfileKey] = profile.Value;
             await next(ctx);
         });
+        if (renderQueue is not null) RenderEndpoints.Map(app, renderQueue, settings.RenderToken!, http, settings.PenpotToken);
         app.MapMcp(EndpointPath);
         app.MapGet("/health", () => Results.Json(new { status = "ok" }));
         return app;

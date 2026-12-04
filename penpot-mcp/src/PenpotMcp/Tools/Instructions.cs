@@ -8,5 +8,7 @@ public static class Instructions
     public static string For(bool drawThroughApi, bool exportThroughApi) =>
         Base
         + (drawThroughApi ? "" : " Drawing, and copying a reference page into an exploration, go through Penpot's own MCP, with the file open in a browser tab.")
-        + (exportThroughApi ? "" : " Images of boards come from export_shape of Penpot's own MCP, with the file open in a browser tab.");
+        + (exportThroughApi
+            ? " To see a drawing as Penpot draws it, call show_boards: it returns the image of a board, or of every board of a page."
+            : " Images of boards come from export_shape of Penpot's own MCP, with the file open in a browser tab.");
 }
