@@ -110,6 +110,44 @@ public sealed class MarksApplierTests
         Assert.Equal(["keep.txt"], Directory.GetFiles(docs).Select(Path.GetFileName));
     }
 
+    [Fact]
+    public void FilesOfTwoFoldersMakeOnePlanAndEachFolderKeepsItsOwnMarks()
+    {
+        using var scratch = new ScratchFolder();
+        string one = scratch.Folder("One");
+        string two = scratch.Folder("Two");
+        File.WriteAllBytes(Path.Combine(one, "a.txt"), new byte[100]);
+        File.WriteAllBytes(Path.Combine(one, "k.txt"), new byte[5]);
+        File.WriteAllBytes(Path.Combine(two, "b.txt"), new byte[200]);
+        File.WriteAllBytes(Path.Combine(two, "c.txt"), new byte[400]);
+        var stores = new Dictionary<string, FileMarkStore>
+        {
+            [one] = new FileMarkStore(scratch.Folder("data1"), one),
+            [two] = new FileMarkStore(scratch.Folder("data2"), two),
+        };
+        stores[one].Mark("a.txt", FileMark.Delete);
+        stores[one].Mark("k.txt", FileMark.Keep);
+        stores[two].Mark(["b.txt", "c.txt"], FileMark.Delete);
+        PhotoFile[] files = [.. new[] { one, two }.SelectMany(Directory.GetFiles)
+            .Select(f => new PhotoFile(Path.GetFileName(f), f, new FileInfo(f).Length, File.GetLastWriteTimeUtc(f)))];
+
+        MarksPlan plan = MarksApplier.Plan(files, folder => stores[folder]);
+
+        Assert.Equal(3, plan.Recycles.Count);
+        Assert.Equal(700, plan.RecycleBytes);
+        Assert.Equal(1, plan.KeptUnchanged);
+        var bin = new AsideBin(scratch.Folder("bin")) { Refuse = "c.txt" };
+        MarksOutcome outcome = MarksApplier.Execute(plan, folder => stores[folder], bin);
+
+        Assert.Equal(2, outcome.Recycled);
+        Assert.Equal("c.txt", Assert.Single(outcome.NotApplied).Name);
+        Assert.True(File.Exists(Path.Combine(two, "c.txt")));
+        Assert.Equal(FileMark.None, stores[one].MarkOf("a.txt"));
+        Assert.Equal(FileMark.Keep, stores[one].MarkOf("k.txt"));
+        Assert.Equal(FileMark.None, stores[two].MarkOf("b.txt"));
+        Assert.Equal(FileMark.Delete, stores[two].MarkOf("c.txt"));
+    }
+
     [Theory]
     [InlineData(unchecked((int)0x80070020), ApplyFailureReason.InUse)]
     [InlineData(unchecked((int)0x80070021), ApplyFailureReason.InUse)]
