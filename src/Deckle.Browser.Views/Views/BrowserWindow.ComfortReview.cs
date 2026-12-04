@@ -257,6 +257,18 @@ public sealed partial class BrowserWindow
 
     public bool MediaMutedForReview => _mediaItem?.View?.CoreWebView2?.IsMuted ?? false;
 
+    /// <summary>Runs a script in the page of an item, shown or not, and returns its JSON result (empty
+    /// when the item has no page): what the walk reads of a tab it has left.</summary>
+    public async Task<string> ExecuteScriptForReviewAsync(Guid id, string script)
+    {
+        if (!_byId.TryGetValue(id, out PanelItem? panel) || panel.View?.CoreWebView2 is not { } core) return "";
+        return await core.ExecuteScriptAsync(script);
+    }
+
+    /// <summary>Whether the item's page counts as playing sound (the state the card and the automatic
+    /// picture-in-picture read).</summary>
+    public bool IsPlayingForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.IsPlaying;
+
     /// <summary>The item the card follows.</summary>
     public Guid? MediaItemForReview => _mediaItem?.Item.Id;
 

@@ -353,6 +353,8 @@ public sealed partial class BrowserWindow : Window
         _shown = next;
         if (previous != next) CloseFind();
         if (previous != next) LeavePageFullScreen();
+        if (previous != next && previous is not null) LeaveForPictureInPicture(previous);
+        if (previous != next && next is not null) ReturnFromPictureInPicture(next);
         SyncSelectionUi();
 
         if (previous is not null && previous != next && previous.View is { } hidden)
