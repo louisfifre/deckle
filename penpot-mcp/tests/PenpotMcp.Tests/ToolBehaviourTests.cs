@@ -182,6 +182,24 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Words_matching_several_pages_take_the_one_outside_the_archives_and_the_refusal_names_each_section()
+    {
+        var w = new World();
+        w.Fake.AddPageAfter(w.App, PageNames.Archives, "Écran des dossiers v1");
+        w.Fake.AddPageAfter(w.App, PageNames.Archives, "Écran des dossiers v0");
+        w.Fake.AddPageAfter(w.App, PageNames.WorkInProgress, "Écran des dossiers v2");
+        var (_, layout) = await new Workspace(w.Api).LoadAsync(await new Workspace(w.Api).FindApplicationAsync("Outpost Tools", Ct), Ct);
+        Assert.Equal("Écran des dossiers v2", Workspace.FindPage("Outpost Tools", layout, "ecran dossiers").Page.Name);
+
+        w.Fake.AddPageAfter(w.App, PageNames.References, "Écran des dossiers v3");
+        var (_, layout2) = await new Workspace(w.Api).LoadAsync(await new Workspace(w.Api).FindApplicationAsync("Outpost Tools", Ct), Ct);
+        var e = Assert.Throws<InvalidOperationException>(() => Workspace.FindPage("Outpost Tools", layout2, "ecran dossiers"));
+        Assert.Contains("« Écran des dossiers v3 » (references)", e.Message);
+        Assert.Contains("« Écran des dossiers v2 » (work in progress)", e.Message);
+        Assert.Contains("« Écran des dossiers v1 » (archives)", e.Message);
+    }
+
+    [Fact]
     public async Task Change_shapes_takes_the_one_visible_shape_despite_a_hidden_twin_and_lists_at_most_10_visible_ones_with_their_board()
     {
         var w = await WorldWithExploration();

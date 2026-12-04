@@ -137,8 +137,13 @@ public sealed class Workspace(PenpotApi api)
         var near = scope.Where(s => HasWords(s.Page.Name, name)).ToList();
         if (near.Count == 1) return near[0];
         if (near.Count > 1)
+        {
+            var live = near.Where(s => s.Section != Section.Archives).ToList();
+            if (live.Count == 1) return live[0];
             throw new InvalidOperationException(
-                $"Several pages of {Q(app)} contain the words of {Q(name)}: {Names(near.Select(s => s.Page.Name))}. Give the full name of one.");
+                $"Several pages of {Q(app)} contain the words of {Q(name)}: " +
+                $"{string.Join(", ", near.Select(s => $"{Q(s.Page.Name)} ({SectionWords(s.Section)})"))}. Give the full name of one.");
+        }
         var known = scope.Select(s => s.Page.Name);
         throw new InvalidOperationException(
             $"{Q(app)} has no page named {Q(name)}" +

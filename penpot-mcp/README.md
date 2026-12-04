@@ -16,7 +16,7 @@ An MCP server that drives the person's self-hosted Penpot (2.19.3) through its b
 - `put_in_reference`: copies an exploration page, or only the boards the person approved, into references, in place of the reference page it replaces or as a new one with the name given, once the person agrees; the exploration and the former reference move to the top of archives.
 - `new_application`: creates the file of a new application with its section pages, cover and library link.
 
-An application or page name that is not exact finds the one name that holds all the words given (case and accents ignored); several candidates are refused with their list.
+An application or page name that is not exact finds the one name that holds all the words given (case and accents ignored); several candidates are refused with their list. For a page, when several hold the words and exactly one is outside the archives section, that one is taken; otherwise the refusal lists each candidate with its section.
 
 Nothing is deleted: a board replaced or a shape removed is hidden. No text written into Penpot carries a long dash.
 
