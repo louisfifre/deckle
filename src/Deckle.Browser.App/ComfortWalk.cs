@@ -74,6 +74,28 @@ internal static class ComfortWalk
         + "}</script>"
         + "</body></html>";
 
+    // A page with a video that has a picture and a sound, from a canvas and a
+    // WebAudio oscillator (a file with a video track cannot be written here): the
+    // one page of the walk whose requestPictureInPicture is the engine's own, so
+    // the real window opens, and closes again before the step ends. The sound is
+    // about -54 dBFS, and the walk starts it muted.
+    private const string VideoPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Video page</title></head>"
+        + "<body style=\"margin:0;background:#7b241c;color:#fff;font-family:Segoe UI,sans-serif\">"
+        + "<h1 style=\"padding:48px\">A page with a video</h1>"
+        + "<video id=\"v\" width=\"320\" height=\"180\"></video>"
+        + "<script>"
+        + "var c = document.createElement('canvas'); c.width = 320; c.height = 180; var x = c.getContext('2d'); var n = 0;"
+        + "setInterval(function () { x.fillStyle = 'hsl(' + ((n++ * 9) % 360) + ',60%,40%)'; x.fillRect(0, 0, 320, 180); }, 100);"
+        + "window.startVideo = async function () {"
+        + " var ac = new AudioContext(); await ac.resume();"
+        + " var o = ac.createOscillator(); var g = ac.createGain(); g.gain.value = 0.002;"
+        + " var d = ac.createMediaStreamDestination(); o.connect(g); g.connect(d); o.start();"
+        + " var v = document.getElementById('v');"
+        + " v.srcObject = new MediaStream([c.captureStream(10).getVideoTracks()[0], d.stream.getAudioTracks()[0]]);"
+        + " await v.play(); };"
+        + "</script></body></html>";
+
     // The tone's amplitude, of 32767: about -61 dBFS, as in PinnedReturnWalk. Each
     // page that plays it is muted at its web view before it starts, so nothing
     // reaches the maintainer's speakers; the amplitude keeps a slip of the mute
@@ -130,6 +152,7 @@ internal static class ComfortWalk
         await File.WriteAllTextAsync(Path.Combine(pages, "needle.html"), NeedlePage);
         await File.WriteAllTextAsync(Path.Combine(pages, "audio.html"), AudioPage);
         await File.WriteAllTextAsync(Path.Combine(pages, "playlist.html"), PlaylistPage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "video.html"), VideoPage);
         await File.WriteAllBytesAsync(Path.Combine(pages, "tone.wav"), Tone());
         browser.MapVirtualHost(Host, pages);
 
@@ -831,6 +854,62 @@ internal static class ComfortWalk
             });
         }
         browser.CloseTab(playlist);
+        await browser.SelectAsync(home);
+        await Task.Delay(300);
+
+        // ── A video that plays goes on in picture-in-picture when its tab is left ──
+        Guid video = await browser.OpenTabAsync(new Uri($"{Origin}/video.html"));
+        await Task.Delay(300);
+        if (!browser.SetMutedForReview(video, true)) failures.Add("the video page has no web view to mute");
+        await browser.CallDevToolsForReviewAsync("Runtime.evaluate",
+            "{\"expression\":\"window.startVideo()\",\"userGesture\":true,\"awaitPromise\":true}");
+        bool videoPlays = await Until(() => browser.IsPlayingForReview(video), 8000);
+        await Note($"media: the video page plays: {(videoPlays ? "pass" : "FAIL")}");
+        if (!videoPlays)
+        {
+            failures.Add("the video page never counted as playing");
+        }
+        else
+        {
+            const string inWindow = "document.pictureInPictureElement ? 'in' : 'out'";
+            async Task WaitVideoPageIs(string expected, string what, int timeoutMs = 8000)
+            {
+                var clock = Stopwatch.StartNew();
+                string seen;
+                while ((seen = await browser.ExecuteScriptForReviewAsync(video, inWindow)) != $"\"{expected}\"")
+                {
+                    if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"{what}: the page says {seen} after {timeoutMs} ms");
+                    await Task.Delay(50);
+                }
+            }
+
+            await Gesture("media-leaving-a-playing-video-enters-picture-in-picture", async s =>
+            {
+                // The sound is the video's own, at about -54 dBFS: unmuted for this step only.
+                Check(browser.SetMutedForReview(video, false), "the video page has no web view to unmute");
+                s.Mark();
+                await browser.SelectAsync(home);
+                await WaitVideoPageIs("in", "the video in a picture-in-picture window");
+                await Note("media: the video that plays with sound left its tab and went into picture-in-picture (document.pictureInPictureElement set)");
+            });
+            await Gesture("media-returning-to-a-video-leaves-picture-in-picture", async s =>
+            {
+                s.Mark();
+                await browser.SelectAsync(video);
+                await WaitVideoPageIs("out", "the video back in the page");
+                await Note("media: the tab of the video shown again took it out of picture-in-picture (document.pictureInPictureElement cleared)");
+            });
+            await Gesture("media-leaving-a-muted-video-keeps-it-in-the-page", async s =>
+            {
+                Check(browser.SetMutedForReview(video, true), "the video page has no web view to mute");
+                s.Mark();
+                await browser.SelectAsync(home);
+                await Task.Delay(1500);
+                Check(await browser.ExecuteScriptForReviewAsync(video, inWindow) == "\"out\"", "a muted video went into picture-in-picture");
+                await Note("media: a muted video left its tab and stayed in the page");
+            });
+        }
+        browser.CloseTab(video);
         await browser.SelectAsync(home);
         await Task.Delay(300);
         context.Step("browser/comfort done");
