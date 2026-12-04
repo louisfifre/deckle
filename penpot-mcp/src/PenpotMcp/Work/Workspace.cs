@@ -30,6 +30,13 @@ public sealed class Workspace(PenpotApi api)
         return list.Count == 0 ? "none" : string.Join(", ", list);
     }
 
+    public static bool HasWords(string name, string words)
+    {
+        var folded = FindDesigns.Fold(name);
+        var wanted = FindDesigns.Fold(words).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return wanted.Length > 0 && wanted.All(folded.Contains);
+    }
+
     public async Task<IReadOnlyList<Application>> ApplicationsAsync(CancellationToken ct)
     {
         var result = new List<Application>();
@@ -48,6 +55,11 @@ public sealed class Workspace(PenpotApi api)
             throw new InvalidOperationException(
                 $"Several applications are named {Q(name)}, in the projects {Names(found.Select(a => a.Project.Name))}: " +
                 "ask the person which one is meant.");
+        var near = all.Where(a => HasWords(a.File.Name, name)).ToList();
+        if (near.Count == 1) return near[0];
+        if (near.Count > 1)
+            throw new InvalidOperationException(
+                $"Several applications contain the words of {Q(name)}: {Names(near.Select(a => a.File.Name).Distinct())}. Give the full name of one.");
         throw new InvalidOperationException(
             $"No application is named {Q(name)}. Applications: {Names(all.Select(a => a.File.Name).Distinct())}. " +
             "Use find_designs to see them.");
@@ -72,15 +84,13 @@ public sealed class Workspace(PenpotApi api)
         Enum.GetValues<Section>().SelectMany(s => layout.PagesIn(s).Select(p => new PageSlot(p, s))).ToList();
 
     /// <summary>
-    /// The page of that name. When several sections hold one, the first of work in progress, references,
+    /// The page of that name, or when none is exact the one page whose name holds all the words. When several sections hold one, the first of work in progress, references,
     /// cover, archives wins; two in one section is an ambiguity the person must settle.
     /// </summary>
     public static PageSlot FindPage(string app, FileLayout layout, string name, params Section[] among)
     {
-        var all = Slots(layout)
-            .Where(s => PlainText.Same(s.Page.Name, name))
-            .Where(s => among.Length == 0 || among.Contains(s.Section))
-            .ToList();
+        var scope = Slots(layout).Where(s => among.Length == 0 || among.Contains(s.Section)).ToList();
+        var all = scope.Where(s => PlainText.Same(s.Page.Name, name)).ToList();
         foreach (var section in new[] { Section.WorkInProgress, Section.References, Section.Cover, Section.Archives })
         {
             var inSection = all.Where(s => s.Section == section).ToList();
@@ -89,7 +99,12 @@ public sealed class Workspace(PenpotApi api)
                 throw new InvalidOperationException(
                     $"Several pages of {Q(app)} are named {Q(name)} in {SectionWords(section)}: ask the person which one is meant.");
         }
-        var known = Slots(layout).Where(s => among.Length == 0 || among.Contains(s.Section)).Select(s => s.Page.Name);
+        var near = scope.Where(s => HasWords(s.Page.Name, name)).ToList();
+        if (near.Count == 1) return near[0];
+        if (near.Count > 1)
+            throw new InvalidOperationException(
+                $"Several pages of {Q(app)} contain the words of {Q(name)}: {Names(near.Select(s => s.Page.Name))}. Give the full name of one.");
+        var known = scope.Select(s => s.Page.Name);
         throw new InvalidOperationException(
             $"{Q(app)} has no page named {Q(name)}" +
             (among.Length > 0 ? $" in {string.Join(" or ", among.Select(SectionWords))}" : "") +

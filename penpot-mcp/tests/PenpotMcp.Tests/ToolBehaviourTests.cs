@@ -158,6 +158,30 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_name_that_is_not_exact_finds_the_one_application_or_page_holding_all_its_words_and_refuses_several()
+    {
+        var w = new World();
+        w.Fake.AddApplication(w.Project, "Folders essai 2026-12-04");
+        w.Fake.AddApplication(w.Project, "Dossiers essai A");
+        w.Fake.AddApplication(w.Project, "Dossiers essai B");
+        var folders = w.Fake.FileNamed("Folders essai 2026-12-04");
+        w.Fake.AddPageAfter(folders, PageNames.References, "Écran des réglages avancés du lanceur");
+        w.Fake.AddPageAfter(folders, PageNames.References, "Écran des dossiers");
+
+        var found = await new Workspace(w.Api).FindApplicationAsync("FOLDERS essai", Ct);
+        Assert.Equal("Folders essai 2026-12-04", found.File.Name);
+        var (_, layout) = await new Workspace(w.Api).LoadAsync(found, Ct);
+        Assert.Equal("Écran des réglages avancés du lanceur", Workspace.FindPage(found.File.Name, layout, "ecran reglages").Page.Name);
+
+        var several = await Assert.ThrowsAsync<InvalidOperationException>(() => new Workspace(w.Api).FindApplicationAsync("dossiers essai", Ct));
+        Assert.Contains("« Dossiers essai A », « Dossiers essai B »", several.Message);
+        var pages = Assert.Throws<InvalidOperationException>(() => Workspace.FindPage(found.File.Name, layout, "écran", Section.References));
+        Assert.Contains("« Écran des dossiers »", pages.Message);
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => new Workspace(w.Api).FindApplicationAsync("Zebra", Ct));
+        Assert.Contains("No application is named « Zebra »", none.Message);
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();

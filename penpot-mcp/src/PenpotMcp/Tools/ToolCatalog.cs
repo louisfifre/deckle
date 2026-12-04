@@ -21,7 +21,7 @@ public static class ToolCatalog
             new("open_exploration",
                 "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page (the whole page, or only the boards listed) or empty. When work in progress already has a page of that title, returns it unchanged.",
                 Schema(["application", "task_id", "task_title"],
-                    ("application", Str("Application file name, as find_designs gives it.")),
+                    ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("task_id", Str("Anytype id of the task this exploration serves.")),
                     ("task_title", Str("Exact title of the task; it names the page.")),
                     ("reference_page", Str("Reference page to copy. Omit it to start from an empty page.")),
@@ -78,8 +78,8 @@ public static class ToolCatalog
             tools.Add(new("change_shapes",
                 "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
                 Schema(["application", "page", "changes"],
-                    ("application", Str("Application file name, as find_designs gives it.")),
-                    ("page", Str("Page name.")),
+                    ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
+                    ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
                     ("changes", new JsonObject
                     {
                         ["type"] = "array", ["minItems"] = 1,
@@ -119,8 +119,8 @@ public static class ToolCatalog
             tools.Add(new("show_boards",
                 "Exports one board, or every board of a page, as PNG images to show the person (a whole page shows its visible boards and says how many hidden ones it left out), with the names of the shapes inside each board for change_shapes.",
                 Schema(["application", "page"],
-                    ("application", Str("Application file name, as find_designs gives it.")),
-                    ("page", Str("Page name.")),
+                    ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
+                    ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
                     ("board", Str("Board name. Omit it for every board of the page."))),
                 async (a, ct) =>
                 {
@@ -133,7 +133,7 @@ public static class ToolCatalog
             tools.Add(new("copy_board",
                 "Copies a board and all it holds under a new name and place, to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
                 Schema(["application", "page", "board", "name", "x", "y"],
-                    ("application", Str("Application file name, as find_designs gives it.")),
+                    ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Exploration page that receives the copy.")),
                     ("board", Str("Board to copy, on the page itself.")),
                     ("name", Str("Name of the copy.")),
@@ -150,7 +150,7 @@ public static class ToolCatalog
         tools.Add(new("put_in_reference",
             "Copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives.",
             Schema(["application", "exploration_page"],
-                ("application", Str("Application file name, as find_designs gives it.")),
+                ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                 ("exploration_page", Str("Exploration page to make the reference.")),
                 ("reference_page", Str("Reference page the exploration replaces; if no reference page has this name, the name of the new reference page. Omit it to name the new reference page after the exploration.")),
                 ("boards", new JsonObject
@@ -475,8 +475,8 @@ public static class ToolCatalog
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["application"] = Str("Application file name, as find_designs gives it."),
-                ["page"] = Str("Page name."),
+                ["application"] = Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored)."),
+                ["page"] = Str("Page name; when none is exact, the one page whose name holds all the words given."),
                 ["shapes"] = new JsonObject
                 {
                     ["type"] = "array",
