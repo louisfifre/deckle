@@ -108,7 +108,7 @@ public sealed class PenpotApi
 
     private static HttpClient NewDownloads()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        var client = new HttpClient(PublicAddress.Handler()) { Timeout = TimeSpan.FromSeconds(30) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("penpot-mcp/1.0");
         return client;
     }
@@ -134,7 +134,13 @@ public sealed class PenpotApi
     /// <summary>Downloads an image from an http or https address: at most 10 MB, PNG, JPEG, WebP or GIF, told by its bytes.</summary>
     public async Task<(byte[] Bytes, string MediaType)> DownloadImageAsync(string url, CancellationToken ct = default)
     {
-        using var response = await _downloads.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        HttpResponseMessage response;
+        try { response = await _downloads.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct); }
+        catch (HttpRequestException e) when (e.InnerException is UnsafeAddressException unsafeAddress)
+        {
+            throw new InvalidOperationException(unsafeAddress.Message);
+        }
+        using var _ = response;
         if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"the address answers {(int)response.StatusCode}");
         if (response.Content.Headers.ContentLength > MaxImageBytes) throw new InvalidOperationException("the image is over 10 MB");
         await using var stream = await response.Content.ReadAsStreamAsync(ct);

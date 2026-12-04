@@ -264,6 +264,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── PageCopy.cs
 │   │       │   ├── PenpotApi.cs
 │   │       │   ├── PlainText.cs
+│   │       │   ├── PublicAddress.cs
 │   │       │   ├── Shapes.cs
 │   │       │   ├── SvgPath.cs
 │   │       │   └── Transit.cs

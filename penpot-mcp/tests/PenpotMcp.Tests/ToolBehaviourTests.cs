@@ -640,6 +640,47 @@ public class ToolBehaviourTests
         Assert.Contains("is an image", fill.Message);
     }
 
+    [Theory]
+    [InlineData(new byte[] { 127, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 0, 0, 0, 0 }, false)]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, false)]
+    [InlineData(new byte[] { 10, 1, 2, 3 }, false)]
+    [InlineData(new byte[] { 172, 16, 0, 1 }, false)]
+    [InlineData(new byte[] { 172, 31, 255, 255 }, false)]
+    [InlineData(new byte[] { 192, 168, 1, 10 }, false)]
+    [InlineData(new byte[] { 169, 254, 169, 254 }, false)]
+    [InlineData(new byte[] { 254, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 252, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 253, 18, 52, 86, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 10, 0, 0, 1 }, false)]
+    [InlineData(new byte[] { 172, 15, 0, 1 }, true)]
+    [InlineData(new byte[] { 172, 32, 0, 1 }, true)]
+    [InlineData(new byte[] { 192, 169, 0, 1 }, true)]
+    [InlineData(new byte[] { 93, 184, 216, 34 }, true)]
+    [InlineData(new byte[] { 38, 6, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 17 }, true)]
+    public void Only_a_public_address_is_one_the_MCP_downloads_from(byte[] address, bool isPublic) =>
+        Assert.Equal(isPublic, PublicAddress.IsPublic(new System.Net.IPAddress(address)));
+
+    [Theory]
+    [InlineData("http://127.0.0.1:9/a.png", "127.0.0.1")]
+    [InlineData("http://localhost:9/a.png", "loopback")]
+    [InlineData("http://[::1]:9/a.png", "::1")]
+    [InlineData("http://0.0.0.0:9/a.png", "0.0.0.0")]
+    public async Task Draw_refuses_an_image_url_that_resolves_to_a_non_public_address_as_a_faulty_shape(string url, string named)
+    {
+        var w = await WorldWithExploration();
+        var before = w.Fake.UpdateCount;
+        var draw = new Draw(w.Fake.Api(), ClientProfile.Session);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("image", "Inside", 0, 0, 50, 40, Url: url)], Ct));
+        Assert.StartsWith("Nothing was drawn. « Inside »", e.Message);
+        Assert.Contains("only public addresses are downloaded", e.Message);
+        Assert.Contains(named, e.Message);
+        Assert.Empty(w.Fake.Uploads);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
     [Fact]
     public async Task Draw_an_icon_is_a_centred_glyph_in_the_icon_font()
     {
