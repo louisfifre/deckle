@@ -1,0 +1,31 @@
+Return-Path: <no-reply@security.accounts.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=security.accounts.example.com; dkim=pass header.d=security.accounts.example.com; dmarc=pass header.from=security.accounts.example.com
+From: "Skyline Security" <no-reply@security.accounts.example.com>
+To: camille@example.com
+Subject: New sign-in to your Skyline account
+Date: Tue, 1 Dec 2026 22:15:02 +0100
+Message-ID: <bulk-11-en-security-new-signin@security.accounts.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+We noticed a new sign-in to your Skyline account.
+
+  Device:    Windows laptop (Firefox)
+  Location:  Lyon, France (approximate)
+  IP:        198.51.100.47
+  Time:      Dec 1, 2026, 22:14 CET
+
+If this was you, you can ignore this email.
+
+If this was not you, secure your account now: change your password and sign=
+ out of all devices at https://accounts.example.com/security/review
+
+Stay safe,
+Skyline Account Security
+
+This is an automated message, please do not reply. Skyline Services, 5 Exam=
+ple Avenue, Exampleton

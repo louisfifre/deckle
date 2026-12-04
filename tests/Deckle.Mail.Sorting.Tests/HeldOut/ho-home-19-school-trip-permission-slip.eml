@@ -1,0 +1,36 @@
+Return-Path: <ce.0750000x@ecole-jean-moulin.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=ecole-jean-moulin.example.org; dkim=pass header.d=ecole-jean-moulin.example.org
+From: Mme Garnier - Ecole Jean-Moulin <ce.0750000x@ecole-jean-moulin.example.org>
+To: Parents CM1 B <ce.0750000x@ecole-jean-moulin.example.org>
+Bcc: camille@example.com
+Subject: =?utf-8?B?U29ydGllIGF1IG11c8OpZSA6IGF1dG9yaXNhdGlvbg==?=
+Date: Mon, 30 Nov 2026 17:55:10 +0100
+Message-ID: <sortie-musee-cm1b-1217@ecole-jean-moulin.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="school-bnd-4471"
+
+--school-bnd-4471
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Chers parents,
+
+La classe de CM1 B se rendra au musée d'histoire naturelle le jeudi 17 décembre 2026 (départ 8h45, retour avant 16h30). Participation demandée : 6 euros par élève, à régler en espèces ou par chèque à l'ordre de la coopérative scolaire.
+
+Merci de remplir et signer l'autorisation de sortie ci-jointe, et de la rendre à l'enseignante, avec la participation, avant vendredi. Sans autorisation signée, l'élève ne pourra pas participer à la sortie.
+
+Pensez à prévoir un pique-nique et des vêtements chauds.
+
+Cordialement,
+Mme Garnier
+Ecole élémentaire Jean-Moulin - 9 rue de l'École, 75011 Paris
+
+--school-bnd-4471
+Content-Type: application/pdf; name="autorisation-sortie-17-12.pdf"
+Content-Disposition: attachment; filename="autorisation-sortie-17-12.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBhdXRvcmlzYXRpb24=
+
+--school-bnd-4471--

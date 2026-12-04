@@ -1,0 +1,123 @@
+Return-Path: <isabelle.fontaine@fontaine-associes.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass
+ smtp.mailfrom=fontaine-associes.example.com; dkim=pass
+ header.d=fontaine-associes.example.com; dmarc=pass
+ header.from=fontaine-associes.example.com
+From: Isabelle Fontaine <isabelle.fontaine@fontaine-associes.example.com>
+To: Camille Martin <camille@example.com>
+Subject: End-of-year summary and your annual declaration
+Date: Mon, 30 Nov 2026 08:12:51 +0100
+Message-ID:
+ <people-17-accountant-long-form-buried@fontaine-associes.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0535961991051447023=="
+
+--===============0535961991051447023==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Dear Camille,
+
+I hope you are well and that the autumn has not been too hectic on your side.=
+ I am writing with my usual end-of-year summary, which I send to all the clie=
+nts of the practice at this time of the year, so that nobody is surprised in =
+January. Most of it is for information, and I have tried to keep it organised=
+ by topic. Please bear with the length.
+
+First, a word about the year in general. Self-employment income in the sector=
+ has been broadly stable, and the changes to the thresholds for the simplifie=
+d regime that were announced in the spring have now been confirmed. For most =
+of our clients this changes nothing in practice, but it is worth knowing that=
+ the ceiling for services has been revalued slightly, which gives a little mo=
+re room before a change of regime would be considered. I have reviewed your f=
+igures to the end of October and you are comfortably below it, so there is no=
+thing to worry about on that front. Your turnover is also in line with the es=
+timate we made together in February, which is reassuring when we come to plan=
+ the social contributions for next year.
+
+Second, a reminder of how the practice works over the holidays. The office wi=
+ll be closed from Thursday 24 December to Sunday 3 January. During that time =
+I will check the mailbox once every two days, but I cannot promise replies on=
+ anything complicated. If you have invoices to record, please send them to th=
+e shared folder as usual, and we will process them in the first week of Janua=
+ry. We have also moved the monthly bookkeeping run to the second Tuesday of t=
+he month, which should make the figures available earlier for those of you wh=
+o like to follow them closely. Nothing is needed from you for this, I mention=
+ it only so that you know why the reports will arrive on slightly different d=
+ays from now on.
+
+Third, some general observations on expenses, because every year a few client=
+s are caught out by the same points. Keep the receipts for any equipment boug=
+ht during the year, even small items, and note on each of them what it was us=
+ed for. Mixed-use items, such as a phone or a laptop used both for work and p=
+rivately, need a reasonable proportion that you can justify if asked. Travel =
+by train or car for work should be recorded with the date, the destination an=
+d the reason for the trip. Meals are only deductible in a few situations, and=
+ I would rather we discuss them case by case than guess. If you are unsure ab=
+out a particular expense, write to me before the end of the year and not afte=
+r, because it is much easier to correct a booking in December than in April.
+
+Fourth, and this is the only point on which I need something from you: to fil=
+e your annual declaration and close the file number ACC-2026-0417, I need you=
+ to sign and return the attached authorisation form (the one named "Form 2035=
+-B", two pages, signature on the second page) no later than Friday 11 Decembe=
+r 2026. A scan or a clear photo by return of email is perfectly fine, there i=
+s no need to post the original. Without this signed form I cannot submit the =
+declaration on your behalf, and we would then have to do it together at the v=
+ery last minute, with the risk of a late-filing penalty.
+
+Fifth, on the topic of next year's fees, the practice has decided to keep its=
+ hourly rate unchanged for 2027, while the flat fee for the annual declaratio=
+n will be adjusted by a small amount in line with inflation. The new schedule=
+ will be sent in January with the first statement of the year, and nothing ch=
+anges for the work already agreed. I wanted to tell you early rather than let=
+ it come as a surprise, since I know how much people dislike discovering such=
+ things on an invoice.
+
+Sixth, a few practical remarks about the online portal. We have upgraded the =
+portal in November, and some clients told me that the old bookmark no longer =
+works. The new address is in the footer of this message. If you have trouble =
+logging in, do not try more than three times, as the account locks itself for=
+ an hour, and just write to the office. Passwords are never asked by email, s=
+o please ignore any message that asks you for yours, even if it looks like it=
+ comes from us.
+
+Finally, thank you again for the trust you have placed in me this year. It is=
+ a pleasure to work with clients who keep their records in order, and I know =
+that this is not always easy next to the real work. If you want to talk throu=
+gh any of the points above, I am available by phone on 01 99 00 12 34 on week=
+day mornings, or we can book a short video call.
+
+One more thing before I close: several of you asked whether it is worth keepi=
+ng paper copies of everything. My honest advice is to keep the digital origin=
+als in two places, for example the shared folder and an external drive, and t=
+o keep paper only for documents that carry an original signature. The legal r=
+etention period is ten years for accounting records, so please do not delete =
+anything from the last decade, even when the file seems closed and the client=
+ relationship has ended long ago.
+
+Best regards,
+
+Isabelle Fontaine
+Chartered accountant
+Fontaine & Associ=C3=A9s, 4 rue du Commerce, 69001 Lyon
+Phone: 01 99 00 12 34
+Portal: https://portal.fontaine-associes.example.com
+
+This message and any attachment are confidential and intended solely for the =
+addressee.
+
+--===============0535961991051447023==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Form-2035-B.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNjEyIDc5Ml0+PmVuZG9iagp0cmFpbGVy
+PDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==
+
+--===============0535961991051447023==--

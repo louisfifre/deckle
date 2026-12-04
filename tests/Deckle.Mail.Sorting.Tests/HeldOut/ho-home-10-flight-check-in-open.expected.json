@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "travel",
+  "why": "Flight check-in notice: machine mail with a hard cutoff time the next morning, easily mistaken for a plain notification.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-03", "time": "10:20:00" },
+  "matterNumbers": ["K7M2QD", "AL482"],
+  "titleMentionsAny": ["check-in", "flight", "boarding"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Online check-in closes on 3 December 2026 at 10:20"
+  }
+}

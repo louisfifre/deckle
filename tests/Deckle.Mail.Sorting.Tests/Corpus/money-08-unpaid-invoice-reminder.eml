@@ -1,0 +1,34 @@
+Return-Path: <bounce@thermoservices.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=thermoservices.example.org; dkim=pass header.d=thermoservices.example.org; dmarc=pass header.from=thermoservices.example.org
+From: Thermo Services <compta@thermoservices.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Relance_n=C2=B0_2_-_facture_FA-2026-0933_impay=C3=A9e?=
+Date: Thu, 3 Dec 2026 09:12:30 +0100
+Message-ID: <money-08-unpaid-invoice-reminder@thermoservices.example.org>
+MIME-Version: 1.0
+In-Reply-To: <money-07-unpaid-invoice-first@thermoservices.example.org>
+References: <money-07-unpaid-invoice-first@thermoservices.example.org>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Sauf erreur de notre part, la facture n=C2=B0 FA-2026-0933 d'un montant de =
+135,00 =E2=82=AC TTC, =C3=A9chue le 30 novembre 2026, reste impay=C3=A9e =
+=C3=A0 ce jour.
+
+Ceci est notre deuxi=C3=A8me relance. Nous vous remercions de bien vouloir =
+proc=C3=A9der au r=C3=A8glement avant le 10 d=C3=A9cembre 2026 afin d'=C3=
+=A9viter des p=C3=A9nalit=C3=A9s de retard.
+
+Si votre paiement a =C3=A9t=C3=A9 effectu=C3=A9 entre-temps, merci de ne pa=
+s tenir compte de ce message.
+
+Cordialement,
+Nadia Roux
+Thermo Services =E2=80=94 04 65 71 00 00
+
+> Le 23/11/2026, Thermo Services a =C3=A9crit :
+> Veuillez trouver ci-joint la facture n=C2=B0 FA-2026-0933 (135,00 =E2=82=
+=AC, =C3=A9ch=C3=A9ance 30 novembre 2026).

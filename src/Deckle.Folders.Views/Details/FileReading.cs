@@ -7,6 +7,9 @@ namespace Deckle.Folders.Views;
 // from it. Nothing here scans the folder.
 internal sealed record FileReading(MapHeader? Header, SongTags? Song, bool ListsLinks, IReadOnlyList<MapCitation> Cites)
 {
+    // A folder: nothing to read from it.
+    public static FileReading None { get; } = new(null, null, false, []);
+
     public static async Task<FileReading> ReadAsync(string path, string folder, CancellationToken cancellation)
     {
         MapHeader? header = MapFileReader.ReadHeader(path);

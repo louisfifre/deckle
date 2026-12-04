@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "newsletter",
+  "why": "A professional newsletter for freelancers, with tempting words like facturation and fiscalité but only editorial content.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["lettre", "indépendants", "facturation"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Facturation électronique : ce qui change"
+  }
+}

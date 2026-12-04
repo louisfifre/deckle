@@ -1,0 +1,26 @@
+Return-Path: <bounce@northwind.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=northwind.example.com; dkim=pass header.d=northwind.example.com; dmarc=pass header.from=northwind.example.com
+From: Northwind Books <care@northwind.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Your refund of 48.50 EUR is on its way
+Date: Fri, 27 Nov 2026 14:30:22 +0100
+Message-ID: <money-05-refund-received@northwind.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hello Camille,
+
+Good news: your refund of 48.50 EUR has been issued to the card ending in 4=
+417. It should appear on your statement within 3 to 5 business days.
+
+Refund reference: RF-550231
+Original purchase: Northwind Books, order of 12 November 2026
+
+There is nothing else you need to do. If the amount has not arrived after 1=
+0 business days, just reply to this email.
+
+Kind regards,
+Northwind Books Customer Care
+https://northwind.example.com/help

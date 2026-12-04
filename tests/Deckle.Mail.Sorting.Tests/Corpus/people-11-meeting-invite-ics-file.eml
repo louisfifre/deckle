@@ -1,0 +1,48 @@
+Return-Path: <rachel.stein@example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org;
+ dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Rachel Stein <rachel.stein@example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: Invitation: Project kickoff - Thursday 26 Nov, 2:00 PM
+Date: Mon, 23 Nov 2026 11:14:27 +0100
+Message-ID: <people-11-meeting-invite-ics-file@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============2701742464695291684=="
+
+--===============2701742464695291684==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+I'd like to invite you to the kickoff of the Harbour project on Thursday 26 N=
+ovember at 2:00 PM in meeting room B. Please accept the invitation in the att=
+ached file so I can count heads.
+
+Thanks,
+Rachel
+
+--===============2701742464695291684==
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="invite.ics"
+MIME-Version: 1.0
+Content-Type: text/calendar; charset="utf-8"; method="REQUEST"
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example Corp//Calendar//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:people-11@example.org
+DTSTAMP:20261123T101427Z
+DTSTART;TZID=Europe/Paris:20261126T140000
+DTEND;TZID=Europe/Paris:20261126T150000
+SUMMARY:Project kickoff
+ORGANIZER;CN=Rachel Stein:mailto:rachel.stein@example.org
+ATTENDEE;CN=Camille Martin;RSVP=TRUE:mailto:camille.martin@example.org
+LOCATION:Room B
+END:VEVENT
+END:VCALENDAR
+
+--===============2701742464695291684==--

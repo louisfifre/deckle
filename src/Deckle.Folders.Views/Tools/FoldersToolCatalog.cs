@@ -22,6 +22,8 @@ namespace Deckle.Folders.Views;
 // app (a test, a window built alone): the tools then have no description to
 // offer.
 //
+// The sizes tool hosts the file tool's list, so it takes the same.
+//
 // The two tools share the descriptions too (PhotoDescriptions), and those
 // belong to the process rather than to a window: one is built on the first
 // window and kept, so a folder being described goes on when its window
@@ -32,6 +34,82 @@ public static class FoldersToolCatalog
 
     private static readonly object DescriptionsLock = new();
     private static PhotoDescriptions? _descriptions;
+    private static ItemPropertyStore? _properties;
+    private static ViewProperties? _viewProperties;
+
+    // One line of work for the marks' stores of the whole process: the file
+    // tool, the photo tool and the Details pane's properties write and read
+    // them in turn.
+    internal static FileMarkQueue MarkQueue { get; } = new();
+
+    // The properties of files and folders, one store for the process. Its
+    // descriptions are the ones the description queue writes into when the app
+    // has a model, so a description written shows at once; without a model,
+    // the store keeps its own, one per folder. Its marks are the window's
+    // (MarkStoreOf), always used through MarkQueue.
+    internal static ItemPropertyStore ItemProperties
+    {
+        get
+        {
+            lock (DescriptionsLock)
+            {
+                return _properties ??= new ItemPropertyStore(
+                    AppPaths.GetModuleDirectory(ModuleId), MarkStoreOf, DescriptionsOf);
+            }
+        }
+    }
+
+    // Where the bar's filter and grouping read the labels of an item path.
+    internal static ItemLabels Labels =>
+        new([.. ItemProperties.LabelsProperties().Select(p => p.Id)], ItemProperties.LabelsOf);
+
+    // The properties the list and the large rows show, one choice for the
+    // process: every folder and every window shows the same, and the next
+    // start reads it again (ViewProperties).
+    internal static ViewProperties ViewProperties
+    {
+        get
+        {
+            lock (DescriptionsLock)
+            {
+                return _viewProperties ??= new ViewProperties(AppPaths.GetModuleDirectory(ModuleId));
+            }
+        }
+    }
+
+    private static readonly Dictionary<string, FileMarkStore> MarkStores = new(FolderPaths.Comparer);
+
+    // The marks' store of a folder: one instance for the process, as the
+    // descriptions' (PhotoDescriptions.StoreOf), so a mark given in the Details
+    // pane, in Files, in Media or on the map is read from the same place and a
+    // later write never starts from an older copy. Used through MarkQueue.
+    internal static FileMarkStore MarkStoreOf(string folder)
+    {
+        string key = FolderPaths.Normalize(folder);
+        lock (MarkStores)
+        {
+            if (!MarkStores.TryGetValue(key, out FileMarkStore? store))
+            {
+                MarkStores[key] = store = new FileMarkStore(AppPaths.GetModuleDirectory(ModuleId), key);
+            }
+            return store;
+        }
+    }
+
+    private static readonly Dictionary<string, ItemDescriptionStore> OwnDescriptions = new(FolderPaths.Comparer);
+
+    private static ItemDescriptionStore DescriptionsOf(string folder)
+    {
+        if (_descriptions is { } shared) return shared.StoreOf(folder);
+        lock (OwnDescriptions)
+        {
+            if (!OwnDescriptions.TryGetValue(folder, out ItemDescriptionStore? store))
+            {
+                OwnDescriptions[folder] = store = new ItemDescriptionStore(AppPaths.GetModuleDirectory(ModuleId), folder);
+            }
+            return store;
+        }
+    }
 
     public static IPhotoDescriptionModel? PhotoDescriptionModel { get; set; }
 
@@ -51,14 +129,14 @@ public static class FoldersToolCatalog
     internal static IReadOnlyList<IFoldersTool> Create()
     {
         string moduleDirectory = AppPaths.GetModuleDirectory(ModuleId);
-        var marks = new FileMarkQueue();
+        FileMarkQueue marks = MarkQueue;
         PhotoDescriptions? descriptions = Descriptions(moduleDirectory);
         return
         [
             new FilesTool(moduleDirectory, marks, descriptions),
             new PhotosTool(moduleDirectory, marks, descriptions),
-            new SizesTool(),
-            new MapTool(),
+            new SizesTool(moduleDirectory, marks, descriptions),
+            new MapTool(moduleDirectory, marks),
         ];
     }
 

@@ -1,0 +1,23 @@
+{
+  "language": "en",
+  "kind": "format",
+  "why": "PGP/MIME multipart/encrypted: unreadable Encrypted, so Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "documents",
+    "encrypted",
+    "week"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": "Encrypted",
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": null
+  }
+}

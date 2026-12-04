@@ -1,0 +1,30 @@
+Return-Path: <compte@compte.cinephil.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=compte.cinephil.example.com; dkim=pass header.d=compte.cinephil.example.com; dmarc=pass header.from=compte.cinephil.example.com
+From: =?utf-8?b?Q2luw6lQaGls?= <compte@compte.cinephil.example.com>
+To: camille@example.com
+Subject: =?utf-8?q?Votre_compte_Cin=C3=A9Phil_sera_supprim=C3=A9_le_15_d=C3=A9cembre?=
+Date: Mon, 30 Nov 2026 10:30:00 +0100
+Message-ID: <bulk-15-fr-account-inactivity-deadline@compte.cinephil.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Votre compte Cin=C3=A9Phil (identifiant camille.martin) n'a pas =C3=A9t=C3=
+=A9 utilis=C3=A9 depuis plus de 24 mois.
+
+Conform=C3=A9ment =C3=A0 nos conditions d'utilisation, il sera supprim=C3=
+=A9 d=C3=A9finitivement, avec votre liste de films, vos notes et vos critiq=
+ues, si vous ne vous connectez pas avant le 15 d=C3=A9cembre 2026.
+
+Pour conserver votre compte, il suffit de vous connecter : https://example.=
+com/cinephil/connexion
+
+Pass=C3=A9 cette date, la suppression sera irr=C3=A9versible.
+
+=C3=80 bient=C3=B4t sur Cin=C3=A9Phil,
+L'=C3=A9quipe Cin=C3=A9Phil
+
+Cin=C3=A9Phil SAS, 7 rue des Exemples, 33000 Bordeaux

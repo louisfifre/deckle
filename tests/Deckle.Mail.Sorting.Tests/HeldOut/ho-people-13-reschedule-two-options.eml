@@ -1,0 +1,27 @@
+Return-Path: <claire.dumas@example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org; dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Claire Dumas <claire.dumas@example.org>
+To: Camille Martin <camille@example.com>
+Subject: Re: Déjeuner jeudi
+Date: Wed, 25 Nov 2026 10:22:44 +0100
+Message-ID: <20261125102244.1881@example.org>
+In-Reply-To: <e92b4d10.3306@example.com>
+References: <e92b4d10.3306@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Coucou Camille,
+
+Désolée, je dois décaler notre déjeuner de demain : mon rendez-vous du matin a été avancé et je ne serai pas rentrée à temps. Je te propose deux autres créneaux :
+
+  1. vendredi 27 novembre, 12h30, au même restaurant
+  2. mardi 1er décembre, 12h30, au même restaurant
+
+Dis-moi lequel te convient le mieux et je réserve.
+
+Claire
+
+Le 24/11/2026 à 09:15, Camille Martin a écrit :
+> Jeudi 12h30 à la Table d'Alix, ça marche pour moi.

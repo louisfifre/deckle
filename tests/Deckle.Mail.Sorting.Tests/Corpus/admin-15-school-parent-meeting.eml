@@ -1,0 +1,32 @@
+Return-Path: <direction@ecole-jeanexemple.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=ecole-jeanexemple.example.org; dkim=pass header.d=ecole-jeanexemple.example.org; dmarc=pass header.from=ecole-jeanexemple.example.org
+From: =?utf-8?b?w4ljb2xlIMOpbMOpbWVudGFpcmUgSmVhbi1FeGVtcGxl?= <direction@ecole-jeanexemple.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?R=C3=A9union_parents-professeurs_du_15_d=C3=A9cembre_-_coupon-r?=
+ =?utf-8?q?=C3=A9ponse?=
+Date: Wed, 25 Nov 2026 18:47:36 +0100
+Message-ID: <admin-15-school-parent-meeting@ecole-jeanexemple.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Chers parents,
+
+La r=C3=A9union parents-professeurs de la classe de CE2 aura lieu le mardi =
+15 d=C3=A9cembre 2026 =C3=A0 18h00, en salle polyvalente.
+
+Merci de nous indiquer votre pr=C3=A9sence en retournant le coupon-r=C3=A9p=
+onse ci-dessous, rempli et sign=C3=A9, dans le cahier de liaison de votre e=
+nfant avant le vendredi 11 d=C3=A9cembre. Vous pouvez aussi r=C3=A9pondre =
+=C3=A0 ce mail.
+
+-----------------------------------
+Coupon-r=C3=A9ponse - r=C3=A9union du 15 d=C3=A9cembre
+Nom de l'=C3=A9l=C3=A8ve : ______________________
+[ ] Je serai pr=C3=A9sent(e)    [ ] Je ne pourrai pas venir
+Signature : ____________________________
+
+Bien cordialement,
+La directrice
+=C3=89cole =C3=A9l=C3=A9mentaire Jean-Exemple - 01 99 00 12 34

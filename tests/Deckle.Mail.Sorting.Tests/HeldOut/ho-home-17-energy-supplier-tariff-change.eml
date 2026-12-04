@@ -1,0 +1,25 @@
+Return-Path: <contrats@voltea.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=voltea.example.com; dkim=pass header.d=voltea.example.com; dmarc=pass header.from=voltea.example.com
+From: Voltea Energie <contrats@voltea.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Changes to your electricity tariff from 1 January 2027
+Date: Tue, 24 Nov 2026 10:05:33 +0100
+Message-ID: <tarif-2027-VT55038821@voltea.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Dear Camille Martin,
+
+We are writing to inform you of a change to your electricity contract (no. VT-5503-8821, Option Base).
+
+From 1 January 2027, the price of the kWh will move from EUR 0.2216 to EUR 0.2342 including taxes, and the monthly subscription from EUR 13.20 to EUR 13.85. For a household consuming 3,500 kWh a year, this represents about EUR 4 more per month.
+
+You do not need to do anything: the new prices will apply automatically. If you do not accept them, you may terminate your contract free of charge at any time until 3 months after this notice, by writing to us or by switching to another supplier.
+
+Your new price grid is available in your customer area.
+
+Kind regards,
+Voltea Energie - Customer relations
+Voltea Energie SAS, 18 rue du Courant, 92100 Boulogne - 05 36 49 20 20

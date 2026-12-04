@@ -1,0 +1,32 @@
+Return-Path: <bounce@mail.paperlane.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.paperlane.example.com; dkim=pass header.d=mail.paperlane.example.com; dmarc=pass header.from=mail.paperlane.example.com
+From: Paperlane Billing <billing@mail.paperlane.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Your subscription renews in 7 days (new price)
+Date: Tue, 1 Dec 2026 09:00:12 +0100
+Message-ID: <money-06-saas-renewal-price-increase@mail.paperlane.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+Your Paperlane Pro subscription will renew automatically on 8 December 2026=
+, in 7 days.
+
+As announced, the price changes at this renewal: from 9.00 EUR to 12.00 EUR=
+ per month (144.00 EUR billed annually).
+
+The card on file (ending 4417) expires in 12/2026 and will be declined. Ple=
+ase update your payment method before 7 December 2026 so your workspace sta=
+ys active:
+https://app.paperlane.example.com/billing
+
+If you prefer not to renew, you can cancel from the same page before that d=
+ate.
+
+Thanks,
+The Paperlane Billing Team
+
+Paperlane Inc., 100 Sample Street, Springfield. Subscription ID: SUB-90417

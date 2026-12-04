@@ -1,0 +1,23 @@
+{
+  "language": "en",
+  "kind": "format",
+  "why": "HTML with a single cid image and no text: the reader must flag ImagesOnly (not an attachment) and the mail goes to Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "screenshot",
+    "image",
+    "capture"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": "ImagesOnly",
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": null
+  }
+}

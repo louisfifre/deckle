@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "kind": "invitation",
+  "why": "A calendar invite whose text/calendar is only an alternative of the body, not an attached file.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-04",
+    "time": "10:30"
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "design",
+    "review",
+    "invitation"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Design review"
+  }
+}

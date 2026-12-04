@@ -1,0 +1,51 @@
+Return-Path: <noreply@mail.aerolis.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.aerolis.example.com; dkim=pass header.d=aerolis.example.com; dmarc=pass header.from=aerolis.example.com
+From: Aerolis <noreply@mail.aerolis.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Check-in is open for your flight AL482 to Porto
+Date: Wed, 2 Dec 2026 11:20:09 +0100
+Message-ID: <checkin-K7M2QD-AL482@mail.aerolis.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="----=_Part_5521_1038"
+
+------=_Part_5521_1038
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+Online check-in is now open for your flight.
+
+Booking reference: K7M2QD
+Flight AL482 - Paris Charles-de-Gaulle to Porto
+Departure: Thursday 3 December 2026 at 12:20 (local time)
+
+Online check-in closes on 3 December 2026 at 10:20. After that you will have to check in at the airport desk, where a fee of EUR 25 applies.
+
+Check in on our website or in the Aerolis app and download your boarding pass:
+https://www.aerolis.example.com/checkin
+
+Have a pleasant flight,
+The Aerolis team
+
+------=_Part_5521_1038
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<html><body style="font-family:Arial,sans-serif">
+<table width="600" cellpadding="8"><tr><td bgcolor="#003366"><font color="#ffffff"><b>Aerolis</b></font></td></tr>
+<tr><td>
+<p>Hello Camille,</p>
+<p>Online check-in is now open for your flight.</p>
+<p>Booking reference: <b>K7M2QD</b><br>
+Flight AL482 - Paris Charles-de-Gaulle to Porto<br>
+Departure: Thursday 3 December 2026 at 12:20 (local time)</p>
+<p>Online check-in closes on 3 December 2026 at 10:20. After that you will have to check in at the airport desk, where a fee of EUR 25 applies.</p>
+<p><a href="https://www.aerolis.example.com/checkin">Check in now</a></p>
+<p>Have a pleasant flight,<br>The Aerolis team</p>
+</td></tr></table>
+</body></html>
+
+------=_Part_5521_1038--

@@ -1,0 +1,19 @@
+Return-Path: <avis@avis.maisonlin.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=avis.maisonlin.example.com; dkim=pass header.d=avis.maisonlin.example.com; dmarc=pass header.from=avis.maisonlin.example.com
+From: "Maison Lin - Avis clients" <avis@avis.maisonlin.example.com>
+To: achats@example.com
+Subject: Votre avis sur votre commande Maison Lin
+Date: Thu, 3 Dec 2026 17:20:36 +0100
+Message-ID: <bulk-14-fr-satisfaction-survey@avis.maisonlin.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: base64
+
+Qm9uam91ciBDYW1pbGxlLAoKVm91cyBhdmV6IHJlw6d1IHZvdHJlIGNvbW1hbmRlIG7CsCBNTC0y
+MDI2LTU1MDEyIGlsIHkgYSBxdWVscXVlcyBqb3VycywgZXQgbm91cyBlc3DDqXJvbnMgcXVlIHZv
+cyBhcnRpY2xlcyB2b3VzIHBsYWlzZW50LgoKVm90cmUgYXZpcyBub3VzIGludMOpcmVzc2UgISBR
+dWVscXVlcyBxdWVzdGlvbnMsIGRldXggbWludXRlcyDDoCBwZWluZSA6Cmh0dHBzOi8vZXhhbXBs
+ZS5jb20vbWFpc29ubGluL2F2aXM/Yz01NTAxMgoKTWVyY2kgZGUgdm90cmUgY29uZmlhbmNlLApM
+ZSBzZXJ2aWNlIGNsaWVudCBkZSBNYWlzb24gTGluCgpNYWlzb24gTGluIFNBUywgMTUgYXZlbnVl
+IGRlcyBFeGVtcGxlcywgNjkwMDEgTHlvbgo=

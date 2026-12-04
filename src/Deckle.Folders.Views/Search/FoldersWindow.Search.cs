@@ -29,7 +29,9 @@ public sealed partial class FoldersWindow
         SearchAbsentTitle.Visibility = unknown ? Visibility.Collapsed : Visibility.Visible;
         SearchUnknownTitle.Visibility = unknown ? Visibility.Visible : Visibility.Collapsed;
         SearchPresentText.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-        FlyoutBase.ShowAttachedFlyout(SearchButton);
+        // Folded into More, the button is not drawn: the panel opens under More.
+        if (SearchButton.Visibility == Visibility.Visible) FlyoutBase.ShowAttachedFlyout(SearchButton);
+        else SearchFlyout.ShowAt(TopRowMore);
     }
 
     // The Store's page, where the person decides; nothing installs here.

@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "pet",
+  "why": "Vet reminder for an annual vaccine: the request is implicit (book an appointment) with a stated date, no matter number.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-15", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["vaccine", "appointment", "reminder"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "please book an appointment before 15 December 2026"
+  }
+}

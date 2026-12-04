@@ -9,7 +9,7 @@ namespace Deckle.Folders.App;
 // photo folder. Each state shows that folder with a photo selected and the
 // Photos tool active: at 960 with the pane as the rail, then at 640, with the
 // pane laid over the page, and with the details panel pressed open in the
-// narrow window. The window goes back to the size and the tool the walk had.
+// narrow window, then at 500, the window's minimum, with and without the panel. The window goes back to the size and the tool the walk had.
 internal static partial class FoldersSelfCheck
 {
     private static async Task WalkFoldersWidthsAsync(
@@ -17,10 +17,11 @@ internal static partial class FoldersSelfCheck
     {
         await capture("width-960", async () =>
         {
-            // Back in the folder, the address field at rest, as the text form
-            // the walk left it in would hide the current-folder form.
-            await window.OpenForReviewAsync("..");
-            await window.OpenForReviewAsync("2026-06-14 Mariage");
+            // In the photo folder, the address field at rest, as the text form
+            // the walk left it in would hide the path. Reached from the
+            // sample's root, whatever folder the walks before left it in.
+            await window.AddFolderForReviewAsync(sample);
+            await window.OpenForReviewAsync(Path.Combine("Photos", "2026", "2026-06-14 Mariage"));
             await window.ShowToolForReviewAsync("photos");
             await window.SelectForReviewAsync("DSC_0207.JPG");
             window.SetPaneOpenForReview(false);
@@ -39,6 +40,20 @@ internal static partial class FoldersSelfCheck
         });
         window.SetPaneOpenForReview(false);
         await capture("width-640-details", async () =>
+        {
+            window.SetDetailsOnForReview(true);
+            await Task.Delay(400);
+        });
+        window.SetDetailsOnForReview(false);
+
+        // The narrowest the window goes, 500: the path kept whole and folded by
+        // its own "...", then the details panel laid over the content.
+        await capture("width-500", async () =>
+        {
+            ResizeFolders(window, 500, FoldersDrawnHeight);
+            await Task.Delay(400);
+        });
+        await capture("width-500-details", async () =>
         {
             window.SetDetailsOnForReview(true);
             await Task.Delay(400);

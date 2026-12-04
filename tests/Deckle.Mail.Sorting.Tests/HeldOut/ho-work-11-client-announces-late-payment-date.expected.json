@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "payment",
+  "why": "A client answers Camille's reminder with a payment date and says nothing is needed from her: a fact to know, not a task.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["F-2026-0388"],
+  "titleMentionsAny": ["facture", "virement", "paiement"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "virement sera émis le 10 décembre"
+  }
+}

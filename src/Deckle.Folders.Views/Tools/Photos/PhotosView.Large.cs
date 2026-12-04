@@ -1,18 +1,22 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.Media.Core;
 using Windows.System;
 
 namespace Deckle.Folders.Views;
 
-// A photo seen large inside the window (spec, Photos; board 12.5). It takes
+// A photo, or a video, seen large inside the window (spec, Photos; board 12.5). It takes
 // the gallery's place and keeps the panel, which then shows the photo's rank
 // ("13 of 412"); the arrow keys and the side buttons move to the neighbours,
 // Escape and the button at the top right go back to the gallery, on the same
 // photo. The picture is the icon seam's, asked for at the frame's size; with
-// none, the frame keeps its placeholder.
+// none, the frame keeps its placeholder. A video plays in the frame itself, in
+// a MediaPlayerElement with the system's transport controls, and its picture
+// is the poster shown until it plays; it never starts by itself.
 //
 // Above the photo, Keep and Delete show its mark and set it through the code
 // of the keys K and X; beneath it, a strip of the folder's photos, in the
@@ -31,7 +35,7 @@ internal sealed partial class PhotosView
     private void OpenLarge(PhotoTile tile)
     {
         _largeTile = tile;
-        Gallery.Visibility = Visibility.Collapsed;
+        ShownHost.Visibility = Visibility.Collapsed;
         Large.Visibility = Visibility.Visible;
         if (!ReferenceEquals(Strip.ItemsSource, _tiles)) Strip.ItemsSource = _tiles;
         ShowLargeTile();
@@ -59,7 +63,7 @@ internal sealed partial class PhotosView
         _filling = true;
         try
         {
-            Gallery.SelectedItem = tile;
+            SelectOnly(tile);
         }
         finally
         {
@@ -168,7 +172,9 @@ internal sealed partial class PhotosView
         var loading = new CancellationTokenSource();
         _largeLoading = loading;
         LargeImage.Source = null;
+        StopPlayer();
         LargePlaceholder.Visibility = Visibility.Visible;
+        if (tile.IsVideo) LoadPlayer(tile);
 
         double longer = Math.Max(LargeFrame.ActualWidth, LargeFrame.ActualHeight);
         if (longer <= 0) longer = 960;
@@ -176,12 +182,42 @@ internal sealed partial class PhotosView
         {
             var image = await _host.Icons.GetThumbnailAsync(tile.Photo.Path, PixelSize(longer), loading.Token);
             if (loading.IsCancellationRequested || image is null) return;
-            LargeImage.Source = image;
+            if (tile.IsVideo)
+            {
+                LargePlayer.PosterSource = image;
+            }
+            else
+            {
+                LargeImage.Source = image;
+            }
             LargePlaceholder.Visibility = Visibility.Collapsed;
         }
         catch (OperationCanceledException)
         {
         }
+    }
+
+    // The video is set on the player, paused. A file the player cannot open
+    // says so itself in its frame, as any player does.
+    private void LoadPlayer(PhotoTile tile)
+    {
+        LargePlayer.PosterSource = null;
+        LargePlayer.Source = MediaSource.CreateFromUri(new Uri(tile.Photo.Path));
+        LargePlayer.Visibility = Visibility.Visible;
+    }
+
+    // Playing stops with the video shown: going to another, back to the
+    // gallery or to another folder never leaves a sound behind.
+    private void StopPlayer()
+    {
+        if (LargePlayer.MediaPlayer is { } player) player.Pause();
+        if (LargePlayer.Source is MediaSource source)
+        {
+            LargePlayer.Source = null;
+            source.Dispose();
+        }
+        LargePlayer.PosterSource = null;
+        LargePlayer.Visibility = Visibility.Collapsed;
     }
 
     private void LeaveLarge(bool restoreFocus)
@@ -190,16 +226,17 @@ internal sealed partial class PhotosView
         _largeTile = null;
         _largeLoading?.Cancel();
         LargeImage.Source = null;
+        StopPlayer();
         Large.Visibility = Visibility.Collapsed;
         Strip.ItemsSource = null;
-        foreach (PhotoTile other in _tiles) ReleaseUnlessInGallery(other);
-        Gallery.Visibility = Visibility.Visible;
+        foreach (PhotoTile other in _all) ReleaseUnlessInGallery(other);
+        ShownHost.Visibility = Visibility.Visible;
         if (!restoreFocus) return;
 
-        Gallery.ScrollIntoView(tile);
+        ScrollTo(tile);
         _ = ShowPanelAsync();
-        Gallery.UpdateLayout();
-        (Gallery.ContainerFromItem(tile) as GridViewItem)?.Focus(FocusState.Programmatic);
+        Shown.UpdateLayout();
+        (ContainerOf(tile) as SelectorItem)?.Focus(FocusState.Programmatic);
     }
 
     // The placeholder keeps the 3:2 of the tiles, as large as the frame allows.

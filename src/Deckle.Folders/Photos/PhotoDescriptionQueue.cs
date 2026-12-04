@@ -45,7 +45,7 @@ public sealed class PhotoDescriptionQueue : IDisposable
     /// even one that has a description already ("Describe again").
     /// Cancelling <paramref name="cancellationToken"/> stops it, waiting or
     /// under way, and answers Stopped.</summary>
-    public Task<PhotoDescriptionResult> DescribeOneAsync(PhotoDescriptionStore store, string fileName, CancellationToken cancellationToken)
+    public Task<PhotoDescriptionResult> DescribeOneAsync(ItemDescriptionStore store, string fileName, CancellationToken cancellationToken)
     {
         var request = new SingleRequest(Interlocked.Increment(ref _nextId), store, fileName, cancellationToken);
         DeckleFoldersSource.Log.PhotoDescriptionStarted(request.Id);
@@ -61,7 +61,7 @@ public sealed class PhotoDescriptionQueue : IDisposable
     /// <summary>Goes through <paramref name="photos"/> of
     /// <paramref name="store"/>'s folder and describes each one that has no
     /// description. A folder that has a run going gets that run back.</summary>
-    public PhotoDescriptionRun StartFolder(PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos)
+    public PhotoDescriptionRun StartFolder(ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos)
     {
         lock (_lock)
         {
@@ -233,7 +233,7 @@ public sealed class PhotoDescriptionQueue : IDisposable
         }
     }
 
-    private sealed record SingleRequest(long Id, PhotoDescriptionStore Store, string FileName, CancellationToken Cancellation)
+    private sealed record SingleRequest(long Id, ItemDescriptionStore Store, string FileName, CancellationToken Cancellation)
     {
         public TaskCompletionSource<PhotoDescriptionResult> Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }

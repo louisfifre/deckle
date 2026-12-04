@@ -1,0 +1,23 @@
+Return-Path: <sophie.marchand@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Sophie Marchand <sophie.marchand@example.net>
+To: Camille Martin <camille@example.com>, Idriss Benali <idriss.benali@example.org>, Karen Leroy <karen.leroy@example.net>, Paolo Verdi <paolo.verdi@example.com>
+Subject: School carpool from January - please vote
+Date: Tue, 24 Nov 2026 20:14:51 +0100
+Message-ID: <20261124201451.9047@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi everyone,
+
+To organise the school carpool from January we have two options, with four families it works either way:
+
+  A) Drivers rotate by week (one family drives all five mornings)
+  B) Drivers rotate by day (Mon/Wed: Idriss and Karen, Tue/Thu/Fri: Paolo and Camille, I fill in when someone is sick)
+
+Please reply with A or B by Thursday evening. If it is a tie I will ask Idriss, he has the most seats.
+
+Thanks!
+Sophie

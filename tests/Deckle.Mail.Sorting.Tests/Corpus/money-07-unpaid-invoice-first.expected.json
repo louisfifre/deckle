@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "A first invoice with a due date: Triage, shares its matter number with the reminder money-08.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-11-30",
+    "time": null
+  },
+  "matterNumbers": [
+    "FA-2026-0933"
+  ],
+  "titleMentionsAny": [
+    "facture",
+    "chaudière",
+    "règlement"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Échéance : 30 novembre 2026"
+  }
+}

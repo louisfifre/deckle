@@ -1,0 +1,29 @@
+Return-Path: <kzvq81@mailer.promo-host.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=mailer.promo-host.example.net; dkim=none
+From: "Camille Martin" <camille@example.com>
+To: camille@example.com
+Subject: Camille Martin - your device was compromised
+Date: Mon, 30 Nov 2026 03:17:55 +0100
+Message-ID: <8f2a1c77e0.4411@mailer.promo-host.example.net>
+X-Mailer: PHPMailer 5.2.1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+I will get straight to the point. I installed a program on a site you
+visited, and it gave me full access to your device. I have recorded you
+through your camera while you were browsing, and I have copied all your
+contacts (the proof is that I am writing to you from your own address).
+
+If you do not want me to send the video to everyone in your contacts, you
+must pay me 800 EUR within 48 hours. Pay by following the instructions at
+http://pay.secure-wallet.example.net/c/8841
+
+Do not contact the police: I will know it, and the video goes out at once.
+I check this mailbox every 10 minutes. The clock is running.
+
+Regards,
+A person who watches

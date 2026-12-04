@@ -43,6 +43,63 @@ public sealed class ReasoningOnTheWireTests
         Assert.False(body.RootElement.TryGetProperty("reasoning_effort", out _));
     }
 
+    const string Schema = """{"type":"object","properties":{"a":{"type":"string"}},"required":["a"],"additionalProperties":false}""";
+
+    static GenerationRequest Structured(bool asked) =>
+        new(Model: "m", SystemPrompt: "s", UserText: "t", Label: "test",
+            JsonSchema: asked ? Schema : null, MaxOutputTokens: asked ? 300 : null);
+
+    // The schema must reach the server as a JSON object, not as a string
+    // holding JSON, which neither server would read as a schema.
+    [Fact]
+    public void OllamaRawModeSendsTheSchemaAsAnObjectAndTheCapAsNumPredict()
+    {
+        using var body = Capture(GenerateAnswer, prefix =>
+            new OllamaEngine(prefix + "api/generate").Generate(Structured(true), CancellationToken.None));
+
+        JsonElement format = body.RootElement.GetProperty("format");
+        Assert.Equal(JsonValueKind.Object, format.ValueKind);
+        Assert.Equal("object", format.GetProperty("type").GetString());
+        Assert.Equal(300, body.RootElement.GetProperty("options").GetProperty("num_predict").GetInt32());
+    }
+
+    [Fact]
+    public void OllamaRawModeWithoutSchemaNorCapSendsNeitherFormatNorNumPredict()
+    {
+        using var body = Capture(GenerateAnswer, prefix =>
+            new OllamaEngine(prefix + "api/generate").Generate(Structured(false), CancellationToken.None));
+
+        Assert.False(body.RootElement.TryGetProperty("format", out _));
+        Assert.False(body.RootElement.TryGetProperty("options", out var options)
+                     && options.TryGetProperty("num_predict", out _));
+    }
+
+    [Fact]
+    public void ChatCompletionsSendsTheSchemaAsAnObjectAndTheCapAsMaxTokens()
+    {
+        using var body = Capture(ChatAnswer, prefix =>
+            new OpenAiCompatibleEngine(prefix, () => null).Generate(Structured(true), CancellationToken.None));
+
+        JsonElement format = body.RootElement.GetProperty("response_format");
+        Assert.Equal("json_schema", format.GetProperty("type").GetString());
+        JsonElement wrapper = format.GetProperty("json_schema");
+        Assert.Equal("reply", wrapper.GetProperty("name").GetString());
+        Assert.True(wrapper.GetProperty("strict").GetBoolean());
+        Assert.Equal(JsonValueKind.Object, wrapper.GetProperty("schema").ValueKind);
+        Assert.Equal("object", wrapper.GetProperty("schema").GetProperty("type").GetString());
+        Assert.Equal(300, body.RootElement.GetProperty("max_tokens").GetInt32());
+    }
+
+    [Fact]
+    public void ChatCompletionsWithoutSchemaNorCapSendsNeitherResponseFormatNorMaxTokens()
+    {
+        using var body = Capture(ChatAnswer, prefix =>
+            new OpenAiCompatibleEngine(prefix, () => null).Generate(Structured(false), CancellationToken.None));
+
+        Assert.False(body.RootElement.TryGetProperty("response_format", out _));
+        Assert.False(body.RootElement.TryGetProperty("max_tokens", out _));
+    }
+
     // Runs the engine against a loopback server that answers its one request
     // with `answer`, and returns the JSON body the engine sent.
     static JsonDocument Capture(string answer, Action<string> callEngine)

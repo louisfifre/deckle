@@ -1,0 +1,27 @@
+{
+  "language": "en",
+  "kind": "delivery",
+  "why": "An HTML-only English shipping notice whose logo is an inline cid image: no attachment; like any shipping confirmation, Receipt with Information tolerated.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": [
+    "NB-77120"
+  ],
+  "titleMentionsAny": [
+    "order",
+    "shipped",
+    "arrive"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "has shipped and will arrive"
+  }
+}

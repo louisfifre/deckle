@@ -1,0 +1,36 @@
+Return-Path: <noreply@voicemail.telio.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=voicemail.telio.example.net; dkim=pass header.d=telio.example.net; dmarc=pass header.from=telio.example.net
+From: Telio Messagerie <noreply@voicemail.telio.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Nouveau message vocal de 06 39 98 55 21
+Date: Wed, 25 Nov 2026 14:13:02 +0100
+Message-ID: <vm-88231147@voicemail.telio.example.net>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_telio_7f3a91"
+
+--=_telio_7f3a91
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Vous avez reçu un nouveau message vocal sur votre ligne 06 39 98 12 34.
+
+Appelant : 06 39 98 55 21
+Reçu le : 25/11/2026 à 14:12
+Durée : 0:23
+
+Transcription : indisponible (message trop court ou bruit de fond).
+
+Le message est joint à ce courriel au format WAV.
+
+Telio Messagerie - ne répondez pas à ce message automatique.
+--=_telio_7f3a91
+Content-Type: audio/x-wav; name="message-20261125-1412.wav"
+Content-Disposition: attachment; filename="message-20261125-1412.wav"
+Content-Transfer-Encoding: base64
+
+UklGRiQAAABXQVZFZm10IGZha2UgYXVkaW8gZGF0YQ==
+--=_telio_7f3a91--

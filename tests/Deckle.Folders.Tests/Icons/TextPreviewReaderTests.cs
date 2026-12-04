@@ -18,6 +18,44 @@ public sealed class TextPreviewReaderTests
     }
 
     [Theory]
+    [InlineData("a.md", false)]
+    [InlineData("a.TXT", false)]
+    [InlineData("Program.cs", true)]
+    [InlineData("deploy.PS1", true)]
+    [InlineData("m.psm1", true)]
+    [InlineData("a.py", true)]
+    [InlineData("a.js", true)]
+    [InlineData("a.ts", true)]
+    [InlineData("a.tsx", true)]
+    [InlineData("a.json", true)]
+    [InlineData("a.xml", true)]
+    [InlineData("a.yml", true)]
+    [InlineData("a.yaml", true)]
+    [InlineData("a.toml", true)]
+    [InlineData("a.ini", true)]
+    [InlineData("a.css", true)]
+    [InlineData("a.html", true)]
+    [InlineData("a.csproj", true)]
+    [InlineData("a.sln", true)]
+    [InlineData("a.sh", true)]
+    [InlineData("a.bat", true)]
+    [InlineData("a.cmd", true)]
+    [InlineData("a.log", true)]
+    [InlineData("a.csv", true)]
+    public void EveryCommonTextAndCodeTypeHasAPreviewAndCodeIsMonospace(string name, bool code)
+    {
+        Assert.True(TextPreviewReader.Previews(name));
+        Assert.Equal(code, TextPreviewReader.IsCode(name));
+    }
+
+    [Theory]
+    [InlineData("a.pdf")]
+    [InlineData("a.zip")]
+    [InlineData("a.exe")]
+    [InlineData("noextension")]
+    public void OtherTypesKeepTheirIcon(string name) => Assert.False(TextPreviewReader.Previews(name));
+
+    [Theory]
     [InlineData("utf-8-bom")]
     [InlineData("utf-16le")]
     [InlineData("utf-16be")]
@@ -91,9 +129,10 @@ public sealed class TextPreviewReaderTests
     [InlineData("note.md", true)]
     [InlineData("NOTE.MARKDOWN", true)]
     [InlineData("lisez-moi.txt", true)]
-    [InlineData("script.ps1", false)]
+    [InlineData("script.ps1", true)]
+    [InlineData("photo.png", false)]
     [InlineData("plan.pdf", false)]
-    public void OnlyMarkdownAndPlainTextArePreviewedAsText(string name, bool previewed)
+    public void TextCodeAndDataTypesArePreviewedAsText(string name, bool previewed)
     {
         Assert.Equal(previewed, TextPreviewReader.Previews(name));
     }
@@ -116,6 +155,18 @@ public sealed class TextPreviewReaderFileTests
         Assert.NotNull(preview);
         Assert.True(preview.Length <= TextPreviewReader.MaxBytes);
         Assert.True(preview.Split('\n').Length <= TextPreviewReader.MaxLines);
+    }
+
+    [Fact]
+    public void TheSampleCodeFileHasAPreview()
+    {
+        using var scratch = new ScratchFolder();
+        string root = SampleFolder.Create(scratch.Path);
+
+        string? preview = TextPreviewReader.Read(Path.Combine(root, "Documents", SampleFolder.CodeFileName));
+
+        Assert.NotNull(preview);
+        Assert.StartsWith("namespace Exemple;", preview);
     }
 
     [Fact]

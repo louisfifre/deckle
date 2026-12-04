@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "Payment receipt with a real PDF and an inline cid logo: hasAttachment true (the PDF), SetAside Receipt.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": [
+    "CMD-77412"
+  ],
+  "titleMentionsAny": [
+    "reçu",
+    "commande",
+    "paiement",
+    "cinéma"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "bien reçu votre paiement de 18,00 €"
+  }
+}

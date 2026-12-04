@@ -60,6 +60,11 @@ public sealed record MapItem
 
     public required DateTime Modified { get; init; }
 
+    // The size of the file that holds the item, in bytes. Null for a server,
+    // which is a few lines of a shared file and not a file of its own, and
+    // for a file that could not be measured.
+    public long? Size { get; init; }
+
     public required MapLoading Loading { get; init; }
 
     public MapReaders ReadAtStartBy { get; init; }

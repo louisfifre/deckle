@@ -1,0 +1,41 @@
+Return-Path: <sophie.marchetti@example.net>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Sophie Marchetti <sophie.marchetti@example.net>
+To: Camille Martin <camille.martin@example.org>
+Subject: Demande de devis : =?utf-8?q?biblioth=C3=A8que?= sur mesure
+Date: Mon, 30 Nov 2026 14:48:02 +0100
+Message-ID: <people-10-client-bookshelf-quote@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1715694687175248139=="
+
+--===============1715694687175248139==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+On m'a recommand=C3=A9 votre travail. Je cherche une biblioth=C3=A8que sur me=
+sure pour un mur de mon salon : 2,60 m de haut, 3,20 m de large, 30 cm de pro=
+fondeur, avec une niche pour un fauteuil de lecture. Je joins une photo du mu=
+r.
+
+Pourriez-vous m'envoyer un devis, avec une id=C3=A9e du d=C3=A9lai de r=C3=A9=
+alisation ? Je pr=C3=A9f=C3=A9rerais du ch=C3=AAne clair.
+
+Cordialement,
+Sophie Marchetti
+06 39 98 12 34
+
+--===============1715694687175248139==
+Content-Type: image/jpeg
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="mur-salon.jpg"
+MIME-Version: 1.0
+
+/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////
+////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAA
+AAAAAAAAAAAAAP/aAAgBAQABPxA=
+
+--===============1715694687175248139==--

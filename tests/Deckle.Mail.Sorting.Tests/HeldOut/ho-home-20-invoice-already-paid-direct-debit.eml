@@ -1,0 +1,36 @@
+Return-Path: <factures@fibrenet.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=fibrenet.example.com; dkim=pass header.d=fibrenet.example.com; dmarc=pass header.from=fibrenet.example.com
+From: Fibrenet <factures@fibrenet.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?RmFjdHVyZSBkZSBub3ZlbWJyZSA6IHByw6lsw6h2ZW1lbnQ=?=
+Date: Sat, 28 Nov 2026 06:30:00 +0100
+Message-ID: <fact-FN-2026-11-440871@fibrenet.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="fibre-b-902"
+
+--fibre-b-902
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Votre facture Fibrenet de novembre 2026 (n° FN-2026-11-440871) est disponible en pièce jointe.
+
+Montant : 29,99 EUR TTC
+Ce montant a été prélevé ce jour sur votre compte bancaire. Aucun paiement n'est à effectuer.
+
+Vous pouvez aussi retrouver toutes vos factures dans votre espace client.
+
+Cordialement,
+Fibrenet - Service facturation
+Fibrenet SAS - 55 avenue du Réseau, 69003 Lyon
+
+--fibre-b-902
+Content-Type: application/pdf; name="facture-FN-2026-11-440871.pdf"
+Content-Disposition: attachment; filename="facture-FN-2026-11-440871.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBmYWN0dXJl
+
+--fibre-b-902--

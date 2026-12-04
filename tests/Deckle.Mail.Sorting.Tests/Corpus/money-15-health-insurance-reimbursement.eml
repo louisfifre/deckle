@@ -1,0 +1,28 @@
+Return-Path: <bounce@mutuelle-horizon.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mutuelle-horizon.example.com; dkim=pass header.d=mutuelle-horizon.example.com; dmarc=pass header.from=mutuelle-horizon.example.com
+From: Mutuelle Horizon <prestations@mutuelle-horizon.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Remboursement de vos soins - dossier MH-2026-447201
+Date: Fri, 27 Nov 2026 15:50:00 +0100
+Message-ID: <money-15-health-insurance-reimbursement@mutuelle-horizon.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Nous vous informons du traitement de votre demande de remboursement (dossie=
+r n=C2=B0 MH-2026-447201).
+
+Consultation du 17 novembre 2026 =E2=80=94 Dr Lef=C3=A8vre, ophtalmologie
+Base de remboursement : 30,00 =E2=82=AC
+Rembours=C3=A9 par votre mutuelle : 18,00 =E2=82=AC
+Montant vir=C3=A9 sur votre compte le 27 novembre 2026 : 18,00 =E2=82=AC
+
+Le d=C3=A9tail est consultable dans votre espace adh=C3=A9rent : https://mu=
+tuelle-horizon.example.com/adherent
+
+Cordialement,
+Mutuelle Horizon
+Service prestations =E2=80=94 02 61 91 00 00

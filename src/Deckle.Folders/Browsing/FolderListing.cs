@@ -72,6 +72,15 @@ public static class FolderListing
         return [.. listing.Entries.Where(e => e.IsFolder)];
     }
 
+    // The children of a node of the folder tree: the sub-folders alone, by
+    // the rule of the listing above (hidden and system folders left out, name
+    // order), with the reason when the folder cannot be read. Never throws.
+    public static FolderListingResult ListFolders(string folder)
+    {
+        FolderListingResult listing = List(folder);
+        return listing.Succeeded ? listing with { Entries = [.. listing.Entries.Where(e => e.IsFolder)] } : listing;
+    }
+
     private static int Order(FolderEntry a, FolderEntry b)
     {
         if (a.IsFolder != b.IsFolder) return a.IsFolder ? -1 : 1;

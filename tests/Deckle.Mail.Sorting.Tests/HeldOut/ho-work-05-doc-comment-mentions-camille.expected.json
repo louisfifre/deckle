@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A bulk-header robot notification that nevertheless contains a direct question to Camille with a deadline relative to the Date (Monday).",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-30", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["comment", "mentioned", "guidelines"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": true,
+    "textContains": "exact hex values for the secondary"
+  }
+}

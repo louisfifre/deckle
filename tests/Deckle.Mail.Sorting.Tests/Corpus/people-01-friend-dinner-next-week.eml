@@ -1,0 +1,27 @@
+Return-Path: <julien.perrin@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Julien Perrin <julien.perrin@example.net>
+To: Camille Martin <camille@example.com>
+Subject: On se fait un =?utf-8?q?d=C3=AEner?= la semaine prochaine ?
+Date: Mon, 23 Nov 2026 18:42:10 +0100
+Message-ID: <people-01-friend-dinner-next-week@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Salut Camille,
+
+=C3=87a fait une =C3=A9ternit=C3=A9 qu'on ne s'est pas vus ! Je me disais qu'=
+on pourrait d=C3=AEner ensemble la semaine prochaine, au petit libanais pr=C3=
+=A8s de la place d'Aligre si =C3=A7a te tente, ou chez nous si tu pr=C3=A9f=
+=C3=A8res quelque chose de plus calme.
+
+Quel soir t'arrange le mieux ? Moi je suis libre lundi, mercredi et jeudi, ma=
+is je peux m'adapter.
+
+Dis-moi, et je r=C3=A9serve.
+
+Bises,
+Julien

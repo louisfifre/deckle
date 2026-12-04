@@ -9,8 +9,9 @@ namespace Deckle.Folders.Views;
 // stays blank, as File Explorer leaves a folder's size blank.
 internal sealed class MapRow
 {
-    public MapRow(MapItem item, int links, bool nameIsShared, bool kindShown = true)
+    public MapRow(MapItem item, int links, bool nameIsShared, bool kindShown = true, FileMark mark = FileMark.None)
     {
+        Mark = mark;
         Item = item;
         KindColumnWidth = kindShown ? MapKindColumnWidth : new GridLength(0);
         KindVisibility = kindShown ? Visibility.Visible : Visibility.Collapsed;
@@ -40,6 +41,20 @@ internal sealed class MapRow
     public Visibility KindVisibility { get; }
 
     public MapItem Item { get; }
+
+    // The mark of the item's file as the list was filled; the list is filled
+    // again when a mark changes. A sign and its word, so it reads with colours
+    // off, as in the file tool; nothing without a mark.
+    public FileMark Mark { get; }
+    public Visibility MarkVisibility => Mark == FileMark.None ? Visibility.Collapsed : Visibility.Visible;
+    public string MarkGlyph => Mark == FileMark.Delete ? PhotoGlyphs.Delete : PhotoGlyphs.Keep;
+    public string MarkWord => Mark switch
+    {
+        FileMark.Keep => FoldersText.Get("Marks_Keep"),
+        FileMark.Delete => FoldersText.Get("Marks_Delete"),
+        _ => "",
+    };
+
     public string Name => Item.Name;
     public string Glyph { get; }
     public string Kind { get; }

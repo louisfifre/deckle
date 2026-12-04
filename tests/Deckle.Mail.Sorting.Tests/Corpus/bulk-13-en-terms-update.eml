@@ -1,0 +1,56 @@
+Return-Path: <legal@legal.pixelbox.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=legal.pixelbox.example.com; dkim=pass header.d=legal.pixelbox.example.com; dmarc=pass header.from=legal.pixelbox.example.com
+From: "Pixelbox Legal" <legal@legal.pixelbox.example.com>
+To: camille@example.com
+Subject: Updates to our Terms of Service, effective January 4, 2027
+Date: Wed, 25 Nov 2026 12:00:00 +0100
+Message-ID: <bulk-13-en-terms-update@legal.pixelbox.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_bulk_bulk_13_en_terms_update_alt"
+
+This is a multi-part message in MIME format.
+
+--=_bulk_bulk_13_en_terms_update_alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hello Camille,
+
+We are updating the Pixelbox Terms of Service and Privacy Notice. The new t=
+erms take effect on January 4, 2027.
+
+What is changing:
+- Clearer wording on how shared albums are stored
+- A new section on data export
+- Updated contact details for our support team
+
+You do not need to do anything. If you keep using Pixelbox after January 4,=
+ 2027, the new terms will apply. You can read the full text at https://exam=
+ple.com/pixelbox/terms
+
+Thank you for using Pixelbox.
+
+The Pixelbox Legal Team
+Pixelbox Inc., 9 Example Boulevard, Exampleton
+
+--=_bulk_bulk_13_en_terms_update_alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body style=3D"font-family:Helvetica,Arial,sans-serif">
+<p>Hello Camille,</p>
+<p>We are updating the Pixelbox Terms of Service and Privacy Notice. The ne=
+w terms take effect on <b>January 4, 2027</b>.</p>
+<p>What is changing:</p>
+<ul><li>Clearer wording on how shared albums are stored</li><li>A new secti=
+on on data export</li><li>Updated contact details for our support team</li>=
+</ul>
+<p>You do not need to do anything. If you keep using Pixelbox after January=
+ 4, 2027, the new terms will apply. <a href=3D"https://example.com/pixelbox=
+/terms">Read the full text</a>.</p>
+<p>Thank you for using Pixelbox.</p><p>The Pixelbox Legal Team<br>Pixelbox =
+Inc., 9 Example Boulevard, Exampleton</p>
+</body></html>
+
+--=_bulk_bulk_13_en_terms_update_alt--

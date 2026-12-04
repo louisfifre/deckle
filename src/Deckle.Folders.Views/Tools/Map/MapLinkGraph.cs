@@ -2,6 +2,8 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
@@ -16,7 +18,11 @@ namespace Deckle.Folders.Views;
 // colour is a theme resource, so the graph follows light, dark and contrast.
 //
 // It shows; it is not worked in (spec: "Louis does not work in it"). The
-// lists under it say the same in words, for a screen reader too.
+// lists under it say the same in words, for a screen reader too. The pointer
+// over a node lights it and its links and dims the others, until it leaves
+// (Louis, 2026-12-02): over a neighbour, that neighbour, its line and its
+// arrows, and the item in the middle, which every link ends at; over the item
+// in the middle, all of them.
 internal sealed partial class MapLinkGraph : Grid
 {
     private const double NodeGap = 6;
@@ -25,11 +31,24 @@ internal sealed partial class MapLinkGraph : Grid
 
     private readonly MapNeighbourhood _around;
     private readonly Canvas _canvas = new();
+    private readonly Func<MapItem, MenuFlyout?>? _menuOf;
+    private readonly Func<MapItem, string?>? _kindsOf;
     private double _drawnFor = -1;
 
-    public MapLinkGraph(MapNeighbourhood around)
+    // What the pointer over a node lights: a neighbour with the line and the
+    // arrows of its link. The middle node lights with any of them.
+    private sealed record Link(Border Node, List<UIElement> Edge);
+
+    private const double DimmedOpacity = 0.3;
+    private Border? _middle;
+    private readonly List<Link> _links = [];
+
+    public MapLinkGraph(MapNeighbourhood around, Func<MapItem, MenuFlyout?>? menuOf = null,
+        Func<MapItem, string?>? kindsOf = null)
     {
         _around = around;
+        _menuOf = menuOf;
+        _kindsOf = kindsOf;
         Height = 288;
         Children.Add(_canvas);
         AutomationProperties.SetName(this, FoldersText.Format("Map_Graph_Name_Format", around.Centre.Name));
@@ -49,13 +68,16 @@ internal sealed partial class MapLinkGraph : Grid
     {
         _drawnFor = side;
         _canvas.Children.Clear();
+        _links.Clear();
         var centre = new Point(side / 2, side / 2);
 
         Border middle = Node(_around.Centre, side * 0.6, isCentre: true);
+        _middle = middle;
         Rect middleBox = Place(middle, centre, side);
 
         (double X, double Y)[] slots = Slots(_around.Shown.Count);
         var edges = new List<UIElement>();
+        var hits = new List<UIElement>();
         var nodes = new List<UIElement> { middle };
         for (int i = 0; i < _around.Shown.Count; i++)
         {
@@ -63,7 +85,10 @@ internal sealed partial class MapLinkGraph : Grid
             Border node = Node(neighbour.Item, side * 0.46, isCentre: false);
             Rect box = Place(node, new Point(centre.X + slots[i].X * side, centre.Y + slots[i].Y * side), side);
             nodes.Add(node);
-            edges.AddRange(Edge(middleBox, box, neighbour.Direction));
+            List<UIElement> link = [.. Edge(middleBox, box, neighbour.Direction)];
+            edges.AddRange(link);
+            hits.Add(HitLine(middleBox, box, neighbour));
+            _links.Add(new Link(node, link));
         }
 
         if (_around.Hidden > 0)
@@ -92,6 +117,7 @@ internal sealed partial class MapLinkGraph : Grid
         // the lines, so the nodes cover the lines' ends.
         _canvas.Children.Clear();
         foreach (UIElement edge in edges) _canvas.Children.Add(edge);
+        foreach (UIElement hit in hits) _canvas.Children.Add(hit);
         foreach (UIElement node in nodes) _canvas.Children.Add(node);
     }
 
@@ -143,8 +169,80 @@ internal sealed partial class MapLinkGraph : Grid
             Child = content,
         };
         ToolTipService.SetToolTip(node, MapKindText.Place(item));
+        node.Tag = item;
+        node.ContextRequested += OnNodeContextRequested;
+        node.PointerEntered += (_, _) => Highlight(node);
+        node.PointerExited += (_, _) => Highlight(null);
+        node.PointerCanceled += (_, _) => Highlight(null);
         return node;
     }
+
+    private void OnNodeContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: MapItem item } node || NodeMenu(item) is not { } menu) return;
+        if (e.TryGetPosition(node, out Point position))
+            menu.ShowAt(node, new FlyoutShowOptions { Position = position });
+        else
+            menu.ShowAt(node);
+        e.Handled = true;
+    }
+
+    // Lights this node and its links and dims the rest; null puts everything
+    // back. Only the opacity and the line's weight change, so nothing moves.
+    internal void Highlight(Border? node)
+    {
+        bool all = node is null || ReferenceEquals(node, _middle);
+        foreach (Link link in _links)
+        {
+            bool lit = node is null || all || ReferenceEquals(link.Node, node);
+            double opacity = lit ? 1 : DimmedOpacity;
+            link.Node.Opacity = opacity;
+            foreach (UIElement part in link.Edge)
+            {
+                part.Opacity = opacity;
+                if (part is Line line) line.StrokeThickness = node is not null && lit ? 2 : 1;
+            }
+        }
+        // The middle node is an end of every link: it stays lit.
+        if (_middle is not null) _middle.Opacity = 1;
+    }
+
+    // What the pointer over the node of that name (the middle one for null)
+    // shows, as the self-check reads it: each node's name with its opacity, and
+    // each link's line weight.
+    internal IReadOnlyList<(string Name, double Opacity)>? HoverForReview(string? name)
+    {
+        Border? target = name is null
+            ? _middle
+            : _links.Select(l => l.Node).FirstOrDefault(n => n.Tag is MapItem i && i.Name == name);
+        if (target is null) return null;
+        Highlight(target);
+        return Nodes();
+    }
+
+    internal IReadOnlyList<(string Name, double Opacity)> LeaveForReview()
+    {
+        Highlight(null);
+        return Nodes();
+    }
+
+    private List<(string Name, double Opacity)> Nodes() =>
+    [
+        .. (_middle is null ? [] : new[] { _middle }).Concat(_links.Select(l => l.Node))
+            .Select(n => (((MapItem)n.Tag).Name, n.Opacity)),
+    ];
+
+    // The menu of a node's item, null when the owner gives none for it.
+    private MenuFlyout? NodeMenu(MapItem item) => _menuOf?.Invoke(item);
+
+    // The menu a right click on the node of that name (the middle one when no
+    // name is given) asks for, built the way the click builds it; null when no
+    // node bears the name.
+    internal MenuFlyout? MenuForReview(string? name) =>
+        _canvas.Children.OfType<FrameworkElement>()
+            .FirstOrDefault(n => n.Tag is MapItem i && (name is null ? ReferenceEquals(i, _around.Centre) : i.Name == name))?.Tag is MapItem item
+            ? NodeMenu(item)
+            : null;
 
     // Puts an element centred on a point, kept inside the square.
     private Rect Place(FrameworkElement element, Point at, double side)
@@ -171,6 +269,38 @@ internal sealed partial class MapLinkGraph : Grid
         if (direction is MapLinkDirection.Out or MapLinkDirection.Both) yield return Arrow(from, to, stroke);
         if (direction is MapLinkDirection.In or MapLinkDirection.Both) yield return Arrow(to, from, stroke);
     }
+
+    // The link's type in words, as the tooltip of its line says it.
+    private string TypeOf(MapNeighbour neighbour) =>
+        MapLinkType.Text(neighbour.Direction, _kindsOf?.Invoke(neighbour.Item));
+
+    // A wide line, invisible, over the thin one: a pointer finds a 1 px line
+    // with difficulty. It holds the link's type as a tooltip and is no part of
+    // the link's own parts, so lighting a link leaves it as it is.
+    private Line HitLine(Rect middle, Rect neighbour, MapNeighbour link)
+    {
+        Point from = Border(middle, Mid(neighbour));
+        Point to = Border(neighbour, Mid(middle));
+        var line = new Line
+        {
+            X1 = from.X, Y1 = from.Y, X2 = to.X, Y2 = to.Y,
+            Stroke = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            StrokeThickness = HitThickness,
+            Tag = link,
+        };
+        ToolTipService.SetToolTip(line, TypeOf(link));
+        return line;
+    }
+
+    private const double HitThickness = 12;
+
+    // What the self-check reads: the tooltip of each link's line, by the name
+    // of the neighbour it joins.
+    internal IReadOnlyList<(string Name, string? ToolTip)> LineTipsForReview() =>
+    [
+        .. _canvas.Children.OfType<Line>().Where(l => l.Tag is MapNeighbour)
+            .Select(l => (((MapNeighbour)l.Tag).Item.Name, ToolTipService.GetToolTip(l) as string)),
+    ];
 
     private static Polygon Arrow(Point from, Point tip, Brush fill)
     {

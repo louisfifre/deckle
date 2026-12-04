@@ -1,0 +1,26 @@
+Return-Path: <service@mail.banque-horizon.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.banque-horizon.example.net; dkim=pass header.d=banque-horizon.example.net; dmarc=pass header.from=banque-horizon.example.net
+From: Banque Horizon <service@mail.banque-horizon.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Your new bank card is on its way
+Date: Thu, 26 Nov 2026 11:30:45 +0100
+Message-ID: <card-renewal-90417@mail.banque-horizon.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Dear Camille Martin,
+
+Your current Banque Horizon card ending 4821 expires at the end of December 2026. We have just sent you a replacement card by post to 12 rue des Exemples, 75011 Paris. You should receive it within 5 working days.
+
+It will arrive in a plain envelope. Your PIN does not change.
+
+When it arrives, activate it with your first payment at a terminal with your PIN. Your old card will keep working until 31 December 2026 and will then stop automatically; there is nothing to cancel.
+
+If you have not received your card by 7 December, please call 01 99 00 12 34.
+
+Kind regards,
+Banque Horizon - Cards Service
+
+Banque Horizon, a limited company with a share capital of EUR 40,000,000, registered office 1 place de la Bourse, 75002 Paris.

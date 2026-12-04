@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "refund",
+  "why": "A reimbursement from the health insurance paid to the account is a fact that changes something: Information, with a file number.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "MH-2026-447201"
+  ],
+  "titleMentionsAny": [
+    "remboursement",
+    "mutuelle",
+    "soins"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Remboursé par votre mutuelle"
+  }
+}

@@ -1,0 +1,26 @@
+Return-Path: <notify@docs.workspace.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=docs.workspace.example.com; dkim=pass header.d=workspace.example.com; dmarc=pass header.from=workspace.example.com
+From: Tom Reyes (via Workspace Docs) <notify@docs.workspace.example.com>
+To: camille@example.com
+Subject: Tom Reyes mentioned you in "Brand guidelines v3"
+Date: Thu, 26 Nov 2026 14:32:09 +0100
+Message-ID: <comment.84412.1@docs.workspace.example.com>
+List-Unsubscribe: <https://docs.workspace.example.com/unsub/84412>
+Auto-Submitted: auto-generated
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Tom Reyes mentioned you in a comment in Brand guidelines v3:
+
+  "@camille.martin Can you confirm the exact hex values for the secondary
+  palette on page 6? I need them before we send this to print on Monday."
+
+Open the comment: https://docs.workspace.example.com/d/84412#c1
+
+You are receiving this because you were mentioned in this document.
+Change your notification settings: https://docs.workspace.example.com/settings
+
+Workspace Docs, 21 Harbour Road, Cork

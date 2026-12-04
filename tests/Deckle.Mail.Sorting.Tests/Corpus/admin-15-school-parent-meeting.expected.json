@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "school",
+  "why": "A school meeting invitation that asks for a reply slip before a date earlier than the meeting itself (11 December).",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-11",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "réunion",
+    "coupon",
+    "école"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "coupon-réponse ci-dessous"
+  }
+}

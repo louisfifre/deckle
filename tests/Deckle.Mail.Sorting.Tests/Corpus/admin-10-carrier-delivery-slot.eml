@@ -1,0 +1,28 @@
+Return-Path: <avis@noreply.parcelexpress.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=parcelexpress.example.com; dkim=pass header.d=parcelexpress.example.com; dmarc=pass header.from=parcelexpress.example.com
+From: ParcelExpress <avis@noreply.parcelexpress.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Livraison jeudi entre 9h et 12h - colis PX7740192836
+Date: Mon, 30 Nov 2026 18:22:09 +0100
+Message-ID: <admin-10-carrier-delivery-slot@parcelexpress.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Votre colis PX7740192836 sera livr=C3=A9 jeudi 3 d=C3=A9cembre 2026 entre 9=
+h00 et 12h00.
+
+Une personne doit =C3=AAtre pr=C3=A9sente =C3=A0 l'adresse de livraison pou=
+r le r=C3=A9ceptionner (12 rue des Exemples, 75011 Paris) ; une pi=C3=A8ce =
+d'identit=C3=A9 peut =C3=AAtre demand=C3=A9e. Si personne n'est l=C3=A0, le=
+ colis sera orient=C3=A9 vers un point relais.
+
+Impossible d'=C3=AAtre pr=C3=A9sent ? Choisissez un autre cr=C3=A9neau ou u=
+n point relais :
+https://suivi.parcelexpress.example.com/PX7740192836
+
+ParcelExpress - Service livraison

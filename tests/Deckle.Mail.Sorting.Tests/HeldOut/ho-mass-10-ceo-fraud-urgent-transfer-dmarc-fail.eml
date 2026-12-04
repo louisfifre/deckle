@@ -1,0 +1,27 @@
+Return-Path: <direction@societe-durand.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=societe-durand.example.net; dkim=none; dmarc=fail header.from=durand-societe.example.com
+From: Marc Durand <marc.durand@durand-societe.example.com>
+To: camille@example.com
+Subject: Urgent et confidentiel
+Date: Thu, 26 Nov 2026 10:52:03 +0100
+Message-ID: <20261126105203.5521@societe-durand.example.net>
+X-Mailer: Mobile Mail 4.1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Camille,
+
+Je suis en rendez-vous à l'extérieur toute la journée et je ne peux pas
+téléphoner. J'ai besoin que vous fassiez un virement de 14 800 EUR à un
+nouveau fournisseur aujourd'hui avant 17 h, c'est lié à une acquisition
+confidentielle. Ne m'appelez pas et n'en parlez à personne pour le moment.
+
+Répondez-moi simplement "OK" et je vous envoie les coordonnées bancaires
+dans la minute.
+
+Merci de votre discrétion.
+
+Marc Durand
+Envoyé depuis mon téléphone

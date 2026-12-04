@@ -63,6 +63,11 @@ internal sealed class PhotoDescriptionSection
     private async Task ShowAsync()
     {
         int version = ++_showVersion;
+        if (_photo.IsVideo)
+        {
+            ShowVideo();
+            return;
+        }
         PhotoDescriptionState state = _descriptions.StateOf(_photo);
 
         // With nothing written nor asked, the setup is read first, so a panel
@@ -103,6 +108,18 @@ internal sealed class PhotoDescriptionSection
             _root.Children.Add(Caption(FoldersText.Get("Photos_Description_None"), secondary: true));
             _root.Children.Add(Buttons(Command("Photos_Description_DescribeOne", Describe)));
         }
+    }
+
+    // A model describes photos only: a video says so, and the button stays
+    // where it is, disabled, with the reason in its tooltip.
+    private void ShowVideo()
+    {
+        _root.Children.Clear();
+        _root.Children.Add(Caption(FoldersText.Get("Photos_Description_NoneVideo"), secondary: true));
+        Button button = Command("Photos_Description_DescribeOne", Describe);
+        button.IsEnabled = false;
+        ToolTipService.SetToolTip(button, FoldersText.Get("Photos_Description_VideoNotDescribed"));
+        _root.Children.Add(Buttons(button));
     }
 
     // A failure of the setup leads to the setting; one that a second try may

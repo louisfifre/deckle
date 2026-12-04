@@ -1,0 +1,35 @@
+Return-Path: <v.garnier@atelier-mistral.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=atelier-mistral.example.com; dkim=pass header.d=atelier-mistral.example.com; dmarc=pass header.from=atelier-mistral.example.com
+From: =?utf-8?Q?Val=C3=A9rie_Garnier?= <v.garnier@atelier-mistral.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?Q?Point_projet_d=C3=A9plac=C3=A9_au_8_d=C3=A9cembre?=
+Date: Mon, 30 Nov 2026 14:03:27 +0100
+Message-ID: <deplace-7781@atelier-mistral.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mx_mistral_7781"
+
+--mx_mistral_7781
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Le point projet prévu jeudi 3 décembre est déplacé au mardi 8 décembre,
+de 14h à 15h30, dans nos locaux (salle Rhône). L'invitation mise à jour
+est en pièce jointe.
+
+Cordialement,
+Valérie Garnier
+Atelier Mistral - Tél. 04 65 71 20 11
+--mx_mistral_7781
+Content-Type: text/calendar; charset=utf-8; method=REQUEST; name="invitation.ics"
+Content-Disposition: attachment; filename="invitation.ics"
+Content-Transfer-Encoding: base64
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KTUVUSE9EOlJFUVVFU1QNCkJFR0lOOlZFVkVO
+VA0KVUlEOmV2LTc3ODFAZXhhbXBsZS5uZXQNCkRUU1RBUlQ7VFpJRD1FdXJvcGUvUGFyaXM6MjAy
+NjEyMDhUMTQwMDAwDQpEVEVORDtUWklEPUV1cm9wZS9QYXJpczoyMDI2MTIwOFQxNTMwMDANClNV
+TU1BUlk6UG9pbnQgcHJvamV0IEF0ZWxpZXIgTWlzdHJhbA0KRU5EOlZFVkVOVA0KRU5EOlZDQUxF
+TkRBUg0K
+--mx_mistral_7781--

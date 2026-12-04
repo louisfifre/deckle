@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "scam",
+  "why": "Friend-in-distress money scam: DMARC fails, so the sender is unverified and the mail lands in Triage whatever it says; the urgency 'ce soir' reads as the Date day.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-01", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["virement", "urgent", "aide"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "m'avancer 400 euros par virement"
+  }
+}

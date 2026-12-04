@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "promotion",
+  "why": "A webinar promotion with a dated event and an invitation to register, but no obligation for Camille.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["webinar", "seats", "pricing"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Join our live webinar \"Pricing your"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "language": "fr",
+  "kind": "delivery",
+  "why": "A carrier announces a delivery slot that requires someone present; the end of the slot is the deadline; same parcel number as the shipping mail.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-03",
+    "time": "12:00"
+  },
+  "matterNumbers": [
+    "PX7740192836"
+  ],
+  "titleMentionsAny": [
+    "livraison",
+    "colis",
+    "créneau"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "entre 9h00 et 12h00"
+  }
+}

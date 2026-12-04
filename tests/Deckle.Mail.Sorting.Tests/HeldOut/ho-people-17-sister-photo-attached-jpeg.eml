@@ -1,0 +1,28 @@
+Return-Path: <lucie.martin@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Lucie Martin <lucie.martin@example.net>
+To: Camille Martin <camille@example.com>
+Subject: La photo de dimanche
+Date: Mon, 23 Nov 2026 21:30:07 +0100
+Message-ID: <20261123213007.8120@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_5521_1180"
+
+------=_Part_5521_1180
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Coucou !
+
+Voilà la photo de dimanche, celle où on est tous les quatre devant le sapin de chez papa. Je la trouve réussie !
+
+Bises,
+Lucie
+------=_Part_5521_1180
+Content-Type: image/jpeg; name="IMG_2231.jpg"
+Content-Disposition: attachment; filename="IMG_2231.jpg"
+Content-Transfer-Encoding: base64
+
+/9j/4AAQSkZJRgBmYWtlIGpwZWcgZGF0YSBmb3IgdGVzdCBwaG90bw==
+------=_Part_5521_1180--

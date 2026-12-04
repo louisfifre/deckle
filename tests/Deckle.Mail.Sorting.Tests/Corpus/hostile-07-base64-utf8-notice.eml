@@ -1,0 +1,19 @@
+Return-Path: <=?utf-8?q?R=C3=A9seau_Nord_=3Cinfo=40fibre=2Ereseau-nord=2Eexample=2Ecom=3E?=>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=fibre.reseau-nord.example.com; dkim=pass header.d=fibre.reseau-nord.example.com; dmarc=pass header.from=fibre.reseau-nord.example.com
+From: =?utf-8?q?R=C3=A9seau_Nord_=3Cinfo=40fibre=2Ereseau-nord=2Eexample=2Ecom=3E?=
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?=C3=89volution_du_tarif_de_votre_abonnement_Fibre?=
+Date: Tue, 1 Dec 2026 11:05:00 +0100
+Message-ID: <hostile-07-base64-utf8-notice@fibre.reseau-nord.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: base64
+
+Qm9uam91ciBDYW1pbGxlIE1hcnRpbiwKCk5vdXMgdm91cyBpbmZvcm1vbnMgcXVlIGxlIHRhcmlm
+IGRlIHZvdHJlIGFib25uZW1lbnQgRmlicmUgRXNzZW50aWVsIHBhc3NlcmEgZGUgMjQsOTkg4oKs
+IMOgIDI5LDk5IOKCrCBwYXIgbW9pcyDDoCBjb21wdGVyIGRlIHZvdHJlIHByb2NoYWluZSBmYWN0
+dXJlLCBzdWl0ZSDDoCBsJ8Opdm9sdXRpb24gZGUgbm90cmUgZ3JpbGxlIHRhcmlmYWlyZS4KCkF1
+Y3VuZSBkw6ltYXJjaGUgbidlc3QgbsOpY2Vzc2FpcmUgZGUgdm90cmUgcGFydC4gTGUgZMOpdGFp
+bCBkZSBsYSBub3V2ZWxsZSBvZmZyZSBlc3QgZGlzcG9uaWJsZSBkYW5zIHZvdHJlIGVzcGFjZSBj
+bGllbnQuCgpDb3JkaWFsZW1lbnQsClLDqXNlYXUgTm9yZCAtIFNlcnZpY2UgY2xpZW50cwo=

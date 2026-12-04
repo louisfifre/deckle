@@ -1,0 +1,27 @@
+Return-Path: <e.perrin@sodepa.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=sodepa.example.com; dkim=pass header.d=sodepa.example.com; dmarc=pass header.from=sodepa.example.com
+From: Etienne Perrin <e.perrin@sodepa.example.com>
+To: Julien Roche <julien.roche@studio-roche.example.org>
+Cc: Camille Martin <camille@example.com>
+Subject: Re: Planning de livraison - lot 2
+Date: Wed, 25 Nov 2026 15:20:33 +0100
+Message-ID: <f81c0d2e.4471@sodepa.example.com>
+In-Reply-To: <a90b1177@studio-roche.example.org>
+References: <a90b1177@studio-roche.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Julien,
+
+Pourrais-tu nous envoyer le planning détaillé du lot 2, avec les jalons de
+recette, d'ici la fin de la semaine ? Nous en avons besoin pour le comité
+de pilotage.
+
+Je mets Camille en copie pour information, elle n'a rien à faire à ce stade.
+
+Cordialement,
+Etienne Perrin
+Chef de projet - SODEPA
+Tél. 05 36 49 20 45

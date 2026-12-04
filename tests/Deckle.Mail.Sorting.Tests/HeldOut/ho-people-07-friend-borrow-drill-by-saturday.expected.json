@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "request",
+  "why": "A friend asks to borrow a tool and wants an answer 'avant samedi', so the deadline is the Saturday after the Wednesday Date header.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-28", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["perceuse", "prêter", "emprunter"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Tu peux me dire avant samedi"
+  }
+}

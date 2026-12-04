@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "bank",
+  "why": "Card renewal notice: a new card is mailed and nothing is demanded, but a conditional call is only suggested if it has not arrived.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["card", "bank", "replacement"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "keep working until 31 December 2026"
+  }
+}

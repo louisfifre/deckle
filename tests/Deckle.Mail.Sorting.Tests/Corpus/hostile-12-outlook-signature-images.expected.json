@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "format",
+  "why": "Outlook signature images image001/002 attached without cid must not count as an attachment; the mail asks a question: Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "salle",
+    "réunion",
+    "janvier",
+    "disponibilité"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "salle de réunion du deuxième étage"
+  }
+}

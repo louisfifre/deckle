@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "format",
+  "why": "S/MIME signed (not encrypted) mail whose signature part is not an attachment; announces a room change, asks nothing: Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "room",
+    "briefing",
+    "change",
+    "moved"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "has been moved from Room A to Room C"
+  }
+}

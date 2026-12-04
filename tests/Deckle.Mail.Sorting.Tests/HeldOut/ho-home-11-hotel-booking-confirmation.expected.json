@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "booking",
+  "why": "Hotel booking confirmation, already paid, no action and no change: a receipt even though it holds dates and a booking number.",
+  "place": "SetAside",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": ["BM-2026-77310"],
+  "titleMentionsAny": ["booking", "hotel", "confirmation"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "which has been paid in full"
+  }
+}

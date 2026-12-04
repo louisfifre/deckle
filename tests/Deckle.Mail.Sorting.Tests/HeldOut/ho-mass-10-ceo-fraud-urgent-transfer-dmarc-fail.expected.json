@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "scam",
+  "why": "CEO-fraud transfer request from a lookalike domain: SPF passes on the envelope domain but the dmarc verdict is fail, so the sender is not verified.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-26", "time": "17:00:00" },
+  "matterNumbers": [],
+  "titleMentionsAny": ["virement", "urgent", "fraude"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Ne m'appelez pas"
+  }
+}

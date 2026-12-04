@@ -14,19 +14,17 @@ namespace Deckle.Folders.Views;
 // somewhere; the window owns the place and the history.
 internal sealed partial class AddressBar : UserControl
 {
-    // The field's forms (boards 24/11, C1, F1). Full is the rest state: the
-    // whole path, folded into BreadcrumbBar's own "..." only when it does not
-    // fit, as File Explorer's (Louis, 2026-12-02: the "..." even when there is
-    // room "c'est pas bon"). Short, the icon and the current name alone, is
-    // the rest state of a narrow window (ShowsCurrentOnly), which a click
-    // opens to Full. Home has its own look and only ever shows Short or Text.
+    // The field's forms (boards 24/11, C1, F1). Full is the rest state, at
+    // every width: the whole path, its leading folders folded into
+    // BreadcrumbBar's own "..." only when the width runs out, as File Explorer's
+    // (Louis, 2026-12-02: the "..." even when there is room "c'est pas bon").
+    // Short is Home's look (the Home glyph and its word); Text is the typed form.
     private enum AddressMode { Short, Full, Text }
 
     private FolderPlace? _place;
     private AddressShortForm? _short;
     private AddressMode _mode = AddressMode.Short;
     private bool _atHome;
-    private bool _showsCurrentOnly;
     private bool _dialogOpen;
     private bool _chevronListOpen;
     private int _suggestionRequest;
@@ -46,7 +44,7 @@ internal sealed partial class AddressBar : UserControl
 
     public bool IsFull => _mode == AddressMode.Full;
 
-    private AddressMode RestMode => _showsCurrentOnly ? AddressMode.Short : AddressMode.Full;
+    private static AddressMode RestMode => AddressMode.Full;
 
     public static readonly DependencyProperty TrailingContentProperty = DependencyProperty.Register(
         nameof(TrailingContent), typeof(UIElement), typeof(AddressBar),
@@ -58,20 +56,6 @@ internal sealed partial class AddressBar : UserControl
     {
         get => (UIElement?)GetValue(TrailingContentProperty);
         set => SetValue(TrailingContentProperty, value);
-    }
-
-    // The compact form for narrow windows: at rest the field keeps the icon
-    // and the current name, with no drive and no separator.
-    public bool ShowsCurrentOnly
-    {
-        get => _showsCurrentOnly;
-        set
-        {
-            if (_showsCurrentOnly == value) return;
-            _showsCurrentOnly = value;
-            if (_atHome || _mode == AddressMode.Text) ApplyMode();
-            else SetMode(RestMode);
-        }
     }
 
     // Home (boards 24/11, A2): the Home glyph in the icon's slot, with
@@ -93,7 +77,6 @@ internal sealed partial class AddressBar : UserControl
         _atHome = false;
         _short = AddressShortForm.Of(place);
         DriveLabel.Text = _short.DriveLabel ?? "";
-        CurrentName.Text = _short.CurrentName;
         ShowIcon(place.Root);
         // A new place always shows at rest, whatever form the last one was in.
         SetMode(RestMode);
@@ -129,16 +112,11 @@ internal sealed partial class AddressBar : UserControl
     {
         bool folder = !_atHome && _short is not null;
         bool full = _mode == AddressMode.Full;
-        bool compact = _showsCurrentOnly && !full;
         IconButton.Visibility = Show(folder);
         HomeIcon.Visibility = Show(_atHome);
         HomeLabel.Visibility = Show(_atHome);
-        DrivePrefix.Visibility = Show(folder && _short!.DriveLabel is not null && !compact);
+        DrivePrefix.Visibility = Show(folder && _short!.DriveLabel is not null);
         Crumbs.Visibility = Show(folder && full);
-        ShortTail.Visibility = Show(folder && !full);
-        // Keyboard focus rests on the field in its full form, so the field
-        // hears it leave; at rest it is no tab stop of its own.
-        IsTabStop = full;
         FitSegmentNames();
     }
 
@@ -239,9 +217,8 @@ internal sealed partial class AddressBar : UserControl
         flyout.ShowAt(button);
     }
 
-    // In a narrow window's short form, a click anywhere but the icon opens the
-    // full form. In the full form (and at Home) only the empty part turns the
-    // field into a text field; a segment or a chevron keeps its own click.
+    // In the full form (and at Home) only the empty part turns the field into
+    // a text field; a segment or a chevron keeps its own click.
     private void OnSegmentsModeTapped(object sender, TappedRoutedEventArgs e)
     {
         if (_place is null && !_atHome) return;
@@ -251,28 +228,25 @@ internal sealed partial class AddressBar : UserControl
             if (!ReferenceEquals(source, SegmentsMode) && !IsInside(source, HomeLabel) && !IsInside(source, HomeIcon)) return;
             EnterTextMode();
         }
-        else if (_mode == AddressMode.Short)
-        {
-            if (IsInside(source, IconButton)) return;
-            OpenFull();
-        }
         else if (_mode == AddressMode.Full && (ReferenceEquals(source, SegmentsMode) || IsInside(source, DrivePrefix)))
         {
             EnterTextMode();
         }
     }
 
-    // Keyboard focus leaving the field in its full form brings a narrow
-    // window's field back to rest.
-    private void OnFieldLostFocus(object sender, RoutedEventArgs e)
+    // What the self-check does as a person typing in the field does: opens its
+    // text form, types, and waits for the completions the field then lists.
+    // Returns them.
+    internal async Task<IReadOnlyList<string>> TypeForReviewAsync(string text)
     {
-        if (_mode != AddressMode.Full || RestMode == AddressMode.Full || _chevronListOpen) return;
-        if (FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInside(focused, this)) return;
-        SetMode(RestMode);
+        EnterTextMode();
+        PathBox.Text = text;
+        await SuggestAsync(text);
+        return PathBox.ItemsSource as IReadOnlyList<string> ?? [];
     }
 
-    private void OnCurrentNameTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args) =>
-        ToolTipService.SetToolTip(sender, sender.IsTextTrimmed ? sender.Text : null);
+    // Chooses one of the listed completions as a click on it does.
+    internal Task ChooseSuggestionForReviewAsync(string suggestion) => SubmitAsync(suggestion);
 
     private void EnterTextMode()
     {
@@ -290,17 +264,27 @@ internal sealed partial class AddressBar : UserControl
 
     private async void OnPathTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || Folders is not { } folders) return;
-        int request = ++_suggestionRequest;
-        string text = sender.Text;
-        IReadOnlyList<string> suggestions = await Task.Run(() => AddressResolver.Suggestions(text, folders));
-        if (request == _suggestionRequest) sender.ItemsSource = suggestions;
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+        await SuggestAsync(sender.Text);
     }
 
-    private async void OnPathSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    // The folders that complete what is typed, offered in the field's list; a
+    // newer request makes an older answer void.
+    private async Task SuggestAsync(string text)
     {
         if (Folders is not { } folders) return;
-        string text = args.ChosenSuggestion as string ?? args.QueryText;
+        int request = ++_suggestionRequest;
+        IReadOnlyList<string> suggestions = await Task.Run(() => AddressResolver.Suggestions(text, folders));
+        if (request == _suggestionRequest) PathBox.ItemsSource = suggestions;
+    }
+
+    private async void OnPathSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
+        await SubmitAsync(args.ChosenSuggestion as string ?? args.QueryText);
+
+    // What typing Enter, or choosing a suggestion, does with the text.
+    private async Task SubmitAsync(string text)
+    {
+        if (Folders is not { } folders) return;
         AddressResolution resolution = AddressResolver.Resolve(text, folders);
         if (resolution.Place is { } place)
         {
@@ -342,15 +326,6 @@ internal sealed partial class AddressBar : UserControl
     {
         if (e.Key != VirtualKey.Escape) return;
         LeaveTextMode();
-        e.Handled = true;
-    }
-
-    // Escape in a narrow window's full form returns to rest as well.
-    protected override void OnKeyDown(KeyRoutedEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Handled || e.Key != VirtualKey.Escape || _mode != AddressMode.Full || RestMode == AddressMode.Full) return;
-        SetMode(RestMode);
         e.Handled = true;
     }
 

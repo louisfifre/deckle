@@ -20,9 +20,12 @@ namespace Deckle.Folders.Views;
 // (FileMarkQueue), and changes nothing on the disk next to the file.
 internal sealed partial class FilesView
 {
+    // The button of three dots of a row (FileRowTemplates asks its owner).
+    public void ShowRowMenu(FrameworkElement anchor, FileRow row) => BuildMenu(row).ShowAt(anchor);
+
     private void OnRowMenuClick(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: FileRow row } anchor) BuildMenu(row).ShowAt(anchor);
+        if (sender is FrameworkElement { DataContext: FileRow row } anchor) ShowRowMenu(anchor, row);
     }
 
     // Right click, menu key, Shift+F10 and press and hold all come here. A
@@ -63,26 +66,45 @@ internal sealed partial class FilesView
     internal void SetMarks(IReadOnlyList<FileRow> rows, FileMark mark)
     {
         FileRow[] files = [.. rows.Where(r => !r.Entry.IsFolder)];
-        if (files.Length == 0 || _place is not { } place) return;
+        // While the marks are applied the plan the person confirmed must not move.
+        if (files.Length == 0 || _place is not { } place || _host.ApplyingMarks) return;
         foreach (FileRow row in files) row.Mark = mark;
+        ReportMarksInView();
+        // A mark moves a file between sections, or out of a mark filter.
+        if (_host.ViewOptions.Group == FileGrouping.Mark || _host.ViewOptions.HiddenMarks.Count > 0) OnBarOptionsChanged();
         if (_photoTile is { } tile && files.Any(r => string.Equals(r.Name, tile.Name, StringComparison.OrdinalIgnoreCase)))
         {
             tile.Mark = mark;
-            _photoDetails?.ShowMark(mark);
         }
 
         string folder = place.Path;
-        string moduleDirectory = _moduleDirectory;
         string[] names = [.. files.Select(r => r.Name)];
         _ = _marks.Run(() =>
         {
-            var store = new FileMarkStore(moduleDirectory, folder);
+            var store = FoldersToolCatalog.MarkStoreOf(folder);
             store.Mark(names, mark);
-            // A store lives for this one write, so SaveFailed here is this
-            // write's outcome. Said in the Notice: the rows show the mark but
+            // The store is the folder's shared one: SaveFailed here is
+            // this write's outcome, a save that works clears it. Said in the Notice: the rows show the mark but
             // the file does not hold it.
             if (store.SaveFailed) DispatcherQueue.TryEnqueue(ShowMarksNotSaved);
         });
+        // The panel's group reads the mark again, queued after the write.
+        _photoDetails?.Refresh();
+    }
+
+    // Tells the window's bar whether "Apply marks…" is on offer: the files shown
+    // (the filters applied) that carry a Delete mark, and how to list them when
+    // the person applies. Called whenever the rows or a mark changes.
+    private void ReportMarksInView()
+    {
+        if (_place is not { } place || _shownFolder is null)
+        {
+            _host.SetMarksInView(null, 0, null);
+            return;
+        }
+        _host.SetMarksInView(place.Path, _rows.Distinct().Count(r => !r.Entry.IsFolder && r.Mark == FileMark.Delete),
+            () => [.. _rows.Distinct().Where(r => !r.Entry.IsFolder)
+                .Select(r => new PhotoFile(r.Name, r.Entry.Path, r.Entry.Size ?? 0, r.Entry.Modified))]);
     }
 
     // K, X and U on the files selected. Pressing the mark they all carry takes
@@ -100,10 +122,9 @@ internal sealed partial class FilesView
     // this folder; a folder carries none.
     private Task<FileMark[]> ReadMarksAsync(string folder, IReadOnlyList<FolderEntry> entries)
     {
-        string moduleDirectory = _moduleDirectory;
         return _marks.Run(() =>
         {
-            var store = new FileMarkStore(moduleDirectory, folder);
+            var store = FoldersToolCatalog.MarkStoreOf(folder);
             return entries.Select(e => e.IsFolder ? FileMark.None : store.MarkOf(e.Name)).ToArray();
         });
     }

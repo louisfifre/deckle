@@ -67,7 +67,7 @@ public sealed partial class FoldersWindow
     // The person folds or unfolds a group in the opened pane.
     private void OnGroupExpansionChanged(NavigationViewItemBase? container, bool expanded)
     {
-        if (_paneTransition || !Nav.IsPaneOpen) return;
+        if (_paneTransition || _settlingExpansion || !Nav.IsPaneOpen) return;
         if (container is not NavigationViewItem { Tag: FolderGroup group }) return;
         if (expanded) _collapsedGroups.Remove(group.Id);
         else _collapsedGroups.Add(group.Id);
@@ -75,7 +75,8 @@ public sealed partial class FoldersWindow
 
     // ── The menus ────────────────────────────────────────────────────────
 
-    // The footer item's menu, above the item and flush with its left edge:
+    // The menu of the plus button of the title line (the rail's plus item
+    // opens the same):
     //
     //   Add a folder…
     //   Add a folder group…
@@ -87,8 +88,17 @@ public sealed partial class FoldersWindow
         return menu;
     }
 
-    private void ShowAddMenu() =>
-        BuildAddMenu().ShowAt(AddItem, new FlyoutShowOptions { Placement = FlyoutPlacementMode.TopEdgeAlignedLeft });
+    private void ShowAddMenu() => BuildAddMenu().ShowAt(AddAnchor, AddMenuOptions);
+
+    private void OnAddButtonClick(object sender, RoutedEventArgs e) => ShowAddMenu();
+
+    // What the menu opens from: the button of the title line, or the rail's item.
+    private FrameworkElement AddAnchor => Nav.IsPaneOpen ? AddButton : AddItem;
+
+    private FlyoutShowOptions AddMenuOptions => new()
+    {
+        Placement = Nav.IsPaneOpen ? FlyoutPlacementMode.BottomEdgeAlignedRight : FlyoutPlacementMode.RightEdgeAlignedTop,
+    };
 
     // The "Group" submenu of a folder's menu: which group it is in, as a radio
     // at the right of each choice (labels flush left, no check column), and a
@@ -235,7 +245,7 @@ public sealed partial class FoldersWindow
             : null;
 
     // Null when the items of the pane stand in the order FolderGrouping gives
-    // (the folders in no group, then each group with its folders), the first
+    // (each group with its folders, then the folders in no group), the first
     // difference otherwise. Read off the pane's own lists, not off the window's
     // bookkeeping.
     public string? PaneOrderMismatchForReview()
@@ -255,20 +265,77 @@ public sealed partial class FoldersWindow
         FolderGrouping grouping = Grouping;
         List<string> expected =
         [
-            .. grouping.Ungrouped.Select(f => f.Path),
             .. grouping.Groups.SelectMany(g => g.Folders.Select(f => f.Path).Prepend("group " + g.Group.Name)),
+            .. grouping.Ungrouped.Select(f => f.Path),
         ];
         if (actual.SequenceEqual(expected, FolderPaths.Comparer)) return null;
         return $"The pane holds [{string.Join(" | ", actual)}], the grouping gives [{string.Join(" | ", expected)}].";
     }
 
-    // The "Add…" menu as a click on the footer item opens it, kept inside the
+    // Whether the plus button stands on the title line of the added folders,
+    // at its right: drawn in the opened pane, sharing the heading's line, and
+    // beyond the end of its text.
+    public bool AddButtonOnTitleLineForReview()
+    {
+        if (!Nav.IsPaneOpen || !AddButton.IsLoaded || !FoldersHeadingDrawn()) return false;
+        Windows.Foundation.Rect button = AddButton.TransformToVisual(Nav).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, AddButton.ActualWidth, AddButton.ActualHeight));
+        Windows.Foundation.Rect title = FoldersHeadingText.TransformToVisual(Nav).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, FoldersHeadingText.ActualWidth, FoldersHeadingText.ActualHeight));
+        double buttonMiddle = button.Top + button.Height / 2;
+        return buttonMiddle >= title.Top && buttonMiddle <= title.Bottom && button.Left >= title.Left + title.Width - 1;
+    }
+
+    // Scrolls the pane's list of folders to its end and returns null when the
+    // plus button, drawn in the opened pane, stays where it was, inside the
+    // pane and outside the scrolling list; otherwise what is wrong. A pane
+    // whose folders all fit does not scroll, so the button's place outside the
+    // scrolling list is read too.
+    public async Task<string?> CheckAddButtonPinnedForReviewAsync()
+    {
+        if (!Nav.IsPaneOpen || !AddButton.IsLoaded) return "The plus button is not drawn: the pane is not open.";
+        Microsoft.UI.Xaml.Controls.ScrollViewer? list = FindDescendant<Microsoft.UI.Xaml.Controls.ScrollViewer>(
+            Nav, v => v.Name == "MenuItemsScrollViewer");
+        if (list is null) return "The pane's scrolling list of folders was not found.";
+        Windows.Foundation.Rect Bounds() => AddButton.TransformToVisual(Nav).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, AddButton.ActualWidth, AddButton.ActualHeight));
+        Windows.Foundation.Rect before = Bounds();
+        list.ChangeView(null, list.ScrollableHeight, null, disableAnimation: true);
+        await Task.Delay(300);
+        Windows.Foundation.Rect after = Bounds();
+        for (DependencyObject? up = AddButton; up is not null; up = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(up))
+            if (ReferenceEquals(up, list)) return "The plus button is inside the scrolling list of folders.";
+        if (Math.Abs(before.Top - after.Top) > 0.5) return $"The plus button moved from {before.Top} to {after.Top} when the pane scrolled.";
+        bool inside = after.Top >= 0 && after.Bottom <= Nav.ActualHeight && after.Left >= 0 && after.Right <= Nav.ActualWidth;
+        return inside ? null : "The plus button is not inside the pane once it is scrolled.";
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root, Func<T, bool> match) where T : DependencyObject
+    {
+        int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T found && match(found)) return found;
+            if (FindDescendant(child, match) is { } deeper) return deeper;
+        }
+        return null;
+    }
+
+    private bool FoldersHeadingDrawn() =>
+        FoldersHeadingLine.Visibility == Visibility.Visible && FoldersHeadingText.ActualWidth > 0 && AddButton.ActualWidth > 0;
+
+    // The colour an added folder wears, as the store holds it; null when no
+    // added folder sits at that path.
+    public IconTint? FolderTintForReview(string path) => _folders.Find(FolderPaths.Normalize(path))?.Icon.Tint;
+
+    // The "Add…" menu as a click on the plus button opens it, kept inside the
     // window with the solid fill the review menus take (ShowFolderMenuForReview).
     public IReadOnlyList<string> ShowAddMenuForReview()
     {
         _reviewMenu?.Hide();
         MenuFlyout menu = BuildAddMenu();
-        ShowReviewMenu(menu, AddItem, FlyoutPlacementMode.TopEdgeAlignedLeft);
+        ShowReviewMenu(menu, AddAnchor, AddMenuOptions.Placement);
         return MenuLabels(menu);
     }
 

@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "registration",
+  "why": "Quoted-printable body declared utf-8 but whose bytes (=E9, =E0) are latin-1, so a strict utf-8 decoder breaks; the request to confirm before 30 November must still be found.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-30", "time": null },
+  "matterNumbers": ["FL-2026-1187"],
+  "titleMentionsAny": ["atelier", "confirmer", "inscription"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant le 30 novembre"
+  }
+}

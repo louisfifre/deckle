@@ -1,0 +1,30 @@
+{
+  "language": "fr",
+  "kind": "delivery",
+  "why": "The parcel is at a relay point and must be collected within 10 days: a deadline computed or read as 13 December; same parcel number.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-13",
+    "time": null
+  },
+  "matterNumbers": [
+    "PX7740192836"
+  ],
+  "titleMentionsAny": [
+    "colis",
+    "relais",
+    "retirer"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Vous disposez de 10 jours"
+  }
+}

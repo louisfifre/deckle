@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "family",
+  "why": "Long chatty family news where the one real request (confirm presence at Christmas lunch for the head count) is buried in the fourth paragraph.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["noël", "venir", "confirmer"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "est-ce que tu viens bien à Noël chez nous"
+  }
+}

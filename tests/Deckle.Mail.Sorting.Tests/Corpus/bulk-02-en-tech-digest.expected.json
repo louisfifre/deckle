@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "newsletter",
+  "why": "An HTML tech digest with a text alternative is an editorial bulk mail, never Information.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "digest",
+    "weekly",
+    "rust",
+    "sqlite"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "a field guide to flaky caches"
+  }
+}

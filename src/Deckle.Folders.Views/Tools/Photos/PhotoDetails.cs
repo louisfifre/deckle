@@ -1,65 +1,71 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// What the details panel holds for the photos selected in the gallery
-// (spec, Details panel; boards 12.4 and 12.5): the kind and the weight, the
-// name, the mark with its two buttons and their keys, then what the camera
-// recorded. Several photos selected show their count and the mark alone, which
-// the two buttons then set on all of them (Open 33: Explorer's details pane
-// counts a multiple selection).
+// What the details panel holds for the photos selected in the gallery, in the
+// one order of every Details pane (spec, Looking at files 7, 10 to 12): the kind
+// and the weight, the name, then size, date and place; then the group of the
+// properties that have a value, with Edit at the top (PropertiesEditor, the
+// same as for any file: Description, Tags, the person's properties, Mark); then
+// the groups of the type: what the camera recorded, or a video's length, and
+// the model's description with its Describe button. Several photos selected
+// show their count and the properties group alone, which Edit then applies to
+// all of them (Open 33: Explorer's details pane counts a multiple selection).
 //
-// One photo ends with its description (PhotoDescriptionSection) when the app
-// has a model to ask (FoldersToolCatalog). Left out of this wave, so not drawn
-// as dead controls: the people found, which wait for the local model.
+// Left out of this wave, so not drawn as dead controls: the people found,
+// which wait for the local model.
 //
 // The panel lives while its selection does: a mark set by key or by pointer
-// presses its button in place (ShowMark), so a click keeps its focus.
+// in the tool is shown again in the group through Refresh.
 internal sealed class PhotoDetails
 {
-    private readonly ToggleButton _keep;
-    private readonly ToggleButton _delete;
+    private readonly PropertiesEditor _editor;
 
-    private PhotoDetails(string kind, string title, Action<FileMark> mark, bool large, CaptureReading? reading,
-                         PhotoDescriptionSection? description = null, PhotoFile? file = null)
+    private PhotoDetails(string kind, string title, IReadOnlyList<string> paths, bool large, CaptureReading? reading,
+                         PhotoDescriptionSection? description = null, PhotoFile? file = null,
+                         TimeSpan? videoDuration = null, bool isVideo = false)
     {
-        _keep = MarkButton(PhotoGlyphs.Keep, FoldersText.Get("Photos_Mark_Keep"), () => mark(FileMark.Keep));
-        _delete = MarkButton(PhotoGlyphs.Delete, FoldersText.Get("Photos_Mark_Delete"), () => mark(FileMark.Delete));
-
-        var buttons = new Grid { ColumnSpacing = 8 };
-        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(_delete, 1);
-        buttons.Children.Add(_keep);
-        buttons.Children.Add(_delete);
-
-        var markContent = new StackPanel { Spacing = 8 };
-        markContent.Children.Add(buttons);
-        markContent.Children.Add(new TextBlock
-        {
-            Text = FoldersText.Get(large ? "Photos_Mark_KeysLarge" : "Photos_Mark_Keys"),
-            Style = Resource<Style>("CaptionTextBlockStyle"),
-            Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
-            TextWrapping = TextWrapping.Wrap,
-        });
-
         // Size, date and place first, as for every file (spec, Looking at
-        // files 7); then the groups: the mark, what the camera recorded, the
-        // description. A photo declares no header and has no links.
+        // files 7); then the properties group; then the type's own groups.
+        // A photo declares no header and has no links. A video has no camera
+        // section: its length is its own row.
         var sheet = new DetailsSheet(kind, title);
         if (file is not null) sheet.Section(
             FoldersText.Get("Details_Section"),
             (FoldersText.Get("Details_Size"), EntryFormat.Size(file.Size, FoldersText.Culture)),
             (FoldersText.Get("Details_Modified"), EntryFormat.Date(file.Modified, FoldersText.Culture)),
             (FoldersText.Get("Details_Location"), System.IO.Path.GetDirectoryName(file.Path)));
-        sheet.Section(FoldersText.Get("Photos_Section_Mark"), markContent);
-        if (reading is not null) AddCapture(sheet, reading);
+
+        _editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, paths);
+        _editor.Attach(sheet);
+        _editor.PlaceSection(sheet);
+
+        if (isVideo)
+        {
+            if (videoDuration is { } d) sheet.Section(FoldersText.Get("Photos_Section_Video"),
+                (FoldersText.Get("Photos_Video_Duration"), VideoDuration.Text(d)));
+            if (videoDuration is not null) _editor.CaptionReadOnly(sheet);
+        }
+        else if (reading is not null)
+        {
+            AddCapture(sheet, reading);
+            _editor.CaptionReadOnly(sheet);
+        }
         if (description is not null) sheet.Section(FoldersText.Get("Photos_Section_Description"), description.Element);
+
+        // The keys the tool answers to, said once at the end of the panel.
+        ((Microsoft.UI.Xaml.Controls.Panel)sheet.Element).Children.Add(new TextBlock
+        {
+            Text = FoldersText.Get(large ? "Photos_Mark_KeysLarge" : "Photos_Mark_Keys"),
+            Style = Resource<Style>("CaptionTextBlockStyle"),
+            Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(16, 8, 16, 16),
+        });
         Element = sheet.Element;
+        _ = _editor.LoadAsync();
     }
 
     public UIElement Element { get; }
@@ -67,37 +73,34 @@ internal sealed class PhotoDetails
     // One photo. rank and total are given while the photo is seen large
     // (12.5: "13 sur 412"). descriptions is null when the app has no model to
     // ask: the section is then left out rather than drawn dead.
-    public static PhotoDetails For(PhotoTile tile, CaptureReading reading, Action<FileMark> mark,
+    // A video has no camera section: its panel holds its date, its size (in
+    // the kind line) and its length, so reading is null for it.
+    public static PhotoDetails For(PhotoTile tile, CaptureReading? reading,
                                    bool large, int rank, int total, PhotoDescriptions? descriptions)
     {
         string kind = FoldersText.Format("Photos_Kind_Format", KindOf(tile.Photo),
             EntryFormat.Size(tile.Photo.Size, FoldersText.Culture));
         if (large) kind = FoldersText.Format("Photos_KindRank_Format", kind, rank, total);
         PhotoDescriptionSection? description = descriptions is null ? null : new PhotoDescriptionSection(descriptions, tile.Photo);
-        var details = new PhotoDetails(kind, tile.Name, mark, large, reading, description, tile.Photo);
-        details.ShowMark(tile.Mark);
-        return details;
+        return new PhotoDetails(kind, tile.Name, [tile.Photo.Path], large, reading, description, tile.Photo,
+                                tile.Duration, tile.IsVideo);
     }
 
-    public static PhotoDetails ForMany(IReadOnlyList<PhotoTile> tiles, Action<FileMark> mark)
+    public static PhotoDetails ForMany(IReadOnlyList<PhotoTile> tiles)
     {
         long bytes = tiles.Sum(t => t.Photo.Size);
-        var details = new PhotoDetails(
+        return new PhotoDetails(
             FoldersText.Format("Photos_ManyKind_Format", EntryFormat.Size(bytes, FoldersText.Culture)),
             FoldersText.Format("Photos_ManyTitle_Format", tiles.Count),
-            mark, large: false, reading: null);
-        FileMark first = tiles[0].Mark;
-        details.ShowMark(tiles.All(t => t.Mark == first) ? first : FileMark.None);
-        return details;
+            [.. tiles.Select(t => t.Photo.Path)], large: false, reading: null);
     }
 
-    // The button of the mark the selection holds is pressed; with no mark, or
-    // a selection whose marks differ, neither is.
-    public void ShowMark(FileMark mark)
-    {
-        _keep.IsChecked = mark == FileMark.Keep;
-        _delete.IsChecked = mark == FileMark.Delete;
-    }
+    // The properties editor of the panel, the one every Details pane uses.
+    internal PropertiesEditor Editor => _editor;
+
+    // A mark set by key or by pointer in the tool, read again into the group
+    // (after the writes the queue still holds, so it shows the new mark).
+    public void Refresh() => _ = _editor.RefreshAsync();
 
     // "Raw" for a camera raw, as 12.4 writes it; else the format's usual name.
     private static string KindOf(PhotoFile photo)
@@ -136,24 +139,6 @@ internal sealed class PhotoDetails
             (FoldersText.Get("Photos_Capture_Lens"), CaptureDataFormat.Lens(data, FoldersText.Culture)),
             (FoldersText.Get("Photos_Capture_Exposure"), CaptureDataFormat.Exposure(data, FoldersText.Culture)),
             (FoldersText.Get("Photos_Capture_Place"), CaptureDataFormat.Place(data, FoldersText.Culture)));
-    }
-
-    // A pressed toggle takes the accent fill, as 12.4 draws "Keep" (Open
-    // 21, drawn: one fill). The click sets the mark; the view then presses
-    // the right button through ShowMark, so the toggle never decides alone.
-    private static ToggleButton MarkButton(string glyph, string text, Action click)
-    {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
-        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        var button = new ToggleButton
-        {
-            Content = content,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        AutomationProperties.SetName(button, text);
-        button.Click += (_, _) => click();
-        return button;
     }
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];

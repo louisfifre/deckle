@@ -1,13 +1,14 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The photo tool's centre (spec, Photos; boards 12.4, 12.5, 12.6, 12.22): the
+// The photo tool's centre, which also holds the videos of the folder (spec, Photos; boards 12.4, 12.5, 12.6, 12.22): the
 // photos of the folder as a gallery, the counters of the marks and the
 // commands above it. A click selects and fills the panel; a double-click or
 // Enter shows the photo large; K and X mark (spec, Behaviours: a click never
@@ -21,7 +22,7 @@ namespace Deckle.Folders.Views;
 // This file holds the gallery and the selection; the photo seen large, the
 // description of the folder, and the application of the marks each have
 // their partial file.
-internal sealed partial class PhotosView : UserControl, IFoldersToolView
+internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileRowOwner
 {
     private readonly IFoldersToolHost _host;
     private readonly string _moduleDirectory;
@@ -31,6 +32,10 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     private FolderPlace? _place;
     private FileMarkStore? _store;
+    // Every photo of the folder, and the ones the bar's sort, filters and
+    // grouping show, in the order the gallery, the strip and the large view
+    // go through them.
+    private List<PhotoTile> _all = [];
     private List<PhotoTile> _tiles = [];
     private PhotoDetails? _details;
     private CancellationTokenSource? _panelLoading;
@@ -53,9 +58,19 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         _queue = queue;
         _descriptions = descriptions;
         InitializeComponent();
+        // The counters and commands live in the window's content bar, not in
+        // this tree: an element has one parent.
+        Root.Children.Remove(BarContent);
         Root.AddHandler(KeyDownEvent, new KeyEventHandler(OnRootKeyDown), handledEventsToo: true);
+        // Handled too: the gallery's scroll viewer handles the pointer it is
+        // pressed with on the empty part below the tiles.
+        AddHandler(TappedEvent, new TappedEventHandler(OnViewTapped), true);
         ApplyLabels();
         ListenToRunWhileLoaded();
+        WatchItemProperties();
+        WatchViewProperties();
+        AutomationProperties.SetName(MediaRows, FoldersText.Get("Display_List"));
+        AutomationProperties.SetName(MediaLargeRows, FoldersText.Get("Display_LargeRows"));
     }
 
     FrameworkElement IFoldersToolView.Content => this;
@@ -66,13 +81,19 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int version = ++_showVersion;
+        _host.SetBarCommands(BarContent);
+        // The bar's View was chosen while another tool was in the centre.
+        FollowBar();
+        SyncViewProperties();
         // Another folder: the old folder's tiles, counters and large photo
         // must not stay up while this one is read. The same folder keeps
         // them until the new ones replace them.
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
         {
             ClearForOtherFolder();
-            Progress.Visibility = Visibility.Visible;
+            // Under the list's heading row, which stays.
+            Reading.Margin = new Thickness(0, _display == FileListDisplay.List ? 32 : 0, 0, 0);
+            Reading.Begin(_display, _host.ReadingShownBefore);
         }
         try
         {
@@ -81,7 +102,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         finally
         {
             // Also when cancelled or failed; a newer call owns the bar.
-            if (version == _showVersion) Progress.Visibility = Visibility.Collapsed;
+            if (version == _showVersion) Reading.End();
         }
     }
 
@@ -89,11 +110,15 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         _shownFolder = null;
         LeaveLarge(restoreFocus: false);
+        _all = [];
         _tiles = [];
+        _host.SetFilterState([], 0);
         _filling = true;
         try
         {
             Gallery.ItemsSource = null;
+            MediaRows.ItemsSource = null;
+            MediaLargeRows.ItemsSource = null;
         }
         finally
         {
@@ -114,7 +139,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             await _queue.Run(() =>
             {
                 PhotoFolderResult l = PhotoFolder.List(folder);
-                var s = new FileMarkStore(_moduleDirectory, folder);
+                FileMarkStore s = FoldersToolCatalog.MarkStoreOf(folder);
                 List<PhotoTile> t = [.. l.Photos.Select(p => new PhotoTile(p, s.MarkOf(p.Name)))];
                 return (l, s, t);
             });
@@ -127,18 +152,21 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         _store = store;
         store.SaveFailedChanged += OnStoreSaveFailedChanged;
         ShowMarksFileState(store);
-        _tiles = tiles;
+        _all = tiles;
         LeaveLarge(restoreFocus: false);
 
         _filling = true;
         try
         {
-            Gallery.ItemsSource = tiles;
+            ApplyArrangement();
             PhotoTile? selected = selection is null
                 ? null
-                : tiles.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, selection));
-            Gallery.SelectedItem = selected;
-            if (selected is not null) Gallery.ScrollIntoView(selected);
+                : _tiles.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, selection));
+            if (selected is not null)
+            {
+                SelectOnly(selected);
+                ScrollTo(selected);
+            }
         }
         finally
         {
@@ -147,7 +175,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         string? message = listing.Failure switch
         {
-            FolderListingFailure.None => tiles.Count == 0 ? FoldersText.Get("Photos_Empty") : null,
+            FolderListingFailure.None => tiles.Count == 0
+                ? FoldersText.Get("Photos_Empty")
+                : _tiles.Count == 0 ? FoldersText.Get("Photos_NoMatch") : null,
             FolderListingFailure.NotFound => FoldersText.Get("Files_NotFound"),
             FolderListingFailure.AccessDenied => FoldersText.Get("Files_AccessDenied"),
             _ => FoldersText.Get("Files_Unreadable"),
@@ -175,23 +205,27 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     }
 
     // "215 unmarked · 160 to keep · 37 to delete" (12.4). What is left
-    // to sort leads, in the stronger weight the board gives it. Applying is
-    // the main command while there is something to delete.
+    // to sort leads, in the stronger weight the board gives it.
     private void ShowCounts()
     {
         MarkCounts counts = Counts();
+        // The counters count what is shown; a filter that hides some says so.
+        ShownRun.Text = _tiles.Count < _all.Count
+            ? FoldersText.Format("Photos_Count_Shown_Format", _tiles.Count, _all.Count)
+            : "";
         UnmarkedRun.Text = FoldersText.Format("Photos_Count_Unmarked_Format", counts.Unmarked);
         KeepRun.Text = FoldersText.Format("Photos_Count_Keep_Format", counts.Keep);
         DeleteRun.Text = FoldersText.Format("Photos_Count_Delete_Format", counts.Delete);
-        Counters.Visibility = _tiles.Count == 0 || _applying ? Visibility.Collapsed : Visibility.Visible;
+        Counters.Visibility = _all.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         // A folder with no photo has nothing to apply:
         // the row is empty and the message below says why (Open 33).
         Commands.Visibility = _tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
-        bool somethingToApply = counts.Delete > 0;
-        ApplyButton.IsEnabled = somethingToApply && !_applying;
-        ApplyButton.Style = ButtonStyle(somethingToApply ? "AccentButtonStyle" : "DefaultButtonStyle");
+        // "Apply marks…" is the window's: it offers it while the photos shown
+        // hold a Delete mark, and asks for them when the person applies.
+        _host.SetMarksInView(_shownFolder, counts.Delete,
+            () => [.. _tiles.Select(t => t.Photo)]);
     }
 
     // The two bars about the marks file, from the store just shown: a damaged
@@ -222,8 +256,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     // ── Selection and the panel ───────────────────────────────────────────
 
-    private IReadOnlyList<PhotoTile> SelectedTiles() =>
-        [.. Gallery.SelectedItems.OfType<PhotoTile>()];
+    private IReadOnlyList<PhotoTile> SelectedTiles() => _display == FileListDisplay.Gallery
+        ? [.. Gallery.SelectedItems.OfType<PhotoTile>()]
+        : [.. Shown.SelectedItems.OfType<FileRow>().Select(TileOf).OfType<PhotoTile>().Distinct()];
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -249,12 +284,25 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
         if (selected.Count > 1)
         {
-            _details = PhotoDetails.ForMany(selected, MarkSelection);
-            _host.Select(((PhotoTile)Gallery.SelectedItem).Photo.Path, _details.Element);
+            _details = PhotoDetails.ForMany(selected);
+            _host.Select(selected[0].Photo.Path, _details.Element);
             return;
         }
 
         PhotoTile tile = selected[0];
+        bool large = _largeTile is not null;
+
+        // A video has no camera section: its panel waits for its length
+        // instead, read once and kept by the tile.
+        if (tile.IsVideo)
+        {
+            await tile.EnsureDurationAsync();
+            if (loading.IsCancellationRequested) return;
+            _details = PhotoDetails.For(tile, null, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
+            _host.Select(tile.Photo.Path, _details.Element);
+            return;
+        }
+
         if (!_readings.TryGetValue(tile.Photo.Path, out CaptureReading? reading))
         {
             string path = tile.Photo.Path;
@@ -263,8 +311,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             _readings[path] = reading;
         }
 
-        bool large = _largeTile is not null;
-        _details = PhotoDetails.For(tile, reading, MarkSelection, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
+        _details = PhotoDetails.For(tile, reading, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
         _host.Select(tile.Photo.Path, _details.Element);
     }
 
@@ -277,7 +324,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void MarkSelection(FileMark mark)
     {
         IReadOnlyList<PhotoTile> targets = _largeTile is { } large ? [large] : SelectedTiles();
-        if (targets.Count == 0 || _applying) return;
+        if (targets.Count == 0 || _host.ApplyingMarks) return;
         FileMark next = targets.All(t => t.Mark == mark) ? FileMark.None : mark;
         SetMark(targets, next);
     }
@@ -287,10 +334,139 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         foreach (PhotoTile tile in tiles) tile.Mark = mark;
         ShowSelectionMark();
         ShowCounts();
+        // A photo that no longer meets the mark filter, or moves to another
+        // section, follows the bar's choices at once.
+        if (_host.ViewOptions.Group == FileGrouping.Mark || _host.ViewOptions.HiddenMarks.Count > 0) Rearrange();
 
         if (_store is not { } store) return Task.CompletedTask;
         string[] names = [.. tiles.Select(t => t.Name)];
-        return _queue.Run(() => store.Mark(names, mark));
+        Task write = _queue.Run(() => store.Mark(names, mark));
+        // The panel's properties group reads the mark again, after the write.
+        _details?.Refresh();
+        return write;
+    }
+
+    // ── The bar's sort, filters and grouping ──────────────────────────────
+
+    // The bar's View: the gallery, the list or the large rows (PhotosView.Rows).
+    void IFoldersToolView.DisplayChosen(FileListDisplay display) => ShowDisplay(display);
+
+    void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Rearrange();
+
+    // Sorts, filters and groups the folder's photos by the bar's choices into
+    // _tiles and the gallery's source, and says what the filters hide. The
+    // caller holds _filling.
+    private void ApplyArrangement()
+    {
+        var byPath = new Dictionary<string, PhotoTile>(FolderPaths.Comparer);
+        foreach (PhotoTile tile in _all) byPath[tile.Photo.Path] = tile;
+        PhotoArranged arranged = PhotoArrangement.Arrange(_all.Select(t => t.Photo), p => byPath[p.Path].Mark, _host.ViewOptions,
+            FoldersToolCatalog.Labels);
+        _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden, arranged.LabelsPresent);
+
+        // Grouped by a property, a photo with two labels is in two sections;
+        // the order the strip and the large view walk holds it once.
+        _tiles = [.. arranged.Photos.Select(p => byPath[p.Path]).Distinct()];
+        _byPath = byPath;
+        _sectionHeaders = [];
+        bool grouped = _host.ViewOptions.Group != FileGrouping.None;
+        if (_display != FileListDisplay.Gallery)
+        {
+            // The rows of the shown display: the same photos, as the file tool's rows.
+            foreach (PhotoTile tile in _all) tile.Row.SetLineProperties(_largeIds);
+            if (!grouped)
+            {
+                Shown.ItemsSource = _tiles.Select(t => t.Row).ToList();
+                return;
+            }
+            List<FileGroup> rowGroups = [.. arranged.Sections.Select(s =>
+                new FileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path].Row)))];
+            _sectionHeaders = [.. rowGroups.Select(g => g.Title)];
+            Shown.ItemsSource = new CollectionViewSource { Source = rowGroups, IsSourceGrouped = true }.View;
+            return;
+        }
+        if (!grouped)
+        {
+            Gallery.ItemsSource = _tiles;
+            return;
+        }
+        List<PhotoTileGroup> groups = [.. arranged.Sections.Select(s =>
+            new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path])))];
+        _sectionHeaders = [.. groups.Select(g => g.Title)];
+        Gallery.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
+    }
+
+    // The headers of the gallery's sections, top to bottom; none when ungrouped.
+    private IReadOnlyList<string> _sectionHeaders = [];
+
+    // The bar's choices changed (or a mark did, under a mark filter): the
+    // gallery, the strip and the large view take the new order and the new
+    // set. A selection or a large photo the filters hide moves to the next
+    // photo shown, in the order it was seen in; with none shown, there is no
+    // selection and the large view closes.
+    private void Rearrange()
+    {
+        if (_shownFolder is null) return;
+        List<PhotoTile> before = _tiles;
+        List<PhotoTile> selected = [.. SelectedTiles()];
+        PhotoTile? large = _largeTile;
+
+        _filling = true;
+        try
+        {
+            ApplyArrangement();
+            HashSet<PhotoTile> shown = [.. _tiles];
+            foreach (PhotoTile tile in selected.Where(shown.Contains)) AddToSelection(tile);
+            if (selected.Count > 0 && SelectedTiles().Count == 0 && NextShown(before, selected[^1], shown) is { } next)
+            {
+                SelectOnly(next);
+                ScrollTo(next);
+            }
+        }
+        finally
+        {
+            _filling = false;
+        }
+
+        if (_all.Count > 0)
+        {
+            Message.Text = _tiles.Count == 0 ? FoldersText.Get("Photos_NoMatch") : "";
+            Message.Visibility = _tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (large is not null)
+        {
+            if (_tiles.Count == 0) LeaveLarge(restoreFocus: false);
+            else
+            {
+                _largeTile = _tiles.Contains(large) ? large : NextShown(before, large, [.. _tiles]) ?? _tiles[0];
+                _stripFollowing = true;
+                try
+                {
+                    Strip.ItemsSource = _tiles;
+                }
+                finally
+                {
+                    _stripFollowing = false;
+                }
+                ShowLargeTile();
+            }
+        }
+        else
+        {
+            _ = ShowPanelAsync();
+        }
+        ShowCounts();
+        ShowRun();
+    }
+
+    // The photo that follows the one in the order it was seen in and is still
+    // shown; failing that, the one before it.
+    private static PhotoTile? NextShown(List<PhotoTile> before, PhotoTile from, HashSet<PhotoTile> shown)
+    {
+        int at = before.IndexOf(from);
+        if (at < 0) return null;
+        return before.Skip(at + 1).FirstOrDefault(shown.Contains) ?? before.Take(at).LastOrDefault(shown.Contains);
     }
 
     // The panel's buttons show the mark of what the panel is about, whatever
@@ -298,11 +474,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void ShowSelectionMark()
     {
         ShowLargeMark();
-        if (_details is null) return;
-        IReadOnlyList<PhotoTile> shown = _largeTile is { } large ? [large] : SelectedTiles();
-        if (shown.Count == 0) return;
-        FileMark first = shown[0].Mark;
-        _details.ShowMark(shown.All(t => t.Mark == first) ? first : FileMark.None);
     }
 
     // ── Keyboard ──────────────────────────────────────────────────────────
@@ -328,8 +499,8 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
                 MarkSelection(FileMark.Delete);
                 e.Handled = true;
                 break;
-            case VirtualKey.Enter when _largeTile is null && Gallery.SelectedItems.Count == 1:
-                OpenLarge((PhotoTile)Gallery.SelectedItem);
+            case VirtualKey.Enter when _largeTile is null && SelectedTiles().Count == 1:
+                OpenLarge(SelectedTiles()[0]);
                 e.Handled = true;
                 break;
             case VirtualKey.Escape when _largeTile is not null:
@@ -347,14 +518,57 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
     }
 
-    private void OnGalleryDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    // How a click opens a photo or a video large, as everywhere (ClickToOpen,
+    // spec "Moving among folders" 8 and 9): with Windows set to one click a plain
+    // click opens it; otherwise a double-click does, and Enter too. Ctrl+click
+    // and Shift+click select without opening, and a click on empty space clears
+    // the selection.
+    private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        // With one click set in Windows the first click already opened the photo.
+        if (IsSingleClick()) return;
+        if (ClickToOpen.IsDown(VirtualKey.Control) || ClickToOpen.IsDown(VirtualKey.Shift)) return;
         // Two clicks on the tile's button of three dots are not a request to open it.
-        for (DependencyObject? d = e.OriginalSource as DependencyObject; d is not null && !ReferenceEquals(d, sender); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
-        {
-            if (d is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) return;
-        }
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is PhotoTile tile) OpenLarge(tile);
+        if (ClickToOpen.IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
+        if (TileOf((e.OriginalSource as FrameworkElement)?.DataContext) is { } tile) OpenLarge(tile);
+    }
+
+    private void OnItemsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!IsSingleClick()) return;
+        TapTile(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The tile is the source's own, unless the caller (the self-check) names it;
+    // its click is plain by construction (it does not read the keyboard).
+    private void TapTile(DependencyObject? source, DependencyObject items, PhotoTile? tile = null)
+    {
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: tile is null)) return;
+        tile ??= TileOf((source as FrameworkElement)?.DataContext);
+        if (tile is not null) OpenLarge(tile);
+    }
+
+    // Windows' click mode forced for the walk (null: as Windows is set).
+    internal bool? SingleClickForReview { get; set; }
+
+    private bool IsSingleClick() => ClickToOpen.IsSingleClick(SingleClickForReview);
+
+    private void OnViewTapped(object sender, TappedRoutedEventArgs e) =>
+        ClearSelectionUnlessOn(e.OriginalSource as DependencyObject);
+
+    // A click on the view's empty part (below the tiles, between them) clears
+    // the selection, as in File Explorer and the file tool. A click on a tile, a
+    // button, a scroll bar or a bar above the gallery keeps it, and so does
+    // anything while a photo is seen large.
+    private bool ClearSelectionUnlessOn(DependencyObject? source)
+    {
+        if (_largeTile is not null) return false;
+        for (DependencyObject? d = source; d is not null && !ReferenceEquals(d, this); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (d is Microsoft.UI.Xaml.Controls.Primitives.SelectorItem or Microsoft.UI.Xaml.Controls.Primitives.ButtonBase
+                or Microsoft.UI.Xaml.Controls.Primitives.ScrollBar or InfoBar) return false;
+        if (Shown.SelectedItems.Count == 0) return false;
+        Shown.SelectedItems.Clear();
+        return true;
     }
 
     // ── Thumbnails ────────────────────────────────────────────────────────
@@ -371,6 +585,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             return;
         }
         _ = tile.LoadThumbnailAsync(_host.Icons, PixelSize(TileWidth));
+        if (tile.IsVideo) _ = tile.EnsureDurationAsync();
     }
 
     private const double TileWidth = 184;
@@ -382,8 +597,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void ApplyLabels()
     {
         DescribeButton.Content = FoldersText.Get("Photos_Describe_Folder");
-        ApplyButton.Content = FoldersText.Get("Photos_Apply");
-        StopApplyingButton.Content = FoldersText.Get("Photos_Apply_Stop");
         AutomationProperties.SetName(Gallery, FoldersText.Get("Photos_Gallery"));
         Label(StopDescribingButton, "Photos_Describe_Stop");
         Label(LeaveLargeButton, "Photos_LeaveLarge");
@@ -402,6 +615,4 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         ToolTipService.SetToolTip(element, text);
         AutomationProperties.SetName(element, text);
     }
-
-    private static Style ButtonStyle(string key) => (Style)Application.Current.Resources[key];
 }

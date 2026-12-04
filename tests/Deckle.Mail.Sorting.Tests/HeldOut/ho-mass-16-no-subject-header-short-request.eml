@@ -1,0 +1,21 @@
+Return-Path: <julie.armand@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Julie Armand <julie.armand@example.net>
+To: camille@example.com
+Date: Sun, 29 Nov 2026 20:31:08 +0100
+Message-ID: <CAJa3u7b2@mail.example.net>
+X-Mailer: Mobile Mail 3.9
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Coucou Camille,
+
+Tu aurais le numéro de ton plombier ? Celui qui est venu chez toi en
+septembre. J'ai une fuite sous l'évier et je ne trouve personne.
+
+Merci d'avance !
+Julie
+
+Envoyé depuis mon téléphone

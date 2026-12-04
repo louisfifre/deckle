@@ -1,0 +1,73 @@
+Return-Path: <digest@digest.stackweekly.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=digest.stackweekly.example.net; dkim=pass header.d=digest.stackweekly.example.net; dmarc=pass header.from=digest.stackweekly.example.net
+From: "Stack Weekly" <digest@digest.stackweekly.example.net>
+To: camille@example.com
+Subject: Stack Weekly #147: Rust 2.0 RC, flaky CI caches, SQLite in the browser
+Date: Mon, 30 Nov 2026 06:00:05 +0100
+Message-ID: <bulk-02-en-tech-digest@digest.stackweekly.example.net>
+MIME-Version: 1.0
+List-Id: <weekly.digest.stackweekly.example.net>
+List-Unsubscribe: <https://example.net/stackweekly/unsub?u=3391>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Precedence: bulk
+Content-Type: multipart/alternative; boundary="=_bulk_bulk_02_en_tech_digest_alt"
+
+This is a multi-part message in MIME format.
+
+--=_bulk_bulk_02_en_tech_digest_alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+STACK WEEKLY - Issue 147 (Nov 30, 2026)
+
+Hi there,
+
+Here is what moved in software this week.
+
+* Rust 2.0 release candidate lands, with a gentler borrow checker
+  https://example.net/stackweekly/rust-rc
+* Why your CI is slow: a field guide to flaky caches
+  https://example.net/stackweekly/slow-ci
+* SQLite in the browser, five years later
+  https://example.net/stackweekly/sqlite-browser
+* Tool of the week: a terminal file manager that does not get in your way
+  https://example.net/stackweekly/tool-of-the-week
+
+See you next Monday,
+The Stack Weekly team
+
+You are receiving this because you subscribed at stackweekly.example.net.
+Unsubscribe: https://example.net/stackweekly/unsub?u=3D3391
+Stack Weekly Media Ltd, 10 Example Street, Exampleton
+
+--=_bulk_bulk_02_en_tech_digest_alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html><body style=3D"font-family:Arial,sans-serif;max-width:600px;margin:au=
+to">
+<h1 style=3D"color:#234">STACK WEEKLY</h1>
+<p><b>Issue 147</b> &mdash; Nov 30, 2026</p>
+<p>Hi there,</p>
+<p>Here is what moved in software this week.</p>
+<ul>
+<li><a href=3D"https://example.net/stackweekly/rust-rc">Rust 2.0 release ca=
+ndidate lands, with a gentler borrow checker</a></li>
+<li><a href=3D"https://example.net/stackweekly/slow-ci">Why your CI is slow=
+: a field guide to flaky caches</a></li>
+<li><a href=3D"https://example.net/stackweekly/sqlite-browser">SQLite in th=
+e browser, five years later</a></li>
+<li><a href=3D"https://example.net/stackweekly/tool-of-the-week">Tool of th=
+e week: a terminal file manager that does not get in your way</a></li>
+</ul>
+<p>See you next Monday,<br>The Stack Weekly team</p>
+<hr>
+<p style=3D"font-size:11px;color:#777">You are receiving this because you s=
+ubscribed at stackweekly.example.net.<br>
+<a href=3D"https://example.net/stackweekly/unsub?u=3D3391">Unsubscribe</a><=
+br>Stack Weekly Media Ltd, 10 Example Street, Exampleton</p>
+</body></html>
+
+--=_bulk_bulk_02_en_tech_digest_alt--

@@ -98,9 +98,11 @@ public static class PhotoRenamer
     // Runs the plan in order. A photo moves first, then its sidecars; if a
     // sidecar cannot follow, what moved is put back, so a photo is never
     // parted from its darktable edits. A photo's mark and description follow
-    // its new name, in the stores given.
-    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, PhotoDescriptionStore? descriptions = null,
-                                                      IProgress<int>? progress = null, CancellationToken cancel = default)
+    // its new name, and so do its labels and the person's own properties, in
+    // the stores given.
+    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, ItemDescriptionStore? descriptions = null,
+                                                      IProgress<int>? progress = null, CancellationToken cancel = default,
+                                                      ItemPropertyStore? properties = null)
     {
         string runId = Guid.NewGuid().ToString("N")[..8];
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -116,6 +118,9 @@ public static class PhotoRenamer
         }
         marks?.Settle([], moved);
         descriptions?.Settle([], moved);
+        properties?.Renamed(plan.Renames
+            .Where((_, i) => results[i].Status == RenameStatus.Renamed)
+            .Select(r => (r.Photo.Path, Path.Combine(Path.GetDirectoryName(r.Photo.Path)!, r.NewName))));
         DeckleFoldersSource.Log.PhotoRenameEnded(runId, moved.Count, results.Count - moved.Count, clock.ElapsedMilliseconds);
         return results;
     }

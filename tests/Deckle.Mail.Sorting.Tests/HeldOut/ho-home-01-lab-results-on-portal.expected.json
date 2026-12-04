@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "health",
+  "why": "Lab results now available on a portal: a document she may want, nothing demanded; must not be set aside.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["LAB-26-118342"],
+  "titleMentionsAny": ["résultats", "analyses", "laboratoire"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "sont disponibles sur votre espace patient"
+  }
+}
