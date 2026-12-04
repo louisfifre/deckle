@@ -148,6 +148,7 @@ internal static partial class FoldersSelfCheck
             if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName, inStrip: true))
                 throw new InvalidOperationException($"The strip of the large view shows no play sign on {SamplePhotos.VideoName}.");
             RequireBar(PhotosReview.LargePlayerLoaded(window), $"The large view of {SamplePhotos.VideoName} holds no player with the video set.");
+            RequireBar(!await window.DetailsButtonShownForReviewAsync("Describe this photo"), $"The panel of {SamplePhotos.VideoName} offers \"Describe this photo\".");
         });
         PhotosReview.LeaveLarge(window);
         RequireBar(PhotosReview.LargePlayerEmpty(window), "The player still held the video after the large view was left.");

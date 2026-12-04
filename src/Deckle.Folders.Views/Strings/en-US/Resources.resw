@@ -278,7 +278,6 @@
   <data name="Photos_Section_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Photos_Description_None" xml:space="preserve"><value>This photo has no description yet.</value></data>
   <data name="Photos_Description_NoneVideo" xml:space="preserve"><value>A video has no description.</value></data>
-  <data name="Photos_Description_VideoNotDescribed" xml:space="preserve"><value>A model describes photos only, not videos.</value></data>
   <data name="Photos_Description_DescribeOne" xml:space="preserve"><value>Describe this photo</value></data>
   <data name="Photos_Description_InProgress" xml:space="preserve"><value>Describing…</value></data>
   <data name="Photos_Description_Stop" xml:space="preserve"><value>Stop</value></data>

@@ -104,6 +104,12 @@ public sealed partial class FoldersWindow
         return DetailsSheet.LineShown(DetailsHost.Content as Microsoft.UI.Xaml.UIElement, FoldersText.Get("Properties_ReadFromFile"));
     }
 
+    public async Task<bool> DetailsButtonShownForReviewAsync(string text)
+    {
+        await PropertiesEditorPresentForReviewAsync();
+        return DetailsSheet.ButtonShown(DetailsHost.Content as Microsoft.UI.Xaml.UIElement, text);
+    }
+
     // The size the pane of a selected folder shows, waiting for the measure;
     // null when the pane draws no size row, or when the grey shape still
     // stands in its place after the wait.
