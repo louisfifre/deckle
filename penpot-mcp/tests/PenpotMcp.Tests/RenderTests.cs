@@ -106,7 +106,7 @@ public class RenderTests
         Assert.Contains("call show_boards", session.ServerInstructions);
         Assert.Equal(["Card A", "Card B"], await rendering);
         Assert.Equal(2, result.Content.OfType<ImageContentBlock>().Count());
-        Assert.Contains("board « Card B » · page « Stats »", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
+        Assert.Contains("board « Card B » · 300×120 at 400,0 · page « Stats »", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
         Assert.Equal("Token penpot-token", host.Fake.Authorizations[host.Fake.Commands.LastIndexOf("get-page")]);
     }
 

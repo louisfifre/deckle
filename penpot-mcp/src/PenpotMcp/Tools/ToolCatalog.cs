@@ -46,9 +46,10 @@ public static class ToolCatalog
                     ("application", Str("File name, as find_designs gives it.")),
                     ("page", Str("Reference page that holds the board.")),
                     ("board", Str("Board name; « Group / Name » files the component under a group.")),
-                    ("variants", VariantsSchema())),
+                    ("variants", VariantsSchema()),
+                    ("note", Str("The component's note: the name of its control in the code, or « écart » with its reason. On a board that is already a component or a variant set, only the note is set."))),
                 async (a, ct) => new ToolOutput(await new MakeComponent(c.Api).RunAsync(
-                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ParseVariants(a), ct)),
+                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ParseVariants(a), Args.Optional(a, "note"), ct)),
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
@@ -106,7 +107,8 @@ public static class ToolCatalog
                 Args.Optional(s, "glyph"),
                 Args.Optional(s, "text_align"), Args.Optional(s, "vertical_align"), ParseShadows(s),
                 ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient"),
-                ParseVariant(s), Args.OptionalNumber(s, "background_blur")));
+                ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
+                s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace));
         }
         return result;
     }
@@ -115,7 +117,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace",
     ];
 
     private static Dictionary<string, string>? ParseVariant(JsonObject s)
@@ -264,13 +266,13 @@ public static class ToolCatalog
                     ["description"] = "What to draw.",
                 },
                 ["name"] = Str("Name of the shape."),
-                ["x"] = Num("Left edge, in page coordinates."),
-                ["y"] = Num("Top edge, in page coordinates."),
-                ["width"] = Num("Width in pixels; a component keeps its own size."),
+                ["x"] = Num("Left edge: in the board given by inside, from its left edge; otherwise in page coordinates."),
+                ["y"] = Num("Top edge: in the board given by inside, from its top edge; otherwise in page coordinates."),
+                ["width"] = Num("Width in pixels; a component keeps its own width unless it is wider, which widens its label too."),
                 ["height"] = Num("Height in pixels; a component keeps its own size."),
                 ["inside"] = Str("Board that holds the shape; omit for the page itself."),
                 ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color."),
-                ["text"] = Str("Text of a text shape."),
+                ["text"] = Str("Text of a text shape; for a component, the text that replaces its label."),
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels, for a text or an icon." },
                 ["radius"] = new JsonObject
                 {
@@ -287,11 +289,12 @@ public static class ToolCatalog
                 },
                 ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse."),
                 ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke or stroke_gradient."),
-                ["opacity"] = Num("Opacity of the whole shape, from 0 to 1; any kind but component."),
+                ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
-                ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon."),
-                ["component"] = Str("Component name in the design system, for kind component."),
+                ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon; for a component, the glyph that replaces its icon."),
+                ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
+                ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "For a board drawn on the page itself: a board of that name already there is hidden and renamed, not deleted, and this one takes its place." },
                 ["variant"] = new JsonObject
                 {
                     ["type"] = "object",

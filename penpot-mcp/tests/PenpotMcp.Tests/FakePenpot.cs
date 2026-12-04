@@ -125,6 +125,14 @@ public sealed class FakePenpot : HttpMessageHandler
         };
     }
 
+    /// <summary>A text inside the main instance of a component made by AddComponent.</summary>
+    public void AddTextToComponent(FakeFile library, string component, string name, string text, Rect rect)
+    {
+        var c = library.Components.Values.Single(v => v["name"]!.GetValue<string>() == component);
+        var page = library.Pages.Single(p => p.Id == Guid.Parse(c["mainInstancePage"]!.GetValue<string>()));
+        ApplyAddObj(page, Shapes.Text(Guid.NewGuid(), page.Id, Guid.Parse(c["mainInstanceId"]!.GetValue<string>()), name, rect, text, 14));
+    }
+
     public IReadOnlyList<string> PageList(FakeFile file) => file.Pages.Select(p => p.Name).ToList();
 
     public FakeFile FileNamed(string name) => Files.Values.Single(f => f.Name == name);
@@ -335,6 +343,16 @@ public sealed class FakePenpot : HttpMessageHandler
                 };
                 if (change["variantId"] is { } variantId) file.Components[id]["variantId"] = variantId.DeepClone();
                 if (change["variantProperties"] is { } variantProperties) file.Components[id]["variantProperties"] = variantProperties.DeepClone();
+                break;
+            }
+            case "mod-component":
+            {
+                // Penpot 2.19.3, components_list.cljc mod-component: annotation, variant-id and
+                // variant-properties are dropped when the change does not carry them.
+                var component = file.Components[Guid.Parse(change["id"]!.GetValue<string>())];
+                foreach (var key in new[] { "annotation", "variantId", "variantProperties" })
+                    if (change[key] is { } value) component[key] = value.DeepClone();
+                    else component.Remove(key);
                 break;
             }
             default:

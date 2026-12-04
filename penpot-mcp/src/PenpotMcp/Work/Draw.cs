@@ -20,7 +20,7 @@ public sealed record ShapeSpec(
     string? Font = null, int? FontWeight = null, string? Glyph = null,
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
-    IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null);
+    IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -38,7 +38,13 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> shapes, CancellationToken ct)
     {
         if (shapes.Count == 0) throw new ArgumentException("shapes is empty: give at least one shape to draw.");
-        foreach (var s in shapes) Validate(s);
+        var errors = new List<string>();
+        foreach (var s in shapes)
+        {
+            try { Validate(s); }
+            catch (ArgumentException e) { errors.Add(e.Message); }
+        }
+        if (errors.Count > 0) throw Refused(errors);
 
         var app = await _ws.FindApplicationAsync(application, ct);
         var (file, layout) = await _ws.LoadAsync(app, ct);
@@ -55,51 +61,86 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         var boards = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var variantSets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var origins = new Dictionary<Guid, (double X, double Y)>();
         foreach (var (id, shape) in objects)
         {
-            if (id == Shapes.Root || Workspace.Str(shape["type"]) != "frame") continue;
+            if (id == Shapes.Root || Workspace.Str(shape["type"]) != "frame" || Workspace.IsHidden(shape)) continue;
             var n = Workspace.Str(shape["name"]) ?? "";
             if (shape["isVariantContainer"] is JsonValue vc && vc.TryGetValue<bool>(out var isSet) && isSet) variantSets.Add(n);
             if (!boards.TryAdd(n, id)) ambiguous.Add(n);
+            origins[id] = (shape["x"]?.GetValue<double>() ?? 0, shape["y"]?.GetValue<double>() ?? 0);
+        }
+        var topBoards = Workspace.TopBoards(file, pageId);
+
+        // Every shape is checked before anything is drawn: all faults come back at once.
+        var known = new HashSet<string>(boards.Keys, StringComparer.OrdinalIgnoreCase);
+        foreach (var s in shapes)
+        {
+            if (s.Inside is not null)
+            {
+                if (!known.Contains(s.Inside))
+                    errors.Add($"{Workspace.Q(s.Name)}: no board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
+                               $"Boards: {Workspace.Names(known)}. Draw the board first, in this call or an earlier one.");
+                else if (variantSets.Contains(s.Inside))
+                    errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, or make a new variant set.");
+                else if (ambiguous.Contains(s.Inside))
+                    errors.Add($"{Workspace.Q(s.Name)}: several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(s.Inside)}: draw in a board with a unique name.");
+            }
+            if (s.Kind == "board") known.Add(s.Name);
         }
 
-        var fonts = shapes.Any(NeedsFont) ? await LoadFontsAsync(file.Id, ct) : null;
+        TeamFonts? fonts = null;
         var prepared = new TeamFont?[shapes.Count];
+        Library? library = null;
+        var components = new FoundComponent?[shapes.Count];
         for (var i = 0; i < shapes.Count; i++)
         {
             var s = shapes[i];
-            if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
-            else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
+            try
+            {
+                if (NeedsFont(s)) fonts ??= await LoadFontsAsync(file.Id, ct);
+                if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
+                else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
+                if (s.Kind == "component")
+                {
+                    library ??= await LoadLibraryAsync(file.Id, ct);
+                    components[i] = library.Find(s.Component!, s.Variant);
+                }
+            }
+            catch (InvalidOperationException e) { errors.Add($"{Workspace.Q(s.Name)}: {e.Message}"); }
         }
+        if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 
-        Library? library = null;
         var changes = new List<JsonObject>();
         var lines = new List<string>();
+        var stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         for (var index = 0; index < shapes.Count; index++)
         {
             var s = shapes[index];
             var parent = Shapes.Root;
+            var (ox, oy) = (0.0, 0.0);
             if (s.Inside is not null)
             {
-                if (!boards.TryGetValue(s.Inside, out parent))
-                    throw new InvalidOperationException(
-                        $"No board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
-                        $"Boards: {Workspace.Names(boards.Keys)}. Draw the board first, in this call or an earlier one.");
-                if (variantSets.Contains(s.Inside))
-                    throw new InvalidOperationException(
-                        $"{Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, or make a new variant set.");
-                if (ambiguous.Contains(s.Inside))
-                    throw new InvalidOperationException(
-                        $"Several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(s.Inside)}: ask the person which one is meant, or draw in a board with a unique name.");
+                parent = boards[s.Inside];
+                (ox, oy) = origins[parent];
             }
             var id = Guid.NewGuid();
-            var rect = new Rect(s.X, s.Y, s.Width, s.Height);
+            var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
+            var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
             switch (s.Kind)
             {
                 case "board":
+                    if (s.Replace)
+                        foreach (var (oldId, _) in topBoards.Where(b => PlainText.Same(b.Name, s.Name)))
+                        {
+                            var hiddenName = $"{s.Name} (remplacé {stamp})";
+                            changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
+                            lines.Add($"board {Workspace.Q(s.Name)} already there: hidden and renamed {Workspace.Q(hiddenName)}");
+                        }
                     changes.Add(Shapes.Board(id, pageId, parent, s.Name, rect, LookOf(s, DefaultBoardFill)));
-                    if (!boards.TryAdd(s.Name, id)) { boards[s.Name] = id; }
+                    boards[s.Name] = id;
+                    origins[id] = (rect.X, rect.Y);
                     break;
                 case "rectangle":
                     changes.Add(Shapes.Rectangle(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
@@ -119,23 +160,33 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     break;
                 }
                 default:
-                    library ??= await LoadLibraryAsync(file.Id, ct);
-                    var component = library.Find(s.Component!, s.Variant);
-                    var added = ComponentInstance.Instantiate(pageId, parent, parent, s.X, s.Y,
+                {
+                    var component = components[index]!;
+                    var added = ComponentInstance.Instantiate(pageId, parent, parent, rect.X, rect.Y,
                         component.LibraryId, component.Id, component.Objects, component.MainInstanceId);
                     added[0]["obj"]!["name"] = s.Name;
-                    changes.AddRange(added);
                     var main = component.Objects[component.MainInstanceId];
                     w = main["width"]!.GetValue<double>();
                     h = main["height"]!.GetValue<double>();
+                    var shown = ComponentInstance.Override(added, s.Name, s.Text,
+                        s.Glyph is null ? null : char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)), Math.Max(0, s.Width - w));
+                    w = Math.Max(w, s.Width);
+                    changes.AddRange(added);
+                    if (shown.Length > 0) where += $", {shown}";
                     break;
+                }
             }
-            lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}, {Num(w)}×{Num(h)}");
+            lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}");
         }
 
         await api.UpdateFileAsync(file, changes, ct);
         return $"drew {shapes.Count} shapes on {Workspace.Q(slot.Page.Name)}\n" + string.Join("\n", lines);
     }
+
+    private static ArgumentException Refused(IReadOnlyList<string> errors) =>
+        new(errors.Count == 1
+            ? $"Nothing was drawn. {errors[0]}"
+            : $"Nothing was drawn; {errors.Count} shapes need a fix:\n- " + string.Join("\n- ", errors));
 
     private static string Num(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -269,7 +320,11 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             if (s.Kind is "text" or "icon" && s.FontSize <= 0)
                 throw new ArgumentException($"font_size of {Workspace.Q(s.Name)} must be above 0.");
         }
-        if (s.Glyph is not null && s.Kind != "icon") Refuse(s, "glyph", "an icon");
+        if (s.Glyph is not null && s.Kind is not ("icon" or "component")) Refuse(s, "glyph", "an icon or a component");
+        if (s.Text is not null && s.Kind is not ("text" or "component" or "icon")) Refuse(s, "text", "a text or a component");
+        if (s.Replace && (s.Kind != "board" || s.Inside is not null)) Refuse(s, "replace", "a board drawn on the page itself");
+        if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))
+            throw new ArgumentException($"glyph {Workspace.Q(s.Glyph)} of {Workspace.Q(s.Name)} is not a code point, give 4 or 5 hex digits such as « E713 ».");
         if (s.Kind == "text" && string.IsNullOrEmpty(s.Text))
             throw new ArgumentException($"{Workspace.Q(s.Name)} is a text without text: give its text.");
         if (s.Kind == "icon")
@@ -366,7 +421,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 }
             if (candidates.Count == 0)
             {
-                var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"])));
+                var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"]))).Distinct();
                 throw new InvalidOperationException(
                     $"The design system has no component named {Workspace.Q(name)}. Components: {Workspace.Names(known)}.");
             }

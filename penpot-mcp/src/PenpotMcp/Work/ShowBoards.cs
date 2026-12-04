@@ -26,7 +26,8 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
             throw new InvalidOperationException($"{Workspace.Q(slot.Page.Name)} has no board to show: draw one first.");
 
         var pngs = await images.ExportAsync(file, slot.Page.Id, boards.Select(b => b.Id).ToList(), ct);
-        var text = string.Join("\n", pngs.Select(p => $"board {Workspace.Q(p.Board)} · page {Workspace.Q(slot.Page.Name)} · {Workspace.Q(app.File.Name)}"));
+        var text = string.Join("\n", pngs.Zip(boards).Select(p =>
+            $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} · {Workspace.Q(app.File.Name)}"));
         return (text, pngs.Select(p => p.Png).ToList());
     }
 }

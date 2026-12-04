@@ -96,9 +96,19 @@ public sealed class Workspace(PenpotApi api)
             $". Pages: {Names(known)}. Use find_designs to see them.");
     }
 
+    /// <summary>« W×H at X,Y » of a shape, in page coordinates.</summary>
+    public static string Box(PenpotFile file, Guid pageId, Guid id)
+    {
+        if (!file.Objects(pageId).TryGetValue(id, out var s)) return "";
+        static string N(JsonNode? n) => (n?.GetValue<double>() ?? 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return $"{N(s["width"])}×{N(s["height"])} at {N(s["x"])},{N(s["y"])}";
+    }
+
+    public static bool IsHidden(JsonObject shape) => shape["hidden"] is JsonValue v && v.TryGetValue<bool>(out var hidden) && hidden;
+
     public static string? Str(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    /// <summary>The top-level boards of a page, in the order the root frame lists them.</summary>
+    /// <summary>The visible top-level boards of a page, in the order the root frame lists them; a board hidden by a replace is left out.</summary>
     public static IReadOnlyList<(Guid Id, string Name)> TopBoards(PenpotFile file, Guid pageId)
     {
         var objects = file.Objects(pageId);
@@ -107,7 +117,7 @@ public sealed class Workspace(PenpotApi api)
         foreach (var kid in kids)
         {
             if (!Guid.TryParse(Str(kid), out var id) || !objects.TryGetValue(id, out var shape)) continue;
-            if (Str(shape["type"]) == "frame") result.Add((id, Str(shape["name"]) ?? ""));
+            if (Str(shape["type"]) == "frame" && !IsHidden(shape)) result.Add((id, Str(shape["name"]) ?? ""));
         }
         return result;
     }

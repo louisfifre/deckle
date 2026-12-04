@@ -45,7 +45,7 @@ public class ToolBehaviourTests
         Assert.Contains("page « Launcher » · references · « Outpost Tools »", text);
 
         text = await new FindDesigns(w.Api).RunAsync("MAIN Window", Ct);
-        Assert.Contains("board « Main window » · page « Launcher » · references · « Outpost Tools »", text);
+        Assert.Contains("board « Main window » · 800×600 at 0,0 · page « Launcher » · references · « Outpost Tools »", text);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class ToolBehaviourTests
         var text = await new FindDesigns(w.Api).RunAsync(null, Ct);
         Assert.Contains("application « Outpost Tools » · project « Deckle »", text);
         Assert.Contains("design system « Design System » · project « Deckle »", text);
-        Assert.Contains("board « Main window » · page « Launcher » · references · « Outpost Tools »", text);
+        Assert.Contains("board « Main window » · 800×600 at 0,0 · page « Launcher » · references · « Outpost Tools »", text);
         Assert.Contains("component « Button » · « Design System »", text);
         var lines = text.Split('\n');
         Assert.Equal(lines.Length, lines.Distinct().Count());
@@ -546,6 +546,103 @@ public class ToolBehaviourTests
         Assert.True(go["componentRoot"]!.GetValue<bool>());
     }
 
+    private static JsonObject Named(FakePenpot.FakePage page, string name) =>
+        page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == name);
+
+    private static IEnumerable<string> Runs(JsonObject text)
+    {
+        var found = new List<string>();
+        void Walk(JsonNode? n)
+        {
+            if (n is not JsonObject o) return;
+            if (o["text"] is JsonValue v && o["children"] is null) found.Add(v.GetValue<string>());
+            if (o["children"] is JsonArray kids) foreach (var k in kids) Walk(k);
+        }
+        Walk(text["content"]);
+        return found;
+    }
+
+    [Fact]
+    public async Task Draw_places_shapes_inside_a_board_from_the_board_origin()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("board", "Card", 100, 50, 300, 200)], Ct);
+        var text = await draw.RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeSpec("rectangle", "Bar", 10, 20, 200, 10, Inside: "Card"),
+            new ShapeSpec("board", "Inner", 40, 40, 100, 100, Inside: "Card"),
+            new ShapeSpec("rectangle", "Dot", 5, 5, 10, 10, Inside: "Inner"),
+        ], Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal((110.0, 70.0), (Named(page, "Bar")["x"]!.GetValue<double>(), Named(page, "Bar")["y"]!.GetValue<double>()));
+        Assert.Equal((145.0, 95.0), (Named(page, "Dot")["x"]!.GetValue<double>(), Named(page, "Dot")["y"]!.GetValue<double>()));
+        Assert.Contains("rectangle « Bar » at 10,20 in « Card », 200×10", text);
+    }
+
+    [Fact]
+    public async Task Draw_names_every_faulty_shape_at_once_and_draws_nothing()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var updates = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<ArgumentException>(() => new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeSpec("rectangle", "Good", 0, 0, 10, 10),
+            new ShapeSpec("text", "Empty", 0, 0, 10, 10),
+            new ShapeSpec("rectangle", "Flat", 0, 0, 10, 0),
+        ], Ct));
+        Assert.StartsWith("Nothing was drawn; 2 shapes need a fix:", e.Message);
+        Assert.Contains("« Empty »", e.Message);
+        Assert.Contains("« Flat »", e.Message);
+        Assert.Equal(updates, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_a_component_with_text_and_width_replaces_its_label_and_widens_it_marked_touched()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Accent", new Rect(0, 0, 120, 32));
+        w.Fake.AddTextToComponent(w.Design, "Accent", "Icon", "", new Rect(8, 8, 16, 16));
+        w.Fake.AddTextToComponent(w.Design, "Accent", "Label", "Réglages", new Rect(32, 8, 80, 16));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+
+        var text = await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Add", 0, 0, 180, 32, Component: "Accent", Text: "Ajouter un dossier", Glyph: "E8F4")], Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var root = Named(page, "Add");
+        var kids = page.Objects.Values.Where(o => o["parentId"]?.GetValue<string>() == root["id"]!.GetValue<string>()).ToList();
+        var label = kids.Single(k => Runs(k).SequenceEqual(["Ajouter un dossier"]));
+        Assert.Contains("content-group", label["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+        Assert.Equal(140, label["width"]!.GetValue<double>());
+        Assert.Contains(kids, k => Runs(k).SequenceEqual([""]));
+        Assert.Equal(180, root["width"]!.GetValue<double>());
+        Assert.EndsWith("component « Add » at 0,0, label « Ajouter un dossier », icon U+E8F4, 180×32", text);
+    }
+
+    [Fact]
+    public async Task Draw_replace_hides_and_renames_the_board_of_that_name_and_show_leaves_it_out()
+    {
+        var w = new World();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("board", "Screen", 0, 0, 100, 100)], Ct);
+        var text = await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("board", "Screen", 0, 0, 120, 100, Replace: true)], Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var boards = page.Objects.Values.Where(o => o["type"]?.GetValue<string>() == "frame" && o["id"]!.GetValue<string>() != Shapes.Root.ToString()).ToList();
+        Assert.Equal(2, boards.Count);
+        var old = boards.Single(b => b["hidden"]?.GetValue<bool>() == true);
+        Assert.StartsWith("Screen (remplacé ", old["name"]!.GetValue<string>());
+        Assert.Contains("already there: hidden and renamed", text);
+        var file = await w.Api.GetFileAsync(w.App.Id, Ct);
+        Assert.Equal(["Screen"], Workspace.TopBoards(file, page.Id).Select(b => b.Name).ToArray());
+        Assert.DoesNotContain(w.Fake.AllChanges, c => c["type"]!.GetValue<string>().StartsWith("del-"));
+    }
+
     private sealed class DesignWorld
     {
         public World W { get; } = new();
@@ -790,6 +887,26 @@ public class ToolBehaviourTests
             new MakeComponent(D.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", variants, Ct);
     }
 
+    [Fact]
+    public async Task Make_component_with_a_note_annotates_every_variant_and_a_later_note_keeps_them_variants()
+    {
+        var v = new VariantWorld();
+        var text = await new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", States(), "AccentButtonStyle", Ct);
+        Assert.EndsWith("note: « AccentButtonStyle »", text);
+        var components = v.D.System.Components.Values.ToList();
+        Assert.All(components, c => Assert.Equal("AccentButtonStyle", c["annotation"]!.GetValue<string>()));
+
+        text = await new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", null, "Button, style Accent", Ct);
+
+        Assert.Equal("note of « Button / Accent » set: « Button, style Accent » (3 variants)", text);
+        Assert.All(components, c =>
+        {
+            Assert.Equal("Button, style Accent", c["annotation"]!.GetValue<string>());
+            Assert.Equal(v.Container.ToString(), c["variantId"]!.GetValue<string>());
+            Assert.NotNull(c["variantProperties"]);
+        });
+    }
+
     private static VariantSpec V(string board, params (string Name, string Value)[] props) =>
         new(board, props.Select(p => new KeyValuePair<string, string>(p.Name, p.Value)).ToList());
 
@@ -985,7 +1102,7 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var (text, images) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Launcher", "main window", Ct);
-        Assert.Equal("board « Main window » · page « Launcher » · « Outpost Tools »", text);
+        Assert.Equal("board « Main window » · 800×600 at 0,0 · page « Launcher » · « Outpost Tools »", text);
         Assert.Equal([[1, 2, 3]], images);
     }
 }

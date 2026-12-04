@@ -31,6 +31,18 @@ public static class ComponentChanges
     public static string DescribeVariant(JsonObject c) =>
         string.Join(", ", VariantProperties(c).Select(p => $"{p.Key}={p.Value}"));
 
+    /// <summary>
+    /// The note of a component, as Penpot's editor sets it: mod-component with annotation. mod-component
+    /// drops the variant id and properties it is not given, so they are sent again.
+    /// </summary>
+    public static JsonObject Annotate(JsonObject component, string note)
+    {
+        var change = new JsonObject { ["type"] = "mod-component", ["id"] = component["id"]!.DeepClone(), ["annotation"] = note };
+        if (component["variantId"] is { } variantId) change["variantId"] = variantId.DeepClone();
+        if (component["variantProperties"] is { } props) change["variantProperties"] = props.DeepClone();
+        return change;
+    }
+
     public static bool IsDeleted(JsonObject c) => c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone;
 
     public static JsonObject AddComponent(Guid id, string name, string path, Guid mainInstanceId, Guid mainInstancePage) => new()
@@ -95,7 +107,7 @@ public static class ComponentChanges
             ("shape-ref", shape["shapeRef"]?.DeepClone()),
             ("touched", shape["touched"]?.DeepClone()));
 
-    private static JsonObject ModObj(Guid id, Guid pageId, params (string Attr, JsonNode? Val)[] sets)
+    public static JsonObject ModObj(Guid id, Guid pageId, params (string Attr, JsonNode? Val)[] sets)
     {
         var operations = new JsonArray();
         foreach (var (attr, val) in sets)

@@ -42,9 +42,9 @@ public sealed class FindDesigns(PenpotApi api)
                 var where = $"{Workspace.SectionWords(slot.Section)} · {appName}";
                 if (Matches(slot.Page.Name))
                     lines.Add($"page {Workspace.Q(slot.Page.Name)} · {where}");
-                foreach (var (_, boardName) in Workspace.TopBoards(file, slot.Page.Id))
+                foreach (var (boardId, boardName) in Workspace.TopBoards(file, slot.Page.Id))
                     if (Matches(boardName))
-                        lines.Add($"board {Workspace.Q(boardName)} · page {Workspace.Q(slot.Page.Name)} · {where}");
+                        lines.Add($"board {Workspace.Q(boardName)} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
             }
             foreach (var set in file.Components.Select(kv => kv.Value).OfType<JsonObject>()
                          .Where(c => !ComponentChanges.IsDeleted(c))

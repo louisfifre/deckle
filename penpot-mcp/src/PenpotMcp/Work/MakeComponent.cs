@@ -15,7 +15,12 @@ public sealed class MakeComponent(PenpotApi api)
     public Task<string> RunAsync(string application, string page, string board, CancellationToken ct) =>
         RunAsync(application, page, board, null, ct);
 
-    public async Task<string> RunAsync(string application, string page, string board, IReadOnlyList<VariantSpec>? variants, CancellationToken ct)
+    public Task<string> RunAsync(string application, string page, string board, IReadOnlyList<VariantSpec>? variants, CancellationToken ct) =>
+        RunAsync(application, page, board, variants, null, ct);
+
+    /// <param name="note">The component's note (Penpot's annotation): the name of its control in the code, or « écart » with its reason.
+    /// On a board that is already a component or a variant set, only the note is set.</param>
+    public async Task<string> RunAsync(string application, string page, string board, IReadOnlyList<VariantSpec>? variants, string? note, CancellationToken ct)
     {
         var set = variants is null ? null : CheckProperties(variants);
         var app = await _ws.FindApplicationAsync(application, ct);
@@ -39,11 +44,20 @@ public sealed class MakeComponent(PenpotApi api)
             throw new InvalidOperationException(
                 $"No board named {Workspace.Q(board)} on {Workspace.Q(slot.Page.Name)}. Boards: {Workspace.Names(names)}. Give one of them.");
         }
+        // The variants of a set carry the set's name: the set is the board meant.
+        if (found.Count > 1 && found.Where(kv => kv.Value["isVariantContainer"] is JsonValue vc && vc.TryGetValue<bool>(out var c) && c).ToList() is [var container])
+            found = [container];
         if (found.Count > 1)
             throw new InvalidOperationException(
                 $"Several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(board)}: ask the person which one is meant.");
         var (boardId, shape) = found[0];
         var boardName = Workspace.Str(shape["name"]) ?? "";
+
+        if (note is not null && variants is null && NoteOnly(file, boardId, shape) is { Count: > 0 } annotated)
+        {
+            await api.UpdateFileAsync(file, annotated.Select(c => ComponentChanges.Annotate(c, note)).ToList(), ct);
+            return $"note of {Workspace.Q(boardName)} set: {Workspace.Q(note)}" + (annotated.Count > 1 ? $" ({annotated.Count} variants)" : "");
+        }
 
         var seen = new HashSet<Guid>();
         for (Guid? at = boardId; at is { } id && seen.Add(id) && objects.TryGetValue(id, out var s); at = ParentOf(s))
@@ -115,8 +129,10 @@ public sealed class MakeComponent(PenpotApi api)
                 Walk(objects[childId]);
                 lines.Add(Workspace.Q(string.Join(", ", v.Properties.Select(p => $"{p.Key}={p.Value}"))));
             }
+            AddNotes(changes, note);
             await api.UpdateFileAsync(file, changes, ct);
-            return $"variant set {Workspace.Q(full)} on {Workspace.Q(slot.Page.Name)}: {set.Count} variants\n" + string.Join("\n", lines);
+            return $"variant set {Workspace.Q(full)} on {Workspace.Q(slot.Page.Name)}: {set.Count} variants\n" + string.Join("\n", lines)
+                + (note is null ? "" : $"\nnote: {Workspace.Q(note)}");
         }
 
         if (full != boardName) changes.Add(ComponentChanges.Rename(boardId, pageId, full));
@@ -124,12 +140,34 @@ public sealed class MakeComponent(PenpotApi api)
         changes.Add(ComponentChanges.AddComponent(componentId, name, path, boardId, pageId));
         changes.Add(ComponentChanges.MarkMainRoot(boardId, pageId, componentId, file.Id));
         Walk(shape);
+        AddNotes(changes, note);
 
         await api.UpdateFileAsync(file, changes, ct);
-        return $"component {Workspace.Q(full)} made from board {Workspace.Q(boardName)} on {Workspace.Q(slot.Page.Name)}";
+        return $"component {Workspace.Q(full)} made from board {Workspace.Q(boardName)} on {Workspace.Q(slot.Page.Name)}"
+            + (note is null ? "" : $", note {Workspace.Q(note)}");
 
         Guid? ParentOf(JsonObject o) =>
             Guid.TryParse(Workspace.Str(o["parentId"]), out var p) && p != Shapes.Root ? p : null;
+    }
+
+    /// <summary>add-component takes no annotation: Penpot's editor sets it with mod-component, and so does this.</summary>
+    private static void AddNotes(List<JsonObject> changes, string? note)
+    {
+        if (note is null) return;
+        foreach (var added in changes.Where(c => Workspace.Str(c["type"]) == "add-component").ToList())
+            changes.Add(ComponentChanges.Annotate(added, note));
+    }
+
+    /// <summary>The components whose main is this board, or the variants of this variant set; empty when it is neither.</summary>
+    private static List<JsonObject> NoteOnly(PenpotFile file, Guid boardId, JsonObject shape)
+    {
+        var isSet = shape["isVariantContainer"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        return file.Components.Select(kv => kv.Value).OfType<JsonObject>()
+            .Where(c => !ComponentChanges.IsDeleted(c))
+            .Where(c => isSet
+                ? Workspace.Str(c["variantId"]) == boardId.ToString()
+                : Workspace.Str(c["mainInstanceId"]) == boardId.ToString())
+            .ToList();
     }
 
     private static List<(Guid Id, string Name)> ChildBoards(

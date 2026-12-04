@@ -80,6 +80,92 @@ public static class ComponentInstance
                 : fallback.ToString())!;
     }
 
+    /// <summary>
+    /// Replaces, in the copies just made, the label (the first text that is not a lone icon glyph)
+    /// and the icon (the first text that is one glyph of the private use area), and widens the
+    /// instance and its label by widen. The copies are marked touched, so a later sync of the
+    /// library keeps them. Returns what was changed, in words; throws when the component has no such text.
+    /// </summary>
+    public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph, double widen)
+    {
+        var texts = added.Select(c => (JsonObject)c["obj"]!).Where(o => o["type"]?.GetValue<string>() == "text").ToList();
+        static bool IsGlyph(JsonObject o) =>
+            Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat) is var t
+            && t.EnumerateRunes().Count() == 1 && t.EnumerateRunes().First().Value is >= 0xE000 and <= 0xF8FF;
+        var said = new List<string>();
+        JsonObject? labelShape = null;
+        if (label is not null || widen > 0)
+        {
+            labelShape = texts.FirstOrDefault(o => !IsGlyph(o))
+                ?? throw new InvalidOperationException($"{name}: the component has no label to change: omit text and width.");
+        }
+        if (label is not null)
+        {
+            SetText(labelShape!, label);
+            said.Add($"label « {label} »");
+        }
+        if (glyph is not null)
+        {
+            var icon = texts.FirstOrDefault(IsGlyph)
+                ?? throw new InvalidOperationException($"{name}: the component has no icon to change: omit glyph.");
+            SetText(icon, glyph);
+            said.Add($"icon U+{char.ConvertToUtf32(glyph, 0):X4}");
+        }
+        if (widen > 0)
+        {
+            Widen((JsonObject)added[0]["obj"]!, widen);
+            Widen(labelShape!, widen);
+        }
+        return string.Join(", ", said);
+    }
+
+    private static IEnumerable<JsonObject> Leaves(JsonObject text)
+    {
+        var stack = new Stack<JsonNode?>();
+        stack.Push(text["content"]);
+        var found = new List<JsonObject>();
+        void Walk(JsonNode? node)
+        {
+            if (node is not JsonObject o) return;
+            if (o.ContainsKey("text") && o["children"] is null) { found.Add(o); return; }
+            if (o["children"] is JsonArray kids) foreach (var k in kids) Walk(k);
+        }
+        Walk(text["content"]);
+        return found;
+    }
+
+    /// <summary>Keeps the first paragraph and its first run, with the new text; the editor recomputes the layout.</summary>
+    private static void SetText(JsonObject text, string value)
+    {
+        var first = Leaves(text).FirstOrDefault() ?? throw new InvalidOperationException("the text has no run to change");
+        first["text"] = value;
+        if (text["content"] is JsonObject root && root["children"] is JsonArray sets && sets.FirstOrDefault() is JsonObject set
+            && set["children"] is JsonArray paragraphs && paragraphs.FirstOrDefault() is JsonObject paragraph)
+        {
+            set["children"] = new JsonArray(paragraph.DeepClone());
+            root["children"] = new JsonArray(set.DeepClone());
+            var kept = (JsonObject)((JsonObject)root["children"]![0]!)["children"]![0]!;
+            kept["children"] = new JsonArray(first.DeepClone());
+        }
+        text.Remove("positionData");
+        text["name"] = value.Length > 40 ? value[..40] : value;
+        text["touched"] = new JsonArray("content-group", "name-group");
+    }
+
+    private static void Widen(JsonObject obj, double delta)
+    {
+        Shift(obj, "width", delta);
+        if (obj["selrect"] is JsonObject sel) { Shift(sel, "width", delta); Shift(sel, "x2", delta); }
+        if (obj["points"] is JsonArray points && points.Count == 4)
+        {
+            Shift((JsonObject)points[1]!, "x", delta);
+            Shift((JsonObject)points[2]!, "x", delta);
+        }
+        var touched = obj["touched"] as JsonArray ?? new JsonArray();
+        if (!touched.Any(t => t?.GetValue<string>() == "geometry-group")) touched.Add("geometry-group");
+        obj["touched"] = touched;
+    }
+
     private static void Translate(JsonObject obj, double dx, double dy)
     {
         Shift(obj, "x", dx);
