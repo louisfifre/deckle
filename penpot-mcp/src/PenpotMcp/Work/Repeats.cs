@@ -2,13 +2,22 @@ namespace PenpotMcp.Work;
 
 /// <summary>
 /// Expands the repeat of draw_shapes before any check: a shape with a repeat becomes Count shapes, the
-/// i-th shifted by i*Dx and i*Dy; the first keeps the name, the others take it followed by their rank.
+/// i-th shifted by i*Dx and i*Dy; the first keeps the name, the others take it followed by their rank, or continue its number when it ends with one (Site 1, Site 2, Site 3).
 /// A repeated board takes along the shapes listed after it that sit inside it, at any depth, so each copy
 /// is whole; those shapes follow their own copy of the board.
 /// </summary>
 internal static class Repeats
 {
     public const int MinCount = 2, MaxCount = 50;
+
+    private static string Copy(string name, int i)
+    {
+        var digits = System.Text.RegularExpressions.Regex.Match(name, @"^(.*?)(\d+)$");
+        if (i == 0) return name;
+        return digits.Success && long.TryParse(digits.Groups[2].Value, out var number)
+            ? digits.Groups[1].Value + (number + i).ToString().PadLeft(digits.Groups[2].Length, '0')
+            : $"{name} {i + 1}";
+    }
 
     public static IReadOnlyList<ShapeSpec> Expand(IReadOnlyList<ShapeSpec> shapes)
     {
@@ -38,7 +47,7 @@ internal static class Repeats
             for (var i = 0; i < repeat.Count; i++)
             {
                 var rank = i == 0 ? "" : $" {i + 1}";
-                var board = s with { Name = s.Name + rank, X = s.X + i * repeat.Dx, Y = s.Y + i * repeat.Dy, Repeat = null };
+                var board = s with { Name = Copy(s.Name, i), X = s.X + i * repeat.Dx, Y = s.Y + i * repeat.Dy, Repeat = null };
                 result.Add(board);
                 if (inner.Count == 0) continue;
                 var renamed = inner.Select(c => c with

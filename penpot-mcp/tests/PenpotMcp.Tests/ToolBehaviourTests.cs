@@ -1936,6 +1936,17 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_repeat_continues_the_number_a_name_ends_with()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("rectangle", "Site 1", 0, 0, 10, 10, Repeat: new RepeatSpec(3, 20, 0)),
+            new ShapeSpec("rectangle", "Item 08", 0, 50, 10, 10, Repeat: new RepeatSpec(3, 20, 0)));
+        var names = w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Work")).Order().ToArray();
+        Assert.Equal(["Item 08", "Item 09", "Item 10", "Site 1", "Site 2", "Site 3"], names);
+    }
+
+    [Fact]
     public async Task Draw_repeat_of_a_board_repeats_what_sits_inside_it_with_each_copy()
     {
         var w = await WorldWithExploration();

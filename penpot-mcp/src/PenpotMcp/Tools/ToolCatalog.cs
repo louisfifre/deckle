@@ -442,7 +442,7 @@ public static class ToolCatalog
                 ["repeat"] = new JsonObject
                 {
                     ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("count"),
-                    ["description"] = "Draws this shape count times, the i-th copy (from 0) shifted by i*dx and i*dy; the first keeps the name, the others take it followed by a space and their rank (Tile 2, Tile 3...). For a board, the shapes listed after it that sit inside it are repeated with it, each copy whole.",
+                    ["description"] = "Draws this shape count times, the i-th copy (from 0) shifted by i*dx and i*dy; the first keeps the name, the others take it followed by a space and their rank (Tile 2, Tile 3...), or continue its number when it ends with one (Site 1 gives Site 2, Site 3). For a board, the shapes listed after it that sit inside it are repeated with it, each copy whole.",
                     ["properties"] = new JsonObject
                     {
                         ["count"] = new JsonObject { ["type"] = "integer", ["minimum"] = 2, ["maximum"] = 50 },
@@ -515,7 +515,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy}: the i-th copy is shifted by i*dx and i*dy and named like the first followed by its rank (Tile 2, Tile 3); a repeated board takes along the shapes listed after it that sit inside it.";
+        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy}: the i-th copy is shifted by i*dx and i*dy and named like the first followed by its rank (Tile 2, Tile 3), or continuing its number when it ends with one (Site 1, Site 2, Site 3); a repeated board takes along the shapes listed after it that sit inside it.";
 
     private const string TextMetrics =
         " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards.";
