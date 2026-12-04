@@ -511,6 +511,24 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_a_text_without_font_takes_segoe_ui_when_the_team_has_it_and_otherwise_keeps_the_default_font()
+    {
+        var w = await WorldWithExploration();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("text", "T", 0, 0, 100, 20, Text: "a", FontWeight: 600)));
+        Assert.Contains("font_weight needs a font", e.Message);
+        await DrawOnWork(w, new ShapeSpec("text", "Plain", 0, 0, 100, 20, Text: "a"));
+        Assert.Equal("sourcesanspro", Leaf(Added(w, "Plain"))["fontFamily"]!.GetValue<string>());
+
+        w.Fake.AddFont("Segoe UI", 400);
+        w.Fake.AddFont("Segoe UI", 600);
+        await DrawOnWork(w, new ShapeSpec("text", "Heavy", 0, 0, 100, 20, Text: "a", FontWeight: 600),
+            new ShapeSpec("text", "Normal", 0, 0, 100, 20, Text: "a"));
+        Assert.Equal("normal-600", Leaf(Added(w, "Heavy"))["fontVariantId"]!.GetValue<string>());
+        Assert.Equal("Segoe UI", Leaf(Added(w, "Normal"))["fontFamily"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Draw_a_text_names_the_weights_the_font_has_when_one_is_missing()
     {
         var w = await WorldWithExploration();
@@ -524,7 +542,7 @@ public class ToolBehaviourTests
     public static TheoryData<string> Refusals => new()
     {
         "radius-on-text", "stroke-width-without-stroke", "opacity-too-high", "bad-glyph",
-        "text-on-icon", "opacity-on-component", "font-weight-without-font", "fill-on-component",
+        "text-on-icon", "opacity-on-component", "fill-on-component",
         "text-align-on-rectangle", "text-align-on-icon", "vertical-align-middle", "shadow-on-text",
         "fill-with-fill-gradient", "stroke-with-stroke-gradient", "gradient-one-stop", "gradient-offset-too-high",
         "gradient-decreasing-offsets", "three-shadows", "negative-blur",
@@ -547,7 +565,6 @@ public class ToolBehaviourTests
             "bad-glyph" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "XYZ"),
             "text-on-icon" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "E713", Text: "a"),
             "opacity-on-component" => new ShapeSpec("component", "T", 0, 0, 10, 10, Component: "Button", Opacity: 0.5),
-            "font-weight-without-font" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", FontWeight: 600),
             "text-align-on-rectangle" => new ShapeSpec("rectangle", "T", 0, 0, 10, 10, TextAlign: "center"),
             "text-align-on-icon" => new ShapeSpec("icon", "T", 0, 0, 10, 10, Glyph: "E713", TextAlign: "left"),
             "vertical-align-middle" => new ShapeSpec("text", "T", 0, 0, 10, 10, Text: "a", VerticalAlign: "middle"),

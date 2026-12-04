@@ -37,6 +37,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     public const string IconFont = "Segoe Fluent Icons";
     public const int DefaultIconSize = 16;
     public const int DefaultFontWeight = 400;
+    public const string DefaultFont = "Segoe UI";
 
     private static readonly Regex Color = new("^#([0-9A-Fa-f]{2})?[0-9A-Fa-f]{6}$", RegexOptions.Compiled);
     private static readonly Regex GlyphCode = new("^[0-9A-Fa-f]{4,5}$", RegexOptions.Compiled);
@@ -109,9 +110,15 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             {
                 if (NeedsFont(s)) fonts ??= await LoadFontsAsync(api, file.Id, ct);
                 if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
-                else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
-                if (s.Runs is not null)
-                    runFonts[i] = s.Runs.Select(run => s.Font is null ? null : fonts!.Find(s.Font, run.FontWeight ?? s.FontWeight ?? DefaultFontWeight)).ToArray();
+                else if (s.Kind == "text")
+                {
+                    var family = s.Font ?? (fonts!.Has(DefaultFont) ? DefaultFont : null);
+                    if (family is null && (s.FontWeight is not null || s.Runs?.Any(run => run.FontWeight is not null) == true))
+                        throw new InvalidOperationException($"font_weight needs a font: give font too, or omit font_weight ({Workspace.Q(DefaultFont)} is not in the Penpot team).");
+                    if (family is not null) prepared[i] = fonts!.Find(family, s.FontWeight ?? DefaultFontWeight);
+                    if (s.Runs is not null && family is not null)
+                        runFonts[i] = s.Runs.Select(run => fonts!.Find(family, run.FontWeight ?? s.FontWeight ?? DefaultFontWeight)).ToArray();
+                }
                 if (s.Kind == "component")
                 {
                     library ??= await LoadLibraryAsync(file.Id, ct);
@@ -242,7 +249,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private static string Num(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 
-    private static bool NeedsFont(ShapeSpec s) => s.Kind == "icon" || s.Kind == "text" && s.Font is not null;
+    private static bool NeedsFont(ShapeSpec s) => s.Kind is "icon" or "text";
 
     private static Look LookOf(ShapeSpec s, string defaultFill)
     {
@@ -365,7 +372,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.FontWeight is not null)
         {
-            if (s.Font is null) throw new ArgumentException($"font_weight of {Workspace.Q(s.Name)} needs a font: give font too, or omit font_weight.");
+            if (s.Kind != "text") Refuse(s, "font_weight", "a text");
             if (s.FontWeight <= 0) throw new ArgumentException($"font_weight of {Workspace.Q(s.Name)} must be above 0.");
         }
         if (s.FontSize is not null)
@@ -390,8 +397,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             foreach (var run in s.Runs)
             {
                 if (run.Fill is not null) CheckColor(s, "run fill", run.Fill);
-                if (run.FontWeight is not null && s.Font is null)
-                    throw new ArgumentException($"a run of {Workspace.Q(s.Name)} has font_weight: give the text a font too.");
                 if (run.FontSize is <= 0) throw new ArgumentException($"a run of {Workspace.Q(s.Name)} has a font_size that is not above 0.");
             }
         }
@@ -435,6 +440,8 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     internal sealed class TeamFonts(List<(Guid FontId, string Family, int Weight)> rows)
     {
+        public bool Has(string family) => rows.Any(r => string.Equals(r.Family, family, StringComparison.OrdinalIgnoreCase));
+
         public TeamFont Find(string family, int weight)
         {
             var ofFamily = rows.Where(r => string.Equals(r.Family, family, StringComparison.OrdinalIgnoreCase)).ToList();
