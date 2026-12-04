@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
 using Deckle.Llm;
+using Deckle.Llm.Rewrite;
 using Deckle.Mail.Sorting.Extraction;
 using Deckle.Mail.Sorting.Reading;
+using Deckle.Security;
 using Xunit;
 
 namespace Deckle.Mail.Sorting.Tests;
@@ -11,6 +13,8 @@ namespace Deckle.Mail.Sorting.Tests;
 /// A measurement, not a test: sorts the whole corpus with a real model and writes a report.
 /// DECKLE_MAIL_EVAL picks the engine: claude:&lt;model&gt;, openai:&lt;endpoint&gt;|&lt;model&gt;,
 /// ollama:&lt;endpoint&gt;|&lt;model&gt;, dump:&lt;folder&gt;, replay:&lt;folder&gt;.
+/// claude: calls through the Claude provider of Deckle's settings, with the key
+/// Deckle stores for it, as a rewrite does; with no key stored the measure is skipped.
 /// DECKLE_MAIL_EVAL_SET picks the set: Corpus (the default, the set the prompt was tuned on) or HeldOut.
 /// DECKLE_MAIL_EVAL_OUT is the path of the Markdown report.
 /// </summary>
@@ -63,7 +67,7 @@ public class SortingEvaluation
         {
             case "claude":
                 model = argument;
-                engine = new ClaudeEngine(() => Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
+                engine = StoredClaude();
                 break;
             case "openai":
                 (var openAiEndpoint, model) = Split(argument);
@@ -105,6 +109,19 @@ public class SortingEvaluation
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         File.WriteAllText(path, report);
         TestContext.Current.SendDiagnosticMessage("Sorting evaluation written to " + path);
+    }
+
+    // The real call to Claude is played only once the owner has stored a key in
+    // Deckle: the engine comes from the provider list and the vault a rewrite uses.
+    private static IGenerationEngine StoredClaude()
+    {
+        var providers = LlmSettingsService.Instance.Current.Providers;
+        var claude = providers.FirstOrDefault(provider => provider.Kind == LlmProviderKind.Claude && provider.Enabled);
+        Assert.SkipWhen(claude is null, "No enabled Claude provider in Deckle's settings.");
+        Assert.SkipUnless(
+            SecretVault.CreateDefault().Contains(LlmProviderSecrets.ApiKeyName(claude!.Id)),
+            "No Claude key is stored in Deckle: the real call waits for one.");
+        return LlmProviderEngines.CreateDefault(() => providers).Resolve(claude.Id)!;
     }
 
     private static (string Endpoint, string Model) Split(string argument)

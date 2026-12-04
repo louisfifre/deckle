@@ -2,6 +2,8 @@
   <!-- The xunit.v3 / MTP harness comes from tests\Directory.Build.props. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Deckle.Mail.Sorting\Deckle.Mail.Sorting.csproj" />
+    <!-- The measure calls Claude through the provider list and the key a rewrite uses. -->
+    <ProjectReference Include="..\..\src\Deckle.Llm.Rewrite\Deckle.Llm.Rewrite.csproj" />
   </ItemGroup>
 
   <ItemGroup>
