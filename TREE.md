@@ -1008,6 +1008,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RenderedClock.cs
 │   │   ├── RestWalk.cs
 │   │   ├── SecurityWalk.cs
+│   │   ├── SplitWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
 │   │   ├── TypingWalk.cs
