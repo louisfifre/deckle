@@ -35,9 +35,9 @@ internal static partial class FoldersSelfCheck
         // Back, Forward, Up and Refresh: File Explorer's size and spacing.
         NavButtonsReview buttons = window.NavButtonsForReview();
         RequireBar(buttons.Shown == 4, $"The top row shows {buttons.Shown} of Back, Forward, Up and Refresh, not 4, in the wide window.");
-        RequireBar(buttons.LargestSide <= 36, $"A navigation button is {buttons.LargestSide} wide or high, over 36.");
-        RequireBar(buttons.GlyphSize == 16, $"The navigation glyphs are {buttons.GlyphSize} high, not 16.");
-        RequireBar(buttons.LargestGap <= 4, $"The navigation buttons are {buttons.LargestGap} apart, over 4.");
+        RequireBar(buttons.LargestSide <= 32, $"A navigation button is {buttons.LargestSide} wide or high, over 32.");
+        RequireBar(buttons.GlyphSize == 12, $"The navigation glyphs are {buttons.GlyphSize} high, not File Explorer's 12.");
+        RequireBar(buttons.LargestGap <= 2, $"The navigation buttons are {buttons.LargestGap} apart, over 2.");
 
         // The cards: the content and the details panel, one fill, one radius,
         // apart by the gap that frames them on the window's right and bottom
