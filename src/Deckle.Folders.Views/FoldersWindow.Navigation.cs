@@ -263,6 +263,12 @@ public sealed partial class FoldersWindow
 
     public void NavigateHomeForReview() => NavigateHome();
 
+    // Types into the address field as a person does and returns the folders it
+    // lists to complete the text; then chooses one of them, which opens it.
+    public Task<IReadOnlyList<string>> TypeAddressForReviewAsync(string text) => Address.TypeForReviewAsync(text);
+
+    public Task ChooseAddressSuggestionForReviewAsync(string suggestion) => Address.ChooseSuggestionForReviewAsync(suggestion);
+
     public bool AddressCutsASegmentForReview => Address.HasTrimmedSegment;
 
     private void OnAddressAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

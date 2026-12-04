@@ -274,6 +274,20 @@ internal sealed partial class AddressBar : UserControl
     private void OnCurrentNameTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args) =>
         ToolTipService.SetToolTip(sender, sender.IsTextTrimmed ? sender.Text : null);
 
+    // What the self-check does as a person typing in the field does: opens its
+    // text form, types, and waits for the completions the field then lists.
+    // Returns them.
+    internal async Task<IReadOnlyList<string>> TypeForReviewAsync(string text)
+    {
+        EnterTextMode();
+        PathBox.Text = text;
+        await SuggestAsync(text);
+        return PathBox.ItemsSource as IReadOnlyList<string> ?? [];
+    }
+
+    // Chooses one of the listed completions as a click on it does.
+    internal Task ChooseSuggestionForReviewAsync(string suggestion) => SubmitAsync(suggestion);
+
     private void EnterTextMode()
     {
         // From Home there is no path to start from.
@@ -290,17 +304,27 @@ internal sealed partial class AddressBar : UserControl
 
     private async void OnPathTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || Folders is not { } folders) return;
-        int request = ++_suggestionRequest;
-        string text = sender.Text;
-        IReadOnlyList<string> suggestions = await Task.Run(() => AddressResolver.Suggestions(text, folders));
-        if (request == _suggestionRequest) sender.ItemsSource = suggestions;
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+        await SuggestAsync(sender.Text);
     }
 
-    private async void OnPathSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    // The folders that complete what is typed, offered in the field's list; a
+    // newer request makes an older answer void.
+    private async Task SuggestAsync(string text)
     {
         if (Folders is not { } folders) return;
-        string text = args.ChosenSuggestion as string ?? args.QueryText;
+        int request = ++_suggestionRequest;
+        IReadOnlyList<string> suggestions = await Task.Run(() => AddressResolver.Suggestions(text, folders));
+        if (request == _suggestionRequest) PathBox.ItemsSource = suggestions;
+    }
+
+    private async void OnPathSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
+        await SubmitAsync(args.ChosenSuggestion as string ?? args.QueryText);
+
+    // What typing Enter, or choosing a suggestion, does with the text.
+    private async Task SubmitAsync(string text)
+    {
+        if (Folders is not { } folders) return;
         AddressResolution resolution = AddressResolver.Resolve(text, folders);
         if (resolution.Place is { } place)
         {
