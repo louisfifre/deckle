@@ -51,6 +51,21 @@ internal sealed partial class ContentBar : UserControl
 
     public FileListDisplay Display { get; private set; } = FileListDisplay.List;
 
+    // False until the person picks a View in the menu: the bar starts on List,
+    // which a tool with a display of its own (Media's gallery) may override.
+    public bool DisplayChosenByPerson { get; private set; }
+
+    // The tooltip of a View that cannot be chosen because the tool shows one
+    // display by its nature; null while the choice is open.
+    public string? ViewLockedTip { get; private set; }
+
+    internal void LockView(string? tooltip)
+    {
+        if (ViewLockedTip == tooltip) return;
+        ViewLockedTip = tooltip;
+        Refresh();
+    }
+
     public event Action<FileListDisplay>? DisplayChosen;
 
     public event Action? OptionsChanged;
@@ -64,6 +79,7 @@ internal sealed partial class ContentBar : UserControl
 
     internal void ChooseDisplay(FileListDisplay display)
     {
+        DisplayChosenByPerson = true;
         ShowDisplay(display);
         DisplayChosen?.Invoke(display);
     }
@@ -456,7 +472,9 @@ internal sealed partial class ContentBar : UserControl
         _propertiesSeparator.Visibility = Display == FileListDisplay.List ? Visibility.Collapsed : Visibility.Visible;
         _hideExtensionsItem.Visibility = hideExtensions;
         _propertiesMenu.Visibility = properties;
-        string view = Label("ContentBar_View", FoldersText.Get(Display switch
+        // A tool that shows a list by its nature shows it in the button too.
+        FileListDisplay shown = ViewLockedTip is null ? Display : FileListDisplay.List;
+        string view = Label("ContentBar_View", FoldersText.Get(shown switch
         {
             FileListDisplay.LargeRows => "Display_LargeRows",
             FileListDisplay.Gallery => "Display_Gallery",
@@ -473,13 +491,15 @@ internal sealed partial class ContentBar : UserControl
             ? FoldersText.Format("ContentBar_Filter_Hidden_Format", FoldersText.Get("ContentBar_Filter"), _hidden)
             : FoldersText.Get("ContentBar_Filter");
 
-        string viewGlyph = Display switch
+        string viewGlyph = shown switch
         {
             FileListDisplay.LargeRows => FoldersGlyphs.DisplayLargeRows,
             FileListDisplay.Gallery => FoldersGlyphs.DisplayGallery,
             _ => FoldersGlyphs.DisplayList,
         };
         Show(ViewButton, view, viewGlyph);
+        ViewButton.IsEnabled = ViewLockedTip is null;
+        if (ViewLockedTip is not null) ToolTipService.SetToolTip(ViewButton, ViewLockedTip);
         Show(SortButton, sort, FoldersGlyphs.Sort);
         Show(FilterButton, filter, FoldersGlyphs.Filter);
         Show(GroupButton, group, FoldersGlyphs.Group);

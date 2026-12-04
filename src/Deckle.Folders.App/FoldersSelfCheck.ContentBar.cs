@@ -5,7 +5,7 @@ namespace Deckle.Folders.App;
 // The one content bar of the window (spec, Moving among folders 7): in each
 // of Files, Media, Sizes and Map the window holds exactly one, shown, with its
 // four drop-downs enabled, at the place and the height of the first one seen;
-// the slot on its right holds the commands of Media and of Map and is empty
+// the View is disabled in Sizes and Map, with its tooltip; the slot on its right holds the commands of Media and of Map and is empty
 // in Files and in Sizes, which the window empties when the tool changes. The
 // map's file types through the bar's Filter are in WalkFoldersMapAsync. Ends
 // in Files, where the walk found it.
@@ -21,6 +21,12 @@ internal static partial class FoldersSelfCheck
             RequireBar(bar.Count == 1, $"The window held {bar.Count} content bars in the {tool} tool, not one.");
             RequireBar(bar.Visible, $"The content bar was not shown in the {tool} tool.");
             RequireBar(bar.ButtonsEnabled, $"The content bar's four buttons were not all shown and enabled in the {tool} tool.");
+            // Sizes and Map show a list by their nature: the View button stays in
+            // its place, disabled, with a tooltip that says so (spec, "Moving among
+            // folders" 5 and 7); in Files and Media it is open.
+            string? locked = tool switch { "sizes" => "Sizes shows a list", "map" => "Map shows a list", _ => null };
+            RequireBar(bar.ViewEnabled == (locked is null), $"The bar's View was {(bar.ViewEnabled ? "enabled" : "disabled")} in the {tool} tool.");
+            RequireBar(bar.ViewTip == locked, $"The bar's View said \"{bar.ViewTip}\" in the {tool} tool, not \"{locked}\".");
             RequireBar(bar.SlotHasCommands == commands,
                 $"The bar's slot {(commands ? "was empty" : "still held commands")} in the {tool} tool.");
             if (first is null)

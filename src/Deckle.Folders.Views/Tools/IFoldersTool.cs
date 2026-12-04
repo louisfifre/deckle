@@ -119,6 +119,17 @@ public interface IFoldersToolHost
     // while this one was away): the bar says it, and the tool is not told.
     void SetDisplayShown(FileListDisplay display);
 
+    // The tool shows one display by its nature (Sizes and Map show a list):
+    // the bar's View button stays in its place but is disabled, and says in its
+    // tooltip why. Null gives it back. The window clears it when another tool
+    // takes the centre, so a tool sets it again from ShowAsync.
+    void LockView(string? tooltip) { }
+
+    // Whether the person chose the View themselves, as opposed to the one the
+    // bar starts with: a tool whose own display is not the bar's first one (the
+    // gallery of Media) may then show its own until the person chooses.
+    bool DisplayChosenByPerson => true;
+
     // What the Filter drop-down offers for the folder shown: the families of
     // files the tool holds (it offers these only; none leaves the file-type
     // choices disabled), and how many files the filters hide, which its

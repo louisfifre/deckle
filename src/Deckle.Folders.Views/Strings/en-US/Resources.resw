@@ -438,6 +438,8 @@
   <data name="IconPicker_Tint_Purple" xml:space="preserve"><value>Purple</value></data>
   <!-- The bar at the top of the content: view, sort, filter, group (spec, Moving among folders 7). -->
   <data name="ContentBar_View" xml:space="preserve"><value>View</value></data>
+  <data name="ContentBar_View_Locked_Sizes" xml:space="preserve"><value>Sizes shows a list</value></data>
+  <data name="ContentBar_View_Locked_Map" xml:space="preserve"><value>Map shows a list</value></data>
   <data name="ContentBar_Sort" xml:space="preserve"><value>Sort</value></data>
   <data name="ContentBar_Filter" xml:space="preserve"><value>Filter</value></data>
   <data name="ContentBar_Group" xml:space="preserve"><value>Group</value></data>

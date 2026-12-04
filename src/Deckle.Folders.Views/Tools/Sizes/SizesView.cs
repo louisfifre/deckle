@@ -182,6 +182,7 @@ internal sealed class SizesView : UserControl, IFoldersToolView
         }
         ShowRefreshLabel();
         _host.SetBarCommands(_barCommands);
+        _host.LockView(FoldersText.Get("ContentBar_View_Locked_Sizes"));
 
         // The disk is read on the thread pool from now on, while the list
         // shows the folder: entering a folder is not held up by measuring it.

@@ -84,6 +84,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
     {
         int call = ++_showing;
         _host.SetBarCommands(Toolbar);
+        _host.LockView(FoldersText.Get("ContentBar_View_Locked_Map"));
         // Another folder: the old folder's rows, graph and total must not
         // stay up during the walk. The same folder keeps them until the new
         // ones replace them.

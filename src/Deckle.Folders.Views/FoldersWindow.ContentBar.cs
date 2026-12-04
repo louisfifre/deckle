@@ -25,6 +25,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         Bar.SetFamilies([]);
         Bar.SetLabels(new Dictionary<string, IReadOnlyList<string>>());
         Bar.SetHidden(0);
+        Bar.LockView(null);
         ((IFoldersToolHost)this).SetMarksInView(null, 0, null);
     }
 
@@ -33,6 +34,10 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     FileListDisplay IFoldersToolHost.Display => Bar.Display;
 
     void IFoldersToolHost.SetDisplayShown(FileListDisplay display) => Bar.ShowDisplay(display);
+
+    void IFoldersToolHost.LockView(string? tooltip) => Bar.LockView(tooltip);
+
+    bool IFoldersToolHost.DisplayChosenByPerson => Bar.DisplayChosenByPerson;
 
     void IFoldersToolHost.SetFilterState(IReadOnlyList<MapFileFamily> familiesPresent, int hidden,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? labelsPresent)
@@ -55,8 +60,12 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         int count = CountContentBars(RootGrid);
         bool visible = BarRow.Visibility == Visibility.Visible && Bar.ActualHeight > 0;
         Windows.Foundation.Point at = Bar.TransformToVisual(RootGrid).TransformPoint(new Windows.Foundation.Point(0, 0));
-        return new ContentBarReview(count, visible, at.X, at.Y, BarRow.ActualHeight,
-            Bar.ButtonsForReview.All(b => b.IsEnabled && b.Visibility == Visibility.Visible), BarCommands.Content is not null);
+        // The View may be disabled by the tool (Sizes, Map): it is told apart.
+        IReadOnlyList<Microsoft.UI.Xaml.Controls.DropDownButton> buttons = Bar.ButtonsForReview;
+        bool others = buttons.Skip(1).All(b => b.IsEnabled) && buttons.All(b => b.Visibility == Visibility.Visible);
+        Microsoft.UI.Xaml.Controls.DropDownButton view = buttons[0];
+        return new ContentBarReview(count, visible, at.X, at.Y, BarRow.ActualHeight, others, BarCommands.Content is not null,
+            view.IsEnabled, Bar.ViewLockedTip);
     }
 
     private static int CountContentBars(DependencyObject parent)
@@ -121,4 +130,5 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 }
 
 public sealed record ContentBarReview(
-    int Count, bool Visible, double X, double Y, double RowHeight, bool ButtonsEnabled, bool SlotHasCommands);
+    int Count, bool Visible, double X, double Y, double RowHeight, bool ButtonsEnabled, bool SlotHasCommands,
+    bool ViewEnabled = true, string? ViewTip = null);
