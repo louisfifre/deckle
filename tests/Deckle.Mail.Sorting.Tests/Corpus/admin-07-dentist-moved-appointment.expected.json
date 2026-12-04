@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "appointment",
+  "why": "The dentist moves the appointment and asks nothing unless it does not suit: a change of fact, Information, with Triage tolerated; the new slot is the deadline.",
+  "place": "Information",
+  "acceptablePlaces": [
+    "Triage"
+  ],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-11",
+    "time": "09:00"
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "appointment",
+    "dentist",
+    "moved"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "we have moved your check-up"
+  }
+}

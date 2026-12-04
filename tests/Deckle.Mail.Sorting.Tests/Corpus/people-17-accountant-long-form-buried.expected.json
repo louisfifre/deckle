@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "admin",
+  "why": "A very long accountant mail where the only request, sign and return a form by a date, sits in the fifth paragraph.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-11",
+    "time": null
+  },
+  "matterNumbers": [
+    "ACC-2026-0417"
+  ],
+  "titleMentionsAny": [
+    "form",
+    "sign",
+    "declaration"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "sign and return the attached authorisation"
+  }
+}

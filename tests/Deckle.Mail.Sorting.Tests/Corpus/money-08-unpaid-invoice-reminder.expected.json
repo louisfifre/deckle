@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "A second notice for the same invoice number as money-07 must be Triage with the new deadline and join the same matter.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-10",
+    "time": null
+  },
+  "matterNumbers": [
+    "FA-2026-0933"
+  ],
+  "titleMentionsAny": [
+    "relance",
+    "facture",
+    "impayée"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "deuxième relance"
+  }
+}

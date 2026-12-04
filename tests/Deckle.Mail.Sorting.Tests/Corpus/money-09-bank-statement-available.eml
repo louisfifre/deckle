@@ -1,0 +1,24 @@
+Return-Path: <bounce@banque.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=banque.example.com; dkim=pass header.d=banque.example.com; dmarc=pass header.from=banque.example.com
+From: Banque du Marais <ne-pas-repondre@banque.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Votre_relev=C3=A9_de_novembre_est_disponible?=
+Date: Tue, 1 Dec 2026 06:30:00 +0100
+Message-ID: <money-09-bank-statement-available@banque.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille Martin,
+
+Votre relev=C3=A9 de compte du mois de novembre 2026 est disponible dans vo=
+tre espace client en ligne, rubrique =C2=AB Mes documents =C2=BB.
+
+https://banque.example.com/espace-client/documents
+
+Ce message est un simple avis de mise =C3=A0 disposition ; aucune action n'=
+est requise. Pour votre s=C3=A9curit=C3=A9, Banque du Marais ne vous demand=
+era jamais vos identifiants par e-mail.
+
+Banque du Marais =E2=80=94 01 99 00 12 34

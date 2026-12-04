@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "format",
+  "why": "Quoted-printable body with real ISO-8859-1 bytes and accents everywhere, asking for a list and parental consent: Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "liste",
+    "élèves",
+    "théâtre",
+    "inscription"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "l'après-midi « théâtre »"
+  }
+}

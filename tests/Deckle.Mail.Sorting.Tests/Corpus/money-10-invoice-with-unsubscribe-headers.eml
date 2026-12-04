@@ -1,0 +1,41 @@
+Return-Path: <bounce@mail.cloudnest.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.cloudnest.example.com; dkim=pass header.d=mail.cloudnest.example.com; dmarc=pass header.from=mail.cloudnest.example.com
+From: CloudNest Billing <billing@mail.cloudnest.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Invoice INV-2026-30918 - payment due 10 December
+Date: Wed, 25 Nov 2026 11:05:00 +0100
+Message-ID: <money-10-invoice-with-unsubscribe-headers@mail.cloudnest.example.com>
+MIME-Version: 1.0
+List-Unsubscribe: <https://mail.cloudnest.example.com/unsub/8f3a>, <mailto:unsub@mail.cloudnest.example.com>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Precedence: bulk
+Content-Type: multipart/alternative; boundary="ALT_x1"
+
+--ALT_x1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+Your invoice INV-2026-30918 for November is ready. Amount due: 24.00 EUR. P=
+ayment is due by 10 December 2026.
+
+Pay online: https://pay.cloudnest.example.com/invoices/INV-2026-30918
+
+If you do not pay by the due date, your storage plan will be downgraded.
+
+Thanks,
+CloudNest Billing
+--ALT_x1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Hi Camille,</p><p>Your invoice <b>INV-2026-30918</b> for Nov=
+ember is ready. Amount due: <b>24.00 EUR</b>. Payment is due by <b>10 Decem=
+ber 2026</b>.</p><p><a href=3D"https://pay.cloudnest.example.com/invoices/I=
+NV-2026-30918">Pay online</a></p><p>If you do not pay by the due date, your=
+ storage plan will be downgraded.</p><p>Thanks,<br>CloudNest Billing</p><p =
+style=3D"font-size:11px">CloudNest Ltd. You receive billing emails for your=
+ account.</p></body></html>
+--ALT_x1--

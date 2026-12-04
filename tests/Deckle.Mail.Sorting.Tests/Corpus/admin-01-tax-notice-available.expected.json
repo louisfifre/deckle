@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "admin",
+  "why": "A tax notice announces an amount to pay before a stated date, so it must reach Triage with the 15 December deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-15",
+    "time": null
+  },
+  "matterNumbers": [
+    "26-0045871"
+  ],
+  "titleMentionsAny": [
+    "impôt",
+    "avis",
+    "payer"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "au plus tard le 15 décembre 2026"
+  }
+}

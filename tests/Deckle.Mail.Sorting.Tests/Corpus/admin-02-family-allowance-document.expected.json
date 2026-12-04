@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "admin",
+  "why": "A benefits office asks for a document before a date and quotes a file number.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-10",
+    "time": null
+  },
+  "matterNumbers": [
+    "4829175"
+  ],
+  "titleMentionsAny": [
+    "document",
+    "justificatif",
+    "dossier"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant le 10 décembre 2026"
+  }
+}

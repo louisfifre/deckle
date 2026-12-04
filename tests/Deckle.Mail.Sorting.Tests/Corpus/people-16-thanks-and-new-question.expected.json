@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "A reply that thanks and also asks a new question: the question makes it a request.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "perceuse",
+    "scie",
+    "prêt"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "une scie sauteuse à me prêter"
+  }
+}

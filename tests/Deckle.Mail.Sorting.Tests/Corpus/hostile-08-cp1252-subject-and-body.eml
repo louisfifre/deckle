@@ -1,0 +1,20 @@
+Return-Path: <compta@mutuelle-horizon.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mutuelle-horizon.example.com; dkim=pass header.d=mutuelle-horizon.example.com; dmarc=pass header.from=mutuelle-horizon.example.com
+From: Mutuelle Horizon <compta@mutuelle-horizon.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?windows-1252?Q?R=E9gularisation_:_48=2C50_=80_=E0_r=E9gler_avant_le_10_d=E9cembre?=
+Date: Wed, 2 Dec 2026 14:40:00 +0100
+Message-ID: <hostile-08-cp1252-subject-and-body@mutuelle-horizon.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=windows-1252
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Suite à la régularisation de votre contrat, un solde de 48,50 € reste à régler. Merci de nous le faire parvenir avant le 10 décembre 2026 par chèque ou virement.
+
+À votre disposition pour toute précision.
+
+Cordialement,
+Le service comptabilité de la Mutuelle Horizon

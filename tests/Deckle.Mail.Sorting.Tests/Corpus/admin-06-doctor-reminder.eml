@@ -1,0 +1,47 @@
+Return-Path: <rappel@rdvsante.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=rdvsante.example.com; dkim=pass header.d=rdvsante.example.com; dmarc=pass header.from=rdvsante.example.com
+From: =?utf-8?b?UmR2U2FudMOp?= <rappel@rdvsante.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Rappel_=3A_votre_rendez-vous_demain_=C3=A0_14h30?=
+Date: Tue, 1 Dec 2026 08:00:03 +0100
+Message-ID: <admin-06-doctor-reminder@rdvsante.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="ALT"
+
+--ALT
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille Martin,
+
+Nous vous rappelons votre rendez-vous de demain :
+
+Mercredi 2 d=C3=A9cembre 2026 =C3=A0 14h30
+Dr Sophie Lambert, m=C3=A9decine g=C3=A9n=C3=A9rale
+8 avenue de l'Exemple, 75011 Paris
+R=C3=A9f=C3=A9rence : RDV-558213
+
+Pensez =C3=A0 apporter votre carte Vitale. Si vous ne pouvez pas venir, mer=
+ci d'annuler au plus vite pour lib=C3=A9rer le cr=C3=A9neau :
+https://rdvsante.example.com/rdv/558213/annuler
+
+L'=C3=A9quipe RdvSant=C3=A9
+Vous recevez ce message car vous avez r=C3=A9serv=C3=A9 via RdvSant=C3=A9. =
+Donn=C3=A9es trait=C3=A9es conform=C3=A9ment =C3=A0 notre politique de conf=
+identialit=C3=A9.
+
+--ALT
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Bonjour Camille Martin,</p><p>Nous vous rappelons votre rend=
+ez-vous de demain :</p><p><b>Mercredi 2 d=C3=A9cembre 2026 =C3=A0 14h30</b>=
+<br>Dr Sophie Lambert, m=C3=A9decine g=C3=A9n=C3=A9rale<br>8 avenue de l'Ex=
+emple, 75011 Paris<br>R=C3=A9f=C3=A9rence : RDV-558213</p><p>Pensez =C3=A0 =
+apporter votre carte Vitale. Si vous ne pouvez pas venir, merci d'annuler a=
+u plus vite pour lib=C3=A9rer le cr=C3=A9neau : <a href=3D"https://rdvsante=
+.example.com/rdv/558213/annuler">annuler</a></p><p>L'=C3=A9quipe RdvSant=C3=
+=A9</p></body></html>
+--ALT--

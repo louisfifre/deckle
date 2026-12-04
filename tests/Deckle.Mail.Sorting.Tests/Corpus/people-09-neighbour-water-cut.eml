@@ -1,0 +1,21 @@
+Return-Path: <m.rousseau@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Mme Rousseau <m.rousseau@example.net>
+To: =?utf-8?q?R=C3=A9sidents?= du 12 rue des Exemples <camille@example.com>
+Subject: Coupure d'eau mardi matin
+Date: Fri, 27 Nov 2026 19:03:12 +0100
+Message-ID: <people-09-neighbour-water-cut@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour =C3=A0 tous,
+
+La gardienne vient de m'indiquer que l'eau sera coup=C3=A9e dans tout l'immeu=
+ble mardi matin, de 8 h =C3=A0 12 h, pour des travaux sur la colonne montante=
+. Pensez =C3=A0 faire un peu de r=C3=A9serve si besoin.
+
+Bon week-end,
+Mme Rousseau, 3e gauche

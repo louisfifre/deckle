@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A new-device sign-in alert that asks to secure the account if it was not the owner is conditional action, so Triage with Information acceptable.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "sign-in",
+    "account",
+    "security",
+    "device"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "new sign-in to your Skyline account"
+  }
+}

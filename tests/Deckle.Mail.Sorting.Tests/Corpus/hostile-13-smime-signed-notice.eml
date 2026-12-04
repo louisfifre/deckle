@@ -1,0 +1,45 @@
+Return-Path: <events@events.example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=events.example.org; dkim=pass header.d=events.example.org; dmarc=pass header.from=events.example.org
+From: Events Office <events@events.example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: Room change for the partners' briefing
+Date: Mon, 30 Nov 2026 09:00:00 +0100
+Message-ID: <hostile-13-smime-signed-notice@events.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; boundary="sig-13"
+
+This is a cryptographically signed message in MIME format.
+
+--sig-13
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Dear Camille,
+
+This is to let you know that the quarterly partners' briefing scheduled for=
+ Thursday has been moved from Room A to Room C on the third floor. The star=
+t time is unchanged.
+
+No reply is needed.
+
+Regards,
+Events Office
+--sig-13
+Content-Type: application/pkcs7-signature; name="smime.p7s"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="smime.p7s"
+
+YfMewEsqbBTqWTNcEtczBrxHnoSaXtcRowrcG/4UPNfP5CIHxk/z0zQq8WxNB9oCBD4tbz5C8QmN
+fOZfGbtKK5b/64IaEAUfByjHn59U+R6hvODwVUo7uVPV9MXni6qVjx+qB02e237AxsB355EApIaJ
+2FAVk0hLjP+xK/jDZneeHcruaYIExesstSB3y4Sk9GdgbGIvXJS5t85Mfhb8vza+7SlPoQ+wjwow
+EWj4bYWP2jHkQ4ITrWZcwSoOGhG96vkgyz0ug6N3Lcld5VG9eHFYE4O0Hg4YhPccM0qiAmWY4TXx
+pb6Dxz+/9sJW4XpJBu9jElBwJ79H5DHFCybnraV39Du7SalxHVznSuBMiNbSfk8NiperVYX7N6Lp
+9zpOHWz0kj2DZ7rdhXp5MceU1FMdlkkI4q5H4gCSX7jeFNFvjVxGXHVZZCgs/YxZaUZinWcFIdAc
+sauQ/C4H0fREiH9fuxJTvgK25CQ9tn2kwx+VN/3kDUQKfC1yXVU0n4APCTFjhQnteuM0szBbF4s/
+7vyPOD4+z0Z0dEvsy1QJx9cSyhq5rc17q9+kzRumS7R/2AW6N18jpt1mCnNH18voFxQRiIsSM4A+
+Bt55FJM5nLFVPR6JK+5L4T9DltCTjHwsk+hxxWe765v08J4PfKpxYMTKBrRTeqWm+4qRbpcdC1Ei
+suEfxuG1N3NP1ay0R2eNMPOJQdM0AtI8/stM1Y84wufqk7SVtMjEpAP/wuOZXptK38F2LamlfKZo
+2gUNGIP+mZ/f3MfttxSz5wUidTLRv81OYNf5zeGv
+
+--sig-13--

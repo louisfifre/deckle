@@ -1,0 +1,48 @@
+Return-Path: <bounce@factures.energie.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=factures.energie.example.com; dkim=pass header.d=factures.energie.example.com; dmarc=pass header.from=factures.energie.example.com
+From: =?utf-8?q?=C3=89nergie_Bleue?= <facturation@factures.energie.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Votre_facture_d=27=C3=A9lectricit=C3=A9_n=C2=B0_FA-2026-11842?=
+Date: Mon, 23 Nov 2026 08:12:05 +0100
+Message-ID: <money-01-electricity-invoice@factures.energie.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIX_x1"
+
+--MIX_x1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Veuillez trouver ci-joint votre facture d'=C3=A9lectricit=C3=A9 n=C2=B0 FA-=
+2026-11842 pour la p=C3=A9riode du 1er septembre au 31 octobre 2026, concer=
+nant le point de livraison du 12 rue des Exemples, 75011 Paris.
+
+Le montant de 84,20 =E2=82=AC TTC est =C3=A0 r=C3=A9gler avant le 14 d=C3=
+=A9cembre 2026, par pr=C3=A9l=C3=A8vement, virement ou paiement en ligne de=
+puis votre espace client : https://factures.energie.example.com/espace-clie=
+nt
+
+Pour toute question, notre service client vous r=C3=A9pond au 01 99 00 12 3=
+4, du lundi au vendredi de 8 h =C3=A0 18 h.
+
+Cordialement,
+Le service facturation
+=C3=89nergie Bleue
+
+=C3=89nergie Bleue, SAS au capital de 1 000 000 =E2=82=AC, 3 avenue du Test=
+, 69001 Lyon. Cet e-mail est envoy=C3=A9 automatiquement, merci de ne pas y=
+ r=C3=A9pondre.
+--MIX_x1
+Content-Type: application/pdf; name="facture-FA-2026-11842.pdf"
+Content-Disposition: attachment; filename="facture-FA-2026-11842.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDEwMF0vQ29udGVudHMgNCAwIFI+
+PmVuZG9iago0IDAgb2JqPDwvTGVuZ3RoIDYzPj5zdHJlYW0KQlQgL0YxIDEyIFRmIDEwIDUwIFRk
+IChGYWN0dXJlIEZBLTIwMjYtMTE4NDIgLSA4NCwyMCBFVVIpIFRqIEVUCmVuZHN0cmVhbSBlbmRv
+YmoKdHJhaWxlcjw8L1Jvb3QgMSAwIFI+PgolJUVPRgo=
+--MIX_x1--

@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "forward",
+  "why": "A partner forwards an insurance letter inline and explicitly asks Camille to look at it and answer.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "HAB-48213"
+  ],
+  "titleMentionsAny": [
+    "assurance",
+    "contrat",
+    "courrier"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Peux-tu regarder ce courrier"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "language": "fr",
+  "kind": "appointment",
+  "why": "A booking-platform reminder for tomorrow's appointment (relative date read against the Date header) with a 14:30 deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-02",
+    "time": "14:30"
+  },
+  "matterNumbers": [
+    "RDV-558213"
+  ],
+  "titleMentionsAny": [
+    "rendez-vous",
+    "médecin",
+    "rappel"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Pensez à apporter votre carte Vitale"
+  }
+}

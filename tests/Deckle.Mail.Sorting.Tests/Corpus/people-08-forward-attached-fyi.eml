@@ -1,0 +1,45 @@
+Return-Path: <priya.raman@example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org;
+ dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Priya Raman <priya.raman@example.org>
+To: Camille Martin <camille@example.com>
+Subject: Fwd: Your order has shipped
+Date: Fri, 27 Nov 2026 09:25:31 +0100
+Message-ID: <people-08-forward-attached-fyi@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1933335253286926209=="
+
+--===============1933335253286926209==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+FYI, nothing to do on your side. I'm just sending you the shipping notice att=
+ached so you have it for the team folder.
+
+Priya
+
+--===============1933335253286926209==
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: Northwind Books <orders@noreply.shop.example.net>
+To: Priya Raman <priya.raman@example.org>
+Subject: Your order has shipped
+Date: Fri, 27 Nov 2026 09:10:00 +0100
+Message-ID: <people-08-inner@noreply.shop.example.net>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello Priya,
+
+Your order has shipped and will arrive within 3 working days.
+
+Northwind Books
+
+--===============1933335253286926209==--

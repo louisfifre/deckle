@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "admin",
+  "why": "A rent increase announced by the landlord agency is a change of contract terms: Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "B-2019-0457"
+  ],
+  "titleMentionsAny": [
+    "loyer",
+    "révision",
+    "janvier"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "sera révisé à compter du 1er janvier 2027"
+  }
+}

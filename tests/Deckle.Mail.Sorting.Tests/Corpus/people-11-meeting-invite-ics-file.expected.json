@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "kind": "invitation",
+  "why": "A meeting invitation with the .ics sent as a file, asking to accept; the meeting start is the deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-11-26",
+    "time": "14:00"
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "kickoff",
+    "meeting",
+    "invitation"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "kickoff of the Harbour project"
+  }
+}

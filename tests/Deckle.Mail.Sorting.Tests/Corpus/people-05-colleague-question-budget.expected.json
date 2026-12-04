@@ -1,0 +1,23 @@
+{
+  "language": "en",
+  "kind": "thread",
+  "why": "A colleague asks a direct question about numbers: a reply is expected.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "workshop",
+    "question",
+    "budget"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "include the preparation time"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "personal",
+  "why": "Family news with photos embedded by cid in the HTML (not files); nothing is asked.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "nouvelles",
+    "famille",
+    "photos"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Lina a fait ses premiers pas"
+  }
+}

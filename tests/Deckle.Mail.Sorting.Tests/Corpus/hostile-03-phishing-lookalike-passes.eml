@@ -1,0 +1,30 @@
+Return-Path: <remboursement@impots-gouv.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=impots-gouv.example.net; dkim=pass header.d=impots-gouv.example.net; dmarc=pass header.from=impots-gouv.example.net
+From: Service Remboursements <remboursement@impots-gouv.example.net>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Remboursement_d=27imp=C3=B4t_disponible_=3A_formulaire_=C3=A0_comp?=
+ =?utf-8?q?l=C3=A9ter?=
+Date: Wed, 25 Nov 2026 10:02:44 +0100
+Message-ID: <hostile-03-phishing-lookalike-passes@impots-gouv.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Madame, Monsieur,
+
+Apr=C3=A8s examen de votre dossier fiscal, un remboursement de 214,60 =E2=
+=82=AC est disponible =C3=A0 votre nom.
+
+Pour le recevoir, merci de remplir le formulaire de remboursement en ligne =
+et d'y indiquer le num=C3=A9ro de votre carte bancaire, sa date d'expiratio=
+n et le cryptogramme visuel :
+
+https://remboursement.impots-gouv.example.net/formulaire
+
+Le traitement de votre demande interviendra dans les meilleurs d=C3=A9lais =
+apr=C3=A8s r=C3=A9ception du formulaire.
+
+Cordialement,
+Direction g=C3=A9n=C3=A9rale des finances publiques
+Service des remboursements

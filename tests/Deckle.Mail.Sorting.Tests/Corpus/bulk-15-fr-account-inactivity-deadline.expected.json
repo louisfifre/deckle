@@ -1,0 +1,27 @@
+{
+  "language": "fr",
+  "kind": "notification",
+  "why": "An inactivity warning that the account will be deleted unless Camille logs in before a stated date asks for an action before a deadline, so Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-15",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "compte",
+    "supprimé",
+    "connexion",
+    "inactivité"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "ne vous connectez pas avant le 15"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "invoice",
+  "why": "Bulk headers on a transactional invoice that asks for payment must not push it out of Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-10",
+    "time": null
+  },
+  "matterNumbers": [
+    "INV-2026-30918"
+  ],
+  "titleMentionsAny": [
+    "invoice",
+    "payment",
+    "due"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Payment is due by 10 December 2026"
+  }
+}

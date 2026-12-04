@@ -1,0 +1,21 @@
+Return-Path: <bounce@clients.fibre.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=clients.fibre.example.net; dkim=pass header.d=clients.fibre.example.net; dmarc=pass header.from=clients.fibre.example.net
+From: =?utf-8?q?Fibre_Lumi=C3=A8re?= <info@clients.fibre.example.net>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?b?QXZpcyBkZSBwcsOpbMOodmVtZW50IDogMjksOTkg4oKsIGxlIDUgZMOpY2VtYnJl?=
+Date: Tue, 24 Nov 2026 07:45:10 +0100
+Message-ID: <money-02-direct-debit-notice@clients.fibre.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Nous vous informons que votre abonnement internet Fibre Lumière sera prélevé le 5 décembre 2026 pour un montant de 29,99 €, sur le compte se terminant par 0189.
+
+Aucune action n'est nécessaire de votre part. Votre facture du mois sera disponible dans votre espace abonné.
+
+À bientôt,
+Fibre Lumière — Service clients
+04 65 71 00 00

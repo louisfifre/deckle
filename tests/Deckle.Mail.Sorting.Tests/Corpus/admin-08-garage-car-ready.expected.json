@@ -1,0 +1,28 @@
+{
+  "language": "fr",
+  "kind": "admin",
+  "why": "The garage asks the owner to pick the car up before Saturday noon, relative to the mail date (Wed 2 Dec).",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-05",
+    "time": "12:00"
+  },
+  "matterNumbers": [
+    "OR-2026-1187"
+  ],
+  "titleMentionsAny": [
+    "véhicule",
+    "voiture",
+    "récupérer"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant samedi 5 décembre à 12h"
+  }
+}

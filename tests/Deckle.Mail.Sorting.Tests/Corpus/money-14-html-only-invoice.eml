@@ -1,0 +1,34 @@
+Return-Path: <bounce@atelier.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=atelier.example.com; dkim=pass header.d=atelier.example.com; dmarc=pass header.from=atelier.example.com
+From: Atelier Cuisine <factures@atelier.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Votre facture 2026-A-5521
+Date: Thu, 26 Nov 2026 13:00:00 +0100
+Message-ID: <money-14-html-only-invoice@atelier.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><meta charset=3D"utf-8"></head><body style=3D"font-family:Arial=
+,sans-serif">
+<p>Bonjour Camille Martin,</p>
+<p>Voici le d=C3=A9tail de votre facture n=C2=B0 2026-A-5521 pour votre abo=
+nnement de novembre.</p>
+<table border=3D"1" cellpadding=3D"6" cellspacing=3D"0">
+<tr><th>D=C3=A9signation</th><th>Quantit=C3=A9</th><th>Montant HT</th><th>M=
+ontant TTC</th></tr>
+<tr><td>Abonnement Atelier Cuisine</td><td>1</td><td>16,67 =E2=82=AC</td><t=
+d>20,00 =E2=82=AC</td></tr>
+<tr><td>Livraison des fiches</td><td>1</td><td>3,33 =E2=82=AC</td><td>4,00 =
+=E2=82=AC</td></tr>
+<tr><td colspan=3D"3"><b>Total =C3=A0 payer</b></td><td><b>24,00 =E2=82=AC<=
+/b></td></tr>
+</table>
+<p>Date d'=C3=A9ch=C3=A9ance : <b>9 d=C3=A9cembre 2026</b>. R=C3=A9glez en =
+ligne : <a href=3D"https://atelier.example.com/factures/2026-A-5521">payer =
+ma facture</a>.</p>
+<p>Cordialement,<br>Atelier Cuisine</p>
+<p style=3D"color:#888;font-size:11px">Atelier Cuisine SARL, 5 rue du Test,=
+ 33000 Bordeaux.</p>
+</body></html>

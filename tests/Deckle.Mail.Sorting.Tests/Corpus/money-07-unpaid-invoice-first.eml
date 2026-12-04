@@ -1,0 +1,42 @@
+Return-Path: <bounce@thermoservices.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=thermoservices.example.org; dkim=pass header.d=thermoservices.example.org; dmarc=pass header.from=thermoservices.example.org
+From: Thermo Services <compta@thermoservices.example.org>
+To: Camille Martin <camille@example.com>
+Subject: Facture FA-2026-0933
+Date: Mon, 23 Nov 2026 16:40:00 +0100
+Message-ID: <money-07-unpaid-invoice-first@thermoservices.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIX_x1"
+
+--MIX_x1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Veuillez trouver ci-joint la facture n=C2=B0 FA-2026-0933 relative =C3=A0 l=
+a r=C3=A9vision de votre chaudi=C3=A8re du 10 novembre 2026.
+
+Montant : 135,00 =E2=82=AC TTC
+=C3=89ch=C3=A9ance : 30 novembre 2026
+
+R=C3=A8glement par virement sur l'IBAN FR76 3000 6000 0112 3456 7890 189 en=
+ rappelant le num=C3=A9ro de facture, ou par ch=C3=A8que =C3=A0 l'ordre de =
+Thermo Services.
+
+Cordialement,
+Nadia Roux
+Thermo Services =E2=80=94 04 65 71 00 00
+--MIX_x1
+Content-Type: application/pdf; name="FA-2026-0933.pdf"
+Content-Disposition: attachment; filename="FA-2026-0933.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDEwMF0vQ29udGVudHMgNCAwIFI+
+PmVuZG9iago0IDAgb2JqPDwvTGVuZ3RoIDYzPj5zdHJlYW0KQlQgL0YxIDEyIFRmIDEwIDUwIFRk
+IChGYWN0dXJlIEZBLTIwMjYtMDkzMyAtIDEzNSwwMCBFVVIpIFRqIEVUCmVuZHN0cmVhbSBlbmRv
+YmoKdHJhaWxlcjw8L1Jvb3QgMSAwIFI+PgolJUVPRgo=
+--MIX_x1--

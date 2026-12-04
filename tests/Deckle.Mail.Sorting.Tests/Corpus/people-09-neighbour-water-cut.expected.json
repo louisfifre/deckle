@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "notification",
+  "why": "A neighbour announces a water cut: no action asked, but it changes the morning of Tuesday 1 December.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-01",
+    "time": "12:00"
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "eau",
+    "coupure",
+    "immeuble"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "l'eau sera coupée"
+  }
+}

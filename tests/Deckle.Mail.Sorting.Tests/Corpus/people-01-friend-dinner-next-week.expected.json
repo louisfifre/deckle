@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "personal",
+  "why": "A friend proposes a dinner and asks which evening suits, so a reply is expected without any date.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "dîner",
+    "soir",
+    "semaine"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Quel soir t'arrange le mieux"
+  }
+}

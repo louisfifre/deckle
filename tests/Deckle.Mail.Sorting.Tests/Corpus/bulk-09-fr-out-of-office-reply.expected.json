@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "auto-reply",
+  "why": "An out-of-office auto-reply to a mail of Camille must be set aside, and reading must flag Auto-Submitted.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "réponse",
+    "automatique",
+    "absence",
+    "julien"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "réponse automatique"
+  }
+}

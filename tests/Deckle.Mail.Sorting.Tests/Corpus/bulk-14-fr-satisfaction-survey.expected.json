@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "survey",
+  "why": "A satisfaction survey after a purchase is optional and changes nothing, so it is set aside as NoActionNeeded.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [
+    "ML-2026-55012"
+  ],
+  "titleMentionsAny": [
+    "avis",
+    "commande",
+    "enquête",
+    "satisfaction"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Votre avis nous intéresse"
+  }
+}
