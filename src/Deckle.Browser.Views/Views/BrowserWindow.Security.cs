@@ -494,7 +494,7 @@ public sealed partial class BrowserWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new TextBlock
             {
-                Text = $"{BrowserText.Get("Permission_Name_" + permission.Kind)}: "
+                Text = $"{string.Format(BrowserText.Get("Permission_Name_" + permission.Kind), permission.Scheme)}: "
                     + BrowserText.Get(permission.Decision == PermissionDecision.Allow ? "Permission_Allowed" : "Permission_Blocked"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -516,7 +516,7 @@ public sealed partial class BrowserWindow
 
     private void RemovePermission(StoredPermission permission)
     {
-        _permissions.Remove(permission.Origin, permission.Kind);
+        _permissions.Remove(permission.Origin, permission.Kind, permission.Scheme);
         SavePermissions();
     }
 
@@ -631,29 +631,91 @@ public sealed partial class BrowserWindow
 
     // ── Other apps ───────────────────────────────────────────────────────────
 
+    private int _externalCancelled;
+    private int _externalRaised;
+    private int _externalAsked;
+    private int _externalLaunched;
+    private ContentDialog? _externalDialog;
+
     private void OnLaunchingExternalUriScheme(CoreWebView2LaunchingExternalUriSchemeEventArgs args)
     {
-        // Nothing starts on its own: the page's request is cancelled and the
-        // person is asked, every time.
         args.Cancel = true;
-        if (Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)) _ = AskExternalAsync(uri);
+        _externalRaised++;
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
+            || !Uri.TryCreate(args.InitiatingOrigin, UriKind.Absolute, out Uri? from))
+        {
+            _externalCancelled++;
+            return;
+        }
+        string origin = OriginOf(from);
+        bool alwaysAllowed = _permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow;
+        ExternalLaunchAnswer answer = ExternalLaunchRule.Decide(args.IsUserInitiated, alwaysAllowed);
+        if (answer == ExternalLaunchAnswer.Cancel)
+        {
+            _externalCancelled++;
+            return;
+        }
+        _ = LaunchExternalAsync(uri, origin, from.IdnHost, answer == ExternalLaunchAnswer.Ask);
     }
 
-    private async Task AskExternalAsync(Uri uri)
+    private async Task LaunchExternalAsync(Uri uri, string origin, string host, bool ask)
     {
         try
         {
-            string name = uri.Scheme;
-            IReadOnlyList<Windows.ApplicationModel.AppInfo> handlers = await Launcher.FindUriSchemeHandlersAsync(uri.Scheme);
-            if (handlers.Count > 0 && handlers[0].DisplayInfo.DisplayName is { Length: > 0 } display) name = display;
-
-            if (await ConfirmAsync(null, string.Format(BrowserText.Get("External_Question"), name),
-                    BrowserText.Get("External_Open"), BrowserText.Get("External_Cancel")))
+            bool allowed = !ask || await AskExternalAsync(uri, origin, host);
+            if (allowed)
+            {
+                _externalLaunched++;
                 await Launcher.LaunchUriAsync(uri);
+            }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            // Nothing opened; nothing to say.
+        }
+    }
+
+    private async Task<bool> AskExternalAsync(Uri uri, string origin, string host)
+    {
+        IReadOnlyList<Windows.ApplicationModel.AppInfo> handlers = await Launcher.FindUriSchemeHandlersAsync(uri.Scheme);
+        string name = handlers.Count > 0 && handlers[0].DisplayInfo.DisplayName is { Length: > 0 } display ? display : uri.Scheme;
+
+        await _dialogGate.WaitAsync();
+        try
+        {
+            if (_permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow) return true;
+
+            var always = new CheckBox { Content = BrowserText.Get("External_Always") };
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = string.Format(BrowserText.Get("External_Title"), name, RegistrableDomain.Of(host)),
+                Content = always,
+                PrimaryButtonText = BrowserText.Get("External_Open"),
+                CloseButtonText = BrowserText.Get("External_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            _externalAsked++;
+            _externalDialog = dialog;
+            ContentDialogResult result;
+            try { result = await dialog.ShowAsync(); }
+            finally { _externalDialog = null; }
+            bool open = result == ContentDialogResult.Primary;
+            using var gesture = new GestureScope(BrowserGesture.ExternalAppAnswer);
+            if (!open)
+            {
+                gesture.Outcome = "cancelled";
+                return false;
+            }
+            if (always.IsChecked == true)
+            {
+                _permissions.Set(origin, PermissionKind.ExternalApp, PermissionDecision.Allow, uri.Scheme);
+                SavePermissions();
+            }
+            return true;
+        }
+        finally
+        {
+            _dialogGate.Release();
         }
     }
 
@@ -721,4 +783,21 @@ public sealed partial class BrowserWindow
 
     /// <summary>How many downloads this run holds.</summary>
     public int DownloadCount => _downloads.Count;
+
+    public int ExternalLaunchesCancelledForReview => _externalCancelled;
+
+    public int ExternalLaunchesRaisedForReview => _externalRaised;
+
+    public int ExternalQuestionsAskedForReview => _externalAsked;
+
+    public int ExternalLaunchesOpenedForReview => _externalLaunched;
+
+    public bool ExternalQuestionOnScreenForReview => _externalDialog is { IsLoaded: true };
+
+    public bool CancelExternalQuestionForReview()
+    {
+        if (_externalDialog is not { IsLoaded: true } dialog) return false;
+        Button? button = FindAll<Button>(dialog).FirstOrDefault(b => b.Name == "CloseButton");
+        return button is not null && InvokeByAutomation(button);
+    }
 }

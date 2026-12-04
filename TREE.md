@@ -955,6 +955,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CaptionContrast.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
+│   │   ├── ExternalLaunchRule.cs
 │   │   ├── FaviconCache.cs
 │   │   ├── FilterDownload.cs
 │   │   ├── FilterLists.cs
@@ -978,6 +979,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
+│   │   ├── SmoothScrollRule.cs
 │   │   ├── SplitRatio.cs
 │   │   ├── UboRelease.cs
 │   │   ├── VideoFrame.cs
@@ -1058,7 +1060,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SearchSettings.xaml
 │   │   │   │   ├── SearchSettings.xaml.cs
 │   │   │   │   ├── ShortcutsSettings.xaml
-│   │   │   │   └── ShortcutsSettings.xaml.cs
+│   │   │   │   ├── ShortcutsSettings.xaml.cs
+│   │   │   │   ├── SitesSettings.xaml
+│   │   │   │   └── SitesSettings.xaml.cs
 │   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
@@ -1084,6 +1088,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Settings.cs
 │   │   │   ├── BrowserWindow.SettingsReview.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.SmoothScroll.cs
 │   │   │   ├── BrowserWindow.Split.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs
@@ -3190,6 +3195,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CaptionContrastTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
+│   │   ├── ExternalLaunchRuleTests.cs
 │   │   ├── FaviconCacheTests.cs
 │   │   ├── FilterDownloadFailureTests.cs
 │   │   ├── FilterListsTests.cs
@@ -3216,6 +3222,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
+│   │   ├── SmoothScrollRuleTests.cs
 │   │   ├── SplitRatioTests.cs
 │   │   ├── UboReleaseTests.cs
 │   │   ├── VideoFrameTests.cs

@@ -284,6 +284,9 @@
   <data name="Permission_Name_ClipboardRead" xml:space="preserve">
     <value>Clipboard</value>
   </data>
+  <data name="Permission_Name_ExternalApp" xml:space="preserve">
+    <value>Open {0} app</value>
+  </data>
   <data name="Permission_Name_Other" xml:space="preserve">
     <value>Other</value>
   </data>
@@ -395,8 +398,11 @@
   <data name="Downloads_Empty" xml:space="preserve">
     <value>No downloads yet.</value>
   </data>
-  <data name="External_Question" xml:space="preserve">
-    <value>Open this link in {0}?</value>
+  <data name="External_Title" xml:space="preserve">
+    <value>Open {0} from {1}?</value>
+  </data>
+  <data name="External_Always" xml:space="preserve">
+    <value>Always allow this site to open this app</value>
   </data>
   <data name="External_Open" xml:space="preserve">
     <value>Open</value>
@@ -648,6 +654,21 @@
   </data>
   <data name="PrivacySettings_CookiesFailed" xml:space="preserve">
     <value>Cookies could not be deleted.</value>
+  </data>
+  <data name="SitesSettingsSection.Title" xml:space="preserve">
+    <value>Sites</value>
+  </data>
+  <data name="SitesSettingsSmooth.Header" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettingsSmooth.Description" xml:space="preserve">
+    <value>Off, pages scroll the way you asked, without an animation of their own. Also off whenever Windows animation effects are off.</value>
+  </data>
+  <data name="SitesSettingsSmoothSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettings_ResetSmooth" xml:space="preserve">
+    <value>Reset to off</value>
   </data>
   <data name="SettingsPage_ResetDetail" xml:space="preserve">
     <value>The search engines you added stay.</value>

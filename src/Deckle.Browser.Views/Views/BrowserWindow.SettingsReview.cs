@@ -126,4 +126,13 @@ public sealed partial class BrowserWindow
     public bool OpenAppForReview(string name) => AppsSection?.OpenForReview(name) ?? false;
 
     public bool RemoveAppForReview(string name) => ProgramsFolderForReview is not null && (AppsSection?.RemoveForReview(name) ?? false);
+
+    private SitesSettings? SitesSection => _settingsPage?.SectionList.OfType<SitesSettings>().FirstOrDefault();
+
+    public async Task<bool> SmoothScrollingForReviewAsync(bool allowed)
+    {
+        bool flipped = SitesSection?.SmoothForReview(allowed) ?? false;
+        await ScrollRulesAppliedForReview();
+        return flipped;
+    }
 }

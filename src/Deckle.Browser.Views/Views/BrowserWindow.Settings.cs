@@ -48,6 +48,7 @@ public sealed partial class BrowserWindow
     {
         _history.IsRecording = _settings.KeepHistory;
         ApplyTracking();
+        ApplyScrollRules();
     }
 
     // Tracking protection goes to the profile at once: one web view of it is enough, all follow.

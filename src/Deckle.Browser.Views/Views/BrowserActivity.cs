@@ -75,6 +75,8 @@ public enum BrowserGesture
     HistoryClear,
     CookiesDelete,
     TrackingProtection,
+    SmoothScrolling,
+    ExternalAppAnswer,
     SettingsResetAll,
     ReaderView,
     PermissionRemove,

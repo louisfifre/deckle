@@ -51,6 +51,14 @@ internal static class SettingsWalk
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-on.html"), Page("Settings visit on"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-cookie.html"), Page("Settings cookie"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-geo.html"), GeolocationPage);
+        await File.WriteAllTextAsync(Path.Combine(pages, "settings-scroll.html"),
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings scroll</title></head>"
+            + "<body style=\"margin:0\"><div style=\"height:6000px\"></div>"
+            + "<button id=\"b\" style=\"position:fixed;top:0;left:0\" onclick=\"window.scrollTo({top:2000,behavior:'smooth'});window.__after=window.scrollY;\">Scroll</button></body></html>");
+        await File.WriteAllTextAsync(Path.Combine(pages, "settings-external.html"),
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings external</title></head>"
+            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a>"
+            + "<script>setTimeout(function(){document.getElementById('m').click();},300);</script></body></html>");
         browser.MapVirtualHost(Host, pages);
 
         var failures = new List<string>();
@@ -89,7 +97,7 @@ internal static class SettingsWalk
         Record("settings-open-by-the-button", shown && browser.SettingsButtonSelectedForReview && browser.PageHostHiddenForReview,
             $"pressed={pressed}; shown={browser.SettingsShownForReview}; button selected={browser.SettingsButtonSelectedForReview}; page host hidden={browser.PageHostHiddenForReview}");
         IReadOnlyList<string> titles = browser.SettingsSectionTitlesForReview;
-        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Permissions", "Shortcuts", "Apps"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
+        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Sites", "Permissions", "Shortcuts", "Apps"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", Slug, "The settings", loaded, 0));
 
@@ -155,6 +163,36 @@ internal static class SettingsWalk
             $"at the start={level}; off -> {offLevel}; on -> {onLevel}");
         context.Step("browser/settings tracking");
 
+        const string ClickScroll = "(function(){document.getElementById('b').click();return window.__after;})()";
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-scroll.html"));
+        string offAfter = navigated ? await browser.ExecuteScriptAsync(ClickScroll) : "";
+        Record("settings-scroll-off-flattens-smooth-scrolling", navigated && offAfter == "2000", $"scrollY right after a smooth scrollTo to 2000, switch off: {offAfter}");
+
+        bool smoothOn = await browser.SmoothScrollingForReviewAsync(true);
+        bool flattened = browser.ScrollFlattenedForReview;
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-scroll.html"));
+        string onAfter = navigated ? await browser.ExecuteScriptAsync(ClickScroll) : "";
+        bool onScrolledSmoothly = double.TryParse(onAfter, out double onY) && onY < 2000;
+        Record("settings-scroll-on-lets-the-site-scroll-smoothly", smoothOn && navigated && (flattened ? onAfter == "2000" : onScrolledSmoothly),
+            $"switch on={smoothOn}; Windows animations off={flattened}; scrollY right after: {onAfter}");
+        bool smoothOff = await browser.SmoothScrollingForReviewAsync(false);
+        Record("settings-scroll-switch-back-off", smoothOff && browser.ScrollFlattenedForReview, $"switched={smoothOff}; flattened={browser.ScrollFlattenedForReview}");
+        context.Step("browser/settings scrolling");
+
+        int raisedBefore = browser.ExternalLaunchesRaisedForReview;
+        int askedBefore = browser.ExternalQuestionsAskedForReview;
+        int openedBefore = browser.ExternalLaunchesOpenedForReview;
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
+        bool questionShown = navigated && await WaitUntil(() => browser.ExternalQuestionOnScreenForReview, 5000);
+        int raised = browser.ExternalLaunchesRaisedForReview - raisedBefore;
+        int externalAsked = browser.ExternalQuestionsAskedForReview - askedBefore;
+        bool externalAnswered = questionShown && browser.CancelExternalQuestionForReview();
+        bool externalClosed = externalAnswered && await WaitUntil(() => !browser.ExternalQuestionOnScreenForReview, 3000);
+        await Task.Delay(300);
+        int externalOpened = browser.ExternalLaunchesOpenedForReview - openedBefore;
+        Record("settings-external-launch-from-a-page-asks", navigated && questionShown && raised == 1 && externalAsked == 1 && externalClosed && externalOpened == 0,
+            $"navigated={navigated}; launches the engine raised={raised}; questions asked={externalAsked}; answered Cancel={externalAnswered}; question closed={externalClosed}; launched={externalOpened}");
+        context.Step("browser/settings external");
         // ── Permissions: a tile per kind, taken back from the settings ───────────
         const string Origin = "https://browser.test";
         browser.ForgetPermissionForReview(Origin, PermissionKind.Geolocation);

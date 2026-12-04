@@ -50,18 +50,18 @@ public sealed partial class PermissionsSettings : UserControl, ISettingsSection,
         Tiles.Children.Clear();
         _removeButtons.Clear();
         _counts.Clear();
-        foreach (IGrouping<PermissionKind, StoredPermission> group in _context.Permissions.All().GroupBy(p => p.Kind))
+        foreach (IGrouping<(PermissionKind Kind, string Scheme), StoredPermission> group in _context.Permissions.All().GroupBy(p => (p.Kind, p.Scheme)))
         {
-            string kindName = BrowserText.Get("Permission_Name_" + group.Key);
+            string kindName = string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("Permission_Name_" + group.Key.Kind), group.Key.Scheme);
             int count = group.Count();
-            _counts[group.Key] = count;
+            _counts[group.Key.Kind] = _counts.GetValueOrDefault(group.Key.Kind) + count;
             var tile = new SettingsExpander
             {
                 Header = kindName,
                 Description = count == 1
                     ? BrowserText.Get("PermissionsSettings_CountOne")
                     : string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("PermissionsSettings_CountMany"), count),
-                HeaderIcon = new FontIcon { Glyph = GlyphOf(group.Key) },
+                HeaderIcon = new FontIcon { Glyph = GlyphOf(group.Key.Kind) },
             };
             AutomationProperties.SetName(tile, kindName);
             foreach (StoredPermission permission in group)
@@ -77,7 +77,7 @@ public sealed partial class PermissionsSettings : UserControl, ISettingsSection,
                 StoredPermission taken = permission;
                 button.Click += (_, _) => Remove(taken);
                 card.Content = button;
-                _removeButtons[(group.Key, site)] = button;
+                _removeButtons.TryAdd((group.Key.Kind, site), button);
                 tile.Items.Add(card);
             }
             Tiles.Children.Add(tile);
