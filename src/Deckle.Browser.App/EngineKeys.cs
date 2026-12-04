@@ -118,6 +118,18 @@ internal static class EngineKeys
         return true;
     }
 
+    /// <summary>Whether the window with the focus is the engine's input window (Chrome_RenderWidgetHostHWND),
+    /// the one the page's keys reach.</summary>
+    public static bool FocusIsEngineInput()
+    {
+        IntPtr focus = GetFocus();
+        if (focus == IntPtr.Zero) return false;
+        var name = new System.Text.StringBuilder(256);
+        return GetClassName(focus, name, name.Capacity) > 0 && name.ToString() == "Chrome_RenderWidgetHostHWND";
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT { public int X, Y; }
 
