@@ -19,27 +19,23 @@
          rows; in the gallery it sits on the picture's corner. A marked file shows
          its sign and its word beside its name, or on its picture. -->
     <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <local:FileRowTemplates />
+            </ResourceDictionary.MergedDictionaries>
         <local:FileGroupHeaderConverter x:Key="GroupHeader" />
         <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="data:ICollectionViewGroup">
             <TextBlock Text="{x:Bind Group, Converter={StaticResource GroupHeader}}"
                        Style="{StaticResource BodyStrongTextBlockStyle}"
                        Margin="4,12,0,4" />
         </DataTemplate>
-        <!-- A column's text in the heading, in the large rows' line and in the list's
-             cells: the caption style, in the secondary colour, on one line cut by an ellipsis. -->
-        <Style x:Key="ListCellTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Setter Property="TextWrapping" Value="NoWrap" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
         <!-- Explorer's compact rows, not ListView's touch-sized default. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
         <!-- The gallery's picture cell, 4:3 like File Explorer's large icons,
              wide enough for a page of a PDF to be told from another. -->
         <x:Double x:Key="FileTileWidth">160</x:Double>
         <x:Double x:Key="FileTilePreviewHeight">120</x:Double>
-        <!-- The place of the button of three dots, the same on every row (ItemMenuButton). -->
-        <GridLength x:Key="RowMenuColumnWidth">32</GridLength>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid Padding="12,8,12,0">
@@ -87,6 +83,7 @@
         </ContentControl>
 
         <ListView x:Name="Rows"
+                  ItemTemplate="{StaticResource FileListRowTemplate}"
                   Grid.Row="2"
                   Margin="0,4,0,0"
                   SelectionMode="Extended"
@@ -120,84 +117,14 @@
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 </Style>
             </ListView.ItemContainerStyle>
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="local:FileRow">
-                    <Grid AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
-                        </Grid.ColumnDefinitions>
-                        <!-- A grid, not a horizontal StackPanel: a StackPanel
-                             gives the name all the width it asks, so a long
-                             name was clipped by the column without its
-                             ellipsis. -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Grid Width="16" Height="16" VerticalAlignment="Center">
-                                <FontIcon Glyph="{x:Bind Glyph}"
-                                          FontSize="16"
-                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                          Visibility="{x:Bind GlyphVisibility, Mode=OneWay}" />
-                                <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="Uniform" />
-                            </Grid>
-                            <TextBlock Grid.Column="1"
-                                       Margin="12,0,0,0"
-                                       Text="{x:Bind Name}"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center"
-                                       local:TrimmedNameToolTip.IsEnabled="True" />
-                            <!-- The mark: a sign and its word, so that it
-                                 reads with colours off; nothing without one. -->
-                            <StackPanel Grid.Column="2"
-                                        Margin="8,0,0,0"
-                                        Orientation="Horizontal"
-                                        Spacing="4"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
-                                <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
-                                <TextBlock Text="{x:Bind MarkWord, Mode=OneWay}"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Grid>
-                        <!-- The properties the person chose, one cell each, built in
-                             code over the headings' widths (FileListCells). The
-                             size is text, or in Sizes a grey shape while a folder
-                             is not measured, in the same cell. -->
-                        <local:FileListCells Grid.Column="1">
-                            <local:FileListCells.Resources>
-                                <Style x:Key="CellTextStyle" TargetType="TextBlock" BasedOn="{StaticResource ListCellTextStyle}" />
-                                <Style x:Key="CellPlaceholderStyle" TargetType="Border">
-                                    <Setter Property="CornerRadius" Value="2" />
-                                    <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
-                                </Style>
-                                <Style x:Key="CellWarningStyle" TargetType="FontIcon">
-                                    <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
-                                </Style>
-                                <Style x:Key="CellBarStyle" TargetType="ProgressBar" BasedOn="{StaticResource DefaultProgressBarStyle}">
-                                    <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
-                                </Style>
-                            </local:FileListCells.Resources>
-                        </local:FileListCells>
-                        <local:ItemMenuButton Grid.Column="2"
-                                              Margin="12,0,0,0"
-                                              HorizontalAlignment="Right"
-                                              VerticalAlignment="Center"
-                                              MenuClick="OnRowMenuClick" />
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
+            <!-- The row: FileRowTemplates.xaml, shared with Media. -->
         </ListView>
 
         <!-- Large rows (12.16): a 32 px icon (the picture of a photo, a video or a folder's poster once it
              arrives), the name, and under it the type,
              size and date in the caption style the list's columns use. -->
         <ListView x:Name="LargeRows"
+                  ItemTemplate="{StaticResource FileLargeRowTemplate}"
                   Grid.Row="2"
                   Margin="0,4,0,0"
                   SelectionMode="Extended"
@@ -224,58 +151,7 @@
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 </Style>
             </ListView.ItemContainerStyle>
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="local:FileRow">
-                    <Grid ColumnSpacing="12"
-                          AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneWay}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource RowMenuColumnWidth}" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="32" Height="32" VerticalAlignment="Center">
-                            <FontIcon Glyph="{x:Bind Glyph}"
-                                      FontSize="24"
-                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                      Visibility="{x:Bind LargeGlyphVisibility, Mode=OneWay}" />
-                            <Image Source="{x:Bind LargeIcon, Mode=OneWay}" Stretch="Uniform"
-                                   Visibility="{x:Bind LargeIconVisibility, Mode=OneWay}" />
-                            <!-- A photo's or a video's picture, or a folder's
-                                 poster, in the icon's own 32 px cell. -->
-                            <Image Source="{x:Bind LargeThumbnail, Mode=OneWay}" Stretch="Uniform" />
-                        </Grid>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" local:TrimmedNameToolTip.IsEnabled="True" />
-                                <StackPanel Grid.Column="1"
-                                            Margin="8,0,0,0"
-                                            Orientation="Horizontal"
-                                            Spacing="4"
-                                            VerticalAlignment="Center"
-                                            Visibility="{x:Bind MarkVisibility, Mode=OneWay}">
-                                    <FontIcon Glyph="{x:Bind MarkGlyph, Mode=OneWay}" FontSize="12" />
-                                    <TextBlock Text="{x:Bind MarkWord, Mode=OneWay}"
-                                               Style="{StaticResource CaptionTextBlockStyle}"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                            </Grid>
-                            <!-- The chosen properties on one line, never wrapped,
-                                 cut by an ellipsis. -->
-                            <TextBlock Text="{x:Bind Line, Mode=OneWay}"
-                                       Style="{StaticResource ListCellTextStyle}" />
-                        </StackPanel>
-                        <local:ItemMenuButton Grid.Column="2"
-                                              HorizontalAlignment="Right"
-                                              VerticalAlignment="Center"
-                                              MenuClick="OnRowMenuClick" />
-
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
+            <!-- The row: FileRowTemplates.xaml, shared with Media. -->
         </ListView>
 
         <!-- The gallery (12.17): a tile per item, the picture of its content

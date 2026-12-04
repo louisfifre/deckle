@@ -57,4 +57,25 @@ internal sealed record ListColumn(string Id, double Width, bool RightAligned = f
         foreach (ListColumn column in columns)
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(column.Width) });
     }
+
+    // The headings over the columns, one label each, on the widths of the rows'
+    // cells (the file tool's header and Media's).
+    public static void BuildHeadings(Grid cells, IReadOnlyList<ListColumn> columns)
+    {
+        Layout(cells, columns);
+        Style style = FileRowTemplates.CellTextStyle;
+        for (int i = 0; i < columns.Count; i++)
+        {
+            var label = new TextBlock
+            {
+                Text = NameOf(columns[i].Id),
+                Style = style,
+                Margin = new Thickness(12, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = columns[i].RightAligned ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            };
+            Grid.SetColumn(label, i);
+            cells.Children.Add(label);
+        }
+    }
 }

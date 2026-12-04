@@ -32,7 +32,7 @@ internal sealed partial class FilesView
     // The rows a display has realized a container for.
     private readonly HashSet<FileRow> _realized = [];
 
-    internal IReadOnlyList<ListColumn> ColumnsNow => _columns;
+    public IReadOnlyList<ListColumn> ColumnsNow => _columns;
 
     // Listens while the view is in the window: the choice belongs to the process.
     private void WatchViewProperties()
@@ -89,24 +89,7 @@ internal sealed partial class FilesView
         if (columnsChanged || largeChanged) foreach (FileRow row in _realized.ToArray()) EnsureStored(row);
     }
 
-    private void BuildHeadings()
-    {
-        ListColumn.Layout(HeaderCells, _columns);
-        var style = (Style)Resources["ListCellTextStyle"];
-        for (int i = 0; i < _columns.Count; i++)
-        {
-            var label = new TextBlock
-            {
-                Text = ListColumn.NameOf(_columns[i].Id),
-                Style = style,
-                Margin = new Thickness(12, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = _columns[i].RightAligned ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-            };
-            Grid.SetColumn(label, i);
-            HeaderCells.Children.Add(label);
-        }
-    }
+    private void BuildHeadings() => ListColumn.BuildHeadings(HeaderCells, _columns);
 
     // ── The menu of the headings ──────────────────────────────────────────
 
@@ -159,14 +142,10 @@ internal sealed partial class FilesView
 
     // ── What the property store holds ─────────────────────────────────────
 
-    private static bool IsStoredProperty(string id) =>
-        id is not (ViewPropertyId.Name or ViewPropertyId.Modified or ViewPropertyId.Type or ViewPropertyId.Size
-            or ItemProperty.MarkId or ListColumn.ShareId);
-
     private bool ShowsStoredProperty() => Display switch
     {
-        FileListDisplay.List => _listIds.Any(IsStoredProperty),
-        FileListDisplay.LargeRows => _largeIds.Any(IsStoredProperty),
+        FileListDisplay.List => _listIds.Any(FileRowStored.IsStoredProperty),
+        FileListDisplay.LargeRows => _largeIds.Any(FileRowStored.IsStoredProperty),
         _ => false,
     };
 
@@ -174,40 +153,7 @@ internal sealed partial class FilesView
     // it was not read since the row last changed.
     private void EnsureStored(FileRow row)
     {
-        if (row.StoredRead || row.StoredRequested == row.StoredGeneration || !ShowsStoredProperty()) return;
-        _ = ReadStoredAsync(row);
-    }
-
-    private async Task ReadStoredAsync(FileRow row)
-    {
-        int generation = row.StoredGeneration;
-        row.StoredRequested = generation;
-        string path = row.Entry.Path;
-        try
-        {
-            Dictionary<string, string> values = await Task.Run(() => StoredTexts(path));
-            row.SetStored(values, generation);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // The row shows nothing for these; the next change of the item reads again.
-            row.SetStored([], generation);
-        }
-    }
-
-    // One line of text per property, as a cell and the large rows' line show
-    // it: a description on one line, the labels joined by a comma.
-    private static Dictionary<string, string> StoredTexts(string path)
-    {
-        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (ItemPropertyValue value in FoldersToolCatalog.ItemProperties.Read(path).SelectMany(g => g.Properties))
-        {
-            if (value.Property.Kind == PropertyKind.Mark) continue;
-            texts[value.Property.Id] = value.Property.Kind == PropertyKind.Text
-                ? string.Join(' ', (value.Text ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                : string.Join(", ", value.Labels);
-        }
-        return texts;
+        if (ShowsStoredProperty()) FileRowStored.Ensure(row);
     }
 
     // ── What the self-check drives ────────────────────────────────────────

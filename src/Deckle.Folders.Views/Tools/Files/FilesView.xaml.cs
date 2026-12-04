@@ -40,7 +40,7 @@ namespace Deckle.Folders.Views;
 // Sizes hosts this view, not a list of its own: it is the same list, with a
 // share column and the size of every folder measured into it, so the two
 // cannot drift (SizesView).
-internal sealed partial class FilesView : UserControl, IFoldersToolView
+internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRowOwner
 {
     private readonly IFoldersToolHost _host;
     private FolderPlace? _place;

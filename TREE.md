@@ -1400,6 +1400,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.Chrome.cs
 │   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
+│   │   ├── FoldersSelfCheck.Details.cs
 │   │   ├── FoldersSelfCheck.FileKeys.cs
 │   │   ├── FoldersSelfCheck.FileSelection.cs
 │   │   ├── FoldersSelfCheck.FolderIcons.cs
@@ -1451,6 +1452,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DetailsSheet.cs
 │   │   │   ├── FileDetailsSections.cs
 │   │   │   ├── FileReading.cs
+│   │   │   ├── FolderSizeCell.cs
+│   │   │   ├── FolderSizes.cs
 │   │   │   ├── LabelChips.cs
 │   │   │   ├── LinkList.cs
 │   │   │   ├── PropertiesEditor.cs
@@ -1514,6 +1517,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
+│   │   │   │   ├── PhotosView.Properties.cs
 │   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
 │   │   │   │   ├── PhotosView.xaml

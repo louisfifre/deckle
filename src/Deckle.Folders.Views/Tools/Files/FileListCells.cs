@@ -54,7 +54,7 @@ internal sealed class FileListCells : Grid
     private IReadOnlyList<ListColumn>? OwnerColumns()
     {
         for (DependencyObject? d = this; d is not null; d = VisualTreeHelper.GetParent(d))
-            if (d is FilesView view) return view.ColumnsNow;
+            if (d is IFileRowOwner owner) return owner.ColumnsNow;
         return null;
     }
 

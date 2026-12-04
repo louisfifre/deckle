@@ -20,9 +20,12 @@ namespace Deckle.Folders.Views;
 // (FileMarkQueue), and changes nothing on the disk next to the file.
 internal sealed partial class FilesView
 {
+    // The button of three dots of a row (FileRowTemplates asks its owner).
+    public void ShowRowMenu(FrameworkElement anchor, FileRow row) => BuildMenu(row).ShowAt(anchor);
+
     private void OnRowMenuClick(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: FileRow row } anchor) BuildMenu(row).ShowAt(anchor);
+        if (sender is FrameworkElement { DataContext: FileRow row } anchor) ShowRowMenu(anchor, row);
     }
 
     // Right click, menu key, Shift+F10 and press and hold all come here. A
