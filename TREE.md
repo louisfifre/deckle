@@ -1397,6 +1397,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersContribution.cs
 │   │   ├── FoldersDataMigration.cs
 │   │   ├── FoldersSelfCheck.AddedFolders.cs
+│   │   ├── FoldersSelfCheck.AddressCompletion.cs
 │   │   ├── FoldersSelfCheck.Chrome.cs
 │   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
