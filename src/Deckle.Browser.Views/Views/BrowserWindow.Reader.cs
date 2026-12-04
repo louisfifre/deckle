@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
@@ -47,7 +48,7 @@ public sealed partial class BrowserWindow
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or JsonException or ObjectDisposedException)
         {
         }
-        panel.Reader = state;
+        SetReader(panel, state);
     }
 
     private async Task ToggleReaderAsync()
@@ -75,7 +76,7 @@ public sealed partial class BrowserWindow
                 root.GetProperty("byline").GetString(),
                 root.GetProperty("content").GetString() ?? "");
             await core.ExecuteScriptAsync(ShowScript(html));
-            panel.Reader = ReaderState.Reading;
+            SetReader(panel, ReaderState.Reading);
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or JsonException or KeyNotFoundException or ObjectDisposedException)
         {
@@ -87,9 +88,20 @@ public sealed partial class BrowserWindow
         }
     }
 
+    private void SetReader(PanelItem panel, ReaderState state)
+    {
+        panel.Reader = state;
+        if (_shown == panel) UpdateReaderButton();
+    }
+
+    private void UpdateReaderButton() =>
+        ReaderButton.Visibility = _app is null && _shown is { Reader: not ReaderState.None } ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnReaderClick(object sender, RoutedEventArgs e) => _ = ToggleReaderAsync();
+
     private void LeaveReader(PanelItem panel, CoreWebView2 core)
     {
-        panel.Reader = ReaderState.None;
+        SetReader(panel, ReaderState.None);
         core.Reload();
     }
 }

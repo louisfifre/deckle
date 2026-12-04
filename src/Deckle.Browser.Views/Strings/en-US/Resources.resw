@@ -105,6 +105,12 @@
   <data name="BrowserCaptureButton.AutomationProperties.Name" xml:space="preserve">
     <value>Capture the page (Ctrl+Shift+S)</value>
   </data>
+  <data name="BrowserReaderButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Reader view (F9)</value>
+  </data>
+  <data name="BrowserReaderButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Reader view (F9)</value>
+  </data>
   <data name="BrowserBackButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Back</value>
   </data>

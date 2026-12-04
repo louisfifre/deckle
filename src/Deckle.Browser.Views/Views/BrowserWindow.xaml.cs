@@ -760,6 +760,7 @@ public sealed partial class BrowserWindow : Window
         UpdateShield();
         SiteSettingsButton.IsEnabled = SiteName.Display(_current).Length > 0;
         UpdateNotice();
+        UpdateReaderButton();
         UpdateHistoryButtons();
     }
 

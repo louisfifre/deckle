@@ -185,6 +185,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <!-- Suggestions come from the pages visited, kept on
                              this machine: a line is the title and the domain.
@@ -210,11 +211,20 @@
                                 </DataTemplate>
                             </AutoSuggestBox.ItemTemplate>
                         </AutoSuggestBox>
+                        <Button x:Name="ReaderButton"
+                                Grid.Column="1"
+                                x:Uid="BrowserReaderButton"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Width="32" Height="32" Padding="0"
+                                Visibility="Collapsed"
+                                Click="OnReaderClick">
+                            <FontIcon Glyph="{StaticResource Icon.Browser.Reader}" FontSize="14" />
+                        </Button>
                         <!-- The blocker's state: a shield whose tooltip says how
                              many requests were blocked on this page. A state,
                              not a toggle. -->
                         <FontIcon x:Name="AdblockShield"
-                                  Grid.Column="1"
+                                  Grid.Column="2"
                                   Glyph="{StaticResource Icon.Browser.Shield}" FontSize="16"
                                   Margin="4,0,4,0"
                                   VerticalAlignment="Center"
@@ -223,7 +233,7 @@
                         <!-- Site settings: the answers kept for the page's
                              site, each with a Remove. -->
                         <local:FlyoutButton x:Name="SiteSettingsButton"
-                                Grid.Column="2"
+                                Grid.Column="3"
                                 x:Uid="BrowserSiteSettingsButton"
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="32" Height="32" Padding="0">
