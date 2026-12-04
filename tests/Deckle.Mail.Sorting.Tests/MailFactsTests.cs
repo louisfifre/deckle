@@ -25,6 +25,21 @@ public class MailFactsTests
     }
 
     [Fact]
+    public void AReplyThatCorrectsItselfIsReadFromItsLastObject()
+    {
+        // As a model answered on the synthetic set: a first object, a remark, a corrected one.
+        var facts = MailFacts.Parse("""
+            {"asks":"no","changes_something":false,"set_aside_reason":"promotion","title":"Soldes d'hiver {30 %}","deadline":null,"matter_numbers":[]}
+
+            Wait, the mail is in English, so the title should be too.
+
+            {"asks":"no","changes_something":false,"set_aside_reason":"promotion","title":"Winter sale: 30% off","deadline":null,"matter_numbers":[]}
+            """);
+
+        Assert.Equal("Winter sale: 30% off", facts.Title);
+    }
+
+    [Fact]
     public void NoActionNeededParsesAndANullStringIsNull()
     {
         var facts = MailFacts.Parse("""{"asks":"no","changes_something":false,"set_aside_reason":"no_action_needed","title":"Thanks","deadline":null,"matter_numbers":[]}""");

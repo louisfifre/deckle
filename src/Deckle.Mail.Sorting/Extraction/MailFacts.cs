@@ -29,22 +29,28 @@ public sealed record MailFacts
     {
         ArgumentNullException.ThrowIfNull(reply);
 
-        // Models wrap the object in code fences or add a sentence around it.
-        var first = reply.IndexOf('{');
-        var last = reply.LastIndexOf('}');
-        if (first < 0 || last < first)
+        // Models wrap the object in code fences or add a sentence around it, and
+        // sometimes answer, notice a mistake, and answer again: the last complete
+        // object is the one they settled on.
+        JsonDocument? document = null;
+        string? error = null;
+        foreach (var candidate in TopLevelObjects(reply))
         {
-            throw new FormatException("the reply holds no JSON object");
+            try
+            {
+                var parsed = JsonDocument.Parse(candidate, new JsonDocumentOptions { AllowTrailingCommas = true });
+                document?.Dispose();
+                document = parsed;
+            }
+            catch (JsonException exception)
+            {
+                error = exception.Message;
+            }
         }
 
-        JsonDocument document;
-        try
+        if (document is null)
         {
-            document = JsonDocument.Parse(reply[first..(last + 1)], new JsonDocumentOptions { AllowTrailingCommas = true });
-        }
-        catch (JsonException exception)
-        {
-            throw new FormatException("the reply is not valid JSON: " + exception.Message);
+            throw new FormatException(error is null ? "the reply holds no JSON object" : "the reply is not valid JSON: " + error);
         }
 
         using (document)
@@ -71,6 +77,44 @@ public sealed record MailFacts
                 Deadline = ParseDeadline(Find(root, "deadline")),
                 MatterNumbers = ParseNumbers(Find(root, "matter_numbers")),
             };
+        }
+    }
+
+    // Each balanced {...} run outside JSON strings, in order.
+    private static IEnumerable<string> TopLevelObjects(string reply)
+    {
+        var depth = 0;
+        var start = -1;
+        var inString = false;
+        for (var i = 0; i < reply.Length; i++)
+        {
+            var c = reply[i];
+            if (inString)
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == '"')
+                {
+                    inString = false;
+                }
+            }
+            else if (c == '"' && depth > 0)
+            {
+                inString = true;
+            }
+            else if (c == '{')
+            {
+                if (depth++ == 0)
+                {
+                    start = i;
+                }
+            }
+            else if (c == '}' && depth > 0 && --depth == 0)
+            {
+                yield return reply[start..(i + 1)];
+            }
         }
     }
 
