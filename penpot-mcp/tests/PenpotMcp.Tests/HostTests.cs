@@ -195,6 +195,22 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Copy_and_change_descriptions_say_that_a_copy_takes_a_new_name_and_place_and_name_renames()
+    {
+        var tools = ToolCatalog.Build(ClientProfile.Session, Context(true));
+        var copy = tools.Single(t => t.Name == "copy_board");
+        var first = copy.Description[..copy.Description.IndexOf(" to start", StringComparison.Ordinal)];
+        Assert.Contains("new name (name) and place (x, y, inside", first);
+        var properties = copy.InputSchema["properties"]!;
+        Assert.Contains("New name of the copy", properties["name"]!["description"]!.GetValue<string>());
+        Assert.Contains("x, y and inside", properties["name"]!["description"]!.GetValue<string>());
+        var change = tools.Single(t => t.Name == "change_shapes");
+        Assert.Contains("name (rename)", change.Description[..change.Description.IndexOf(". ", StringComparison.Ordinal)]);
+        var item = change.InputSchema["properties"]!["changes"]!["items"]!["properties"]!;
+        Assert.StartsWith("Renames the shape", item["name"]!["description"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Draw_and_change_descriptions_say_how_to_center_a_text_on_a_shape()
     {
         foreach (var tool in ToolCatalog.Build(ClientProfile.Session, Context(true)).Where(t => t.Name is "draw_shapes" or "change_shapes"))

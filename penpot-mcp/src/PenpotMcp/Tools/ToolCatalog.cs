@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name, variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name (rename), variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
@@ -108,7 +108,7 @@ public static class ToolCatalog
                                 ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape unless stroke_align says otherwise; « none » takes the border away."),
                                 ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
                                 ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
-                                ["name"] = Str("New name of the shape found; refused when a visible shape beside it already has that name."),
+                                ["name"] = Str("Renames the shape found: its new name; refused when a visible shape beside it already has that name."),
                                 ["stroke_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("inner", "center", "outer"), ["description"] = "Where the border sits on the edge: inner, center or outer; on a shape that has a border, or with stroke." },
                                 ["order"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("front", "back"), ["description"] = "Stacking: front puts the shape on top of its siblings, back under all of them." },
                                 ["variant"] = new JsonObject
@@ -146,12 +146,12 @@ public static class ToolCatalog
                 ReadOnly: true));
         if (c.DrawThroughApi)
             tools.Add(new("copy_board",
-                "Copies a board, even one nested in another, and all it holds under a new name and place (top level, or inside a board), to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
+                "Copies a board, even one nested in another, and all it holds under a new name (name) and place (x, y, inside: top level, or inside a board), to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
                 Schema(["application", "page", "board", "name", "x", "y"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Exploration page that receives the copy.")),
                     ("board", Str("Board to copy: its name when only one visible board of the page has it, at any depth, or Parent/Child to choose a board nested in another.")),
-                    ("name", Str("Name of the copy.")),
+                    ("name", Str("New name of the copy: the copy takes this name, not the board's, and the place given by x, y and inside.")),
                     ("x", new JsonObject { ["type"] = "number", ["description"] = "Left edge of the copy, in page coordinates; from the left of the board given by inside when there is one." }),
                     ("y", new JsonObject { ["type"] = "number", ["description"] = "Top edge of the copy, in page coordinates; from the top of the board given by inside when there is one." }),
                     ("inside", Str("Board of the receiving page that holds the copy, by name or Parent/Child; omit it to place the copy at the top level of the page.")),
