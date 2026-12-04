@@ -1459,6 +1459,23 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_in_a_design_system_file_places_its_own_components()
+    {
+        var d = new DesignWorld();
+        d.W.App.Libraries.Clear();
+        await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
+        var text = await new Draw(d.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("component", "Essai", 300, 0, 0, 0, Component: "Button / Accent")], Ct);
+        Assert.EndsWith("component « Essai » at 300,0, 120×40", text);
+        var placed = Named(d.System.Pages.Single(p => p.Name == "Composants"), "Essai");
+        Assert.Equal(d.System.Id.ToString(), placed["componentFile"]!.GetValue<string>());
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => new Draw(d.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("component", "Autre", 0, 100, 0, 0, Component: "Nothing")], Ct));
+        Assert.Contains("Components: « Button / Accent »", e.Message);
+    }
+
+    [Fact]
     public async Task Draw_places_the_variant_asked_for_and_refuses_a_missing_or_unknown_variant()
     {
         var v = new VariantWorld();

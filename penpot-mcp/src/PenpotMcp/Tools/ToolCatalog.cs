@@ -437,7 +437,7 @@ public static class ToolCatalog
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text; without it a text takes Segoe UI when the team has it, else Penpot's default font."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; for a text, with font or when the team has Segoe UI." },
                 ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
-                ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
+                ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants. In a design-system file, the file's own components can be placed as well as those of its libraries."),
                 ["runs"] = RunsSchema("For a text, instead of text: runs that follow each other in one line, each with its own fill, font_weight or font_size, e.g. a bold number and its caption."),
                 ["repeat"] = new JsonObject
                 {

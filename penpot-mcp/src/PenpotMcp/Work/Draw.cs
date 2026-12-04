@@ -126,7 +126,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 }
                 if (s.Kind == "component")
                 {
-                    library ??= await Library.LoadAsync(api, file.Id, ct);
+                    library ??= await Library.LoadAsync(api, file, ct);
                     components[i] = library.Find(s.Component!, s.Variant);
                 }
             }

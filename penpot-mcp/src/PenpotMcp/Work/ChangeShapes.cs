@@ -164,7 +164,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             var c = original;
             if (IsInstanceRoot(shape) && (c.Text is not null || c.OfInstance))
             {
-                try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines); }
+                try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines, ct); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException)
                 {
                     throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {e.Message}");
@@ -343,7 +343,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
     }
 
     private async Task<Library?> ChangeInstanceAsync(ShapeChange c, Guid id, JsonObject shape, IReadOnlyDictionary<Guid, JsonObject> objects,
-        PenpotFile file, Guid pageId, Library? library, List<JsonObject> updates, List<string> lines)
+        PenpotFile file, Guid pageId, Library? library, List<JsonObject> updates, List<string> lines, CancellationToken ct)
     {
         static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
         var name = Workspace.Str(shape["name"]) ?? "";
@@ -366,7 +366,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             return library;
         }
 
-        library ??= await Library.LoadAsync(api, file.Id, ct: default);
+        library ??= await Library.LoadAsync(api, file, ct);
         var switched = library.Switch(Guid.Parse(Workspace.Str(shape["componentFile"])!), Guid.Parse(Workspace.Str(shape["componentId"])!), c.Variant);
         var parentId = Guid.Parse(Workspace.Str(shape["parentId"])!);
         var index = (objects[parentId]["shapes"] as JsonArray ?? []).Select(k => Workspace.Str(k)).ToList().IndexOf(id.ToString());

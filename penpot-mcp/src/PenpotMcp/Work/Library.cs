@@ -8,20 +8,22 @@ internal sealed record FoundComponent(
 
 internal sealed class Library(List<(Guid LibraryId, string LibraryName, PenpotFile File, JsonObject Components)> libs)
 {
-    public static async Task<Library> LoadAsync(PenpotApi api, Guid fileId, CancellationToken ct)
+    public static async Task<Library> LoadAsync(PenpotApi api, PenpotFile file, CancellationToken ct)
     {
-        var linked = await api.CallAsync("get-file-libraries", new JsonObject { ["fileId"] = fileId.ToString() }, ct) as JsonArray
-                     ?? new JsonArray();
-        if (linked.Count == 0)
-            throw new InvalidOperationException("This file has no design system linked as a library: ask the person to link it, then call again.");
         var libs = new List<(Guid, string, PenpotFile, JsonObject)>();
+        if (file.Components.Count > 0) libs.Add((file.Id, file.Name, file, file.Components));
+        var linked = await api.CallAsync("get-file-libraries", new JsonObject { ["fileId"] = file.Id.ToString() }, ct) as JsonArray
+                     ?? new JsonArray();
         foreach (var entry in linked)
         {
             var id = Guid.Parse(Workspace.Str(entry!["id"])!);
+            if (id == file.Id) continue;
             var raw = await api.CallAsync("get-file", new JsonObject { ["id"] = id.ToString() }, ct);
             var components = raw?["data"]?["components"] as JsonObject ?? new JsonObject();
             libs.Add((id, Workspace.Str(entry["name"]) ?? "", PenpotFile.From(raw), components));
         }
+        if (libs.Count == 0)
+            throw new InvalidOperationException("This file has no component of its own and no design system linked as a library: ask the person to link it, then call again.");
         return new Library(libs);
     }
 
