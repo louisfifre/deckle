@@ -16,6 +16,9 @@ internal static partial class FoldersSelfCheck
 {
     private const double SurfaceGap = 8;
 
+    // The window's minimum width, in DIPs (FoldersWindow: PreferredMinimumWidth).
+    private const int NarrowestWidth = 500;
+
     private static async Task WalkFoldersChromeAsync(FoldersWindow window, string sample)
     {
         await window.OpenPathForReviewAsync(sample);
@@ -76,12 +79,35 @@ internal static partial class FoldersSelfCheck
         window.SetPaneOpenForReview(false);
         RequireBar(paneGap is null or <= 6, $"The \"...\" of the folder in the pane stands {paneGap} from its item's right edge, over 6.");
 
-        // A narrow window: the bar's buttons show only their glyph.
+        // The narrowest window, 500 (about as narrow as File Explorer goes): the
+        // pane minimal, the bar's buttons as glyphs, Back and Up, the whole path
+        // kept in the address (folded by its own "..."), the top row whole to the
+        // details toggle, and the details panel, pressed open, laid over the
+        // content rather than squeezing it.
+        ResizeFolders(window, NarrowestWidth, FoldersDrawnHeight);
+        await Task.Delay(400);
+        RequireBar(window.PaneMinimalForReview, $"At {NarrowestWidth} the navigation pane is not the minimal one.");
+        RequireBar(window.ContentBarCompactForReview, $"At {NarrowestWidth} the bar's buttons still show their words.");
+        // Back and Up stay reachable in the smallest window.
+        RequireBar(window.NavButtonsForReview().Shown == 2, $"At {NarrowestWidth} the top row does not hold Back and Up.");
+        RequireBar(window.TopRowClearanceForReview() >= 0,
+            $"At {NarrowestWidth} the top row runs {-window.TopRowClearanceForReview()} under the caption buttons: the details toggle is cut.");
+        RequireBar(window.AddressShowsFullPathForReview, $"At {NarrowestWidth} the address no longer holds the whole path.");
+        window.SetDetailsOnForReview(true);
+        await Task.Delay(400);
+        (bool overlaid, bool shown) = window.DetailsPlaceForReview;
+        RequireBar(shown && overlaid, $"At {NarrowestWidth} the details panel, open, did not lie over the content (shown {shown}, overlaid {overlaid}).");
+        SurfacesReview narrowSurfaces = window.SurfacesForReview();
+        RequireBar(narrowSurfaces.Details is { } narrowDetails && narrowDetails.Right <= narrowSurfaces.RootWidth + 0.5
+            && narrowSurfaces.Content.Width >= 400,
+            $"At {NarrowestWidth} the content card is {narrowSurfaces.Content.Width} wide with the details panel open.");
+        window.SetDetailsOnForReview(false);
+        // At 640, the narrow layout above the narrowest: the panel is beside the content.
         ResizeFolders(window, 640, FoldersDrawnHeight);
         await Task.Delay(400);
         RequireBar(window.ContentBarCompactForReview, "At 640 the bar's buttons still show their words.");
-        // Back and Up stay reachable in the smallest window.
         RequireBar(window.NavButtonsForReview().Shown == 2, "At 640 the top row does not hold Back and Up.");
+        RequireBar(window.AddressShowsFullPathForReview, "At 640 the address no longer holds the whole path.");
         window.SetDetailsOnForReview(false);
         ResizeFolders(window, FoldersDrawnWidth, FoldersDrawnHeight);
         await Task.Delay(400);

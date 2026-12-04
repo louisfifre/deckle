@@ -81,6 +81,24 @@ public sealed partial class FoldersWindow
         return parts.Item.ActualWidth - more.Right;
     }
 
+    // Whether the navigation pane is the minimal one (opened over the page).
+    public bool PaneMinimalForReview => Nav.PaneDisplayMode == NavigationViewPaneDisplayMode.LeftMinimal;
+
+    // How far the details toggle's right edge stands left of the caption
+    // buttons' strip, in DIPs: negative when the top row runs under them.
+    public double TopRowClearanceForReview()
+    {
+        double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
+        double captionStart = RootGrid.ActualWidth - AppWindow.TitleBar.RightInset / scale;
+        double right = DetailsToggle.TransformToVisual(RootGrid)
+            .TransformBounds(new Windows.Foundation.Rect(0, 0, DetailsToggle.ActualWidth, DetailsToggle.ActualHeight)).Right;
+        return captionStart - right;
+    }
+
+    // Whether the details panel, when it shows, lies over the content, and
+    // whether it shows.
+    public (bool Overlaid, bool Shown) DetailsPlaceForReview => (DetailsOverlaid, DetailsPanel.Visibility == Visibility.Visible);
+
     // The content bar's buttons as drawn: whether they show only their glyph.
     public bool ContentBarCompactForReview => Bar.IsCompact;
 }

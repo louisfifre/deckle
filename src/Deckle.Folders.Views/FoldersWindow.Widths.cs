@@ -19,6 +19,11 @@ public sealed partial class FoldersWindow
     // docks from: below it the window is the narrow layout.
     private const double NarrowBelowWidth = NavigationPane.DefaultDockedFromWidth;
 
+    // Below this width the details panel, which keeps its 320, would leave the
+    // content under 260: it is laid over the content's right side instead, on
+    // a solid fill, as a panel of File Explorer's narrow window is.
+    private const double DetailsOverlayBelowWidth = 600;
+
     // The title bar carries no title text (FoldersWindow.xaml); its icon is
     // hidden in the narrow layout, below.
 
@@ -52,6 +57,20 @@ public sealed partial class FoldersWindow
     private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) =>
         Bar.SetCompact(e.NewSize.Width < BarWordsFromWidth);
 
+    // Beside the content, or over it.
+    private void ApplyDetailsPlace(bool overlay)
+    {
+        DetailsOverlaid = overlay;
+        Grid.SetColumnSpan(DetailsPanel, overlay ? 2 : 1);
+        DetailsPanel.HorizontalAlignment = overlay ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+        DetailsPanel.Margin = overlay ? new Thickness(0) : new Thickness(8, 0, 0, 0);
+        if (overlay) DetailsPanel.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
+        else DetailsPanel.ClearValue(Border.BackgroundProperty);
+    }
+
+    // Whether the details panel lies over the content now (the self-check reads it).
+    internal bool DetailsOverlaid { get; private set; }
+
     // Everything is derived from the width alone, so going back to a width
     // gives back what it showed there.
     private void ApplyWidth(double width)
@@ -66,6 +85,8 @@ public sealed partial class FoldersWindow
         Visibility wide = narrow ? Visibility.Collapsed : Visibility.Visible;
         ForwardButton.Visibility = wide;
         RefreshButton.Visibility = wide;
+
+        ApplyDetailsPlace(width < DetailsOverlayBelowWidth);
 
         if (narrow == _narrow) return;
         _narrow = narrow;

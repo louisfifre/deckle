@@ -85,10 +85,11 @@ public sealed partial class FoldersWindow : Window
             Math.Min((int)(800 * scale), work.Height)));
 
         var presenter = OverlappedPresenter.Create();
-        // The narrowest layout is the narrow one (FoldersWindow.Widths.cs): Back
-        // and Up, the current folder's name, the tools as icons and the details
-        // toggle hold whole in the top row from here up.
-        presenter.PreferredMinimumWidth = (int)(640 * scale);
+        // The narrowest layout is the narrow one (FoldersWindow.Widths.cs), down
+        // to 500 DIPs, about as narrow as File Explorer goes: the pane minimal,
+        // the bar's buttons as glyphs, Back and Up, the path folded by its own
+        // "...", and the details panel closed or laid over the content.
+        presenter.PreferredMinimumWidth = (int)(500 * scale);
         presenter.PreferredMinimumHeight = (int)(480 * scale);
         AppWindow.SetPresenter(presenter);
     }
