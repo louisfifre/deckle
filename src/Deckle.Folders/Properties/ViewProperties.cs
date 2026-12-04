@@ -24,7 +24,7 @@ public static class ViewPropertyId
     public const string Size = "size";
 }
 
-// The properties each view shows, per view an ordered set of ids, kept in
+// The properties each view shows (and the gallery's one option, HideExtensions), per view an ordered set of ids, kept in
 // every folder and across restarts: a small JSON, <module>\view-properties.json,
 // written whole to a temporary file then moved over the old one, so a crash
 // leaves the old file or the new, never half of one.
@@ -54,6 +54,7 @@ public sealed class ViewProperties
     private readonly object _lock = new();
     private List<string> _list = [.. Defaults(PropertyView.List)];
     private List<string> _largeRows = [.. Defaults(PropertyView.LargeRows)];
+    private bool _hideExtensions;
 
     public ViewProperties(string moduleDirectory)
     {
@@ -67,6 +68,27 @@ public sealed class ViewProperties
     // Raised after a view's choice changed and was saved (or the save failed:
     // the choice holds until the process ends).
     public event Action<PropertyView>? Changed;
+
+    // Raised after the gallery's option changed and was saved.
+    public event Action? HideExtensionsChanged;
+
+    // The gallery's option (spec, "Looking at files" 4): the names under the
+    // tiles go without their extension. Off until the person turns it on, and
+    // kept in the same file as the views' properties.
+    public bool HideExtensions
+    {
+        get { lock (_lock) return _hideExtensions; }
+        set
+        {
+            lock (_lock)
+            {
+                if (_hideExtensions == value) return;
+                _hideExtensions = value;
+                Save();
+            }
+            HideExtensionsChanged?.Invoke();
+        }
+    }
 
     // What a view shows before the person chooses: the list, the name alone;
     // the large rows, the type and the size.
@@ -179,12 +201,14 @@ public sealed class ViewProperties
             if (file is null) throw new JsonException("The file holds no object.");
             if (file.List is not null) _list = Clean(PropertyView.List, file.List);
             if (file.LargeRows is not null) _largeRows = Clean(PropertyView.LargeRows, file.LargeRows);
+            _hideExtensions = file.HideExtensions;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
             DeckleFoldersSource.Log.ViewPropertiesLoadFailed(ex.GetType().Name);
             _list = [.. Defaults(PropertyView.List)];
             _largeRows = [.. Defaults(PropertyView.LargeRows)];
+            _hideExtensions = false;
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
@@ -195,7 +219,7 @@ public sealed class ViewProperties
         {
             Directory.CreateDirectory(_moduleDirectory);
             string tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(new StoredFile { List = [.. _list], LargeRows = [.. _largeRows] }, Json));
+            File.WriteAllText(tmp, JsonSerializer.Serialize(new StoredFile { List = [.. _list], LargeRows = [.. _largeRows], HideExtensions = _hideExtensions }, Json));
             File.Move(tmp, _path, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -210,5 +234,6 @@ public sealed class ViewProperties
         public int Version { get; set; } = 1;
         public List<string>? List { get; set; }
         public List<string>? LargeRows { get; set; }
+        public bool HideExtensions { get; set; }
     }
 }

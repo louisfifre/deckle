@@ -158,4 +158,36 @@ public sealed class ViewPropertiesTests
 
         Assert.Equal([PropertyView.LargeRows], told);
     }
+
+    [Fact]
+    public void HideExtensionsIsOffUntilChosenAndIsKeptAcrossARestart()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        var store = new ViewProperties(data);
+        int told = 0;
+        store.HideExtensionsChanged += () => told++;
+        Assert.False(store.HideExtensions);
+
+        store.HideExtensions = true;
+        store.HideExtensions = true;
+
+        Assert.Equal(1, told);
+        var again = new ViewProperties(data);
+        Assert.True(again.HideExtensions);
+        Assert.Equal([ViewPropertyId.Name], again.Of(PropertyView.List));
+    }
+
+    [Fact]
+    public void ChoosingAPropertyKeepsTheHiddenExtensionsChoice()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        var store = new ViewProperties(data);
+        store.HideExtensions = true;
+
+        store.Add(PropertyView.List, ViewPropertyId.Size);
+
+        Assert.True(new ViewProperties(data).HideExtensions);
+    }
 }

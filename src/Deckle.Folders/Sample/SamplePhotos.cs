@@ -83,6 +83,9 @@ public static class SamplePhotos
         return shoot;
     }
 
+    // A poster of plain colour, a real JPEG, for a folder's folder.jpg.
+    public static byte[] PosterJpeg() => Jpeg((150, 90, 70), []);
+
     public static IReadOnlyList<string> Names => [.. Shots.Select(s => s.Name)];
 
     // ── AVI ──────────────────────────────────────────────────────────────
