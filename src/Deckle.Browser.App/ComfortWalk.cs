@@ -784,12 +784,6 @@ internal static class ComfortWalk
             });
         }
 
-        // ── The page's own right-click menu, on the text and on the video ─
-        // The right click is the engine's own input, sent through the DevTools protocol (the pointer of the
-        // maintainer does not move). The menu is drawn inside the window (the window is off the screen), its
-        // entries read as the review reads the tab menus. Save page as and Save video frame as are checked to
-        // be there and enabled, never invoked (a save dialog would open); Copy video frame is not invoked either
-        // (the real clipboard is the maintainer's). Picture in picture runs on the page's stand-in.
         await browser.ExecuteScriptAsync("document.getElementById('v').loop = false; document.getElementById('v').style.background = '#c00'; document.body.style.minHeight = '3000px'; scrollTo(0, 40); 0");
         browser.PageMenuInRootForReview = true;
         async Task RightClickAsync(double x, double y)
@@ -901,7 +895,6 @@ internal static class ComfortWalk
                 "(function(){var r=document.getElementById('v').getBoundingClientRect();return {w:r.width,h:r.height,d:devicePixelRatio};})()"));
             double wantedW = rect.RootElement.GetProperty("w").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
             double wantedH = rect.RootElement.GetProperty("h").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
-            // The page is scrolled by 40: a clip taken without the scroll would leave the video's edge or its place.
             Windows.Graphics.Imaging.PixelDataProvider pixels = await decoder.GetPixelDataAsync();
             byte[] data = pixels.DetachPixelData();
             int width = (int)decoder.PixelWidth, height = (int)decoder.PixelHeight;
@@ -909,7 +902,6 @@ internal static class ComfortWalk
             (byte b, byte g, byte r) top = At(width / 2, 1), bottom = At(width / 2, height - 2), middle = At(width / 2, height / 2);
             await Note($"page menu: the video frame is {width}x{height} (the video {wantedW:0}x{wantedH:0}); top pixel rgb({top.r},{top.g},{top.b}), middle rgb({middle.r},{middle.g},{middle.b}), bottom rgb({bottom.r},{bottom.g},{bottom.b}); the video is red on a page of rgb(30,86,49)");
             Check(Math.Abs(width - wantedW) <= 2 && Math.Abs(height - wantedH) <= 2, $"the frame is {width}x{height}, the video {wantedW:0}x{wantedH:0}");
-            // The video's box is red (set above) on a green page: the first and last rows are red only when the clip is the video's.
             Check(top.r > 150 && top.g < 40 && bottom.r > 150 && bottom.g < 40 && middle.r > 150, "the frame's edges show the page, not the video");
         });
         browser.PageMenuInRootForReview = false;

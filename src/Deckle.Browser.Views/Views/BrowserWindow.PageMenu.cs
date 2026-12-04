@@ -61,8 +61,6 @@ public sealed partial class BrowserWindow
             CoreWebView2ContextMenuTarget target = args.ContextMenuTarget;
             // A video is only reached in the top document: one in a frame of another origin is out of reach of
             // the script (the page's script of the top document cannot see into it), and then no video entry shows.
-            // The engine calls a video with no picture track (a sound in a video element) Audio: the script's mark
-            // decides, and an audio element is never marked.
             VideoState? video = target.Kind is CoreWebView2ContextMenuTargetKind.Video or CoreWebView2ContextMenuTargetKind.Audio
                 ? await ReadMarkedVideoAsync(core) : null;
             PageMenuTargetForReview = $"{target.Kind}{(video is null ? "" : ", a video marked")}";
@@ -126,15 +124,13 @@ public sealed partial class BrowserWindow
             if (chosen is { } run) DispatcherQueue.TryEnqueue(() => run());
         };
 
-        // The engine's location is in the control's own units (device-independent pixels, as the flyout's
-        // position is): read at a display scale of 200 %, a click at 60,50 in the page at 100 % zoom came
-        // back as 60,50, and halving it by the scale put the menu at 30,25.
         PageMenuAnchorForReview = args.Location;
-        // Drawn in the window, the self-check's menu hangs from the page's host (the web view has a window of its
-        // own, which a menu in the window's own layer cannot be drawn over): the view fills the host, so the
-        // position is the same.
-        FrameworkElement anchor = PageMenuInRootForReview ? PageHost : view;
-        flyout.ShowAt(anchor, new FlyoutShowOptions { Position = PageMenuAnchorForReview, Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
+        if (PageMenuInRootForReview)
+        {
+            flyout.Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft;
+            flyout.ShowAt(PageHost);
+        }
+        else flyout.ShowAt(view, new FlyoutShowOptions { Position = PageMenuAnchorForReview, Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
     }
 
     // The browser's own entries run what the button or the shortcut runs.
@@ -160,14 +156,11 @@ public sealed partial class BrowserWindow
     /// off the screen and no popup window may reach a monitor). In use they are popup windows.</summary>
     public bool PageMenuInRootForReview { get; set; }
 
-    /// <summary>What the engine said the last right click reached, and whether a video was marked.</summary>
     public string PageMenuTargetForReview { get; private set; } = "";
 
     /// <summary>Where the last page menu was anchored, in the web view's own units, from the engine's location.</summary>
     public Windows.Foundation.Point PageMenuAnchorForReview { get; private set; }
 
-    /// <summary>Closes the page menu as a click away from it does, and waits until it is closed (its deferral
-    /// completed, so the page's request ended). False when it stayed open.</summary>
     public async Task<bool> ClosePageMenuForReviewAsync()
     {
         _openPageMenu?.Hide();
