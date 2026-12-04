@@ -276,6 +276,54 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_inside_takes_a_path_when_a_copy_gives_two_boards_the_same_name_and_a_board_drawn_in_the_call_wins_a_bare_name()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"));
+        await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 500, 0, null, false, Ct);
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => DrawOnWork(w, new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane", Text: "Hi")));
+        Assert.Contains("« Window/Pane », « Window 2/Pane »; write Parent/Child to choose", e.Message);
+        Assert.Contains("no board named « Pane/Nowhere »", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane/Nowhere", Text: "Hi")))).Message);
+
+        await DrawOnWork(w, new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Window 2/Pane", Text: "Hi"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var second = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Pane" && o["x"]!.GetValue<double>() == 510);
+        Assert.Equal(second["id"]!.GetValue<string>(), Added(w, "Title")["parentId"]!.GetValue<string>());
+        Assert.Equal((515.0, 15.0), (Added(w, "Title")["x"]!.GetValue<double>(), Added(w, "Title")["y"]!.GetValue<double>()));
+
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window 3", 0, 400, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window 3"),
+            new ShapeSpec("text", "Caption", 5, 5, 80, 20, Inside: "Pane", Text: "Hi"));
+        var third = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Pane" && o["y"]!.GetValue<double>() == 410);
+        Assert.Equal(third["id"]!.GetValue<string>(), Added(w, "Caption")["parentId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Change_shapes_takes_a_path_to_a_shape_and_names_the_paths_when_a_name_is_in_two_places()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Left", 0, 0, 100, 200, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Left", Text: "L"),
+            new ShapeSpec("board", "Right", 200, 0, 100, 200, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Right", Text: "R"),
+            new ShapeSpec("text", "Other", 5, 50, 80, 20, Inside: "Right", Text: "O"));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Window", "Title", Text: "X")));
+        Assert.Contains("« Left/Title », « Right/Title »; write Parent/Shape to choose", e.Message);
+
+        await ChangeOnWork(w, new ShapeChange("Window", "Right/Title", Text: "Changed"), new ShapeChange("Window", "Right/Ot*", Text: "Prefixed"));
+        string TextAt(string name, double x) => Leaves(w.Fake.PageNamed(w.App, "Work").Objects.Values.Single(o => o["type"]!.GetValue<string>() == "text"
+            && o["name"]!.GetValue<string>() == name && o["x"]!.GetValue<double>() == x))[0]!["text"]!.GetValue<string>();
+        Assert.Equal(["L", "Changed", "Prefixed"], [TextAt("Title", 5), TextAt("Title", 205), TextAt("Other", 205)]);
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();

@@ -30,6 +30,41 @@ public sealed class Workspace(PenpotApi api)
         return list.Count == 0 ? "none" : string.Join(", ", list);
     }
 
+    public static string NormalPath(string path) => string.Join("/", path.Split('/').Select(part => PlainText.Of(part.Trim())));
+
+    public static List<T> Match<T>(IEnumerable<T> items, Func<T, string> name, Func<T, string> path, string wanted)
+    {
+        var all = items.ToList();
+        var byName = all.Where(i => PlainText.Same(name(i).Trim(), wanted.Trim())).ToList();
+        if (byName.Count > 0 || !wanted.Contains('/')) return byName;
+        return all.Where(i => PathEnds(path(i), wanted)).ToList();
+    }
+
+    public static bool PathEnds(string path, string asked)
+    {
+        var (p, a) = (NormalPath(path), NormalPath(asked));
+        return string.Equals(p, a, StringComparison.OrdinalIgnoreCase) || p.EndsWith("/" + a, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static List<(Guid Id, string Name, string Path)> VisibleBoards(IReadOnlyDictionary<Guid, JsonObject> objects)
+    {
+        var found = new List<(Guid, string, string)>();
+        void Walk(Guid parent, string prefix)
+        {
+            foreach (var kid in objects[parent]["shapes"] as JsonArray ?? [])
+            {
+                if (!Guid.TryParse(Str(kid), out var id) || !objects.TryGetValue(id, out var shape) || IsHidden(shape)) continue;
+                var isBoard = Str(shape["type"]) == "frame";
+                var name = Str(shape["name"]) ?? "";
+                var path = prefix + name;
+                if (isBoard) found.Add((id, name, path));
+                Walk(id, isBoard ? path + "/" : prefix);
+            }
+        }
+        if (objects.ContainsKey(Shapes.Root)) Walk(Shapes.Root, "");
+        return found;
+    }
+
     public static bool HasWords(string name, string words)
     {
         var folded = FindDesigns.Fold(name);

@@ -68,35 +68,35 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
         var pageId = slot.Page.Id;
         var objects = file.Objects(pageId);
-        var boards = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
-        var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var variantSets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var origins = new Dictionary<Guid, (double X, double Y)>();
-        foreach (var (id, shape) in objects)
-        {
-            if (id == Shapes.Root || Workspace.Str(shape["type"]) != "frame" || Workspace.IsHidden(shape)) continue;
-            var n = Workspace.Str(shape["name"]) ?? "";
-            if (shape["isVariantContainer"] is JsonValue vc && vc.TryGetValue<bool>(out var isSet) && isSet) variantSets.Add(n);
-            if (!boards.TryAdd(n, id)) ambiguous.Add(n);
-            origins[id] = (shape["x"]?.GetValue<double>() ?? 0, shape["y"]?.GetValue<double>() ?? 0);
-        }
+        var all = Workspace.VisibleBoards(objects).Select(b => (b.Id, b.Name, b.Path, Drawn: false)).ToList();
+        var variantSets = new HashSet<Guid>(all.Where(b => objects[b.Id]["isVariantContainer"] is JsonValue vc && vc.TryGetValue<bool>(out var isSet) && isSet).Select(b => b.Id));
+        var origins = all.ToDictionary(b => b.Id, b => (objects[b.Id]["x"]?.GetValue<double>() ?? 0, objects[b.Id]["y"]?.GetValue<double>() ?? 0));
         var topBoards = Workspace.TopBoards(file, pageId);
+        var ids = shapes.Select(_ => Guid.NewGuid()).ToArray();
+        var parents = new Guid[shapes.Count];
 
-        // Every shape is checked before anything is drawn: all faults come back at once.
-        var known = new HashSet<string>(boards.Keys, StringComparer.OrdinalIgnoreCase);
-        foreach (var s in shapes)
+        for (var i = 0; i < shapes.Count; i++)
         {
+            var s = shapes[i];
+            var parentPath = "";
             if (s.Inside is not null)
             {
-                if (!known.Contains(s.Inside))
-                    errors.Add($"{Workspace.Q(s.Name)}: no board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
-                               $"Boards: {Workspace.Names(known)}. Draw the board first, in this call or an earlier one.");
-                else if (variantSets.Contains(s.Inside))
+                var hits = Workspace.Match(all, b => b.Name, b => b.Path, s.Inside);
+                if (hits.Count > 1 && hits.Any(h => h.Drawn)) hits = [hits.Last(h => h.Drawn)];
+                if (hits.Any(h => variantSets.Contains(h.Id)))
                     errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, or make a new variant set.");
-                else if (ambiguous.Contains(s.Inside))
-                    errors.Add($"{Workspace.Q(s.Name)}: several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(s.Inside)}: draw in a board with a unique name.");
+                else if (hits.Count == 0)
+                    errors.Add($"{Workspace.Q(s.Name)}: no board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
+                               $"Boards: {Workspace.Names(all.Select(b => b.Path))}. Draw the board first, in this call or an earlier one.");
+                else if (hits.Count > 1)
+                    errors.Add($"{Workspace.Q(s.Name)}: several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(s.Inside)}: {Workspace.Names(hits.Select(b => b.Path))}; write Parent/Child to choose.");
+                else
+                {
+                    parents[i] = hits[0].Id;
+                    parentPath = hits[0].Path + "/";
+                }
             }
-            if (s.Kind == "board") known.Add(s.Name);
+            if (s.Kind == "board") all.Add((ids[i], s.Name, parentPath + s.Name, true));
         }
 
         TeamFonts? fonts = null;
@@ -143,14 +143,9 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         for (var index = 0; index < shapes.Count; index++)
         {
             var s = shapes[index];
-            var parent = Shapes.Root;
-            var (ox, oy) = (0.0, 0.0);
-            if (s.Inside is not null)
-            {
-                parent = boards[s.Inside];
-                (ox, oy) = origins[parent];
-            }
-            var id = Guid.NewGuid();
+            var parent = parents[index];
+            var (ox, oy) = origins.GetValueOrDefault(parent);
+            var id = ids[index];
             var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
@@ -174,7 +169,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                             lines.Add($"board {Workspace.Q(s.Name)} already there: hidden and renamed {Workspace.Q(hiddenName)}");
                         }
                     changes.Add(Shapes.Board(id, pageId, parent, s.Name, rect, LookOf(s, DefaultBoardFill)));
-                    boards[s.Name] = id;
                     origins[id] = (rect.X, rect.Y);
                     break;
                 case "rectangle":
@@ -246,9 +240,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 
         await api.UpdateFileAsync(file, changes, ct);
-        foreach (var main in shapes.Select(s => s.Inside).OfType<string>().Distinct()
-                     .Select(inside => boards.TryGetValue(inside, out var b) ? Workspace.MainComponentOf(objects, b) : null)
-                     .OfType<string>().Distinct())
+        foreach (var main in parents.Distinct().Select(p => Workspace.MainComponentOf(objects, p)).OfType<string>().Distinct())
             lines.Add($"{Workspace.Q(main)} {Workspace.LibraryUpdateNote}");
         return $"drew {shapes.Count} shapes on {Workspace.Q(slot.Page.Name)}\n" + string.Join("\n", lines);
     }

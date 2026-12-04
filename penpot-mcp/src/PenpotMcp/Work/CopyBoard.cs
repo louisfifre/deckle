@@ -96,31 +96,10 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
 
     private static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
 
-    private static string Normal(string path) => string.Join("/", path.Split('/').Select(part => part.Trim()));
-
-    private static List<(Guid Id, string Path)> VisibleBoards(IReadOnlyDictionary<Guid, JsonObject> objects)
-    {
-        var found = new List<(Guid, string)>();
-        void Walk(Guid parent, string prefix)
-        {
-            foreach (var kid in objects[parent]["shapes"] as JsonArray ?? [])
-            {
-                if (!Guid.TryParse(Workspace.Str(kid), out var id) || !objects.TryGetValue(id, out var shape) || Workspace.IsHidden(shape)) continue;
-                var isBoard = Workspace.Str(shape["type"]) == "frame";
-                var path = prefix + (Workspace.Str(shape["name"]) ?? "");
-                if (isBoard) found.Add((id, path));
-                Walk(id, isBoard ? path + "/" : prefix);
-            }
-        }
-        Walk(Shapes.Root, "");
-        return found;
-    }
-
     private static (Guid Id, string Name) Find(IReadOnlyDictionary<Guid, JsonObject> objects, string pageName, string board)
     {
-        var all = VisibleBoards(objects);
-        var wanted = Normal(board);
-        var match = all.Where(b => PlainText.Same(Normal(b.Path), wanted) || Normal(b.Path).EndsWith("/" + PlainText.Of(wanted), StringComparison.OrdinalIgnoreCase)).ToList();
+        var all = Workspace.VisibleBoards(objects);
+        var match = Workspace.Match(all, b => b.Name, b => b.Path, board);
         if (match.Count != 1)
             throw new InvalidOperationException(
                 $"{(match.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(board)} on {Workspace.Q(pageName)}" +

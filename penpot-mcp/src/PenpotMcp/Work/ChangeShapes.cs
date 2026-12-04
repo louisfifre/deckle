@@ -86,14 +86,24 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 found.Add((c, board[0].Id, objects[board[0].Id]));
                 continue;
             }
-            // « Name * » stands for every shape whose name starts with « Name », as many as there are.
-            var prefix = c.Shape.EndsWith('*') ? PlainText.Of(c.Shape[..^1]) : null;
-            var inside = Within(objects, board[0].Id).Where(kv => prefix is null
-                ? PlainText.Same(Workspace.Str(kv.Value["name"]), c.Shape)
-                : PlainText.Of(Workspace.Str(kv.Value["name"]) ?? "").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                  && (c.Hidden == false || !Workspace.IsHidden(kv.Value))).ToList();
-            if (prefix is null && c.Hidden != false && inside.Any(kv => !Workspace.IsHidden(kv.Value)))
-                inside = inside.Where(kv => !Workspace.IsHidden(kv.Value)).ToList();
+            var star = c.Shape.EndsWith('*');
+            var candidates = Within(objects, board[0].Id)
+                .Select(kv => (Id: kv.Key, Shape: kv.Value, Name: Workspace.Str(kv.Value["name"]) ?? "", Path: PathIn(objects, kv.Key, board[0].Id))).ToList();
+            List<(Guid Id, JsonObject Shape, string Name, string Path)> hits;
+            if (star)
+            {
+                var stem = PlainText.Of(c.Shape[..^1]);
+                var cut = stem.LastIndexOf('/');
+                hits = candidates.Where(k => PlainText.Of(k.Name).StartsWith(stem[(cut + 1)..], StringComparison.OrdinalIgnoreCase)
+                    && (cut < 0 || (k.Path.Length > k.Name.Length && Workspace.PathEnds(k.Path[..^(k.Name.Length + 1)], stem[..cut])))
+                    && (c.Hidden == false || !Workspace.IsHidden(k.Shape))).ToList();
+            }
+            else
+            {
+                hits = Workspace.Match(candidates, k => k.Name, k => k.Path, c.Shape);
+                if (c.Hidden != false && hits.Any(k => !Workspace.IsHidden(k.Shape))) hits = hits.Where(k => !Workspace.IsHidden(k.Shape)).ToList();
+            }
+            var inside = hits.Select(k => new KeyValuePair<Guid, JsonObject>(k.Id, k.Shape)).ToList();
             if (inside.Count == 0)
             {
                 var names = Within(objects, board[0].Id).Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Distinct();
@@ -105,12 +115,10 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 errors.Add($"{inside.Count} shapes match {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}: a rename takes one shape, not several.");
                 continue;
             }
-            if (prefix is null && inside.Count > 1)
+            if (!star && inside.Count > 1)
             {
-                var places = inside.Take(10).Select(kv => Guid.TryParse(Workspace.Str(kv.Value["parentId"]), out var p) && objects.TryGetValue(p, out var po)
-                    ? Workspace.Q(Workspace.Str(po["name"]) ?? "") : "?");
-                errors.Add($"{inside.Count} shapes named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}, inside the boards {string.Join(", ", places)}" +
-                           $"{(inside.Count > 10 ? " (the first 10)" : "")}: rename them apart, or give « Name* ».");
+                errors.Add($"{inside.Count} shapes named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}: {Workspace.Names(hits.Take(10).Select(k => k.Path))}" +
+                           $"{(inside.Count > 10 ? " (the first 10)" : "")}; write Parent/Shape to choose, rename them apart, or give « Name* ».");
                 continue;
             }
             foreach (var (id, shape) in inside) Check(c with { Shape = Workspace.Str(shape["name"]) }, id, shape);
@@ -300,6 +308,19 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         }
         if (c.VerticalAlign is not null) root["verticalAlign"] = c.VerticalAlign;
         text.Remove("positionData");
+    }
+
+    private static string PathIn(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id, Guid root)
+    {
+        var names = new List<string>();
+        var seen = new HashSet<Guid>();
+        while (id != root && seen.Add(id) && objects.TryGetValue(id, out var shape))
+        {
+            names.Add(Workspace.Str(shape["name"]) ?? "");
+            if (!Guid.TryParse(Workspace.Str(shape["parentId"]), out id)) break;
+        }
+        names.Reverse();
+        return string.Join("/", names);
     }
 
     internal static IEnumerable<KeyValuePair<Guid, JsonObject>> Within(IReadOnlyDictionary<Guid, JsonObject> objects, Guid root)
