@@ -73,6 +73,9 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _descriptions = descriptions;
         InitializeComponent();
         WatchItemProperties();
+        WatchViewProperties();
+        SyncViewProperties();
+        AutomationProperties.SetName(Header, FoldersText.Get("Files_Columns_Name"));
         AutomationProperties.SetName(Rows, FoldersText.Get("Display_List"));
         AutomationProperties.SetName(LargeRows, FoldersText.Get("Display_LargeRows"));
         AutomationProperties.SetName(Gallery, FoldersText.Get("Display_Gallery"));
@@ -105,6 +108,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showCall;
+        // The choice of properties may have changed while this view was not in the window.
+        SyncViewProperties();
         // The bar's View was chosen while another tool was in the centre.
         if (_host.Display != Display) ShowDisplay(_host.Display);
         // Another folder: the old folder's rows must not stay up while this
@@ -133,6 +138,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         Notice.IsOpen = false;
         foreach (FileRow old in _all) old.Release(Display);
         _all.Clear();
+        _realized.Clear();
         _rows = [];
         _groups = null;
         _host.SetFilterState([], 0);
@@ -161,6 +167,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         foreach (FileRow old in _all) old.Release(Display);
         _all.Clear();
         _all.AddRange(listing.Entries.Select((e, i) => new FileRow(e, marks[i])));
+        _realized.Clear();
+        foreach (FileRow row in _all) row.SetLineProperties(_largeIds);
         StartMeasuringRows();
         FileRow? selected;
         _filling = true;
@@ -294,6 +302,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         {
             from.ItemsSource = null;
             from.Visibility = Visibility.Collapsed;
+            _realized.Clear();
             foreach (FileRow row in _rows) row.Release(left);
 
             to.Visibility = Visibility.Visible;
@@ -347,8 +356,16 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         if (args.InRecycleQueue)
         {
             row.Release(display);
+            _realized.Remove(row);
             return;
         }
+        _realized.Add(row);
+        if (display == FileListDisplay.List && args.ItemContainer.ContentTemplateRoot is DependencyObject root
+            && Find<FileListCells>(root) is { } cells)
+        {
+            cells.Show(_columns, row);
+        }
+        EnsureStored(row);
         double cell = display switch
         {
             FileListDisplay.LargeRows => LargeIconCellSize,

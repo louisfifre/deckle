@@ -178,6 +178,114 @@ public static class FilesReview
             $"The details of a Markdown file hold [{string.Join(", ", held)}] instead of [{string.Join(", ", expected)}].");
     }
 
+    // ── The properties the list and the large rows show ──────────────────
+
+    // Ticks or unticks a property of the list's headings menu through the
+    // handler its toggles call, then requires the headings, as the header
+    // draws them, to be Name and the names of these properties, in order.
+    public static async Task ChooseListPropertyAsync(Window window, string id, bool shown, params string[] headings)
+    {
+        FilesView view = Find(window);
+        view.ChooseListProperty(id, shown);
+        await Task.Delay(300);
+        RequireHeadings(view, headings);
+    }
+
+    public static void RequireListHeadings(Window window, params string[] headings) => RequireHeadings(Find(window), headings);
+
+    private static void RequireHeadings(FilesView view, string[] headings)
+    {
+        string[] expected = [ListColumn.NameOf(ViewPropertyId.Name), .. headings.Select(ListColumn.NameOf)];
+        if (!view.HeadingsShownForReview)
+            throw new InvalidOperationException("The list's headings are not shown.");
+        if (!view.HeadingsForReview.SequenceEqual(expected))
+            throw new InvalidOperationException(
+                $"The headings are [{string.Join(" | ", view.HeadingsForReview)}], not [{string.Join(" | ", expected)}].");
+    }
+
+    // Requires the row of that name, on screen in the list, to show in its
+    // cells the text of the property: not empty and the row's own.
+    public static async Task RequireCellAsync(Window window, string name, string id)
+    {
+        FilesView view = Find(window);
+        await Task.Delay(200);
+        string? value = view.ValueForReview(name, id);
+        IReadOnlyList<string>? cells = view.CellTextsForReview(name);
+        if (cells is null) throw new InvalidOperationException($"The row {name} is not on screen in the list.");
+        if (string.IsNullOrEmpty(value) || !cells.Contains(value))
+            throw new InvalidOperationException(
+                $"The cells of {name} are [{string.Join(" | ", cells)}], without \"{value}\" of {ListColumn.NameOf(id)}.");
+    }
+
+    // The headings' menu lists every property as a toggle, Name ticked and
+    // out of reach, the others ticked as the list shows them.
+    public static void RequireColumnsMenu(Window window, params string[] ticked)
+    {
+        var menu = Find(window).ColumnsMenuForReview;
+        string[] offered = [.. ViewProperties.Offered(FoldersToolCatalog.ItemProperties).Select(ListColumn.NameOf)];
+        if (!menu.Select(i => i.Text).SequenceEqual([ListColumn.NameOf(ViewPropertyId.Name), .. offered]))
+            throw new InvalidOperationException($"The headings' menu lists [{string.Join(" | ", menu.Select(i => i.Text))}].");
+        if (menu[0] is not { IsChecked: true, IsEnabled: false })
+            throw new InvalidOperationException("Name is not ticked and out of reach in the headings' menu.");
+        string[] shown = [.. menu.Skip(1).Where(i => i.IsChecked).Select(i => i.Text)];
+        string[] wanted = [.. offered.Where(o => ticked.Select(ListColumn.NameOf).Contains(o))];
+        if (!shown.SequenceEqual(wanted))
+            throw new InvalidOperationException($"The headings' menu ticks [{string.Join(" | ", shown)}], not [{string.Join(" | ", wanted)}].");
+    }
+
+    // Requires the choice of a view that the file holds to be the one shown:
+    // a new reading of the file gives the same ids.
+    public static void RequireChoiceSaved(PropertyView view)
+    {
+        string folder = System.IO.Path.GetDirectoryName(FoldersToolCatalog.ViewProperties.FilePath)!;
+        string[] saved = [.. new ViewProperties(folder).Of(view)];
+        string[] held = [.. FoldersToolCatalog.ViewProperties.Of(view)];
+        if (!saved.SequenceEqual(held))
+            throw new InvalidOperationException($"The file holds [{string.Join(", ", saved)}] for {view}, not [{string.Join(", ", held)}].");
+    }
+
+    // Ticks or unticks a property of the bar's View > Properties submenu,
+    // through the handler its toggles call.
+    public static async Task ChooseLargeRowsPropertyAsync(FoldersWindow window, string id, bool shown)
+    {
+        window.ChooseLargeRowsPropertyForReview(id, shown);
+        await Task.Delay(300);
+    }
+
+    // Requires the submenu to be offered only while Large rows is the view,
+    // to list every property and to tick these.
+    public static void RequireLargeRowsMenu(FoldersWindow window, bool offered, params string[] ticked)
+    {
+        if (window.LargeRowsPropertiesMenuShownForReview != offered)
+            throw new InvalidOperationException($"The Properties submenu is {(offered ? "missing" : "offered")} in the View menu.");
+        if (!offered) return;
+        var items = window.LargeRowsPropertiesForReview;
+        string[] all = [.. ViewProperties.Offered(FoldersToolCatalog.ItemProperties).Select(ListColumn.NameOf)];
+        if (!items.Select(i => i.Text).SequenceEqual(all))
+            throw new InvalidOperationException($"The Properties submenu lists [{string.Join(" | ", items.Select(i => i.Text))}].");
+        string[] shown = [.. items.Where(i => i.IsChecked).Select(i => i.Text)];
+        string[] wanted = [.. all.Where(a => ticked.Select(ListColumn.NameOf).Contains(a))];
+        if (!shown.SequenceEqual(wanted))
+            throw new InvalidOperationException($"The Properties submenu ticks [{string.Join(" | ", shown)}], not [{string.Join(" | ", wanted)}].");
+    }
+
+    // Requires the large rows' row of that name to draw under its name the
+    // chosen properties' values that it has, joined by " · ", on one line
+    // that never wraps and is cut by an ellipsis.
+    public static async Task RequireLargeRowsLineAsync(Window window, string name, params string[] ids)
+    {
+        FilesView view = Find(window);
+        await Task.Delay(200);
+        string expected = string.Join(FoldersText.Get("Files_Summary_Separator"),
+            ids.Select(i => view.ValueForReview(name, i) ?? "").Where(v => v.Length > 0));
+        if (expected.Length == 0) throw new InvalidOperationException($"{name} has no value for the properties asked.");
+        if (view.LineForReview(name) is not { } line)
+            throw new InvalidOperationException($"The line of {name} is not on screen, or is not \"{expected}\".");
+        if (line.Text != expected) throw new InvalidOperationException($"The line of {name} is \"{line.Text}\", not \"{expected}\".");
+        if (!line.NoWrap || !line.Ellipsis)
+            throw new InvalidOperationException($"The line of {name} wraps or is not cut by an ellipsis.");
+    }
+
     private static FilesView Find(Window window) =>
         FindIn(window.Content) ?? throw new InvalidOperationException("The file tool is not shown in this window.");
 

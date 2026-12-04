@@ -28,7 +28,7 @@ internal sealed partial class FilesView
     internal void EnableMeasure()
     {
         _measuring = true;
-        HeaderShare.Visibility = Visibility.Visible;
+        SyncViewProperties();
     }
 
     private void StartMeasuringRows()

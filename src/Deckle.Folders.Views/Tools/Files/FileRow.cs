@@ -37,8 +37,7 @@ internal sealed class FileRow : INotifyPropertyChanged
         Glyph = entry.IsFolder ? FoldersGlyphs.Folder : FoldersGlyphs.File;
         Modified = EntryFormat.Date(entry.Modified, FoldersText.Culture);
         _size = entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
-        Summary = EntryFormat.Summary(
-            FileDetails.Kind(entry), entry.Size, entry.Modified, FoldersText.Get("Files_Summary_Separator"), FoldersText.Culture);
+        Kind = FileDetails.Kind(entry);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -52,8 +51,69 @@ internal sealed class FileRow : INotifyPropertyChanged
     // tool, and in Sizes its measured size once there is one (Measure).
     public string Size => _size;
 
-    // Type, size and date under the name, in the large rows (12.16).
-    public string Summary { get; }
+    // The type as File Explorer names it ("PDF File", "File folder").
+    public string Kind { get; }
+
+    // ── The properties the views show ─────────────────────────────────────
+    //
+    // The list shows the properties the person chose as columns and the large
+    // rows as one line under the name (ViewProperties). A value is text read
+    // here: the ones the listing holds at once; Mark, which the row keeps; and
+    // the ones the property store holds (Tags, Description, the person's own),
+    // which come later, off the UI thread (SetStored), and are empty until
+    // then. A cell or the line is told by "Values" and by the property that
+    // changed.
+
+    private Dictionary<string, string>? _stored;
+    private IReadOnlyList<string> _lineIds = [];
+
+    // The store's values are read per generation: a change of the item starts
+    // another, and a read of an older one that comes back late is dropped.
+    private int _storedGeneration;
+    private int _storedReadGeneration = -1;
+
+    // Whether the store's values were read since the item last changed.
+    public bool StoredRead => _storedReadGeneration == _storedGeneration;
+
+    public int StoredGeneration => _storedGeneration;
+
+    // The generation a read was started for; -1 before any.
+    public int StoredRequested { get; set; } = -1;
+
+    // The text of a property for this row, empty when it has none.
+    public string ValueOf(string id) => id switch
+    {
+        ViewPropertyId.Modified => Modified,
+        ViewPropertyId.Type => Kind,
+        ViewPropertyId.Size => _size,
+        ItemProperty.MarkId => MarkWord,
+        _ => _stored is not null && _stored.TryGetValue(id, out string? text) ? text : "",
+    };
+
+    // Hands over what the property store holds for the row, per property id.
+    public void SetStored(Dictionary<string, string> values, int generation)
+    {
+        if (generation != _storedGeneration) return;
+        _stored = values;
+        _storedReadGeneration = generation;
+        Notify("Values");
+    }
+
+    // The item changed in the store: what was read stays shown until the
+    // next read replaces it.
+    public void ForgetStored() => _storedGeneration++;
+
+    // The ids of the properties the large rows' line shows, in order.
+    public void SetLineProperties(IReadOnlyList<string> ids)
+    {
+        _lineIds = ids;
+        Notify(nameof(Line));
+    }
+
+    // The large rows' line under the name: the chosen properties that have a
+    // value, joined by " · ".
+    public string Line => string.Join(
+        FoldersText.Get("Files_Summary_Separator"), _lineIds.Select(ValueOf).Where(v => v.Length > 0));
 
     // The mark of a file, kept by the store and shown beside its name or on
     // its picture; a folder carries none. The word is shown with the sign so
@@ -295,10 +355,15 @@ internal sealed class FileRow : INotifyPropertyChanged
         Notify(properties);
     }
 
+    private static readonly HashSet<string> ValueProperties =
+        [nameof(Size), nameof(MarkWord), "Values"];
+
     private void Notify(params string[] properties)
     {
         foreach (string property in properties)
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
+        if (_lineIds.Count > 0 && properties.Any(ValueProperties.Contains))
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Line)));
     }
 }
 

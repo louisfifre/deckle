@@ -35,6 +35,7 @@ public static class FoldersToolCatalog
     private static readonly object DescriptionsLock = new();
     private static PhotoDescriptions? _descriptions;
     private static ItemPropertyStore? _properties;
+    private static ViewProperties? _viewProperties;
 
     // One line of work for the marks' stores of the whole process: the file
     // tool, the photo tool and the Details pane's properties write and read
@@ -54,6 +55,20 @@ public static class FoldersToolCatalog
             {
                 return _properties ??= new ItemPropertyStore(
                     AppPaths.GetModuleDirectory(ModuleId), MarkStoreOf, DescriptionsOf);
+            }
+        }
+    }
+
+    // The properties the list and the large rows show, one choice for the
+    // process: every folder and every window shows the same, and the next
+    // start reads it again (ViewProperties).
+    internal static ViewProperties ViewProperties
+    {
+        get
+        {
+            lock (DescriptionsLock)
+            {
+                return _viewProperties ??= new ViewProperties(AppPaths.GetModuleDirectory(ModuleId));
             }
         }
     }

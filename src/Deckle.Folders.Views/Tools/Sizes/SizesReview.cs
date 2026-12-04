@@ -108,6 +108,10 @@ public static class SizesReview
         return view.ListForReview.CheckPendingForReview(name);
     }
 
+    // The headings of the sizes list: Name, Size and Share, then the properties chosen.
+    public static IReadOnlyList<string> HeadingsForReview(FoldersWindow window) =>
+        Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.HeadingsForReview : [];
+
     // Presses Stop, as a click does.
     public static void Stop(FoldersWindow window)
     {

@@ -102,8 +102,18 @@
 
   <!-- File list -->
   <data name="FilesHeaderName.Text" xml:space="preserve"><value>Name</value></data>
-  <data name="FilesHeaderModified.Text" xml:space="preserve"><value>Date modified</value></data>
-  <data name="FilesHeaderSize.Text" xml:space="preserve"><value>Size</value></data>
+  <!-- The properties the list shows as columns and the large rows under the
+       name, chosen from the headings' menu and the bar's View menu (spec,
+       "Looking at files" 1 to 3). A property of the person's own is called by
+       its own name. -->
+  <data name="Property_Modified" xml:space="preserve"><value>Date modified</value></data>
+  <data name="Property_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Property_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Property_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Property_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Property_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Files_Columns_Name" xml:space="preserve"><value>Columns</value></data>
+  <data name="ContentBar_View_Properties" xml:space="preserve"><value>Properties</value></data>
   <data name="FilesHeaderShare.Text" xml:space="preserve"><value>Share</value></data>
   <data name="Files_Empty" xml:space="preserve"><value>This folder is empty.</value></data>
   <data name="Files_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>

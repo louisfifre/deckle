@@ -1339,8 +1339,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Properties/
 │   │   │   ├── DeckleFoldersSource.Agents.cs
 │   │   │   ├── DeckleFoldersSource.Properties.cs
+│   │   │   ├── DeckleFoldersSource.ViewProperties.cs
 │   │   │   ├── ItemProperty.cs
-│   │   │   └── ItemPropertyStore.cs
+│   │   │   ├── ItemPropertyStore.cs
+│   │   │   └── ViewProperties.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -3399,6 +3401,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SizeScanGateTests.cs
 │   │   ├── SizeScanTests.cs
 │   │   ├── SizesSampleTests.cs
+│   │   ├── ViewPropertiesTests.cs
 │   │   ├── WindowShortcutBugNotes.md
 │   │   └── WindowShortcutTooltipTests.cs
 │   ├── Deckle.Home.Tests/

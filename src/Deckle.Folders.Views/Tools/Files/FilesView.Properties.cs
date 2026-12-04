@@ -22,8 +22,12 @@ internal sealed partial class FilesView
     // after the writes the queue still holds.
     private void OnItemPropertiesChanged(string path) => DispatcherQueue.TryEnqueue(async () =>
     {
-        FileRow? row = _rows.FirstOrDefault(r => FolderPaths.Comparer.Equals(r.Entry.Path, path));
-        if (row is null || row.Entry.IsFolder) return;
+        FileRow? row = _all.FirstOrDefault(r => FolderPaths.Comparer.Equals(r.Entry.Path, path));
+        if (row is null) return;
+        // What the store holds of the item changed: a column or the line may show it.
+        row.ForgetStored();
+        if (_realized.Contains(row)) EnsureStored(row);
+        if (row.Entry.IsFolder) return;
         string folder = System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "";
         string name = row.Name;
         FileMark mark = await _marks.Run(() => FoldersToolCatalog.MarkStoreOf(folder).MarkOf(name));
