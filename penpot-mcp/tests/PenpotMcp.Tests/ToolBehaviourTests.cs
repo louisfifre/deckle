@@ -45,7 +45,7 @@ public class ToolBehaviourTests
         Assert.Contains("page « Launcher » · references · « Outpost Tools »", text);
 
         text = await new FindDesigns(w.Api).RunAsync("MAIN Window", Ct);
-        Assert.Contains("board « Main window » · page « Launcher » · « Outpost Tools »", text);
+        Assert.Contains("board « Main window » · page « Launcher » · references · « Outpost Tools »", text);
     }
 
     [Fact]
@@ -63,7 +63,21 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var text = await new FindDesigns(w.Api).RunAsync("zzz", Ct);
-        Assert.Equal("Nothing is named like « zzz ». Applications: « Outpost Tools », « Design System ».", text);
+        Assert.Equal("Nothing is named like « zzz ». Applications: « Outpost Tools », « Design System ». Call find_designs without words to list everything.", text);
+    }
+
+    [Fact]
+    public async Task Find_designs_without_words_lists_everything_and_names_the_components()
+    {
+        var w = new World();
+        var text = await new FindDesigns(w.Api).RunAsync(null, Ct);
+        Assert.Contains("application « Outpost Tools » · project « Deckle »", text);
+        Assert.Contains("design system « Design System » · project « Deckle »", text);
+        Assert.Contains("board « Main window » · page « Launcher » · references · « Outpost Tools »", text);
+        Assert.Contains("component « Button » · « Design System »", text);
+        var lines = text.Split('\n');
+        Assert.Equal(lines.Length, lines.Distinct().Count());
+        Assert.Contains("component « Button »", await new FindDesigns(w.Api).RunAsync("button", Ct));
     }
 
     [Theory]

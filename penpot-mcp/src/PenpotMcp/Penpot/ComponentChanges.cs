@@ -17,6 +17,22 @@ public static class ComponentChanges
     public static string FullName(string? path, string? name) =>
         string.IsNullOrEmpty(path) ? name ?? "" : $"{path} / {name}";
 
+    /// <summary>The variant properties of a component of data.components, by name.</summary>
+    public static Dictionary<string, string> VariantProperties(JsonObject c)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (c["variantProperties"] is JsonArray array)
+            foreach (var p in array.OfType<JsonObject>())
+                if (p["name"] is JsonValue n && n.TryGetValue<string>(out var name))
+                    map[name.Trim()] = (p["value"] is JsonValue v && v.TryGetValue<string>(out var value) ? value : "").Trim();
+        return map;
+    }
+
+    public static string DescribeVariant(JsonObject c) =>
+        string.Join(", ", VariantProperties(c).Select(p => $"{p.Key}={p.Value}"));
+
+    public static bool IsDeleted(JsonObject c) => c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone;
+
     public static JsonObject AddComponent(Guid id, string name, string path, Guid mainInstanceId, Guid mainInstancePage) => new()
     {
         ["type"] = "add-component",

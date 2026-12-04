@@ -14,9 +14,9 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, pages and boards whose names contain all these words.",
-                Schema(["words"], ("words", Str("Words from the name of an application, a page or a board."))),
-                async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Required(a, "words"), ct)),
+                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything.",
+                Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything."))),
+                async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
                 ReadOnly: true),
             new("open_exploration",
                 "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page or empty. When work in progress already has a page of that title, returns it unchanged.",

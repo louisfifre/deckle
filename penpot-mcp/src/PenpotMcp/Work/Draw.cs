@@ -377,14 +377,14 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     throw new InvalidOperationException($"{Workspace.Q(name)} is not a variant set: omit variant.");
                 return Found(candidates[0]);
             }
-            var lines = string.Join("\n", variants.Select(k => Describe(k.C)));
+            var lines = string.Join("\n", variants.Select(k => ComponentChanges.DescribeVariant(k.C)));
             if (variant is null)
                 throw new InvalidOperationException(
                     $"{Workspace.Q(name)} is a variant set: give variant, one of\n{lines}");
             var given = variant.ToDictionary(kv => kv.Key.Trim(), kv => kv.Value.Trim());
             var hits = variants.Where(k =>
             {
-                var props = Properties(k.C);
+                var props = ComponentChanges.VariantProperties(k.C);
                 return props.Count == given.Count && given.All(g =>
                     props.TryGetValue(g.Key, out var v) && string.Equals(v, g.Value, StringComparison.OrdinalIgnoreCase));
             }).ToList();
@@ -401,17 +401,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             }
         }
 
-        private static Dictionary<string, string> Properties(JsonObject c)
-        {
-            var map = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (c["variantProperties"] is JsonArray array)
-                foreach (var p in array.OfType<JsonObject>())
-                    if (Workspace.Str(p["name"]) is { } n) map[n.Trim()] = (Workspace.Str(p["value"]) ?? "").Trim();
-            return map;
-        }
-
-        private static string Describe(JsonObject c) =>
-            string.Join(", ", Properties(c).Select(p => $"{p.Key}={p.Value}"));
     }
 
     private async Task<Library> LoadLibraryAsync(Guid fileId, CancellationToken ct)
