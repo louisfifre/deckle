@@ -195,6 +195,36 @@ public sealed partial class BrowserWindow
 
     public int BookmarksCountForReview => _bookmarks.Count;
 
+    /// <summary>The bookmarks shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowBookmarksForReview()
+    {
+        BookmarksFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowBookmarks);
+    }
+
+    public bool BookmarksFlyoutOpenForReview => BookmarksFlyout.IsOpen;
+
+    /// <summary>The bookmarks list's lines as shown: "name | domain".</summary>
+    public IReadOnlyList<string> BookmarkRowsForReview => [.. _bookmarkLines.Select(l => $"{l.Title} | {l.Domain}")];
+
+    public bool BookmarksEmptyShownForReview => BookmarksEmpty.Visibility == Visibility.Visible;
+
+    public string BookmarksEmptyTextForReview => BookmarksEmpty.Text;
+
+    /// <summary>Rename on a line, then a new name and Enter: the handlers' own paths, no key.</summary>
+    public void RenameBookmarkLineForReview(int index, string name)
+    {
+        BookmarkLine line = _bookmarkLines[index];
+        BeginRenameLine(line);
+        CommitRenameLine(line, name);
+    }
+
+    /// <summary>Remove in a line's menu, by its own handler.</summary>
+    public void RemoveBookmarkLineForReview(int index) => RemoveBookmarkLine(_bookmarkLines[index]);
+
+    /// <summary>Escape in the bookmarks list. Not a key: the handler's own close.</summary>
+    public void PressEscapeInBookmarksForReview() => HideBookmarks();
+
     /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
     public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 

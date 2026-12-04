@@ -1016,6 +1016,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
 │   │   ├── Views/
+│   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs

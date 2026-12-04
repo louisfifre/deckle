@@ -306,6 +306,27 @@
   <data name="Bookmark_Already" xml:space="preserve">
     <value>Already in your bookmarks</value>
   </data>
+  <data name="BrowserBookmarksEmpty.Text" xml:space="preserve">
+    <value>No bookmarks yet. Press Ctrl+D to keep a page.</value>
+  </data>
+  <data name="BrowserBookmarksList.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmarks</value>
+  </data>
+  <data name="BrowserBookmarkMoreButton.AutomationProperties.Name" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="BrowserBookmarkMoreButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="BrowserBookmarkRenameItem.Text" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="BrowserBookmarkRemoveItem.Text" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="BrowserBookmarkLineNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmark name</value>
+  </data>
   <data name="BrowserBookmarkNameBox.AutomationProperties.Name" xml:space="preserve">
     <value>Bookmark name</value>
   </data>

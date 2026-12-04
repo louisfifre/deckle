@@ -76,6 +76,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.ShowDownloads: OpenDownloads(); break;
             case ShortcutCommand.ShowHistory: OpenHistory(); break;
             case ShortcutCommand.AddBookmark: AddBookmark(); break;
+            case ShortcutCommand.ShowBookmarks: OpenBookmarks(); break;
             // The same as the window's close button, so the tabs are saved and come
             // back at the next start; with no app window left the process ends.
             case ShortcutCommand.Quit: Close(); break;
