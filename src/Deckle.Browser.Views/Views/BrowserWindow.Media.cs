@@ -159,8 +159,9 @@ public sealed partial class BrowserWindow
     private void UpdateMediaCard()
     {
         if (_mediaTimer is null) return;
-        bool show = _mediaItem is { } item && !_mediaDismissed.Contains(item.Item.Id) && _pane.IsOpen;
-        MediaCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        bool show = _mediaItem is { } item && !_mediaDismissed.Contains(item.Item.Id);
+        MediaCard.Visibility = show && _pane.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        MediaRailButton.Visibility = show && !_pane.IsOpen ? Visibility.Visible : Visibility.Collapsed;
         if (!show)
         {
             _mediaTimer.Stop();
@@ -209,6 +210,9 @@ public sealed partial class BrowserWindow
         MediaSiteIcon.Source = icon;
         MediaSiteIcon.Visibility = icon is null ? Visibility.Collapsed : Visibility.Visible;
         MediaSiteGlyph.Visibility = icon is null ? Visibility.Visible : Visibility.Collapsed;
+        MediaRailIcon.Source = icon;
+        MediaRailIcon.Visibility = MediaSiteIcon.Visibility;
+        MediaRailGlyph.Visibility = MediaSiteGlyph.Visibility;
     }
 
     // The title with the artist after a dash; the tooltip holds the whole text and the site.
@@ -239,10 +243,11 @@ public sealed partial class BrowserWindow
             MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
         }
         MediaDurationText.Text = reading.Duration > 0 ? "/ " + MediaReading.FormatTime(reading.Duration) : "";
-        MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
+        MediaPlayPauseIcon.Glyph = MediaRailState.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaPlayPauseButton, playPause);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaPlayPauseButton, playPause);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MediaRailButton, playPause);
         MediaMuteIcon.Glyph = muted ? Glyphs.Browser.Mute : Glyphs.Browser.Volume;
         string mute = BrowserText.Get(muted ? "Media_Unmute" : "Media_Mute");
         Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(MediaMuteButton, mute);

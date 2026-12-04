@@ -295,6 +295,12 @@ public sealed partial class BrowserWindow
 
     public bool ClickMediaCloseForReview() => InvokeByAutomation(MediaCloseButton);
 
+    public bool MediaRailShownForReview => MediaRailButton.Visibility == Visibility.Visible;
+
+    public string MediaRailTipForReview => Microsoft.UI.Xaml.Controls.ToolTipService.GetToolTip(MediaRailButton) as string ?? "";
+
+    public bool ClickMediaRailForReview() => MediaRailShownForReview && InvokeByAutomation(MediaRailButton);
+
     public bool ClickMediaTitleForReview() => InvokeByAutomation(MediaTitleButton);
 
     public bool ClickMediaPreviousForReview() => InvokeByAutomation(MediaPreviousButton);

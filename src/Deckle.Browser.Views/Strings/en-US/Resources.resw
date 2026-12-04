@@ -404,6 +404,9 @@
   <data name="BrowserMediaCloseButton.AutomationProperties.Name" xml:space="preserve">
     <value>Stop and hide</value>
   </data>
+  <data name="BrowserMediaRailShowItem.Text" xml:space="preserve">
+    <value>Show the tab</value>
+  </data>
   <data name="BrowserMediaSeekSlider.AutomationProperties.Name" xml:space="preserve">
     <value>Position</value>
   </data>

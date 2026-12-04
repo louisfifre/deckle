@@ -517,6 +517,37 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- The player of the closed navigation: the site's icon with the
+                         state of the media (a glyph, not a colour) in its corner. -->
+                    <Button x:Name="MediaRailButton"
+                            Grid.Row="5"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Width="40" Height="40" Padding="0"
+                            Margin="4,4,4,4"
+                            HorizontalAlignment="Left"
+                            Visibility="Collapsed"
+                            Click="OnMediaPlayPauseClick">
+                        <Button.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="BrowserMediaRailShowItem" AutomationProperties.AutomationId="MediaRailMenu_Show" Click="OnMediaTitleClick" />
+                            </MenuFlyout>
+                        </Button.ContextFlyout>
+                        <Grid Width="28" Height="28">
+                            <Image x:Name="MediaRailIcon" Width="20" Height="20" Visibility="Collapsed" />
+                            <FontIcon x:Name="MediaRailGlyph"
+                                      Glyph="{StaticResource Icon.Browser.Globe}" FontSize="18"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Border Width="14" Height="14"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    CornerRadius="7"
+                                    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1">
+                                <FontIcon x:Name="MediaRailState" Glyph="{StaticResource Icon.Transport.Pause}" FontSize="7" />
+                            </Border>
+                        </Grid>
+                    </Button>
+
                     <Grid x:Name="PanelFoot" Grid.Row="6" Margin="4,4,4,8" RowSpacing="2">
                         <!-- The history, a flyout like the downloads one and anchored at
                              the same button (ShowHistory): the list is virtualized, the
