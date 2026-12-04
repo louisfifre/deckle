@@ -146,6 +146,7 @@ public sealed partial class BrowserWindow : Window
         // its site alone, and keeps no session.
         bool sessionSetAside = false;
         _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
+        Nav.OpenPaneLength = _session.PanelWidth;
         if (sessionSetAside) ShowSessionBar();
         if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
@@ -220,6 +221,7 @@ public sealed partial class BrowserWindow : Window
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
         ButtonStack.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
+        ApplyPanelGrip();
         NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen && _app is null ? Visibility.Visible : Visibility.Collapsed;
         PinnedLayout.MinItemWidth = open ? 64 : 36;
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;

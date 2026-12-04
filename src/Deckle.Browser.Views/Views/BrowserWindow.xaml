@@ -64,6 +64,22 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
+                    <!-- The panel's right edge: a thin grip that sets the open
+                         pane's width by a drag (PanelResizeGrip). Over every
+                         row, last in the grid so it takes the pointer on the
+                         edge; shown in the open pane only. -->
+                    <local:PanelResizeGrip x:Name="PanelGrip"
+                                           Grid.RowSpan="7"
+                                           Width="6"
+                                           HorizontalAlignment="Right"
+                                           Background="Transparent"
+                                           IsTabStop="False"
+                                           Canvas.ZIndex="1"
+                                           PointerPressed="OnPanelGripPressed"
+                                           PointerMoved="OnPanelGripMoved"
+                                           PointerReleased="OnPanelGripReleased"
+                                           PointerCaptureLost="OnPanelGripCaptureLost" />
+
                     <!-- The button row: pane toggle, back, forward, reload. It
                          is the window's drag region (SetTitleBar); in the rail
                          it stands in a column. The glyphs are 12, Explorer's

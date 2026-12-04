@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Deckle.Browser;
 using Deckle.Browser.Views;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
@@ -21,6 +22,7 @@ namespace Deckle.Browser.App;
 //      they take no width from the page;
 //   5. a tab's line draws no grip at rest and draws it under the pointer;
 //      photographed with the pointer over a line (tab-hover);
+//   5b. the panel's width set at its edge is kept in the session and bounded;
 //   6. at rest the window does no work more often than once a second (the
 //      quality rubric's D3.9): the 100 ms stall watch stops once nothing has
 //      happened for 5 s, and a gesture starts it again.
@@ -144,6 +146,25 @@ internal static class WindowWalk
                 context.Run, browser, "browser", "tab-hover", "A tab's line under the pointer", loaded, 0));
         }
         browser.HoverTabForReview(tab, false);
+
+        // 5b. The panel's width: the end of a drag keeps it in the session
+        // (a pointer drag is not made: no pointer moves a window off every
+        // monitor), a fresh load reads it back, the bounds hold, and the grip
+        // shows in the open pane only.
+        bool gripOpen = browser.PanelGripShownForReview;
+        double wide = browser.ResizePanelForReview(420);
+        double keptWide = SessionStore.Load(browser.SessionPath).PanelWidth;
+        double tooWide = browser.ResizePanelForReview(2000);
+        double keptTooWide = SessionStore.Load(browser.SessionPath).PanelWidth;
+        double tooNarrow = browser.ResizePanelForReview(10);
+        double keptTooNarrow = SessionStore.Load(browser.SessionPath).PanelWidth;
+        browser.ResizePanelForReview(PanelWidth.Default);
+        Check("panel-width-kept-and-bounded",
+            gripOpen && wide == 420 && keptWide == 420
+            && tooWide == PanelWidth.Max && keptTooWide == PanelWidth.Max
+            && tooNarrow == PanelWidth.Min && keptTooNarrow == PanelWidth.Min
+            && browser.PanelWidthForReview == PanelWidth.Default,
+            $"grip={gripOpen}; 420 -> {wide}/{keptWide}; 2000 -> {tooWide}/{keptTooWide}; 10 -> {tooNarrow}/{keptTooNarrow}");
 
         // 6. The stall watch at rest, then after a gesture (Ctrl+B twice: the
         // panel folds and opens again, as it was). The two presses are apart:

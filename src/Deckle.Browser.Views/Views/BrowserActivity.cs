@@ -52,6 +52,7 @@ public enum BrowserGesture
     InstallApp,
     NextPane,
     PreviousPane,
+    ResizePanel,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

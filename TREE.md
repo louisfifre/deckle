@@ -946,6 +946,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Data/
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
+│   │   ├── BlockerOffSites.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── Deckle.Browser.csproj
@@ -954,8 +955,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilterDownload.cs
 │   │   ├── FilterLists.cs
 │   │   ├── History.cs
+│   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PanelWidth.cs
+│   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -1021,17 +1025,23 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Find.cs
 │   │   │   ├── BrowserWindow.FullScreen.cs
 │   │   │   ├── BrowserWindow.Gestures.cs
+│   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
+│   │   │   ├── BrowserWindow.PanelWidth.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
+│   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
 │   │   │   ├── BrowserWindow.WebApp.cs
 │   │   │   ├── BrowserWindow.xaml
 │   │   │   ├── BrowserWindow.xaml.cs
 │   │   │   ├── EngineZoomKeys.cs
+│   │   │   ├── FlyoutButton.cs
+│   │   │   ├── HistoryLine.cs
 │   │   │   ├── PanelItem.cs
+│   │   │   ├── PanelResizeGrip.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── ubo-converter.js
@@ -1248,6 +1258,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FrontMatter.cs
 │   │   ├── MapConventions.cs
 │   │   ├── MapFileFacts.cs
+│   │   ├── MapFileFamily.cs
+│   │   ├── MapFileReader.cs
 │   │   ├── MapFolderWalk.cs
 │   │   ├── MapHeader.cs
 │   │   ├── MapHeaderReader.cs
@@ -1355,6 +1367,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── SizeScan.cs
 │   │   │   ├── SizeScanGate.cs
 │   │   │   └── SizeScanOptions.cs
+│   │   ├── Songs/
+│   │   │   ├── DeckleFoldersSource.Songs.cs
+│   │   │   ├── ISongTagSource.cs
+│   │   │   ├── SongFormats.cs
+│   │   │   ├── SongReader.cs
+│   │   │   ├── SongTags.cs
+│   │   │   └── WindowsSongTagSource.cs
 │   │   ├── Deckle.Folders.csproj
 │   │   ├── DeckleFoldersSource.cs
 │   │   └── DeckleFoldersSource.SilentFailures.cs
@@ -1390,7 +1409,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AddressBar.xaml.cs
 │   │   │   └── AddressCrumb.cs
 │   │   ├── Details/
-│   │   │   └── DetailsSheet.cs
+│   │   │   ├── DetailsSheet.cs
+│   │   │   ├── FileDetailsSections.cs
+│   │   │   ├── FileReading.cs
+│   │   │   └── LinkList.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1458,6 +1480,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   ├── SizesView.xaml
 │   │   │   │   └── SizesView.xaml.cs
+│   │   │   ├── ClickToOpen.cs
 │   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
@@ -3093,6 +3116,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AdblockRefreshFailedEventTests.cs
 │   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
+│   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
 │   │   ├── BrowserObservabilityBugNotes.md
 │   │   ├── BrowserWindowLifetimeBugNotes.md
@@ -3102,6 +3126,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
+│   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
@@ -3109,9 +3134,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FilterDownloadFailureTests.cs
 │   │   ├── FilterListsTests.cs
 │   │   ├── FilterRefreshIntervalTests.cs
+│   │   ├── HistoryGroupsTests.cs
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PanelWidthTests.cs
+│   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
@@ -3236,6 +3264,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleFolderMapSourceEventIdTests.cs
 │   │   ├── FolderMapProviderCollection.cs
 │   │   ├── MapEventsTests.cs
+│   │   ├── MapFileFamilyTests.cs
+│   │   ├── MapFileReaderTests.cs
 │   │   ├── MapHeaderReaderTests.cs
 │   │   ├── MapInventoryTests.cs
 │   │   ├── MapListFilterTests.cs
@@ -3284,6 +3314,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Search/
 │   │   │   ├── PackagedCommandPaletteProbeTests.cs
 │   │   │   └── SearchRoutingTests.cs
+│   │   ├── Songs/
+│   │   │   └── SongReaderTests.cs
 │   │   ├── AddedFolderStoreTests.cs
 │   │   ├── AddressResolverTests.cs
 │   │   ├── AddressShortFormTests.cs
