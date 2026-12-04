@@ -3416,6 +3416,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderPosterTests.cs
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
+│   │   ├── FoldersTextKeyTests.cs
 │   │   ├── HeaviestFilesTests.cs
 │   │   ├── ItemPropertyStoreTests.cs
 │   │   ├── MapItemArrangementTests.cs

@@ -38,14 +38,14 @@ internal sealed record ListColumn(string Id, double Width, bool RightAligned = f
     // properties the app defines, the property's own for one of theirs.
     public static string NameOf(string id) => id switch
     {
-        ViewPropertyId.Name => FoldersText.Get("FilesHeaderName.Text"),
+        ViewPropertyId.Name => FoldersText.Get("FilesHeaderName/Text"),
         ViewPropertyId.Modified => FoldersText.Get("Property_Modified"),
         ViewPropertyId.Type => FoldersText.Get("Property_Type"),
         ViewPropertyId.Size => FoldersText.Get("Property_Size"),
         ItemProperty.MarkId => FoldersText.Get("Property_Mark"),
         ItemProperty.TagsId => FoldersText.Get("Property_Tags"),
         ItemProperty.DescriptionId => FoldersText.Get("Property_Description"),
-        ShareId => FoldersText.Get("FilesHeaderShare.Text"),
+        ShareId => FoldersText.Get("FilesHeaderShare/Text"),
         _ => FoldersToolCatalog.ItemProperties.Properties().FirstOrDefault(p => p.Id == id)?.Name ?? id,
     };
 
