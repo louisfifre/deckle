@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted); on a component instance, its variant, its label (text), its named texts (texts) and its icon (glyph); an inner shape of an instance is reached by Instance/Shape, without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
@@ -90,7 +90,7 @@ public static class ToolCatalog
                             {
                                 ["board"] = Str("Board on the page itself that holds the shape."),
                                 ["shape"] = Str("Name of the shape inside the board, at any depth, or Parent/Shape[/...] to choose among shapes of the same name (the board is the top of the path); « Name* » changes every visible shape whose name starts with « Name », but not what a component instance holds (the instance itself counts; reach an inner shape by Instance/Shape) and not hidden shapes, unless hidden is false; omit it to change the board itself. A hidden copy of the same name does not count when exactly one visible shape has it; several visible ones are refused, with their boards."),
-                                ["text"] = Str("New text of a text shape."),
+                                ["text"] = Str("New text of a text shape; for a component instance, the text that replaces its label."),
                                 ["runs"] = RunsSchema("For a text, instead of text: rewrites its content as these runs, keeping the shape, its place, box, alignment and color; each run may have its own fill, font_weight or font_size, e.g. a figure in semibold inside a sentence."),
                                 ["font_family"] = Str("Family name of a font uploaded to the Penpot team, for every run of a text."),
                                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600 for every run of a text; the font must have it." },
@@ -111,6 +111,17 @@ public static class ToolCatalog
                                 ["name"] = Str("New name of the shape found; refused when a visible shape beside it already has that name."),
                                 ["stroke_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("inner", "center", "outer"), ["description"] = "Where the border sits on the edge: inner, center or outer; on a shape that has a border, or with stroke." },
                                 ["order"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("front", "back"), ["description"] = "Stacking: front puts the shape on top of its siblings, back under all of them." },
+                                ["variant"] = new JsonObject
+                                {
+                                    ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                                    ["description"] = "For a component instance of a variant set: the properties to change, e.g. {\"State\": \"Hover\"}; the others keep their value. The instance becomes the other variant, in the same place and size, with the texts it had changed; the former instance is hidden and renamed, not deleted. Only text, texts and glyph may come with it.",
+                                },
+                                ["texts"] = new JsonObject
+                                {
+                                    ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                                    ["description"] = "For a component instance: new texts by the name of the instance's text, as draw_shapes takes them.",
+                                },
+                                ["glyph"] = Str("For a component instance: the hex code point of the Segoe Fluent Icons glyph that replaces its icon, as draw_shapes takes it."),
                             },
                         },
                     })),
@@ -227,8 +238,9 @@ public static class ToolCatalog
                 Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
                 Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"),
-                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"), Args.Optional(o, "stroke_align"))
-            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name or stroke_align.")).ToList();
+                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"), Args.Optional(o, "stroke_align"),
+                ParseVariant(o), ParseMap(o, "texts"), Args.Optional(o, "glyph"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.")).ToList();
     }
 
     private static List<string>? ParseNames(JsonObject a, string key) =>

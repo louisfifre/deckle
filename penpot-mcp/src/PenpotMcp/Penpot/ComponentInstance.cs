@@ -133,6 +133,8 @@ public static class ComponentInstance
     public static IEnumerable<string> TextSlots(IEnumerable<JsonObject> shapes) =>
         shapes.Where(o => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o)).Select(o => o["name"]?.GetValue<string>() ?? "");
 
+    public static bool IsLabel(JsonObject o) => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o);
+
     private static bool IsGlyphText(JsonObject o) =>
         Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat) is var t
         && t.EnumerateRunes().Count() == 1 && t.EnumerateRunes().First().Value is >= 0xE000 and <= 0xF8FF;
@@ -174,6 +176,65 @@ public static class ComponentInstance
     {
         foreach (var leaf in Leaves(text)) leaf["fills"] = fills.DeepClone();
         text.Remove("positionData");
+    }
+
+    public sealed record Resized(double Width, double Height, IReadOnlyDictionary<Guid, Rect> Rects);
+
+    /// <summary>
+    /// The boxes of an instance (root first) once it is width by height, null keeping the axis. A shape that spans the
+    /// whole axis stretches with it, so does the label across; any other keeps its distance to the nearest edge. The size
+    /// never goes below what keeps every shape inside the instance and above 1. Only the boxes that change are returned.
+    /// </summary>
+    public static Resized Resize(IReadOnlyList<(Guid Id, JsonObject Shape)> shapes, double? width, double? height)
+    {
+        static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
+        static Rect R(JsonObject o) => new(D(o["x"]), D(o["y"]), D(o["width"]), D(o["height"]));
+        var root = R(shapes[0].Shape);
+        var kids = shapes.Skip(1).Select(k => (k.Id, Box: R(k.Shape), Label: IsLabel(k.Shape))).ToList();
+        var label = kids.FirstOrDefault(k => k.Label).Id;
+
+        static (double Total, List<(double Start, double Length)> Parts) Axis(
+            IReadOnlyList<(double Start, double Length, bool Label)> parts, double total, double? asked)
+        {
+            var info = parts.Select(p =>
+            {
+                var far = total - p.Start - p.Length;
+                return (p.Start, p.Length, Far: far, Stretches: p.Label || (p.Start <= 1 && far <= 1));
+            }).ToList();
+            var floor = info.Select(p => p.Stretches ? 1 - p.Length : -Math.Max(p.Start, p.Far)).Append(1 - total).Max();
+            var delta = Math.Max((asked ?? total) - total, floor);
+            return (total + delta, info.Select(p => p.Stretches ? (p.Start, p.Length + delta)
+                : p.Start <= p.Far ? (p.Start, p.Length) : (p.Start + delta, p.Length)).ToList());
+        }
+
+        var across = Axis(kids.Select(k => (k.Box.X - root.X, k.Box.Width, k.Id == label && label != Guid.Empty)).ToList(), root.Width, width);
+        var down = Axis(kids.Select(k => (k.Box.Y - root.Y, k.Box.Height, false)).ToList(), root.Height, height);
+        var rects = new Dictionary<Guid, Rect>();
+        var now = new Rect(root.X, root.Y, across.Total, down.Total);
+        if (Differs(now, root)) rects[shapes[0].Id] = now;
+        for (var i = 0; i < kids.Count; i++)
+        {
+            var box = new Rect(root.X + across.Parts[i].Start, root.Y + down.Parts[i].Start, across.Parts[i].Length, down.Parts[i].Length);
+            if (Differs(box, kids[i].Box)) rects[kids[i].Id] = box;
+        }
+        return new Resized(across.Total, down.Total, rects);
+    }
+
+    private static bool Differs(Rect a, Rect b) =>
+        Math.Abs(a.X - b.X) > 1e-6 || Math.Abs(a.Y - b.Y) > 1e-6 || Math.Abs(a.Width - b.Width) > 1e-6 || Math.Abs(a.Height - b.Height) > 1e-6;
+
+    /// <summary>Writes the boxes of a Resize into the shapes about to be added; each is marked touched for geometry, so a library sync keeps it.</summary>
+    public static void Apply(IEnumerable<(Guid Id, JsonObject Shape)> shapes, Resized resized)
+    {
+        foreach (var (id, shape) in shapes)
+        {
+            if (!resized.Rects.TryGetValue(id, out var rect)) continue;
+            foreach (var (attr, val) in Shapes.Placed(rect)) shape[attr] = val;
+            if (shape["type"]?.GetValue<string>() == "text") shape.Remove("positionData");
+            var touched = shape["touched"] as JsonArray ?? new JsonArray();
+            if (!touched.Any(t => t?.GetValue<string>() == "geometry-group")) touched.Add("geometry-group");
+            shape["touched"] = touched;
+        }
     }
 
     private static void Widen(JsonObject obj, double delta)

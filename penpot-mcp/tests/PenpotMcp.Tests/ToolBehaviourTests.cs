@@ -1429,6 +1429,70 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_changes_the_label_named_texts_and_icon_of_an_instance_and_reaches_an_inner_shape_by_its_path()
+    {
+        var w = WorldWithInfoBar();
+        w.Fake.AddTextToComponent(w.Design, "InfoBar", "Icone", "", new Rect(10, 14, 20, 20));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Erreur", 10, 10, 0, 0, Inside: "Card", Component: "InfoBar"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var root = Named(page, "Erreur")["id"]!.GetValue<string>();
+        string Said(string name) => string.Concat(Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == name && o["parentId"]?.GetValue<string>() == root)));
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Erreur", Text: "Alerte", Glyph: "E713",
+            Texts: new Dictionary<string, string> { ["Message"] = "Le dossier est introuvable." }));
+        Assert.Equal(("Alerte", "Le dossier est introuvable.", ""), (Said("Titre"), Said("Message"), Said("Icone")));
+        Assert.Contains("« Erreur » in « Card »: ", text);
+        Assert.Contains("content-group", page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Message")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Erreur/Message", Text: "Autre", Width: 120));
+        Assert.Equal(("Autre", 120.0), (Said("Message"), page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Message")["width"]!.GetValue<double>()));
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Erreur", Texts: new Dictionary<string, string> { ["Corps"] = "x" })));
+        Assert.Contains("no text named « Corps »", e.Message);
+        var e2 = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", Glyph: "E713")));
+        Assert.Contains("is not a component instance", e2.Message);
+    }
+
+    [Fact]
+    public async Task Change_shapes_switches_an_instance_to_another_variant_in_the_same_place_and_size_and_hides_the_former_instance()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Go", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }),
+            new ShapeSpec("rectangle", "After", 0, 100, 10, 10, Inside: "Card"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var before = Named(page, "Go");
+        before["width"] = 150.0;
+        var hover = v.D.System.Components.Values.Single(c => c["variantProperties"]![0]!["value"]!.GetValue<string>() == "Hover");
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "hover" }));
+
+        var kept = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
+        Assert.Equal(hover["id"]!.GetValue<string>(), kept["componentId"]!.GetValue<string>());
+        Assert.Equal((5.0, 6.0, 150.0), (kept["x"]!.GetValue<double>(), kept["y"]!.GetValue<double>(), kept["width"]!.GetValue<double>()));
+        var former = page.Objects.Values.Single(o => o["name"]!.GetValue<string>().StartsWith("Go (replaced "));
+        Assert.True(former["hidden"]!.GetValue<bool>());
+        Assert.Equal(before["id"]!.GetValue<string>(), former["id"]!.GetValue<string>());
+        var card = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Card");
+        var order = card["shapes"]!.AsArray().Select(k => page.Objects[Guid.Parse(k!.GetValue<string>())]["name"]!.GetValue<string>()).ToList();
+        Assert.Equal(["Go", former["name"]!.GetValue<string>(), "After"], order);
+        Assert.Contains("variant State=Hover", text);
+        Assert.Contains(w.Fake.AllChanges, c => c["type"]!.GetValue<string>() == "add-obj" && c["obj"]!["name"]!.GetValue<string>() == "Fond Hover" && c["obj"]!["width"]!.GetValue<double>() == 150);
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Pressed" })));
+        Assert.Contains("No single variant", e.Message);
+        var e2 = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Rest" }, Fill: "#000000")));
+        Assert.Contains("variant with other changes", e2.Message);
+    }
+
+    [Fact]
     public async Task Draw_refuses_a_variant_given_for_a_plain_component_or_another_kind()
     {
         var w = await WorldWithExploration();

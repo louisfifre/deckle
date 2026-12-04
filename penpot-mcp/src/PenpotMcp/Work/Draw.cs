@@ -44,6 +44,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     private static readonly Regex GlyphCode = new("^[0-9A-Fa-f]{4,5}$", RegexOptions.Compiled);
     private readonly Workspace _ws = new(api);
 
+    internal static bool IsGlyphCode(string code) => GlyphCode.IsMatch(code) && Convert.ToInt32(code, 16) is not (>= 0xD800 and <= 0xDFFF);
+
+    internal static string GlyphOf(string code) => char.ConvertFromUtf32(Convert.ToInt32(code, 16));
+
     public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> given, CancellationToken ct)
     {
         if (given.Count == 0) throw new ArgumentException("shapes is empty: give at least one shape to draw.");
@@ -122,7 +126,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 }
                 if (s.Kind == "component")
                 {
-                    library ??= await LoadLibraryAsync(file.Id, ct);
+                    library ??= await Library.LoadAsync(api, file.Id, ct);
                     components[i] = library.Find(s.Component!, s.Variant);
                 }
             }
@@ -503,76 +507,5 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             rows.Add((fontId, family, weight));
         }
         return new TeamFonts(rows);
-    }
-
-    private sealed record FoundComponent(
-        Guid LibraryId, Guid Id, Guid MainInstanceId, IReadOnlyDictionary<Guid, JsonObject> Objects);
-
-    private sealed class Library(List<(Guid LibraryId, string LibraryName, PenpotFile File, JsonObject Components)> libs)
-    {
-        public FoundComponent Find(string name, IReadOnlyDictionary<string, string>? variant)
-        {
-            var candidates = new List<(Guid LibraryId, PenpotFile File, string Key, JsonObject C)>();
-            foreach (var (libraryId, _, file, components) in libs)
-                foreach (var (key, value) in components)
-                {
-                    if (value is not JsonObject c || c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone) continue;
-                    if (!string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), name, StringComparison.OrdinalIgnoreCase)) continue;
-                    candidates.Add((libraryId, file, key, c));
-                }
-            if (candidates.Count == 0)
-            {
-                var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"]))).Distinct();
-                throw new InvalidOperationException(
-                    $"The design system has no component named {Workspace.Q(name)}. Components: {Workspace.Names(known)}.");
-            }
-            var variants = candidates.Where(k => k.C["variantId"] is not null).ToList();
-            if (variants.Count == 0)
-            {
-                if (variant is not null)
-                    throw new InvalidOperationException($"{Workspace.Q(name)} is not a variant set: omit variant.");
-                return Found(candidates[0]);
-            }
-            var lines = string.Join("\n", variants.Select(k => ComponentChanges.DescribeVariant(k.C)));
-            if (variant is null)
-                throw new InvalidOperationException(
-                    $"{Workspace.Q(name)} is a variant set: give variant, one of\n{lines}");
-            var given = variant.ToDictionary(kv => kv.Key.Trim(), kv => kv.Value.Trim());
-            var hits = variants.Where(k =>
-            {
-                var props = ComponentChanges.VariantProperties(k.C);
-                return props.Count == given.Count && given.All(g =>
-                    props.TryGetValue(g.Key, out var v) && string.Equals(v, g.Value, StringComparison.OrdinalIgnoreCase));
-            }).ToList();
-            if (hits.Count != 1)
-                throw new InvalidOperationException(
-                    $"No single variant of {Workspace.Q(name)} has {Workspace.Q(string.Join(", ", given.Select(g => $"{g.Key}={g.Value}")))}: give every property of one of\n{lines}");
-            return Found(hits[0]);
-
-            static FoundComponent Found((Guid LibraryId, PenpotFile File, string Key, JsonObject C) k)
-            {
-                var pageId = Guid.Parse(Workspace.Str(k.C["mainInstancePage"])!);
-                return new FoundComponent(k.LibraryId, Guid.Parse(Workspace.Str(k.C["id"]) ?? k.Key),
-                    Guid.Parse(Workspace.Str(k.C["mainInstanceId"])!), k.File.Objects(pageId));
-            }
-        }
-
-    }
-
-    private async Task<Library> LoadLibraryAsync(Guid fileId, CancellationToken ct)
-    {
-        var linked = await api.CallAsync("get-file-libraries", new JsonObject { ["fileId"] = fileId.ToString() }, ct) as JsonArray
-                     ?? new JsonArray();
-        if (linked.Count == 0)
-            throw new InvalidOperationException("This file has no design system linked as a library: ask the person to link it, then call again.");
-        var libs = new List<(Guid, string, PenpotFile, JsonObject)>();
-        foreach (var entry in linked)
-        {
-            var id = Guid.Parse(Workspace.Str(entry!["id"])!);
-            var raw = await api.CallAsync("get-file", new JsonObject { ["id"] = id.ToString() }, ct);
-            var components = raw?["data"]?["components"] as JsonObject ?? new JsonObject();
-            libs.Add((id, Workspace.Str(entry["name"]) ?? "", PenpotFile.From(raw), components));
-        }
-        return new Library(libs);
     }
 }

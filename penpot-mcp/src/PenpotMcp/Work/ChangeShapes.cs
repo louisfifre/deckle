@@ -4,15 +4,17 @@ using PenpotMcp.Penpot;
 
 namespace PenpotMcp.Work;
 
-/// <summary>One change to a shape already drawn: its text, font, color, place, size, corners, border or opacity, or hiding it. Nothing is deleted.</summary>
+/// <summary>One change to a shape already drawn: its text, font, color, place, size, corners, border or opacity, or hiding it; for a component instance, its variant, texts or icon. Nothing is deleted.</summary>
 public sealed record ShapeChange(string Board, string? Shape = null, string? Text = null, string? Fill = null, bool? Hidden = null,
     double? X = null, double? Y = null, double? Width = null, double? Height = null,
     double? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
     double? Dx = null, double? Dy = null,
-    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null, string? Name = null, string? StrokeAlign = null)
+    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null, string? Name = null, string? StrokeAlign = null,
+    IReadOnlyDictionary<string, string>? Variant = null, IReadOnlyDictionary<string, string>? Texts = null, string? Glyph = null)
 {
     public bool Restyles => FontFamily is not null || FontWeight is not null || FontSize is not null || Runs is not null || VerticalAlign is not null;
     public bool Places => X is not null || Y is not null || Width is not null || Height is not null || Dx is not null || Dy is not null;
+    public bool OfInstance => Variant is not null || Texts is not null || Glyph is not null;
     public bool Styles => Radius is not null || Stroke is not null || StrokeWidth is not null || Opacity is not null || StrokeAlign is not null;
 }
 
@@ -30,8 +32,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         if (changes.Count == 0) throw new ArgumentException("changes is empty: give at least one change.");
         foreach (var c in changes)
         {
-            if (c.Text is null && c.Fill is null && c.Hidden is null && c.Order is null && c.Name is null && !c.Places && !c.Styles && !c.Restyles)
-                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name or stroke_align.");
+            if (c.Text is null && c.Fill is null && c.Hidden is null && c.Order is null && c.Name is null && !c.Places && !c.Styles && !c.Restyles && !c.OfInstance)
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.");
             if ((c.X is not null && c.Dx is not null) || (c.Y is not null && c.Dy is not null))
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has x with dx or y with dy: give one of each pair.");
             if (c.Radius is < 0 || c.StrokeWidth is <= 0 || c.Opacity is < 0 or > 1)
@@ -52,6 +54,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 throw new ArgumentException($"stroke_align « {c.StrokeAlign} » of {who} is unknown: use inner, center or outer.");
             if (c.Name is not null && string.IsNullOrWhiteSpace(c.Name))
                 throw new ArgumentException($"name of {who} is empty: give the new name.");
+            if (c.Glyph is not null && !Draw.IsGlyphCode(c.Glyph))
+                throw new ArgumentException($"glyph {Workspace.Q(c.Glyph)} of {who} is not a code point, give 4 or 5 hex digits such as « E713 ».");
             if (c.Order is not null and not ("front" or "back"))
                 throw new ArgumentException($"order « {c.Order} » of {who} is unknown: use front or back.");
             if (c.VerticalAlign is not null and not ("top" or "center" or "bottom"))
@@ -83,7 +87,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             }
             if (c.Shape is null)
             {
-                found.Add((c, board[0].Id, objects[board[0].Id]));
+                Check(c, board[0].Id, objects[board[0].Id]);
                 continue;
             }
             var star = c.Shape.EndsWith('*');
@@ -128,7 +132,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         void Check(ShapeChange c, Guid id, JsonObject shape)
         {
             var type = Workspace.Str(shape["type"]);
-            if ((c.Text is not null || c.Restyles) && type != "text")
+            var isInstance = IsInstanceRoot(shape);
+            if (c.OfInstance && !isInstance)
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant, texts and glyph only to an instance.");
+            else if (c.Variant is not null && (c.Fill is not null || c.Hidden is not null || c.Order is not null || c.Name is not null || c.Places || c.Styles || c.Restyles))
+                errors.Add($"The change of {Workspace.Q(c.Shape ?? c.Board)} has variant with other changes: a variant takes only text, texts and glyph with it.");
+            else if (((c.Text is not null && !isInstance) || c.Restyles) && type != "text")
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a text: give text, runs, font_family, font_weight, font_size and vertical_align only to a text.");
             else if (c.Name is not null && objects.TryGetValue(Guid.TryParse(Workspace.Str(shape["parentId"]), out var parentId) ? parentId : Guid.Empty, out var parent)
                      && (parent["shapes"] as JsonArray ?? []).Select(k => Guid.TryParse(Workspace.Str(k), out var kid) && kid != id && objects.TryGetValue(kid, out var o) ? o : null)
@@ -149,8 +158,20 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var lines = new List<string>();
         var mains = new List<string>();
         Draw.TeamFonts? fonts = null;
-        foreach (var (c, id, shape) in found)
+        Library? library = null;
+        foreach (var (original, id, shape) in found)
         {
+            var c = original;
+            if (IsInstanceRoot(shape) && (c.Text is not null || c.OfInstance))
+            {
+                try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines); }
+                catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+                {
+                    throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {e.Message}");
+                }
+                c = c with { Text = null, Variant = null, Texts = null, Glyph = null };
+                if (c.Fill is null && c.Hidden is null && c.Order is null && c.Name is null && !c.Places && !c.Styles && !c.Restyles) continue;
+            }
             var copy = (JsonObject)shape.DeepClone();
             var sets = new List<(string, JsonNode?)>();
             var said = new List<string>();
@@ -309,6 +330,58 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         }
         if (c.VerticalAlign is not null) root["verticalAlign"] = c.VerticalAlign;
         text.Remove("positionData");
+    }
+
+    private async Task<Library?> ChangeInstanceAsync(ShapeChange c, Guid id, JsonObject shape, IReadOnlyDictionary<Guid, JsonObject> objects,
+        PenpotFile file, Guid pageId, Library? library, List<JsonObject> updates, List<string> lines)
+    {
+        static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
+        var name = Workspace.Str(shape["name"]) ?? "";
+        var glyph = c.Glyph is null ? null : Draw.GlyphOf(c.Glyph);
+        var inner = Within(objects, id).Select(kv => (Id: kv.Key, Shape: kv.Value)).Prepend((Id: id, Shape: shape)).ToList();
+        var said = new List<string>();
+        var who = $"{Workspace.Q(name)} in {Workspace.Q(c.Board)}";
+        if (c.Variant is null)
+        {
+            var clones = inner.Select(k => new JsonObject { ["obj"] = k.Shape.DeepClone() }).ToList();
+            var shown = ComponentInstance.Override(clones, name, c.Text, glyph, 0, c.Texts);
+            for (var i = 0; i < inner.Count; i++)
+            {
+                var clone = (JsonObject)clones[i]["obj"]!;
+                if (clone["content"]?.ToJsonString() == inner[i].Shape["content"]?.ToJsonString()) continue;
+                var touched = new HashSet<string>((inner[i].Shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? "")) { "content-group" };
+                updates.Add(ComponentChanges.ModObj(inner[i].Id, pageId, ("content", clone["content"]!.DeepClone()), ("position-data", null),
+                    ("touched", new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray()))));
+            }
+            lines.Add($"{who}: {shown}");
+            return library;
+        }
+
+        library ??= await Library.LoadAsync(api, file.Id, ct: default);
+        var switched = library.Switch(Guid.Parse(Workspace.Str(shape["componentFile"])!), Guid.Parse(Workspace.Str(shape["componentId"])!), c.Variant);
+        var parentId = Guid.Parse(Workspace.Str(shape["parentId"])!);
+        var index = (objects[parentId]["shapes"] as JsonArray ?? []).Select(k => Workspace.Str(k)).ToList().IndexOf(id.ToString());
+        var added = ComponentInstance.Instantiate(pageId, parentId, Guid.Parse(Workspace.Str(shape["frameId"])!), D(shape["x"]), D(shape["y"]),
+            switched.LibraryId, switched.Id, switched.Objects, switched.MainInstanceId);
+        added[0]["obj"]!["name"] = name;
+        added[0]["index"] = index;
+        var newTexts = added.Select(a => (JsonObject)a["obj"]!).Where(o => Workspace.Str(o["type"]) == "text").Select(o => Workspace.Str(o["name"]) ?? "").ToHashSet();
+        var slots = new Dictionary<string, string>();
+        foreach (var old in inner.Where(k => Workspace.Str(k.Shape["type"]) == "text"
+                                              && (k.Shape["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "content-group")))
+        {
+            var key = Workspace.Str(old.Shape["name"]) ?? "";
+            if (newTexts.Contains(key)) slots.TryAdd(key, string.Concat(ComponentInstance.Leaves(old.Shape).Select(l => Workspace.Str(l["text"]) ?? "")));
+        }
+        foreach (var (slot, value) in c.Texts ?? new Dictionary<string, string>()) slots[slot] = value;
+        var kept = ComponentInstance.Override(added, name, c.Text, glyph, 0, slots);
+        var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
+        ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, D(shape["width"]), D(shape["height"])));
+        var hidden = Workspace.ReplacedName(name);
+        updates.Add(ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden)));
+        updates.AddRange(added);
+        lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}; the former instance is hidden and renamed {Workspace.Q(hidden)}");
+        return library;
     }
 
     private static bool IsInstanceRoot(JsonObject shape) =>
