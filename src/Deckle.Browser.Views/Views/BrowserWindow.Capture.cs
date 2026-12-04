@@ -164,6 +164,12 @@ public sealed partial class BrowserWindow
     }
 
     // The button when the row shows it; in full screen the panel is gone and the page card stands in.
+    /// <summary>The height of the page's area, in device-independent pixels.</summary>
+    public double PageHeightForReview => PageHost.ActualHeight;
+
+    /// <summary>Closes the confirmation, so it does not stay over what the walk does next.</summary>
+    public void DismissCaptureNoticeForReview() => _captureFlyout?.Hide();
+
     private FrameworkElement CaptureAnchor =>
         CaptureButton.IsLoaded && CaptureButton.ActualWidth > 0 && Nav.IsPaneVisible ? CaptureButton : PageCard;
 }

@@ -986,6 +986,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
+│   │   ├── CaptureWalk.cs
 │   │   ├── ComfortWalk.cs
 │   │   ├── Composition.cs
 │   │   ├── CosmeticRaceWalk.cs
