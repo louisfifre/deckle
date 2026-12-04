@@ -222,6 +222,23 @@ public sealed partial class FoldersWindow
         return true;
     }
 
+    public IReadOnlyList<string> FolderTreeOverflowForReview()
+    {
+        List<string> overflowing = [];
+        if (FolderTreeHost.Visibility != Visibility.Visible || FolderTree.ActualWidth <= 0) return overflowing;
+        Queue<DependencyObject> pending = new([FolderTree]);
+        while (pending.Count > 0)
+        {
+            DependencyObject current = pending.Dequeue();
+            int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(current);
+            for (int i = 0; i < count; i++) pending.Enqueue(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(current, i));
+            if (current is not TextBlock { ActualWidth: > 0 } text || text.Visibility != Visibility.Visible) continue;
+            Windows.Foundation.Rect r = text.TransformToVisual(FolderTree).TransformBounds(new Windows.Foundation.Rect(0, 0, text.ActualWidth, text.ActualHeight));
+            if (r.Right > FolderTree.ActualWidth + 0.5) overflowing.Add(text.Text);
+        }
+        return overflowing;
+    }
+
     // What the self-check reads: the folder the tree marks, once the tree
     // has settled; null when no tree shows.
     public async Task<string?> FolderTreeMarkForReviewAsync()

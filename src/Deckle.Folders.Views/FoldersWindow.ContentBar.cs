@@ -16,6 +16,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         Bar.OptionsChanged += () => _centreView?.ViewOptionsChanged(Bar.Options);
         Bar.ApplyRequested += () => _ = ApplyMarksAsync();
         Bar.StopApplyRequested += StopApplyingMarks;
+        Bar.SizeChanged += (_, _) => UpdateBarCompact();
     }
 
     // The slot and the filter's offer belong to the tool that filled them.
@@ -47,7 +48,11 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         Bar.SetHidden(hidden);
     }
 
-    void IFoldersToolHost.SetBarCommands(UIElement? commands) => BarCommands.Content = commands;
+    void IFoldersToolHost.SetBarCommands(UIElement? commands)
+    {
+        BarCommands.Content = commands;
+        UpdateBarCompact();
+    }
 
     // ── What the self-check reads and sets ───────────────────────────────
 

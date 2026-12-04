@@ -33,7 +33,8 @@ internal static class SortCommands
         }
 
         var progress = new SyncProgress(done => context.Progress(done, plan.Recycles.Count));
-        MarksOutcome outcome = MarksApplier.Execute(plan, marks, context.Services.RecycleBin, progress);
+        MarksOutcome outcome = MarksApplier.Execute(plan, marks, context.Services.RecycleBin, progress,
+            descriptions: new ItemDescriptionStore(context.ModuleDirectory, folder), properties: context.Properties());
         return new
         {
             folder,

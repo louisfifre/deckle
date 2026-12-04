@@ -26,6 +26,10 @@ internal sealed partial class PhotosView
             ? ShownRun.Text + UnmarkedRun.Text + KeepRun.Text + DeleteRun.Text
             : "";
 
+    internal double ContentTopForReview => Gallery.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+
+    internal bool CountersTrimmedForReview => Counters.Visibility == Visibility.Visible && Counters.IsTextTrimmed;
+
     // The photo shown large after the arrow key or the side button of that step.
     internal string? MoveLargeForReview(int step)
     {

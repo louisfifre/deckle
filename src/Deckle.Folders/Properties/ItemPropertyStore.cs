@@ -202,6 +202,22 @@ public sealed class ItemPropertyStore
         foreach (string path in changed) Changed?.Invoke(path);
     }
 
+    public void Removed(IEnumerable<string> paths)
+    {
+        var changed = new List<string>();
+        lock (_lock)
+        {
+            foreach (string path in paths)
+            {
+                string key = FolderPaths.Normalize(path);
+                if (_values.Remove(key)) changed.Add(key);
+            }
+            if (changed.Count == 0) return;
+            Save();
+        }
+        foreach (string path in changed) Changed?.Invoke(path);
+    }
+
     // The mark of a file: Keep or Delete, one at most; None clears it. A
     // folder takes none (false), as does a path with no folder above it.
     public bool SetMark(string path, FileMark mark)

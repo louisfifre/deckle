@@ -305,10 +305,14 @@
                                  FolderTreeEntry, every node threw on screen and the
                                  app ended with a stowed exception. -->
                             <DataTemplate x:DataType="TreeViewNode">
-                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind ((local:FolderTreeEntry)Content).Reason, Mode=OneWay}">
+                                <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ((local:FolderTreeEntry)Content).Reason, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
                                     <FontIcon Glyph="&#xE8B7;" FontSize="14" />
-                                    <TextBlock Text="{x:Bind ((local:FolderTreeEntry)Content).Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind ((local:FolderTreeEntry)Content).Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" local:TrimmedNameToolTip.IsEnabled="True" />
+                                </Grid>
                             </DataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>

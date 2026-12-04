@@ -261,12 +261,22 @@ public sealed partial class FoldersWindow
         Grid.SetColumn(more, 2);
         content.Children.Add(more);
 
+        var railBadge = new InfoBadge
+        {
+            Style = (Style)Application.Current.Resources["CriticalIconInfoBadgeStyle"],
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(PaneIconBoxSize - 8, -PaneIconBoxSize, 0, 0),
+            Visibility = Visibility.Collapsed,
+        };
+        content.Children.Add(railBadge);
+
         var item = new NavigationViewItem
         {
             Content = content,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
-        var parts = new FolderItem(item, name, icon, more);
+        var parts = new FolderItem(item, name, icon, more, railBadge);
         more.Click += (_, _) => ShowFolderMenu(parts, more, null);
         item.ContextRequested += (_, args) =>
         {
@@ -632,11 +642,7 @@ public sealed partial class FoldersWindow
             AutomationProperties.SetName(parts.Item, label);
         }
 
-        bool marked = reach != AddedFolderReachability.Reachable;
-        if (marked == parts.Item.InfoBadge is not null) return;
-        parts.Item.InfoBadge = marked
-            ? new InfoBadge { Style = (Style)Application.Current.Resources["CriticalIconInfoBadgeStyle"] }
-            : null;
+        parts.SetMarked(reach != AddedFolderReachability.Reachable);
     }
 
     // In place of the tool: one message that names the path and offers to
@@ -810,12 +816,14 @@ public sealed partial class FoldersWindow
     private FolderItem? FindFolderItem(string path) =>
         _folderItems.FirstOrDefault(p => FolderPaths.Comparer.Equals(p.Folder.Path, FolderPaths.Normalize(path)));
 
+    public bool UnreachableBadgeAtIconCornerForReview(string path) => FindFolderItem(path)?.BadgeAtIconCorner() == true;
+
     // Waits for the pane's check of the added folders, so an image shows the
     // marks settled; true when this folder is marked as unreachable.
     public async Task<bool> IsMarkedUnreachableForReviewAsync(string path)
     {
         await _reachChecked;
-        return _folderItems.Any(p => FolderPaths.Comparer.Equals(p.Folder.Path, FolderPaths.Normalize(path)) && p.Item.InfoBadge is not null);
+        return _folderItems.Any(p => FolderPaths.Comparer.Equals(p.Folder.Path, FolderPaths.Normalize(path)) && p.IsMarked);
     }
 
     public bool ShowsUnreachableForReview(string path) =>
@@ -884,8 +892,46 @@ public sealed partial class FoldersWindow
 
     // One item of the pane for an added folder.
     private sealed class FolderItem(
-        NavigationViewItem item, TextBlock name, IconChoiceView icon, Button more) : PaneItem(item, more)
+        NavigationViewItem item, TextBlock name, IconChoiceView icon, Button more, InfoBadge railBadge) : PaneItem(item, more)
     {
+        private bool _marked;
+        private bool _open;
+
+        public bool IsMarked => _marked;
+
+        public bool BadgeAtIconCorner()
+        {
+            if (railBadge.Visibility != Visibility.Visible || railBadge.ActualWidth <= 0 || icon.ActualWidth <= 0) return false;
+            Windows.Foundation.Rect badge = railBadge.TransformToVisual(Item).TransformBounds(
+                new Windows.Foundation.Rect(0, 0, railBadge.ActualWidth, railBadge.ActualHeight));
+            Windows.Foundation.Rect mark = icon.TransformToVisual(Item).TransformBounds(
+                new Windows.Foundation.Rect(0, 0, icon.ActualWidth, icon.ActualHeight));
+            return badge.X + badge.Width / 2 >= mark.X + mark.Width - badge.Width
+                && badge.Y + badge.Height / 2 <= mark.Y + badge.Height / 2;
+        }
+        public void SetMarked(bool marked)
+        {
+            _marked = marked;
+            ShowBadge();
+        }
+
+        public override void SetPaneOpen(bool open)
+        {
+            base.SetPaneOpen(open);
+            _open = open;
+            ShowBadge();
+        }
+
+        private void ShowBadge()
+        {
+            bool inPane = _marked && _open;
+            if (inPane != Item.InfoBadge is not null)
+                Item.InfoBadge = inPane
+                    ? new InfoBadge { Style = (Style)Application.Current.Resources["CriticalIconInfoBadgeStyle"] }
+                    : null;
+            railBadge.Visibility = _marked && !_open ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         // The folder shown; a spare item keeps its last one until Show.
         public AddedFolder Folder { get; private set; } = null!;
 

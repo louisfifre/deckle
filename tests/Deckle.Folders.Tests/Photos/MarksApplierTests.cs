@@ -56,6 +56,32 @@ public sealed class MarksApplierTests
     }
 
     [Fact]
+    public void ApplyingMarks_RemovesTheDescriptionAndPropertiesOfARecycledFile_AndKeepsThoseOfAKeptFile()
+    {
+        using var scratch = new ScratchFolder();
+        (string shoot, FileMarkStore marks) = Shoot(scratch);
+        string data = scratch.Folder("data");
+        var descriptions = new ItemDescriptionStore(data, shoot);
+        var properties = new ItemPropertyStore(data);
+        var writtenAt = new DateTimeOffset(2026, 11, 15, 10, 0, 0, TimeSpan.Zero);
+        foreach (string name in new[] { "a.NEF", "b.NEF" })
+        {
+            descriptions.Set(name, new PhotoDescription("Un chat.", "model", writtenAt));
+            properties.AddLabel(Path.Combine(shoot, name), ItemProperty.TagsId, "sample");
+        }
+
+        MarksApplier.Execute(MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks), marks,
+            new AsideBin(scratch.Folder("bin")), descriptions: descriptions, properties: properties);
+
+        var descriptionsAgain = new ItemDescriptionStore(data, shoot);
+        var propertiesAgain = new ItemPropertyStore(data);
+        Assert.False(descriptionsAgain.IsDescribed("b.NEF"));
+        Assert.True(descriptionsAgain.IsDescribed("a.NEF"));
+        Assert.DoesNotContain(propertiesAgain.Read(Path.Combine(shoot, "b.NEF")).Single().Properties, v => v.Labels.Contains("sample"));
+        Assert.Equal(["sample"], propertiesAgain.Read(Path.Combine(shoot, "a.NEF")).Single().Properties.Single(v => v.Property.Id == ItemProperty.TagsId).Labels);
+    }
+
+    [Fact]
     public void APhotoTheBinRefusesStaysWithItsMarkAndIsNamed()
     {
         using var scratch = new ScratchFolder();

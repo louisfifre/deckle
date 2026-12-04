@@ -271,6 +271,8 @@ public sealed partial class FoldersWindow
 
     public bool AddressCutsASegmentForReview => Address.HasTrimmedSegment;
 
+    public bool AddressShowsLastSegmentForReview => Address.ShowsLastSegment;
+
     private void OnAddressAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         Address.EditAddress();

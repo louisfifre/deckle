@@ -55,8 +55,24 @@ public sealed partial class FoldersWindow
     // commands, which make the 720.
     private const double BarWordsFromWidth = 720;
 
-    private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) =>
-        Bar.SetCompact(e.NewSize.Width < BarWordsFromWidth);
+    private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateBarCompact();
+
+    private double _barWordsWidth;
+
+    internal void UpdateBarCompact()
+    {
+        double row = BarRow.ActualWidth;
+        if (row <= 0) return;
+        if (!Bar.IsCompact && Bar.DesiredSize.Width > 0) _barWordsWidth = Bar.DesiredSize.Width;
+        double slot = 0;
+        if (BarCommands.Content is FrameworkElement commands && commands.Visibility == Visibility.Visible)
+        {
+            commands.Measure(new Windows.Foundation.Size(double.PositiveInfinity, BarRow.Height));
+            slot = commands.DesiredSize.Width + BarCommands.Margin.Left + BarRow.ColumnSpacing;
+            commands.InvalidateMeasure();
+        }
+        Bar.SetCompact(row < Math.Max(BarWordsFromWidth, _barWordsWidth + slot));
+    }
 
     // Beside the content, or over it.
     private void ApplyDetailsPlace(bool overlay)
@@ -101,6 +117,8 @@ public sealed partial class FoldersWindow
     // The address keeps at least this much (the column's MinWidth in the XAML).
     private const double AddressMinWidth = 120;
 
+    private const double SearchSlotWidth = 30;
+
     // Whether the tools, search and the details toggle are folded into More.
     private bool _topRowFolded;
 
@@ -117,7 +135,7 @@ public sealed partial class FoldersWindow
         NavPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
         SetToolsFolded(false);
         ToolsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-        double needed = NavPanel.DesiredSize.Width + AddressMinWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
+        double needed = NavPanel.DesiredSize.Width + AddressMinWidth + SearchSlotWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
         // The room is up to the caption buttons, not the row's own width: a
         // row whose content does not fit keeps the width of its content and
         // runs under them, so it never seemed short of room (self-check,
@@ -137,6 +155,7 @@ public sealed partial class FoldersWindow
         ToolsDivider.Visibility = whole;
         DetailsToggle.Visibility = whole;
         SearchButton.Visibility = whole;
+        TopRow.ColumnDefinitions[1].MinWidth = folded ? AddressMinWidth : AddressMinWidth + SearchSlotWidth;
         TopRowMore.Visibility = folded ? Visibility.Visible : Visibility.Collapsed;
     }
 

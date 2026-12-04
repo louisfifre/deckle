@@ -53,4 +53,21 @@ internal sealed partial class AddressBar
 
     // What the self-check reads: whether a segment's name is cut now.
     public bool HasTrimmedSegment => _crumbNames.Any(n => n.IsTextTrimmed);
+
+    public bool ShowsLastSegment
+    {
+        get
+        {
+            if (_place is null || _place.Segments.Count == 0 || _mode != AddressMode.Full) return false;
+            string last = _place.Segments[^1].Name;
+            double trailingLeft = TrailingHost.TransformToVisual(Frame).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+            foreach (TextBlock name in _crumbNames)
+            {
+                if (name.Text != last || name.ActualWidth <= 0) continue;
+                Windows.Foundation.Rect r = name.TransformToVisual(Frame).TransformBounds(new Windows.Foundation.Rect(0, 0, name.ActualWidth, name.ActualHeight));
+                if (r.Left < trailingLeft - 8) return true;
+            }
+            return false;
+        }
+    }
 }

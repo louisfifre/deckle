@@ -38,9 +38,12 @@ internal sealed partial class PropertiesEditor
         else RenderReading();
         if (_section is not null)
         {
-            _section.Visibility = _editing || _values.Any(v => v.HasValue) ? Visibility.Visible : Visibility.Collapsed;
+            _section.Visibility = _editing || ReadingValues().Any() ? Visibility.Visible : Visibility.Collapsed;
         }
     }
+
+    internal IEnumerable<ItemPropertyValue> ReadingValues() =>
+        _values.Where(v => v.HasValue && !(DescriptionShownApart && v.Property.Id == ItemProperty.DescriptionId));
 
     // The properties that have a value, each name with its value after it.
     private void RenderReading()
@@ -49,7 +52,7 @@ internal sealed partial class PropertiesEditor
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         int row = 0;
-        foreach (ItemPropertyValue value in _values.Where(v => v.HasValue))
+        foreach (ItemPropertyValue value in ReadingValues())
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             TextBlock name = Caption(NameOf(value.Property));
