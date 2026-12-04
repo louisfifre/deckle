@@ -1161,11 +1161,11 @@ public class ToolBehaviourTests
         Assert.Equal((100, 200, 300, 150), Box("Fond"));
         Assert.Equal((110, 210, 200, 20), Box("Titre"));
         Assert.Equal((370, 210, 20, 20), Box("Fermer"));
-        Assert.Equal((110, 320, 180, 20), Box("Pied"));
+        Assert.Equal((160, 320, 180, 20), Box("Pied"));
         Assert.Contains("geometry-group", Added(w, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
 
         text = await DrawOnWork(w, new ShapeSpec("component", "Small", 0, 0, 50, 0, Component: "Panel"));
-        Assert.EndsWith("190×100 (asked 50×100: its shapes do not fit smaller)", text);
+        Assert.EndsWith("180×100 (asked 50×100: its shapes do not fit smaller)", text);
     }
 
     [Fact]
@@ -1188,9 +1188,30 @@ public class ToolBehaviourTests
         Assert.Contains("geometry-group", Named(page, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
 
         text = await ChangeOnWork(w, new ShapeChange("Card", "Box", X: 50, Width: 20));
-        Assert.Contains("at 50,10 size 190×150 (asked 20×150: its shapes do not fit smaller)", text);
-        Assert.Equal(50.0 + 190 - 10 - 20, Named(page, "Fermer")["x"]!.GetValue<double>());
+        Assert.Contains("at 50,10 size 180×150 (asked 20×150: its shapes do not fit smaller)", text);
+        Assert.Equal(50.0 + 180 - 10 - 20, Named(page, "Fermer")["x"]!.GetValue<double>());
         Assert.Equal(60.0, Named(page, "Titre")["x"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task A_shape_centered_on_the_component_stays_centered_when_the_component_is_resized_and_one_off_center_keeps_its_edge()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Separator", new Rect(0, 0, 100, 10));
+        var main = Guid.Parse(w.Design.Components.Values.Single(c => c["name"]!.GetValue<string>() == "Separator")["mainInstanceId"]!.GetValue<string>());
+        w.Fake.AddRectangle(w.Design.Pages[0], "Grip", new Rect(46, 2, 8, 6), main);
+        w.Fake.AddRectangle(w.Design.Pages[0], "Mark", new Rect(10, 2, 8, 6), main);
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+
+        await DrawOnWork(w, new ShapeSpec("component", "Wide", 0, 0, 300, 30, Component: "Separator"));
+
+        Assert.Equal((146.0, 12.0), (Added(w, "Grip")["x"]!.GetValue<double>(), Added(w, "Grip")["y"]!.GetValue<double>()));
+        Assert.Equal(10.0, Added(w, "Mark")["x"]!.GetValue<double>());
+
+        await ChangeOnWork(w, new ShapeChange("Wide", Width: 200));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(96.0, Named(page, "Grip")["x"]!.GetValue<double>());
+        Assert.Equal(10.0, Named(page, "Mark")["x"]!.GetValue<double>());
     }
 
     [Fact]

@@ -219,7 +219,7 @@ public static class ComponentInstance
 
     /// <summary>
     /// The boxes of an instance (root first) once it is width by height, null keeping the axis. A shape that spans the
-    /// whole axis stretches with it, so does the label across; any other keeps its distance to the nearest edge. The size
+    /// whole axis stretches with it, so does the label across; one whose center is within 1 px of the center on an axis stays centered on that axis; any other keeps its distance to the nearest edge. The size
     /// never goes below what keeps every shape inside the instance and above 1. Only the boxes that change are returned.
     /// </summary>
     public static Resized Resize(IReadOnlyList<(Guid Id, JsonObject Shape)> shapes, double? width, double? height)
@@ -236,11 +236,13 @@ public static class ComponentInstance
             var info = parts.Select(p =>
             {
                 var far = total - p.Start - p.Length;
-                return (p.Start, p.Length, Far: far, Stretches: p.Label || (p.Start <= 1 && far <= 1));
+                var stretches = p.Label || (p.Start <= 1 && far <= 1);
+                return (p.Start, p.Length, Far: far, Stretches: stretches, Centered: !stretches && Math.Abs(p.Start - far) <= 2);
             }).ToList();
-            var floor = info.Select(p => p.Stretches ? 1 - p.Length : -Math.Max(p.Start, p.Far)).Append(1 - total).Max();
+            var floor = info.Select(p => p.Stretches ? 1 - p.Length : p.Centered ? -2 * Math.Min(p.Start, p.Far) : -Math.Max(p.Start, p.Far)).Append(1 - total).Max();
             var delta = Math.Max((asked ?? total) - total, floor);
             return (total + delta, info.Select(p => p.Stretches ? (p.Start, p.Length + delta)
+                : p.Centered ? (p.Start + delta / 2, p.Length)
                 : p.Start <= p.Far ? (p.Start, p.Length) : (p.Start + delta, p.Length)).ToList());
         }
 
