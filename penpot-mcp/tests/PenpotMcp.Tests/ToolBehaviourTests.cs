@@ -311,7 +311,7 @@ public class ToolBehaviourTests
     }
 
     [Fact]
-    public async Task Copy_board_leaves_the_hidden_shapes_of_the_source_out_with_what_they_hold()
+    public async Task Copy_board_keeps_the_hidden_shapes_of_the_source_hidden_with_what_they_hold()
     {
         var w = await WorldWithExploration();
         await DrawOnWork(w,
@@ -326,10 +326,15 @@ public class ToolBehaviourTests
 
         var page = w.Fake.PageNamed(w.App, "Work");
         Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "Title" && o["x"]!.GetValue<double>() == 505);
-        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "Old title");
-        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "In old pane");
-        Assert.Single(Named(page, "Window 2")["shapes"]!.AsArray());
-        Assert.Contains("2 shapes, 2 hidden left out", text);
+        var copy = Named(page, "Window 2")["id"]!.GetValue<string>();
+        var oldTitle = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Old title" && o["parentId"]!.GetValue<string>() == copy);
+        Assert.True(oldTitle["hidden"]!.GetValue<bool>());
+        Assert.Equal(505.0, oldTitle["x"]!.GetValue<double>());
+        var oldPane = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Old pane" && o["parentId"]!.GetValue<string>() == copy);
+        Assert.True(oldPane["hidden"]!.GetValue<bool>());
+        Assert.Equal(2, page.Objects.Values.Count(o => o["name"]!.GetValue<string>() == "In old pane"));
+        Assert.Equal(3, Named(page, "Window 2")["shapes"]!.AsArray().Count);
+        Assert.Contains("5 shapes, 2 hidden kept hidden", text);
     }
 
     [Fact]

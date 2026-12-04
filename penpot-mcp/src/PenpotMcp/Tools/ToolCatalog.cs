@@ -148,7 +148,7 @@ public static class ToolCatalog
                 ReadOnly: true));
         if (c.DrawThroughApi)
             tools.Add(new("copy_board",
-                "Copies a board, even one nested in another, and all it holds under a new name (name) and place (x, y, inside: top level, or inside a board), to start a variant of a screen from the screen itself; hidden shapes of the source (and what they hold) are left out of the copy: they are the source's history, the copy is a new start, and the reply counts them; then change the copy with change_shapes, or draw_shapes with replace.",
+                "Copies a board, even one nested in another, and all it holds under a new name (name) and place (x, y, inside: top level, or inside a board), to start a variant of a screen from the screen itself; every shape of the source is copied, the hidden ones (and what they hold) staying hidden, and the reply counts them; then change the copy with change_shapes, or draw_shapes with replace.",
                 Schema(["application", "page", "board", "name", "x", "y"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Exploration page that receives the copy.")),
