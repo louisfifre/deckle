@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "request",
+  "why": "A client asks Camille to send an invoice (an outgoing document, not a bill to pay), received on the shopping alias.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-07", "time": null },
+  "matterNumbers": ["BC-5521"],
+  "titleMentionsAny": ["facture", "envoyer", "mission"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "m'envoyer votre facture"
+  }
+}

@@ -1,0 +1,41 @@
+Return-Path: <hannah.cole@example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org; dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Hannah Cole <hannah.cole@example.org>
+To: Camille Martin <camille@example.com>
+Subject: Fwd: Fwd: Fwd: Saturday workshop - room
+Date: Wed, 2 Dec 2026 13:02:19 +0100
+Message-ID: <20261202130219.6021@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+FYI
+
+---------- Forwarded message ---------
+From: Greg Winter <greg.winter@example.net>
+Date: Wed, 2 Dec 2026 at 11:40
+Subject: Fwd: Fwd: Saturday workshop - room
+To: Hannah Cole <hannah.cole@example.org>
+
+Forwarding as is, see below.
+
+---------- Forwarded message ---------
+From: Office Riverside Hall <office@riverside-hall.example.net>
+Date: Tue, 1 Dec 2026 at 17:25
+Subject: Fwd: Saturday workshop - room
+To: Greg Winter <greg.winter@example.net>
+
+Dear Mr Winter,
+Please note the pottery workshop of Saturday 5 December will take place in Room B (first floor) instead of Room A, which is being repainted. The time is unchanged, 10:00 to 12:30. Access is by the side door.
+
+Kind regards,
+Office, Riverside Hall
+
+---------- Forwarded message ---------
+From: Greg Winter <greg.winter@example.net>
+Date: Mon, 23 Nov 2026 at 09:02
+Subject: Saturday workshop - room
+To: Office Riverside Hall <office@riverside-hall.example.net>
+
+Hello, could you confirm the room for the pottery workshop on 5 December? Thanks, Greg

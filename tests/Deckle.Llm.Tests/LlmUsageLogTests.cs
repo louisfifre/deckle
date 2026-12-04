@@ -21,13 +21,13 @@ public sealed class LlmUsageLogTests : IDisposable
         string profile = "usage-" + Guid.NewGuid().ToString("N");
 
         OperationalLogAdmission.Configure(static _ => OperationalLogVerbosity.Summary);
-        DeckleLlmSource.Log.RewriteResponseDetail(10, 5, 5, profile, 0, 0, 10, 120, 30, "stop");
+        DeckleLlmSource.Log.GenerationResponseDetail(10, 5, 5, profile, 0, 0, 10, 120, 30, "stop");
         Assert.DoesNotContain(listener.Events, e => Of(e, profile));
 
         OperationalLogAdmission.Configure(static activity => activity == OperationalLogActivity.Llm
             ? OperationalLogVerbosity.Details
             : OperationalLogVerbosity.Summary);
-        DeckleLlmSource.Log.RewriteResponseDetail(10, 5, 5, profile, 0, 0, 10, 120, 30, "stop", 7, 900);
+        DeckleLlmSource.Log.GenerationResponseDetail(10, 5, 5, profile, 0, 0, 10, 120, 30, "stop", 7, 900);
 
         EventWrittenEventArgs line = Assert.Single(listener.Events, e => Of(e, profile));
         Assert.Equal(120, Field<int>(line, "prompt_tokens"));
@@ -41,17 +41,17 @@ public sealed class LlmUsageLogTests : IDisposable
     public void TheUsageLineNamesTheProfileThenTheTokens()
     {
         string message = ProviderManifest.EventsOf(typeof(DeckleLlmSource))
-            .Single(d => d.Id == DeckleLlmSource.EvtRewriteResponseDetail).Name;
-        Assert.Equal(nameof(DeckleLlmSource.RewriteResponseDetail), message);
+            .Single(d => d.Id == DeckleLlmSource.EvtGenerationResponseDetail).Name;
+        Assert.Equal(nameof(DeckleLlmSource.GenerationResponseDetail), message);
 
         var attribute = (EventAttribute)typeof(DeckleLlmSource)
-            .GetMethod(nameof(DeckleLlmSource.RewriteResponseDetail))!
+            .GetMethod(nameof(DeckleLlmSource.GenerationResponseDetail))!
             .GetCustomAttributes(typeof(EventAttribute), false)[0];
         Assert.StartsWith("profile={3} | prompt_tokens={7} | eval_tokens={8}", attribute.Message);
     }
 
     private static bool Of(EventWrittenEventArgs e, string profile)
-        => e.EventId == DeckleLlmSource.EvtRewriteResponseDetail
+        => e.EventId == DeckleLlmSource.EvtGenerationResponseDetail
         && Equals(e.Payload![e.PayloadNames!.IndexOf("profile")], profile);
 
     private static T Field<T>(EventWrittenEventArgs e, string name)

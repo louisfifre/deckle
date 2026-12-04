@@ -1,0 +1,55 @@
+Return-Path: <lettre@lettre.revue-pave.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=lettre.revue-pave.example.com; dkim=pass header.d=lettre.revue-pave.example.com; dmarc=pass header.from=lettre.revue-pave.example.com
+From: =?utf-8?q?Le_Pav=C3=A9?= <lettre@lettre.revue-pave.example.com>
+To: camille@example.com
+Subject: =?utf-8?q?Le_Pav=C3=A9_n=C2=B0_212_=3A_reliure=2C_cin=C3=A9ma_d=27hiver_et_u?=
+ =?utf-8?q?n_portrait?=
+Date: Fri, 27 Nov 2026 07:30:12 +0100
+Message-ID: <bulk-01-fr-culture-magazine-newsletter@lettre.revue-pave.example.com>
+MIME-Version: 1.0
+List-Id: <lettre-pave.lettre.revue-pave.example.com>
+List-Unsubscribe: <https://example.com/revue-pave/desabo?u=8841>, <mailto:desabo@lettre.revue-pave.example.com?subject=unsubscribe>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Precedence: bulk
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Le Pav=C3=A9 - la lettre du vendredi
+N=C2=B0 212 - 27 novembre 2026
+
+Bonjour,
+
+Cette semaine, la r=C3=A9daction vous emm=C3=A8ne du c=C3=B4t=C3=A9 des ate=
+liers de reliure de Montreuil, o=C3=B9 une poign=C3=A9e d'artisans remet au=
+ go=C3=BBt du jour la couture =C3=A0 la main.
+
+AU SOMMAIRE
+
+1. Reliure : le renouveau des ateliers
+   Rencontre avec trois relieuses qui travaillent encore au fil de lin.
+   https://example.com/revue-pave/reliure-renouveau
+
+2. Cin=C3=A9ma : les huit films de l'hiver
+   Notre s=C3=A9lection, du documentaire sur les phares bretons =C3=A0 la c=
+om=C3=A9die noire de Lisbonne.
+   https://example.com/revue-pave/films-hiver
+
+3. Le portrait : Odile Ferrand, traductrice de po=C3=A9sie
+   =C2=AB Traduire, c'est =C3=A9couter ce qui reste quand les mots s'en von=
+t. =C2=BB
+   https://example.com/revue-pave/portrait-ferrand
+
+4. Un livre, un lieu
+   Nous avons relu un roman de gare dans une gare. Compte rendu.
+   https://example.com/revue-pave/un-livre-un-lieu
+
+Bonne lecture et =C3=A0 vendredi prochain.
+
+L'=C3=A9quipe du Pav=C3=A9
+
+--
+Vous recevez cette lettre parce que vous =C3=AAtes abonn=C3=A9(e) au Pav=C3=
+=A9 avec l'adresse camille@example.com.
+Se d=C3=A9sabonner : https://example.com/revue-pave/desabo
+=C3=89ditions du Pav=C3=A9, 4 passage des Exemples, 75003 Paris

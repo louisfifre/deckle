@@ -1,0 +1,29 @@
+Return-Path: <bounce@mail.nestly.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.nestly.example.com; dkim=pass header.d=nestly.example.com; dmarc=pass header.from=nestly.example.com
+From: Nestly <no-reply@mail.nestly.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Your host cancelled your stay in Lisbon (NS-558291)
+Date: Tue, 1 Dec 2026 20:14:37 +0100
+Message-ID: <host-cancel-NS558291@mail.nestly.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html>
+<body style="margin:0;font-family:Helvetica,Arial,sans-serif;color:#222">
+<table width="560" align="center" cellpadding="0" cellspacing="0">
+<tr><td style="padding:16px;background:#ff6b57;color:#fff;font-size:20px">Nestly</td></tr>
+<tr><td style="padding:16px">
+<h2>Your reservation has been cancelled by the host</h2>
+<p>Hi Camille,</p>
+<p>We're sorry to tell you that Marta, your host for the apartment "Alfama Terrace", has cancelled your reservation <b>NS-558291</b> for 14 to 17 January 2027.</p>
+<p>You have been fully refunded (EUR 412.00). The refund will appear on your payment method within 5 to 7 working days. You don't need to do anything to receive it.</p>
+<p>Your dates are no longer secured. You can search for another place on Nestly; the host's cancellation won't affect your account.</p>
+<p><a href="https://www.nestly.example.com/search?trip=NS-558291">Find another place</a></p>
+<p>The Nestly team</p>
+</td></tr>
+<tr><td style="padding:16px;font-size:11px;color:#888">Nestly Europe SAS, 20 rue de l'Exemple, 75009 Paris. You received this transactional message because of your booking.</td></tr>
+</table>
+</body>
+</html>

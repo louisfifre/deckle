@@ -1,0 +1,29 @@
+Return-Path: <m.hollis@supplychain.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=supplychain.example.com; dkim=pass header.d=supplychain.example.com; dmarc=pass header.from=supplychain.example.com
+From: Mark Hollis <m.hollis@supplychain.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Invitation: Quarterly supplier review @ Wed 2 Dec 2026 14:00
+Date: Fri, 27 Nov 2026 11:40:22 +0100
+Message-ID: <cal-5d1a77e0@supplychain.example.com>
+MIME-Version: 1.0
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+Content-Transfer-Encoding: 7bit
+
+BEGIN:VCALENDAR
+PRODID:-//Supplychain Example//Calendar 1.0//EN
+VERSION:2.0
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:5d1a77e0-2026-supplier-review@supplychain.example.com
+DTSTAMP:20261127T104022Z
+DTSTART;TZID=Europe/Paris:20261202T140000
+DTEND;TZID=Europe/Paris:20261202T150000
+SUMMARY:Quarterly supplier review
+LOCATION:Meeting room 3, 9 avenue de l'Essai, 75011 Paris
+ORGANIZER;CN=Mark Hollis:mailto:m.hollis@supplychain.example.com
+ATTENDEE;CN=Camille Martin;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:camille@example.com
+DESCRIPTION:Review of Q4 delivery performance. Please bring your figures.
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "A payment receipt for an online order on the shopping alias is a Receipt that asks nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": [
+    "CMD-784512"
+  ],
+  "titleMentionsAny": [
+    "commande",
+    "paiement",
+    "reçu"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Total payé par carte : 55,80 €"
+  }
+}

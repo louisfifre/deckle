@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A social network \"liked your post\" notification asks nothing and changes nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "liked",
+    "post",
+    "circlenet",
+    "notification"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "liked your post"
+  }
+}

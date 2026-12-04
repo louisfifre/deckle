@@ -1,0 +1,24 @@
+Return-Path: <notifications@notify.circlenet.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=notify.circlenet.example.com; dkim=pass header.d=notify.circlenet.example.com; dmarc=pass header.from=notify.circlenet.example.com
+From: "Circlenet" <notifications@notify.circlenet.example.com>
+To: camille@example.com
+Subject: Priya Raman and 3 others liked your post
+Date: Tue, 24 Nov 2026 20:31:09 +0100
+Message-ID: <bulk-07-en-social-like@notify.circlenet.example.com>
+MIME-Version: 1.0
+List-Unsubscribe: <https://example.com/circlenet/settings/notifications?t=4412>
+Precedence: bulk
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Camille, Priya Raman and 3 others liked your post.
+
+  "Finally finished the long hike along the coast. Photos soon!"
+
+See who liked it: https://example.com/circlenet/post/88213/likes
+
+You are getting this notification because you have a Circlenet account.
+Change what you are notified about: https://example.com/circlenet/settings/=
+notifications
+Circlenet Inc., 1 Example Plaza

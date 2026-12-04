@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "membership",
+  "why": "Personal-style association reminder for an unpaid fee with a stated deadline and a member number, plus a polite 'ignore if paid' line.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-15", "time": null },
+  "matterNumbers": ["M-0457"],
+  "titleMentionsAny": ["membership", "fee", "pay"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "please pay it before 15 December"
+  }
+}

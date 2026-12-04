@@ -1,0 +1,24 @@
+Return-Path: <reception@brightsmile.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=brightsmile.example.net; dkim=pass header.d=brightsmile.example.net; dmarc=pass header.from=brightsmile.example.net
+From: Bright Smile Dental <reception@brightsmile.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Your appointment has been moved to 11 December
+Date: Mon, 30 Nov 2026 11:18:29 +0100
+Message-ID: <admin-07-dentist-moved-appointment@brightsmile.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Dear Ms Martin,
+
+Dr Okafor has had to attend a training day, so we have moved your check-up =
+from Thursday 10 December to Friday 11 December 2026 at 9:00. The place and=
+ duration are unchanged.
+
+No need to reply if the new time suits you. Should it not, call us on 01 99=
+ 00 12 34 and we will find another slot.
+
+Kind regards,
+Reception
+Bright Smile Dental, 3 Example Street

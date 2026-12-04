@@ -1,0 +1,27 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "A certificate sent on request with a PDF and nothing to do should be set aside as a receipt, though Information is tolerated.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": [
+    "AUTO-7741920"
+  ],
+  "titleMentionsAny": [
+    "attestation",
+    "assurance",
+    "auto"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "l'attestation d'assurance de votre véhicule"
+  }
+}

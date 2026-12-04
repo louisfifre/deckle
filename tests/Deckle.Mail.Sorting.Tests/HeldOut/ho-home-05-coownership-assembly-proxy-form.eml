@@ -1,0 +1,41 @@
+Return-Path: <gestion@syndic-delorme.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=syndic-delorme.example.org; dkim=pass header.d=syndic-delorme.example.org; dmarc=pass header.from=syndic-delorme.example.org
+From: Cabinet Delorme Syndic <gestion@syndic-delorme.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?QUcgZHUgMTUgZMOpY2VtYnJlIDogcHJvY3VyYXRpb24=?=
+Date: Fri, 27 Nov 2026 15:48:20 +0100
+Message-ID: <ag2026-conv-0214@syndic-delorme.example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_ag_boundary_7c1e"
+
+--=_ag_boundary_7c1e
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Madame, Monsieur,
+
+Résidence Les Tilleuls - 12 rue des Exemples, 75011 Paris
+
+Nous avons le plaisir de vous convoquer à l'assemblée générale ordinaire des copropriétaires, qui se tiendra le mardi 15 décembre 2026 à 18h30, salle des fêtes de la mairie annexe.
+
+L'ordre du jour, ainsi que le projet de budget prévisionnel 2027, figurent dans la convocation officielle qui vous parviendra par courrier recommandé.
+
+Si vous ne pouvez pas assister à l'assemblée, vous pouvez vous faire représenter. Merci de nous retourner la procuration avant le 11 décembre 2026, remplie et signée, par e-mail ou en déposant l'original à notre cabinet. Le formulaire est joint à ce message.
+
+Un copropriétaire ne peut pas détenir plus de trois pouvoirs (hors conjoint et ascendants).
+
+Restant à votre disposition, nous vous prions d'agréer, Madame, Monsieur, nos salutations distinguées.
+
+Cabinet Delorme Syndic
+Gestion de copropriétés - Carte professionnelle n° CPI 7501 2026 000 000 123
+34 boulevard Voltaire, 75011 Paris - 01 99 00 41 20
+
+--=_ag_boundary_7c1e
+Content-Type: application/pdf; name="procuration-AG-2026.pdf"
+Content-Disposition: attachment; filename="procuration-AG-2026.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBwcm9jdXJhdGlvbg==
+
+--=_ag_boundary_7c1e--

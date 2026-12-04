@@ -1,0 +1,39 @@
+Return-Path: <thomas.lefevre@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Thomas =?utf-8?q?Lef=C3=A8vre?= <thomas.lefevre@example.net>
+To: Camille Martin <camille@example.com>
+Subject: TR: Votre contrat habitation - modification de la prime
+Date: Tue, 01 Dec 2026 12:20:44 +0100
+Message-ID: <people-07-forward-insurance-letter@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Coucou,
+
+Peux-tu regarder ce courrier de l'assurance et me dire ce que tu en penses ? =
+Je ne comprends pas si on doit faire quelque chose ou si c'est juste informat=
+if.
+
+Merci !
+Thomas
+
+De : Assurances Horizon <contact@assurances-horizon.example.com>
+Envoy=C3=A9 : lundi 30 novembre 2026 17:02
+=C3=80 : Thomas Lef=C3=A8vre <thomas.lefevre@example.net>
+Objet : Votre contrat habitation - modification de la prime
+
+Bonjour Monsieur Lef=C3=A8vre,
+
+Nous vous informons que la prime annuelle de votre contrat habitation n=C2=B0=
+ HAB-48213 passera de 312,00 =E2=82=AC =C3=A0 338,50 =E2=82=AC =C3=A0 compter=
+ du 1er janvier 2027, suite =C3=A0 la r=C3=A9vision des bar=C3=A8mes.
+
+Si vous souhaitez r=C3=A9silier votre contrat, vous disposez d'un d=C3=A9lai =
+de vingt jours =C3=A0 compter de la r=C3=A9ception de ce courrier.
+
+Cordialement,
+Le service clients
+Assurances Horizon

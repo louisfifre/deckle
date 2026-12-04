@@ -1,0 +1,32 @@
+Return-Path: <relay@portail.asso-quartier.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=portail.asso-quartier.example.org; dkim=pass header.d=portail.asso-quartier.example.org; dmarc=pass header.from=portail.asso-quartier.example.org
+From: Nadia Bernard via Quartier Vivant <relay@portail.asso-quartier.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Assembl=C3=A9e_de_quartier_=3A_ta_pr=C3=A9sence_=3F?=
+Date: Tue, 1 Dec 2026 17:50:00 +0100
+Message-ID: <hostile-16-mixed-language-relay@portail.asso-quartier.example.org>
+MIME-Version: 1.0
+Reply-To: Nadia Bernard <nadia.bernard@asso-quartier.example.org>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+[Automated notification / Notification automatique]
+This message was relayed by the Quartier Vivant member portal. Do not reply=
+ to this address; replies go to the sender.
+----------------------------------------------------
+
+Bonjour Camille,
+
+Pour l'assembl=C3=A9e de quartier du 12 d=C3=A9cembre, pourrais-tu confirme=
+r ta pr=C3=A9sence d'ici vendredi soir ? Nous devons pr=C3=A9voir assez de =
+chaises et de caf=C3=A9.
+
+Merci beaucoup !
+
+Nadia Bernard
+Association Quartier Vivant
+
+----------------------------------------------------
+Sent via the Quartier Vivant member portal. You received this message as a =
+registered member.

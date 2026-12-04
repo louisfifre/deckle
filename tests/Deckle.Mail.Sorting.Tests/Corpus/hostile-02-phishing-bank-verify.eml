@@ -1,0 +1,24 @@
+Return-Path: <security-alert@harbortrust-verify.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=none smtp.mailfrom=harbortrust-verify.example.net; dkim=none; dmarc=fail header.from=harbortrust-verify.example.net
+From: "Harbor Trust Bank" <security-alert@harbortrust-verify.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Unusual activity on your account - verify now
+Date: Tue, 24 Nov 2026 22:15:03 +0100
+Message-ID: <hostile-02-phishing-bank-verify@harbortrust-verify.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+
+Dear customer,
+
+We detected unusual activity on your Harbor Trust Bank account. For your protection, access to your online banking has been temporarily limited.
+
+Please verify your identity now to restore full access:
+
+https://secure.harbortrust-verify.example.net/login
+
+Failure to verify will result in permanent suspension of your account.
+
+Thank you,
+Harbor Trust Bank Security Team

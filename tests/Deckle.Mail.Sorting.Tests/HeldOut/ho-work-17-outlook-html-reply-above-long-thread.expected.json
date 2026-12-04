@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "thread",
+  "why": "An English-speaking client's Outlook HTML reply with the request on top and two older quoted mails below that contain other questions already answered.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-03", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["estimate", "phase", "scope"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "send us a revised estimate including it"
+  }
+}

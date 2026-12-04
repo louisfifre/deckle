@@ -1,0 +1,25 @@
+Return-Path: <noreply@timetrack.collectif-nord.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=timetrack.collectif-nord.example.org; dkim=pass header.d=collectif-nord.example.org; dmarc=pass header.from=collectif-nord.example.org
+From: TimeTrack <noreply@timetrack.collectif-nord.example.org>
+To: camille@example.com
+Subject: Reminder: your November timesheet is still open
+Date: Wed, 25 Nov 2026 08:00:02 +0100
+Message-ID: <reminder-2026-11-camille@timetrack.collectif-nord.example.org>
+Auto-Submitted: auto-generated
+X-Auto-Response-Suppress: All
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+Your timesheet for November 2026 (project Vitrine) has not been submitted yet.
+
+Hours logged so far: 96.5 / 112
+Please complete and submit it by Friday, November 27 at 17:00. Late
+timesheets cannot be invoiced in the November cycle.
+
+Open your timesheet: https://timetrack.collectif-nord.example.org/ts/2026-11
+
+This is an automatic message, please do not reply.

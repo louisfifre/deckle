@@ -1,0 +1,43 @@
+Return-Path: <m.colin@collectif-nord.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=collectif-nord.example.org; dkim=pass header.d=collectif-nord.example.org; dmarc=pass header.from=collectif-nord.example.org
+From: Marc Colin <m.colin@collectif-nord.example.org>
+To: Camille Martin <camille@example.com>, Nadia Roux <n.roux@collectif-nord.example.org>, Hugo Faure <h.faure@collectif-nord.example.org>
+Subject: =?utf-8?Q?Compte-rendu_r=C3=A9union_projet_Vitrine_-_25_novembre?=
+Date: Thu, 26 Nov 2026 08:45:12 +0100
+Message-ID: <cr-vitrine-1125@collectif-nord.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour à tous,
+
+Voici le compte-rendu de la réunion d'hier.
+
+Présents : Marc Colin, Nadia Roux, Hugo Faure, Camille Martin
+
+1. Budget
+Le budget global est confirmé à 18 000 € TTC. Aucun dépassement prévu.
+
+2. Calendrier
+La mise en ligne reste prévue mi-janvier. La recette commence le 4 janvier.
+
+3. Contenus
+Nadia a relu les textes des pages Équipe et Contact, ils sont validés.
+Les photos de l'équipe seront prises le 8 décembre.
+
+4. Hébergement
+Hugo termine la migration du nom de domaine d'ici la fin du mois.
+
+5. Actions
+- Nadia : envoyer la liste des mentions légales à Hugo.
+- Hugo : ouvrir l'accès à l'environnement de test.
+- Camille : envoyer les maquettes révisées de la page d'accueil avant le vendredi 4 décembre.
+- Marc : réserver la salle pour la prochaine réunion.
+
+6. Divers
+Prochaine réunion : début janvier, date à fixer.
+
+Cordialement,
+Marc Colin
+Collectif Nord - 15 rue du Port, 59000 Lille

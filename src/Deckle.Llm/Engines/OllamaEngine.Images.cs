@@ -31,7 +31,7 @@ public sealed partial class OllamaEngine
         LocalEndpoint.RequireForImage(request, url);
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        DeckleLlmSource.Log.RewriteStartedDetail(request.UserText.Length, request.Model, request.Label, "ollama-chat-image", "defaults");
+        DeckleLlmSource.Log.GenerationStartedDetail(request.UserText.Length, request.Model, request.Label, "ollama-chat-image", "defaults");
 
         var messages = new List<object>(2);
         if (!string.IsNullOrWhiteSpace(request.SystemPrompt))
@@ -70,7 +70,7 @@ public sealed partial class OllamaEngine
         string stopReason = doc.RootElement.TryGetProperty("done_reason", out var dr) && dr.ValueKind == JsonValueKind.String
             ? dr.GetString() ?? ""
             : "";
-        DeckleLlmSource.Log.RewriteResponseDetail(
+        DeckleLlmSource.Log.GenerationResponseDetail(
             sw.ElapsedMilliseconds, request.UserText.Length, trimmed.Length, request.Label,
             m.LoadMs, m.PromptEvalMs, m.EvalMs, m.PromptTokens, m.EvalTokens, stopReason);
 

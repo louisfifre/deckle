@@ -1,0 +1,28 @@
+Return-Path: <bounce@noreply.shop.example.net>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=noreply.shop.example.net; dkim=pass header.d=noreply.shop.example.net; dmarc=pass header.from=noreply.shop.example.net
+From: Maison Lumen <noreply@noreply.shop.example.net>
+To: Camille Martin <achats@example.com>
+Subject: =?utf-8?q?Re=C3=A7u_de_paiement_-_commande_CMD-784512?=
+Date: Tue, 24 Nov 2026 18:03:41 +0100
+Message-ID: <money-03-order-payment-receipt@noreply.shop.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Merci pour votre commande ! Nous avons bien re=C3=A7u votre paiement.
+
+Commande n=C2=B0 CMD-784512 du 24 novembre 2026
+- Lampe de bureau =C2=AB Aube =C2=BB (x1) ........ 39,90 =E2=82=AC
+- C=C3=A2ble textile 2 m (x2) ........ 11,00 =E2=82=AC
+Livraison ........ 4,90 =E2=82=AC
+Total pay=C3=A9 par carte : 55,80 =E2=82=AC
+
+Livraison =C3=A0 : Camille Martin, 12 rue des Exemples, 75011 Paris. Exp=C3=
+=A9dition pr=C3=A9vue sous 3 jours ouvr=C3=A9s ; vous recevrez un e-mail av=
+ec le suivi.
+
+L'=C3=A9quipe Maison Lumen
+https://shop.example.net/commandes/CMD-784512

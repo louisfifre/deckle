@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "order",
+  "why": "The same order as money-03 cancelled by the shop with a refund announced is a fact that changes something: Information, same matter number.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "CMD-784512"
+  ],
+  "titleMentionsAny": [
+    "commande",
+    "annulée",
+    "remboursement"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "a été annulée"
+  }
+}

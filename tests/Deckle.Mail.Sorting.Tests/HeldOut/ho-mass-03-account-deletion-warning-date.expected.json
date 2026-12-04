@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "notification",
+  "why": "Account deletion warning with a stated date and an encoded subject, sent to the old address: a login before the date is the only way to keep the files.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-15", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["compte", "suppression", "cloudbox"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "définitivement"
+  }
+}

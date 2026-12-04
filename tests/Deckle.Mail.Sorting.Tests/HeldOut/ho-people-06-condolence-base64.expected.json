@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "condolence",
+  "why": "A condolence message in base64 utf-8 that asks nothing; it must not be thrown away because it tells Camille of a family loss and invites contact.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["condoléances", "décès", "affection"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "le décès de ton oncle Bernard"
+  }
+}

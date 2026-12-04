@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "travel",
+  "why": "Train ticket confirmation with the ticket as PDF: looks like a receipt but carries the travel document and departure time she will need; must not be set aside.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["RLQX7K"],
+  "titleMentionsAny": ["billet", "train", "voyage"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Votre réservation est confirmée"
+  }
+}

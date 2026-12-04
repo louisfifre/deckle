@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "housing",
+  "why": "Co-ownership assembly notice with an attached proxy form: two dates (meeting 15 Dec, proxy due 11 Dec), and the deadline for acting is the earlier return date.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-11", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["assemblée", "procuration", "copropriété"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "retourner la procuration avant le 11 décembre 2026"
+  }
+}

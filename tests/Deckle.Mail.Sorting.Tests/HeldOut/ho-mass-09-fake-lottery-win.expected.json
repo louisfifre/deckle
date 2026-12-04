@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "scam",
+  "why": "An advance-fee lottery scam with an encoded subject and soft-failed SPF: unverified sender, so Triage despite looking like a promotion.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["EC/2026/00731"],
+  "titleMentionsAny": ["gagné", "loterie", "arnaque"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Vous remportez la somme"
+  }
+}

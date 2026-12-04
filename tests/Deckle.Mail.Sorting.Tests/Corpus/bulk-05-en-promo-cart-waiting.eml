@@ -1,0 +1,33 @@
+Return-Path: <offers@noreply.shop.example.net>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=noreply.shop.example.net; dkim=pass header.d=noreply.shop.example.net; dmarc=pass header.from=noreply.shop.example.net
+From: "Northwind Books" <offers@noreply.shop.example.net>
+To: achats@example.com
+Subject: Camille, your cart is waiting for you
+Date: Thu, 26 Nov 2026 18:04:41 +0100
+Message-ID: <bulk-05-en-promo-cart-waiting@noreply.shop.example.net>
+MIME-Version: 1.0
+List-Unsubscribe: <https://shop.example.net/prefs/unsub?c=9031>, <mailto:unsub@noreply.shop.example.net>
+Precedence: bulk
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+You left something in your cart.
+
+  Northwind Books
+  - The Cartographer's Almanac (hardcover)   EUR 24.90
+  - Pocket Atlas of Lost Rivers             EUR 12.50
+
+Your items are still waiting for you. Complete your order today and get 10%=
+ off with the code COMEBACK10.
+
+Return to your cart: https://shop.example.net/cart?s=3D77aa12
+
+Happy reading,
+The Northwind Books team
+
+You are receiving this email because you have an account at Northwind Books=
+. Manage preferences or unsubscribe: https://shop.example.net/prefs
+Northwind Books Ltd, 22 Example Road, Exampleton

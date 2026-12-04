@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "admin",
+  "why": "A mail in the work mailbox asks to validate leave days before the end of the month (30 November).",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-11-30",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "congés",
+    "valider",
+    "rh"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant la fin du mois"
+  }
+}

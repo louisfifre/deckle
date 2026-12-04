@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "format",
+  "why": "UTF-8 body sent as base64 that announces a price change and asks nothing: Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "tarif",
+    "abonnement",
+    "fibre",
+    "hausse"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "passera de 24,99 € à 29,99 €"
+  }
+}

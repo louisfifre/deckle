@@ -1,0 +1,26 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A terms-of-service update with a future effective date that asks nothing is set aside as NoActionNeeded; Information is acceptable.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "terms",
+    "service",
+    "update",
+    "privacy"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "You do not need to do anything"
+  }
+}

@@ -1,0 +1,42 @@
+Return-Path: <attestation@rivage.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=rivage.example.net; dkim=pass header.d=rivage.example.net; dmarc=pass header.from=rivage.example.net
+From: Assurances Rivage <attestation@rivage.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Votre attestation d'assurance auto - contrat AUTO-7741920
+Date: Wed, 25 Nov 2026 14:02:17 +0100
+Message-ID: <admin-03-car-insurance-certificate@rivage.example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIX"
+
+--MIX
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Veuillez trouver ci-joint l'attestation d'assurance de votre v=C3=A9hicule,=
+ comme demand=C3=A9 depuis votre espace client.
+
+Contrat : AUTO-7741920
+Formule : Tous risques
+P=C3=A9riode de validit=C3=A9 : du 1er janvier 2026 au 31 d=C3=A9cembre 2026
+
+Vous n'avez rien =C3=A0 faire : conservez simplement ce document avec les p=
+apiers du v=C3=A9hicule.
+
+Bien cordialement,
+Assurances Rivage - Service clients
+Assurances Rivage, soci=C3=A9t=C3=A9 anonyme au capital de 10 000 000 =E2=
+=82=AC. Entreprise r=C3=A9gie par le Code des assurances.
+
+--MIX
+Content-Type: application/pdf; name="attestation-AUTO-7741920.pdf"
+Content-Disposition: attachment; filename="attestation-AUTO-7741920.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVy
+PDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==
+--MIX--

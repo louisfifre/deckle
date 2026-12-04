@@ -1,0 +1,33 @@
+Return-Path: <privacy@mail.photoloop.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.photoloop.example.net; dkim=pass header.d=photoloop.example.net; dmarc=pass header.from=photoloop.example.net
+From: PhotoLoop Privacy <privacy@mail.photoloop.example.net>
+To: camille@example.com
+Subject: Your PhotoLoop data export is ready
+Date: Wed, 25 Nov 2026 10:12:44 +0100
+Message-ID: <export-77120-5581@mail.photoloop.example.net>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+You asked us on 22 November for a copy of your personal data under
+article 15 of the GDPR. Your export (archive of 412 MB) is now ready.
+
+You can download it from your account, under Settings > Privacy >
+My exports:
+
+https://www.photoloop.example.net/account/privacy/exports/77120
+
+For your security the archive stays available for 7 days, until
+2 December 2026. After that date it is deleted and you would need to
+make a new request.
+
+Reference: EXP-77120
+
+Regards,
+The PhotoLoop Privacy team
+PhotoLoop SAS - 8 avenue du Test, 69003 Lyon - Data protection officer:
+dpo@photoloop.example.net

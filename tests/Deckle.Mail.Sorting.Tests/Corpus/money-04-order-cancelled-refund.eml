@@ -1,0 +1,26 @@
+Return-Path: <bounce@noreply.shop.example.net>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=noreply.shop.example.net; dkim=pass header.d=noreply.shop.example.net; dmarc=pass header.from=noreply.shop.example.net
+From: Maison Lumen <noreply@noreply.shop.example.net>
+To: Camille Martin <achats@example.com>
+Subject: =?utf-8?q?Votre_commande_CMD-784512_a_=C3=A9t=C3=A9_annul=C3=A9e?=
+Date: Thu, 26 Nov 2026 10:21:07 +0100
+Message-ID: <money-04-order-cancelled-refund@noreply.shop.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Nous sommes au regret de vous informer que votre commande n=C2=B0 CMD-78451=
+2 a =C3=A9t=C3=A9 annul=C3=A9e : l'article =C2=AB Lampe de bureau =C2=AB Au=
+be =C2=BB =C2=BB n'est plus disponible chez notre fournisseur.
+
+Le remboursement int=C3=A9gral de 55,80 =E2=82=AC est en cours ; il appara=
+=C3=AEtra sur votre carte bancaire sous 5 =C3=A0 10 jours ouvr=C3=A9s. Vous=
+ n'avez aucune d=C3=A9marche =C3=A0 effectuer.
+
+Nous vous prions de nous excuser pour ce d=C3=A9sagr=C3=A9ment.
+
+Le service client Maison Lumen
+https://shop.example.net/aide

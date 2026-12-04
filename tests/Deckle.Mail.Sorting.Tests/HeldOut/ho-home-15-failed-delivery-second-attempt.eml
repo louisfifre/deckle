@@ -1,0 +1,25 @@
+Return-Path: <notifications@parcelo.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=parcelo.example.com; dkim=pass header.d=parcelo.example.com; dmarc=pass header.from=parcelo.example.com
+From: Parcelo Delivery <notifications@parcelo.example.com>
+To: Camille Martin <achats@example.com>
+Subject: We missed you - second delivery attempt scheduled (PX-30417722)
+Date: Wed, 25 Nov 2026 16:50:12 +0100
+Message-ID: <attempt1-PX30417722@parcelo.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille Martin,
+
+Our driver tried to deliver your parcel PX-30417722 today at 12 rue des Exemples, 75011 Paris, but nobody was available to receive it.
+
+A second delivery attempt has been scheduled for Friday 27 November 2026, between 09:00 and 13:00.
+
+You do not need to do anything. If nobody is there on Friday either, your parcel will be taken to the Parcelo relay point nearest to you and held for 10 days.
+
+Track your parcel: https://track.parcelo.example.com/PX-30417722
+
+Parcelo Delivery - Customer service 02 61 91 33 40
+This is an automatic message, please do not reply.

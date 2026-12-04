@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "forward",
+  "why": "Three-level Fwd chain whose one-word FYI hides the useful fact deep inside (workshop moved to Room B); no request to Camille.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["workshop", "room", "saturday"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "will take place in Room B (first floor)"
+  }
+}

@@ -1,0 +1,33 @@
+Return-Path: <facturation@factures.energie.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=factures.energie.example.com; dkim=pass header.d=factures.energie.example.com; dmarc=pass header.from=factures.energie.example.com
+From: =?UTF-8?Q?=C3=89nergie_Bleue?= <facturation@factures.energie.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Votre facture d'électricité de novembre
+Date: Mon, 23 Nov 2026 09:15:00 +0100
+Message-ID: <sample-01.4821@factures.energie.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_sample01"
+
+--=_sample01
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille Martin,
+
+Votre facture d'électricité FA-2026-11842 est disponible en pièce jointe.
+Elle porte sur un montant de 84,20 €, à régler avant le 15 décembre 2026
+par prélèvement ou par virement.
+
+Cordialement,
+Le service client Énergie Bleue
+--=_sample01
+Content-Type: application/pdf; name="facture-FA-2026-11842.pdf"
+Content-Disposition: attachment; filename="facture-FA-2026-11842.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDIwMF0+PmVuZG9iagp0cmFpbGVy
+PDwvUm9vdCAxIDAgUi9TaXplIDQ+PgolJUVPRgo=
+--=_sample01--

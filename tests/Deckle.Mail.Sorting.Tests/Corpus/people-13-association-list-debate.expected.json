@@ -1,0 +1,25 @@
+{
+  "language": "fr",
+  "kind": "list",
+  "why": "A general debate message on an association list, not addressed to Camille and asking nothing of her.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "arbres",
+    "place",
+    "débat"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "remplacer les platanes"
+  }
+}

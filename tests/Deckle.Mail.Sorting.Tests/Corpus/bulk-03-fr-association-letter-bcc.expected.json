@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "newsletter",
+  "why": "A letter sent by hand by a small association to many people in Bcc, without any list header, is still a Newsletter.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "jardin",
+    "partagé",
+    "nouvelles",
+    "association"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "composteur à trois bacs"
+  }
+}

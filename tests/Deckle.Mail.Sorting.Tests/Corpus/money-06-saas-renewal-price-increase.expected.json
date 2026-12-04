@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "subscription",
+  "why": "A renewal with a price increase that asks to update the card before a date is Triage with that deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-07",
+    "time": null
+  },
+  "matterNumbers": [
+    "SUB-90417"
+  ],
+  "titleMentionsAny": [
+    "subscription",
+    "renewal",
+    "card"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "update your payment method before"
+  }
+}

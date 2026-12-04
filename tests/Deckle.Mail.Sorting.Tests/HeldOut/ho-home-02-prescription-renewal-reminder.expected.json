@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "health",
+  "why": "Pharmacy reminder that a prescription expires: implicit action (see doctor) with a date stated in the text.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-14", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["ordonnance", "renouveler", "médecin"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "arrive à échéance le 14 décembre 2026"
+  }
+}

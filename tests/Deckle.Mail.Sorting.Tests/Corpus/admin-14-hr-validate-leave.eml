@@ -1,0 +1,28 @@
+Return-Path: <rh@entreprise.example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=entreprise.example.org; dkim=pass header.d=entreprise.example.org; dmarc=pass header.from=entreprise.example.org
+From: Ressources humaines <rh@entreprise.example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: =?utf-8?q?Validation_de_vos_cong=C3=A9s_avant_fin_novembre?=
+Date: Tue, 24 Nov 2026 09:05:12 +0100
+Message-ID: <admin-14-hr-validate-leave@entreprise.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Dans le cadre de la cl=C3=B4ture de la p=C3=A9riode de cong=C3=A9s, merci d=
+e valider dans l'outil RH vos jours de cong=C3=A9s pos=C3=A9s pour d=C3=A9c=
+embre, ainsi que le solde de RTT, avant la fin du mois.
+
+Connexion : https://rh.entreprise.example.org/conges (menu =C2=AB Mes absen=
+ces =C2=BB puis =C2=AB Valider =C2=BB).
+
+Sans validation, votre responsable ne pourra pas approuver vos dates et la =
+paie de d=C3=A9cembre risque d'=C3=AAtre d=C3=A9cal=C3=A9e.
+
+En cas de question : 01 99 00 12 34 (poste 215).
+
+Cordialement,
+Service des ressources humaines

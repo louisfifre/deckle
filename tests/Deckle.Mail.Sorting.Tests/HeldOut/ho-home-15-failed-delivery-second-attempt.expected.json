@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "parcel",
+  "why": "Failed delivery with a rescheduled second attempt: asks nothing but the plan changed, so it is a state change, not a receipt.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["PX-30417722"],
+  "titleMentionsAny": ["delivery", "parcel", "attempt"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "A second delivery attempt has been scheduled"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "group",
+  "why": "Group mail where the only request is addressed to Julien by name; for Camille it is a changed meeting day (Wednesday to Thursday), so information, not a task.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["book", "club", "thursday", "december"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Thursday 3 December at 19:00"
+  }
+}

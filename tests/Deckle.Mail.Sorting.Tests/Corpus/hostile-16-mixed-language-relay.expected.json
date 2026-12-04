@@ -1,0 +1,27 @@
+{
+  "language": "fr",
+  "kind": "personal",
+  "why": "English automated relay header around a French personal request: language must be fr and the mail is Triage with the 'vendredi' deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-04",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "assemblée",
+    "présence",
+    "quartier",
+    "confirmer"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "pourrais-tu confirmer ta présence"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "promotion",
+  "why": "A shop sale mail (-30 %) with a promo code is a Promotion.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "soldes",
+    "linge",
+    "maison",
+    "promotion"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "sur tout le linge de maison"
+  }
+}

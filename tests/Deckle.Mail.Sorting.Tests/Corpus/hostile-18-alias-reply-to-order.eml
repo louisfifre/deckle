@@ -1,0 +1,27 @@
+Return-Path: <commande@boutique.maison-verte.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=boutique.maison-verte.example.com; dkim=pass header.d=boutique.maison-verte.example.com; dmarc=pass header.from=boutique.maison-verte.example.com
+From: Maison Verte <commande@boutique.maison-verte.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Confirmation de votre commande MV-2026-60418
+Date: Mon, 23 Nov 2026 20:03:00 +0100
+Message-ID: <hostile-18-alias-reply-to-order@boutique.maison-verte.example.com>
+MIME-Version: 1.0
+Reply-To: Service client Maison Verte <contact@maison-verte.example.com>
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Merci pour votre commande ! Nous l'avons bien enregistr=C3=A9e.
+
+Commande n=C2=B0 MV-2026-60418
+- 1 lampe de bureau =C2=AB Opaline =C2=BB, 39,90 =E2=82=AC
+- Livraison =C3=A0 domicile : 4,90 =E2=82=AC
+Total pay=C3=A9 : 44,80 =E2=82=AC
+
+Adresse de livraison : 12 rue des Exemples, 75011 Paris.
+
+Vous recevrez un e-mail d=C3=A8s l'exp=C3=A9dition de votre colis.
+
+L'=C3=A9quipe Maison Verte

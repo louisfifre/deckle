@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "The only request (a question to answer before Thursday) is written inline in the middle of quoted history, below a polite thanks.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-03", "time": null },
+  "matterNumbers": ["D-2026-114"],
+  "titleMentionsAny": ["gabarit", "confirmer", "devis"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "accueillir les fiches en anglais"
+  }
+}

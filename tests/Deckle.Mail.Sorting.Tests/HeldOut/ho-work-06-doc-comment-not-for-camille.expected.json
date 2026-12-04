@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "Same document robot as the mention case, but the comment is between two other people and already resolved: nothing for Camille.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["comment", "guidelines", "document"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": true,
+    "textContains": "I fixed the typo in the footer"
+  }
+}

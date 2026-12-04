@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "minutes",
+  "why": "Meeting minutes sent to several people where only one bullet of the action list names Camille, with a date.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-04", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["maquettes", "compte-rendu", "actions"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "envoyer les maquettes révisées"
+  }
+}

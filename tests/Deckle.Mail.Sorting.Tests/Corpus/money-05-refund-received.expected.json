@@ -1,0 +1,25 @@
+{
+  "language": "en",
+  "kind": "refund",
+  "why": "A refund issued to the card is a fact that changes the owner's money: Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "RF-550231"
+  ],
+  "titleMentionsAny": [
+    "refund",
+    "card",
+    "northwind"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "refund of 48.50 EUR"
+  }
+}

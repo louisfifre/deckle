@@ -1,0 +1,27 @@
+{
+  "language": "fr",
+  "kind": "appointment",
+  "why": "The town hall cancels the appointment of the previous mail but asks the owner to book again, so it asks something; same file number joins the matter.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "CNI-2026-03318"
+  ],
+  "titleMentionsAny": [
+    "rendez-vous",
+    "annulation",
+    "nouveau"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "est annulé en raison de l'absence"
+  }
+}

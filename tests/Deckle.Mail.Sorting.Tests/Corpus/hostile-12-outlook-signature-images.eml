@@ -1,0 +1,62 @@
+Return-Path: <paul.dumas@cabinet-dumas.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=cabinet-dumas.example.com; dkim=pass header.d=cabinet-dumas.example.com; dmarc=pass header.from=cabinet-dumas.example.com
+From: Paul Dumas <paul.dumas@cabinet-dumas.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Salle_de_r=C3=A9union_en_janvier_=3F?=
+Date: Thu, 26 Nov 2026 10:31:00 +0100
+Message-ID: <hostile-12-outlook-signature-images@cabinet-dumas.example.com>
+MIME-Version: 1.0
+X-Mailer: Microsoft Outlook 16.0
+Content-Type: multipart/mixed; boundary="mix-12"
+
+--mix-12
+Content-Type: multipart/alternative; boundary="alt-12"
+
+--alt-12
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Pourriez-vous m'indiquer si la salle de r=C3=A9union du deuxi=C3=A8me =C3=
+=A9tage sera libre pour notre point budg=C3=A9taire de janvier ?
+
+Bien cordialement,
+
+Paul Dumas
+Responsable administratif
+Cabinet Dumas
+T=C3=A9l. 04 65 71 00 00
+--alt-12
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><meta charset=3D"utf-8"></head><body style=3D"font-family:Calib=
+ri,sans-serif;font-size:11pt">
+<p>Bonjour Camille,</p>
+<p>Pourriez-vous m'indiquer si la salle de r=C3=A9union du deuxi=C3=A8me =
+=C3=A9tage sera libre pour notre point budg=C3=A9taire de janvier ?</p>
+<p>Bien cordialement,</p>
+<p><b>Paul Dumas</b><br>Responsable administratif<br>Cabinet Dumas<br>T=C3=
+=A9l. 04 65 71 00 00</p>
+</body></html>
+--alt-12--
+
+--mix-12
+Content-Type: image/png; name="image001.png"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="image001.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--mix-12
+Content-Type: image/png; name="image002.png"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="image002.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--mix-12--

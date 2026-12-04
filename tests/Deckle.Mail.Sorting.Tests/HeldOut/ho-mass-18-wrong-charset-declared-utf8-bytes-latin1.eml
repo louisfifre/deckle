@@ -1,0 +1,27 @@
+Return-Path: <inscriptions@formation-lumiere.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=formation-lumiere.example.org; dkim=pass header.d=formation-lumiere.example.org; dmarc=pass header.from=formation-lumiere.example.org
+From: Formation Lumi=?utf-8?Q?=C3=A8?=re <inscriptions@formation-lumiere.example.org>
+To: camille@example.com
+Subject: Confirmation de votre place - atelier du 8 d=?utf-8?Q?=C3=A9?=cembre
+Date: Tue, 24 Nov 2026 15:20:00 +0100
+Message-ID: <atelier-0812-3391@formation-lumiere.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Votre pr=E9-inscription =E0 l'atelier "Prise de parole en public" du
+8 d=E9cembre 2026 (9 h 30 - 17 h, salle B, 14 rue de l'Essai, 69002 Lyon)
+a bien =E9t=E9 enregistr=E9e.
+
+Merci de confirmer votre pr=E9sence avant le 30 novembre en r=E9pondant
+=E0 ce message. Sans r=E9ponse de votre part, la place sera propos=E9e =E0
+une personne en liste d'attente.
+
+Dossier : FL-2026-1187
+
+Cordialement,
+Le secr=E9tariat de Formation Lumi=E8re
+Tel. 04 65 71 20 18

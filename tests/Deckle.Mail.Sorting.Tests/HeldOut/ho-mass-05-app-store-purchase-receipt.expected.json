@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "receipt",
+  "why": "An app store receipt for a purchase already debited, with a harmless help link: confirms something done and asks nothing.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": ["MX7Q-20413"],
+  "titleMentionsAny": ["reçu", "commande", "achat"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Cet achat est déjà débité."
+  }
+}

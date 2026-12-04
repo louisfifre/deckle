@@ -1,0 +1,27 @@
+Return-Path: <bounce-7782@news.hotel-belmare.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=news.hotel-belmare.example.com; dkim=pass header.d=hotel-belmare.example.com; dmarc=pass header.from=hotel-belmare.example.com
+From: Hotel Belmare Club <club@news.hotel-belmare.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Winter escape: 20% off your next stay at Belmare
+Date: Sun, 29 Nov 2026 09:00:00 +0100
+Message-ID: <camp-winter-2026-7782@news.hotel-belmare.example.com>
+List-Unsubscribe: <https://news.hotel-belmare.example.com/unsub/7782>, <mailto:unsub-7782@news.hotel-belmare.example.com>
+List-Id: <club.news.hotel-belmare.example.com>
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+As a member of the Belmare Club, enjoy 20% off your next stay with us, for any booking made before 20 December 2026 for travel until 31 March 2027.
+
+Use the code CLUB20 when booking on our website.
+
+Book now: https://www.hotel-belmare.example.com/club
+
+--
+You receive this email because you are a member of the Belmare Club.
+Unsubscribe: https://news.hotel-belmare.example.com/unsub/7782
+Hotel Belmare, Rua das Flores 12, 4000-001 Porto

@@ -1,0 +1,25 @@
+Return-Path: <noreply@id.monespace.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=id.monespace.example.com; dkim=pass header.d=monespace.example.com; dmarc=pass header.from=monespace.example.com
+From: Mon Espace <noreply@id.monespace.example.com>
+To: camille@example.com
+Subject: Votre code de connexion : 482913
+Date: Tue, 24 Nov 2026 08:41:07 +0100
+Message-ID: <20261124084107.7731.a91@id.monespace.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour,
+
+Votre code de vérification à usage unique est : 482913
+
+Il est valable 10 minutes. Saisissez-le sur la page de connexion pour
+continuer.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez ce message :
+personne ne peut accéder à votre compte sans ce code.
+
+Mon Espace - Service sécurité
+Ceci est un message automatique, merci de ne pas y répondre.

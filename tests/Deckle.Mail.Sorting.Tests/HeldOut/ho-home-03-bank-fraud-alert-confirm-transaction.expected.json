@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "alert",
+  "why": "Genuine bank alert (auto-submitted, verified) asking to confirm or refuse a card transaction the same evening, in a base64 body: machine mail that matters.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-02", "time": "20:00:00" },
+  "matterNumbers": [],
+  "titleMentionsAny": ["opération", "confirmer", "carte"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "avant ce soir 20h00"
+  }
+}

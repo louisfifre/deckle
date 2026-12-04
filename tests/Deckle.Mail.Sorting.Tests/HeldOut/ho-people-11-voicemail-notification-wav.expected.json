@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "voicemail",
+  "why": "Machine mail announcing a voicemail with the WAV attached as a real file; no request and no transcription, so the content is unknown and it must not be discarded.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["message", "vocal", "messagerie"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "nouveau message vocal sur votre ligne"
+  }
+}

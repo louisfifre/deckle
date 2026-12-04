@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A CI robot reports a failed build of Camille's own push: no explicit ask, but something broken that only she can fix.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["#214"],
+  "titleMentionsAny": ["build", "failed", "portfolio-site"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "Build #214 of camille-martin/portfolio-site"
+  }
+}

@@ -1,0 +1,28 @@
+Return-Path: <residents@council.exampleton.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=council.exampleton.example.org; dkim=pass header.d=council.exampleton.example.org; dmarc=pass header.from=council.exampleton.example.org
+From: Exampleton Borough Council <residents@council.exampleton.example.org>
+To: Camille Martin <camille@example.com>
+Subject: Optional: tell us about your neighbourhood
+Date: Wed, 25 Nov 2026 12:10:44 +0100
+Message-ID: <admin-13-council-resident-survey@council.exampleton.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Dear resident,
+
+As part of the review of the electoral register and local services, the Cou=
+ncil is running a short survey of residents about parks, transport and wast=
+e collection.
+
+Taking part is entirely optional and there is nothing you need to do to kee=
+p your place on the electoral register. If you would like to share your vie=
+ws, the survey takes about five minutes:
+https://council.exampleton.example.org/survey
+
+Your answers are anonymous and handled under our privacy notice.
+
+Yours sincerely,
+Community Engagement Team
+Exampleton Borough Council
