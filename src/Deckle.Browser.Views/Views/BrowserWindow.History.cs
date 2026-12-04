@@ -17,9 +17,20 @@ namespace Deckle.Browser.Views;
 // Escape closes it. Nothing a row shows enters the log: the gestures are names.
 public sealed partial class BrowserWindow
 {
+    // Whether the page had the keyboard focus when the flyout opened: it gets it back on close.
+    private bool _historyTookPageFocus;
+
+    private void OnHistoryClosed(object sender, object e)
+    {
+        if (!_historyTookPageFocus) return;
+        _historyTookPageFocus = false;
+        _shown?.View?.Focus(FocusState.Programmatic);
+    }
+
     private void OnHistoryOpening(object sender, object e)
     {
         using var gesture = new GestureScope(BrowserGesture.HistoryOpen);
+        _historyTookPageFocus = _shown?.View is { FocusState: not FocusState.Unfocused };
         IReadOnlyList<HistoryGroup> groups = HistoryGroups.Group(_history.Entries, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
         List<HistoryLine> lines = [];
         foreach (HistoryGroup group in groups)
