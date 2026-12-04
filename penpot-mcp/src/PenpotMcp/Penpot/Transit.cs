@@ -32,6 +32,9 @@ public static class Transit
         // touched is a set of keywords; in a set operation nothing decodes it, so it goes as a transit set.
         var touchedVal = o["type"] is JsonValue t2 && t2.TryGetValue<string>(out var type2) && type2 == "set"
                          && o["attr"] is JsonValue a2 && a2.TryGetValue<string>(out var attr2) && attr2 == "touched";
+        // selrect and points are records of Penpot (Rect, Point); in a set operation they must arrive tagged.
+        var geometryAttr = o["type"] is JsonValue t3 && t3.TryGetValue<string>(out var type3) && type3 == "set"
+                           && o["attr"] is JsonValue a3 && a3.TryGetValue<string>(out var attr3) ? attr3 : null;
         var result = new JsonObject();
         foreach (var (key, value) in o)
         {
@@ -39,7 +42,11 @@ public static class Transit
                 ? JsonValue.Create("~u" + g.ToString("D"))
                 : touchedVal && key == "val" && value is JsonArray groups
                     ? new JsonObject { ["~#set"] = new JsonArray(groups.Select(n => (JsonNode)JsonValue.Create("~:" + n!.GetValue<string>())!).ToArray()) }
-                    : Encode(value);
+                    : key == "val" && geometryAttr == "selrect" && value is JsonObject rect
+                        ? new JsonObject { ["~#rect"] = Encode(rect) }
+                        : key == "val" && geometryAttr == "points" && value is JsonArray points
+                            ? new JsonArray(points.Select(p => (JsonNode)new JsonObject { ["~#point"] = Encode(p) }).ToArray())
+                            : Encode(value);
             result["~:" + Kebab(key)] = encoded;
         }
         return result;

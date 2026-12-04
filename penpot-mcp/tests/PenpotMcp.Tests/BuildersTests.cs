@@ -258,4 +258,13 @@ public class FileLayoutTests
         var encoded = Transit.Encode(change)!.ToJsonString();
         Assert.Contains("{\"~#set\":[\"~:content-group\"]}", encoded);
     }
+
+    [Fact]
+    public void A_moved_selrect_and_points_go_as_penpot_records()
+    {
+        var change = ComponentChanges.ModObj(Guid.NewGuid(), Guid.NewGuid(), Shapes.Placed(new Rect(1, 2, 3, 4)));
+        var encoded = Transit.Encode(change)!.ToJsonString();
+        Assert.Contains("{\"~#rect\":{\"~:x\":1,\"~:y\":2,\"~:width\":3,\"~:height\":4,\"~:x1\":1,\"~:y1\":2,\"~:x2\":4,\"~:y2\":6}}", encoded);
+        Assert.Contains("[{\"~#point\":{\"~:x\":1,\"~:y\":2}},{\"~#point\":{\"~:x\":4,\"~:y\":2}}", encoded);
+    }
 }
