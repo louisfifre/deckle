@@ -39,6 +39,8 @@ public sealed class ShortcutsTests
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
     [InlineData("H", true, false, false, ShortcutCommand.ShowHistory)]
+    [InlineData("D", true, false, false, ShortcutCommand.AddBookmark)]
+    [InlineData("O", true, true, false, ShortcutCommand.ShowBookmarks)]
     [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
     [InlineData("F6", false, false, false, ShortcutCommand.NextPane)]
     [InlineData("F6", false, true, false, ShortcutCommand.PreviousPane)]
@@ -48,6 +50,13 @@ public sealed class ShortcutsTests
     [InlineData("PageDown", true, true, false, ShortcutCommand.MoveTabDown)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
+
+    [Fact]
+    public void BookmarkShortcutsAreNotForAppWindows()
+    {
+        Assert.False(Shortcuts.WorksInApp(ShortcutCommand.AddBookmark));
+        Assert.False(Shortcuts.WorksInApp(ShortcutCommand.ShowBookmarks));
+    }
 
     [Fact]
     public void PrintHasItsGesture() =>
