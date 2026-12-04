@@ -30,6 +30,9 @@ internal static class FoldersGlyphs
     public const string RenameItem = "";  // Rename
     public const string ClearMark = "";  // Clear
 
+    public const string Edit = "";         // Edit: the pencil of the Details pane
+    public const string RemoveLabel = "";  // Cancel: takes a label off
+
     public const string DisplayList ="";
     public const string DisplayLargeRows = "";
     public const string DisplayGallery = "";

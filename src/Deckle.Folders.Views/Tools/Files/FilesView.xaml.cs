@@ -72,6 +72,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _launcher = launcher;
         _descriptions = descriptions;
         InitializeComponent();
+        WatchItemProperties();
         AutomationProperties.SetName(Rows, FoldersText.Get("Display_List"));
         AutomationProperties.SetName(LargeRows, FoldersText.Get("Display_LargeRows"));
         AutomationProperties.SetName(Gallery, FoldersText.Get("Display_Gallery"));

@@ -224,6 +224,49 @@ public sealed class ItemPropertyStoreTests
     }
 
     [Fact]
+    public void ADescriptionAModelWroteIsStillTheModelsWhenTheSameTextIsSavedAgain()
+    {
+        using var scratch = new ScratchFolder();
+        string doc = scratch.File("x", "Docs", "notes.txt");
+        var store = new ItemPropertyStore(scratch.Folder("data"));
+        store.SetDescription(doc, new PhotoDescription("Notes de réunion.", "model-a", Written));
+
+        store.SetDescription(doc, "  Notes de réunion. ", Written.AddDays(1));
+        Assert.Equal("model-a", Value(store, doc, ItemProperty.DescriptionId).Model);
+
+        store.SetDescription(doc, "Notes de réunion, revues.", Written.AddDays(1));
+        Assert.Equal("", Value(store, doc, ItemProperty.DescriptionId).Model);
+    }
+
+    [Fact]
+    public void ReadManyGivesTheLabelsOfAnyItemAndTheMarkOnlyWhenEveryFileSharesIt()
+    {
+        using var scratch = new ScratchFolder();
+        string a = scratch.File("x", "Docs", "a.txt");
+        string b = scratch.File("x", "Docs", "b.txt");
+        string folder = scratch.Folder("Docs", "Sub");
+        var store = new ItemPropertyStore(scratch.Folder("data"));
+        store.AddLabel(a, ItemProperty.TagsId, "work");
+        store.AddLabel(b, ItemProperty.TagsId, "home");
+        store.AddLabel(folder, ItemProperty.TagsId, "work");
+        store.SetDescription(a, "Only a", Written);
+        store.SetMark(a, FileMark.Keep);
+        store.SetMark(b, FileMark.Keep);
+
+        ItemPropertyValue Many(string id, params string[] paths) =>
+            store.ReadMany(paths).Single().Properties.Single(p => p.Property.Id == id);
+
+        Assert.Equal(["home", "work"], Many(ItemProperty.TagsId, a, b, folder).Labels);
+        Assert.False(Many(ItemProperty.DescriptionId, a, b).HasValue);
+        Assert.Equal([MarkLabels.Keep], Many(ItemProperty.MarkId, a, b, folder).Labels);
+
+        store.SetMark(b, FileMark.Delete);
+        Assert.False(Many(ItemProperty.MarkId, a, b).HasValue);
+        Assert.DoesNotContain(store.ReadMany([folder, scratch.Folder("Docs", "Other")]).Single().Properties,
+            p => p.Property.Id == ItemProperty.MarkId);
+    }
+
+    [Fact]
     public void ReadListsEveryPropertyInOneGroupFlaggedEmptyWhenWithoutValue()
     {
         using var scratch = new ScratchFolder();

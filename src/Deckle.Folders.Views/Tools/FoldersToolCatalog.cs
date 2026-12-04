@@ -34,6 +34,44 @@ public static class FoldersToolCatalog
 
     private static readonly object DescriptionsLock = new();
     private static PhotoDescriptions? _descriptions;
+    private static ItemPropertyStore? _properties;
+
+    // One line of work for the marks' stores of the whole process: the file
+    // tool, the photo tool and the Details pane's properties write and read
+    // them in turn.
+    internal static FileMarkQueue MarkQueue { get; } = new();
+
+    // The properties of files and folders, one store for the process. Its
+    // descriptions are the ones the description queue writes into when the app
+    // has a model, so a description written shows at once; without a model,
+    // the store keeps its own, one per folder. Its marks are read and written
+    // from the folder's file each time, always through MarkQueue.
+    internal static ItemPropertyStore ItemProperties
+    {
+        get
+        {
+            lock (DescriptionsLock)
+            {
+                return _properties ??= new ItemPropertyStore(
+                    AppPaths.GetModuleDirectory(ModuleId), descriptionsOf: DescriptionsOf);
+            }
+        }
+    }
+
+    private static readonly Dictionary<string, ItemDescriptionStore> OwnDescriptions = new(FolderPaths.Comparer);
+
+    private static ItemDescriptionStore DescriptionsOf(string folder)
+    {
+        if (_descriptions is { } shared) return shared.StoreOf(folder);
+        lock (OwnDescriptions)
+        {
+            if (!OwnDescriptions.TryGetValue(folder, out ItemDescriptionStore? store))
+            {
+                OwnDescriptions[folder] = store = new ItemDescriptionStore(AppPaths.GetModuleDirectory(ModuleId), folder);
+            }
+            return store;
+        }
+    }
 
     public static IPhotoDescriptionModel? PhotoDescriptionModel { get; set; }
 
@@ -53,7 +91,7 @@ public static class FoldersToolCatalog
     internal static IReadOnlyList<IFoldersTool> Create()
     {
         string moduleDirectory = AppPaths.GetModuleDirectory(ModuleId);
-        var marks = new FileMarkQueue();
+        FileMarkQueue marks = MarkQueue;
         PhotoDescriptions? descriptions = Descriptions(moduleDirectory);
         return
         [

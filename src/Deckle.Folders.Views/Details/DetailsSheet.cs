@@ -16,7 +16,7 @@ public sealed class DetailsSheet
 
     public DetailsSheet(string kind, string title)
     {
-        var head = new StackPanel { Padding = new Thickness(16, 16, 16, 12), Spacing = 2 };
+        var head = new StackPanel { Spacing = 2 };
         head.Children.Add(new TextBlock
         {
             Text = kind,
@@ -31,10 +31,39 @@ public sealed class DetailsSheet
             TextWrapping = TextWrapping.NoWrap,
         });
         ToolTipService.SetToolTip(head.Children[1], title);
-        _root.Children.Add(head);
+
+        // The head's text takes the width; an action, when a panel has one
+        // (Edit), sits at its end, at the top of the panel.
+        _head.Padding = new Thickness(16, 16, 16, 12);
+        _head.ColumnSpacing = 8;
+        _head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _head.Children.Add(head);
+        _root.Children.Add(_head);
     }
 
+    private readonly Grid _head = new();
+
     public UIElement Element => _root;
+
+    // Puts a control at the end of the head, at the top of the panel.
+    public DetailsSheet AddToHead(FrameworkElement action)
+    {
+        action.VerticalAlignment = VerticalAlignment.Top;
+        Grid.SetColumn(action, 1);
+        _head.Children.Add(action);
+        return this;
+    }
+
+    // The one object a panel hands to the self-check to drive what it holds
+    // (the properties' editor), carried by the panel's root.
+    internal object? Handle
+    {
+        get => _root.Tag;
+        set => _root.Tag = value;
+    }
+
+    internal static object? HandleOf(UIElement? panel) => (panel as FrameworkElement)?.Tag;
 
     // A section with its title and label/value rows; a null value skips its row.
     public DetailsSheet Section(string title, params (string Label, string? Value)[] rows)
@@ -85,6 +114,14 @@ public sealed class DetailsSheet
     // buttons), framed and titled as the others so the panel reads as one.
     public DetailsSheet Section(string title, UIElement content)
     {
+        SectionOf(title, content);
+        return this;
+    }
+
+    // The same, handing back the section's frame, for a panel that shows or
+    // hides it as what it holds comes and goes.
+    internal StackPanel SectionOf(string title, UIElement content)
+    {
         var section = new StackPanel
         {
             Padding = new Thickness(16, 16, 16, 12),
@@ -95,7 +132,7 @@ public sealed class DetailsSheet
         section.Children.Add(new TextBlock { Text = title, Style = Resource<Style>("BodyStrongTextBlockStyle") });
         section.Children.Add(content);
         _root.Children.Add(section);
-        return this;
+        return section;
     }
 
     // The titles of the sections of a panel built with a sheet, top to bottom,
@@ -109,7 +146,10 @@ public sealed class DetailsSheet
         static void Collect(UIElement? element, List<string> titles)
         {
             if (element is not StackPanel stack) return;
-            if (stack.BorderThickness.Top > 0 && stack.Children is [TextBlock title, ..]) titles.Add(title.Text);
+            if (stack.BorderThickness.Top > 0 && stack.Children is [TextBlock title, ..])
+            {
+                if (stack.Visibility == Visibility.Visible) titles.Add(title.Text);
+            }
             else foreach (UIElement child in stack.Children) Collect(child, titles);
         }
     }

@@ -111,5 +111,8 @@ internal static partial class FoldersSelfCheck
         await window.SelectForReviewAsync(SampleFolder.MarkdownFileName);
         await FilesReview.RequireHeaderAfterDetailsAsync(window);
         await window.SelectForReviewAsync("notes-2023.zip");
+
+        // The properties of the pane: Edit, a tag, a property of one's own.
+        await WalkFoldersPropertiesAsync(window);
     }
 }

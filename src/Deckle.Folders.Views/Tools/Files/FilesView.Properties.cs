@@ -1,0 +1,33 @@
+using Deckle.Core;
+using Microsoft.UI.Xaml;
+
+namespace Deckle.Folders.Views;
+
+// A mark given in the Details pane (the properties' Edit) shows on the row
+// that carries it, as one given from the menu does.
+internal sealed partial class FilesView
+{
+    // Listens while the view is in the window: the store belongs to the process.
+    private void WatchItemProperties()
+    {
+        Loaded += (_, _) =>
+        {
+            FoldersToolCatalog.ItemProperties.Changed -= OnItemPropertiesChanged;
+            FoldersToolCatalog.ItemProperties.Changed += OnItemPropertiesChanged;
+        };
+        Unloaded += (_, _) => FoldersToolCatalog.ItemProperties.Changed -= OnItemPropertiesChanged;
+    }
+
+    // Raised on the thread that wrote; the row is read again on the UI thread,
+    // after the writes the queue still holds.
+    private void OnItemPropertiesChanged(string path) => DispatcherQueue.TryEnqueue(async () =>
+    {
+        FileRow? row = _rows.FirstOrDefault(r => FolderPaths.Comparer.Equals(r.Entry.Path, path));
+        if (row is null || row.Entry.IsFolder) return;
+        string folder = System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "";
+        string name = row.Name;
+        string moduleDirectory = _moduleDirectory;
+        FileMark mark = await _marks.Run(() => new FileMarkStore(moduleDirectory, folder).MarkOf(name));
+        if (row.Mark != mark) row.Mark = mark;
+    });
+}
