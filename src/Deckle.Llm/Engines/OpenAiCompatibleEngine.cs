@@ -59,8 +59,8 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
         LocalEndpoint.RequireForImage(request, url);
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
-        // RewriteService opens and closes the milestone of a rewrite (other callers have none); the engine
-        // adds only what its transport sees.
+        // RewriteService opens and closes the milestone of a rewrite (other
+        // callers have none); the engine adds only what its transport sees.
         DeckleLlmSource.Log.GenerationStartedDetail(
             request.UserText.Length, request.Model, request.Label, "chat-completions", FormatOptions(request));
 

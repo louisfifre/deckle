@@ -62,8 +62,8 @@ public sealed partial class OllamaEngine : IGenerationEngine
         string generateUrl = NormalizeGenerateUrl(_endpoint);
         var options = BuildOptions(request, stops);
 
-        // RewriteService opens and closes the milestone of a rewrite (other callers have none); the engine
-        // adds only what its transport sees.
+        // RewriteService opens and closes the milestone of a rewrite (other
+        // callers have none); the engine adds only what its transport sees.
         DeckleLlmSource.Log.GenerationStartedDetail(request.UserText.Length, request.Model, request.Label, family, FormatOptions(options));
 
         // A schema goes as an object in `format`, which makes Ollama constrain

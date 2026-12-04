@@ -102,8 +102,9 @@ public sealed partial class DeckleLlmSource
     }
 
     // What the engine received back, emitted by the engine for any caller of
-    // the generation seam (a rewrite closes its own milestone after it). stop_reason is the provider's own word
-    // (stop, length, end_turn, max_tokens), empty when it reports none: a
+    // the generation seam (a rewrite closes its own milestone after it).
+    // stop_reason is the provider's own word (stop, length, end_turn,
+    // max_tokens), empty when it reports none: a
     // truncated answer shows here first. prompt_tokens is the input billed
     // at the plain price; a provider that caches prompts reports apart what
     // it stored this call (cache_write_tokens) and what it read back
