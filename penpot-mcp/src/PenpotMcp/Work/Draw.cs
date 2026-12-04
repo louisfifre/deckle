@@ -22,7 +22,7 @@ public sealed record ShapeSpec(
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
     IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null, string? StrokeAlign = null,
-    string? D = null, string? StrokeCap = null);
+    string? D = null, string? StrokeCap = null, string? Url = null);
 
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
@@ -108,11 +108,19 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         var runFonts = new TeamFont?[shapes.Count][];
         Library? library = null;
         var components = new FoundComponent?[shapes.Count];
+        var media = new MediaObject?[shapes.Count];
+        var uploaded = new Dictionary<string, MediaObject>();
         for (var i = 0; i < shapes.Count; i++)
         {
             var s = shapes[i];
             try
             {
+                if (s.Kind == "image")
+                {
+                    if (!uploaded.TryGetValue(s.Url!, out var known))
+                        uploaded[s.Url!] = known = await ImageUpload.UploadAsync(api, file.Id, s.Name, s.Url!, ct);
+                    media[i] = known;
+                }
                 if (NeedsFont(s)) fonts ??= await LoadFontsAsync(api, file.Id, ct);
                 if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
                 else if (s.Kind == "text")
@@ -196,6 +204,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     (w, h) = (bounds.Width, bounds.Height);
                     break;
                 }
+                case "image":
+                    changes.Add(Shapes.Image(id, pageId, parent, s.Name, rect, media[index]!.Id, media[index]!.Width, media[index]!.Height,
+                        media[index]!.MediaType, s.Radius, s.Opacity));
+                    break;
                 case "ellipse":
                     changes.Add(Shapes.Ellipse(id, pageId, parent, s.Name, rect, LookOf(s, DefaultRectangleFill)));
                     break;
@@ -295,7 +307,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 return (st.Offset, c, o);
             }).ToList());
 
-    private static string KindWords(string kind) => kind is "ellipse" or "icon" ? $"an {kind}" : $"a {kind}";
+    private static string KindWords(string kind) => kind is "ellipse" or "icon" or "image" ? $"an {kind}" : $"a {kind}";
 
     private static void Refuse(ShapeSpec s, string property, string appliesTo) =>
         throw new ArgumentException(
@@ -303,12 +315,19 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private static void Validate(ShapeSpec s)
     {
-        if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component" or "path"))
-            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon, component or path.");
+        if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component" or "path" or "image"))
+            throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon, component, path or image.");
         if (string.IsNullOrWhiteSpace(s.Name)) throw new ArgumentException("A shape has no name: give each shape a name.");
         if (s.Kind is "component" or "path" ? !(s.Width >= 0 && s.Height >= 0) : !(s.Width > 0 && s.Height > 0))
             throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0" +
                                         (s.Kind == "component" ? ", or omitted to keep the component's size." : "."));
+        if (s.Kind == "image")
+        {
+            if (string.IsNullOrWhiteSpace(s.Url) || !ImageUpload.IsWebAddress(s.Url))
+                throw new ArgumentException($"{Workspace.Q(s.Name)} is an image without a usable url: give an http or https address of a PNG, JPEG, WebP or GIF image.");
+            if (s.Fill is not null) Refuse(s, "fill", "a board, a rectangle, an ellipse, a path, a text or an icon");
+        }
+        else if (s.Url is not null) Refuse(s, "url", "an image");
         if (s.Kind == "path")
         {
             if (s.Width > 0 || s.Height > 0) throw new ArgumentException($"{Workspace.Q(s.Name)} is a path: its size comes from d, omit width and height.");
@@ -331,7 +350,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.Radius is not null)
         {
-            if (s.Kind is not ("board" or "rectangle")) Refuse(s, "radius", "a board or a rectangle");
+            if (s.Kind is not ("board" or "rectangle" or "image")) Refuse(s, "radius", "a board, a rectangle or an image");
             if (s.Radius.Count != 4 || s.Radius.Any(r => r < 0 || double.IsNaN(r)))
                 throw new ArgumentException($"radius of {Workspace.Q(s.Name)} must be one number or 4 numbers, each 0 or more: give them and call again.");
         }

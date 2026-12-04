@@ -40,7 +40,13 @@ public sealed class FakePenpot : HttpMessageHandler
     public List<JsonObject> Fonts { get; } = [];
     public int UpdateCount => Commands.Count(c => c == "update-file");
 
-    public PenpotApi Api() => new(new HttpClient(this) { BaseAddress = new Uri("http://penpot.test/") }, "token");
+    public PenpotApi Api(HttpMessageHandler? downloads = null) =>
+        new(new HttpClient(this) { BaseAddress = new Uri("http://penpot.test/") }, "token", downloads is null ? null : new HttpClient(downloads));
+
+    /// <summary>The images Penpot can fetch by address, with the size and type it reads from them.</summary>
+    public Dictionary<string, (int Width, int Height, string MediaType)> Fetchable { get; } = new();
+    public List<(string Name, string MediaType, byte[] Bytes)> Uploads { get; } = [];
+    public List<string> FetchedUrls { get; } = [];
 
     public Guid AddProject(string name)
     {
@@ -174,10 +180,25 @@ public sealed class FakePenpot : HttpMessageHandler
         var command = request.RequestUri!.Segments[^1];
         Commands.Add(command);
         Authorizations.Add(request.Headers.Authorization?.ToString());
-        var text = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult() ?? "{}";
-        var body = request.Content?.Headers.ContentType?.MediaType == "application/transit+json"
-            ? TransitBody.Parse(text)
-            : JsonNode.Parse(text)!.AsObject();
+        JsonObject body;
+        if (request.Content is MultipartFormDataContent form)
+        {
+            body = new JsonObject();
+            foreach (var part in form)
+            {
+                var field = part.Headers.ContentDisposition!.Name!.Trim('"');
+                if (field == "content")
+                    Uploads.Add((body["name"]?.GetValue<string>() ?? "", part.Headers.ContentType!.MediaType!, part.ReadAsByteArrayAsync(ct).GetAwaiter().GetResult()));
+                else body[field] = part.ReadAsStringAsync(ct).GetAwaiter().GetResult();
+            }
+        }
+        else
+        {
+            var text = request.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult() ?? "{}";
+            body = request.Content?.Headers.ContentType?.MediaType == "application/transit+json"
+                ? TransitBody.Parse(text)
+                : JsonNode.Parse(text)!.AsObject();
+        }
         try
         {
             var reply = Handle(command, body);
@@ -238,12 +259,29 @@ public sealed class FakePenpot : HttpMessageHandler
                 return new JsonArray(Fonts.Select(f => f.DeepClone()).ToArray());
             case "update-file":
                 return Update(body);
+            case "create-file-media-object-from-url":
+            {
+                var url = body["url"]!.GetValue<string>();
+                FetchedUrls.Add(url);
+                if (!Fetchable.TryGetValue(url, out var image)) throw new FakeError(400, "unable-to-download-from-url", "cannot fetch " + url);
+                return Media(image.Width, image.Height, image.MediaType);
+            }
+            case "upload-file-media-object":
+            {
+                var type = Uploads[^1].MediaType;
+                return Media(320, 200, type);
+            }
             case "get-page":
                 return new JsonObject { ["objects"] = new JsonObject() };
             default:
                 throw new FakeError(404, "not-found", $"The fake knows no command {command}.");
         }
     }
+
+    private static JsonObject Media(int width, int height, string mediaType) => new()
+    {
+        ["id"] = Guid.NewGuid().ToString(), ["width"] = width, ["height"] = height, ["mtype"] = mediaType, ["isLocal"] = true,
+    };
 
     private FakeFile File(JsonNode id) =>
         Files.TryGetValue(Guid.Parse(id.GetValue<string>()), out var f) ? f : throw new FakeError(404, "object-not-found", "no such file");

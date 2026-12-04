@@ -279,6 +279,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── Draw.cs
 │   │       │   ├── FindDesigns.cs
 │   │       │   ├── IBoardImages.cs
+│   │       │   ├── ImageUpload.cs
 │   │       │   ├── Library.cs
 │   │       │   ├── MakeComponent.cs
 │   │       │   ├── NewApplication.cs

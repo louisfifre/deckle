@@ -39,8 +39,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + ComponentWords + CallWords + TextMetrics
-                    : "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page." + RepeatWords + ComponentWords + CallWords + TextMetrics,
+                    ? "Draws boards, rectangles, ellipses, texts, icons, paths, images (kind image, from a url) and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + ComponentWords + CallWords + TextMetrics
+                    : "Draws boards, rectangles, ellipses, texts, icons, paths, images (kind image, from a url) and design-system components on an exploration page." + RepeatWords + ComponentWords + CallWords + TextMetrics,
                 DrawSchema(),
                 async (a, ct) =>
                 {
@@ -216,7 +216,7 @@ public static class ToolCatalog
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
                 ParseMap(s, "texts"),
                 ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind"), Args.Optional(s, "stroke_align"),
-                Args.Optional(s, "d"), Args.Optional(s, "stroke_cap")));
+                Args.Optional(s, "d"), Args.Optional(s, "stroke_cap"), Args.Optional(s, "url")));
         }
         return result;
     }
@@ -228,7 +228,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind", "stroke_align", "d", "stroke_cap",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind", "stroke_align", "d", "stroke_cap", "url",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -406,7 +406,7 @@ public static class ToolCatalog
                 ["kind"] = new JsonObject
                 {
                     ["type"] = "string",
-                    ["enum"] = new JsonArray("board", "rectangle", "ellipse", "text", "icon", "component", "path"),
+                    ["enum"] = new JsonArray("board", "rectangle", "ellipse", "text", "icon", "component", "path", "image"),
                     ["description"] = "What to draw.",
                 },
                 ["name"] = Str("Name of the shape."),
@@ -436,6 +436,7 @@ public static class ToolCatalog
                 ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
                 ["stroke_align"] = Enum("Where the border sits on the edge: inner (default, inside the shape), center or outer; cells side by side show a doubled line with inner. Only with stroke or stroke_gradient.", "inner", "center", "outer"),
                 ["d"] = Str("For a path: its SVG path data, in the shape's own coordinates (x and y place its origin), with the absolute commands M, L, C, Q, A and Z only (Q and A are drawn as cubic curves, Penpot having no others). A ProgressRing is an A arc, a check mark or a chevron an M and two L. Its size is the bounds of the path: omit width and height. Without fill nor stroke it is drawn with a black 1 px stroke, centered."),
+                ["url"] = Str("For an image: the http or https address of a PNG, JPEG, WebP or GIF image (at most 10 MB). The image fills the box given by x, y, width and height (cropped to keep its proportions). Penpot fetches it, or the MCP downloads it when Penpot cannot; an address that fails refuses the whole call."),
                 ["stroke_cap"] = Enum("For a path: the shape of the ends of its line, round or square.", "round", "square"),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text; without it a text takes Segoe UI when the team has it, else Penpot's default font."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; for a text, with font or when the team has Segoe UI." },
@@ -521,7 +522,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align and path (d).";
+        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside).";
 
     private const string ComponentWords =
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts.";

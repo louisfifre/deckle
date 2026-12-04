@@ -60,6 +60,24 @@ public static class Shapes
         return Change(id, pageId, parentId, obj);
     }
 
+    /// <summary>An image is a rectangle with an image fill, as Penpot's web client makes one when an image is dropped.</summary>
+    public static JsonObject Image(Guid id, Guid pageId, Guid parentId, string name, Rect r,
+        Guid mediaId, double imageWidth, double imageHeight, string mediaType, IReadOnlyList<double>? radius, double? opacity)
+    {
+        var obj = Base(id, "rect", pageId, parentId, name, r);
+        obj["fills"] = new JsonArray(new JsonObject
+        {
+            ["fillOpacity"] = 1,
+            ["fillImage"] = new JsonObject
+            {
+                ["id"] = mediaId.ToString(), ["width"] = imageWidth, ["height"] = imageHeight,
+                ["mtype"] = mediaType, ["keepAspectRatio"] = true,
+            },
+        });
+        Tail(obj, new Look(null, 1, radius, Opacity: opacity));
+        return Change(id, pageId, parentId, obj);
+    }
+
     /// <summary>An ellipse is a "circle" in Penpot; it has no corner radii.</summary>
     public static JsonObject Ellipse(Guid id, Guid pageId, Guid parentId, string name, Rect r, Look look)
     {

@@ -93,22 +93,77 @@ public sealed class PenpotApi
     private readonly HttpClient _http;
     private readonly string _token;
     private readonly Guid _sessionId = Guid.NewGuid();
+    private readonly HttpClient _downloads;
 
-    public PenpotApi(HttpClient http, string token)
+    public const int MaxImageBytes = 10 * 1024 * 1024;
+
+    public PenpotApi(HttpClient http, string token, HttpClient? downloads = null)
     {
         _http = http;
         _token = token;
+        _downloads = downloads ?? SharedDownloads;
+    }
+
+    private static readonly HttpClient SharedDownloads = NewDownloads();
+
+    private static HttpClient NewDownloads()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("penpot-mcp/1.0");
+        return client;
     }
 
     public Task<JsonNode?> CallAsync(string command, JsonObject body, CancellationToken ct = default) =>
-        SendAsync(command, body.ToJsonString(), "application/json", ct);
+        SendAsync(command, new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), ct);
 
-    private async Task<JsonNode?> SendAsync(string command, string content, string mediaType, CancellationToken ct)
+    /// <summary>Uploads an image to a file's media (a multipart call, as Penpot's own web client makes it).</summary>
+    public Task<JsonNode?> UploadMediaAsync(Guid fileId, string name, byte[] content, string mediaType, CancellationToken ct = default)
+    {
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(fileId.ToString()), "file-id" },
+            { new StringContent("true"), "is-local" },
+            { new StringContent(name), "name" },
+            { file, "content", "image" + (mediaType switch { "image/png" => ".png", "image/jpeg" => ".jpg", "image/webp" => ".webp", _ => ".gif" }) },
+        };
+        return SendAsync("upload-file-media-object", form, ct);
+    }
+
+    /// <summary>Downloads an image from an http or https address: at most 10 MB, PNG, JPEG, WebP or GIF, told by its bytes.</summary>
+    public async Task<(byte[] Bytes, string MediaType)> DownloadImageAsync(string url, CancellationToken ct = default)
+    {
+        using var response = await _downloads.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"the address answers {(int)response.StatusCode}");
+        if (response.Content.Headers.ContentLength > MaxImageBytes) throw new InvalidOperationException("the image is over 10 MB");
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var memory = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+        {
+            memory.Write(buffer, 0, read);
+            if (memory.Length > MaxImageBytes) throw new InvalidOperationException("the image is over 10 MB");
+        }
+        var bytes = memory.ToArray();
+        var type = SniffImage(bytes) ?? throw new InvalidOperationException("the address does not give a PNG, JPEG, WebP or GIF image");
+        return (bytes, type);
+    }
+
+    public static string? SniffImage(byte[] b) =>
+        b.Length >= 12 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? "image/png"
+        : b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF ? "image/jpeg"
+        : b.Length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8' ? "image/gif"
+        : b.Length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P' ? "image/webp"
+        : null;
+
+    private async Task<JsonNode?> SendAsync(string command, HttpContent content, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/main/methods/{command}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Token", _token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        request.Content = new StringContent(content, Encoding.UTF8, mediaType);
+        request.Content = content;
 
         using var response = await _http.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
@@ -182,6 +237,6 @@ public sealed class PenpotApi
             ["changes"] = array,
         };
         // Transit, not JSON: see Transit for why.
-        await SendAsync("update-file", Transit.Encode(body)!.ToJsonString(), "application/transit+json", ct);
+        await SendAsync("update-file", new StringContent(Transit.Encode(body)!.ToJsonString(), Encoding.UTF8, "application/transit+json"), ct);
     }
 }

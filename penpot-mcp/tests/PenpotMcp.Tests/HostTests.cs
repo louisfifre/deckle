@@ -110,9 +110,9 @@ public class HostTests
             managerTools.Select(t => t.Name).Order());
         var names = managerTools.Select(t => t.Name).ToList();
         Assert.Equal(names.IndexOf("draw_shapes") + 1, names.IndexOf("make_component"));
-        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page.",
+        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons, paths, images (kind image, from a url) and design-system components on an exploration page.",
             sessionTools.Single(t => t.Name == "draw_shapes").Description);
-        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page, or on a reference page to redo it from the code.",
+        Assert.StartsWith("Draws boards, rectangles, ellipses, texts, icons, paths, images (kind image, from a url) and design-system components on an exploration page, or on a reference page to redo it from the code.",
             managerTools.Single(t => t.Name == "draw_shapes").Description);
     }
 

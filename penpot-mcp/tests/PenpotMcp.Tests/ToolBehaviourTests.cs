@@ -571,6 +571,75 @@ public class ToolBehaviourTests
         Assert.Equal(Draw.DefaultRectangleFill, Added(w, "Plain")["fills"]![0]!["fillColor"]!.GetValue<string>());
     }
 
+    private sealed class Downloads(Func<string, (int Status, byte[] Bytes)> answer) : HttpMessageHandler
+    {
+        public List<string> Asked { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Asked.Add(request.RequestUri!.ToString());
+            var (status, bytes) = answer(request.RequestUri.ToString());
+            return Task.FromResult(new HttpResponseMessage((System.Net.HttpStatusCode)status) { Content = new ByteArrayContent(bytes) });
+        }
+    }
+
+    private static readonly byte[] PngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    [Fact]
+    public async Task Draw_places_an_image_from_a_url_as_a_rectangle_with_an_image_fill_that_fills_its_box()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.Fetchable["https://img.test/a.png"] = (640, 480, "image/png");
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 300, 200),
+            new ShapeSpec("image", "Photo", 10, 20, 120, 90, Inside: "Card", Url: "https://img.test/a.png", Radius: [8, 8, 8, 8], Opacity: 0.5));
+        var photo = Added(w, "Photo");
+        Assert.Equal("rect", photo["type"]!.GetValue<string>());
+        Assert.Equal((10.0, 20.0, 120.0, 90.0), (photo["x"]!.GetValue<double>(), photo["y"]!.GetValue<double>(), photo["width"]!.GetValue<double>(), photo["height"]!.GetValue<double>()));
+        var image = photo["fills"]![0]!["fillImage"]!;
+        Assert.Equal((640.0, 480.0, "image/png", true), (image["width"]!.GetValue<double>(), image["height"]!.GetValue<double>(), image["mtype"]!.GetValue<string>(), image["keepAspectRatio"]!.GetValue<bool>()));
+        Assert.True(Guid.TryParse(image["id"]!.GetValue<string>(), out _));
+        Assert.Equal((8.0, 0.5), (photo["r1"]!.GetValue<double>(), photo["opacity"]!.GetValue<double>()));
+        Assert.Empty(w.Fake.Uploads);
+    }
+
+    [Fact]
+    public async Task Draw_downloads_the_image_itself_when_Penpot_cannot_fetch_it_and_refuses_the_call_when_the_url_fails()
+    {
+        var w = await WorldWithExploration();
+        var big = new byte[PenpotApi.MaxImageBytes + 1];
+        PngBytes.CopyTo(big, 0);
+        var downloads = new Downloads(url => url switch
+        {
+            "https://img.test/ok.png" => (200, PngBytes),
+            "https://img.test/page.html" => (200, "<html></html>"u8.ToArray()),
+            "https://img.test/big.png" => (200, big),
+            _ => (404, []),
+        });
+        var draw = new Draw(w.Fake.Api(downloads), ClientProfile.Session);
+        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("image", "Photo", 0, 0, 50, 40, Url: "https://img.test/ok.png")], Ct);
+        var upload = Assert.Single(w.Fake.Uploads);
+        Assert.Equal(("Photo", "image/png"), (upload.Name, upload.MediaType));
+        Assert.Equal(PngBytes, upload.Bytes);
+        Assert.Equal("image/png", Added(w, "Photo")["fills"]![0]!["fillImage"]!["mtype"]!.GetValue<string>());
+
+        var before = w.Fake.UpdateCount;
+        foreach (var (url, why) in new[] { ("https://img.test/missing.png", "404"), ("https://img.test/page.html", "PNG, JPEG, WebP or GIF"), ("https://img.test/big.png", "over 10 MB") })
+        {
+            var e = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
+                [new ShapeSpec("rectangle", "Fine", 0, 0, 5, 5), new ShapeSpec("image", "Bad", 0, 0, 50, 40, Url: url)], Ct));
+            Assert.StartsWith("Nothing was drawn. « Bad »", e.Message);
+            Assert.Contains(why, e.Message);
+        }
+        Assert.Equal(before, w.Fake.UpdateCount);
+        var scheme = await Assert.ThrowsAsync<ArgumentException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("image", "Local", 0, 0, 50, 40, Url: "ftp://img.test/a.png")], Ct));
+        Assert.Contains("http or https", scheme.Message);
+        var fill = await Assert.ThrowsAsync<ArgumentException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("image", "Painted", 0, 0, 50, 40, Url: "https://img.test/ok.png", Fill: "#FF0000")], Ct));
+        Assert.Contains("is an image", fill.Message);
+    }
+
     [Fact]
     public async Task Draw_an_icon_is_a_centred_glyph_in_the_icon_font()
     {
