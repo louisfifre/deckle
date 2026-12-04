@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Media.Core;
@@ -34,7 +35,7 @@ internal sealed partial class PhotosView
     private void OpenLarge(PhotoTile tile)
     {
         _largeTile = tile;
-        Gallery.Visibility = Visibility.Collapsed;
+        ShownHost.Visibility = Visibility.Collapsed;
         Large.Visibility = Visibility.Visible;
         if (!ReferenceEquals(Strip.ItemsSource, _tiles)) Strip.ItemsSource = _tiles;
         ShowLargeTile();
@@ -62,7 +63,7 @@ internal sealed partial class PhotosView
         _filling = true;
         try
         {
-            Gallery.SelectedItem = tile;
+            SelectOnly(tile);
         }
         finally
         {
@@ -229,13 +230,13 @@ internal sealed partial class PhotosView
         Large.Visibility = Visibility.Collapsed;
         Strip.ItemsSource = null;
         foreach (PhotoTile other in _all) ReleaseUnlessInGallery(other);
-        Gallery.Visibility = Visibility.Visible;
+        ShownHost.Visibility = Visibility.Visible;
         if (!restoreFocus) return;
 
-        Gallery.ScrollIntoView(tile);
+        ScrollTo(tile);
         _ = ShowPanelAsync();
-        Gallery.UpdateLayout();
-        (Gallery.ContainerFromItem(tile) as GridViewItem)?.Focus(FocusState.Programmatic);
+        Shown.UpdateLayout();
+        (ContainerOf(tile) as SelectorItem)?.Focus(FocusState.Programmatic);
     }
 
     // The placeholder keeps the 3:2 of the tiles, as large as the frame allows.

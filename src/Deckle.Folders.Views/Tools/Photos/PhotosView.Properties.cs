@@ -24,6 +24,12 @@ internal sealed partial class PhotosView
     {
         PhotoTile? tile = _all.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, path));
         if (tile is null) return;
+        // What the store holds of the item changed: a column or the line may show it.
+        if (tile.HasRow)
+        {
+            tile.Row.ForgetStored();
+            if (_realized.Contains(tile.Row)) EnsureStored(tile.Row);
+        }
         string folder = System.IO.Path.GetDirectoryName(path) ?? "";
         string name = tile.Name;
         FileMark mark = await _queue.Run(() => FoldersToolCatalog.MarkStoreOf(folder).MarkOf(name));

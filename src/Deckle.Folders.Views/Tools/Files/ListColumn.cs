@@ -1,3 +1,4 @@
+using Deckle.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -77,5 +78,32 @@ internal sealed record ListColumn(string Id, double Width, bool RightAligned = f
             Grid.SetColumn(label, i);
             cells.Children.Add(label);
         }
+    }
+
+    // The menu of the headings: every property, as a toggle. Name first,
+    // ticked and out of reach, then the ones a view can show, ticked when the
+    // list shows them; a toggle calls choose with the property and its state.
+    public static MenuFlyout BuildMenu(Action<string, bool> choose)
+    {
+        ViewProperties choice = FoldersToolCatalog.ViewProperties;
+        var menu = new MenuFlyout();
+        menu.Items.Add(new ToggleMenuFlyoutItem
+        {
+            Text = NameOf(ViewPropertyId.Name),
+            IsChecked = true,
+            IsEnabled = false,
+        });
+        foreach (string id in ViewProperties.Offered(FoldersToolCatalog.ItemProperties))
+        {
+            string chosen = id;
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = NameOf(id),
+                IsChecked = choice.Shows(PropertyView.List, id),
+            };
+            item.Click += (_, _) => choose(chosen, item.IsChecked);
+            menu.Items.Add(item);
+        }
+        return menu;
     }
 }

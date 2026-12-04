@@ -105,29 +105,7 @@ internal sealed partial class FilesView
 
     // Every property, as a toggle: Name first, ticked and out of reach, then
     // the ones a view can show, ticked when the list shows them.
-    internal MenuFlyout BuildColumnsMenu()
-    {
-        ViewProperties choice = FoldersToolCatalog.ViewProperties;
-        var menu = new MenuFlyout();
-        menu.Items.Add(new ToggleMenuFlyoutItem
-        {
-            Text = ListColumn.NameOf(ViewPropertyId.Name),
-            IsChecked = true,
-            IsEnabled = false,
-        });
-        foreach (string id in ViewProperties.Offered(FoldersToolCatalog.ItemProperties))
-        {
-            string chosen = id;
-            var item = new ToggleMenuFlyoutItem
-            {
-                Text = ListColumn.NameOf(id),
-                IsChecked = choice.Shows(PropertyView.List, id),
-            };
-            item.Click += (_, _) => ChooseListProperty(chosen, item.IsChecked);
-            menu.Items.Add(item);
-        }
-        return menu;
-    }
+    internal MenuFlyout BuildColumnsMenu() => ListColumn.BuildMenu(ChooseListProperty);
 
     // What a ticked or unticked property of the menu calls: the choice is
     // saved and the headings and the rows follow (OnViewPropertiesChanged).

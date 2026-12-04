@@ -144,4 +144,63 @@ internal sealed partial class PhotosView
 
     // The folder's run as the view follows it: null once its end is shown.
     internal PhotoDescriptionRun? CurrentRunForReview => _place is { } place ? _descriptions?.RunOf(place.Path) : null;
+
+    // A plain click on that tile, through the handler a click takes, with
+    // Windows' click mode as SingleClickForReview says. False when the photo is
+    // not in the gallery or its container is not realized.
+    internal bool ClickTileForReview(string name)
+    {
+        PhotoTile? tile = _tiles.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tile is null) return false;
+        ScrollTo(tile);
+        Shown.UpdateLayout();
+        if (ContainerOf(tile) is not FrameworkElement container) return false;
+        SelectOnly(tile);
+        if (IsSingleClick()) TapTile(container, Shown, tile);
+        return true;
+    }
+
+    // A click on the empty part of the view, through the handler a click
+    // takes. True when it cleared a selection and none is left.
+    internal bool TapEmptyForReview() => ClearSelectionUnlessOn(Shown) && SelectedTiles().Count == 0;
+
+    // The names of the photos selected, in the shown order.
+    internal IReadOnlyList<string> SelectedNamesForReview =>
+        [.. _tiles.Where(SelectedTiles().Contains).Select(t => t.Name)];
+
+    // Selects these photos as Ctrl+click on each would, in that order. False
+    // when one is not in the gallery.
+    internal bool SelectForReview(IReadOnlyList<string> names)
+    {
+        PhotoTile?[] tiles = [.. names.Select(n => _tiles.FirstOrDefault(t => string.Equals(t.Name, n, StringComparison.OrdinalIgnoreCase)))];
+        if (tiles.Any(t => t is null)) return false;
+        Shown.SelectedItems.Clear();
+        foreach (PhotoTile? tile in tiles) AddToSelection(tile!);
+        ScrollTo(tiles[^1]!);
+        return true;
+    }
+
+    // The display shown now, and what it holds on screen: whether its control
+    // is visible, whether the heading row is, the headings, and how many rows
+    // the control holds.
+    internal (FileListDisplay Display, bool Visible, bool HeadingShown, IReadOnlyList<string> Headings, int Items) DisplayForReview()
+    {
+        bool visible = ShownHost.Visibility == Visibility.Visible && Shown.Visibility == Visibility.Visible;
+        IReadOnlyList<string> headings = RowsHeader.Visibility == Visibility.Visible
+            ? [.. Descendants<Microsoft.UI.Xaml.Controls.TextBlock>(RowsHeader).Where(t => t.Visibility == Visibility.Visible).Select(t => t.Text)]
+            : [];
+        return (_display, visible, RowsHeader.Visibility == Visibility.Visible && _display == FileListDisplay.List, headings, Shown.Items.Count);
+    }
+
+    // Whether the named photo's row (list or large rows), scrolled into view,
+    // shows its name and, once marked, the sign of its mark.
+    internal bool RowShownForReview(string name)
+    {
+        PhotoTile? tile = _tiles.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tile is null || _display == FileListDisplay.Gallery) return false;
+        ScrollTo(tile);
+        Shown.UpdateLayout();
+        return ContainerOf(tile) is { } container
+            && Descendants<Microsoft.UI.Xaml.Controls.TextBlock>(container).Any(t => t.Text == name && IsShown(t));
+    }
 }

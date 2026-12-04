@@ -86,6 +86,12 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     public void ChooseGroupForReview(FileGrouping group) => Bar.ChooseGroup(group);
 
+    // The bar's View as its menu's item calls it, which the tool in the centre
+    // is told of; then the bar as it stood before anything was chosen.
+    public void ChooseDisplayForReview(FileListDisplay display) => Bar.ChooseDisplay(display);
+
+    public void ResetDisplayChoiceForReview() => Bar.ResetDisplayChoice();
+
     // A mark of the bar's Filter, ticked or unticked as a click does.
     public void ChooseMarkForReview(FileMark mark, bool shown) => Bar.ChooseMark(mark, shown);
 

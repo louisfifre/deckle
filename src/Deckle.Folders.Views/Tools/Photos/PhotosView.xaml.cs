@@ -22,7 +22,7 @@ namespace Deckle.Folders.Views;
 // This file holds the gallery and the selection; the photo seen large, the
 // description of the folder, and the application of the marks each have
 // their partial file.
-internal sealed partial class PhotosView : UserControl, IFoldersToolView
+internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileRowOwner
 {
     private readonly IFoldersToolHost _host;
     private readonly string _moduleDirectory;
@@ -62,9 +62,15 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         // this tree: an element has one parent.
         Root.Children.Remove(BarContent);
         Root.AddHandler(KeyDownEvent, new KeyEventHandler(OnRootKeyDown), handledEventsToo: true);
+        // Handled too: the gallery's scroll viewer handles the pointer it is
+        // pressed with on the empty part below the tiles.
+        AddHandler(TappedEvent, new TappedEventHandler(OnViewTapped), true);
         ApplyLabels();
         ListenToRunWhileLoaded();
         WatchItemProperties();
+        WatchViewProperties();
+        AutomationProperties.SetName(MediaRows, FoldersText.Get("Display_List"));
+        AutomationProperties.SetName(MediaLargeRows, FoldersText.Get("Display_LargeRows"));
     }
 
     FrameworkElement IFoldersToolView.Content => this;
@@ -76,6 +82,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     {
         int version = ++_showVersion;
         _host.SetBarCommands(BarContent);
+        // The bar's View was chosen while another tool was in the centre.
+        FollowBar();
+        SyncViewProperties();
         // Another folder: the old folder's tiles, counters and large photo
         // must not stay up while this one is read. The same folder keeps
         // them until the new ones replace them.
@@ -106,6 +115,8 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         try
         {
             Gallery.ItemsSource = null;
+            MediaRows.ItemsSource = null;
+            MediaLargeRows.ItemsSource = null;
         }
         finally
         {
@@ -149,8 +160,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             PhotoTile? selected = selection is null
                 ? null
                 : _tiles.FirstOrDefault(t => FolderPaths.Comparer.Equals(t.Photo.Path, selection));
-            Gallery.SelectedItem = selected;
-            if (selected is not null) Gallery.ScrollIntoView(selected);
+            if (selected is not null)
+            {
+                SelectOnly(selected);
+                ScrollTo(selected);
+            }
         }
         finally
         {
@@ -240,8 +254,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     // ── Selection and the panel ───────────────────────────────────────────
 
-    private IReadOnlyList<PhotoTile> SelectedTiles() =>
-        [.. Gallery.SelectedItems.OfType<PhotoTile>()];
+    private IReadOnlyList<PhotoTile> SelectedTiles() => _display == FileListDisplay.Gallery
+        ? [.. Gallery.SelectedItems.OfType<PhotoTile>()]
+        : [.. Shown.SelectedItems.OfType<FileRow>().Select(TileOf).OfType<PhotoTile>().Distinct()];
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -268,7 +283,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         if (selected.Count > 1)
         {
             _details = PhotoDetails.ForMany(selected);
-            _host.Select(((PhotoTile)Gallery.SelectedItem).Photo.Path, _details.Element);
+            _host.Select(selected[0].Photo.Path, _details.Element);
             return;
         }
 
@@ -331,9 +346,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
     // ── The bar's sort, filters and grouping ──────────────────────────────
 
-    // Media always shows its gallery, so the bar's View has no effect here
-    // (the host has no call to change tool; IFoldersToolView.DisplayChosen
-    // is left at its default).
+    // The bar's View: the gallery, the list or the large rows (PhotosView.Rows).
+    void IFoldersToolView.DisplayChosen(FileListDisplay display) => ShowDisplay(display);
+
     void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => Rearrange();
 
     // Sorts, filters and groups the folder's photos by the bar's choices into
@@ -350,8 +365,25 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         // Grouped by a property, a photo with two labels is in two sections;
         // the order the strip and the large view walk holds it once.
         _tiles = [.. arranged.Photos.Select(p => byPath[p.Path]).Distinct()];
+        _byPath = byPath;
         _sectionHeaders = [];
-        if (_host.ViewOptions.Group == FileGrouping.None)
+        bool grouped = _host.ViewOptions.Group != FileGrouping.None;
+        if (_display != FileListDisplay.Gallery)
+        {
+            // The rows of the shown display: the same photos, as the file tool's rows.
+            foreach (PhotoTile tile in _all) tile.Row.SetLineProperties(_largeIds);
+            if (!grouped)
+            {
+                Shown.ItemsSource = _tiles.Select(t => t.Row).ToList();
+                return;
+            }
+            List<FileGroup> rowGroups = [.. arranged.Sections.Select(s =>
+                new FileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path].Row)))];
+            _sectionHeaders = [.. rowGroups.Select(g => g.Header)];
+            Shown.ItemsSource = new CollectionViewSource { Source = rowGroups, IsSourceGrouped = true }.View;
+            return;
+        }
+        if (!grouped)
         {
             Gallery.ItemsSource = _tiles;
             return;
@@ -382,11 +414,11 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         {
             ApplyArrangement();
             HashSet<PhotoTile> shown = [.. _tiles];
-            foreach (PhotoTile tile in selected.Where(shown.Contains)) Gallery.SelectedItems.Add(tile);
-            if (selected.Count > 0 && Gallery.SelectedItems.Count == 0 && NextShown(before, selected[^1], shown) is { } next)
+            foreach (PhotoTile tile in selected.Where(shown.Contains)) AddToSelection(tile);
+            if (selected.Count > 0 && SelectedTiles().Count == 0 && NextShown(before, selected[^1], shown) is { } next)
             {
-                Gallery.SelectedItem = next;
-                Gallery.ScrollIntoView(next);
+                SelectOnly(next);
+                ScrollTo(next);
             }
         }
         finally
@@ -465,8 +497,8 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
                 MarkSelection(FileMark.Delete);
                 e.Handled = true;
                 break;
-            case VirtualKey.Enter when _largeTile is null && Gallery.SelectedItems.Count == 1:
-                OpenLarge((PhotoTile)Gallery.SelectedItem);
+            case VirtualKey.Enter when _largeTile is null && SelectedTiles().Count == 1:
+                OpenLarge(SelectedTiles()[0]);
                 e.Handled = true;
                 break;
             case VirtualKey.Escape when _largeTile is not null:
@@ -484,14 +516,57 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
     }
 
-    private void OnGalleryDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    // How a click opens a photo or a video large, as everywhere (ClickToOpen,
+    // spec "Moving among folders" 8 and 9): with Windows set to one click a plain
+    // click opens it; otherwise a double-click does, and Enter too. Ctrl+click
+    // and Shift+click select without opening, and a click on empty space clears
+    // the selection.
+    private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
+        // With one click set in Windows the first click already opened the photo.
+        if (IsSingleClick()) return;
+        if (ClickToOpen.IsDown(VirtualKey.Control) || ClickToOpen.IsDown(VirtualKey.Shift)) return;
         // Two clicks on the tile's button of three dots are not a request to open it.
-        for (DependencyObject? d = e.OriginalSource as DependencyObject; d is not null && !ReferenceEquals(d, sender); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
-        {
-            if (d is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) return;
-        }
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is PhotoTile tile) OpenLarge(tile);
+        if (ClickToOpen.IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
+        if (TileOf((e.OriginalSource as FrameworkElement)?.DataContext) is { } tile) OpenLarge(tile);
+    }
+
+    private void OnItemsTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (!IsSingleClick()) return;
+        TapTile(e.OriginalSource as DependencyObject, (DependencyObject)sender);
+    }
+
+    // The tile is the source's own, unless the caller (the self-check) names it;
+    // its click is plain by construction (it does not read the keyboard).
+    private void TapTile(DependencyObject? source, DependencyObject items, PhotoTile? tile = null)
+    {
+        if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: tile is null)) return;
+        tile ??= TileOf((source as FrameworkElement)?.DataContext);
+        if (tile is not null) OpenLarge(tile);
+    }
+
+    // Windows' click mode forced for the walk (null: as Windows is set).
+    internal bool? SingleClickForReview { get; set; }
+
+    private bool IsSingleClick() => ClickToOpen.IsSingleClick(SingleClickForReview);
+
+    private void OnViewTapped(object sender, TappedRoutedEventArgs e) =>
+        ClearSelectionUnlessOn(e.OriginalSource as DependencyObject);
+
+    // A click on the view's empty part (below the tiles, between them) clears
+    // the selection, as in File Explorer and the file tool. A click on a tile, a
+    // button, a scroll bar or a bar above the gallery keeps it, and so does
+    // anything while a photo is seen large.
+    private bool ClearSelectionUnlessOn(DependencyObject? source)
+    {
+        if (_largeTile is not null) return false;
+        for (DependencyObject? d = source; d is not null && !ReferenceEquals(d, this); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (d is Microsoft.UI.Xaml.Controls.Primitives.SelectorItem or Microsoft.UI.Xaml.Controls.Primitives.ButtonBase
+                or Microsoft.UI.Xaml.Controls.Primitives.ScrollBar or InfoBar) return false;
+        if (Shown.SelectedItems.Count == 0) return false;
+        Shown.SelectedItems.Clear();
+        return true;
     }
 
     // ── Thumbnails ────────────────────────────────────────────────────────

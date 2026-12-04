@@ -201,6 +201,56 @@ internal static partial class FoldersSelfCheck
         gate.ThrowIfDone();
         step("folders/files-rename-by-date");
         RequireRenameDialog(await FilesReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
+
+        await WalkFoldersMediaClicksAndViewsAsync(window);
+    }
+
+    // The click, the selection and the View of Media are the file tool's
+    // (spec, "Moving among folders" 5, 8 and 9). Windows' click mode is forced
+    // to single through the seam the file tool's step uses: one click on a
+    // tile shows the photo large. Two photos selected as Ctrl+click on each
+    // selects them stay selected without the large view opening, and a click on
+    // empty space clears them. Chosen in the bar, List and Large rows show the
+    // same photos as rows, with the headings in the list, and one click on a
+    // row shows the photo large too; Gallery is the tiles again. The walk gives
+    // the bar its first View back and returns to Files.
+    private static async Task WalkFoldersMediaClicksAndViewsAsync(FoldersWindow window)
+    {
+        await window.ShowToolForReviewAsync("photos");
+        int total = PhotosReview.ShownNames(window).Count;
+        RequireBar(PhotosReview.DisplayState(window).Display == FileListDisplay.Gallery,
+            "Media did not start on its gallery.");
+
+        await PhotosReview.SingleClickOpensAsync(window, "DSC_0205.JPG");
+        PhotosReview.LeaveLarge(window);
+
+        IReadOnlyList<string> two = await PhotosReview.SelectAsync(window, "DSC_0201.JPG", "DSC_0202.JPG");
+        RequireBar(two.Count == 2 && PhotosReview.LargeName(window) is null,
+            $"Selecting two photos left [{string.Join(", ", two)}] selected, or opened the large view.");
+        await PhotosReview.TapEmptyAsync(window);
+        RequireBar(PhotosReview.SelectedNames(window).Count == 0, "A click on empty space left photos selected in Media.");
+
+        foreach (FileListDisplay display in new[] { FileListDisplay.List, FileListDisplay.LargeRows })
+        {
+            var shown = await PhotosReview.ChooseDisplayAsync(window, display);
+            RequireBar(shown.Display == display && shown.Visible && shown.Items == total,
+                $"Media in {display} showed {shown.Items} rows (visible {shown.Visible}), not the {total} photos and videos.");
+            RequireBar(shown.HeadingShown == (display == FileListDisplay.List) && (display != FileListDisplay.List || shown.Headings.Contains("Name")),
+                $"Media in {display} showed the headings [{string.Join(", ", shown.Headings)}].");
+            RequireBar(await PhotosReview.RowShownAsync(window, "DSC_0205.JPG"), $"The row of DSC_0205.JPG was not shown in Media's {display}.");
+            await PhotosReview.SelectAsync(window, "DSC_0201.JPG", "DSC_0202.JPG");
+            RequireBar(PhotosReview.SelectedNames(window).Count == 2, $"Two rows selected in Media's {display} did not stay selected.");
+            await PhotosReview.TapEmptyAsync(window);
+            await PhotosReview.SingleClickOpensAsync(window, "DSC_0205.JPG");
+            PhotosReview.LeaveLarge(window);
+        }
+
+        var gallery = await PhotosReview.ChooseDisplayAsync(window, FileListDisplay.Gallery);
+        RequireBar(gallery.Display == FileListDisplay.Gallery && gallery.Visible && gallery.Items == total,
+            "Media's Gallery did not show the tiles again.");
+
+        window.ResetDisplayChoiceForReview();
+        await window.ShowToolForReviewAsync("files");
     }
 
     // The bar's sort and grouping in Media (spec, "Moving among folders" 7),

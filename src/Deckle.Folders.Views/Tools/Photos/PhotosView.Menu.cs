@@ -31,13 +31,19 @@ internal sealed partial class PhotosView
         if (sender is FrameworkElement { DataContext: PhotoTile tile } anchor) BuildMenu(tile).ShowAt(anchor);
     }
 
+    // The button of three dots of a row (FileRowTemplates asks its owner).
+    public void ShowRowMenu(FrameworkElement anchor, FileRow row)
+    {
+        if (TileOf(row) is { } tile) BuildMenu(tile).ShowAt(anchor);
+    }
+
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs e)
     {
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is not PhotoTile tile) return;
+        if (TileOf((e.OriginalSource as FrameworkElement)?.DataContext) is not { } tile) return;
         MenuFlyout menu = BuildMenu(tile);
         if (e.TryGetPosition(sender, out Windows.Foundation.Point position))
             menu.ShowAt((FrameworkElement)sender, new FlyoutShowOptions { Position = position });
-        else if (Gallery.ContainerFromItem(tile) is FrameworkElement container)
+        else if (ContainerOf(tile) is FrameworkElement container)
             menu.ShowAt(container);
         else
             menu.ShowAt((FrameworkElement)sender);
@@ -46,7 +52,7 @@ internal sealed partial class PhotosView
 
     private MenuFlyout BuildMenu(PhotoTile tile)
     {
-        if (!Gallery.SelectedItems.Contains(tile)) Gallery.SelectedItem = tile;
+        if (!SelectedTiles().Contains(tile)) SelectOnly(tile);
         PhotoTile[] targets = [.. SelectedTiles()];
         return ItemMenu.Build(new ItemMenuCommands(
             IsFile: true,

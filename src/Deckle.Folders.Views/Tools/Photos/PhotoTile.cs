@@ -33,6 +33,16 @@ internal sealed class PhotoTile : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public PhotoFile Photo { get; }
+
+    // The same photo as a row of the list or of the large rows, which Media
+    // shows with the file tool's own rows (FileRowTemplates): made when a
+    // display of rows first needs it, and kept in step with the mark.
+    public FileRow Row => _row ??= new FileRow(new FolderEntry(Photo.Name, Photo.Path, false, Photo.Size, Photo.Modified), _mark);
+
+    private FileRow? _row;
+
+    // Whether a display of rows has asked for the row yet.
+    public bool HasRow => _row is not null;
     public string Name => Photo.Name;
 
     public bool IsVideo => Photo.IsVideo;
@@ -76,6 +86,7 @@ internal sealed class PhotoTile : INotifyPropertyChanged
         {
             if (_mark == value) return;
             _mark = value;
+            if (_row is not null) _row.Mark = value;
             Changed(nameof(Mark));
             Changed(nameof(MarkVisibility));
             Changed(nameof(MarkGlyph));

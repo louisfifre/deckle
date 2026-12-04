@@ -1479,6 +1479,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── FileGroup.cs
 │   │   │   │   ├── FileListCells.cs
 │   │   │   │   ├── FileRow.cs
+│   │   │   │   ├── FileRowStored.cs
+│   │   │   │   ├── FileRowTemplates.xaml
+│   │   │   │   ├── FileRowTemplates.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs

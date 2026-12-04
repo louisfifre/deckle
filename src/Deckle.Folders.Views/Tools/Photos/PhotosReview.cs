@@ -111,6 +111,80 @@ public static class PhotosReview
         return true;
     }
 
+    // One plain click on that tile with Windows' click mode forced to single,
+    // through the handler a click takes. Throws when the photo is not on screen,
+    // or when the large view did not open on it, so the image fails.
+    public static async Task SingleClickOpensAsync(Window window, string name)
+    {
+        PhotosView view = Find(window);
+        view.SingleClickForReview = true;
+        try
+        {
+            if (!view.ClickTileForReview(name))
+                throw new InvalidOperationException($"The photo {name} is not on screen in the photo tool.");
+            await Task.Delay(300);
+        }
+        finally
+        {
+            view.SingleClickForReview = null;
+        }
+        if (view.LargeNameForReview != name)
+            throw new InvalidOperationException($"One click on {name} showed {view.LargeNameForReview ?? "nothing"} large, not {name}.");
+    }
+
+    // Several photos selected as Ctrl+click on each selects them, without the
+    // large view opening; returns the names selected.
+    public static async Task<IReadOnlyList<string>> SelectAsync(Window window, params string[] names)
+    {
+        PhotosView view = Find(window);
+        if (!view.SelectForReview(names))
+            throw new InvalidOperationException($"One of {string.Join(", ", names)} is not in the photo tool.");
+        await Task.Delay(300);
+        return view.SelectedNamesForReview;
+    }
+
+    public static IReadOnlyList<string> SelectedNames(Window window) => Find(window).SelectedNamesForReview;
+
+    // The name of the photo seen large now, null when none is.
+    public static string? LargeName(Window window) => Find(window).LargeNameForReview;
+
+    // A click on the empty part of the photo tool, which clears the selection.
+    // Throws when nothing was selected or something stays.
+    public static async Task TapEmptyAsync(Window window)
+    {
+        if (!Find(window).TapEmptyForReview())
+            throw new InvalidOperationException("A click on the empty part of the photo tool left its selection as it was.");
+        await Task.Delay(200);
+    }
+
+    // The bar's View chosen as a click on its menu does (through the bar), then
+    // the display Media shows: its kind, whether its control is on screen, its
+    // headings and the number of items it holds.
+    public static async Task<(FileListDisplay Display, bool Visible, bool HeadingShown, IReadOnlyList<string> Headings, int Items)>
+        ChooseDisplayAsync(FoldersWindow window, FileListDisplay display)
+    {
+        window.ChooseDisplayForReview(display);
+        await Task.Delay(500);
+        return Find(window).DisplayForReview();
+    }
+
+    // The display Media shows now, without choosing any.
+    public static (FileListDisplay Display, bool Visible, bool HeadingShown, IReadOnlyList<string> Headings, int Items)
+        DisplayState(Window window) => Find(window).DisplayForReview();
+
+    // Whether the named photo's row shows its name, given up to two seconds to be realized.
+    public static async Task<bool> RowShownAsync(Window window, string name)
+    {
+        PhotosView view = Find(window);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!view.RowShownForReview(name))
+        {
+            if (clock.Elapsed > TimeSpan.FromSeconds(2)) return false;
+            await Task.Delay(100);
+        }
+        return true;
+    }
+
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();
 
     // "Rename by date taken…" on those photos through the menu's handler: the

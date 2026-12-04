@@ -59,6 +59,14 @@ internal sealed partial class ContentBar : UserControl
     // display by its nature; null while the choice is open.
     public string? ViewLockedTip { get; private set; }
 
+    // The bar as it began: the list, not chosen by the person (the self-check
+    // puts it back after it chose a View).
+    internal void ResetDisplayChoice()
+    {
+        DisplayChosenByPerson = false;
+        ShowDisplay(FileListDisplay.List);
+    }
+
     internal void LockView(string? tooltip)
     {
         if (ViewLockedTip == tooltip) return;
