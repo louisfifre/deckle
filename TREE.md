@@ -947,6 +947,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
 │   │   ├── BlockerOffSites.cs
+│   │   ├── Bookmarks.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── Deckle.Browser.csproj
@@ -1016,10 +1017,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
 │   │   ├── Views/
+│   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs
 │   │   │   ├── BrowserWindow.Adblock.cs
+│   │   │   ├── BrowserWindow.Bookmarks.cs
 │   │   │   ├── BrowserWindow.Caption.cs
 │   │   │   ├── BrowserWindow.ComfortReview.cs
 │   │   │   ├── BrowserWindow.Find.cs
@@ -3127,6 +3130,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
 │   │   ├── BlockerOffSitesTests.cs
+│   │   ├── BookmarksTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs

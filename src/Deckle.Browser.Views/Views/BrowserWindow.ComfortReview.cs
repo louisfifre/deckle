@@ -168,6 +168,66 @@ public sealed partial class BrowserWindow
     /// <summary>Escape in the history list. Not a key: the handler's own close.</summary>
     public void PressEscapeInHistoryForReview() => HideHistory();
 
+    // ── Bookmarks ────────────────────────────────────────────────────────
+
+    /// <summary>Ctrl+D's path, with the confirmation kept inside the window.</summary>
+    public void AddBookmarkForReview() => RunShortcut(ShortcutCommand.AddBookmark);
+
+    public bool BookmarkConfirmationOpenForReview => BookmarkFlyout.IsOpen;
+
+    /// <summary>How many times the confirmation has finished closing (its Closed event), which comes after IsOpen is false.</summary>
+    public int BookmarkConfirmationsClosedForReview => _confirmationsClosed;
+
+    /// <summary>What the confirmation says: "Bookmark added" or "Already in your bookmarks".</summary>
+    public string BookmarkConfirmationTextForReview => BookmarkStatus.Text;
+
+    /// <summary>The name the confirmation's text box shows.</summary>
+    public string BookmarkConfirmationNameForReview => BookmarkNameBox.Text;
+
+    /// <summary>Types a name in the confirmation's box and presses Enter there: the handler's own path, no key.</summary>
+    public void RenameInConfirmationForReview(string name)
+    {
+        BookmarkNameBox.Text = name;
+        HideBookmarkConfirmation();
+    }
+
+    /// <summary>The confirmation's Remove button, by its own handler.</summary>
+    public void RemoveInConfirmationForReview() => RemoveConfirmed();
+
+    public string BookmarksPathForReview => _bookmarksPath;
+
+    public int BookmarksCountForReview => _bookmarks.Count;
+
+    /// <summary>The bookmarks shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowBookmarksForReview()
+    {
+        BookmarksFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowBookmarks);
+    }
+
+    public bool BookmarksFlyoutOpenForReview => BookmarksFlyout.IsOpen;
+
+    /// <summary>The bookmarks list's lines as shown: "name | domain".</summary>
+    public IReadOnlyList<string> BookmarkRowsForReview => [.. _bookmarkLines.Select(l => $"{l.Title} | {l.Domain}")];
+
+    public bool BookmarksEmptyShownForReview => BookmarksEmpty.Visibility == Visibility.Visible;
+
+    public string BookmarksEmptyTextForReview => BookmarksEmpty.Text;
+
+    /// <summary>Rename on a line, then a new name and Enter: the handlers' own paths, no key.</summary>
+    public void RenameBookmarkLineForReview(int index, string name)
+    {
+        BookmarkLine line = _bookmarkLines[index];
+        BeginRenameLine(line);
+        CommitRenameLine(line, name);
+    }
+
+    /// <summary>Remove in a line's menu, by its own handler.</summary>
+    public void RemoveBookmarkLineForReview(int index) => RemoveBookmarkLine(_bookmarkLines[index]);
+
+    /// <summary>Escape in the bookmarks list. Not a key: the handler's own close.</summary>
+    public void PressEscapeInBookmarksForReview() => HideBookmarks();
+
     /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
     public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 

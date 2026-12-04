@@ -333,6 +333,53 @@ internal static class ComfortWalk
             await browser.SelectAsync(before);
         });
 
+        // Ctrl+D and Ctrl+Shift+O: a page of the local server is kept, the confirmation says so (and says
+        // "Already" the second time), the name is renamed from it, the bookmarks flyout shows the line, renames it
+        // through the line's path, removes it and says the list is empty. The file is read back from disk, empty.
+        // Handlers' own paths, no key is pressed; titles of the walk's own page only.
+        await Gesture("shortcut-bookmarks", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Guid before = browser.Session.SelectedId ?? Guid.Empty;
+            Guid page = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[2].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[2].Title, "the page's title");
+            s.Mark();
+            browser.AddBookmarkForReview();
+            await WaitUntil(() => browser.BookmarkConfirmationOpenForReview, "the confirmation open");
+            Check(browser.BookmarkConfirmationTextForReview == "Bookmark added", $"the confirmation says \"{browser.BookmarkConfirmationTextForReview}\"");
+            Check(browser.BookmarkConfirmationNameForReview == Pages[2].Title, "the confirmation does not show the page's title as the name");
+            int closedBefore = browser.BookmarkConfirmationsClosedForReview;
+            browser.RenameInConfirmationForReview("Kept page");
+            await WaitUntil(() => !browser.BookmarkConfirmationOpenForReview, "the confirmation closed");
+            await WaitUntil(() => browser.BookmarkConfirmationsClosedForReview > closedBefore, "the confirmation finished closing");
+
+            browser.AddBookmarkForReview();
+            await WaitUntil(() => browser.BookmarkConfirmationOpenForReview, "the confirmation open again");
+            Check(browser.BookmarkConfirmationTextForReview == "Already in your bookmarks", $"the second confirmation says \"{browser.BookmarkConfirmationTextForReview}\"");
+            Check(browser.BookmarksCountForReview == 1, $"{browser.BookmarksCountForReview} bookmarks after keeping the same page twice");
+            browser.HideBookmarkConfirmation();
+            await WaitUntil(() => !browser.BookmarkConfirmationOpenForReview, "the second confirmation closed");
+
+            browser.ShowBookmarksForReview();
+            await WaitUntil(() => browser.BookmarksFlyoutOpenForReview, "the bookmarks flyout open");
+            IReadOnlyList<string> rows = browser.BookmarkRowsForReview;
+            Check(rows.Count == 1 && rows[0].StartsWith("Kept page |", StringComparison.Ordinal), $"the bookmarks show: {string.Join(" // ", rows)}");
+            Check(!browser.BookmarksEmptyShownForReview, "the bookmarks say they are empty");
+            browser.RenameBookmarkLineForReview(0, "Renamed page");
+            Check(browser.BookmarkRowsForReview is [{ } renamed] && renamed.StartsWith("Renamed page |", StringComparison.Ordinal),
+                $"after the rename the bookmarks show: {string.Join(" // ", browser.BookmarkRowsForReview)}");
+            browser.RemoveBookmarkLineForReview(0);
+            Check(browser.BookmarksEmptyShownForReview, "the bookmarks do not say they are empty after the removal");
+            Check(browser.BookmarksEmptyTextForReview == "No bookmarks yet. Press Ctrl+D to keep a page.", $"the empty text is \"{browser.BookmarksEmptyTextForReview}\"");
+            browser.PressEscapeInBookmarksForReview();
+            await WaitUntil(() => !browser.BookmarksFlyoutOpenForReview, "the bookmarks flyout closed");
+
+            Bookmarks onDisk = BookmarkStore.Load(browser.BookmarksPathForReview, out string? reason);
+            Check(reason is null && onDisk.Count == 0, $"the file holds {onDisk.Count} bookmarks after the removal (unreadable: {reason})");
+            browser.CloseTab(page);
+            await browser.SelectAsync(before);
+        });
+
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
         {

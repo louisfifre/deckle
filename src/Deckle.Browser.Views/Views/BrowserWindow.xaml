@@ -155,6 +155,25 @@
                          the whole address once it has the focus. Collapsed in
                          the rail. -->
                     <Grid x:Name="AddressRow" Grid.Row="1" Margin="8,4,8,8" ColumnSpacing="4">
+                        <!-- Ctrl+D's confirmation, in place under the address
+                             field: the name (Enter or closing keeps it) and a
+                             Remove. Light dismiss and Escape close it. -->
+                        <Grid.Resources>
+                            <Flyout x:Name="BookmarkFlyout" Placement="Bottom"
+                                    Opened="OnBookmarkFlyoutOpened" Closed="OnBookmarkFlyoutClosed">
+                                <StackPanel Width="280" Spacing="8">
+                                    <TextBlock x:Name="BookmarkStatus"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBox x:Name="BookmarkNameBox"
+                                             x:Uid="BrowserBookmarkNameBox"
+                                             KeyDown="OnBookmarkNameKeyDown" />
+                                    <Button x:Name="BookmarkRemoveButton"
+                                            x:Uid="BrowserBookmarkRemoveButton"
+                                            HorizontalAlignment="Right"
+                                            Click="OnBookmarkRemoveClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Grid.Resources>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -500,6 +519,78 @@
                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                    TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Flyout>
+                            <!-- The bookmarks, a flyout built as the history one and
+                                 anchored at the same button (ShowBookmarks). Each line
+                                 has a More options button and the same menu on
+                                 right-click and the context-menu key. -->
+                            <Flyout x:Name="BookmarksFlyout" Placement="Top"
+                                    Opening="OnBookmarksOpening" Closed="OnBookmarksClosed">
+                                <StackPanel Width="320" Spacing="8">
+                                    <TextBlock x:Name="BookmarksEmpty"
+                                               x:Uid="BrowserBookmarksEmpty"
+                                               TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Visibility="Collapsed" />
+                                    <ListView x:Name="BookmarksList"
+                                              x:Uid="BrowserBookmarksList"
+                                              MaxHeight="400"
+                                              SelectionMode="None"
+                                              IsItemClickEnabled="True"
+                                              ItemClick="OnBookmarksItemClick"
+                                              KeyDown="OnBookmarksKeyDown">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="local:BookmarkLine">
+                                                <Grid ColumnSpacing="8" MinHeight="40">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.ContextFlyout>
+                                                        <MenuFlyout>
+                                                            <MenuFlyoutItem x:Uid="BrowserBookmarkRenameItem" Tag="{x:Bind}" Click="OnBookmarkRenameClick" />
+                                                            <MenuFlyoutItem x:Uid="BrowserBookmarkRemoveItem" Tag="{x:Bind}" Click="OnBookmarkRemoveItemClick" />
+                                                        </MenuFlyout>
+                                                    </Grid.ContextFlyout>
+                                                    <Grid Width="16" Height="16" VerticalAlignment="Center">
+                                                        <Image Source="{x:Bind Icon}" Width="16" Height="16" />
+                                                        <FontIcon Glyph="{StaticResource Icon.Browser.Globe}" FontSize="14"
+                                                                  Visibility="{x:Bind GlyphVisibility}"
+                                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" Padding="0,2,0,2" VerticalAlignment="Center"
+                                                                Visibility="{x:Bind ViewVisibility, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{x:Bind Domain}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <TextBox Grid.Column="1" VerticalAlignment="Center"
+                                                             x:Uid="BrowserBookmarkLineNameBox"
+                                                             Text="{x:Bind Title, Mode=OneWay}"
+                                                             Tag="{x:Bind}"
+                                                             Visibility="{x:Bind EditVisibility, Mode=OneWay}"
+                                                             KeyDown="OnBookmarkLineNameKeyDown"
+                                                             LostFocus="OnBookmarkLineNameLostFocus" />
+                                                    <Button Grid.Column="2" x:Uid="BrowserBookmarkMoreButton"
+                                                            Style="{StaticResource SubtleButtonStyle}"
+                                                            Width="32" Height="32" Padding="0"
+                                                            Visibility="{x:Bind ViewVisibility, Mode=OneWay}">
+                                                        <FontIcon Glyph="{StaticResource Icon.Browser.More}" FontSize="14" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout>
+                                                                <MenuFlyoutItem x:Uid="BrowserBookmarkRenameItem" Tag="{x:Bind}" Click="OnBookmarkRenameClick" />
+                                                                <MenuFlyoutItem x:Uid="BrowserBookmarkRemoveItem" Tag="{x:Bind}" Click="OnBookmarkRemoveItemClick" />
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>

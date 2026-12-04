@@ -20,6 +20,8 @@ public enum ShortcutCommand
     TogglePanel,
     ShowDownloads,
     ShowHistory,
+    AddBookmark,
+    ShowBookmarks,
     Quit,
     ShowItem1,
     ShowItem2,
@@ -72,6 +74,8 @@ public static class Shortcuts
         (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
         (new KeyGesture("J", Ctrl: true), ShortcutCommand.ShowDownloads),
         (new KeyGesture("H", Ctrl: true), ShortcutCommand.ShowHistory),
+        (new KeyGesture("D", Ctrl: true), ShortcutCommand.AddBookmark),
+        (new KeyGesture("O", Ctrl: true, Shift: true), ShortcutCommand.ShowBookmarks),
         // Ctrl+Q alone stays unbound: no slip of Ctrl+Q closes the browser.
         (new KeyGesture("Q", Ctrl: true, Shift: true), ShortcutCommand.Quit),
         (new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
