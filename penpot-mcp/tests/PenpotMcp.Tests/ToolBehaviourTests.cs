@@ -1060,6 +1060,31 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_shapes_called_through_the_catalog_takes_text_and_texts_lists_at_the_shape_level_with_repeat_and_says_repeat_is_needed_without_it()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Accent", new Rect(0, 0, 120, 32));
+        w.Fake.AddTextToComponent(w.Design, "Accent", "Label", "Réglages", new Rect(32, 8, 80, 16));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var tool = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
+            new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false)).Single(t => t.Name == "draw_shapes");
+        await tool.Handler(JsonNode.Parse("""
+            {"application":"Outpost Tools","page":"Work","shapes":[{"kind":"component","name":"Item","x":0,"y":0,"component":"Accent",
+             "repeat":{"count":2,"dy":40},"text":["A","B"]},
+             {"kind":"component","name":"Other","x":200,"y":0,"component":"Accent","repeat":{"count":2,"dy":40},"texts":[{"Label":"C"},{"Label":"D"}]}]}
+            """)!.AsObject(), Ct);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var labels = new[] { "Item", "Item 2", "Other", "Other 2" }.Select(n =>
+            Runs(page.Objects.Values.Single(o => o["parentId"]?.GetValue<string>() == Named(page, n)["id"]!.GetValue<string>() && Runs(o).Any())).Single());
+        Assert.Equal(["A", "B", "C", "D"], labels);
+
+        var e = await Assert.ThrowsAsync<ArgumentException>(() => tool.Handler(JsonNode.Parse("""
+            {"application":"Outpost Tools","page":"Work","shapes":[{"kind":"component","name":"Lone","x":0,"y":300,"component":"Accent","text":["A","B"]}]}
+            """)!.AsObject(), Ct));
+        Assert.Contains("a list per copy needs repeat", e.Message);
+    }
+
+    [Fact]
     public async Task Draw_places_a_component_instance_from_the_linked_library()
     {
         var w = new World();

@@ -199,10 +199,11 @@ public static class ToolCatalog
         var result = new List<ShapeSpec>();
         foreach (var node in array)
         {
-            if (node is not JsonObject s) throw new ArgumentException("Each shape must be an object with kind, name, x, y, width and height.");
-            var unknown = s.Select(p => p.Key).Except(ShapeProperties).ToList();
+            if (node is not JsonObject given) throw new ArgumentException("Each shape must be an object with kind, name, x, y, width and height.");
+            var unknown = given.Select(p => p.Key).Except(ShapeProperties).ToList();
             if (unknown.Count > 0)
                 throw new ArgumentException($"A shape has unknown properties {string.Join(", ", unknown.Select(u => $"« {u} »"))}: use {string.Join(", ", ShapeProperties)}.");
+            var s = FoldListsIntoRepeat(given);
             result.Add(new ShapeSpec(
                 Args.Required(s, "kind"), Args.Required(s, "name"),
                 Args.Number(s, "x"), Args.Number(s, "y"), Size(s, "width"), Size(s, "height"),
@@ -220,6 +221,21 @@ public static class ToolCatalog
                 Args.Optional(s, "d"), Args.Optional(s, "stroke_cap"), Args.Optional(s, "url")));
         }
         return result;
+    }
+
+    private static JsonObject FoldListsIntoRepeat(JsonObject shape)
+    {
+        var folded = shape;
+        foreach (var key in new[] { "text", "texts" })
+        {
+            if (shape[key] is not JsonArray list) continue;
+            if (shape["repeat"] is not JsonObject repeat || repeat[key] is not null)
+                throw new ArgumentException($"Parameter « {key} » of {(shape["name"] is JsonValue n && n.TryGetValue<string>(out var name) ? $"« {name} »" : "a shape")} is a list: a list per copy needs repeat, and goes once, on the shape or in repeat; without repeat give {(key == "text" ? "one text" : "one object of texts by name")}.");
+            if (ReferenceEquals(folded, shape)) folded = (JsonObject)shape.DeepClone();
+            folded.Remove(key);
+            ((JsonObject)folded["repeat"]!)[key] = list.DeepClone();
+        }
+        return folded;
     }
 
     private static double Size(JsonObject s, string name) =>
@@ -422,7 +438,12 @@ public static class ToolCatalog
                 ["height"] = Num("Height in pixels. Required, except for a component, which keeps its own height (omit height); a component takes any height, its shapes following as for width."),
                 ["inside"] = Str("Board that holds the shape, by its name, or Parent/Child[/...] when several boards of the page share the name (copy_board keeps the names of the inner boards); a board drawn earlier in the same call wins a bare name; « Component [Prop=Value] » is the main board of that variant of a variant set (what is drawn there becomes part of the component and reaches its instances once the person accepts the library update in Penpot); omit for the page itself."),
                 ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color. A board, a rectangle or an ellipse with a stroke (or stroke_gradient) and no fill nor fill_gradient has no fill; with neither stroke nor fill it gets the default fill (white for a board, grey for the others)."),
-                ["text"] = Str("Text of a text shape; for a component, the text that replaces its label, and an empty text \"\" hides the label (hidden, not deleted)."),
+                ["text"] = new JsonObject
+                {
+                    ["type"] = new JsonArray("string", "array"),
+                    ["items"] = new JsonObject { ["type"] = "string" },
+                    ["description"] = "Text of a text shape; for a component, the text that replaces its label, and an empty text \"\" hides the label (hidden, not deleted). With repeat, a list of texts, one per copy, as repeat.text.",
+                },
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels, for a text or an icon." },
                 ["radius"] = new JsonObject
                 {
@@ -468,9 +489,10 @@ public static class ToolCatalog
                 ["behind"] = Str("Name of a shape of the same board (or of the page) that this shape goes just under; without it a shape sits on top of the ones drawn before. Draw a card before its icon, or give behind."),
                 ["texts"] = new JsonObject
                 {
-                    ["type"] = "object",
+                    ["type"] = new JsonArray("object", "array"),
+                    ["items"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" } },
                     ["additionalProperties"] = new JsonObject { ["type"] = "string" },
-                    ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; a text of an instance nested in the component is Inner/Text, e.g. {\"Primary/Label\": \"Save\"} for a dialog's button; find_designs lists each component's texts, nested ones as Inner/Text.",
+                    ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; a text of an instance nested in the component is Inner/Text, e.g. {\"Primary/Label\": \"Save\"} for a dialog's button; find_designs lists each component's texts, nested ones as Inner/Text. With repeat, a list of such objects, one per copy, as repeat.texts.",
                 },
                 ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "A board or shape of that name already there (on the page for a board drawn on the page, inside the board for a shape with inside) is hidden and renamed, not deleted, and this one takes its place. Without replace, a shape whose name a visible shape of the same board (or of the page) already has is refused as already drawn, so that a redraw after a lost reply makes no double." },
                 ["variant"] = new JsonObject
@@ -530,7 +552,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy, text and texts, the last two a list with one entry per copy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside). To fill a flyout or a menu with N items: Penpot computes flex layout only in its web client, so this API places shapes by coordinates; draw the flyout board with a height of N times the item height plus its padding, then the item component once with repeat {count N, dy item height} and text per copy (a list of N texts).";
+        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy, text and texts, the last two a list with one entry per copy, given in repeat or, as a list, at the shape's own level when it has repeat; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside). To fill a flyout or a menu with N items: Penpot computes flex layout only in its web client, so this API places shapes by coordinates; draw the flyout board with a height of N times the item height plus its padding, then the item component once with repeat {count N, dy item height} and text per copy (a list of N texts).";
 
     private const string ComponentWords =
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon (glyph \"\" hides it) and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it). A component drawn or changed at another size stretches what spans it and its label, keeps a shape centered on it centered (its center within 1 px of the component's on that axis), and keeps any other shape's distance to the nearest edge.";
