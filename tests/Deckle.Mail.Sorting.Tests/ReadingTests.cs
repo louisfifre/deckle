@@ -25,6 +25,8 @@ public class ReadingTests
         Assert.True(expected.Unreadable == read.Unreadable, $"{id}: Unreadable expected {expected.Unreadable?.ToString() ?? "null"}, read {read.Unreadable?.ToString() ?? "null"}");
         Assert.True(expected.BulkHeaders == read.BulkHeaders, $"{id}: BulkHeaders expected {expected.BulkHeaders}");
         Assert.True(expected.AutoReply == read.AutoReply, $"{id}: AutoReply expected {expected.AutoReply}");
+        // The core keeps corrections per sender address, so every mail must yield one.
+        Assert.True(read.Envelope.From.Address.Contains('@'), $"{id}: no sender address, read \"{read.Envelope.From.Address}\"");
         if (expected.TextContains is not null)
         {
             Assert.True(

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using MimeKit;
+using MimeKit.Utils;
 
 namespace Deckle.Mail.Sorting.Reading;
 
@@ -104,7 +105,26 @@ public static partial class MailReader
     private static MailSender Sender(MimeMessage message)
     {
         var from = message.From.Mailboxes.FirstOrDefault();
-        return new MailSender(from?.Address ?? "", string.IsNullOrWhiteSpace(from?.Name) ? null : from.Name);
+        if (from?.Address is not { } address || !address.Contains('@'))
+        {
+            // Some mailers encode the whole From, name and address, as one RFC 2047
+            // word, which MimeKit takes for a bare local part. Decoded, the raw header
+            // holds it; failing that, the envelope sender does. The core needs an
+            // address: corrections are kept per sender.
+            foreach (var header in new[] { "From", "Return-Path" })
+            {
+                if (message.Headers[header] is { } raw
+                    && Regex.Match(Rfc2047.DecodeText(Encoding.UTF8.GetBytes(raw)), @"^\s*(.*?)\s*<?([^<>\s@""]+@[^<>\s""]+?)>?\s*$") is { Success: true } parts)
+                {
+                    var name = parts.Groups[1].Value.Trim().Trim('"');
+                    return new MailSender(parts.Groups[2].Value, name.Length == 0 ? null : name);
+                }
+            }
+
+            return new MailSender("unknown@deckle.invalid", from?.Name);
+        }
+
+        return new MailSender(from.Address, string.IsNullOrWhiteSpace(from.Name) ? null : from.Name);
     }
 
     private static bool IsEncrypted(MimeMessage message) =>
