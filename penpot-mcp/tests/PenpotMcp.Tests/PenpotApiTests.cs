@@ -65,7 +65,7 @@ public class PenpotApiTests
         await api.UpdateFileAsync(file, [change], TestContext.Current.CancellationToken);
 
         var updates = handler.Requests.Where(r => r.Uri.AbsolutePath.EndsWith("update-file"))
-            .Select(r => JsonNode.Parse(r.Body)!.AsObject()).ToList();
+            .Select(r => TransitBody.Parse(r.Body)).ToList();
         Assert.Equal(2, updates.Count);
         Assert.Equal(7, updates[0]["revn"]!.GetValue<long>());
         Assert.Equal(0, updates[0]["vern"]!.GetValue<long>());
@@ -73,6 +73,32 @@ public class PenpotApiTests
         Assert.Equal("add-page", updates[0]["changes"]![0]!["type"]!.GetValue<string>());
         Assert.Equal(updates[0]["sessionId"]!.GetValue<string>(), updates[1]["sessionId"]!.GetValue<string>());
         Assert.NotEqual(Guid.Empty, updates[0]["sessionId"]!.GetValue<Guid>());
+    }
+
+    // Regression, 4 December 2026: sent as JSON, the uuid of a mod-obj set stayed a string and
+    // Penpot 2.19.3 refused make_component ("invalid shape found", component-id not a uuid).
+    [Fact]
+    public async Task Update_file_goes_as_transit_with_uuid_values_tagged()
+    {
+        var handler = new FakeHandler().Answer("get-file", "get-file.json").Answer("update-file", "update-file.json");
+        var api = handler.Api();
+        var file = await api.GetFileAsync(Fixtures.FileId, TestContext.Current.CancellationToken);
+        var component = Guid.NewGuid();
+        var changes = new[]
+        {
+            ComponentChanges.MarkMainRoot(Fixtures.Board, Fixtures.Page1, component, Fixtures.FileId),
+            ComponentChanges.Rename(Fixtures.Text, Fixtures.Page1, "~ " + component),
+        };
+
+        await api.UpdateFileAsync(file, changes, TestContext.Current.CancellationToken);
+
+        var raw = JsonNode.Parse(handler.Requests[^1].Body)!.AsObject();
+        Assert.Equal(Fixtures.FileId.ToString(), raw["~:id"]!.GetValue<string>());
+        var sets = raw["~:changes"]![0]!["~:operations"]!.AsArray();
+        Assert.Equal("~u" + component, sets.Single(o => o!["~:attr"]!.GetValue<string>() == "component-id")!["~:val"]!.GetValue<string>());
+        Assert.Equal("~u" + Fixtures.FileId, sets.Single(o => o!["~:attr"]!.GetValue<string>() == "component-file")!["~:val"]!.GetValue<string>());
+        var name = raw["~:changes"]![1]!["~:operations"]![0]!["~:val"]!.GetValue<string>();
+        Assert.Equal("~~ " + component, name);
     }
 
     [Fact]
@@ -85,7 +111,7 @@ public class PenpotApiTests
             var api = h.Api();
             await api.UpdateFileAsync(await api.GetFileAsync(Fixtures.FileId, TestContext.Current.CancellationToken), [], TestContext.Current.CancellationToken);
         }
-        string Session(FakeHandler h) => JsonNode.Parse(h.Requests[^1].Body)!["sessionId"]!.GetValue<string>();
+        string Session(FakeHandler h) => TransitBody.Parse(h.Requests[^1].Body)["sessionId"]!.GetValue<string>();
         Assert.NotEqual(Session(h1), Session(h2));
     }
 

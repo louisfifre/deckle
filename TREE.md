@@ -240,7 +240,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── .gitignore
 │   │   ├── Proof1-Write.ps1
 │   │   ├── Proof2-Draw.ps1
-│   │   └── Proof3-Export.ps1
+│   │   ├── Proof3-Export.ps1
+│   │   └── Proof4-Draw-Components.ps1
 │   ├── src/
 │   │   └── PenpotMcp/
 │   │       ├── Hosting/
@@ -251,11 +252,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── FileLayout.cs
 │   │       │   └── PageNames.cs
 │   │       ├── Penpot/
+│   │       │   ├── ComponentChanges.cs
 │   │       │   ├── ComponentInstance.cs
 │   │       │   ├── PageChanges.cs
 │   │       │   ├── PageCopy.cs
 │   │       │   ├── PenpotApi.cs
-│   │       │   └── Shapes.cs
+│   │       │   ├── Shapes.cs
+│   │       │   └── Transit.cs
 │   │       ├── Tools/
 │   │       │   ├── Args.cs
 │   │       │   ├── Instructions.cs
@@ -266,6 +269,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── Draw.cs
 │   │       │   ├── FindDesigns.cs
 │   │       │   ├── IBoardImages.cs
+│   │       │   ├── MakeComponent.cs
 │   │       │   ├── NewApplication.cs
 │   │       │   ├── OpenExploration.cs
 │   │       │   ├── PageOrder.cs

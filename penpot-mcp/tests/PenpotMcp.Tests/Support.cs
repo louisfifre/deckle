@@ -50,3 +50,31 @@ public sealed class FakeHandler : HttpMessageHandler
     public PenpotApi Api(string token = "x") =>
         new(new HttpClient(this) { BaseAddress = new Uri("http://penpot.test/") }, token);
 }
+
+/// <summary>Reads back a transit+json body the way the fakes expect JSON: "~:kebab" keys to camelCase, "~u" uuids and "~~" escapes to plain strings.</summary>
+public static class TransitBody
+{
+    // Re-parsed so that its values read as parsed JSON does (GetValue<Guid> on a string).
+    public static JsonObject Parse(string body) => JsonNode.Parse(Decode(JsonNode.Parse(body))!.ToJsonString())!.AsObject();
+
+    private static JsonNode? Decode(JsonNode? node) => node switch
+    {
+        JsonObject o => new JsonObject(o.Select(kv => KeyValuePair.Create(Camel(kv.Key), Decode(kv.Value)))),
+        JsonArray a => new JsonArray(a.Select(Decode).ToArray()),
+        JsonValue v when v.TryGetValue<string>(out var s) => JsonValue.Create(
+            s.StartsWith("~u", StringComparison.Ordinal) ? s[2..] : s.StartsWith('~') ? s[1..] : s),
+        _ => node?.DeepClone(),
+    };
+
+    private static string Camel(string key)
+    {
+        if (key.StartsWith("~:", StringComparison.Ordinal)) key = key[2..];
+        var sb = new StringBuilder(key.Length);
+        for (var i = 0; i < key.Length; i++)
+        {
+            if (key[i] == '-' && i + 1 < key.Length) sb.Append(char.ToUpperInvariant(key[++i]));
+            else sb.Append(key[i]);
+        }
+        return sb.ToString();
+    }
+}

@@ -1,0 +1,57 @@
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace PenpotMcp.Penpot;
+
+/// <summary>
+/// The body of update-file as transit+json (verbose), the format of Penpot's own web client.
+/// Why: in a mod-obj set operation, val is typed any, so Penpot does not decode it. Sent as
+/// JSON, a uuid there stays a string and the shape fails validation (component-id,
+/// component-file, variant-id, seen on Penpot 2.19.3). In transit a uuid is "~u…" and
+/// arrives typed. Every other string is decoded by the schema, as with JSON.
+/// </summary>
+public static class Transit
+{
+    /// <summary>Shape attributes whose value is a uuid.</summary>
+    private static readonly HashSet<string> UuidAttrs =
+        ["component-id", "component-file", "variant-id", "shape-ref", "parent-id", "frame-id"];
+
+    /// <summary>Keys become keywords ("~:kebab-case"), as Penpot's JSON reader would make them.</summary>
+    public static JsonNode? Encode(JsonNode? node) => node switch
+    {
+        JsonObject o => EncodeObject(o),
+        JsonArray a => new JsonArray(a.Select(Encode).ToArray()),
+        JsonValue v when v.TryGetValue<string>(out var s) => JsonValue.Create(Escape(s)),
+        _ => node?.DeepClone(),
+    };
+
+    private static JsonObject EncodeObject(JsonObject o)
+    {
+        var uuidVal = o["type"] is JsonValue t && t.TryGetValue<string>(out var type) && type == "set"
+                      && o["attr"] is JsonValue a && a.TryGetValue<string>(out var attr) && UuidAttrs.Contains(attr);
+        var result = new JsonObject();
+        foreach (var (key, value) in o)
+        {
+            var encoded = uuidVal && key == "val" && value is JsonValue v && v.TryGetValue<string>(out var s) && Guid.TryParse(s, out var g)
+                ? JsonValue.Create("~u" + g.ToString("D"))
+                : Encode(value);
+            result["~:" + Kebab(key)] = encoded;
+        }
+        return result;
+    }
+
+    /// <summary>A string that begins with a transit marker is escaped with a leading "~".</summary>
+    private static string Escape(string s) =>
+        s.Length > 0 && s[0] is '~' or '^' or '`' ? "~" + s : s;
+
+    private static string Kebab(string key)
+    {
+        var sb = new StringBuilder(key.Length + 4);
+        foreach (var c in key)
+        {
+            if (char.IsUpper(c)) sb.Append('-').Append(char.ToLowerInvariant(c));
+            else sb.Append(c);
+        }
+        return sb.ToString();
+    }
+}

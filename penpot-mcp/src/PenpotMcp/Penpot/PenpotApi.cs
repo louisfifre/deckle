@@ -100,12 +100,15 @@ public sealed class PenpotApi
         _token = token;
     }
 
-    public async Task<JsonNode?> CallAsync(string command, JsonObject body, CancellationToken ct = default)
+    public Task<JsonNode?> CallAsync(string command, JsonObject body, CancellationToken ct = default) =>
+        SendAsync(command, body.ToJsonString(), "application/json", ct);
+
+    private async Task<JsonNode?> SendAsync(string command, string content, string mediaType, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"api/main/methods/{command}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Token", _token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        request.Content = new StringContent(content, Encoding.UTF8, mediaType);
 
         using var response = await _http.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
@@ -175,6 +178,7 @@ public sealed class PenpotApi
             ["vern"] = file.Vern,
             ["changes"] = array,
         };
-        await CallAsync("update-file", body, ct);
+        // Transit, not JSON: see Transit for why.
+        await SendAsync("update-file", Transit.Encode(body)!.ToJsonString(), "application/transit+json", ct);
     }
 }

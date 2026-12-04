@@ -157,7 +157,10 @@ public sealed class FakePenpot : HttpMessageHandler
     {
         var command = request.RequestUri!.Segments[^1];
         Commands.Add(command);
-        var body = JsonNode.Parse(request.Content!.ReadAsStringAsync(ct).GetAwaiter().GetResult())!.AsObject();
+        var text = request.Content!.ReadAsStringAsync(ct).GetAwaiter().GetResult();
+        var body = request.Content.Headers.ContentType?.MediaType == "application/transit+json"
+            ? TransitBody.Parse(text)
+            : JsonNode.Parse(text)!.AsObject();
         try
         {
             var reply = Handle(command, body);
