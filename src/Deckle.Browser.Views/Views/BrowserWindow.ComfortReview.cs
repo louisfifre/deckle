@@ -144,6 +144,30 @@ public sealed partial class BrowserWindow
         RunShortcut(ShortcutCommand.ShowDownloads);
     }
 
+    /// <summary>The history shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowHistoryForReview()
+    {
+        HistoryFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowHistory);
+    }
+
+    /// <summary>The title of the most recently visited page of the history.</summary>
+    public string NewestHistoryTitleForReview =>
+        HistoryGroups.Group(_history.Entries, DateTimeOffset.UtcNow, TimeZoneInfo.Local).FirstOrDefault()?.Entries[0].Title ?? "";
+
+    public bool HistoryFlyoutOpenForReview => HistoryFlyout.IsOpen;
+
+    /// <summary>The history list's rows as shown: a heading is its text, a page is "title | domain".</summary>
+    public IReadOnlyList<string> HistoryRowsForReview =>
+        HistoryList.ItemsSource is IEnumerable<HistoryLine> rows
+            ? [.. rows.Select(r => r.IsHeader ? r.Title : $"{r.Title} | {r.Domain}")]
+            : [];
+
+    public bool HistoryEmptyShownForReview => HistoryEmpty.Visibility == Visibility.Visible;
+
+    /// <summary>Escape in the history list. Not a key: the handler's own close.</summary>
+    public void PressEscapeInHistoryForReview() => HideHistory();
+
     /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
     public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 

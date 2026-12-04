@@ -288,6 +288,18 @@
   <data name="Download_OpenFolder" xml:space="preserve">
     <value>Open folder</value>
   </data>
+  <data name="BrowserHistoryEmpty.Text" xml:space="preserve">
+    <value>No history yet.</value>
+  </data>
+  <data name="BrowserHistoryList.AutomationProperties.Name" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="History_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="History_Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
   <data name="Downloads_Empty" xml:space="preserve">
     <value>No downloads yet.</value>
   </data>

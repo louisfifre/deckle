@@ -423,6 +423,57 @@
                     </Border>
 
                     <Grid x:Name="PanelFoot" Grid.Row="6" Margin="4,4,4,8" RowSpacing="2">
+                        <!-- The history, a flyout like the downloads one and anchored at
+                             the same button (ShowHistory): the list is virtualized, the
+                             page lines and the day headers are rows of one list. -->
+                        <Grid.Resources>
+                            <Flyout x:Name="HistoryFlyout" Placement="Top" Opening="OnHistoryOpening">
+                                <StackPanel Width="320" Spacing="8">
+                                    <TextBlock x:Name="HistoryEmpty"
+                                               x:Uid="BrowserHistoryEmpty"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Visibility="Collapsed" />
+                                    <ListView x:Name="HistoryList"
+                                              x:Uid="BrowserHistoryList"
+                                              MaxHeight="400"
+                                              SelectionMode="None"
+                                              IsItemClickEnabled="True"
+                                              ItemClick="OnHistoryItemClick"
+                                              KeyDown="OnHistoryKeyDown">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="local:HistoryLine">
+                                                <Grid ColumnSpacing="8" MinHeight="32">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.ColumnSpan="2"
+                                                               Text="{x:Bind Title}"
+                                                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                               Visibility="{x:Bind HeaderVisibility}"
+                                                               VerticalAlignment="Center" />
+                                                    <Grid Width="16" Height="16" VerticalAlignment="Center"
+                                                          Visibility="{x:Bind PageVisibility}">
+                                                        <Image Source="{x:Bind Icon}" Width="16" Height="16" />
+                                                        <FontIcon Glyph="&#xE774;" FontSize="14"
+                                                                  Visibility="{x:Bind GlyphVisibility}"
+                                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" Padding="0,2,0,2"
+                                                                Visibility="{x:Bind PageVisibility}">
+                                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{x:Bind Domain}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Flyout>
+                        </Grid.Resources>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />

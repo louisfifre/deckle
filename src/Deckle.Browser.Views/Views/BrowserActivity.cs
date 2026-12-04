@@ -23,6 +23,8 @@ public enum BrowserGesture
     SelectPinned,
     SelectTab,
     DownloadsOpen,
+    HistoryOpen,
+    HistoryChosen,
     SiteSettingsOpen,
     SiteBlockerToggle,
     PageNotice,

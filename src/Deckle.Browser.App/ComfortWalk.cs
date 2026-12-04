@@ -301,6 +301,38 @@ internal static class ComfortWalk
             await WaitUntil(() => !browser.DownloadsFlyoutOpenForReview, "the downloads flyout closed");
         });
 
+        // Ctrl+H: two pages of the local server are visited, the shortcut opens the history flyout and
+        // its lines are read: the most recent page is the first line, under the heading of today. Escape
+        // (the handler's own close, as the walk presses no key) closes it. Titles of the walk's own pages only.
+        await Gesture("shortcut-show-history", async s =>
+        {
+            s.Via = "handler (no key is pressed: the window never takes the keyboard)";
+            Guid before = browser.Session.SelectedId ?? Guid.Empty;
+            Guid first = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[0].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[0].Title, "the first page's title");
+            await Task.Delay(300);
+            Guid second = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[1].File}"));
+            await WaitUntil(() => browser.ShownTitleForReview == Pages[1].Title, "the second page's title");
+            // The title can arrive before the navigation completes, which is when the visit is recorded.
+            await WaitUntil(() => browser.NewestHistoryTitleForReview == Pages[1].Title, "the second page recorded as the newest visit");
+            s.Mark();
+            browser.ShowHistoryForReview();
+            await WaitUntil(() => browser.HistoryFlyoutOpenForReview, "the history flyout open");
+            IReadOnlyList<string> rows = browser.HistoryRowsForReview;
+            Check(rows.Count >= 3, $"the history shows {rows.Count} rows, fewer than a heading and two pages");
+            Check(!browser.HistoryEmptyShownForReview, "the history says it is empty");
+            string firstPage = rows.FirstOrDefault(r => r.Contains('|')) ?? "";
+            Check(firstPage.StartsWith(Pages[1].Title + " |", StringComparison.Ordinal),
+                $"the first page line is not the most recent page (\"{Pages[1].Title}\"): {string.Join(" // ", rows)}");
+            int earlier = rows.ToList().FindIndex(r => r.StartsWith(Pages[0].Title + " |", StringComparison.Ordinal));
+            Check(earlier > rows.ToList().IndexOf(firstPage), "the earlier page is not below the most recent one");
+            browser.PressEscapeInHistoryForReview();
+            await WaitUntil(() => !browser.HistoryFlyoutOpenForReview, "the history flyout closed");
+            browser.CloseTab(second);
+            browser.CloseTab(first);
+            await browser.SelectAsync(before);
+        });
+
         // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
         // (the walk's recorder, never the real clipboard); counts and booleans only.
         {
