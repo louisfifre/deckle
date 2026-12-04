@@ -291,6 +291,34 @@ public class ToolBehaviourTests
         Assert.Contains("« Cell number 199 »", single);
     }
 
+    private sealed class FailsFor(string name) : IBoardImages
+    {
+        public Task<IReadOnlyList<(string Board, byte[] Png)>> ExportAsync(
+            PenpotFile file, Guid pageId, IReadOnlyList<Guid> boardIds, CancellationToken ct) =>
+            file.Objects(pageId)[boardIds[0]]["name"]!.GetValue<string>() == name
+                ? throw new InvalidOperationException("The renderer did not send the images within 90 s")
+                : Task.FromResult<IReadOnlyList<(string, byte[])>>([(file.Objects(pageId)[boardIds[0]]["name"]!.GetValue<string>(), new byte[] { 1 })]);
+    }
+
+    [Fact]
+    public async Task Show_boards_leaves_out_a_board_over_the_renderer_limit_and_keeps_the_images_of_the_others_when_one_fails()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Tall", 0, 0, 300, 5000),
+            new ShapeSpec("board", "Slow", 400, 0, 300, 200),
+            new ShapeSpec("board", "Fine", 800, 0, 300, 200));
+        var (text, images) = await new ShowBoards(w.Api, new FailsFor("Slow")).RunAsync("Outpost Tools", "Work", null, Ct);
+        Assert.Single(images);
+        Assert.Contains("board « Fine »", text);
+        Assert.Contains("board « Tall » is 300×5000", text);
+        Assert.Contains("limit of 4096 px", text);
+        Assert.Contains("show_boards with board for its sub-boards", text);
+        Assert.Contains("board « Slow » not rendered: The renderer did not send the images within 90 s", text);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => new ShowBoards(w.Api, new FailsFor("Slow")).RunAsync("Outpost Tools", "Work", "Tall", Ct));
+        Assert.Contains("limit of 4096 px", e.Message);
+    }
+
     [Fact]
     public async Task Show_boards_without_shapes_gives_the_images_and_one_line_per_board()
     {

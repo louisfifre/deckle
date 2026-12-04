@@ -39,10 +39,31 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         if (boards.Count == 0)
             throw new InvalidOperationException($"{Workspace.Q(slot.Page.Name)} has no board to show: draw one first.");
 
-        var pngs = await images.ExportAsync(file, slot.Page.Id, boards.Select(b => b.Id).ToList(), ct);
         var objects = file.Objects(slot.Page.Id);
+        var notes = new List<string>();
+        var big = boards.Where(b => objects[b.Id]["width"]?.GetValue<double>() > MaxSide || objects[b.Id]["height"]?.GetValue<double>() > MaxSide).ToList();
+        foreach (var b in big)
+            notes.Add($"board {Workspace.Q(b.Name)} is {Workspace.Box(file, slot.Page.Id, b.Id)}, over the renderer's limit of {MaxSide} px on a side: it is not rendered; call show_boards with board for its sub-boards (Parent/Child).");
+        if (big.Count == boards.Count) throw new InvalidOperationException(notes[0]);
+        boards = boards.Except(big).ToList();
+
+        var pngs = new List<(string Board, byte[] Png)>();
+        var drawn = new List<(Guid Id, string Name)>();
+        foreach (var b in boards)
+        {
+            try
+            {
+                pngs.Add((await images.ExportAsync(file, slot.Page.Id, [b.Id], ct))[0]);
+                drawn.Add(b);
+            }
+            catch (InvalidOperationException e) when (boards.Count > 1)
+            {
+                notes.Add($"board {Workspace.Q(b.Name)} not rendered: {e.Message}");
+            }
+        }
+        if (pngs.Count == 0) throw new InvalidOperationException(string.Join("\n", notes));
         var used = 0;
-        var text = string.Join("\n", pngs.Zip(boards).Select(p =>
+        var text = string.Join("\n", pngs.Zip(drawn).Select(p =>
         {
             var head = $"board {Workspace.Q(p.First.Board)}{Workspace.HiddenWords(objects, p.Second.Id)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
             if (!listShapes) return head;
@@ -52,9 +73,11 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         }));
         var left = board is null ? Workspace.TopBoards(file, slot.Page.Id, hidden: true).Count : 0;
         if (left > 0) text += $"\n{left} hidden boards left out (find_designs lists them).";
+        foreach (var note in notes) text += "\n" + note;
         return (text, pngs.Select(p => p.Png).ToList());
     }
 
+    private const int MaxSide = 4096;
     private const int MaxNames = 250;
     private const int ReplyBudget = 20000;
 
