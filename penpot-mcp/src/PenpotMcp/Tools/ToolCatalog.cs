@@ -14,7 +14,7 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything.",
+                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\".",
                 Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything."))),
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
                 ReadOnly: true),
@@ -111,7 +111,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
-                "Exports one board, or every board of a page, as PNG images to show the person, with the names of the shapes inside each board for change_shapes.",
+                "Exports one board, or every board of a page, as PNG images to show the person (a whole page shows its visible boards and says how many hidden ones it left out), with the names of the shapes inside each board for change_shapes.",
                 Schema(["application", "page"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),

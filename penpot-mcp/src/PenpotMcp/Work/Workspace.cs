@@ -125,8 +125,12 @@ public sealed class Workspace(PenpotApi api)
 
     public static string? Str(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    /// <summary>The visible top-level boards of a page, in the order the root frame lists them; a board hidden by a replace is left out.</summary>
-    public static IReadOnlyList<(Guid Id, string Name)> TopBoards(PenpotFile file, Guid pageId)
+    /// <summary>The name a board takes when replace hides it: the old name, and when it was replaced.</summary>
+    public static string ReplacedName(string name) =>
+        $"{name} (replaced {DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
+
+    /// <summary>The visible top-level boards of a page, in the order the root frame lists them; with hidden, the hidden ones instead (those a replace hid, among others).</summary>
+    public static IReadOnlyList<(Guid Id, string Name)> TopBoards(PenpotFile file, Guid pageId, bool hidden = false)
     {
         var objects = file.Objects(pageId);
         var result = new List<(Guid, string)>();
@@ -134,7 +138,7 @@ public sealed class Workspace(PenpotApi api)
         foreach (var kid in kids)
         {
             if (!Guid.TryParse(Str(kid), out var id) || !objects.TryGetValue(id, out var shape)) continue;
-            if (Str(shape["type"]) == "frame" && !IsHidden(shape)) result.Add((id, Str(shape["name"]) ?? ""));
+            if (Str(shape["type"]) == "frame" && IsHidden(shape) == hidden) result.Add((id, Str(shape["name"]) ?? ""));
         }
         return result;
     }

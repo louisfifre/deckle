@@ -124,7 +124,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
         var changes = new List<JsonObject>();
         var lines = new List<string>();
-        var stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         for (var index = 0; index < shapes.Count; index++)
         {
             var s = shapes[index];
@@ -143,7 +142,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
                              .Where(kv => !Workspace.IsHidden(kv.Value) && PlainText.Same(Workspace.Str(kv.Value["name"]) ?? "", s.Name)).ToList())
                 {
-                    var hiddenName = $"{s.Name} (remplacé {stamp})";
+                    var hiddenName = Workspace.ReplacedName(s.Name);
                     changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
                     lines.Add($"{Workspace.Q(s.Name)}{where} already there: hidden and renamed {Workspace.Q(hiddenName)}");
                 }
@@ -153,7 +152,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     if (s.Replace)
                         foreach (var (oldId, _) in topBoards.Where(b => PlainText.Same(b.Name, s.Name)))
                         {
-                            var hiddenName = $"{s.Name} (remplacé {stamp})";
+                            var hiddenName = Workspace.ReplacedName(s.Name);
                             changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
                             lines.Add($"board {Workspace.Q(s.Name)} already there: hidden and renamed {Workspace.Q(hiddenName)}");
                         }

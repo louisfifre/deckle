@@ -749,7 +749,7 @@ public class ToolBehaviourTests
         var boards = page.Objects.Values.Where(o => o["type"]?.GetValue<string>() == "frame" && o["id"]!.GetValue<string>() != Shapes.Root.ToString()).ToList();
         Assert.Equal(2, boards.Count);
         var old = boards.Single(b => b["hidden"]?.GetValue<bool>() == true);
-        Assert.StartsWith("Screen (remplacé ", old["name"]!.GetValue<string>());
+        Assert.StartsWith("Screen (replaced ", old["name"]!.GetValue<string>());
         Assert.Contains("already there: hidden and renamed", text);
         var file = await w.Api.GetFileAsync(w.App.Id, Ct);
         Assert.Equal(["Screen"], Workspace.TopBoards(file, page.Id).Select(b => b.Name).ToArray());
@@ -1283,7 +1283,7 @@ public class ToolBehaviourTests
         var text = await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Old view", 500, 0, null, true, Ct);
         var page = w.Fake.PageNamed(w.App, "Work");
         Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "Old view" && !Workspace.IsHidden(o));
-        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>().StartsWith("Old view (remplacé ") && Workspace.IsHidden(o));
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>().StartsWith("Old view (replaced ") && Workspace.IsHidden(o));
         Assert.Contains("is hidden and renamed", text);
     }
 
@@ -1316,7 +1316,7 @@ public class ToolBehaviourTests
         var text = await DrawOnWork(w, new ShapeSpec("text", "Figure", 10, 10, 200, 20, Inside: "Card", Text: "New", Replace: true));
         var page = w.Fake.PageNamed(w.App, "Work");
         Assert.Equal(["New"], Runs(Named(page, "Figure")));
-        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>().StartsWith("Figure (remplacé ") && Workspace.IsHidden(o));
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>().StartsWith("Figure (replaced ") && Workspace.IsHidden(o));
         Assert.Contains("« Figure » in « Card » already there: hidden and renamed", text);
     }
 
@@ -1506,5 +1506,27 @@ public class ToolBehaviourTests
         var many = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "Tile", 0, 0, 30, 30, Repeat: new RepeatSpec(51, 10, 0))));
         Assert.Contains("from 2 to 50", many.Message);
         Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task A_replaced_board_is_named_with_the_time_find_designs_lists_it_last_as_hidden_and_show_boards_counts_it()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Screen", 0, 0, 100, 100));
+        await DrawOnWork(w, new ShapeSpec("board", "Screen", 0, 0, 120, 100, Replace: true));
+        await DrawOnWork(w, new ShapeSpec("board", "Other", 300, 0, 100, 100));
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var hidden = page.Objects.Values.Single(o => o["hidden"]?.GetValue<bool>() == true)["name"]!.GetValue<string>();
+        Assert.Matches(@"^Screen \(replaced \d{4}-\d{2}-\d{2} \d{2}:\d{2}\)$", hidden);
+
+        var lines = (await new FindDesigns(w.Api).RunAsync("Outpost Tools", Ct)).Split('\n').Where(l => l.StartsWith("board ") && l.Contains("page « Work »")).ToList();
+        Assert.Equal(3, lines.Count);
+        Assert.DoesNotContain("(hidden)", lines[0] + lines[1]);
+        Assert.StartsWith($"board « {hidden} » (hidden) · ", lines[2]);
+
+        var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", null, Ct);
+        Assert.Contains("1 hidden boards left out", text);
+        Assert.DoesNotContain(hidden, text);
     }
 }

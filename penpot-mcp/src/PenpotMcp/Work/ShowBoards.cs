@@ -30,6 +30,8 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var text = string.Join("\n", pngs.Zip(boards).Select(p =>
             $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}" +
             ShapeNames(objects, p.Second.Id)));
+        var left = board is null ? Workspace.TopBoards(file, slot.Page.Id, hidden: true).Count : 0;
+        if (left > 0) text += $"\n{left} hidden boards left out (find_designs lists them).";
         return (text, pngs.Select(p => p.Png).ToList());
     }
 

@@ -68,9 +68,10 @@ public sealed class FindDesigns(PenpotApi api)
                 var where = $"{Workspace.SectionWords(slot.Section)} · {appName}";
                 if (Shows(slot.Page.Name))
                     lines.Add($"page {Workspace.Q(slot.Page.Name)} · {where}");
-                foreach (var (boardId, boardName) in Workspace.TopBoards(file, slot.Page.Id))
-                    if (Shows(boardName))
-                        lines.Add($"board {Workspace.Q(boardName)} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
+                foreach (var hidden in new[] { false, true })
+                    foreach (var (boardId, boardName) in Workspace.TopBoards(file, slot.Page.Id, hidden))
+                        if (Shows(boardName))
+                            lines.Add($"board {Workspace.Q(boardName)}{(hidden ? " (hidden)" : "")} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
             }
             foreach (var set in file.Components.Select(kv => kv.Value).OfType<JsonObject>()
                          .Where(c => !ComponentChanges.IsDeleted(c))

@@ -56,7 +56,7 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
         var said = "";
         foreach (var (oldId, _) in taken)
         {
-            var hiddenName = $"{name} (remplacé {DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
+            var hiddenName = Workspace.ReplacedName(name);
             changes.Add(ComponentChanges.ModObj(oldId, slot.Page.Id, ("hidden", true), ("name", hiddenName)));
             said = $"; the former {Workspace.Q(name)} is hidden and renamed {Workspace.Q(hiddenName)}";
         }
