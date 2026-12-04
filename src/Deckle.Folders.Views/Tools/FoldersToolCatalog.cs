@@ -44,8 +44,8 @@ public static class FoldersToolCatalog
     // The properties of files and folders, one store for the process. Its
     // descriptions are the ones the description queue writes into when the app
     // has a model, so a description written shows at once; without a model,
-    // the store keeps its own, one per folder. Its marks are read and written
-    // from the folder's file each time, always through MarkQueue.
+    // the store keeps its own, one per folder. Its marks are the window's
+    // (MarkStoreOf), always used through MarkQueue.
     internal static ItemPropertyStore ItemProperties
     {
         get
@@ -53,8 +53,27 @@ public static class FoldersToolCatalog
             lock (DescriptionsLock)
             {
                 return _properties ??= new ItemPropertyStore(
-                    AppPaths.GetModuleDirectory(ModuleId), descriptionsOf: DescriptionsOf);
+                    AppPaths.GetModuleDirectory(ModuleId), MarkStoreOf, DescriptionsOf);
             }
+        }
+    }
+
+    private static readonly Dictionary<string, FileMarkStore> MarkStores = new(FolderPaths.Comparer);
+
+    // The marks' store of a folder: one instance for the process, as the
+    // descriptions' (PhotoDescriptions.StoreOf), so a mark given in the Details
+    // pane, in Files, in Media or on the map is read from the same place and a
+    // later write never starts from an older copy. Used through MarkQueue.
+    internal static FileMarkStore MarkStoreOf(string folder)
+    {
+        string key = FolderPaths.Normalize(folder);
+        lock (MarkStores)
+        {
+            if (!MarkStores.TryGetValue(key, out FileMarkStore? store))
+            {
+                MarkStores[key] = store = new FileMarkStore(AppPaths.GetModuleDirectory(ModuleId), key);
+            }
+            return store;
         }
     }
 

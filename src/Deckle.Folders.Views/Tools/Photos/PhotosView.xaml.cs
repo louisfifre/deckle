@@ -125,7 +125,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             await _queue.Run(() =>
             {
                 PhotoFolderResult l = PhotoFolder.List(folder);
-                var s = new FileMarkStore(_moduleDirectory, folder);
+                FileMarkStore s = FoldersToolCatalog.MarkStoreOf(folder);
                 List<PhotoTile> t = [.. l.Photos.Select(p => new PhotoTile(p, s.MarkOf(p.Name)))];
                 return (l, s, t);
             });

@@ -26,8 +26,7 @@ internal sealed partial class FilesView
         if (row is null || row.Entry.IsFolder) return;
         string folder = System.IO.Path.GetDirectoryName(row.Entry.Path) ?? "";
         string name = row.Name;
-        string moduleDirectory = _moduleDirectory;
-        FileMark mark = await _marks.Run(() => new FileMarkStore(moduleDirectory, folder).MarkOf(name));
+        FileMark mark = await _marks.Run(() => FoldersToolCatalog.MarkStoreOf(folder).MarkOf(name));
         if (row.Mark != mark) row.Mark = mark;
     });
 }

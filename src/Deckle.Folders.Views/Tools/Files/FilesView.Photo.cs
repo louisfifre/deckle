@@ -50,8 +50,7 @@ internal sealed partial class FilesView
         FolderEntry entry = row.Entry;
         var photo = new PhotoFile(entry.Name, entry.Path, entry.Size ?? 0, entry.Modified);
         string folder = place.Path;
-        string moduleDirectory = _moduleDirectory;
-        Task<FileMark> mark = _marks.Run(() => new FileMarkStore(moduleDirectory, folder).MarkOf(photo.Name));
+        Task<FileMark> mark = _marks.Run(() => FoldersToolCatalog.MarkStoreOf(folder).MarkOf(photo.Name));
         if (!_readings.TryGetValue(photo.Path, out CaptureReading? reading))
         {
             reading = await Task.Run(() => CaptureDataReader.Read(photo.Path));

@@ -74,14 +74,13 @@ internal sealed partial class FilesView
         }
 
         string folder = place.Path;
-        string moduleDirectory = _moduleDirectory;
         string[] names = [.. files.Select(r => r.Name)];
         _ = _marks.Run(() =>
         {
-            var store = new FileMarkStore(moduleDirectory, folder);
+            var store = FoldersToolCatalog.MarkStoreOf(folder);
             store.Mark(names, mark);
-            // A store lives for this one write, so SaveFailed here is this
-            // write's outcome. Said in the Notice: the rows show the mark but
+            // The store is the folder's shared one: SaveFailed here is
+            // this write's outcome, a save that works clears it. Said in the Notice: the rows show the mark but
             // the file does not hold it.
             if (store.SaveFailed) DispatcherQueue.TryEnqueue(ShowMarksNotSaved);
         });
@@ -102,10 +101,9 @@ internal sealed partial class FilesView
     // this folder; a folder carries none.
     private Task<FileMark[]> ReadMarksAsync(string folder, IReadOnlyList<FolderEntry> entries)
     {
-        string moduleDirectory = _moduleDirectory;
         return _marks.Run(() =>
         {
-            var store = new FileMarkStore(moduleDirectory, folder);
+            var store = FoldersToolCatalog.MarkStoreOf(folder);
             return entries.Select(e => e.IsFolder ? FileMark.None : store.MarkOf(e.Name)).ToArray();
         });
     }

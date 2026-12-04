@@ -145,7 +145,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         foreach (MapItem item in map.Items)
         {
             string folder = System.IO.Path.GetDirectoryName(item.Path) ?? map.Folder;
-            if (!stores.TryGetValue(folder, out FileMarkStore? store)) stores[folder] = store = new FileMarkStore(moduleDirectory, folder);
+            if (!stores.TryGetValue(folder, out FileMarkStore? store)) stores[folder] = store = FoldersToolCatalog.MarkStoreOf(folder);
             FileMark mark = store.MarkOf(System.IO.Path.GetFileName(item.Path));
             if (mark != FileMark.None) marks[item.Id] = mark;
         }
