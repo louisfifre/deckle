@@ -34,13 +34,14 @@ public sealed class OpenExploration(PenpotApi api, bool drawThroughApi)
                 throw new InvalidOperationException(
                     "Copying a page through the API is switched off: copy it with Penpot's own MCP, with the file open in a browser tab, " +
                     "or call open_exploration without reference_page.");
-            reference = Workspace.FindPage(app.File.Name, layout, referencePage, Section.References).Page;
+            reference = Workspace.FindPage(app.File.Name, layout, referencePage).Page;
         }
 
         var newId = Guid.NewGuid();
         var order = new PageOrder(file.Pages);
         var changes = new List<JsonObject> { PageChanges.AddPage(newId, taskTitle) };
         var copied = 0;
+        var placed = new List<Guid>();
         if (reference is not null)
         {
             var only = new HashSet<Guid>();
@@ -55,6 +56,7 @@ public sealed class OpenExploration(PenpotApi api, bool drawThroughApi)
             }
             var copy = PageCopy.CopyInto(newId, file.Objects(reference.Id), boards is null ? null : only);
             copied = copy.Count;
+            placed = visible.Where(b => boards is null || only.Contains(b.Id)).Select(b => b.Id).ToList();
             changes.AddRange(copy);
         }
         var slot = layout.IndexForNewExploration;
@@ -63,8 +65,21 @@ public sealed class OpenExploration(PenpotApi api, bool drawThroughApi)
 
         await api.UpdateFileAsync(file, changes, ct);
 
-        return head + "\n" + (reference is null
-            ? "empty page"
-            : $"copied from {Workspace.Q(reference.Name)}: {copied} shapes" + (boards is null ? "" : $" ({Workspace.Names(boards)})"));
+        if (reference is null) return head + "\nempty page";
+        var lines = new List<string>
+        {
+            head,
+            $"copied from {Workspace.Q(reference.Name)}: {copied} shapes" + (boards is null ? "" : $" ({Workspace.Names(boards)})"),
+        };
+        var objects = file.Objects(reference.Id);
+        double right = 0;
+        foreach (var id in placed)
+        {
+            lines.Add($"board {Workspace.Q(Workspace.Str(objects[id]["name"]) ?? "")} · {Workspace.Box(file, reference.Id, id)}");
+            right = Math.Max(right, (objects[id]["x"]?.GetValue<double>() ?? 0) + (objects[id]["width"]?.GetValue<double>() ?? 0));
+        }
+        if (placed.Count > 0)
+            lines.Add($"first free x to the right of them: {Workspace.Num(right)}; draw new boards at x {Workspace.Num(right)} or more");
+        return string.Join("\n", lines);
     }
 }

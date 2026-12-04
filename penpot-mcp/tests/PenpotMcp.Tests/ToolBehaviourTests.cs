@@ -100,7 +100,8 @@ public class ToolBehaviourTests
         var text = await new OpenExploration(w.Api, true).RunAsync("outpost tools", TaskId, "New task", "Launcher", Ct);
 
         Assert.Equal(
-            ["page « New task » · work in progress · « Outpost Tools »", "copied from « Launcher »: 2 shapes"],
+            ["page « New task » · work in progress · « Outpost Tools »", "copied from « Launcher »: 2 shapes",
+             "board « Main window » · 800×600 at 0,0", "first free x to the right of them: 800; draw new boards at x 800 or more"],
             text.Split('\n'));
         var names = w.Fake.PageList(w.App).ToList();
         var wip = names.IndexOf(PageNames.WorkInProgress);
@@ -424,6 +425,24 @@ public class ToolBehaviourTests
         var w = new World();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "T", PageNames.WorkInProgress, Ct));
+    }
+
+    [Fact]
+    public async Task Open_exploration_copies_a_work_in_progress_page_and_says_the_pages_it_searched_when_none_fits()
+    {
+        var w = new World();
+        var open = new OpenExploration(w.Api, true);
+        await open.RunAsync("Outpost Tools", TaskId, "First try", "Launcher", Ct);
+        w.Fake.AddBoard(w.App, w.Fake.PageNamed(w.App, "First try"), "Extra", new Rect(900, 50, 300, 200));
+
+        var text = await open.RunAsync("Outpost Tools", TaskId, "Second try", "First try", Ct, ["Extra"]);
+
+        Assert.Contains("copied from « First try »", text);
+        Assert.Contains("board « Extra » · 300×200 at 900,50", text);
+        Assert.Contains("first free x to the right of them: 1200", text);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => open.RunAsync("Outpost Tools", TaskId, "Third", "Nowhere", Ct));
+        Assert.Contains("in any section (references, work in progress, cover, archives)", e.Message);
+        Assert.Contains("« First try »", e.Message);
     }
 
     [Fact]

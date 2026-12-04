@@ -147,7 +147,7 @@ public sealed class Workspace(PenpotApi api)
         var known = scope.Select(s => s.Page.Name);
         throw new InvalidOperationException(
             $"{Q(app)} has no page named {Q(name)}" +
-            (among.Length > 0 ? $" in {string.Join(" or ", among.Select(SectionWords))}" : "") +
+            (among.Length > 0 ? $" in {string.Join(" or ", among.Select(SectionWords))}" : " in any section (references, work in progress, cover, archives)") +
             $". Pages: {Names(known)}. Use find_designs to see them.");
     }
 

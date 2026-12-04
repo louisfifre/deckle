@@ -20,16 +20,16 @@ public static class ToolCatalog
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct, a["hidden"] is JsonValue hv && hv.TryGetValue<bool>(out var listHidden) && listHidden)),
                 ReadOnly: true),
             new("open_exploration",
-                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page (the whole page, or only the boards listed) or empty. When work in progress already has a page of that title, returns it unchanged.",
+                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a page of the file (a reference page or a work in progress page; the whole page, or only the boards listed) or empty. The reply lists each copied board with its size and place, and says the first free x to the right of them for new boards. When work in progress already has a page of that title, returns it unchanged.",
                 Schema(["application", "task_id", "task_title"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("task_id", Str("Anytype id of the task this exploration serves.")),
                     ("task_title", Str("Exact title of the task; it names the page.")),
-                    ("reference_page", Str("Reference page to copy. Omit it to start from an empty page.")),
+                    ("reference_page", Str("Page to copy: any page of the file, a reference or a work in progress page included. A refusal says which pages were searched. Omit it to start from an empty page.")),
                     ("boards", new JsonObject
                     {
                         ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" },
-                        ["description"] = "Top-level boards of the reference page to copy, with all they hold; omit for the whole page. Needs reference_page.",
+                        ["description"] = "Top-level boards of that page to copy, with all they hold; omit for the whole page. Needs reference_page.",
                     })),
                 async (a, ct) => new ToolOutput(await new OpenExploration(c.Api, c.DrawThroughApi).RunAsync(
                     Args.Required(a, "application"), Args.Optional(a, "task_id") ?? "", Args.Required(a, "task_title"),
