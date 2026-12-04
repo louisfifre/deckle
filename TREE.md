@@ -1540,6 +1540,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderGroupDialog.cs
 │   │   ├── FoldersGlyphs.cs
 │   │   ├── FoldersText.cs
+│   │   ├── FoldersWindow.ApplyMarks.cs
 │   │   ├── FoldersWindow.ContentBar.cs
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs

@@ -22,12 +22,20 @@ public static class MapItemArrangement
 
     // The items the bar's file types and marks keep.
     public static IReadOnlyList<MapItem> Keep(
-        IEnumerable<MapItem> items, Func<MapItem, FileMark> markOf, FolderViewOptions options) =>
-        [.. items.Where(i => !IsHidden(i, markOf, options))];
+        IEnumerable<MapItem> items, Func<MapItem, FileMark> markOf, FolderViewOptions options,
+        ItemLabels? labels = null) =>
+        Keep(items, markOf, options, new LabelView(items.Select(i => i.Path), options, labels ?? ItemLabels.None));
+
+    // The same, for a label view built once over the whole inventory: the
+    // labels a filter ignores are those no item of the view carries.
+    public static IReadOnlyList<MapItem> Keep(
+        IEnumerable<MapItem> items, Func<MapItem, FileMark> markOf, FolderViewOptions options, LabelView labels) =>
+        [.. items.Where(i => !IsHidden(i, markOf, options, labels))];
 
     // How many items the bar's file types and marks hide, which its Filter says.
-    public static int CountHidden(IEnumerable<MapItem> items, Func<MapItem, FileMark> markOf, FolderViewOptions options) =>
-        items.Count(i => IsHidden(i, markOf, options));
+    public static int CountHidden(
+        IEnumerable<MapItem> items, Func<MapItem, FileMark> markOf, FolderViewOptions options, LabelView? labels = null) =>
+        items.Count(i => IsHidden(i, markOf, options, labels));
 
     // The sections of the map's list (grouped by type in the bar): one per
     // kind, in the order the map looks for them, the items inside keeping the
@@ -40,8 +48,9 @@ public static class MapItemArrangement
             .Select(kind => new MapSection(kind, [.. byKind[kind]]))];
     }
 
-    private static bool IsHidden(MapItem item, Func<MapItem, FileMark> markOf, FolderViewOptions options) =>
-        options.HiddenFamilies.Contains(item.Family) || options.HiddenMarks.Contains(markOf(item));
+    private static bool IsHidden(MapItem item, Func<MapItem, FileMark> markOf, FolderViewOptions options, LabelView? labels) =>
+        options.HiddenFamilies.Contains(item.Family) || options.HiddenMarks.Contains(markOf(item))
+        || (labels is not null && !labels.Keeps(item.Path));
 
     private static int Compare(MapItem a, MapItem b, FileSortKey sort, bool descending)
     {

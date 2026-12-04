@@ -114,6 +114,28 @@ public sealed class ItemPropertyStore
         }
     }
 
+    // The labels the item carries under a Labels property, in the stable
+    // order; empty for any other property. For the bar's filter and grouping,
+    // which ask for every item of a folder: one lookup in memory each.
+    public IReadOnlyList<string> LabelsOf(string path, string propertyId)
+    {
+        string key = FolderPaths.Normalize(path);
+        lock (_lock)
+        {
+            return _values.TryGetValue(key, out Dictionary<string, List<string>>? item)
+                && item.TryGetValue(propertyId, out List<string>? carried) ? [.. carried] : [];
+        }
+    }
+
+    // The Labels properties, Tags first then the person's own by name
+    // (culture-aware, case ignored): what the bar can filter and group by.
+    public IReadOnlyList<ItemProperty> LabelsProperties()
+    {
+        lock (_lock)
+            return [ItemProperty.Tags, .. _own.Where(p => p.Kind == PropertyKind.Labels)
+                .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     // Gives the item a label of a Labels property; the label that exists under
     // another case is reused. Returns the label as kept, or null when refused:
     // an empty label, or a property that is not a Labels property.

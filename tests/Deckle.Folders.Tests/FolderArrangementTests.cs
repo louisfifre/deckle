@@ -186,4 +186,115 @@ public sealed class FolderArrangementTests
 
         Assert.DoesNotContain(arranged.Sections, s => s.Family == MapFileFamily.Code);
     }
+
+    // ── Labels: filtering and grouping by a property ──────────────────────
+
+    private const string Tags = "tags";
+    private const string Genre = "p-genre";
+
+    // The labels each file carries: path of Mixed's file → property → labels.
+    private static ItemLabels LabelsOf(params (string Name, string Property, string[] Labels)[] given) =>
+        new([Tags, Genre], (path, property) =>
+            [.. given.Where(g => g.Property == property && @"C:\Code\" + g.Name == path).SelectMany(g => g.Labels)]);
+
+    private static readonly ItemLabels Tagged = LabelsOf(
+        ("a.txt", Tags, ["work"]), ("b.png", Tags, ["trip", "work"]), ("b.png", Genre, ["photo"]));
+
+    private static FolderArranged ArrangeLabelled(FolderViewOptions options) =>
+        FolderArrangement.Arrange(Mixed, NoMarks, options, Tagged);
+
+    [Fact]
+    public void GroupingByTagsMakesOneSectionPerLabelAnItemWithTwoInBothAndALastSectionForNone()
+    {
+        FolderViewOptions options = new() { Group = FileGrouping.Property, GroupPropertyId = Tags };
+
+        FolderArranged arranged = ArrangeLabelled(options);
+
+        Assert.Equal(["alpha", "zeta"], arranged.Sections[0].Entries.Select(e => e.Name));
+        Assert.Equal(["trip", "work", null], arranged.Sections.Skip(1).Select(s => s.Label));
+        Assert.Equal(["b.png"], arranged.Sections[1].Entries.Select(e => e.Name));
+        Assert.Equal(["a.txt", "b.png"], arranged.Sections[2].Entries.Select(e => e.Name));
+        Assert.Equal(["c.cs"], arranged.Sections[3].Entries.Select(e => e.Name));
+        Assert.All(arranged.Sections.Skip(1), s => Assert.Equal(FolderSectionKind.Label, s.Kind));
+    }
+
+    [Fact]
+    public void GroupingByAnotherPropertyUsesThatPropertysLabels()
+    {
+        FolderViewOptions options = new() { Group = FileGrouping.Property, GroupPropertyId = Genre };
+
+        FolderArranged arranged = ArrangeLabelled(options);
+
+        Assert.Equal(["photo", null], arranged.Sections.Skip(1).Select(s => s.Label));
+        Assert.Equal(["a.txt", "c.cs"], arranged.Sections[2].Entries.Select(e => e.Name));
+    }
+
+    [Fact]
+    public void LabelsAreOfferedPerPropertyAmongTheFilesInAlphabeticalOrder()
+    {
+        FolderArranged arranged = ArrangeLabelled(new FolderViewOptions());
+
+        Assert.Equal(["trip", "work"], arranged.LabelsPresent![Tags]);
+        Assert.Equal(["photo"], arranged.LabelsPresent[Genre]);
+    }
+
+    [Fact]
+    public void APropertyWithNoLabelAmongTheFilesIsNotOffered()
+    {
+        FolderArranged arranged = FolderArrangement.Arrange(Mixed, NoMarks, new FolderViewOptions(), LabelsOf());
+
+        Assert.Empty(arranged.LabelsPresent!);
+    }
+
+    [Fact]
+    public void FilteringByOneTagKeepsTheFilesThatCarryItAndCountsTheOthersHidden()
+    {
+        FolderViewOptions options = new()
+        {
+            RequiredLabels = System.Collections.Immutable.ImmutableDictionary<string, System.Collections.Immutable.ImmutableHashSet<string>>.Empty
+                .Add(Tags, ["trip"]),
+        };
+
+        FolderArranged arranged = ArrangeLabelled(options);
+
+        Assert.Equal(["alpha", "zeta", "b.png"], arranged.Entries.Select(e => e.Name));
+        Assert.Equal(2, arranged.Hidden);
+    }
+
+    [Fact]
+    public void TwoLabelsOfOnePropertyAreOrAndTwoPropertiesAreAnd()
+    {
+        var empty = System.Collections.Immutable.ImmutableDictionary<string, System.Collections.Immutable.ImmutableHashSet<string>>.Empty;
+
+        FolderArranged either = ArrangeLabelled(new FolderViewOptions { RequiredLabels = empty.Add(Tags, ["trip", "work"]) });
+        FolderArranged both = ArrangeLabelled(new FolderViewOptions { RequiredLabels = empty.Add(Tags, ["work"]).Add(Genre, ["photo"]) });
+
+        Assert.Equal(["a.txt", "b.png"], either.Entries.Where(e => !e.IsFolder).Select(e => e.Name));
+        Assert.Equal(["b.png"], both.Entries.Where(e => !e.IsFolder).Select(e => e.Name));
+    }
+
+    [Fact]
+    public void ALabelTickedThatNoFileOfTheViewCarriesFiltersNothing()
+    {
+        var chosen = System.Collections.Immutable.ImmutableDictionary<string, System.Collections.Immutable.ImmutableHashSet<string>>.Empty
+            .Add(Tags, ["elsewhere"]);
+
+        FolderArranged arranged = ArrangeLabelled(new FolderViewOptions { RequiredLabels = chosen });
+
+        Assert.Equal(0, arranged.Hidden);
+        Assert.Equal(Mixed.Length, arranged.Entries.Count());
+    }
+
+    [Fact]
+    public void ALabelFilterAndAGroupingWorkTogether()
+    {
+        var chosen = System.Collections.Immutable.ImmutableDictionary<string, System.Collections.Immutable.ImmutableHashSet<string>>.Empty
+            .Add(Tags, ["trip"]);
+        FolderViewOptions options = new() { Group = FileGrouping.Property, GroupPropertyId = Tags, RequiredLabels = chosen };
+
+        FolderArranged arranged = ArrangeLabelled(options);
+
+        Assert.Equal(["trip", "work"], arranged.Sections.Skip(1).Select(s => s.Label));
+        Assert.Equal(["b.png"], arranged.Sections[2].Entries.Select(e => e.Name));
+    }
 }

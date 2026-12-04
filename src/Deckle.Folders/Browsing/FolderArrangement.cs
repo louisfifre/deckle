@@ -17,6 +17,9 @@ public enum FileGrouping
     None,
     Type,
     Mark,
+
+    // By the labels of the property FolderViewOptions.GroupPropertyId names.
+    Property,
 }
 
 // What the bar at the top of the content holds: the sort, the grouping and the
@@ -31,6 +34,15 @@ public sealed record FolderViewOptions
     public FileGrouping Group { get; init; } = FileGrouping.None;
     public ImmutableHashSet<MapFileFamily> HiddenFamilies { get; init; } = [];
     public ImmutableHashSet<FileMark> HiddenMarks { get; init; } = [];
+
+    // The labels ticked in the Filter, per Labels property id: an item stays
+    // when it carries one of the labels ticked under each property that has
+    // a tick. Nothing ticked is no filter.
+    public ImmutableDictionary<string, ImmutableHashSet<string>> RequiredLabels { get; init; } =
+        ImmutableDictionary<string, ImmutableHashSet<string>>.Empty;
+
+    // The property a grouping by property sorts into sections.
+    public string? GroupPropertyId { get; init; }
 }
 
 public enum FolderSectionKind
@@ -40,15 +52,24 @@ public enum FolderSectionKind
     Folders,
     Family,
     Mark,
+
+    // One label of the property grouped by; a null Label is the last section,
+    // the items with none.
+    Label,
 }
 
 public sealed record FolderSection(
-    FolderSectionKind Kind, MapFileFamily? Family, FileMark? Mark, IReadOnlyList<FolderEntry> Entries);
+    FolderSectionKind Kind, MapFileFamily? Family, FileMark? Mark, IReadOnlyList<FolderEntry> Entries,
+    string? Label = null);
 
 // The families the folder's files hold (before any filter, so a hidden family
-// can be shown again), the sections, and how many files the filters hide.
+// can be shown again), the sections, how many files the filters hide, and the
+// labels the files carry per property (also before any filter). Grouped by a
+// property, a file with two labels is in two sections, so Entries then lists
+// it twice.
 public sealed record FolderArranged(
-    IReadOnlyList<FolderSection> Sections, int Hidden, IReadOnlyList<MapFileFamily> FamiliesPresent)
+    IReadOnlyList<FolderSection> Sections, int Hidden, IReadOnlyList<MapFileFamily> FamiliesPresent,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? LabelsPresent = null)
 {
     public IEnumerable<FolderEntry> Entries => Sections.SelectMany(s => s.Entries);
 }
@@ -61,17 +82,21 @@ public sealed record FolderArranged(
 public static class FolderArrangement
 {
     public static FolderArranged Arrange(
-        IEnumerable<FolderEntry> entries, Func<FolderEntry, FileMark> markOf, FolderViewOptions options)
+        IEnumerable<FolderEntry> entries, Func<FolderEntry, FileMark> markOf, FolderViewOptions options,
+        ItemLabels? labels = null)
     {
+        labels ??= ItemLabels.None;
         FolderEntry[] all = [.. entries];
         FolderEntry[] folders = [.. all.Where(e => e.IsFolder)];
         FolderEntry[] files = [.. all.Where(e => !e.IsFolder)];
         IReadOnlyList<MapFileFamily> present =
             [.. MapFileFamilies.All.Where(f => files.Any(e => MapFileFamilies.Of(e.Name) == f))];
 
+        var labelView = new LabelView(files.Select(e => e.Path), options, labels);
         FolderEntry[] shown =
             [.. files.Where(e => !options.HiddenFamilies.Contains(MapFileFamilies.Of(e.Name))
-                              && !options.HiddenMarks.Contains(markOf(e)))];
+                              && !options.HiddenMarks.Contains(markOf(e))
+                              && labelView.Keeps(e.Path))];
         int hidden = files.Length - shown.Length;
 
         List<FolderEntry> sortedFolders = [.. folders];
@@ -91,6 +116,27 @@ public static class FolderArrangement
                     Add(sections, new FolderSection(FolderSectionKind.Family, family, null,
                         [.. sortedFiles.Where(e => MapFileFamilies.Of(e.Name) == family)]));
                 break;
+            case FileGrouping.Property:
+                AddFolders(sections, sortedFolders);
+                string property = options.GroupPropertyId ?? "";
+                var byLabel = new Dictionary<string, List<FolderEntry>>(StringComparer.Ordinal);
+                List<FolderEntry> unlabelled = [];
+                foreach (FolderEntry e in sortedFiles)
+                {
+                    IReadOnlyList<string> carried = labelView.LabelsOf(e.Path, property);
+                    if (carried.Count == 0) unlabelled.Add(e);
+                    foreach (string label in carried)
+                    {
+                        if (!byLabel.TryGetValue(label, out List<FolderEntry>? list)) byLabel[label] = list = [];
+                        list.Add(e);
+                    }
+                }
+                List<string> order = [.. byLabel.Keys];
+                order.Sort(StringComparer.CurrentCultureIgnoreCase);
+                foreach (string label in order)
+                    Add(sections, new FolderSection(FolderSectionKind.Label, null, null, byLabel[label], label));
+                Add(sections, new FolderSection(FolderSectionKind.Label, null, null, unlabelled));
+                break;
             default:
                 AddFolders(sections, sortedFolders);
                 foreach (FileMark mark in (FileMark[])[FileMark.Keep, FileMark.Delete, FileMark.None])
@@ -98,7 +144,7 @@ public static class FolderArrangement
                         [.. sortedFiles.Where(e => markOf(e) == mark)]));
                 break;
         }
-        return new FolderArranged(sections, hidden, present);
+        return new FolderArranged(sections, hidden, present, labelView.Present);
     }
 
     private static void AddFolders(List<FolderSection> sections, List<FolderEntry> folders) =>
