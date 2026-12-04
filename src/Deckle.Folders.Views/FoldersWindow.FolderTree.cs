@@ -222,9 +222,6 @@ public sealed partial class FoldersWindow
         return true;
     }
 
-    // The names of the tree that draw past the tree's right edge, where the
-    // pane cuts them mid-letter instead of ending them with an ellipsis;
-    // empty when every name fits or is trimmed.
     public IReadOnlyList<string> FolderTreeOverflowForReview()
     {
         List<string> overflowing = [];

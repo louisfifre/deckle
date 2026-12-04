@@ -57,9 +57,6 @@ public sealed partial class FoldersWindow
 
     private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateBarCompact();
 
-    // The bar with its words, as it last measured while it had them: the
-    // slot's own width is added to it, so the tool's commands are never cut
-    // to leave the words room.
     private double _barWordsWidth;
 
     internal void UpdateBarCompact()
@@ -120,9 +117,6 @@ public sealed partial class FoldersWindow
     // The address keeps at least this much (the column's MinWidth in the XAML).
     private const double AddressMinWidth = 120;
 
-    // The search button sits inside the address field and takes this much of
-    // it; while it shows, the field's floor grows by it, so the path keeps the
-    // same room as when search is folded into More.
     private const double SearchSlotWidth = 30;
 
     // Whether the tools, search and the details toggle are folded into More.
