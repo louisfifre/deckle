@@ -26,6 +26,7 @@ public sealed partial class BrowserWindow
     private string _confirmedUrl = "";
     private bool _confirmedRemoved;
     private Control? _focusBeforeConfirmation;
+    private int _confirmationsClosed;
 
     private void InitBookmarks()
     {
@@ -61,6 +62,8 @@ public sealed partial class BrowserWindow
         }
         string title = _shown.Title.Length > 0 ? _shown.Title : _shown.Item.Title;
         if (string.IsNullOrWhiteSpace(title)) title = SiteName.Display(new Uri(url));
+        // A page kept again keeps the name the person gave it: only a first keeping takes the page's title.
+        if (_bookmarks.Find(url) is { Title.Length: > 0 } known) title = known.Title;
         _bookmarks.Add(url, title, DateTimeOffset.UtcNow, out bool added);
         _focusBeforeConfirmation = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
         _confirmedUrl = url;
@@ -87,6 +90,7 @@ public sealed partial class BrowserWindow
     // outside); the focus then goes back to where it was.
     private void OnBookmarkFlyoutClosed(object sender, object e)
     {
+        _confirmationsClosed++;
         if (!_confirmedRemoved) RenameConfirmed();
         Control? back = _focusBeforeConfirmation;
         _focusBeforeConfirmation = null;

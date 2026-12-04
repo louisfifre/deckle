@@ -175,6 +175,9 @@ public sealed partial class BrowserWindow
 
     public bool BookmarkConfirmationOpenForReview => BookmarkFlyout.IsOpen;
 
+    /// <summary>How many times the confirmation has finished closing (its Closed event), which comes after IsOpen is false.</summary>
+    public int BookmarkConfirmationsClosedForReview => _confirmationsClosed;
+
     /// <summary>What the confirmation says: "Bookmark added" or "Already in your bookmarks".</summary>
     public string BookmarkConfirmationTextForReview => BookmarkStatus.Text;
 
