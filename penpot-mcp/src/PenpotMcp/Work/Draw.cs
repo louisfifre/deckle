@@ -21,7 +21,10 @@ public sealed record ShapeSpec(
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
-    IReadOnlyDictionary<string, string>? Texts = null);
+    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null);
+
+/// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
+public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -92,6 +95,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
         TeamFonts? fonts = null;
         var prepared = new TeamFont?[shapes.Count];
+        var runFonts = new TeamFont?[shapes.Count][];
         Library? library = null;
         var components = new FoundComponent?[shapes.Count];
         for (var i = 0; i < shapes.Count; i++)
@@ -102,6 +106,8 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 if (NeedsFont(s)) fonts ??= await LoadFontsAsync(file.Id, ct);
                 if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
                 else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
+                if (s.Runs is not null)
+                    runFonts[i] = s.Runs.Select(run => s.Font is null ? null : fonts!.Find(s.Font, run.FontWeight ?? s.FontWeight ?? DefaultFontWeight)).ToArray();
                 if (s.Kind == "component")
                 {
                     library ??= await LoadLibraryAsync(file.Id, ct);
@@ -154,10 +160,15 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 {
                     var (color, colorOpacity) = Shapes.ParseColor(s.Fill ?? "#000000");
                     var icon = s.Kind == "icon";
-                    var text = icon ? char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)) : s.Text!;
                     var size = s.FontSize ?? (icon ? DefaultIconSize : DefaultFontSize);
+                    var text = icon ? char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)) : s.Text ?? string.Concat(s.Runs!.Select(run => run.Text));
+                    var runs = s.Runs?.Select((run, k) =>
+                    {
+                        var (c, o) = run.Fill is null ? (color, colorOpacity) : Shapes.ParseColor(run.Fill);
+                        return new TextRun(run.Text, c, o, runFonts[index][k], run.FontSize ?? size);
+                    }).ToList();
                     changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, text, size,
-                        color, colorOpacity, prepared[index], s.Opacity, icon, s.TextAlign, s.VerticalAlign));
+                        color, colorOpacity, prepared[index], s.Opacity, icon, s.TextAlign, s.VerticalAlign, runs));
                     break;
                 }
                 default:
@@ -327,8 +338,22 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (s.Texts is not null && s.Kind != "component") Refuse(s, "texts", "a component");
         if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))
             throw new ArgumentException($"glyph {Workspace.Q(s.Glyph)} of {Workspace.Q(s.Name)} is not a code point, give 4 or 5 hex digits such as « E713 ».");
-        if (s.Kind == "text" && string.IsNullOrEmpty(s.Text))
-            throw new ArgumentException($"{Workspace.Q(s.Name)} is a text without text: give its text.");
+        if (s.Runs is not null)
+        {
+            if (s.Kind != "text") Refuse(s, "runs", "a text");
+            if (s.Text is not null) throw new ArgumentException($"{Workspace.Q(s.Name)} has text and runs: give one of them, not both.");
+            if (s.Runs.Count == 0 || s.Runs.Any(run => string.IsNullOrEmpty(run.Text)))
+                throw new ArgumentException($"runs of {Workspace.Q(s.Name)} need at least one run, each with its text.");
+            foreach (var run in s.Runs)
+            {
+                if (run.Fill is not null) CheckColor(s, "run fill", run.Fill);
+                if (run.FontWeight is not null && s.Font is null)
+                    throw new ArgumentException($"a run of {Workspace.Q(s.Name)} has font_weight: give the text a font too.");
+                if (run.FontSize is <= 0) throw new ArgumentException($"a run of {Workspace.Q(s.Name)} has a font_size that is not above 0.");
+            }
+        }
+        if (s.Kind == "text" && string.IsNullOrEmpty(s.Text) && s.Runs is null)
+            throw new ArgumentException($"{Workspace.Q(s.Name)} is a text without text: give its text, or its runs.");
         if (s.Kind == "icon")
         {
             if (s.Text is not null)

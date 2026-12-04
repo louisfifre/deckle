@@ -71,7 +71,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text, a color, or hiding a shape (nothing is deleted), without drawing the board again.",
+                "Changes shapes already drawn, found by their board and their name: a text, a color, a place or a size, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board.",
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),
@@ -88,6 +88,10 @@ public static class ToolCatalog
                                 ["text"] = Str("New text of a text shape."),
                                 ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
+                                ["x"] = new JsonObject { ["type"] = "number", ["description"] = "New left edge, from the left of the board that holds the shape, as in draw_shapes; for a board on the page itself, page coordinates. What is inside moves with it." },
+                                ["y"] = new JsonObject { ["type"] = "number", ["description"] = "New top edge, measured as x." },
+                                ["width"] = new JsonObject { ["type"] = "number", ["description"] = "New width; for a text, the width it wraps at. What is inside keeps its size." },
+                                ["height"] = new JsonObject { ["type"] = "number", ["description"] = "New height." },
                             },
                         },
                     })),
@@ -96,7 +100,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
-                "Exports one board, or every board of a page, as PNG images to show the person.",
+                "Exports one board, or every board of a page, as PNG images to show the person, with the names of the shapes inside each board for change_shapes.",
                 Schema(["application", "page"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),
@@ -159,7 +163,12 @@ public static class ToolCatalog
                 ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient"),
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
-                ParseMap(s, "texts")));
+                ParseMap(s, "texts"),
+                s["runs"] is JsonArray runs
+                    ? runs.Select(n => n is JsonObject r
+                        ? new RunSpec(Args.Required(r, "text"), Args.Optional(r, "fill"), Args.OptionalInt(r, "font_weight"), Args.OptionalInt(r, "font_size"))
+                        : throw new ArgumentException("Each run must be an object with text, and fill, font_weight or font_size.")).ToList()
+                    : null));
         }
         return result;
     }
@@ -168,7 +177,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -177,8 +186,9 @@ public static class ToolCatalog
             throw new ArgumentException("Parameter « changes » is required and needs at least one change: give it and call again.");
         return array.Select(n => n is JsonObject o
             ? new ShapeChange(Args.Required(o, "board"), Args.Optional(o, "shape"), Args.Optional(o, "text"), Args.Optional(o, "fill"),
-                o["hidden"] is JsonValue h && h.TryGetValue<bool>(out var hidden) ? hidden : null)
-            : throw new ArgumentException("Each change must be an object with board, and shape, text, fill or hidden.")).ToList();
+                o["hidden"] is JsonValue h && h.TryGetValue<bool>(out var hidden) ? hidden : null,
+                Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"))
+            : throw new ArgumentException("Each change must be an object with board, and shape, text, fill, hidden, x, y, width or height.")).ToList();
     }
 
     private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
@@ -367,6 +377,23 @@ public static class ToolCatalog
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
                 ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
                 ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
+                ["runs"] = new JsonObject
+                {
+                    ["type"] = "array",
+                    ["minItems"] = 1,
+                    ["description"] = "For a text, instead of text: runs that follow each other in one line, each with its own fill, font_weight or font_size, e.g. a bold number and its caption.",
+                    ["items"] = new JsonObject
+                    {
+                        ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("text"),
+                        ["properties"] = new JsonObject
+                        {
+                            ["text"] = new JsonObject { ["type"] = "string" },
+                            ["fill"] = new JsonObject { ["type"] = "string", ["description"] = "#RRGGBB or #AARRGGBB; default the text's fill." },
+                            ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Default the text's font_weight; needs the text's font." },
+                            ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Default the text's font_size." },
+                        },
+                    },
+                },
                 ["texts"] = new JsonObject
                 {
                     ["type"] = "object",

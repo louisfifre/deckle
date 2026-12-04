@@ -104,6 +104,8 @@ public sealed class Workspace(PenpotApi api)
         return $"{N(s["width"])}×{N(s["height"])} at {N(s["x"])},{N(s["y"])}";
     }
 
+    public static string Num(double n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
     public static bool IsHidden(JsonObject shape) => shape["hidden"] is JsonValue v && v.TryGetValue<bool>(out var hidden) && hidden;
 
     public static string? Str(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;

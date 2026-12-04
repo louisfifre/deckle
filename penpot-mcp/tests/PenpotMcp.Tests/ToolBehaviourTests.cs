@@ -1215,7 +1215,75 @@ public class ToolBehaviourTests
     {
         var w = new World();
         var (text, images) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Launcher", "main window", Ct);
-        Assert.Equal("board « Main window » · 800×600 at 0,0 · page « Launcher » · « Outpost Tools »", text);
+        Assert.Equal("board « Main window » · 800×600 at 0,0 · page « Launcher » · « Outpost Tools »\n  shapes: « Sidebar »", text);
         Assert.Equal([[1, 2, 3]], images);
+    }
+
+    [Fact]
+    public async Task Show_boards_names_the_visible_shapes_inside_each_board()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Hi"),
+            new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card"));
+        await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", [new ShapeChange("Card", "Bar", Hidden: true)], Ct);
+        var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
+        Assert.EndsWith("\n  shapes: « Title »", text);
+    }
+
+    [Fact]
+    public async Task Draw_a_text_in_runs_gives_each_run_its_own_color_weight_and_size()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Segoe UI", 400);
+        w.Fake.AddFont("Segoe UI", 600);
+        await DrawOnWork(w, new ShapeSpec("text", "Figure", 0, 0, 300, 40, Font: "Segoe UI", FontSize: 14, Fill: "#000000",
+            Runs: [new RunSpec("1 284", FontWeight: 600, FontSize: 28), new RunSpec(" dictées", Fill: "#0067C0")]));
+        var paragraph = Added(w, "Figure")["content"]!["children"]![0]!["children"]![0]!["children"]!.AsArray();
+        Assert.Equal(2, paragraph.Count);
+        Assert.Equal(["1 284", " dictées"], paragraph.Select(l => l!["text"]!.GetValue<string>()));
+        Assert.Equal(["600", "400"], paragraph.Select(l => l!["fontWeight"]!.GetValue<string>()));
+        Assert.Equal(["28", "14"], paragraph.Select(l => l!["fontSize"]!.GetValue<string>()));
+        Assert.Equal(["#000000", "#0067C0"], paragraph.Select(l => l!["fills"]![0]!["fillColor"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Draw_refuses_runs_with_text_or_on_a_rectangle_and_draws_nothing()
+    {
+        var w = await WorldWithExploration();
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w,
+            new ShapeSpec("text", "A", 0, 0, 100, 20, Text: "x", Runs: [new RunSpec("y")]),
+            new ShapeSpec("rectangle", "B", 0, 0, 100, 20, Runs: [new RunSpec("y")])));
+        Assert.Contains("give one of them", e.Message);
+        Assert.Contains("runs", e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Change_shapes_moves_a_shape_from_its_board_corner_and_what_is_inside_follows()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 100, 100, 400, 200),
+            new ShapeSpec("board", "Row", 10, 10, 300, 40, Inside: "Card"),
+            new ShapeSpec("text", "Label", 5, 5, 100, 20, Inside: "Row", Text: "Hi"),
+            new ShapeSpec("text", "Note", 10, 100, 100, 20, Inside: "Card", Text: "Long sentence"));
+        var text = await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
+        [
+            new ShapeChange("Card", "Row", X: 20, Y: 60),
+            new ShapeChange("Card", "Note", Width: 250),
+        ], Ct);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var row = Named(page, "Row");
+        Assert.Equal((120.0, 160.0, 300.0), (row["x"]!.GetValue<double>(), row["y"]!.GetValue<double>(), row["width"]!.GetValue<double>()));
+        Assert.Equal(420.0, row["selrect"]!["x2"]!.GetValue<double>());
+        var label = Named(page, "Label");
+        Assert.Equal((125.0, 165.0), (label["x"]!.GetValue<double>(), label["y"]!.GetValue<double>()));
+        Assert.Equal(125.0, label["points"]![0]!["x"]!.GetValue<double>());
+        var note = Named(page, "Note");
+        Assert.Equal((110.0, 200.0, 250.0), (note["x"]!.GetValue<double>(), note["y"]!.GetValue<double>(), note["width"]!.GetValue<double>()));
+        Assert.Contains("« Row » in « Card »: at 20,60 size 300×40", text);
     }
 }

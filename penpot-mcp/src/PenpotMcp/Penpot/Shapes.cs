@@ -7,6 +7,9 @@ public sealed record Rect(double X, double Y, double Width, double Height);
 /// <summary>A team font as Penpot stores it: the id of the uploaded font, its family and the weight of the variant.</summary>
 public sealed record TeamFont(Guid FontId, string Family, int Weight);
 
+/// <summary>A run of a text with its own color, font weight and size.</summary>
+public sealed record TextRun(string Text, string Color, double ColorOpacity, TeamFont? Font, int FontSize);
+
 /// <summary>Colors, corner radii, border and layer opacity of a board, a rectangle or an ellipse.</summary>
 public sealed record Look(
     string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
@@ -72,33 +75,39 @@ public static class Shapes
     public static JsonObject Text(
         Guid id, Guid pageId, Guid parentId, string name, Rect r, string text, int fontSize,
         string color = "#000000", double colorOpacity = 1, TeamFont? font = null, double? opacity = null, bool centred = false,
-        string? textAlign = null, string? verticalAlign = null)
+        string? textAlign = null, string? verticalAlign = null, IReadOnlyList<TextRun>? runs = null)
     {
         var obj = Base(id, "text", pageId, parentId, name, r);
         obj["growType"] = "fixed";
         if (opacity is { } o) obj["opacity"] = o;
-        var leaf = new JsonObject { ["text"] = text };
-        if (font is null)
+        static JsonObject Leaf(TextRun run)
         {
-            leaf["fontFamily"] = "sourcesanspro";
-            leaf["fontSize"] = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            leaf["fontWeight"] = "400";
+            var leaf = new JsonObject { ["text"] = run.Text };
+            var size = run.FontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (run.Font is not { } font)
+            {
+                leaf["fontFamily"] = "sourcesanspro";
+                leaf["fontSize"] = size;
+                leaf["fontWeight"] = "400";
+            }
+            else
+            {
+                var weight = font.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                leaf["fontId"] = "custom-" + font.FontId;
+                leaf["fontFamily"] = font.Family;
+                leaf["fontSize"] = size;
+                leaf["fontVariantId"] = "normal-" + weight;
+                leaf["fontWeight"] = weight;
+                leaf["fontStyle"] = "normal";
+            }
+            leaf["fills"] = Fills(run.Color, run.ColorOpacity);
+            return leaf;
         }
-        else
-        {
-            var weight = font.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            leaf["fontId"] = "custom-" + font.FontId;
-            leaf["fontFamily"] = font.Family;
-            leaf["fontSize"] = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            leaf["fontVariantId"] = "normal-" + weight;
-            leaf["fontWeight"] = weight;
-            leaf["fontStyle"] = "normal";
-        }
-        leaf["fills"] = Fills(color, colorOpacity);
+        var leaves = (runs ?? [new TextRun(text, color, colorOpacity, font, fontSize)]).Select(run => (JsonNode)Leaf(run)).ToArray();
         var paragraph = new JsonObject { ["type"] = "paragraph" };
         if (centred) textAlign = "center";
         if (textAlign is not null) paragraph["textAlign"] = textAlign;
-        paragraph["children"] = new JsonArray(leaf);
+        paragraph["children"] = new JsonArray(leaves);
         var root = new JsonObject { ["type"] = "root" };
         if (centred) verticalAlign = "center";
         if (verticalAlign is not null) root["verticalAlign"] = verticalAlign;
@@ -144,6 +153,32 @@ public static class Shapes
         obj["points"] = new JsonArray(Point(r.X, r.Y), Point(x2, r.Y), Point(x2, y2), Point(r.X, y2));
         obj["transform"] = Identity();
         obj["transformInverse"] = Identity();
+    }
+
+    /// <summary>The geometry attributes of a shape placed at r, for a mod-obj.</summary>
+    public static (string Attr, JsonNode? Val)[] Placed(Rect r)
+    {
+        var obj = new JsonObject { ["x"] = r.X, ["y"] = r.Y, ["width"] = r.Width, ["height"] = r.Height };
+        AddGeometry(obj, r);
+        return [("x", obj["x"]!.DeepClone()), ("y", obj["y"]!.DeepClone()), ("width", obj["width"]!.DeepClone()),
+            ("height", obj["height"]!.DeepClone()), ("selrect", obj["selrect"]!.DeepClone()), ("points", obj["points"]!.DeepClone())];
+    }
+
+    /// <summary>The geometry attributes of a shape moved by dx, dy, whatever its form, for a mod-obj.</summary>
+    public static (string Attr, JsonNode? Val)[] Moved(JsonObject shape, double dx, double dy)
+    {
+        static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
+        var sets = new List<(string, JsonNode?)> { ("x", D(shape["x"]) + dx), ("y", D(shape["y"]) + dy) };
+        if (shape["selrect"] is JsonObject sr)
+        {
+            var moved = (JsonObject)sr.DeepClone();
+            foreach (var k in new[] { "x", "x1", "x2" }) if (moved[k] is not null) moved[k] = D(moved[k]) + dx;
+            foreach (var k in new[] { "y", "y1", "y2" }) if (moved[k] is not null) moved[k] = D(moved[k]) + dy;
+            sets.Add(("selrect", moved));
+        }
+        if (shape["points"] is JsonArray pts)
+            sets.Add(("points", new JsonArray(pts.Select(p => (JsonNode)Point(D(p?["x"]) + dx, D(p?["y"]) + dy)).ToArray())));
+        return sets.ToArray();
     }
 
     private static JsonObject Point(double x, double y) => new() { ["x"] = x, ["y"] = y };

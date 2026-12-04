@@ -5,7 +5,11 @@ using PenpotMcp.Penpot;
 namespace PenpotMcp.Work;
 
 /// <summary>One change to a shape already drawn: its text, its color, or hiding it. Nothing is deleted.</summary>
-public sealed record ShapeChange(string Board, string? Shape = null, string? Text = null, string? Fill = null, bool? Hidden = null);
+public sealed record ShapeChange(string Board, string? Shape = null, string? Text = null, string? Fill = null, bool? Hidden = null,
+    double? X = null, double? Y = null, double? Width = null, double? Height = null)
+{
+    public bool Places => X is not null || Y is not null || Width is not null || Height is not null;
+}
 
 /// <summary>
 /// Changes shapes already drawn, found by the name of their top-level board and their own name, so
@@ -21,8 +25,10 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         if (changes.Count == 0) throw new ArgumentException("changes is empty: give at least one change.");
         foreach (var c in changes)
         {
-            if (c.Text is null && c.Fill is null && c.Hidden is null)
-                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, fill or hidden.");
+            if (c.Text is null && c.Fill is null && c.Hidden is null && !c.Places)
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, fill, hidden, x, y, width or height.");
+            if (c.Width is <= 0 || c.Height is <= 0)
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has a width or height that is not above 0.");
             if (c.Fill is not null) Shapes.ParseColor(c.Fill);
         }
 
@@ -94,22 +100,43 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 sets.Add(("position-data", null));
             }
             if (c.Hidden is { } hidden) { sets.Add(("hidden", hidden ? true : null)); said.Add(hidden ? "hidden" : "shown"); }
+            var moved = (X: 0.0, Y: 0.0);
+            if (c.Places)
+            {
+                static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
+                var frame = Guid.TryParse(Workspace.Str(shape["frameId"]), out var f) && f != id && objects.TryGetValue(f, out var fo) ? fo : null;
+                var (ox, oy) = frame is null ? (0.0, 0.0) : (D(frame["x"]), D(frame["y"]));
+                var r = new Rect(c.X is { } x ? ox + x : D(shape["x"]), c.Y is { } y ? oy + y : D(shape["y"]),
+                    c.Width ?? D(shape["width"]), c.Height ?? D(shape["height"]));
+                moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
+                sets.AddRange(Shapes.Placed(r));
+                if (isText && !(c.Text is not null || c.Fill is not null)) sets.Add(("position-data", null));
+                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}");
+            }
             if (shape["shapeRef"] is not null)
             {
                 var touched = new HashSet<string>((shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? ""));
                 if (isText && (c.Text is not null || c.Fill is not null)) touched.Add("content-group");
                 if (!isText && c.Fill is not null) touched.Add("fill-group");
                 if (c.Hidden is not null) touched.Add("visibility-group");
+                if (c.Places) touched.Add("geometry-group");
                 sets.Add(("touched", new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray())));
             }
             updates.Add(ComponentChanges.ModObj(id, pageId, sets.ToArray()));
+            if (moved != (0, 0))
+                foreach (var (inner, o) in Within(objects, id))
+                {
+                    var follow = Shapes.Moved(o, moved.X, moved.Y).ToList();
+                    if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
+                    updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
+                }
             lines.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {string.Join(", ", said)}");
         }
         await api.UpdateFileAsync(file, updates, ct);
         return $"changed {found.Count} shapes on {Workspace.Q(slot.Page.Name)}\n" + string.Join("\n", lines);
     }
 
-    private static IEnumerable<KeyValuePair<Guid, JsonObject>> Within(IReadOnlyDictionary<Guid, JsonObject> objects, Guid root)
+    internal static IEnumerable<KeyValuePair<Guid, JsonObject>> Within(IReadOnlyDictionary<Guid, JsonObject> objects, Guid root)
     {
         var queue = new Queue<Guid>();
         if (objects[root]["shapes"] is JsonArray top)
