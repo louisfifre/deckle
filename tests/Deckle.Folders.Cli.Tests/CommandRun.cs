@@ -31,6 +31,9 @@ internal sealed class CommandRun : IDisposable
 
     private AsideBin? _bin;
 
+    // Stands for Ctrl+C: cancel it before a call to stop a measuring.
+    public CancellationTokenSource Stop { get; } = new();
+
     public (int Exit, string Text) Call(params string[] args)
     {
         var output = new StringWriter();
@@ -38,7 +41,7 @@ internal sealed class CommandRun : IDisposable
             () => new DescribeKit(Describer, () => Describer.NotReady),
             Bin,
             photo => Taken.TryGetValue(photo.Name, out DateTime taken) ? taken : null);
-        int exit = new AgentCommandHandler(DataRoot, services).Run(args, output);
+        int exit = new AgentCommandHandler(DataRoot, services).Run(args, output, Stop.Token);
         return (exit, output.ToString().TrimEnd());
     }
 

@@ -7,7 +7,7 @@ internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices 
 {
     private const string Unknown = "unknown";
 
-    public int Run(string[] args, TextWriter output)
+    public int Run(string[] args, TextWriter output, CancellationToken cancel = default)
     {
         string command = Unknown;
         try
@@ -31,7 +31,7 @@ internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices 
                 return 0;
             }
 
-            var context = new CommandContext(moduleDirectory, CommandLineParser.Parse(spec, rest), services, output);
+            var context = new CommandContext(moduleDirectory, CommandLineParser.Parse(spec, rest), services, output, cancel);
             output.WriteLine(JsonOutput.Of(spec.Run(context)));
             DeckleFoldersSource.Log.AgentCommandRan(command);
             return 0;

@@ -20,6 +20,15 @@ internal static class Program
     private static int Run(string[] args)
     {
         string moduleDirectory = AppPaths.GetModuleDirectory(AppId);
-        return new AgentCommandHandler(moduleDirectory, AgentServices.Production(moduleDirectory)).Run(args, Console.Out);
+
+        // Ctrl+C stops a measuring (sizes, map) instead of killing the process:
+        // the command prints what it has.
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            try { stop.Cancel(); } catch (ObjectDisposedException) { }
+        };
+        return new AgentCommandHandler(moduleDirectory, AgentServices.Production(moduleDirectory)).Run(args, Console.Out, stop.Token);
     }
 }

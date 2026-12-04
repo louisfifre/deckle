@@ -8,11 +8,16 @@ internal sealed class CommandContext(
     string moduleDirectory,
     IReadOnlyDictionary<string, string> inputs,
     AgentServices services,
-    TextWriter output)
+    TextWriter output,
+    CancellationToken cancel = default)
 {
     public string ModuleDirectory { get; } = moduleDirectory;
 
     public AgentServices Services { get; } = services;
+
+    // Raised when the person or the agent stops the process (Ctrl+C): a command
+    // that measures stops and prints what it has.
+    public CancellationToken Cancel { get; } = cancel;
 
     public string Input(string name) => inputs[name];
 
