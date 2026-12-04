@@ -178,7 +178,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
-            lines.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {string.Join(", ", said)}");
+            lines.Add($"{(c.Shape is null ? "board " + Workspace.Q(c.Board) : $"{Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}")}: {string.Join(", ", said)}");
             if (Workspace.MainComponentOf(objects, id) is { } main && !mains.Contains(main)) mains.Add(main);
         }
         foreach (var main in mains) lines.Add($"{Workspace.Q(main)} {Workspace.LibraryUpdateNote}");
