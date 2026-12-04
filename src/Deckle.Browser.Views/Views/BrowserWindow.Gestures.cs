@@ -172,12 +172,11 @@ public sealed partial class BrowserWindow
         && (FindAll<TextBlock>(container).Any(t => t.Text == panel.Tooltip && t.Visibility == Visibility.Visible && t.ActualWidth > 0)
             || FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0));
 
-    /// <summary>Whether the tab's line draws its grip, the mark that says it
-    /// can be dragged.</summary>
-    public bool TabGripShownForReview(Guid id) =>
+    /// <summary>Whether the tab's line draws its close cross.</summary>
+    public bool TabCloseShownForReview(Guid id) =>
         _byId.TryGetValue(id, out PanelItem? panel)
         && TabList.ContainerFromItem(panel) is DependencyObject container
-        && FindAll<FontIcon>(container).Any(i => i.Glyph == Glyphs.Browser.Grip && i.Visibility == Visibility.Visible);
+        && FindAll<Button>(container).Any(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0);
 
     /// <summary>A middle click on the tab's line. Not a pointer event: the
     /// handler's own close.</summary>

@@ -285,11 +285,11 @@
                     </Button>
 
                     <!-- The tabs: a line is the icon first, the title, then on
-                         hover a grip, and the close button at the right edge,
-                         on hover or selection. Dragging a line reorders the
-                         session's tabs. A grip drawn on every line read as an
-                         odd mark and took the close button's place (Louis,
-                         2026-11-29): it shows only under the pointer. -->
+                         the close button at the right edge, on hover or
+                         selection. Dragging a line reorders the session's
+                         tabs; the line carries no grip, the cross is the only
+                         mark on it (Louis, 2026-12-03: a grip with no hand
+                         over it says nothing). -->
                     <ListView x:Name="TabList"
                               x:Uid="BrowserTabList"
                               Grid.Row="4"
@@ -321,7 +321,6 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.ContextFlyout>
                                         <MenuFlyout>
@@ -343,12 +342,7 @@
                                                Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
-                                    <FontIcon Grid.Column="2"
-                                              Glyph="{StaticResource Icon.Browser.Grip}" FontSize="14"
-                                              Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                              VerticalAlignment="Center"
-                                              Visibility="{x:Bind GripVisibility, Mode=OneWay}" />
-                                    <Button Grid.Column="3"
+                                    <Button Grid.Column="2"
                                             x:Uid="BrowserCloseTabButton"
                                             Tag="{x:Bind}"
                                             Style="{StaticResource SubtleButtonStyle}"

@@ -87,8 +87,6 @@
     <x:String x:Key="Icon.Browser.Mute">&#xE74F;</x:String>
     <!-- The plus: a new tab. -->
     <x:String x:Key="Icon.Browser.NewTab">&#xE710;</x:String>
-    <!-- The tab's drag grip. -->
-    <x:String x:Key="Icon.Browser.Grip">&#xE784;</x:String>
     <!-- Picture in picture. -->
     <x:String x:Key="Icon.Browser.PictureInPicture">&#xEE49;</x:String>
     <!-- The downloads button. -->

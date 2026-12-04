@@ -21,7 +21,7 @@ namespace Deckle.Browser.App;
 //      window's (the handler of the engine's event: see the step);
 //   4. a page longer than the window shows the engine's overlay scroll bars:
 //      they take no width from the page;
-//   5. a tab's line draws no grip at rest and draws it under the pointer;
+//   5. a tab's line under the pointer shows its close cross (the line has no grip);
 //      photographed with the pointer over a line (tab-hover);
 //   5b. the panel's width set at its edge is kept in the session and bounded;
 //   6. at rest the window does no work more often than once a second (the
@@ -150,12 +150,12 @@ internal static class WindowWalk
             + " const w = innerWidth - document.documentElement.clientWidth; d.remove(); return w; })()");
         Check("scrollbars-overlay-the-page", scroll.Trim() == "0", $"widthTakenByBar={scroll}");
 
-        // 5. The grip of a tab's line.
+        // 5. A tab's line under the pointer: the close cross shows (the line
+        // carries no grip; the cross is its only mark).
         Guid tab = browser.Session.Tabs[0].Id;
-        bool atRest = browser.TabGripShownForReview(tab);
         browser.HoverTabForReview(tab, true);
-        bool underPointer = await WaitUntil(() => browser.TabGripShownForReview(tab), 2000);
-        Check("tab-grip-only-under-pointer", !atRest && underPointer, $"atRest={atRest}; underPointer={underPointer}");
+        bool underPointer = await WaitUntil(() => browser.TabCloseShownForReview(tab), 2000);
+        Check("tab-close-shows-under-pointer", underPointer, $"underPointer={underPointer}");
         if (Wants("tab-hover"))
         {
             await Task.Delay(300);
