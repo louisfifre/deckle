@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Deckle.FolderMap;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 
@@ -21,6 +22,10 @@ internal sealed class FileRow : INotifyPropertyChanged
     private ImageSource? _largeIcon;
     private ImageSource? _tileIcon;
     private ImageSource? _thumbnail;
+    private ImageSource? _largeThumbnail;
+    private string? _poster;
+    private bool _posterLooked;
+    private bool _hideExtension;
     private string? _previewText;
     private CancellationTokenSource? _loading;
     private FileListDisplay _loadingDisplay;
@@ -44,6 +49,18 @@ internal sealed class FileRow : INotifyPropertyChanged
 
     public FolderEntry Entry { get; }
     public string Name => Entry.Name;
+
+    // The name under a gallery tile: the whole name, or without its extension
+    // when the person hides them (ViewProperties.HideExtensions). Everything
+    // else keeps Name.
+    public string GalleryName => EntryFormat.NameShown(Entry.Name, Entry.IsFolder, _hideExtension);
+
+    public void SetHideExtension(bool hide)
+    {
+        if (_hideExtension == hide) return;
+        _hideExtension = hide;
+        Notify(nameof(GalleryName));
+    }
     public string Glyph { get; }
     public string Modified { get; }
 
@@ -246,7 +263,41 @@ internal sealed class FileRow : INotifyPropertyChanged
         private set => Set(ref _largeIcon, value, nameof(LargeIcon), nameof(LargeGlyphVisibility));
     }
 
-    public Visibility LargeGlyphVisibility => _largeIcon is null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility LargeGlyphVisibility => _largeIcon is null && _largeThumbnail is null ? Visibility.Visible : Visibility.Collapsed;
+
+    // The large rows' picture of a photo or a video, or of a folder's poster,
+    // in the same 32-pixel cell as the icon: the icon stays until it arrives,
+    // so the row never changes height.
+    public ImageSource? LargeThumbnail
+    {
+        get => _largeThumbnail;
+        private set => Set(ref _largeThumbnail, value, nameof(LargeThumbnail), nameof(LargeGlyphVisibility), nameof(LargeIconVisibility));
+    }
+
+    public Visibility LargeIconVisibility => _largeThumbnail is null ? Visibility.Visible : Visibility.Collapsed;
+
+    // Photos and videos show their own picture in the large rows, where the
+    // shell has one to give (a format it cannot draw, a phone's HEIC without
+    // the codec, keeps its icon: the same answer as the gallery's).
+    private static bool HasOwnPicture(string path) =>
+        MapFileFamilies.Of(path) is MapFileFamily.Images or MapFileFamily.Videos;
+
+    // The path of the picture that stands for the item: a folder's poster,
+    // looked for once off the UI thread, or a photo or a video itself; null
+    // when it has none.
+    private async Task<string?> PicturePathAsync(CancellationToken token)
+    {
+        if (!Entry.IsFolder) return HasOwnPicture(Entry.Path) ? Entry.Path : null;
+        if (!_posterLooked)
+        {
+            string folder = Entry.Path;
+            string? found = await Task.Run(() => FolderPoster.Find(folder), token);
+            if (token.IsCancellationRequested) return null;
+            _poster = found;
+            _posterLooked = true;
+        }
+        return _poster;
+    }
 
     // The gallery's type icon, shown while there is no picture of the
     // content, and kept when there never is one.
@@ -303,11 +354,24 @@ internal sealed class FileRow : INotifyPropertyChanged
                     break;
                 case FileListDisplay.LargeRows when _largeIcon is null:
                     LargeIcon = await icons.GetAsync(Entry.Path, Entry.IsFolder, pixelSize, token);
+                    await LoadLargePictureAsync(icons, pixelSize, token);
+                    break;
+                case FileListDisplay.LargeRows:
+                    await LoadLargePictureAsync(icons, pixelSize, token);
                     break;
                 case FileListDisplay.Gallery:
                     if (_tileIcon is null) TileIcon = await icons.GetAsync(Entry.Path, Entry.IsFolder, pixelSize, token);
-                    // A folder has no picture of its own here: File Explorer's
-                    // folder previews are drawn from what it holds.
+                    // A folder shows its poster when it holds one, as File
+                    // Explorer does; none, it keeps its icon.
+                    if (Entry.IsFolder)
+                    {
+                        if (_thumbnail is not null) break;
+                        string? poster = await PicturePathAsync(token);
+                        if (poster is null || token.IsCancellationRequested) break;
+                        ImageSource? picture = await icons.GetThumbnailAsync(poster, thumbnailPixelSize, token);
+                        if (!token.IsCancellationRequested && picture is not null) Thumbnail = picture;
+                        break;
+                    }
                     // A text file shows its beginning, read off the UI thread;
                     // the shell has no picture of it to ask for.
                     if (!Entry.IsFolder && TextPreviewReader.Previews(Entry.Path))
@@ -330,6 +394,15 @@ internal sealed class FileRow : INotifyPropertyChanged
         }
     }
 
+    private async Task LoadLargePictureAsync(IFileIconProvider icons, int pixelSize, CancellationToken token)
+    {
+        if (_largeThumbnail is not null) return;
+        string? path = await PicturePathAsync(token);
+        if (path is null || token.IsCancellationRequested) return;
+        ImageSource? picture = await icons.GetThumbnailAsync(path, pixelSize, token);
+        if (!token.IsCancellationRequested && picture is not null) LargeThumbnail = picture;
+    }
+
     // A display's container went back to the recycle queue, or the display
     // was left: what that display was asking for is dropped, and the gallery's
     // picture let go. A load another display started meanwhile is not its to
@@ -341,6 +414,7 @@ internal sealed class FileRow : INotifyPropertyChanged
             _loading?.Cancel();
             _loading = null;
         }
+        if (display == FileListDisplay.LargeRows && _largeThumbnail is not null) LargeThumbnail = null;
         if (display == FileListDisplay.Gallery)
         {
             if (_thumbnail is not null) Thumbnail = null;

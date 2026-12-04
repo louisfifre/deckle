@@ -194,7 +194,8 @@
             </ListView.ItemTemplate>
         </ListView>
 
-        <!-- Large rows (12.16): a 32 px icon, the name, and under it the type,
+        <!-- Large rows (12.16): a 32 px icon (the picture of a photo, a video or a folder's poster once it
+             arrives), the name, and under it the type,
              size and date in the caption style the list's columns use. -->
         <ListView x:Name="LargeRows"
                   Grid.Row="2"
@@ -237,7 +238,11 @@
                                       FontSize="24"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                       Visibility="{x:Bind LargeGlyphVisibility, Mode=OneWay}" />
-                            <Image Source="{x:Bind LargeIcon, Mode=OneWay}" Stretch="Uniform" />
+                            <Image Source="{x:Bind LargeIcon, Mode=OneWay}" Stretch="Uniform"
+                                   Visibility="{x:Bind LargeIconVisibility, Mode=OneWay}" />
+                            <!-- A photo's or a video's picture, or a folder's
+                                 poster, in the icon's own 32 px cell. -->
+                            <Image Source="{x:Bind LargeThumbnail, Mode=OneWay}" Stretch="Uniform" />
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <Grid>
@@ -379,7 +384,7 @@
                                                   MenuClick="OnRowMenuClick" />
                         </Grid>
                         <TextBlock Margin="4,0"
-                                   Text="{x:Bind Name}"
+                                   Text="{x:Bind GalleryName, Mode=OneWay}"
                                    TextAlignment="Center"
                                    TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis"
