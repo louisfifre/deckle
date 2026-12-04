@@ -2682,6 +2682,25 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_resizes_a_plain_board_without_touching_its_children_or_its_parent()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "PanelRoot", 0, 0, 400, 300),
+            new ShapeSpec("board", "TabList", 10, 10, 300, 40, Inside: "PanelRoot"),
+            new ShapeSpec("rectangle", "Tab", 5, 5, 80, 30, Inside: "TabList"));
+        var before = w.Fake.PageNamed(w.App, "Work").Objects.ToDictionary(o => o.Key, o => o.Value.ToJsonString());
+        await ChangeOnWork(w, new ShapeChange("TabList", Height: 90));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(90.0, Named(page, "TabList")["height"]!.GetValue<double>());
+        foreach (var name in new[] { "PanelRoot", "Tab" })
+        {
+            var shape = Named(page, name);
+            Assert.Equal(before[Guid.Parse(shape["id"]!.GetValue<string>())], shape.ToJsonString());
+        }
+    }
+
+    [Fact]
     public async Task Change_shapes_moves_and_resizes_the_points_of_a_path_with_its_box_and_a_board_move_carries_them()
     {
         var w = await WorldWithExploration();
