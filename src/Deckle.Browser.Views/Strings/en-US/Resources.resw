@@ -99,6 +99,12 @@
   <data name="BrowserFullScreenButton.AutomationProperties.Name" xml:space="preserve">
     <value>Full screen (F11)</value>
   </data>
+  <data name="BrowserCaptureButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
+  </data>
+  <data name="BrowserCaptureButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
+  </data>
   <data name="BrowserBackButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Back</value>
   </data>

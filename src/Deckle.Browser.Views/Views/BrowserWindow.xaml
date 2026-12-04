@@ -80,8 +80,8 @@
                                            PointerReleased="OnPanelGripReleased"
                                            PointerCaptureLost="OnPanelGripCaptureLost" />
 
-                    <!-- The button row: on the left the pane toggle and full
-                         screen (room after them for one more), on the right
+                    <!-- The button row: on the left the pane toggle, full
+                         screen and capture, on the right
                          back, forward and reload (Louis, 2026-12-03). It is
                          the window's drag region (SetTitleBar). In the rail
                          the two groups stand one above the other, in one
@@ -114,6 +114,13 @@
                                     Width="36" Height="32" Padding="0"
                                     Click="OnFullScreenClick">
                                 <FontIcon Glyph="{StaticResource Icon.Browser.FullScreen}" FontSize="12" />
+                            </Button>
+                            <Button x:Name="CaptureButton"
+                                    x:Uid="BrowserCaptureButton"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    Width="36" Height="32" Padding="0"
+                                    Click="OnCaptureClick">
+                                <FontIcon Glyph="{StaticResource Icon.Browser.Capture}" FontSize="12" />
                             </Button>
                         </StackPanel>
                         <TextBlock x:Name="PrivateLabel"

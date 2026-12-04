@@ -163,5 +163,7 @@ public sealed partial class BrowserWindow
         _captureFlyout.ShowAt(CaptureAnchor);
     }
 
-    private FrameworkElement CaptureAnchor => PageCard;
+    // The button when the row shows it; in full screen the panel is gone and the page card stands in.
+    private FrameworkElement CaptureAnchor =>
+        CaptureButton.IsLoaded && CaptureButton.ActualWidth > 0 && Nav.IsPaneVisible ? CaptureButton : PageCard;
 }

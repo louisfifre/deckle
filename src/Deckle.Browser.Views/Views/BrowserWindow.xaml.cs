@@ -212,6 +212,7 @@ public sealed partial class BrowserWindow : Window
 
     // The button runs what F11 runs.
     private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
+    private void OnCaptureClick(object sender, RoutedEventArgs e) => _ = CapturePageAsync();
 
     // The rail shows the icons: the button row in a column, the tiles and the
     // lines as far as they fit; the address field needs the open pane. A
