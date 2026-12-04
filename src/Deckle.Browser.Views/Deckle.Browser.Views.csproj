@@ -21,6 +21,8 @@
   <ItemGroup>
     <!-- The fixed script the hidden converter web view runs (UboConverter). -->
     <EmbeddedResource Include="Views/ubo-converter.js" LogicalName="Deckle.Browser.Views.ubo-converter.js" />
+    <EmbeddedResource Include="Reader/Readability.js" LogicalName="Deckle.Browser.Views.Readability.js" />
+    <EmbeddedResource Include="Reader/Readability-readerable.js" LogicalName="Deckle.Browser.Views.Readability-readerable.js" />
   </ItemGroup>
 
   <ItemGroup>

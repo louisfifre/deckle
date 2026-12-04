@@ -963,6 +963,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageCapture.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
+│   │   ├── ReaderDocument.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -1039,6 +1040,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
 │   │   │   ├── BrowserWindow.PanelWidth.cs
+│   │   │   ├── BrowserWindow.Reader.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
@@ -3154,6 +3156,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageCaptureTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
+│   │   ├── ReaderDocumentTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs

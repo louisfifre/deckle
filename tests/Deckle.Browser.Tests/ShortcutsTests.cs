@@ -37,6 +37,7 @@ public sealed class ShortcutsTests
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
     [InlineData("S", true, true, false, ShortcutCommand.CapturePage)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
+    [InlineData("F9", false, false, false, ShortcutCommand.ReaderView)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
     [InlineData("H", true, false, false, ShortcutCommand.ShowHistory)]

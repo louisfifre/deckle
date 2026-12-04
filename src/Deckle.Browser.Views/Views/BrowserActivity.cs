@@ -59,6 +59,7 @@ public enum BrowserGesture
     BookmarkRemove,
     BookmarksOpen,
     BookmarkChosen,
+    ReaderView,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

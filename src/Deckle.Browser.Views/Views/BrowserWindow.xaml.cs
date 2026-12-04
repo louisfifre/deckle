@@ -491,6 +491,7 @@ public sealed partial class BrowserWindow : Window
         {
             LastNavigationForReview = (args.IsSuccess, args.HttpStatusCode, args.WebErrorStatus.ToString());
             OnNavigationCompleted(panel, args);
+            if (args.IsSuccess && _app is null) ProbeReader(panel, core);
             AdblockNavigationCompleted(panel, core);
             if (args.IsSuccess && !_isPrivate) _history.Record(core.Source, core.DocumentTitle, DateTimeOffset.UtcNow);
             if (_shown == panel) UpdateHistoryButtons();
@@ -773,7 +774,8 @@ public sealed partial class BrowserWindow : Window
     private void GoBack()
     {
         using var gesture = new GestureScope(BrowserGesture.Back);
-        if (ShownCore?.CanGoBack == true) ShownCore.GoBack();
+        if (_shown is { Reader: ReaderState.Reading } reading && ShownCore is { } readingCore) LeaveReader(reading, readingCore);
+        else if (ShownCore?.CanGoBack == true) ShownCore.GoBack();
     }
 
     private void OnForwardClick(object sender, RoutedEventArgs e) => GoForward();

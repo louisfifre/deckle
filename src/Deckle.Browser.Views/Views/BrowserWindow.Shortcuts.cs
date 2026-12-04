@@ -86,6 +86,7 @@ public sealed partial class BrowserWindow
                 break;
             case ShortcutCommand.NextPane: MovePaneFocus(+1); break;
             case ShortcutCommand.PreviousPane: MovePaneFocus(-1); break;
+            case ShortcutCommand.ReaderView: _ = ToggleReaderAsync(); break;
         }
     }
 

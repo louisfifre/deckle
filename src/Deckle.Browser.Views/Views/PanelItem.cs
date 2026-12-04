@@ -32,6 +32,8 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     /// (AutoPictureInPicture), so that coming back closes it; never set for a window the person opened.</summary>
     public bool PictureInPictureEntered { get; set; }
 
+    public ReaderState Reader { get; set; }
+
     /// <summary>What the page's card says above the page, if anything.</summary>
     public PageNotice Notice { get; set; }
 
