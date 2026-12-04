@@ -182,7 +182,7 @@ public static class ToolCatalog
                 throw new ArgumentException($"A shape has unknown properties {string.Join(", ", unknown.Select(u => $"« {u} »"))}: use {string.Join(", ", ShapeProperties)}.");
             result.Add(new ShapeSpec(
                 Args.Required(s, "kind"), Args.Required(s, "name"),
-                Args.Number(s, "x"), Args.Number(s, "y"), Args.Number(s, "width"), Args.Number(s, "height"),
+                Args.Number(s, "x"), Args.Number(s, "y"), Size(s, "width"), Size(s, "height"),
                 Args.Optional(s, "inside"), Args.Optional(s, "fill"), Args.Optional(s, "text"),
                 Args.OptionalInt(s, "font_size"), Args.Optional(s, "component"),
                 ParseRadius(s), Args.Optional(s, "stroke"), Args.OptionalNumber(s, "stroke_width"),
@@ -197,6 +197,10 @@ public static class ToolCatalog
         }
         return result;
     }
+
+    /// <summary>A component may omit its size (0 then stands for its own); any other shape must give it.</summary>
+    private static double Size(JsonObject s, string name) =>
+        Args.Optional(s, "kind") == "component" ? Args.OptionalNumber(s, name) ?? 0 : Args.Number(s, name);
 
     private static readonly string[] ShapeProperties =
     [
@@ -379,8 +383,8 @@ public static class ToolCatalog
                 ["name"] = Str("Name of the shape."),
                 ["x"] = Num("Left edge: in the board given by inside, from its left edge; otherwise in page coordinates."),
                 ["y"] = Num("Top edge: in the board given by inside, from its top edge; otherwise in page coordinates."),
-                ["width"] = Num("Width in pixels; a component keeps its own width unless it is wider, which widens its label too."),
-                ["height"] = Num("Height in pixels; a component keeps its own size."),
+                ["width"] = Num("Width in pixels. Required, except for a component: it keeps its own width (omit width) unless given wider, which widens its label too; a component without a label cannot be widened."),
+                ["height"] = Num("Height in pixels. Required, except for a component, which keeps its own height (omit height)."),
                 ["inside"] = Str("Board that holds the shape; omit for the page itself."),
                 ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color."),
                 ["text"] = Str("Text of a text shape; for a component, the text that replaces its label."),
@@ -452,7 +456,7 @@ public static class ToolCatalog
                 ["fill_gradient"] = Gradient("Linear gradient fill for a board, a rectangle or an ellipse, instead of fill; points are fractions of the shape's box; divide XAML Absolute pixels by the width or height."),
                 ["stroke_gradient"] = Gradient("Linear gradient border for a board, a rectangle or an ellipse, instead of stroke; points are fractions of the shape's box; divide XAML Absolute pixels by the width or height."),
             },
-            ["required"] = new JsonArray("kind", "name", "x", "y", "width", "height"),
+            ["required"] = new JsonArray("kind", "name", "x", "y"),
             ["additionalProperties"] = false,
         };
         return new JsonObject

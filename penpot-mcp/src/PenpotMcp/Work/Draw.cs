@@ -251,8 +251,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component"))
             throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon or component.");
         if (string.IsNullOrWhiteSpace(s.Name)) throw new ArgumentException("A shape has no name: give each shape a name.");
-        if (s.Width <= 0 || s.Height <= 0)
-            throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0.");
+        // A component without width or height keeps its own size (0 stands for omitted).
+        if (s.Kind == "component" ? !(s.Width >= 0 && s.Height >= 0) : !(s.Width > 0 && s.Height > 0))
+            throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0" +
+                                        (s.Kind == "component" ? ", or omitted to keep the component's size." : "."));
 
         if (s.Fill is not null)
         {

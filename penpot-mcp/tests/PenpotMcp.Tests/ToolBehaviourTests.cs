@@ -654,6 +654,26 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_wider_one_without_label_names_that_size()
+    {
+        var w = await WorldWithExploration();
+        var text = await DrawOnWork(w, new ShapeSpec("component", "Go", 10, 20, 0, 0, Component: "Button"));
+        Assert.Equal(120, Named(w.Fake.PageNamed(w.App, "Work"), "Go")["width"]!.GetValue<double>());
+        Assert.EndsWith("120×40", text);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("component", "Wide", 0, 0, 300, 0, Component: "Button")));
+        Assert.Contains("omit width or give its own width (120 x 40)", e.Message);
+
+        var call = (JsonObject)JsonNode.Parse("""{"application":"Outpost Tools","page":"Work","shapes":[{"kind":"component","name":"Via","x":0,"y":0,"component":"Button"}]}""")!;
+        var tool = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
+            new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false)).Single(t => t.Name == "draw_shapes");
+        await tool.Handler(call, Ct);
+        Assert.Equal(40, Named(w.Fake.PageNamed(w.App, "Work"), "Via")["height"]!.GetValue<double>());
+        var rect = (JsonObject)JsonNode.Parse("""{"application":"Outpost Tools","page":"Work","shapes":[{"kind":"rectangle","name":"R","x":0,"y":0}]}""")!;
+        await Assert.ThrowsAsync<ArgumentException>(() => tool.Handler(rect, Ct));
+    }
+
+    [Fact]
     public async Task Find_designs_gives_a_component_its_texts_and_note_and_an_application_its_design_system_and_pages()
     {
         var w = WorldWithInfoBar();

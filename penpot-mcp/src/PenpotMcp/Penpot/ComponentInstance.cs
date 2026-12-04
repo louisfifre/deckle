@@ -103,8 +103,11 @@ public static class ComponentInstance
         JsonObject? labelShape = null;
         if (label is not null || widen > 0)
         {
+            var own = (JsonObject)added[0]["obj"]!;
             labelShape = texts.FirstOrDefault(o => !IsGlyph(o))
-                ?? throw new InvalidOperationException($"{name}: the component has no label to change: omit text and width.");
+                ?? throw new InvalidOperationException(
+                    $"{name}: the component has no label to change: omit text, and omit width or give its own width " +
+                    $"({own["width"]?.GetValue<double>():0.##} x {own["height"]?.GetValue<double>():0.##}).");
         }
         if (label is not null)
         {
