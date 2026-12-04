@@ -66,7 +66,6 @@ public sealed partial class FoldersWindow
         Visibility wide = narrow ? Visibility.Collapsed : Visibility.Visible;
         ForwardButton.Visibility = wide;
         RefreshButton.Visibility = wide;
-        Address.ShowsCurrentOnly = narrow;
 
         if (narrow == _narrow) return;
         _narrow = narrow;
