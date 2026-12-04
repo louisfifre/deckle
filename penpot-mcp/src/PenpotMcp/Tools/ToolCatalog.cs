@@ -415,7 +415,7 @@ public static class ToolCatalog
                 ["width"] = Num("Width in pixels. Required, except for a component: it keeps its own width (omit width). A component takes any width: what spans its width stretches with it, its label stretches, every other shape keeps its distance to the nearest edge; never below what keeps its shapes inside, and the reply then says the width drawn."),
                 ["height"] = Num("Height in pixels. Required, except for a component, which keeps its own height (omit height); a component takes any height, its shapes following as for width."),
                 ["inside"] = Str("Board that holds the shape, by its name, or Parent/Child[/...] when several boards of the page share the name (copy_board keeps the names of the inner boards); a board drawn earlier in the same call wins a bare name; omit for the page itself."),
-                ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color."),
+                ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color. A board, a rectangle or an ellipse with a stroke (or stroke_gradient) and no fill nor fill_gradient has no fill; with neither stroke nor fill it gets the default fill (white for a board, grey for the others)."),
                 ["text"] = Str("Text of a text shape; for a component, the text that replaces its label."),
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels, for a text or an icon." },
                 ["radius"] = new JsonObject

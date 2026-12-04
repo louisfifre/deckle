@@ -12,7 +12,7 @@ public sealed record TextRun(string Text, string Color, double ColorOpacity, Tea
 
 /// <summary>Colors, corner radii, border and layer opacity of a board, a rectangle or an ellipse.</summary>
 public sealed record Look(
-    string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
+    string? FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
     string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null,
     Gradient? FillGradient = null, Gradient? StrokeGradient = null, IReadOnlyList<Shadow>? Shadows = null,
     double? BackgroundBlur = null, string StrokeAlignment = "inner");
@@ -213,7 +213,7 @@ public static class Shapes
 
     private static JsonArray Fills(Look look)
     {
-        if (look.FillGradient is not { } g) return Fills(look.FillColor, look.FillOpacity);
+        if (look.FillGradient is not { } g) return look.FillColor is null ? new JsonArray() : Fills(look.FillColor, look.FillOpacity);
         return new JsonArray(new JsonObject { ["fillColorGradient"] = GradientNode(g), ["fillOpacity"] = 1 });
     }
 

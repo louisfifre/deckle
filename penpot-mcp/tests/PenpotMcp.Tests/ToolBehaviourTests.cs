@@ -553,6 +553,25 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_gives_a_board_rectangle_or_ellipse_with_a_stroke_and_no_fill_no_fill_and_keeps_the_default_fill_when_neither_is_given()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Frame", 0, 0, 100, 100, Stroke: "#112233"),
+            new ShapeSpec("rectangle", "Outline", 0, 0, 10, 10, Inside: "Frame", Stroke: "#112233"),
+            new ShapeSpec("ellipse", "Ring", 0, 0, 10, 10, Inside: "Frame", Stroke: "#112233"),
+            new ShapeSpec("rectangle", "Filled", 20, 0, 10, 10, Inside: "Frame", Stroke: "#112233", Fill: "#FF0000"),
+            new ShapeSpec("rectangle", "Plain", 40, 0, 10, 10, Inside: "Frame"));
+        foreach (var name in new[] { "Frame", "Outline", "Ring" })
+        {
+            Assert.Empty(Added(w, name)["fills"]!.AsArray());
+            Assert.Single(Added(w, name)["strokes"]!.AsArray());
+        }
+        Assert.Equal("#FF0000", Added(w, "Filled")["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal(Draw.DefaultRectangleFill, Added(w, "Plain")["fills"]![0]!["fillColor"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Draw_an_icon_is_a_centred_glyph_in_the_icon_font()
     {
         var w = await WorldWithExploration();

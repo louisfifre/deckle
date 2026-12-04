@@ -275,9 +275,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private static Look LookOf(ShapeSpec s, string defaultFill)
     {
+        var bare = s.Fill is null && s.FillGradient is null && (s.Stroke is not null || s.StrokeGradient is not null);
         var (fill, fillOpacity) = Shapes.ParseColor(s.Fill ?? defaultFill);
         var (stroke, strokeOpacity) = s.Stroke is null ? (null, 1) : Shapes.ParseColor(s.Stroke);
-        return new Look(fill, fillOpacity, s.Radius, stroke, strokeOpacity, s.StrokeWidth ?? 1, s.Opacity,
+        return new Look(bare ? null : fill, fillOpacity, s.Radius, stroke, strokeOpacity, s.StrokeWidth ?? 1, s.Opacity,
             ToGradient(s.FillGradient), ToGradient(s.StrokeGradient),
             s.Shadows?.Select(sh =>
             {
