@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Deckle.Folders.Views;
 
 // The button of three dots of one row or tile, in the three displays of the
-// file tool and in the photo tool's gallery. It shows while the pointer is
+// file tool, in the photo tool's gallery and in the map's list. It shows while the pointer is
 // over the row, while the row is selected, while the keyboard's focus is on
 // the row or on it, and always once a finger has touched a row, which has no
 // pointer to hover with; otherwise it is transparent in its place: the room it
@@ -53,7 +53,7 @@ internal sealed partial class ItemMenuButton : UserControl
     }
 
     // Raised with this control as the sender; its DataContext is the row's
-    // item, a FileRow or a PhotoTile.
+    // item, a FileRow, a PhotoTile or a MapRow.
     public event RoutedEventHandler? MenuClick;
 
     // Over a picture (the gallery's tiles): the frame that keeps the dots
@@ -183,6 +183,7 @@ internal sealed partial class ItemMenuButton : UserControl
         {
             FileRow row => row.Name,
             PhotoTile tile => tile.Name,
+            MapRow row => row.Name,
             _ => "",
         };
         AutomationProperties.SetName(MoreButton, FoldersText.Format("Files_More_Name_Format", name));

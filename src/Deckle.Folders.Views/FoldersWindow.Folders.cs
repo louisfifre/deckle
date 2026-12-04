@@ -22,23 +22,25 @@ public sealed partial class FoldersWindow
     private const string ChangeIconGlyph = "";     // Edit, the pencil
     private const string RemoveGlyph = "";         // Remove, the minus
 
-    // The pane's items before the added folders: "Home", then its separator
-    // (FoldersWindow.xaml). The folders in no group follow them, then one item
-    // per group, each holding its folders.
-    private const int PaneLeadingItems = 2;
+    // The pane's items before the added folders: "Home", its separator and the
+    // rail's plus item (FoldersWindow.xaml); the title line of the added
+    // folders is the pane's header, pinned above them. One item per group follows them, each holding its
+    // folders, by the name of the group, then the folders in no group.
+    private const int PaneLeadingItems = 3;
 
     // The "..." button's slot at the end of an item, the same on every item,
     // shown or not, so no name shifts when the button appears.
     private const double MoreSlotWidth = 32;
 
     // How far a folder item's content reaches past the right edge
-    // NavigationViewItem gives it: its template keeps 14 px for the expand
-    // chevron and 8 px of the content's own margin on every item, so on a
-    // folder, which has no chevron, the "..." stood 22 px from the item's
-    // edge (Louis, 2026-12-02: "pas vraiment calés à droite"). The content
-    // takes 18 of them back and the button ends 4 px from the edge. A group
-    // keeps them: its chevron sits there.
-    private const double FolderTrailingInset = 18;
+    // NavigationViewItem gives it: its template keeps 4 px of LayoutRoot's
+    // margin, 14 px for the expand chevron and 8 px of the content's own
+    // margin on every item, so on a folder, which has no chevron, the "..."
+    // stood 26 px from the item's edge (Louis, 2026-12-02: "pas vraiment calés
+    // à droite"). The content takes 22 of them back and the button ends 4 px
+    // from the edge; 18, which left out LayoutRoot's margin, ended it at 8
+    // (self-check, 2026-12-04). A group keeps them: its chevron sits there.
+    private const double FolderTrailingInset = 22;
 
 
     private readonly AddedFolderStore _folders;
@@ -71,8 +73,9 @@ public sealed partial class FoldersWindow
     // What the store holds, in the order the pane and Home show it.
     private FolderGrouping Grouping => FolderGrouping.Of(_folders.Folders, _folders.Groups);
 
-    // One item per added folder, after Home and its separator: the folders in
-    // no group first, then each group as an item with its folders under it.
+    // One item per added folder, after the title line: each group as an item
+    // with its folders under it, by the name of the group, then the folders
+    // in no group, last.
     // Reduced to the icon, an item says its name and path on hover and to a
     // screen reader; opened, it shows the icon and the name on one line
     // (boards 24/11, A2; the path stays in the tooltip), and the "..." button
@@ -90,6 +93,7 @@ public sealed partial class FoldersWindow
     private void SyncFolderItems()
     {
         HookPaneInputOnce();
+        ShowAddAffordance(Nav.IsPaneOpen);
         FolderGrouping grouping = Grouping;
         IReadOnlyList<AddedFolder> folders = _folders.Folders;
 
@@ -117,18 +121,21 @@ public sealed partial class FoldersWindow
         }
 
         int at = PaneLeadingItems;
-        foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
-
         foreach (GroupedFolders grouped in grouping.Groups)
         {
             GroupItem group = GroupItemFor(grouped.Group);
+            int heldBefore = group.Item.MenuItems.Count;
             Put(group, null, at++);
             int inside = 0;
             foreach (AddedFolder folder in grouped.Folders) Put(FolderItemFor(folder), group, inside++);
             group.Show(grouped);
+            SettleGroupExpansion(group, heldBefore);
         }
 
+        foreach (AddedFolder folder in grouping.Ungrouped) Put(FolderItemFor(folder), null, at++);
+
         FitPaneToLabels();
+        FitFolderTreeHeightSoon();
         if (Place is { } place) SelectFolderItem(place.Root);
         // The tiles of Home follow the store as the pane does.
         else if (AtHome) ShowHome();
@@ -172,12 +179,39 @@ public sealed partial class FoldersWindow
             item = _spareGroupItems.Count > 0 ? _spareGroupItems.Pop() : NewGroupItem();
             _groupItems.Add(item);
             item.Group = group;
-            item.Item.IsExpanded = !_collapsedGroups.Contains(group.Id);
         }
         item.Group = group;
         item.SetPaneOpen(Nav.IsPaneOpen);
         return item;
     }
+
+    // Brings a group item to open or folded as the person left it, once its
+    // folders are in it. NavigationViewItem decides whether to draw its
+    // children when IsExpanded changes, not when they arrive: a group set
+    // expanded while it held none (a new item, a spare, a group made empty
+    // that its first folder then fills) kept IsExpanded true with its folders
+    // not drawn, so the chevron stood down and nothing was open, and the first
+    // click folded it instead of opening it (Louis, 2026-12-02: "le chevron se
+    // baisse, puis il ne se passe rien"). So when the item had no folder
+    // before this sync and has some now, it is folded and opened again, which
+    // makes NavigationView draw the folders it now holds. The two changes are
+    // not the person folding the group.
+    private void SettleGroupExpansion(GroupItem group, int heldBefore)
+    {
+        if (heldBefore != 0 || group.Item.MenuItems.Count == 0) return;
+        bool open = !_collapsedGroups.Contains(group.Group.Id);
+        bool wasSettling = _settlingExpansion;
+        _settlingExpansion = true;
+        try
+        {
+            group.Item.IsExpanded = false;
+            group.Item.IsExpanded = open;
+        }
+        finally { _settlingExpansion = wasSettling; }
+    }
+
+    // Set while SettleGroupExpansion folds and opens a group again.
+    private bool _settlingExpansion;
 
     // Puts an item at this index of the list that holds its place: the pane's
     // own, or the group's. An item already there stays; one elsewhere is
@@ -371,8 +405,16 @@ public sealed partial class FoldersWindow
         Nav.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler(OnPanePointerLeft), true);
         Nav.PaneOpening += (_, _) => OnPaneTransition();
         Nav.PaneClosing += (_, _) => OnPaneTransition();
-        Nav.Expanding += (_, args) => OnGroupExpansionChanged(args.ExpandingItemContainer, true);
-        Nav.Collapsed += (_, args) => OnGroupExpansionChanged(args.CollapsedItemContainer, false);
+        Nav.Expanding += (_, args) =>
+        {
+            OnGroupExpansionChanged(args.ExpandingItemContainer, true);
+            FitFolderTreeHeightSoon();
+        };
+        Nav.Collapsed += (_, args) =>
+        {
+            OnGroupExpansionChanged(args.CollapsedItemContainer, false);
+            FitFolderTreeHeightSoon();
+        };
     }
 
     // NavigationView's own change is done once the dispatcher gets to this.
@@ -386,8 +428,20 @@ public sealed partial class FoldersWindow
         });
     }
 
+    // The opened pane adds from the plus button of the title line, the pane's
+    // pinned header; the rail has no room for a title line, so it is hidden
+    // there and the rail's own item stands in.
+    private void ShowAddAffordance(bool open)
+    {
+        AddItem.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        FoldersHeadingLine.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void SetItemsPaneOpen(bool open)
     {
+        ShowAddAffordance(open);
+        UpdateFolderTreeVisibility();
+        FitFolderTreeHeightSoon();
         foreach (PaneItem item in PaneItems) item.SetPaneOpen(open);
         // NavigationView folds the groups as the rail takes the pane; the
         // opened pane shows each as the person left it.
@@ -592,7 +646,7 @@ public sealed partial class FoldersWindow
     private void ShowUnreachable(AddedFolder root, AddedFolderReachability reach)
     {
         _showing?.Cancel();
-        CentreProgress.Visibility = Visibility.Collapsed;
+        CentreReading.End();
         _showingFolder = false;
         Select(null, null);
         SetToolButtonsEnabled(false);

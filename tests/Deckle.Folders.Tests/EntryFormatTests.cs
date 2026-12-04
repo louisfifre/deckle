@@ -50,4 +50,14 @@ public sealed class EntryFormatTests
         string summary = EntryFormat.Summary("Dossier de fichiers", null, new DateTime(2023, 12, 31), " · ", French);
         Assert.Equal("Dossier de fichiers · 31/12/2023", summary);
     }
+
+    [Theory]
+    [InlineData("Plan.pdf", false, true, "Plan")]
+    [InlineData("archive.tar.gz", false, true, "archive.tar")]
+    [InlineData("Plan.pdf", false, false, "Plan.pdf")]
+    [InlineData("v1.2 notes", true, true, "v1.2 notes")]
+    [InlineData(".gitignore", false, true, ".gitignore")]
+    [InlineData("Makefile", false, true, "Makefile")]
+    public void TheGalleryNameLosesItsExtensionOnlyWhenHidden(string name, bool isFolder, bool hide, string expected) =>
+        Assert.Equal(expected, EntryFormat.NameShown(name, isFolder, hide));
 }

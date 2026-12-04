@@ -355,6 +355,18 @@ public sealed class MapInventoryTests
     }
 
     [Fact]
+    public void AnItemHasTheSizeOfItsFileAndAServerHasNone()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+
+        Assert.All(map.Items.Where(i => i.Kind != MapItemKind.McpServer),
+            i => Assert.Equal(new FileInfo(i.Path).Length, i.Size));
+        Assert.All(map.Items.Where(i => i.Kind == MapItemKind.McpServer), i => Assert.Null(i.Size));
+        Assert.Contains(map.Items, i => i.Size > 0);
+    }
+
+    [Fact]
     public void ACancelledMapStops()
     {
         using var scratch = new ScratchFolder();

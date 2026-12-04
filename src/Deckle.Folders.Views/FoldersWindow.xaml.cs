@@ -39,10 +39,12 @@ public sealed partial class FoldersWindow : Window
         Address.IconChosen += OnFolderIconChosen;
 
         BuildToolButtons();
+        WireContentBar();
         // Open the first time (boards 24/11, A2), then as the user left it
         // (specs/navigation-pane/deckle-navigation-pane.md). Attached before the items, which
         // read whether the pane is open.
         _pane = NavigationPane.Attach(Nav, windowKey: "folders", openAtFirst: true);
+        HookFolderTree();
         SyncFolderItems();
         // The icon provider's shell threads end with the window.
         Closed += (_, _) => _icons.Dispose();
@@ -83,10 +85,11 @@ public sealed partial class FoldersWindow : Window
             Math.Min((int)(800 * scale), work.Height)));
 
         var presenter = OverlappedPresenter.Create();
-        // The narrowest layout is the narrow one (FoldersWindow.Widths.cs): Back
-        // and Up, the current folder's name, the tools as icons and the details
-        // toggle hold whole in the top row from here up.
-        presenter.PreferredMinimumWidth = (int)(640 * scale);
+        // The narrowest layout is the narrow one (FoldersWindow.Widths.cs), down
+        // to 500 DIPs, about as narrow as File Explorer goes: the pane minimal,
+        // the bar's buttons as glyphs, Back and Up, the path folded by its own
+        // "...", and the details panel closed or laid over the content.
+        presenter.PreferredMinimumWidth = (int)(500 * scale);
         presenter.PreferredMinimumHeight = (int)(480 * scale);
         AppWindow.SetPresenter(presenter);
     }
@@ -101,6 +104,7 @@ public sealed partial class FoldersWindow : Window
         // The active tool may say what Refresh does for it (FoldersWindow.Tools.cs).
         SetRefreshLabel(null);
         Label(SearchButton, "Search");
+        Label(TopRowMore, "TopRow_More");
         ToolTipService.SetToolTip(DetailsToggle, FoldersText.Get("Details_Toggle_Tip"));
         AutomationProperties.SetName(DetailsToggle, FoldersText.Get("Details_Toggle"));
         AutomationProperties.SetName(ToolButtons, FoldersText.Get("Tools_Group"));
@@ -108,6 +112,7 @@ public sealed partial class FoldersWindow : Window
         AutomationProperties.SetName(Nav, FoldersText.Get("Folders_Pane"));
         HomeItem.Content = FoldersText.Get("Nav_Home");
         AddItem.Content = FoldersText.Get("Folders_AddMenu");
+        Label(AddButton, "Folders_AddMenu");
         EmptyAddLabel.Text = FoldersText.Get("Folders_Add");
     }
 

@@ -12,11 +12,25 @@ namespace Deckle.Folders.App;
 // Nothing is opened. It leaves the gallery shown, as it found it.
 internal static partial class FoldersSelfCheck
 {
-    private static Task WalkFoldersPreviewsAsync(
-        FoldersWindow window, Func<string, Func<Task>?, Task> capture) =>
-        capture("files-gallery-previews", async () =>
+    private static async Task WalkFoldersPreviewsAsync(
+        FoldersWindow window, Func<string, Func<Task>?, Task> capture)
+    {
+        await capture("files-gallery-previews", async () =>
         {
             await FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery);
             await FilesReview.RequirePreviewsAsync(window, SampleFolder.PdfFileName, SampleFolder.MarkdownFileName);
         });
+
+        // A code file (dictation D40): the sample's .cs file, in Documents,
+        // shows the beginning of its text in a monospace font.
+        await capture("files-gallery-code-preview", async () =>
+        {
+            await window.OpenForReviewAsync("Documents");
+            await FilesReview.ShowDisplayAsync(window, FileListDisplay.Gallery);
+            await FilesReview.RequirePreviewsAsync(window, SampleFolder.CodeFileName);
+            FilesReview.RequireCodePreview(window, SampleFolder.CodeFileName, "namespace Exemple;");
+        });
+        window.GoBackForReview();
+        await Task.Delay(500);
+    }
 }

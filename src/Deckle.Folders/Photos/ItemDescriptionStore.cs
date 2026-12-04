@@ -3,12 +3,16 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The descriptions of one folder's photos, kept in the module's own store and
+// The descriptions of one folder's items (photos first, now any file or
+// sub-folder, found by name), kept in the module's own store and
 // never next to the photos, as the marks are (FileMarkStore's header gives
 // the reasons): <module>\photo-descriptions\<key>.json, one small file per
 // folder, holding the folder's path so a reader can tell which it is for.
 //
-// For each photo: the text, the model that wrote it and the date. Keyed by
+// The class was PhotoDescriptionStore: its file, location and format are
+// unchanged, so every description already written stays readable.
+//
+// For each item: the text, the model that wrote it and the date. Keyed by
 // file name inside the folder, case ignored. A photo renamed or deleted
 // outside the app leaves an entry that no photo matches: it is never shown,
 // and nothing else breaks (CountDescribed reads the folder's current photos).
@@ -17,7 +21,7 @@ namespace Deckle.Folders;
 // Written from the description queue's thread and read from the interface's,
 // so every access takes the lock. Changed is raised on the thread that wrote;
 // a view hops to its own thread.
-public sealed class PhotoDescriptionStore
+public sealed class ItemDescriptionStore
 {
     public const string DirectoryName = "photo-descriptions";
 
@@ -27,7 +31,7 @@ public sealed class PhotoDescriptionStore
     private readonly object _lock = new();
     private readonly Dictionary<string, PhotoDescription> _descriptions = new(StringComparer.OrdinalIgnoreCase);
 
-    public PhotoDescriptionStore(string moduleDirectory, string folder)
+    public ItemDescriptionStore(string moduleDirectory, string folder)
     {
         Folder = FolderPaths.Normalize(folder);
         _path = Path.Combine(moduleDirectory, DirectoryName, FolderDataKey.Of(Folder) + ".json");
@@ -54,6 +58,24 @@ public sealed class PhotoDescriptionStore
     public int CountDescribed(IEnumerable<PhotoFile> photos)
     {
         lock (_lock) return photos.Count(p => _descriptions.ContainsKey(p.Name));
+    }
+
+    // What the person typed replaces whatever stood there, model's or not, and
+    // is the person's own: no model name. Empty text removes the description.
+    public void SetTyped(string fileName, string text, DateTimeOffset writtenAt)
+    {
+        if (string.IsNullOrWhiteSpace(text)) Remove(fileName);
+        else Set(fileName, new PhotoDescription(text.Trim(), "", writtenAt));
+    }
+
+    public void Remove(string fileName)
+    {
+        lock (_lock)
+        {
+            if (!_descriptions.Remove(fileName)) return;
+            Save();
+        }
+        Changed?.Invoke(fileName);
     }
 
     // "Describe again" replaces the text: one description per photo.

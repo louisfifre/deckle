@@ -1,7 +1,9 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
+using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
@@ -20,6 +22,9 @@ internal sealed partial class MapView
     private void OnRowsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         if (ClickToOpen.IsSingleClick(SingleClickForReview)) return;
+        // Ctrl and Shift keep selecting (spec, "Moving among folders" 9).
+        if (ClickToOpen.IsDown(VirtualKey.Control) || ClickToOpen.IsDown(VirtualKey.Shift)) return;
+        if (ClickToOpen.IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is MapRow row) _ = OpenAsync(row);
     }
 
@@ -64,21 +69,24 @@ internal sealed partial class MapView
 
     private void OnRowsKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || Rows.SelectedItem is not MapRow row) return;
+        // With several items selected Enter opens none, as in the file tool.
+        if (e.Key != VirtualKey.Enter || e.OriginalSource is ButtonBase || SelectedRows() is not [MapRow row]) return;
         _ = OpenAsync(row);
         e.Handled = true;
     }
 
-    private async Task OpenAsync(MapRow row)
+    private Task OpenAsync(MapRow row) => OpenAsync(row.Item);
+
+    private async Task OpenAsync(MapItem item)
     {
         Notice.IsOpen = false;
-        string path = row.Item.Path;
+        string path = item.Path;
         IFileLauncher launcher = _launcher;
         LaunchOutcome outcome = await Task.Run(() => launcher.Open(path));
         string? message = outcome.Status switch
         {
-            LaunchStatus.Missing => FoldersText.Format("Files_Gone_Format", row.Item.Name),
-            LaunchStatus.Failed => FoldersText.Format("Files_Open_Failed_Format", row.Item.Name),
+            LaunchStatus.Missing => FoldersText.Format("Files_Gone_Format", item.Name),
+            LaunchStatus.Failed => FoldersText.Format("Files_Open_Failed_Format", item.Name),
             _ => null,
         };
         if (message is null) return;

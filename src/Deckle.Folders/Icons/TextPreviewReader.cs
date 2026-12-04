@@ -3,9 +3,10 @@ using System.Text;
 
 namespace Deckle.Folders;
 
-// The beginning of a Markdown or plain-text file, as the gallery shows it on
-// the file's tile (spec, Behaviours: "it also shows PDFs and Markdown files
-// large"). Plain text, never rendered: a heading's "#" stays a "#".
+// The beginning of a Markdown, plain-text, code or data file, as the gallery
+// shows it on the file's tile (spec, Behaviours: "it also shows PDFs and
+// Markdown files large"; dictation D40 for the code). Plain text, never
+// rendered: a heading's "#" stays a "#". The type is told by the extension.
 //
 // Bounded whatever the file weighs: at most MaxBytes are read, and at most
 // MaxLines lines kept, so a log of a gigabyte costs what a note of ten lines
@@ -24,16 +25,28 @@ namespace Deckle.Folders;
 // the cloud is not read, since reading it would download it.
 public static class TextPreviewReader
 {
-    public const int MaxBytes = 2048;
+    public const int MaxBytes = 4096;
     public const int MaxLines = 12;
 
-    // The types the gallery shows as text. Interpretation: the two the spec
-    // and the task name, Markdown and plain text; code and data files keep
-    // their icon.
-    private static readonly HashSet<string> Extensions =
+    // Prose, shown in the tile's proportional font.
+    private static readonly HashSet<string> ProseExtensions =
         new([".md", ".markdown", ".txt"], StringComparer.OrdinalIgnoreCase);
 
-    public static bool Previews(string path) => Extensions.Contains(Path.GetExtension(path));
+    // Common code, configuration and data files, shown in a monospace font
+    // (dictation D40). Any other type keeps its icon.
+    private static readonly HashSet<string> CodeExtensions =
+        new(
+        [
+            ".cs", ".ps1", ".psm1", ".py", ".js", ".ts", ".tsx", ".json", ".xml", ".yml", ".yaml", ".toml", ".ini",
+            ".css", ".html", ".csproj", ".sln", ".sh", ".bat", ".cmd", ".log", ".csv",
+        ], StringComparer.OrdinalIgnoreCase);
+
+    public static bool Previews(string path) => IsProse(path) || IsCode(path);
+
+    // Whether the tile shows this file's text in a monospace font.
+    public static bool IsCode(string path) => CodeExtensions.Contains(Path.GetExtension(path));
+
+    private static bool IsProse(string path) => ProseExtensions.Contains(Path.GetExtension(path));
 
     public static string? Read(string path)
     {

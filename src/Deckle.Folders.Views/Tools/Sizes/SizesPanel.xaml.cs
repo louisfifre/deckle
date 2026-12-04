@@ -86,7 +86,7 @@ internal sealed partial class SizesPanel : UserControl
     // A heavy file was picked in the list, by a click or the keyboard.
     public event Action<HeavyFile>? HeavyPicked;
 
-    public void Show(SizeReport report, string folderName)
+    public void Show(SizeReport report, string folderName, string? leftOut)
     {
         string total = report.IsComplete || report.State == SizeScanState.Cancelled
             ? EntryFormat.Size(report.TotalBytes, FoldersText.Culture)
@@ -110,7 +110,8 @@ internal sealed partial class SizesPanel : UserControl
                 FoldersText.Get("Sizes_Panel_Section"),
                 (FoldersText.Get("Sizes_Panel_Total"), total),
                 (FoldersText.Get("Sizes_Panel_State"), state),
-                (FoldersText.Get("Sizes_Panel_Unreadable"), unreadable))
+                (FoldersText.Get("Sizes_Panel_Unreadable"), unreadable),
+                (FoldersText.Get("Sizes_Panel_LeftOut"), leftOut))
             .Element;
 
         // The six files change while the analysis runs; the list is rebuilt
@@ -148,6 +149,27 @@ internal sealed partial class SizesPanel : UserControl
         {
             _marking = false;
         }
+    }
+
+    // ── What the self-check reads and does ────────────────────────────────
+
+    // The heaviest files as the panel lists them: name, then the folder
+    // written beneath it ("" when the file lies in the place itself).
+    internal IReadOnlyList<(string Name, string Where)> HeaviestForReview =>
+        [.. (Heaviest.ItemsSource as List<HeavyItem> ?? []).Select(i => (i.Name, i.Where))];
+
+    // The name of the heaviest file the panel marks, or null.
+    internal string? MarkedHeaviestForReview => (Heaviest.SelectedItem as HeavyItem)?.Name;
+
+    // The gesture on the heaviest file at that index, through the handler a
+    // selection of the list takes. Clears the mark first (without a pick) so
+    // that a file already marked is picked again. False when there is none.
+    internal bool PickHeaviestForReview(int index)
+    {
+        if (Heaviest.ItemsSource is not List<HeavyItem> items || index < 0 || index >= items.Count) return false;
+        Mark(null);
+        Heaviest.SelectedItem = items[index];
+        return true;
     }
 
     private void OnHeaviestContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)

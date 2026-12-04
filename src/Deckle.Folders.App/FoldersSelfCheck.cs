@@ -128,8 +128,11 @@ internal static partial class FoldersSelfCheck
         await Capture("files-gallery-actions", () => FilesReview.ShowRowActionsAsync(window, hovered));
         if (loaded) FilesReview.HideRowActions(window);
         if (loaded) await WalkFoldersPreviewsAsync(window, Capture);
+        if (loaded) await WalkFoldersReadingAsync(window, Capture);
         if (loaded) await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
         if (loaded) await WalkFoldersFileSelectionAsync(window, Capture);
+        if (loaded) await WalkFoldersViewPropertiesAsync(window, Capture);
+        if (loaded) await WalkFoldersPostersAsync(window, sample, Capture);
 
         foreach (string tool in window.ToolIds.Where(t => t != "files"))
             await Capture(tool, () => window.ShowToolForReviewAsync(tool));
@@ -158,6 +161,8 @@ internal static partial class FoldersSelfCheck
         if (loaded) await WalkFoldersPhotosAsync(report, run, outputFolder, step, window, sample, gate);
 
         await WalkFoldersMapAsync(window, sample, Capture);
+        await WalkFoldersContentBarAsync(window);
+        if (loaded) await WalkFoldersChromeAsync(window, sample);
 
         // The field three folders down: at rest, the whole path with no
         // ellipsis while it fits (Louis, 2026-12-02); with a chevron's list
@@ -170,10 +175,14 @@ internal static partial class FoldersSelfCheck
             await window.OpenPathForReviewAsync(deep);
             Check(window.AddressShowsFullPathForReview, "At rest, the address field folded a path that fits.");
         });
-        await CaptureState("address-chevron", () =>
+        await CaptureState("address-chevron", async () =>
         {
             Check(window.OpenAddressChevronForReview(1), "The chevron after the Photos folder did not open its list.");
-            return Task.CompletedTask;
+            // Its menu has a fill of its own: nothing shows through it. The
+            // popup lays out over the next frames.
+            await Task.Delay(400);
+            Check(window.OpenPresentersForReview > 0 && window.OpenMenusHaveFillForReview(),
+                "The address bar's chevron list has no background of its own.");
         }, keepPopups: true);
         await Capture("address-text", () =>
         {
@@ -181,6 +190,7 @@ internal static partial class FoldersSelfCheck
             return Task.CompletedTask;
         });
 
+        if (loaded) await WalkFoldersAddressCompletionAsync(window, sample, Capture);
         if (loaded) await WalkFoldersWidthsAsync(window, sample, Capture);
         if (loaded) await WalkFoldersFolderIconsAsync(report, run, outputFolder, step, window, sample, gate);
         if (loaded) await WalkFoldersSearchAsync(report, run, outputFolder, step, window, gate);

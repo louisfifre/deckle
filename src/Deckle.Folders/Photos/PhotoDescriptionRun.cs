@@ -33,7 +33,7 @@ public sealed class PhotoDescriptionRun
     private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly System.Diagnostics.Stopwatch _elapsed = System.Diagnostics.Stopwatch.StartNew();
 
-    internal PhotoDescriptionRun(long id, PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos)
+    internal PhotoDescriptionRun(long id, ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos)
     {
         Id = id;
         Store = store;
@@ -43,7 +43,7 @@ public sealed class PhotoDescriptionRun
 
     internal long Id { get; }
 
-    public PhotoDescriptionStore Store { get; }
+    public ItemDescriptionStore Store { get; }
 
     public string Folder => Store.Folder;
 

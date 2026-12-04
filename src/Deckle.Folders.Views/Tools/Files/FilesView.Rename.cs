@@ -27,12 +27,13 @@ internal sealed partial class FilesView
         _renaming = true;
         string folder = place.Path;
         string moduleDirectory = _moduleDirectory;
-        PhotoDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new PhotoDescriptionStore(moduleDirectory, folder);
+        ItemDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new ItemDescriptionStore(moduleDirectory, folder);
         try
         {
             IReadOnlyList<RenameResult>? results = await RenameByDateDialog.RunAsync(XamlRoot, folder, photos, RenameDialogOpened,
                 // The marks' queue serializes the store with every other use of it.
-                plan => _marks.Run(() => PhotoRenamer.Execute(plan, new FileMarkStore(moduleDirectory, folder), descriptions)));
+                plan => _marks.Run(() => PhotoRenamer.Execute(plan, FoldersToolCatalog.MarkStoreOf(folder), descriptions,
+                    properties: FoldersToolCatalog.ItemProperties)));
             if (results is null) return;
 
             string? selection = results.FirstOrDefault(r => r.Status == RenameStatus.Renamed) is { } first

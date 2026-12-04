@@ -25,6 +25,17 @@ public static class EntryFormat
         return $"{(gb / Kilo).ToString("0.#", culture)}{NoBreakSpace}{Unit("To", culture)}";
     }
 
+    // The name a gallery tile shows: the file's name, without its extension
+    // when the person hides them. A folder keeps its whole name (a dot in it
+    // is not an extension), as does a name that is only an extension
+    // (".gitignore").
+    public static string NameShown(string name, bool isFolder, bool hideExtension)
+    {
+        if (!hideExtension || isFolder) return name;
+        string bare = Path.GetFileNameWithoutExtension(name);
+        return bare.Length == 0 ? name : bare;
+    }
+
     public static string Date(DateTime local, CultureInfo culture) =>
         local.ToString(culture.DateTimeFormat.ShortDatePattern, culture);
 

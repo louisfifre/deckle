@@ -20,6 +20,18 @@
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
             </Style>
+            <!-- The one surface model of the window: a pane that is not the
+                 backdrop is a card on it, on the layer fill with the card
+                 stroke and the window's corner radius, as the content and
+                 the details panel of Windows 11 Settings and File Explorer
+                 sit on the Mica. Every such pane takes this style, and the
+                 gap between two of them is the one that frames them (8). -->
+            <Style x:Key="PaneSurface" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+            </Style>
             <Style x:Key="EmptyStepNumber" TargetType="Border">
                 <Setter Property="Width" Value="24" />
                 <Setter Property="Height" Value="24" />
@@ -47,14 +59,16 @@
 
         <!-- The top row is the title bar itself (spec, Window: one row, no
              band above it, no tabs). The TitleBar control lays out, left to
-             right, its pane toggle, the icon, the title, then Content, then
-             Windows' caption buttons; its own back button is hidden because
-             Back sits after the name here, with Forward, Up and Refresh, in
-             Content. The window asks for the tall caption buttons, which take
-             the row's full height. -->
+             right, its pane toggle, the icon, then Content, then Windows'
+             caption buttons; its own back button is hidden because Back sits
+             right after the icon here, with Forward, Up and Refresh, in
+             Content. It carries no title text, as Notepad's and File
+             Explorer's bars carry none (Louis, 2026-12-02: the row is crowded):
+             the window's Title stays, for the taskbar and Alt+Tab. The window
+             asks for the tall caption buttons, which take the row's full
+             height. -->
         <TitleBar x:Name="AppTitleBar"
                   Grid.Row="0"
-                  Title="Deckle Folders"
                   IsBackButtonVisible="False"
                   IsPaneToggleButtonVisible="True"
                   PaneToggleRequested="OnPaneToggleRequested">
@@ -67,7 +81,7 @@
                 <ImageIconSource x:Name="AppTitleBarIcon" />
             </TitleBar.IconSource>
             <TitleBar.Content>
-                <Grid Margin="4,0,0,0" ColumnSpacing="4">
+                <Grid x:Name="TopRow" Margin="4,0,0,0" ColumnSpacing="4" SizeChanged="OnTopRowSizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <!-- The address field's floor is its icon, the search
@@ -76,17 +90,19 @@
                              the window's minimum width (the narrow layout, with Back
                              and Up, the tools as glyphs and the details toggle) a
                              floor of 96 clipped the toggle's pressed fill. -->
-                        <ColumnDefinition Width="*" MinWidth="80" />
+                        <ColumnDefinition Width="*" MinWidth="120" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- The row, left to right: back, forward, up, refresh, the
                          address field with search inside it, the tools, the
                          divider, the details toggle. Back, forward, up and
-                         refresh take File Explorer's size, a 32 px square
-                         and a 12 px glyph (measured on Windows 11, 2026-12-02),
-                         close together: Louis found them big and far apart. -->
-                    <StackPanel Orientation="Horizontal" Spacing="2">
+                         refresh take File Explorer's size: small subtle
+                         buttons, a 32 px square holding a 12 px glyph (File
+                         Explorer's, measured on Windows 11, 2026-12-02), 2 px
+                         apart; Louis found them big and far apart, and 16 px
+                         glyphs made them bigger still. -->
+                    <StackPanel x:Name="NavPanel" Orientation="Horizontal" Spacing="2">
                         <Button x:Name="BackButton" Style="{StaticResource SubtleButtonStyle}" Width="32" Height="32" Padding="0" Click="OnBackClick">
                             <FontIcon Glyph="&#xE72B;" FontSize="12" />
                         </Button>
@@ -138,7 +154,7 @@
                          (spec, Window), and a click on it leaves it pressed.
                          Built from the tool catalog in code. The divider and the details-pane toggle sit
                          after them. -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="2,0">
+                    <StackPanel x:Name="ToolsPanel" Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="2,0">
                         <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="2">
                             <StackPanel.Resources>
                                 <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
@@ -148,7 +164,7 @@
                             </StackPanel.Resources>
                         </StackPanel>
 
-                        <Rectangle Width="1" Height="20" Margin="4,0" VerticalAlignment="Center"
+                        <Rectangle x:Name="ToolsDivider" Width="1" Height="20" Margin="4,0" VerticalAlignment="Center"
                                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                         <!-- Whether the details panel shows: the person's
@@ -163,6 +179,16 @@
                             </ToggleButton.Resources>
                             <FontIcon Glyph="&#xE90D;" FontSize="16" />
                         </ToggleButton>
+
+                        <!-- Below the width where the tools no longer fit
+                             (FoldTopRow), the tools, search and the details
+                             toggle fold into this button's menu. -->
+                        <Button x:Name="TopRowMore" Style="{StaticResource SubtleButtonStyle}" Width="36" Height="32" Padding="0" Visibility="Collapsed">
+                            <FontIcon Glyph="&#xE712;" FontSize="16" />
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="MoreFlyout" Opening="OnMoreFlyoutOpening" />
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </TitleBar.Content>
@@ -172,11 +198,10 @@
              a rail, opened beside the content by the first button of the top
              row. Its display mode is set in code (NavigationPane,
              specs/navigation-pane/deckle-navigation-pane.md); its own toggle is hidden because
-             the title bar's opens it. Its content area brings the layer fill
-             and the stroke the boards draw; the three resources below make
-             it a card, rounded on its four corners and inset from the
-             window's right and bottom edges. The Left display mode sets none
-             of them itself, so these apply (generic.xaml, NavigationView). -->
+             the title bar's opens it. The pane stands on the window's
+             backdrop; the content and the details panel are cards on it
+             (PaneSurface), so the control's own content card is made
+             transparent here and its margin is the gap that frames them. -->
         <NavigationView x:Name="Nav"
                         Grid.Row="1"
                         IsPaneToggleButtonVisible="False"
@@ -186,16 +211,67 @@
                         AlwaysShowHeader="False"
                         SelectionFollowsFocus="Disabled"
                         ItemInvoked="OnNavItemInvoked">
-            <!-- Written out in four parts: a keyed Thickness of "1" ends the
-                 app in XAML parsing here. -->
+            <!-- The margin is written out in four parts: a keyed Thickness of
+                 "1" ends the app in XAML parsing here. The content grid's
+                 fill and stroke are the control's own resources; HighContrast
+                 repeats the control's value, which has no fallback to
+                 Default's. -->
             <NavigationView.Resources>
-                <Thickness x:Key="NavigationViewContentMargin">0,0,8,8</Thickness>
-                <StaticResource x:Key="NavigationViewContentGridCornerRadius" ResourceKey="OverlayCornerRadius" />
-                <Thickness x:Key="NavigationViewContentGridBorderThickness">1,1,1,1</Thickness>
+                <ResourceDictionary>
+                    <Thickness x:Key="NavigationViewContentMargin">8,0,8,8</Thickness>
+                    <Thickness x:Key="NavigationViewContentGridBorderThickness">0,0,0,0</Thickness>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Default">
+                            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="SystemControlTransparentBrush" />
+                            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="SystemControlTransparentBrush" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Light">
+                            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="SystemControlTransparentBrush" />
+                            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="SystemControlTransparentBrush" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="HighContrast">
+                            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="{ThemeResource SystemColorWindowColor}" />
+                            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="SystemControlTransparentBrush" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </NavigationView.Resources>
 
-            <!-- Home first, then its separator, then the added folders, which
-                 the window puts after them (PaneLeadingItems). -->
+            <!-- The title line of the added folders is the pane's header, above
+                 the scrolling items: the heading and, at its right, the plus
+                 button that opens the Add menu, so the button stays in view
+                 however many folders are added and however far the list is
+                 scrolled. In the rail there is no room for a title line, so it
+                 is hidden and the same menu opens from AddItem, shown in the
+                 rail alone. -->
+            <NavigationView.PaneHeader>
+                <Grid x:Name="FoldersHeadingLine" Margin="16,0,4,4" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FoldersHeadingText"
+                               x:Uid="FoldersHeading"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="AddButton"
+                            Grid.Column="1"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Click="OnAddButtonClick">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                    </Button>
+                </Grid>
+            </NavigationView.PaneHeader>
+
+            <!-- Home first, then its separator, then the rail's plus item, then
+                 the folders, which the window puts after them (PaneLeadingItems). -->
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="HomeItem">
                     <NavigationViewItem.Icon>
@@ -203,144 +279,215 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemSeparator />
-            </NavigationView.MenuItems>
-
-            <NavigationView.FooterMenuItems>
-                <NavigationViewItem x:Name="AddItem" SelectsOnInvoked="False">
+                <NavigationViewItem x:Name="AddItem" SelectsOnInvoked="False" Visibility="Collapsed">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE710;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-            </NavigationView.FooterMenuItems>
+            </NavigationView.MenuItems>
 
+            <!-- The folder tree of the added folder the window is in, under
+                 a line beneath the added folders (spec, Moving among folders
+                 1). It sits in the pane's footer so the added folders above
+                 stay in view; the tree scrolls on its own, its height capped
+                 in code to what the pane leaves (FoldersWindow.FolderTree.cs).
+                 Hidden at Home and in the rail. -->
+            <NavigationView.PaneFooter>
+                <StackPanel x:Name="FolderTreeHost" Visibility="Collapsed">
+                    <Rectangle Height="1" Margin="12,4,12,4" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    <TreeView x:Name="FolderTree"
+                              SelectionMode="Single"
+                              Expanding="OnFolderTreeExpanding"
+                              ItemInvoked="OnFolderTreeItemInvoked">
+                        <TreeView.ItemTemplate>
+                            <!-- Built from nodes, the tree gives its template the
+                                 TreeViewNode, not the node's Content: bound as a
+                                 FolderTreeEntry, every node threw on screen and the
+                                 app ended with a stowed exception. -->
+                            <DataTemplate x:DataType="TreeViewNode">
+                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind ((local:FolderTreeEntry)Content).Reason, Mode=OneWay}">
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                                    <TextBlock Text="{x:Bind ((local:FolderTreeEntry)Content).Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </StackPanel>
+            </NavigationView.PaneFooter>
+
+            <!-- Two surfaces on the window's backdrop, apart by the gap that
+                 frames them (PaneSurface): the content, and the details panel
+                 to its right when it shows. The navigation pane is the
+                 backdrop itself. NavigationView's own content card is made
+                 transparent above, so these two are the only cards. -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
 
-                <!-- What Windows did not do when the window asked it to, from
-                     the pane's menu (File Explorer did not open). Above the
-                     centre, whichever tool shows. -->
-                <InfoBar x:Name="WindowNotice"
-                         Grid.Row="0"
-                         Margin="4,0,4,8"
-                         Severity="Warning"
-                         IsClosable="True"
-                         IsOpen="False" />
+                <Border x:Name="ContentCard" Style="{StaticResource PaneSurface}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                <ContentPresenter x:Name="CentreHost" Grid.Row="1" />
+                        <!-- What Windows did not do when the window asked it to, from
+                             the pane's menu (File Explorer did not open). Above the
+                             centre, whichever tool shows. -->
+                        <StackPanel Grid.Row="0">
+                            <InfoBar x:Name="WindowNotice"
+                                     Margin="4,0,4,8"
+                                     Severity="Warning"
+                                     IsClosable="True"
+                                     IsOpen="False" />
 
-                <!-- While another folder is read and no tool shows yet: the
-                     old folder's view is gone from the centre. The margin is
-                     the tools' own (12 padding, 4 inset, 8 top). -->
-                <ProgressBar x:Name="CentreProgress"
-                             Margin="16,8,16,0"
-                             VerticalAlignment="Top"
-                             IsIndeterminate="True"
-                             Visibility="Collapsed" />
-
-                <!-- Before any folder is added (12.11). -->
-                <ScrollViewer x:Name="EmptyState" Grid.RowSpan="2" Grid.ColumnSpan="2" Visibility="Collapsed">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32" Spacing="24" MaxWidth="584">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Uid="EmptyTitle"
-                                       Style="{StaticResource BodyLargeTextBlockStyle}"
-                                       TextAlignment="Center"
-                                       TextWrapping="Wrap" />
-                            <TextBlock x:Uid="EmptyBody"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextAlignment="Center"
-                                       TextWrapping="Wrap" />
+                            <!-- What "Apply marks…" could not move to the Recycle Bin,
+                                 file by file with its reason. Same place in every tool. -->
+                            <InfoBar x:Name="ApplyNotice"
+                                     Margin="4,0,4,8"
+                                     IsClosable="True"
+                                     IsOpen="False" />
                         </StackPanel>
 
-                        <Grid x:Name="DropZone"
-                              Height="120"
-                              AllowDrop="True"
-                              Background="Transparent"
-                              DragEnter="OnDropZoneDragEnter"
-                              DragOver="OnDropZoneDragOver"
-                              Drop="OnDropZoneDrop">
-                            <Rectangle Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
-                                       StrokeThickness="1"
-                                       StrokeDashArray="4,3"
-                                       RadiusX="8"
-                                       RadiusY="8" />
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-                                <Button x:Name="EmptyAddButton"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        HorizontalAlignment="Center"
-                                        Click="OnAddFolderClick">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon Glyph="&#xE8F4;" FontSize="16" />
-                                        <TextBlock x:Name="EmptyAddLabel" />
-                                    </StackPanel>
-                                </Button>
-                                <TextBlock x:Uid="EmptyDrop"
-                                           HorizontalAlignment="Center"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <!-- A drop with no folder in it: said here, where it
-                                     happened, until the next drag or drop. -->
-                                <TextBlock x:Name="DropFoldersOnly"
-                                           x:Uid="EmptyDropFoldersOnly"
-                                           HorizontalAlignment="Center"
-                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                           Visibility="Collapsed" />
-                            </StackPanel>
+                        <!-- The content bar (spec, Moving among folders 7): the one
+                             bar of every tool, in this place and of this height. The
+                             view, the sort, the filters and the grouping on the left;
+                             on the right, the slot where the active tool puts its own
+                             commands. Shown wherever a tool shows a folder. -->
+                        <Grid x:Name="BarRow"
+                              Grid.Row="1"
+                              Margin="12,8,12,0"
+                              Height="40"
+                              ColumnSpacing="12"
+                              SizeChanged="OnBarRowSizeChanged"
+                              Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <local:ContentBar x:Name="Bar" VerticalAlignment="Center" />
+                            <ContentPresenter x:Name="BarCommands"
+                                              Grid.Column="1"
+                                              Margin="4,0,0,0"
+                                              HorizontalAlignment="Stretch"
+                                              HorizontalContentAlignment="Right"
+                                              VerticalAlignment="Center" />
                         </Grid>
 
-                        <StackPanel Spacing="4">
-                            <Grid Style="{StaticResource EmptyStepCard}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="28" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="1" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Uid="EmptyStep1Title" TextWrapping="Wrap" />
-                                    <TextBlock x:Uid="EmptyStep1Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid Style="{StaticResource EmptyStepCard}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="28" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="2" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Uid="EmptyStep2Title" TextWrapping="Wrap" />
-                                    <TextBlock x:Uid="EmptyStep2Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid Style="{StaticResource EmptyStepCard}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="28" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="3" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Uid="EmptyStep3Title" TextWrapping="Wrap" />
-                                    <TextBlock x:Uid="EmptyStep3Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
+                        <ContentPresenter x:Name="CentreHost" Grid.Row="2" />
 
-                <!-- The details panel, on the right of the centre (12.1). The
-                     window owns its frame; the active tool fills it. -->
+                        <!-- While another folder is read and no tool shows yet: the
+                             old folder's view is gone from the centre, and a read
+                             that takes more than a moment shows grey shapes in the
+                             layout of the display (spec, Window 9). Its margin is
+                             the tools' own, set with the display. -->
+                        <local:ReadingPlaceholder x:Name="CentreReading"
+                                                  Grid.Row="2"
+                                                  Margin="12,8,12,0" />
+
+                        <!-- Before any folder is added (12.11). -->
+                        <ScrollViewer x:Name="EmptyState" Grid.RowSpan="3" Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32" Spacing="24" MaxWidth="584">
+                                <StackPanel Spacing="8">
+                                    <TextBlock x:Uid="EmptyTitle"
+                                               Style="{StaticResource BodyLargeTextBlockStyle}"
+                                               TextAlignment="Center"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock x:Uid="EmptyBody"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextAlignment="Center"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <Grid x:Name="DropZone"
+                                      Height="120"
+                                      AllowDrop="True"
+                                      Background="Transparent"
+                                      DragEnter="OnDropZoneDragEnter"
+                                      DragOver="OnDropZoneDragOver"
+                                      Drop="OnDropZoneDrop">
+                                    <Rectangle Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                                               StrokeThickness="1"
+                                               StrokeDashArray="4,3"
+                                               RadiusX="8"
+                                               RadiusY="8" />
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                                        <Button x:Name="EmptyAddButton"
+                                                Style="{StaticResource AccentButtonStyle}"
+                                                HorizontalAlignment="Center"
+                                                Click="OnAddFolderClick">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon Glyph="&#xE8F4;" FontSize="16" />
+                                                <TextBlock x:Name="EmptyAddLabel" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock x:Uid="EmptyDrop"
+                                                   HorizontalAlignment="Center"
+                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        <!-- A drop with no folder in it: said here, where it
+                                             happened, until the next drag or drop. -->
+                                        <TextBlock x:Name="DropFoldersOnly"
+                                                   x:Uid="EmptyDropFoldersOnly"
+                                                   HorizontalAlignment="Center"
+                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                   Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="4">
+                                    <Grid Style="{StaticResource EmptyStepCard}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="1" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock x:Uid="EmptyStep1Title" TextWrapping="Wrap" />
+                                            <TextBlock x:Uid="EmptyStep1Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Style="{StaticResource EmptyStepCard}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="2" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock x:Uid="EmptyStep2Title" TextWrapping="Wrap" />
+                                            <TextBlock x:Uid="EmptyStep2Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Style="{StaticResource EmptyStepCard}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource EmptyStepNumber}"><TextBlock Text="3" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock x:Uid="EmptyStep3Title" TextWrapping="Wrap" />
+                                            <TextBlock x:Uid="EmptyStep3Body" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                    </Grid>
+                </Border>
+
+                <!-- The details panel, on the right of the centre (12.1), a
+                     surface of its own. The window owns its frame; the active
+                     tool fills it. -->
                 <Border x:Name="DetailsPanel"
                         Grid.Column="1"
-                        Grid.RowSpan="2"
+                        Style="{StaticResource PaneSurface}"
                         Width="320"
-                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                        BorderThickness="1,0,0,0"
+                        Margin="8,0,0,0"
                         Visibility="Collapsed">
                     <ScrollViewer>
                         <ContentPresenter x:Name="DetailsHost" />

@@ -48,6 +48,7 @@
   <data name="HomeTitle.Text" xml:space="preserve"><value>Home</value></data>
 
   <!-- Added folders -->
+  <data name="FoldersHeading.Text" xml:space="preserve"><value>Folders</value></data>
   <data name="Folders_Pane" xml:space="preserve"><value>Added folders</value></data>
   <data name="Folders_Add" xml:space="preserve"><value>Add a folder…</value></data>
   <data name="Folders_Item_Format" xml:space="preserve"><value>{0}, {1}</value></data>
@@ -101,8 +102,20 @@
 
   <!-- File list -->
   <data name="FilesHeaderName.Text" xml:space="preserve"><value>Name</value></data>
-  <data name="FilesHeaderModified.Text" xml:space="preserve"><value>Date modified</value></data>
-  <data name="FilesHeaderSize.Text" xml:space="preserve"><value>Size</value></data>
+  <!-- The properties the list shows as columns and the large rows under the
+       name, chosen from the headings' menu and the bar's View menu (spec,
+       "Looking at files" 1 to 3). A property of the person's own is called by
+       its own name. -->
+  <data name="Property_Modified" xml:space="preserve"><value>Date modified</value></data>
+  <data name="Property_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Property_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Property_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Property_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Property_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Files_Columns_Name" xml:space="preserve"><value>Columns</value></data>
+  <data name="ContentBar_View_Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="ContentBar_View_HideExtensions" xml:space="preserve"><value>Hide extensions</value></data>
+  <data name="FilesHeaderShare.Text" xml:space="preserve"><value>Share</value></data>
   <data name="Files_Empty" xml:space="preserve"><value>This folder is empty.</value></data>
   <data name="Files_NotFound" xml:space="preserve"><value>This folder no longer exists.</value></data>
   <data name="Files_AccessDenied" xml:space="preserve"><value>You don't have access to this folder.</value></data>
@@ -147,6 +160,7 @@
 
   <!-- Details panel -->
   <data name="Details_Panel" xml:space="preserve"><value>Details</value></data>
+  <data name="TopRow_More" xml:space="preserve"><value>More</value></data>
   <data name="Details_Toggle" xml:space="preserve"><value>Details pane</value></data>
   <data name="Details_Toggle_Tip" xml:space="preserve"><value>Details pane (Alt+Shift+P)</value></data>
   <data name="Details_NothingSelected" xml:space="preserve"><value>Select an item to see its details.</value></data>
@@ -166,11 +180,13 @@
 
   <!-- ── Photo tool (Tools/Photos) ── -->
   <data name="Photos_Gallery" xml:space="preserve"><value>Photos in the folder</value></data>
-  <data name="Photos_Empty" xml:space="preserve"><value>No photos in this folder.</value></data>
+  <data name="Photos_Empty" xml:space="preserve"><value>No photos or videos in this folder.</value></data>
+  <data name="Photos_NoMatch" xml:space="preserve"><value>No photo or video matches the filters.</value></data>
+  <data name="Photos_Count_Shown_Format" xml:space="preserve"><value>{0} of {1} shown · </value></data>
   <data name="Photos_Count_Unmarked_Format" xml:space="preserve"><value>{0} unmarked</value></data>
   <data name="Photos_Count_Keep_Format" xml:space="preserve"><value> · {0} to keep</value></data>
   <data name="Photos_Count_Delete_Format" xml:space="preserve"><value> · {0} to delete</value></data>
-  <data name="Photos_Apply" xml:space="preserve"><value>Apply marks…</value></data>
+  <data name="Apply_Button" xml:space="preserve"><value>Apply marks…</value></data>
   <data name="Photos_Tile_Keep_Format" xml:space="preserve"><value>{0}, to keep</value></data>
   <data name="Photos_Tile_Delete_Format" xml:space="preserve"><value>{0}, to delete</value></data>
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
@@ -189,6 +205,8 @@
   <data name="Photos_Mark_Keys" xml:space="preserve"><value>K to keep · X to delete</value></data>
   <data name="Photos_Mark_KeysLarge" xml:space="preserve"><value>K to keep · X to delete · ← → next photo</value></data>
   <data name="Photos_Section_Capture" xml:space="preserve"><value>Capture</value></data>
+  <data name="Photos_Section_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Photos_Video_Duration" xml:space="preserve"><value>Duration</value></data>
   <data name="Photos_Capture_Taken" xml:space="preserve"><value>Date taken</value></data>
   <data name="Photos_Capture_Camera" xml:space="preserve"><value>Camera</value></data>
   <data name="Photos_Capture_Lens" xml:space="preserve"><value>Lens</value></data>
@@ -196,17 +214,17 @@
   <data name="Photos_Capture_Place" xml:space="preserve"><value>Location</value></data>
   <data name="Photos_Capture_None" xml:space="preserve"><value>This file holds no capture data.</value></data>
   <data name="Photos_Capture_Unreadable" xml:space="preserve"><value>The capture data of this file can't be read.</value></data>
-  <data name="Photos_Summary_Title_One" xml:space="preserve"><value>{0} photo goes to the Windows Recycle Bin</value></data>
-  <data name="Photos_Summary_Title_Other" xml:space="preserve"><value>{0} photos go to the Windows Recycle Bin</value></data>
-  <data name="Photos_Summary_Weight_Format" xml:space="preserve"><value>{0}. Recoverable until the Recycle Bin is emptied.</value></data>
-  <data name="Photos_Summary_More_Format" xml:space="preserve"><value>+{0}</value></data>
-  <data name="Photos_Summary_Kept_One" xml:space="preserve"><value>{0} photo to keep: nothing changes on the drive.</value></data>
-  <data name="Photos_Summary_Kept_Other" xml:space="preserve"><value>{0} photos to keep: nothing changes on the drive.</value></data>
-  <data name="Photos_Summary_Unmarked_One" xml:space="preserve"><value>{0} unmarked photo: nothing changes.</value></data>
-  <data name="Photos_Summary_Unmarked_Other" xml:space="preserve"><value>{0} unmarked photos: nothing changes.</value></data>
-  <data name="Photos_Summary_Confirm_One" xml:space="preserve"><value>Move {0} photo to the Recycle Bin</value></data>
-  <data name="Photos_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} photos to the Recycle Bin</value></data>
-  <data name="Photos_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Apply_Summary_Title_One" xml:space="preserve"><value>{0} file goes to the Windows Recycle Bin</value></data>
+  <data name="Apply_Summary_Title_Other" xml:space="preserve"><value>{0} files go to the Windows Recycle Bin</value></data>
+  <data name="Apply_Summary_Weight_Format" xml:space="preserve"><value>{0}. Recoverable until the Recycle Bin is emptied.</value></data>
+  <data name="Apply_Summary_More_Format" xml:space="preserve"><value>+{0}</value></data>
+  <data name="Apply_Summary_Kept_One" xml:space="preserve"><value>{0} file to keep: nothing changes on the drive.</value></data>
+  <data name="Apply_Summary_Kept_Other" xml:space="preserve"><value>{0} files to keep: nothing changes on the drive.</value></data>
+  <data name="Apply_Summary_Unmarked_One" xml:space="preserve"><value>{0} unmarked file: nothing changes.</value></data>
+  <data name="Apply_Summary_Unmarked_Other" xml:space="preserve"><value>{0} unmarked files: nothing changes.</value></data>
+  <data name="Apply_Summary_Confirm_One" xml:space="preserve"><value>Move {0} file to the Recycle Bin</value></data>
+  <data name="Apply_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} files to the Recycle Bin</value></data>
+  <data name="Apply_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <!-- "Rename by date taken…": the item of the menu and the dialog it opens (spec, Sorting photos 10). -->
   <data name="Photos_Menu_RenameByDate" xml:space="preserve"><value>Rename by date taken…</value></data>
   <data name="Photos_Rename_Title" xml:space="preserve"><value>Rename by date taken</value></data>
@@ -230,14 +248,20 @@
   <data name="Photos_Rename_Reason_Failed" xml:space="preserve"><value>Windows refused. It keeps its name.</value></data>
   <data name="Photos_Rename_Unexpected_Title" xml:space="preserve"><value>The photos couldn't be renamed</value></data>
   <data name="Photos_Rename_Unexpected_Message" xml:space="preserve"><value>Something unexpected stopped the renaming. Some photos may have been renamed: the folder is shown as it is now.</value></data>
-  <data name="Photos_Applying_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
-  <data name="Photos_Stayed_One" xml:space="preserve"><value>{0} photo couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
-  <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
-  <data name="Photos_Destroyed_One" xml:space="preserve"><value>{0} photo was permanently deleted instead of going to the Recycle Bin.</value></data>
-  <data name="Photos_Destroyed_Other" xml:space="preserve"><value>{0} photos were permanently deleted instead of going to the Recycle Bin.</value></data>
-  <data name="Photos_Apply_Stop" xml:space="preserve"><value>Stop</value></data>
-  <data name="Photos_ApplyFailed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
-  <data name="Photos_ApplyFailed_Message" xml:space="preserve"><value>Something went wrong. Some photos may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Apply_Progress_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
+  <data name="Apply_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Apply_Stayed_Title_One" xml:space="preserve"><value>{0} file couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
+  <data name="Apply_Stayed_Title_Other" xml:space="preserve"><value>{0} files couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
+  <data name="Apply_Destroyed_Title_One" xml:space="preserve"><value>{0} file was permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Apply_Destroyed_Title_Other" xml:space="preserve"><value>{0} files were permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Apply_Failed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
+  <data name="Apply_Failed_Message" xml:space="preserve"><value>Something went wrong. Some files may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Apply_Failure_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Apply_Reason_InUse" xml:space="preserve"><value>in use by another program</value></data>
+  <data name="Apply_Reason_AccessDenied" xml:space="preserve"><value>access denied</value></data>
+  <data name="Apply_Reason_NoLongerThere" xml:space="preserve"><value>no longer there</value></data>
+  <data name="Apply_Reason_Stopped" xml:space="preserve"><value>not done, stopped before its turn</value></data>
+  <data name="Apply_Reason_Other" xml:space="preserve"><value>Windows couldn't move it</value></data>
   <data name="Photos_MarksDamaged_Title" xml:space="preserve"><value>The marks of this folder couldn't be read</value></data>
   <data name="Photos_MarksDamaged_Message" xml:space="preserve"><value>The file was damaged. It was set aside, and the photos show as unmarked.</value></data>
   <data name="Marks_NotSaved_Title" xml:space="preserve"><value>Marks couldn't be saved</value></data>
@@ -253,6 +277,8 @@
   <data name="Photos_Describe_NotDone" xml:space="preserve"><value>The folder couldn't be described</value></data>
   <data name="Photos_Section_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Photos_Description_None" xml:space="preserve"><value>This photo has no description yet.</value></data>
+  <data name="Photos_Description_NoneVideo" xml:space="preserve"><value>A video has no description.</value></data>
+  <data name="Photos_Description_VideoNotDescribed" xml:space="preserve"><value>A model describes photos only, not videos.</value></data>
   <data name="Photos_Description_DescribeOne" xml:space="preserve"><value>Describe this photo</value></data>
   <data name="Photos_Description_InProgress" xml:space="preserve"><value>Describing…</value></data>
   <data name="Photos_Description_Stop" xml:space="preserve"><value>Stop</value></data>
@@ -268,10 +294,6 @@
   <data name="Photos_DescriptionFailure_Stopped" xml:space="preserve"><value>The description was stopped before it was written.</value></data>
   <data name="Photos_DescriptionFailure_Other" xml:space="preserve"><value>The model didn't describe this photo: it refused the request or didn't answer in time.</value></data>
   <!-- Sizes tool (boards 12.7, 12.21, 12.23) -->
-  <data name="Sizes_HeaderName" xml:space="preserve"><value>Name</value></data>
-  <data name="Sizes_HeaderSize" xml:space="preserve"><value>Size</value></data>
-  <data name="Sizes_Share_Total_Format" xml:space="preserve"><value>Bar length = share of the folder's {0}</value></data>
-  <data name="Sizes_Share_Measured_Format" xml:space="preserve"><value>Bar length = share of the {0} measured</value></data>
   <data name="Sizes_Progress_Format" xml:space="preserve"><value>{0} of {1} measured</value></data>
   <data name="Sizes_Progress_Reading" xml:space="preserve"><value>Reading the folder…</value></data>
   <data name="Sizes_Progress_Name" xml:space="preserve"><value>Analysis progress</value></data>
@@ -285,7 +307,6 @@
   <data name="Sizes_Refresh_Earlier_Format" xml:space="preserve"><value>Last analyzed on {0}</value></data>
   <data name="Sizes_Failed" xml:space="preserve"><value>The analysis failed. Press F5 to try again.</value></data>
   <data name="Sizes_Pending" xml:space="preserve"><value>…</value></data>
-  <data name="Sizes_LooseFiles_Format" xml:space="preserve"><value>Files in this folder ({0})</value></data>
   <data name="Sizes_Row_Automation_Format" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Sizes_Heavy_Automation_Format" xml:space="preserve"><value>{0}, in {1}, {2}</value></data>
   <data name="Sizes_LinksSkipped_One" xml:space="preserve"><value>1 linked folder not counted.</value></data>
@@ -306,25 +327,16 @@
   <data name="Sizes_Panel_Unreadable" xml:space="preserve"><value>Not read</value></data>
   <data name="Sizes_Panel_Unreadable_One" xml:space="preserve"><value>1 folder</value></data>
   <data name="Sizes_Panel_Unreadable_Many_Format" xml:space="preserve"><value>{0} folders</value></data>
+  <data name="Sizes_Panel_LeftOut" xml:space="preserve"><value>Not counted</value></data>
   <data name="Sizes_Heaviest" xml:space="preserve"><value>Largest below</value></data>
   <data name="Sizes_Heaviest_None" xml:space="preserve"><value>No files.</value></data>
   <!-- Map tool (name not chosen): list, filters, empty state, panel -->
   <data name="MapFilters_Group" xml:space="preserve"><value>Filters</value></data>
+  <data name="Map_Show" xml:space="preserve"><value>Show</value></data>
   <data name="MapAlwaysRead.Content" xml:space="preserve"><value>Always read by an LLM</value></data>
-  <data name="Map_Families_Documents" xml:space="preserve"><value>Documents</value></data>
-  <data name="Map_Families_Code" xml:space="preserve"><value>Code</value></data>
-  <data name="Map_Families_Web" xml:space="preserve"><value>Web</value></data>
-  <data name="Map_Families_Images" xml:space="preserve"><value>Images</value></data>
-  <data name="Map_Families_Sounds" xml:space="preserve"><value>Sounds</value></data>
-  <data name="Map_Families_Videos" xml:space="preserve"><value>Videos</value></data>
-  <data name="Map_Families_Other" xml:space="preserve"><value>Other</value></data>
   <data name="Map_Reading_Format" xml:space="preserve"><value>{0} files read</value></data>
-  <data name="Map_Reading_Name" xml:space="preserve"><value>Reading progress</value></data>
   <data name="Map_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="Map_Stopped_Format" xml:space="preserve"><value>Reading stopped: the list shows the {0} items found so far, without their links.</value></data>
-  <data name="Map_Display_Group" xml:space="preserve"><value>View</value></data>
-  <data name="Map_Display_Flat" xml:space="preserve"><value>List</value></data>
-  <data name="Map_Display_Sections" xml:space="preserve"><value>Group by type</value></data>
   <data name="MapHeaderName.Text" xml:space="preserve"><value>Name</value></data>
   <data name="MapHeaderKind.Text" xml:space="preserve"><value>Type</value></data>
   <data name="MapHeaderLinks.Text" xml:space="preserve"><value>Links</value></data>
@@ -363,9 +375,12 @@
   <data name="Map_Details_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Map_Details_Command" xml:space="preserve"><value>Starts with</value></data>
   <data name="Map_Details_Loading" xml:space="preserve"><value>Read</value></data>
-  <data name="Map_Loading_AtSessionStart" xml:space="preserve"><value>At the start of every session</value></data>
-  <data name="Map_Loading_OnDemand" xml:space="preserve"><value>When the work needs it</value></data>
-  <data name="Map_Loading_NotLoaded" xml:space="preserve"><value>Never as an instruction</value></data>
+  <data name="Map_Loading_AtSessionStart" xml:space="preserve"><value>Always</value></data>
+  <data name="Map_Loading_AtSessionStart_Tip" xml:space="preserve"><value>At the start of every session</value></data>
+  <data name="Map_Loading_OnDemand" xml:space="preserve"><value>When needed</value></data>
+  <data name="Map_Loading_OnDemand_Tip" xml:space="preserve"><value>When the work needs it</value></data>
+  <data name="Map_Loading_NotLoaded" xml:space="preserve"><value>Never</value></data>
+  <data name="Map_Loading_NotLoaded_Tip" xml:space="preserve"><value>Never as an instruction</value></data>
   <data name="Map_Details_ReadBy" xml:space="preserve"><value>By</value></data>
   <data name="Map_Details_Startup" xml:space="preserve"><value>At startup</value></data>
   <data name="Map_Startup_Format" xml:space="preserve"><value>Name and description, about {0} tokens</value></data>
@@ -385,6 +400,14 @@
   <data name="Map_Cites_Format" xml:space="preserve"><value>Cites ({0})</value></data>
   <data name="Map_CitedBy_Format" xml:space="preserve"><value>Cited by ({0})</value></data>
   <data name="Map_Mutual" xml:space="preserve"><value>both ways</value></data>
+  <!-- The type of a link (dictation D58): its way, then its kind. -->
+  <data name="Map_LinkType_Cites" xml:space="preserve"><value>Cites</value></data>
+  <data name="Map_LinkType_CitedBy" xml:space="preserve"><value>Cited by</value></data>
+  <data name="Map_LinkType_Both" xml:space="preserve"><value>Both ways</value></data>
+  <data name="Map_LinkType_Format" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Map_LinkKind_Link" xml:space="preserve"><value>link</value></data>
+  <data name="Map_LinkKind_Import" xml:space="preserve"><value>import</value></data>
+  <data name="Map_LinkKind_Mention" xml:space="preserve"><value>mention</value></data>
 
   <!-- An added folder's icon (spec, Window; boards 12.3, 12.3b): the address
        bar's icon button, then the keys the shared picker of Deckle.Catalog
@@ -424,4 +447,55 @@
   <data name="IconPicker_Tint_Orange" xml:space="preserve"><value>Orange</value></data>
   <data name="IconPicker_Tint_Green" xml:space="preserve"><value>Green</value></data>
   <data name="IconPicker_Tint_Purple" xml:space="preserve"><value>Purple</value></data>
+  <!-- The bar at the top of the content: view, sort, filter, group (spec, Moving among folders 7). -->
+  <data name="ContentBar_View" xml:space="preserve"><value>View</value></data>
+  <data name="ContentBar_View_Locked_Sizes" xml:space="preserve"><value>Sizes shows a list</value></data>
+  <data name="ContentBar_View_Locked_Map" xml:space="preserve"><value>Map shows a list</value></data>
+  <data name="ContentBar_Sort" xml:space="preserve"><value>Sort</value></data>
+  <data name="ContentBar_Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="ContentBar_Group" xml:space="preserve"><value>Group</value></data>
+  <data name="ContentBar_Label_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="ContentBar_Sort_Label_Format" xml:space="preserve"><value>{0}: {1}, {2}</value></data>
+  <data name="ContentBar_Filter_Hidden_Format" xml:space="preserve"><value>{0}: {1} hidden</value></data>
+  <data name="ContentBar_Sort_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="ContentBar_Sort_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="ContentBar_Sort_Modified" xml:space="preserve"><value>Date modified</value></data>
+  <data name="ContentBar_Sort_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="ContentBar_Sort_Ascending" xml:space="preserve"><value>Ascending</value></data>
+  <data name="ContentBar_Sort_Descending" xml:space="preserve"><value>Descending</value></data>
+  <data name="ContentBar_Filter_FileType" xml:space="preserve"><value>File type</value></data>
+  <data name="ContentBar_Filter_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="ContentBar_Mark_None" xml:space="preserve"><value>No mark</value></data>
+  <data name="ContentBar_Group_None" xml:space="preserve"><value>None</value></data>
+  <data name="ContentBar_Group_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="ContentBar_Group_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="ContentBar_Group_NoLabel_Format" xml:space="preserve"><value>No {0}</value></data>
+  <data name="ContentBar_Group_Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="ContentBar_Group_Header_Format" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="ContentBar_Family_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="ContentBar_Family_Code" xml:space="preserve"><value>Code</value></data>
+  <data name="ContentBar_Family_Web" xml:space="preserve"><value>Web</value></data>
+  <data name="ContentBar_Family_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="ContentBar_Family_Sounds" xml:space="preserve"><value>Sounds</value></data>
+  <data name="ContentBar_Family_Videos" xml:space="preserve"><value>Videos</value></data>
+  <data name="ContentBar_Family_Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Files_AllHidden" xml:space="preserve"><value>The filters hide every item of this folder.</value></data>
+  <data name="Properties_Section" xml:space="preserve"><value>Properties</value></data>
+  <data name="Properties_Name_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Properties_Name_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Properties_Name_Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="Properties_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Properties_ReadFromFile" xml:space="preserve"><value>Read from the file</value></data>
+  <data name="Properties_Edit_Tip" xml:space="preserve"><value>Edit the properties</value></data>
+  <data name="Properties_Description_Placeholder" xml:space="preserve"><value>Write a description</value></data>
+  <data name="Properties_Description_Model_Format" xml:space="preserve"><value>Written by {0}</value></data>
+  <data name="Properties_Description_SelectOne" xml:space="preserve"><value>Select one item to write its description</value></data>
+  <data name="Properties_Labels_Add_Format" xml:space="preserve"><value>Add to {0}</value></data>
+  <data name="Properties_Label_Remove_Format" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Properties_Add" xml:space="preserve"><value>Add a property</value></data>
+  <data name="Properties_Add_Placeholder" xml:space="preserve"><value>Property name</value></data>
+  <data name="Properties_Add_Button" xml:space="preserve"><value>Add</value></data>
+  <data name="Properties_Refusal_Empty" xml:space="preserve"><value>Give the property a name.</value></data>
+  <data name="Properties_Refusal_Taken" xml:space="preserve"><value>A property with this name already exists.</value></data>
+  <data name="Properties_Refusal_BuiltIn" xml:space="preserve"><value>This name belongs to a property every item has.</value></data>
 </root>

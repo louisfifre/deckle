@@ -9,7 +9,9 @@ namespace Deckle.Folders.Views;
 
 // One file of a Links list: its name, where it is (the tooltip), and whether
 // the link goes both ways.
-internal readonly record struct LinkLine(string Name, string Place, bool Mutual);
+// A line may carry its type in words (Map's lists: "Cites · import"), which then
+// stands beside the name in place of "both ways".
+internal readonly record struct LinkLine(string Name, string Place, bool Mutual, string? Type = null);
 
 // "Cites (4)" then one line per file, by name; a link both ways says so after
 // the name, in secondary text (12.8a). Plain text (Open 23). Added to the
@@ -40,7 +42,13 @@ internal static class LinkList
                 TextWrapping = TextWrapping.NoWrap,
             };
             line.Inlines.Add(new Run { Text = link.Name });
-            if (link.Mutual)
+            if (link.Type is not null)
+                line.Inlines.Add(new Run
+                {
+                    Text = " · " + link.Type,
+                    Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
+                });
+            else if (link.Mutual)
                 line.Inlines.Add(new Run
                 {
                     Text = " · " + FoldersText.Get("Map_Mutual"),

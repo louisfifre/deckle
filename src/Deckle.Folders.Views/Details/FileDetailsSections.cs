@@ -20,7 +20,7 @@ internal static class FileDetailsSections
     }
 
     // The Song group of an audio file: each line only when the file holds it.
-    public static void AddSong(DetailsSheet sheet, SongTags? song)
+    public static void AddSong(DetailsSheet sheet, SongTags? song, PropertiesEditor editor)
     {
         if (song is null || song.IsEmpty) return;
         sheet.Section(
@@ -30,6 +30,7 @@ internal static class FileDetailsSections
             (FoldersText.Get("Song_Album"), song.Album),
             (FoldersText.Get("Song_Year"), song.Year?.ToString(FoldersText.Culture)),
             (FoldersText.Get("Song_Track"), song.Track?.ToString(FoldersText.Culture)));
+        editor.CaptionReadOnly(sheet);
     }
 
     // Links, last: what the file cites, read from the file itself, and, when

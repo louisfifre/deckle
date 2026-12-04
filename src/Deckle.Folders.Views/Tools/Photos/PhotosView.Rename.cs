@@ -16,16 +16,17 @@ internal sealed partial class PhotosView
 
     internal async Task RenameByDateAsync(IReadOnlyList<PhotoTile> tiles)
     {
-        if (_applying || _renaming || _place is not { } place || _store is not { } store || tiles.Count == 0) return;
+        if (_host.ApplyingMarks || _renaming || _place is not { } place || _store is not { } store || tiles.Count == 0) return;
         PhotoFile[] photos = [.. tiles.Select(t => t.Photo)];
 
         _renaming = true;
         string folder = place.Path;
-        PhotoDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new PhotoDescriptionStore(_moduleDirectory, folder);
+        ItemDescriptionStore descriptions = _descriptions?.StoreOf(folder) ?? new ItemDescriptionStore(_moduleDirectory, folder);
         try
         {
             IReadOnlyList<RenameResult>? results = await RenameByDateDialog.RunAsync(XamlRoot, folder, photos, RenameDialogOpened,
-                plan => _queue.Run(() => PhotoRenamer.Execute(plan, store, descriptions)));
+                plan => _queue.Run(() => PhotoRenamer.Execute(plan, store, descriptions,
+                    properties: FoldersToolCatalog.ItemProperties)));
             if (results is null) return;
 
             string? selection = results.FirstOrDefault(r => r.Status == RenameStatus.Renamed) is { } first
