@@ -962,6 +962,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageCapture.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
+│   │   ├── RedoKey.cs
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
@@ -3149,6 +3150,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PageCaptureTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
+│   │   ├── RedoKeyTests.cs
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
