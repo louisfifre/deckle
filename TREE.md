@@ -257,6 +257,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── PageChanges.cs
 │   │       │   ├── PageCopy.cs
 │   │       │   ├── PenpotApi.cs
+│   │       │   ├── PlainText.cs
 │   │       │   ├── Shapes.cs
 │   │       │   └── Transit.cs
 │   │       ├── Tools/

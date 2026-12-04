@@ -16,7 +16,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var boards = Workspace.TopBoards(file, slot.Page.Id);
         if (board is not null)
         {
-            boards = boards.Where(b => string.Equals(b.Name, board, StringComparison.OrdinalIgnoreCase)).ToList();
+            boards = boards.Where(b => PlainText.Same(b.Name, board)).ToList();
             if (boards.Count == 0)
                 throw new InvalidOperationException(
                     $"{Workspace.Q(slot.Page.Name)} has no board named {Workspace.Q(board)}. " +

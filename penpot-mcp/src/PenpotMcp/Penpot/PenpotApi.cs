@@ -159,17 +159,20 @@ public sealed class PenpotApi
 
     public async Task<PenpotFile> CreateFileAsync(Guid projectId, string name, CancellationToken ct = default) =>
         PenpotFile.From(await CallAsync("create-file",
-            new JsonObject { ["name"] = name, ["projectId"] = projectId.ToString() }, ct));
+            new JsonObject { ["name"] = PlainText.Of(name), ["projectId"] = projectId.ToString() }, ct));
 
     public async Task LinkFileToLibraryAsync(Guid fileId, Guid libraryId, CancellationToken ct = default) =>
         await CallAsync("link-file-to-library",
             new JsonObject { ["fileId"] = fileId.ToString(), ["libraryId"] = libraryId.ToString() }, ct);
 
-    /// <summary>Sends the changes on the revn/vern of the given read; callers re-read the file afterwards.</summary>
+    /// <summary>
+    /// Sends the changes on the revn/vern of the given read; callers re-read the file afterwards.
+    /// Every text in them goes through PlainText first: no long dash reaches Penpot.
+    /// </summary>
     public async Task UpdateFileAsync(PenpotFile file, IReadOnlyList<JsonObject> changes, CancellationToken ct = default)
     {
         var array = new JsonArray();
-        foreach (var change in changes) array.Add(change.DeepClone());
+        foreach (var change in changes) array.Add(PlainText.Within(change.DeepClone()));
         var body = new JsonObject
         {
             ["id"] = file.Id.ToString(),

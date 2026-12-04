@@ -20,6 +20,10 @@ public sealed class FileLayout
 
     public FileLayout(IReadOnlyList<PageInfo> pages) => _pages = pages;
 
+    /// <summary>A page named only with dashes, simple or long: the person may type either.</summary>
+    public static bool IsSeparator(string name) =>
+        name.Trim() is { Length: > 0 } t && t.All(c => c is '-' or '‒' or '–' or '—' or '―');
+
     private static bool IsSectionTitle(string name) =>
         name == PageNames.References || name == PageNames.WorkInProgress || name == PageNames.Archives;
 
@@ -55,7 +59,7 @@ public sealed class FileLayout
         foreach (var page in _pages)
         {
             if (IsSectionTitle(page.Name)) { current = TitleSection(page.Name); continue; }
-            if (page.Name == PageNames.Separator) continue;
+            if (IsSeparator(page.Name)) continue;
             if (current == section) result.Add(page);
         }
         return result;
@@ -85,7 +89,7 @@ public sealed class FileLayout
         var at = IndexOfTitle(title);
         if (at < 0) throw new InvalidOperationException($"The page '{title}' is missing: this file does not follow the layout.");
         var i = at + 1;
-        while (i < _pages.Count && _pages[i].Name != PageNames.Separator && !IsSectionTitle(_pages[i].Name)) i++;
+        while (i < _pages.Count && !IsSeparator(_pages[i].Name) && !IsSectionTitle(_pages[i].Name)) i++;
         return i;
     }
 

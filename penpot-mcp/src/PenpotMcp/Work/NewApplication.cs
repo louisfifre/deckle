@@ -14,14 +14,14 @@ public sealed class NewApplication(PenpotApi api)
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Parameter « name » is required: give the application's name and call again.");
         var all = await _ws.ApplicationsAsync(ct);
         var projects = await api.GetAllProjectsAsync(ct);
-        var target = projects.FirstOrDefault(p => string.Equals(p.Name, project, StringComparison.OrdinalIgnoreCase))
+        var target = projects.FirstOrDefault(p => PlainText.Same(p.Name, project))
             ?? throw new InvalidOperationException(
                 $"No project is named {Workspace.Q(project)}. Projects: {Workspace.Names(projects.Select(p => p.Name))}. " +
                 "Ask the person which one holds the application, or to create it in Penpot.");
-        if (all.Any(a => a.Project.Id == target.Id && string.Equals(a.File.Name, name, StringComparison.OrdinalIgnoreCase)))
+        if (all.Any(a => a.Project.Id == target.Id && PlainText.Same(a.File.Name, name)))
             throw new InvalidOperationException(
                 $"The project {Workspace.Q(target.Name)} already holds a file named {Workspace.Q(name)}: use it, or ask the person for another name.");
-        var library = all.FirstOrDefault(a => string.Equals(a.File.Name, designSystem, StringComparison.OrdinalIgnoreCase))
+        var library = all.FirstOrDefault(a => PlainText.Same(a.File.Name, designSystem))
             ?? throw new InvalidOperationException(
                 $"No file is named {Workspace.Q(designSystem)}. Files: {Workspace.Names(all.Select(a => a.File.Name).Distinct())}. " +
                 "Ask the person which file is the design system.");

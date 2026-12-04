@@ -42,7 +42,7 @@ public sealed class Workspace(PenpotApi api)
     public async Task<Application> FindApplicationAsync(string name, CancellationToken ct)
     {
         var all = await ApplicationsAsync(ct);
-        var found = all.Where(a => string.Equals(a.File.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+        var found = all.Where(a => PlainText.Same(a.File.Name, name)).ToList();
         if (found.Count == 1) return found[0];
         if (found.Count > 1)
             throw new InvalidOperationException(
@@ -78,7 +78,7 @@ public sealed class Workspace(PenpotApi api)
     public static PageSlot FindPage(string app, FileLayout layout, string name, params Section[] among)
     {
         var all = Slots(layout)
-            .Where(s => string.Equals(s.Page.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Where(s => PlainText.Same(s.Page.Name, name))
             .Where(s => among.Length == 0 || among.Contains(s.Section))
             .ToList();
         foreach (var section in new[] { Section.WorkInProgress, Section.References, Section.Cover, Section.Archives })

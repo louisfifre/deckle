@@ -239,4 +239,15 @@ public class FileLayoutTests
     {
         Assert.False(new FileLayout([Cover, Wip, Refs, Arch]).IsWellFormed);
     }
+
+    [Fact]
+    public void A_separator_written_with_long_dashes_still_closes_a_section()
+    {
+        var oldSep = P("———");
+        var layout = new FileLayout([Cover, oldSep, Refs, Ref1, P("———"), Wip, Task1, P("---"), Arch, Old1]);
+        Assert.True(layout.IsWellFormed);
+        Assert.Equal([Ref1], layout.PagesIn(Section.References));
+        Assert.Equal([Task1], layout.PagesIn(Section.WorkInProgress));
+        Assert.Equal(7, layout.IndexForNewExploration);
+    }
 }

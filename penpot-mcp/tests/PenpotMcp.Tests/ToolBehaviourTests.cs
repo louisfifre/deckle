@@ -97,6 +97,37 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Nothing_written_into_penpot_carries_a_long_dash_and_a_long_dash_still_finds_the_page()
+    {
+        var w = new World();
+        var open = new OpenExploration(w.Api, true);
+        await open.RunAsync("Outpost Tools", TaskId, "Mail — Tri – lignes", null, Ct);
+        await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Mail — Tri – lignes",
+            [new ShapeSpec("board", "Fenêtre — large", 0, 0, 400, 300),
+             new ShapeSpec("text", "Titre", 10, 10, 300, 40) { Text = "Tri — boîte de réception", Inside = "Fenêtre — large" }], Ct);
+        var updates = w.Fake.UpdateCount;
+
+        var again = await open.RunAsync("Outpost Tools", TaskId, "Mail — Tri – lignes", null, Ct);
+
+        Assert.Contains("Mail - Tri - lignes", w.Fake.PageList(w.App));
+        Assert.EndsWith("already open", again);
+        Assert.Equal(updates, w.Fake.UpdateCount);
+        var written = string.Join(" ", w.Fake.AllChanges.Select(c => c.ToJsonString(new System.Text.Json.JsonSerializerOptions
+            { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })));
+        Assert.Contains("Tri - boîte de réception", written);
+        Assert.DoesNotContain('—', written);
+        Assert.DoesNotContain('–', written);
+    }
+
+    [Fact]
+    public async Task New_application_separates_sections_with_three_simple_dashes()
+    {
+        var w = new World();
+        await new NewApplication(w.Api).RunAsync("Fresh App", "deckle", "Design System", Ct);
+        Assert.Equal(3, w.Fake.PageList(w.Fake.FileNamed("Fresh App")).Count(n => n == "---"));
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();
@@ -696,7 +727,7 @@ public class ToolBehaviourTests
         Assert.True(new FileLayout(file.Pages.Select(p => new PageInfo(p.Id, p.Name)).ToList()).IsWellFormed);
         Assert.Equal(
             ["application « Fresh App » · project « Deckle »",
-             "pages: « 🖼️ Couverture », « ——— », « 📐 Références », « ——— », « 🚧 Travail en cours », « ——— », « 🗄️ Archives »",
+             "pages: « 🖼️ Couverture », « --- », « 📐 Références », « --- », « 🚧 Travail en cours », « --- », « 🗄️ Archives »",
              "cover: board « Couverture », used as the file thumbnail",
              "library: « Design System »"],
             text.Split('\n'));

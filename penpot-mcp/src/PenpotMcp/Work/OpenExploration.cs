@@ -19,9 +19,9 @@ public sealed class OpenExploration(PenpotApi api, bool drawThroughApi)
 
         var app = await _ws.FindApplicationAsync(application, ct);
         var (file, layout) = await _ws.LoadAsync(app, ct);
-        var head = $"page {Workspace.Q(taskTitle)} · work in progress · {Workspace.Q(app.File.Name)}";
+        var head = $"page {Workspace.Q(PlainText.Of(taskTitle))} · work in progress · {Workspace.Q(app.File.Name)}";
 
-        if (layout.PagesIn(Section.WorkInProgress).Any(p => p.Name == taskTitle))
+        if (layout.PagesIn(Section.WorkInProgress).Any(p => PlainText.Same(p.Name, taskTitle)))
             return head + "\nalready open";
 
         PageInfo? reference = null;
