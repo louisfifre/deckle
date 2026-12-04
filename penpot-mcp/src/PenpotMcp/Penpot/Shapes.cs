@@ -218,7 +218,22 @@ public static class Shapes
         }
         if (shape["points"] is JsonArray pts)
             sets.Add(("points", new JsonArray(pts.Select(p => (JsonNode)Point(D(p?["x"]) + dx, D(p?["y"]) + dy)).ToArray())));
+        if (shape["type"]?.GetValue<string>() == "path" && shape["content"] is JsonArray content)
+        {
+            var old = new Rect(D(shape["x"]), D(shape["y"]), D(shape["width"]), D(shape["height"]));
+            sets.Add(("content", Remapped(content, old, old with { X = old.X + dx, Y = old.Y + dy })));
+        }
         return sets.ToArray();
+    }
+
+    public static JsonArray Remapped(JsonArray content, Rect old, Rect to)
+    {
+        double sx = to.Width / old.Width, sy = to.Height / old.Height;
+        var moved = (JsonArray)content.DeepClone();
+        foreach (var p in moved.Select(c => c?["params"]).OfType<JsonObject>())
+            foreach (var key in new[] { "x", "c1x", "c2x" })
+                if (p[key] is not null) { p[key] = to.X + (p[key]!.GetValue<double>() - old.X) * sx; var y = key.Replace('x', 'y'); p[y] = to.Y + (p[y]!.GetValue<double>() - old.Y) * sy; }
+        return moved;
     }
 
     private static JsonObject Point(double x, double y) => new() { ["x"] = x, ["y"] = y };

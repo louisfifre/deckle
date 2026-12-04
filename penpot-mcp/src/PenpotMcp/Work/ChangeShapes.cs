@@ -327,6 +327,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 copy["height"] = r.Height;
                 moved = (r.X - cx, r.Y - cy);
                 sets.AddRange(Shapes.Placed(r));
+                if (Workspace.Str(shape["type"]) == "path" && shape["content"] is JsonArray pathContent)
+                    sets.Add(("content", Shapes.Remapped(pathContent, new Rect(D(shape["x"]), D(shape["y"]), D(shape["width"]), D(shape["height"])), r)));
                 if (isText && !content) sets.Add(("position-data", null));
                 if (c.Width is not null && ComponentInstance.AutoWidth(shape)) sets.Add(("grow-type", "fixed"));
                 said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)}{FrameWords(frame, c)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");

@@ -2651,6 +2651,23 @@ public class ToolBehaviourTests
         Assert.Contains("« Row » in « Card »: at 20,60 size 300×40", text);
     }
 
+    [Fact]
+    public async Task Change_shapes_moves_and_resizes_the_points_of_a_path_with_its_box_and_a_board_move_carries_them()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 100, 50, 200, 200),
+            new ShapeSpec("path", "Mark", 10, 20, 0, 0, Inside: "Card", D: "M 0 0 L 10 0 L 10 20 Z", Stroke: "#112233"));
+        await ChangeOnWork(w, new ShapeChange("Card", "Mark", Y: 60, Width: 20));
+        var mark = Named(w.Fake.PageNamed(w.App, "Work"), "Mark");
+        var content = mark["content"]!.AsArray();
+        Assert.Equal((110.0, 110.0), (content[0]!["params"]!["x"]!.GetValue<double>(), content[0]!["params"]!["y"]!.GetValue<double>()));
+        Assert.Equal((130.0, 130.0), (content[2]!["params"]!["x"]!.GetValue<double>(), content[2]!["params"]!["y"]!.GetValue<double>()));
+        Assert.Equal((110.0, 110.0, 20.0), (mark["x"]!.GetValue<double>(), mark["y"]!.GetValue<double>(), mark["width"]!.GetValue<double>()));
+        await ChangeOnWork(w, new ShapeChange("Card", Dx: 5));
+        content = Named(w.Fake.PageNamed(w.App, "Work"), "Mark")["content"]!.AsArray();
+        Assert.Equal(115.0, content[0]!["params"]!["x"]!.GetValue<double>());
+    }
+
     private static Task<string> ChangeOnWork(World w, params ShapeChange[] changes) =>
         new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", changes, Ct);
 
