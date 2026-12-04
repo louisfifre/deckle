@@ -1630,6 +1630,32 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task An_empty_text_on_a_component_instance_hides_its_label_in_draw_and_change_and_a_text_shows_it_again()
+    {
+        var w = WorldWithInfoBar();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Erreur", 10, 10, 0, 0, Inside: "Card", Component: "InfoBar", Text: ""),
+            new ShapeSpec("component", "Alerte", 10, 100, 0, 0, Inside: "Card", Component: "InfoBar"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        JsonObject Label(string instance) => page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Titre"
+            && page.Objects[Guid.Parse(o["parentId"]!.GetValue<string>())]["name"]!.GetValue<string>() == instance);
+
+        Assert.True(Label("Erreur")["hidden"]!.GetValue<bool>());
+        Assert.Null(Label("Alerte")["hidden"]);
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Alerte", Text: ""));
+        Assert.True(Label("Alerte")["hidden"]!.GetValue<bool>());
+        Assert.Contains("visibility-group", Label("Alerte")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+        Assert.Contains("label hidden", text);
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Alerte", Text: "Retour"));
+        Assert.Null(Label("Alerte")["hidden"]);
+        Assert.Equal("Retour", string.Concat(Runs(Label("Alerte"))));
+    }
+
+    [Fact]
     public async Task Change_shapes_switches_an_instance_to_another_variant_in_the_same_place_and_size_and_hides_the_former_instance()
     {
         var v = new VariantWorld();

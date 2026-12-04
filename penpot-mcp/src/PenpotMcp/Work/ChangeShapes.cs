@@ -385,9 +385,21 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             for (var i = 0; i < inner.Count; i++)
             {
                 var clone = (JsonObject)clones[i]["obj"]!;
-                if (clone["content"]?.ToJsonString() == inner[i].Shape["content"]?.ToJsonString()) continue;
-                updates.Add(ComponentChanges.ModObj(inner[i].Id, pageId, ("content", clone["content"]!.DeepClone()), ("position-data", null),
-                    ("touched", TouchedWith(inner[i].Shape, "content-group"))));
+                var edits = new List<(string, JsonNode?)>();
+                var groups = (JsonObject)inner[i].Shape.DeepClone();
+                if (clone["content"]?.ToJsonString() != inner[i].Shape["content"]?.ToJsonString())
+                {
+                    edits.AddRange([("content", clone["content"]!.DeepClone()), ("position-data", null)]);
+                    groups["touched"] = TouchedWith(groups, "content-group");
+                }
+                if (Workspace.IsHidden(clone) != Workspace.IsHidden(inner[i].Shape))
+                {
+                    edits.Add(("hidden", Workspace.IsHidden(clone) ? true : null));
+                    groups["touched"] = TouchedWith(groups, "visibility-group");
+                }
+                if (edits.Count == 0) continue;
+                edits.Add(("touched", groups["touched"]!.DeepClone()));
+                updates.Add(ComponentChanges.ModObj(inner[i].Id, pageId, edits.ToArray()));
             }
             lines.Add($"{who}: {shown}");
             return library;

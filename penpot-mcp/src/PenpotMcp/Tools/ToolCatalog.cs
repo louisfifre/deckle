@@ -91,7 +91,7 @@ public static class ToolCatalog
                             {
                                 ["board"] = Str("Board that holds the shape: a board of the page itself, or a nested board by its name when only one visible board of the page has it, or Parent/Child. The shape is looked for inside that board."),
                                 ["shape"] = Str("Name of the shape inside the board, at any depth, or Parent/Shape[/...] to choose among shapes of the same name (the board is the top of the path); « Name* », « *Name » or « Na*me » changes every visible shape whose name matches, * standing for any characters or none, but not what a component instance holds (the instance itself counts; reach an inner shape by Instance/Shape) and not hidden shapes, unless hidden is false; omit it to change the board itself. A hidden copy of the same name does not count when exactly one visible shape has it; several visible ones are refused, with their boards."),
-                                ["text"] = Str("New text of a text shape; for a component instance, the text that replaces its label."),
+                                ["text"] = Str("New text of a text shape; for a component instance, the text that replaces its label, and an empty text \"\" hides the label (hidden, not deleted; a later text shows it again)."),
                                 ["runs"] = RunsSchema("For a text, instead of text: rewrites its content as these runs, keeping the shape, its place, box, alignment and color; each run may have its own fill, font_weight or font_size, e.g. a figure in semibold inside a sentence."),
                                 ["font_family"] = Str("Family name of a font uploaded to the Penpot team, for every run of a text."),
                                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600 for every run of a text; the font must have it." },
@@ -416,7 +416,7 @@ public static class ToolCatalog
                 ["height"] = Num("Height in pixels. Required, except for a component, which keeps its own height (omit height); a component takes any height, its shapes following as for width."),
                 ["inside"] = Str("Board that holds the shape, by its name, or Parent/Child[/...] when several boards of the page share the name (copy_board keeps the names of the inner boards); a board drawn earlier in the same call wins a bare name; omit for the page itself."),
                 ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color. A board, a rectangle or an ellipse with a stroke (or stroke_gradient) and no fill nor fill_gradient has no fill; with neither stroke nor fill it gets the default fill (white for a board, grey for the others)."),
-                ["text"] = Str("Text of a text shape; for a component, the text that replaces its label."),
+                ["text"] = Str("Text of a text shape; for a component, the text that replaces its label, and an empty text \"\" hides the label (hidden, not deleted)."),
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels, for a text or an icon." },
                 ["radius"] = new JsonObject
                 {

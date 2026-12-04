@@ -102,8 +102,18 @@ public static class ComponentInstance
         {
             var labelShape = texts.FirstOrDefault(o => !IsGlyphText(o))
                 ?? throw new InvalidOperationException($"{name}: the component has no label to change: omit text.");
-            SetText(labelShape, label);
-            said.Add($"label « {label} »");
+            if (label.Length == 0)
+            {
+                labelShape["hidden"] = true;
+                Touch(labelShape, "visibility-group");
+                said.Add("label hidden");
+            }
+            else
+            {
+                if (labelShape["hidden"] is not null) { labelShape.Remove("hidden"); Touch(labelShape, "visibility-group"); }
+                SetText(labelShape, label);
+                said.Add($"label « {label} »");
+            }
         }
         if (glyph is not null)
         {
@@ -113,6 +123,13 @@ public static class ComponentInstance
             said.Add($"icon U+{char.ConvertToUtf32(glyph, 0):X4}");
         }
         return string.Join(", ", said);
+    }
+
+    public static void Touch(JsonObject shape, string group)
+    {
+        var touched = shape["touched"] as JsonArray ?? new JsonArray();
+        if (!touched.Any(t => t?.GetValue<string>() == group)) touched.Add(group);
+        shape["touched"] = touched;
     }
 
     /// <summary>The names of the texts of a component that are not a lone icon glyph: what text_slots can name.</summary>
