@@ -122,10 +122,25 @@ internal static partial class FoldersSelfCheck
             await window.OpenForReviewAsync(SampleFolder.EmptyFolderName);
             // None of the folder left may stay in the centre.
             FilesReview.RequireRowCount(window, 0);
-            // The folder tree of the navigation marks the folder entered.
-            string? marked = await window.FolderTreeMarkForReviewAsync();
-            if (marked is null || !string.Equals(marked, window.CurrentFolderForReview, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"The folder tree marks {marked ?? "nothing"}, not the folder entered.");
+            // The folder tree of the navigation marks the folder entered. The
+            // tree shows only while the pane is open, so the step opens it, as
+            // the tree step does, and closes it again if it was closed.
+            bool paneWasOpen = window.PaneOpenForReview;
+            if (!paneWasOpen)
+            {
+                window.SetPaneOpenForReview(true);
+                await Task.Delay(300);
+            }
+            try
+            {
+                string? marked = await window.FolderTreeMarkForReviewAsync();
+                if (marked is null || !string.Equals(marked, window.CurrentFolderForReview, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"The folder tree marks {marked ?? "nothing"}, not the folder entered.");
+            }
+            finally
+            {
+                if (!paneWasOpen) window.SetPaneOpenForReview(false);
+            }
         });
         await window.OpenForReviewAsync("..");
         await window.SelectForReviewAsync("notes-2023.zip");
