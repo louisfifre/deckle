@@ -946,6 +946,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Data/
 │   │   │   └── public_suffix_list.dat
 │   │   ├── AddressInput.cs
+│   │   ├── AutoPictureInPicture.cs
 │   │   ├── BlockerOffSites.cs
 │   │   ├── Bookmarks.cs
 │   │   ├── BrowserItem.cs
@@ -3129,6 +3130,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── UboReleaseCheckedEventTests.cs
 │   ├── Deckle.Browser.Tests/
 │   │   ├── AddressInputTests.cs
+│   │   ├── AutoPictureInPictureTests.cs
 │   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BookmarksTests.cs
 │   │   ├── BrowserSessionTests.cs
