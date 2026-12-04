@@ -76,22 +76,6 @@ public sealed partial class BrowserWindow
     /// <summary>Escape in the field. Not a key: the handler's own cancel.</summary>
     public void PressEscapeInAddressForReview() => CancelAddress();
 
-    /// <summary>Ctrl+Z in the focused address field: its own undo, as the box does it. False when it had nothing to undo.</summary>
-    public bool UndoInAddressForReview()
-    {
-        if (AddressInner is not { CanUndo: true } box) return false;
-        box.Undo();
-        return true;
-    }
-
-    /// <summary>Ctrl+Y (<paramref name="shiftZ"/> false) or Ctrl+Shift+Z in the address field, through the window's
-    /// handler of text keys, not a key of the keyboard. Whether the handler took the key.</summary>
-    public bool PressRedoInAddressForReview(bool shiftZ) =>
-        HandleTextRedoKey(shiftZ ? new KeyGesture("Z", true, true) : new KeyGesture("Y", true), AddressInner);
-
-    /// <summary>Whether the address field has something to redo.</summary>
-    public bool AddressCanRedoForReview => AddressInner?.CanRedo == true;
-
     /// <summary>The text the address field shows.</summary>
     public string AddressTextForReview => AddressBox.Text;
 
