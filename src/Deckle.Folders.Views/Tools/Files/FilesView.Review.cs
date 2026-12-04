@@ -154,6 +154,11 @@ internal sealed partial class FilesView
         return row.SharePercent.Length == 0 ? $"{name} shows no share after the measure." : null;
     }
 
+    // The size text the row of that name shows in the list (empty while the
+    // size is unknown); null when the folder has no such row.
+    internal string? SizeTextForReview(string name) =>
+        _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))?.Size;
+
     // Null when the row shows its size as a value, whatever its share.
     internal string? CheckSizeShownForReview(string name)
     {

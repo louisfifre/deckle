@@ -132,6 +132,9 @@ internal static partial class FoldersSelfCheck
             if (sizesLabel.Split('\n').Length != 2)
                 throw new InvalidOperationException($"Refresh's tooltip in the sizes tool does not say when the last analysis ran: \"{sizesLabel}\".");
             await window.ShowToolForReviewAsync("files");
+            // A folder the sizes tool measured in this session shows its size
+            // in the file tool's Size column too (dictation D4).
+            FilesReview.RequireFolderSize(window, "Vidéos", known: true);
             string filesLabel = window.RefreshLabelForReview;
             if (filesLabel == sizesLabel || filesLabel.Contains('\n'))
                 throw new InvalidOperationException($"Refresh's tooltip kept the sizes tool's words in the file tool: \"{filesLabel}\".");

@@ -240,6 +240,16 @@ public static class FilesReview
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
     }
 
+    // Requires the file tool's row of that folder to show a size (one the
+    // sizes tool measured in this session) when `known`, a blank one when not.
+    public static void RequireFolderSize(Window window, string name, bool known)
+    {
+        string? size = Find(window).SizeTextForReview(name);
+        if (size is null) throw new InvalidOperationException($"The file tool has no row {name}.");
+        if (known && size.Length == 0) throw new InvalidOperationException($"The file tool shows no size for {name}, which Sizes measured in this session.");
+        if (!known && size.Length != 0) throw new InvalidOperationException($"The file tool shows a size ({size}) for {name}, which was never measured.");
+    }
+
     // Requires the gallery tile of this code file to show the beginning of its
     // text, in a monospace font, with the text starting as given.
     public static void RequireCodePreview(Window window, string name, string startsWith)

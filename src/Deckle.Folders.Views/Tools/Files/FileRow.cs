@@ -41,7 +41,10 @@ internal sealed class FileRow : INotifyPropertyChanged
         _mark = entry.IsFolder ? FileMark.None : mark;
         Glyph = entry.IsFolder ? FoldersGlyphs.Folder : FoldersGlyphs.File;
         Modified = EntryFormat.Date(entry.Modified, FoldersText.Culture);
-        _size = entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
+        // A folder's size is known only when this session measured it (Sizes,
+        // or the details panel); unknown stays blank (dictation D4).
+        long? known = entry.Size ?? (entry.IsFolder && FolderSizes.TryGet(entry.Path, out long measured) ? measured : null);
+        _size = known is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : "";
         Kind = FileDetails.Kind(entry);
     }
 
@@ -162,6 +165,8 @@ internal sealed class FileRow : INotifyPropertyChanged
         if (_measuring) return;
         _measuring = true;
         if (!Entry.IsFolder) _bytes = Entry.Size;
+        // Sizes shows only what its own measure reached.
+        else _size = "";
         Notify(nameof(ShareVisibility), nameof(SizePending), nameof(SizePlaceholderVisibility), nameof(SizeTextVisibility),
             nameof(SharePlaceholderVisibility), nameof(ShareBarVisibility), nameof(AccessibleName));
     }
