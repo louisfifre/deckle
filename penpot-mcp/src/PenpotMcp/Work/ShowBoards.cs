@@ -20,7 +20,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
             if (top.Count == 0)
             {
                 var all = Workspace.VisibleBoards(file.Objects(slot.Page.Id));
-                var nested = Workspace.Match(all, b => b.Name, b => b.Path, board);
+                var nested = Workspace.MatchBoards(file, file.Objects(slot.Page.Id), all, b => b.Id, b => b.Name, b => b.Path, board);
                 if (nested.Count == 0)
                     throw new InvalidOperationException(
                         $"{Workspace.Q(slot.Page.Name)} has no board named {Workspace.Q(board)}. " +

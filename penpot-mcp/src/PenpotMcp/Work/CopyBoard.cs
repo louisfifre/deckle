@@ -29,13 +29,13 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
         var source = fromPage is null ? slot : Workspace.FindPage(app.File.Name, layout, fromPage);
 
         var objects = file.Objects(source.Page.Id);
-        var (rootId, rootName) = Find(objects, source.Page.Name, board);
+        var (rootId, rootName) = Find(file, objects, source.Page.Name, board);
         var targetObjects = file.Objects(slot.Page.Id);
         var parentId = Shapes.Root;
         var (ox, oy) = (0.0, 0.0);
         if (inside is not null)
         {
-            parentId = Find(targetObjects, slot.Page.Name, inside).Id;
+            parentId = Find(file, targetObjects, slot.Page.Name, inside).Id;
             (ox, oy) = (D(targetObjects[parentId]["x"]), D(targetObjects[parentId]["y"]));
         }
         var taken = (targetObjects[parentId]["shapes"] as JsonArray ?? []).Select(k => Guid.TryParse(Workspace.Str(k), out var kid) ? kid : Guid.Empty)
@@ -121,10 +121,10 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
 
     private static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
 
-    private static (Guid Id, string Name) Find(IReadOnlyDictionary<Guid, JsonObject> objects, string pageName, string board)
+    private static (Guid Id, string Name) Find(PenpotFile file, IReadOnlyDictionary<Guid, JsonObject> objects, string pageName, string board)
     {
         var all = Workspace.VisibleBoards(objects);
-        var match = Workspace.Match(all, b => b.Name, b => b.Path, board);
+        var match = Workspace.MatchBoards(file, objects, all, b => b.Id, b => b.Name, b => b.Path, board);
         if (match.Count != 1)
             throw new InvalidOperationException(
                 $"{(match.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(board)} on {Workspace.Q(pageName)}" +

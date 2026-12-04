@@ -2166,6 +2166,95 @@ public class ToolBehaviourTests
         Assert.Equal(before, v.D.W.Fake.UpdateCount);
     }
 
+    private static async Task<VariantWorld> MadeVariants()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        return v;
+    }
+
+    [Fact]
+    public async Task Draw_inside_the_main_of_a_variant_puts_the_shape_in_that_board_and_says_the_library_update()
+    {
+        var v = await MadeVariants();
+        var text = await new Draw(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("rectangle", "Extra", 4, 5, 10, 10, Inside: "button / accent [state=HOVER]")], Ct);
+
+        var add = Changes(v.D.W.Fake, "add-obj").Last();
+        Assert.Equal(v.Kids["Hover"].ToString(), add["parentId"]!.GetValue<string>());
+        Assert.Equal(v.Kids["Hover"].ToString(), add["obj"]!["frameId"]!.GetValue<string>());
+        Assert.Null(add["obj"]!["componentId"]);
+        Assert.Contains("« Button / Accent » " + Workspace.LibraryUpdateNote, text);
+        Assert.Equal(add["id"]!.GetValue<string>(), v.D.Page.Objects[v.Kids["Hover"]]["shapes"]!.AsArray().Select(k => k!.GetValue<string>()).Last());
+        Assert.DoesNotContain(v.D.Page.Objects[v.Kids["Rest"]]["shapes"]!.AsArray(), k => k!.GetValue<string>() == add["id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_inside_a_variant_that_matches_no_variant_is_refused_with_the_variants_listed()
+    {
+        var v = await MadeVariants();
+        var before = v.D.W.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new Draw(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+                [new ShapeSpec("rectangle", "Extra", 0, 0, 10, 10, Inside: "Button / Accent [State=Pressed]")], Ct));
+        Assert.Contains("No variant of « Button / Accent » has « State=Pressed »", e.Message);
+        Assert.Contains("State=Rest", e.Message);
+        Assert.Equal(before, v.D.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_inside_a_board_whose_name_only_looks_like_a_variant_still_finds_that_board()
+    {
+        var d = new DesignWorld("Other [State=Rest]");
+        await new Draw(d.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("rectangle", "Extra", 0, 0, 10, 10, Inside: "Other [State=Rest]")], Ct);
+        Assert.Equal(d.Board.ToString(), Changes(d.W.Fake, "add-obj").Last()["parentId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Change_shapes_reaches_a_shape_of_a_variant_main_by_the_board_or_by_the_shape_path()
+    {
+        var v = await MadeVariants();
+        var change = new ChangeShapes(v.D.W.Api, ClientProfile.Manager);
+
+        var byBoard = await change.RunAsync("WinUI", "Composants", [new ShapeChange("Button / Accent [State=Hover]", "Fond Hover", Fill: "#00FF00")], Ct);
+        var byPath = await change.RunAsync("WinUI", "Composants", [new ShapeChange("", "Button / Accent [State=Disabled]/Fond Disabled", Fill: "#0000FF")], Ct);
+        var board = await change.RunAsync("WinUI", "Composants", [new ShapeChange("button / accent [state=rest]", Radius: 6)], Ct);
+
+        Assert.Contains("« Button / Accent » " + Workspace.LibraryUpdateNote, byBoard);
+        Assert.Contains("« Fond Disabled » in « Button / Accent [State=Disabled] »: fill #0000FF", byPath);
+        Assert.Contains("radius 6", board);
+        Assert.Equal("#00FF00", v.D.Page.Objects[v.Fonds["Hover"]]["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal("#0000FF", v.D.Page.Objects[v.Fonds["Disabled"]]["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal("#FF0000", v.D.Page.Objects[v.Fonds["Rest"]]["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal(6, v.D.Page.Objects[v.Kids["Rest"]]["r1"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Show_boards_and_copy_board_name_a_variant_main()
+    {
+        var v = await MadeVariants();
+        var (text, images) = await new ShowBoards(v.D.W.Api, new EveryBoardImage()).RunAsync("WinUI", "Composants", "Button / Accent [State=Hover]", Ct);
+        Assert.Single(images);
+        Assert.Contains("« Fond Hover »", text);
+        Assert.DoesNotContain("Fond Rest", text);
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CopyBoard(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants", "Button / Accent [State=Hover]", "Hover 2", 500, 0, null, false, Ct));
+        Assert.Contains("holds the main of a component", e.Message);
+    }
+
+    [Fact]
+    public async Task Draw_replace_inside_a_variant_main_hides_the_old_shape_in_that_variant_only()
+    {
+        var v = await MadeVariants();
+        var text = await new Draw(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("rectangle", "Fond Hover", 0, 0, 120, 40, Inside: "Button / Accent [State=Hover]", Replace: true)], Ct);
+        Assert.Contains("already there: hidden and renamed", text);
+        Assert.True(v.D.Page.Objects[v.Fonds["Hover"]]["hidden"]!.GetValue<bool>());
+        Assert.Null(v.D.Page.Objects[v.Fonds["Rest"]]["hidden"]);
+    }
+
     [Fact]
     public async Task Draw_writes_background_blur_only_when_given()
     {

@@ -85,10 +85,16 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var parentPath = "";
             if (s.Inside is not null)
             {
-                var hits = Workspace.Match(all, b => b.Name, b => b.Path, s.Inside);
+                List<(Guid Id, string Name, string Path, bool Drawn)> hits;
+                try { hits = Workspace.MatchBoards(file, objects, all, b => b.Id, b => b.Name, b => b.Path, s.Inside); }
+                catch (InvalidOperationException e)
+                {
+                    errors.Add($"{Workspace.Q(s.Name)}: {e.Message}");
+                    continue;
+                }
                 if (hits.Count > 1 && hits.Any(h => h.Drawn)) hits = [hits.Last(h => h.Drawn)];
                 if (hits.Any(h => variantSets.Contains(h.Id)))
-                    errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, or make a new variant set.");
+                    errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, as « Name [Prop=Value] », or make a new variant set.");
                 else if (hits.Count == 0)
                     errors.Add($"{Workspace.Q(s.Name)}: no board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
                                $"Boards: {Workspace.Names(all.Select(b => b.Path))}. Draw the board first, in this call or an earlier one.");

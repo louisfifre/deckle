@@ -65,6 +65,63 @@ public sealed class Workspace(PenpotApi api)
         return found;
     }
 
+    public sealed record VariantHead(Guid Id, string Head, string? Rest);
+
+    private static readonly System.Text.RegularExpressions.Regex VariantName =
+        new(@"^(?<head>(?<component>[^\[\]]+?)\s*\[(?<props>[^\[\]]*)\])(?:/(?<rest>.+))?$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.Singleline);
+
+    private static string FoldPath(string path) => FindDesigns.Fold(string.Join("/", path.Split('/').Select(p => p.Trim())));
+
+    /// <summary>
+    /// The main board of the variant that « Component [Prop=Value, Prop2=Value2] » names, when the text has that form and a
+    /// component of that name has variants; null for any other text. A text that names a variant set but no single variant is refused.
+    /// </summary>
+    public static VariantHead? FindVariantHead(PenpotFile file, IReadOnlyDictionary<Guid, JsonObject> objects, string text)
+    {
+        var m = VariantName.Match(text.Trim());
+        if (!m.Success) return null;
+        var given = new List<(string Name, string Value)>();
+        foreach (var piece in m.Groups["props"].Value.Split(','))
+        {
+            var cut = piece.IndexOf('=');
+            if (cut <= 0) return null;
+            given.Add((piece[..cut].Trim(), piece[(cut + 1)..].Trim()));
+        }
+        var wantedName = FoldPath(m.Groups["component"].Value);
+        var set = file.Components.Select(kv => kv.Value).OfType<JsonObject>()
+            .Where(c => !ComponentChanges.IsDeleted(c) && c["variantId"] is not null
+                        && FoldPath(ComponentChanges.FullName(Str(c["path"]), Str(c["name"]))) == wantedName).ToList();
+        if (set.Count == 0) return null;
+        var title = Q(ComponentChanges.FullName(Str(set[0]["path"]), Str(set[0]["name"])));
+        var lines = string.Join("; ", set.Select(ComponentChanges.DescribeVariant));
+        var hits = set.Where(c =>
+        {
+            var props = ComponentChanges.VariantProperties(c);
+            return given.All(g => props.Any(p => FindDesigns.Fold(p.Key) == FindDesigns.Fold(g.Name) && FindDesigns.Fold(p.Value) == FindDesigns.Fold(g.Value)));
+        }).ToList();
+        if (hits.Count > 1) hits = hits.Where(c => ComponentChanges.VariantProperties(c).Count == given.Count).ToList();
+        if (hits.Count != 1)
+            throw new InvalidOperationException(
+                $"{(hits.Count == 0 ? "No variant" : "Several variants")} of {title} has {Q(string.Join(", ", given.Select(g => $"{g.Name}={g.Value}")))}: give every property of one of: {lines}");
+        if (!Guid.TryParse(Str(hits[0]["mainInstanceId"]), out var id) || !objects.ContainsKey(id))
+            throw new InvalidOperationException($"The main of {Q(m.Groups["head"].Value)} is not on this page: name it on the page of the design system that holds the variant set.");
+        return new VariantHead(id, m.Groups["head"].Value, m.Groups["rest"].Success ? m.Groups["rest"].Value : null);
+    }
+
+    /// <summary>Match for boards, where « Component [Prop=Value] » (then /Child) names a variant main.</summary>
+    public static List<T> MatchBoards<T>(PenpotFile file, IReadOnlyDictionary<Guid, JsonObject> objects, IEnumerable<T> items,
+        Func<T, Guid> id, Func<T, string> name, Func<T, string> path, string wanted)
+    {
+        var all = items.ToList();
+        if (FindVariantHead(file, objects, wanted) is not { } head) return Match(all, name, path, wanted);
+        var main = all.Where(b => id(b) == head.Id).ToList();
+        if (main.Count == 0)
+            throw new InvalidOperationException($"{Q(head.Head)} is hidden or is not a board of this page.");
+        if (head.Rest is null) return main;
+        var prefix = path(main[0]) + "/";
+        return Match(all.Where(b => path(b).StartsWith(prefix, StringComparison.Ordinal)), name, b => path(b)[prefix.Length..], head.Rest);
+    }
+
     public static bool HasWords(string name, string words)
     {
         var folded = FindDesigns.Fold(name);

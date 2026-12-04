@@ -84,14 +84,31 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var owners = new Dictionary<Guid, int>();
         var explicitOwned = new HashSet<Guid>();
         var position = 0;
-        foreach (var (c, at) in changes.Select((x, i) => (x, i + 1)).OrderBy(x => x.x.Shape?.Contains('*') == true ? 1 : 0))
+        foreach (var (given, at) in changes.Select((x, i) => (x, i + 1)).OrderBy(x => x.x.Shape?.Contains('*') == true ? 1 : 0))
         {
             position = at;
+            var c = given;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(c.Board) && c.Shape is not null && Workspace.FindVariantHead(file, objects, c.Shape) is { } head)
+                    c = c with { Board = head.Head, Shape = head.Rest };
+            }
+            catch (InvalidOperationException e)
+            {
+                errors.Add(e.Message);
+                continue;
+            }
             var atPage = string.IsNullOrWhiteSpace(c.Board);
             var board = atPage ? [(Shapes.Root, "")] : boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
             if (board.Count == 0)
             {
-                var nested = Workspace.Match(Workspace.VisibleBoards(objects), b => b.Name, b => b.Path, c.Board);
+                List<(Guid Id, string Name, string Path)> nested;
+                try { nested = Workspace.MatchBoards(file, objects, Workspace.VisibleBoards(objects), b => b.Id, b => b.Name, b => b.Path, c.Board); }
+                catch (InvalidOperationException e)
+                {
+                    errors.Add(e.Message);
+                    continue;
+                }
                 if (nested.Count > 1)
                 {
                     errors.Add($"several boards of {Workspace.Q(slot.Page.Name)} are named {In(c)}: {Workspace.Names(nested.Select(b => b.Path))}; write Parent/Child to choose.");
