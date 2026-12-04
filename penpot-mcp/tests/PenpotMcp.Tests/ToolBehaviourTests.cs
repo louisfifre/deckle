@@ -571,6 +571,31 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_replaces_the_glyph_of_a_drawn_icon_keeping_its_font_size_color_and_place_and_refuses_it_on_another_shape()
+    {
+        var w = await WorldWithExploration();
+        var fontId = w.Fake.AddFont(Draw.IconFont, 400);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 200, 100),
+            new ShapeSpec("icon", "Gear", 12, 14, 20, 20, Inside: "Card", Glyph: "E713", Fill: "#FF0000", FontSize: 18),
+            new ShapeSpec("rectangle", "Box", 50, 50, 10, 10, Inside: "Card"));
+        var before = Added(w, "Gear");
+        var (x, y, size) = (before["x"]!.GetValue<double>(), before["y"]!.GetValue<double>(), Leaf(before)["fontSize"]!.GetValue<string>());
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Gear", Glyph: "E73E"));
+
+        var gear = Named(w.Fake.PageNamed(w.App, "Work"), "Gear");
+        var leaf = Leaf(gear);
+        Assert.Equal(char.ConvertFromUtf32(0xE73E), leaf["text"]!.GetValue<string>());
+        Assert.Equal("custom-" + fontId, leaf["fontId"]!.GetValue<string>());
+        Assert.Equal((x, y, size), (gear["x"]!.GetValue<double>(), gear["y"]!.GetValue<double>(), leaf["fontSize"]!.GetValue<string>()));
+        Assert.Equal("#FF0000", leaf["fills"]![0]!["fillColor"]!.GetValue<string>());
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Box", Glyph: "E73E")));
+        Assert.Contains("not a component instance and not an icon", e.Message);
+    }
+
+    [Fact]
     public async Task Draw_an_icon_is_refused_when_the_team_lacks_the_icon_font_and_writes_nothing()
     {
         var w = await WorldWithExploration();

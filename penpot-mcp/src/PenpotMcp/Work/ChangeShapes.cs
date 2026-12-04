@@ -150,8 +150,10 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             var isInstance = IsInstanceHead(shape);
             if (!owners.TryAdd(id, position))
                 errors.Add($"{Workspace.Q(Workspace.Str(shape["name"]) ?? c.Board)} in {Workspace.Q(c.Board)} is found by changes {owners[id]} and {position} of the list: give one change per shape.");
-            else if (c.OfInstance && !isInstance)
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant, texts and glyph only to an instance.");
+            else if ((c.Variant is not null || c.Texts is not null) && !isInstance)
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant and texts only to an instance.");
+            else if (c.Glyph is not null && !isInstance && !(type == "text" && ComponentInstance.IsGlyphText(shape)))
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance and not an icon: give glyph only to an instance or to an icon.");
             else if (c.Variant is not null && (c.Fill is not null || c.Hidden is not null || c.Order is not null || c.Name is not null || c.Places || c.Styles || c.Restyles))
                 errors.Add($"The change of {Workspace.Q(c.Shape ?? c.Board)} has variant with other changes: a variant takes only text, texts and glyph with it.");
             else if (((c.Text is not null && !isInstance) || c.Restyles) && type != "text")
@@ -194,6 +196,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             var said = new List<string>();
             var isText = Workspace.Str(copy["type"]) == "text";
             if (c.Text is not null) { ComponentInstance.SetText(copy, c.Text); said.Add($"text « {c.Text} »"); }
+            if (c.Glyph is not null) { ComponentInstance.SetText(copy, Draw.GlyphOf(c.Glyph)); said.Add($"glyph U+{c.Glyph.ToUpperInvariant()}"); }
             if (c.Fill is not null)
             {
                 var (color, opacity) = Shapes.ParseColor(c.Fill);
@@ -202,7 +205,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 else sets.Add(("fills", fills));
                 said.Add($"fill {c.Fill}");
             }
-            var content = isText && (c.Text is not null || c.Fill is not null || c.Restyles);
+            var content = isText && (c.Text is not null || c.Glyph is not null || c.Fill is not null || c.Restyles);
             if (isText && c.Restyles)
             {
                 if (c.FontFamily is not null || c.FontWeight is not null || c.Runs is not null)
