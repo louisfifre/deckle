@@ -1690,6 +1690,29 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Show_boards_renders_a_nested_board_by_its_name_or_its_path_and_names_the_paths_when_two_share_a_name()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane", Text: "Hi"));
+        var show = new ShowBoards(w.Api, new EveryBoardImage());
+        var (text, images) = await show.RunAsync("Outpost Tools", "Work", "Pane", Ct);
+        Assert.StartsWith("board « Pane » · 100×180 at 10,10", text);
+        Assert.Contains("« Title » text", text);
+        Assert.Single(images);
+
+        await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 500, 0, null, false, Ct);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => show.RunAsync("Outpost Tools", "Work", "Pane", Ct));
+        Assert.Contains("« Window/Pane », « Window 2/Pane »", e.Message);
+        (text, _) = await show.RunAsync("Outpost Tools", "Work", "Window 2/Pane", Ct);
+        Assert.StartsWith("board « Pane » · 100×180 at 510,10", text);
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => show.RunAsync("Outpost Tools", "Work", "Nothing", Ct));
+        Assert.Contains("Boards: « Window », « Window 2 »", none.Message);
+    }
+
+    [Fact]
     public async Task Copy_board_copies_a_board_and_what_it_holds_with_new_ids_at_its_new_place()
     {
         var w = await WorldWithExploration();

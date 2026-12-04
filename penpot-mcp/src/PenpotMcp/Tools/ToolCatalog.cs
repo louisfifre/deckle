@@ -134,7 +134,7 @@ public static class ToolCatalog
                 Schema(["application", "page"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
-                    ("board", Str("Board name. Omit it for every board of the page."))),
+                    ("board", Str("Board name, a nested board too (its name when only one visible board has it, or Parent/Child). Omit it for every top-level board of the page."))),
                 async (a, ct) =>
                 {
                     var (text, images) = await new ShowBoards(c.Api, c.Images).RunAsync(

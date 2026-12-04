@@ -16,11 +16,21 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var boards = Workspace.TopBoards(file, slot.Page.Id);
         if (board is not null)
         {
-            boards = boards.Where(b => PlainText.Same(b.Name, board)).ToList();
-            if (boards.Count == 0)
-                throw new InvalidOperationException(
-                    $"{Workspace.Q(slot.Page.Name)} has no board named {Workspace.Q(board)}. " +
-                    $"Boards: {Workspace.Names(Workspace.TopBoards(file, slot.Page.Id).Select(b => b.Name))}.");
+            var top = boards.Where(b => PlainText.Same(b.Name, board)).ToList();
+            if (top.Count == 0)
+            {
+                var all = Workspace.VisibleBoards(file.Objects(slot.Page.Id));
+                var nested = Workspace.Match(all, b => b.Name, b => b.Path, board);
+                if (nested.Count == 0)
+                    throw new InvalidOperationException(
+                        $"{Workspace.Q(slot.Page.Name)} has no board named {Workspace.Q(board)}. " +
+                        $"Boards: {Workspace.Names(boards.Select(b => b.Name))}; a nested board is named by its name or Parent/Child.");
+                if (nested.Count > 1)
+                    throw new InvalidOperationException(
+                        $"Several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(board)}: {Workspace.Names(nested.Select(b => b.Path))}; write Parent/Child to choose.");
+                top = [(nested[0].Id, nested[0].Name)];
+            }
+            boards = top;
         }
         if (boards.Count == 0)
             throw new InvalidOperationException($"{Workspace.Q(slot.Page.Name)} has no board to show: draw one first.");
