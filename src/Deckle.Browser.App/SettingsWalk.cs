@@ -34,6 +34,13 @@ internal static class SettingsWalk
         $"<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title></head>"
         + $"<body style=\"font-family:Segoe UI,sans-serif\"><h1>{title}</h1></body></html>";
 
+    private const string GeolocationPage =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>asking</title></head>"
+        + "<body style=\"font-family:Segoe UI,sans-serif\"><h1>Asks for the location</h1>"
+        + "<script>navigator.geolocation.getCurrentPosition("
+        + "function () { document.title = 'allowed'; },"
+        + "function (e) { document.title = 'denied:' + e.code; });</script></body></html>";
+
     public static async Task RunAsync(BrowserWalkContext context, BrowserWindow browser, bool loaded)
     {
         string folder = context.OutputFolder;
@@ -43,6 +50,7 @@ internal static class SettingsWalk
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-off.html"), Page("Settings visit off"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-on.html"), Page("Settings visit on"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-cookie.html"), Page("Settings cookie"));
+        await File.WriteAllTextAsync(Path.Combine(pages, "settings-geo.html"), GeolocationPage);
         browser.MapVirtualHost(Host, pages);
 
         var failures = new List<string>();
@@ -81,7 +89,7 @@ internal static class SettingsWalk
         Record("settings-open-by-the-button", shown && browser.SettingsButtonSelectedForReview && browser.PageHostHiddenForReview,
             $"pressed={pressed}; shown={browser.SettingsShownForReview}; button selected={browser.SettingsButtonSelectedForReview}; page host hidden={browser.PageHostHiddenForReview}");
         IReadOnlyList<string> titles = browser.SettingsSectionTitlesForReview;
-        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
+        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Permissions", "Shortcuts"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", Slug, "The settings", loaded, 0));
 
@@ -146,6 +154,59 @@ internal static class SettingsWalk
         Record("settings-tracking-protection", level == "Strict" && trackingOff && offLevel == "Balanced" && trackingOn && onLevel == "Strict",
             $"at the start={level}; off -> {offLevel}; on -> {onLevel}");
         context.Step("browser/settings tracking");
+
+        // ── Permissions: a tile per kind, taken back from the settings ───────────
+        const string Origin = "https://browser.test";
+        browser.ForgetPermissionForReview(Origin, PermissionKind.Geolocation);
+        Task<Guid> asking = browser.OpenTabAsync(new Uri($"{Origin}/settings-geo.html"));
+        bool asked = await browser.WaitForPermissionQuestionAsync(TimeSpan.FromSeconds(20));
+        if (asked) browser.AnswerPermission(PermissionDecision.Block);
+        Guid geoTab = await asking;
+        bool answered = await WaitUntil(() => browser.StoredPermissionOf(Origin, PermissionKind.Geolocation) == PermissionDecision.Block);
+        Record("settings-permission-given", asked && answered, $"asked={asked}; blocked and stored={answered}");
+
+        bool flyoutOpened = browser.ClickSiteSettingsForReview();
+        await Task.Delay(400);
+        bool inFlyout = browser.SiteSettingsPermissionLinesForReview.Any(l => l.StartsWith("Location", StringComparison.Ordinal));
+        browser.HideSiteSettingsForReview();
+        Record("settings-permission-in-the-flyout-first", flyoutOpened && inFlyout, $"flyout opened={flyoutOpened}; lists the location={inFlyout}");
+
+        bool reopened = browser.OpenSettingsForReview() && await WaitUntil(() => browser.SettingsShownForReview);
+        await Task.Delay(600);
+        IReadOnlyDictionary<PermissionKind, int> tiles = browser.PermissionTilesForReview;
+        bool tile = tiles.TryGetValue(PermissionKind.Geolocation, out int sites) && sites >= 1;
+        bool site = browser.PermissionSiteShownForReview(PermissionKind.Geolocation, "browser.test");
+        Record("settings-permission-tile-lists-the-site", reopened && tile && site && !browser.PermissionsEmptyShownForReview,
+            $"settings shown={reopened}; tiles={tiles.Count}; location tile sites={sites}; site listed={site}");
+
+        bool took = browser.RemovePermissionForReview(PermissionKind.Geolocation, "browser.test");
+        bool gone = browser.StoredPermissionOf(Origin, PermissionKind.Geolocation) is null
+            && !browser.PermissionSiteShownForReview(PermissionKind.Geolocation, "browser.test");
+        Record("settings-permission-remove", took && gone && browser.PermissionTilesForReview.ContainsKey(PermissionKind.Geolocation) == false
+            && browser.PermissionsEmptyShownForReview == (browser.PermissionTilesForReview.Count == 0),
+            $"pressed={took}; answer gone and row gone={gone}; tiles left={browser.PermissionTilesForReview.Count}; empty line shown={browser.PermissionsEmptyShownForReview}");
+
+        await browser.SelectAsync(geoTab);
+        await Task.Delay(300);
+        bool flyoutAgain = browser.ClickSiteSettingsForReview();
+        await Task.Delay(400);
+        bool stillListed = browser.SiteSettingsPermissionLinesForReview.Any(l => l.StartsWith("Location", StringComparison.Ordinal));
+        browser.HideSiteSettingsForReview();
+        Record("settings-permission-gone-from-the-flyout", flyoutAgain && !stillListed, $"flyout opened={flyoutAgain}; still lists the location={stillListed}");
+        browser.CloseTab(geoTab);
+        context.Step("browser/settings permissions");
+
+        // ── Shortcuts: listed, grouped, read-only ────────────────────────────────
+        bool again = browser.OpenSettingsForReview() && await WaitUntil(() => browser.SettingsShownForReview);
+        await Task.Delay(400);
+        var shortcuts = browser.ShortcutsShownForReview;
+        bool hasAddress = shortcuts.Any(r => r.Group == "Window" && r.Action == "Go to the address field" && r.Chords.Contains("Ctrl+K"));
+        bool hasQuit = shortcuts.Any(r => r.Group == "Window" && r.Action == "Quit" && r.Chords.Contains("Ctrl+Shift+Q"));
+        bool named = shortcuts.Count > 0 && shortcuts.All(r => r.Action.Length > 0 && !r.Action.StartsWith("Shortcut_", StringComparison.Ordinal) && r.Group.Length > 0 && !r.Group.StartsWith("ShortcutGroup_", StringComparison.Ordinal));
+        bool grouped = shortcuts.Select(r => r.Group).Distinct().SequenceEqual(["Tabs and sites", "Page", "Window"]);
+        Record("settings-shortcuts-listed", again && hasAddress && hasQuit && named && grouped,
+            $"rows={shortcuts.Count}; Ctrl+K listed={hasAddress}; Ctrl+Shift+Q listed={hasQuit}; named={named}; groups in order={grouped}");
+        context.Step("browser/settings shortcuts");
 
         // ── Leave by selecting the tab ───────────────────────────────────────────
         await browser.SelectAsync(tab);
