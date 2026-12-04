@@ -91,7 +91,9 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileR
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
         {
             ClearForOtherFolder();
-            Progress.Visibility = Visibility.Visible;
+            // Under the list's heading row, which stays.
+            Reading.Margin = new Thickness(0, _display == FileListDisplay.List ? 32 : 0, 0, 0);
+            Reading.Begin(_display, _host.ReadingShownBefore);
         }
         try
         {
@@ -100,7 +102,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileR
         finally
         {
             // Also when cancelled or failed; a newer call owns the bar.
-            if (version == _showVersion) Progress.Visibility = Visibility.Collapsed;
+            if (version == _showVersion) Reading.End();
         }
     }
 

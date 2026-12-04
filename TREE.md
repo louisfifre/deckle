@@ -1410,6 +1410,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.Posters.cs
 │   │   ├── FoldersSelfCheck.Previews.cs
 │   │   ├── FoldersSelfCheck.Properties.cs
+│   │   ├── FoldersSelfCheck.Reading.cs
 │   │   ├── FoldersSelfCheck.Search.cs
 │   │   ├── FoldersSelfCheck.Sizes.cs
 │   │   ├── FoldersSelfCheck.ViewProperties.cs
@@ -1523,6 +1524,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PhotosView.Properties.cs
 │   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
+│   │   │   │   ├── PhotosView.Rows.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
 │   │   │   │   ├── PhotoText.cs
@@ -1545,6 +1547,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ItemMenu.cs
 │   │   │   ├── ItemMenuButton.xaml
 │   │   │   ├── ItemMenuButton.xaml.cs
+│   │   │   ├── ReadingPlaceholder.xaml
+│   │   │   ├── ReadingPlaceholder.xaml.cs
 │   │   │   ├── RenameByDateDialog.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj

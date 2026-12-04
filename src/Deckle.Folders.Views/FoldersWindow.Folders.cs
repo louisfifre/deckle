@@ -645,7 +645,7 @@ public sealed partial class FoldersWindow
     private void ShowUnreachable(AddedFolder root, AddedFolderReachability reach)
     {
         _showing?.Cancel();
-        CentreProgress.Visibility = Visibility.Collapsed;
+        CentreReading.End();
         _showingFolder = false;
         Select(null, null);
         SetToolButtonsEnabled(false);

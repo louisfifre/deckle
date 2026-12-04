@@ -182,7 +182,10 @@ public sealed partial class FoldersWindow : IFoldersToolHost
             CentreHost.Visibility = Visibility.Visible;
             // The view shows its own wait from here (and empties itself for
             // another folder), so the window's bar gives way.
-            CentreProgress.Visibility = Visibility.Collapsed;
+            // A read the window's shapes were already waiting on goes on in the
+            // view's, without a pause of its own.
+            ReadingShownBefore = CentreReading.IsShown;
+            CentreReading.End();
             // The selection stays across tools, but what the panel holds is
             // the active tool's to say: it is emptied here and the tool fills
             // it again for the selection it is handed. Refresh's label too.
@@ -212,7 +215,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     // can be tried. A later successful show puts its view back in the centre.
     private void ShowToolFailed(IFoldersTool tool, FolderPlace place)
     {
-        CentreProgress.Visibility = Visibility.Collapsed;
+        CentreReading.End();
         _showingFolder = false;
         Select(null, null);
 

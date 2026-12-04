@@ -128,6 +128,7 @@ internal static partial class FoldersSelfCheck
         await Capture("files-gallery-actions", () => FilesReview.ShowRowActionsAsync(window, hovered));
         if (loaded) FilesReview.HideRowActions(window);
         if (loaded) await WalkFoldersPreviewsAsync(window, Capture);
+        if (loaded) await WalkFoldersReadingAsync(window, Capture);
         if (loaded) await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
         if (loaded) await WalkFoldersFileSelectionAsync(window, Capture);
         if (loaded) await WalkFoldersViewPropertiesAsync(window, Capture);

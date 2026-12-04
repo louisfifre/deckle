@@ -1,0 +1,64 @@
+<UserControl
+    x:Class="Deckle.Folders.Views.ReadingPlaceholder"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsHitTestVisible="False"
+    Visibility="Collapsed">
+
+    <!-- What stands in the centre while a folder is read and takes longer than
+         a moment (spec, Window 9): grey shapes where the rows or the tiles will
+         be, in the layout of the display shown, as Sizes' cells are grey until
+         the size comes. Still, with no animation; the items replace them in
+         place. Not announced: a screen reader has nothing to read in them. -->
+    <UserControl.Resources>
+        <Style x:Key="ShapeStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
+        </Style>
+
+        <DataTemplate x:Key="ListRowTemplate" x:DataType="x:Double">
+            <Grid Height="32" Margin="12,0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="16" Height="16" VerticalAlignment="Center" Style="{StaticResource ShapeStyle}" />
+                <Border Grid.Column="1" Width="{x:Bind}" Height="12" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" Style="{StaticResource ShapeStyle}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LargeRowTemplate" x:DataType="x:Double">
+            <Grid Margin="12,6" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" Style="{StaticResource ShapeStyle}" />
+                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <Border Width="{x:Bind}" Height="12" HorizontalAlignment="Left" Style="{StaticResource ShapeStyle}" />
+                    <Border Width="120" Height="10" HorizontalAlignment="Left" Style="{StaticResource ShapeStyle}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TileTemplate" x:DataType="x:Double">
+            <StackPanel Width="160" Margin="0,0,8,8" Spacing="6">
+                <Border Height="120" Style="{StaticResource ShapeStyle}" />
+                <Border Width="{x:Bind}" Height="12" HorizontalAlignment="Center" Style="{StaticResource ShapeStyle}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid x:Name="Shapes" Padding="0,4,0,0" SizeChanged="OnShapesSizeChanged">
+        <ItemsControl x:Name="ListShapes" ItemTemplate="{StaticResource ListRowTemplate}" />
+        <ItemsControl x:Name="LargeShapes" ItemTemplate="{StaticResource LargeRowTemplate}" Visibility="Collapsed" />
+        <ItemsControl x:Name="TileShapes" ItemTemplate="{StaticResource TileTemplate}" Padding="4,0,0,0" Visibility="Collapsed">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="168" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+    </Grid>
+</UserControl>

@@ -417,6 +417,39 @@ public static class FilesReview
             throw new InvalidOperationException($"The line of {name} wraps or is not cut by an ellipsis.");
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IFoldersToolHost, TaskCompletionSource> Gates = new();
+
+    // The gate the next listing of the file tool in this window waits at, or
+    // null: in the app nothing ever sets one.
+    internal static Task? GateFor(IFoldersToolHost host) => Gates.TryGetValue(host, out TaskCompletionSource? gate) ? gate.Task : null;
+
+    // From now on, the file tool's next folder reads wait after the disk was
+    // asked, until ReleaseReading, so a read can be seen while it lasts.
+    public static void HoldReading(FoldersWindow window) => Gates.AddOrUpdate(window, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+    public static void ReleaseReading(FoldersWindow window)
+    {
+        if (Gates.TryGetValue(window, out TaskCompletionSource? gate)) gate.TrySetResult();
+        Gates.Remove(window);
+    }
+
+    // Null when grey shapes stand in the file tool in the layout of the
+    // display shown, as many as it draws, and the folder's rows are not there;
+    // otherwise what is wrong, for the step to fail with.
+    public static string? CheckReadingShownForReview(Window window)
+    {
+        FilesView view = Find(window);
+        ReadingPlaceholder reading = view.ReadingForReview;
+        if (!reading.IsShown) return "No grey shape stands in the file tool while its folder is read.";
+        if (reading.Display != view.Display) return $"The grey shapes are laid out as {reading.Display}, not as {view.Display}.";
+        if (reading.ShapeCountForReview == 0) return "The grey shapes are empty.";
+        return view.RowNamesForReview.Count == 0 ? null : "The old rows are still up under the grey shapes.";
+    }
+
+    // Null when no grey shape stands in the file tool any more.
+    public static string? CheckReadingGoneForReview(Window window) =>
+        Find(window).ReadingForReview.IsShown ? "The grey shapes are still up after the rows arrived." : null;
+
     private static FilesView Find(Window window) =>
         FindIn(window.Content) ?? throw new InvalidOperationException("The file tool is not shown in this window.");
 

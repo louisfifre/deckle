@@ -469,11 +469,6 @@
 
         <!-- While another folder is read: its photos are not there yet, and
              the old folder's are gone. -->
-        <ProgressBar x:Name="Progress"
-                     Grid.RowSpan="2"
-                     Margin="4,0"
-                     VerticalAlignment="Top"
-                     IsIndeterminate="True"
-                     Visibility="Collapsed" />
+        <local:ReadingPlaceholder x:Name="Reading" Grid.Row="1" />
     </Grid>
 </UserControl>

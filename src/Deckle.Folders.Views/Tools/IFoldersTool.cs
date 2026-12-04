@@ -112,6 +112,11 @@ public interface IFoldersToolHost
     // kept by the window from one folder and one tool to the next.
     FolderViewOptions ViewOptions { get; }
 
+    // Whether the window's grey shapes of a folder being read were already on
+    // screen when the tool was given the centre: the tool's own then show at
+    // once, so the shapes do not vanish for the delay (spec, Window 9).
+    bool ReadingShownBefore => false;
+
     // The display the bar's View menu shows now.
     FileListDisplay Display { get; }
 

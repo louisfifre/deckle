@@ -118,7 +118,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
         {
             ClearForOtherFolder();
-            Progress.Visibility = Visibility.Visible;
+            Reading.Begin(Display, _host.ReadingShownBefore);
         }
         try
         {
@@ -127,7 +127,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         finally
         {
             // Also when cancelled or failed; a newer call owns the bar.
-            if (call == _showCall) Progress.Visibility = Visibility.Collapsed;
+            if (call == _showCall) Reading.End();
         }
     }
 
@@ -156,9 +156,13 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         ShowMessage(null);
     }
 
+    internal ReadingPlaceholder ReadingForReview => Reading;
+
     private async Task ShowListingAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
+        // Only the self-check sets a gate, to see the read while it lasts.
+        if (FilesReview.GateFor(_host) is { } gate) await gate.WaitAsync(cancellation);
         if (cancellation.IsCancellationRequested) return;
         FileMark[] marks = await ReadMarksAsync(place.Path, listing.Entries);
         if (cancellation.IsCancellationRequested) return;

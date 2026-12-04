@@ -43,6 +43,22 @@ public sealed partial class FoldersWindow
 
     private int _placeRequest;
 
+    // Whether the window's grey shapes were on screen when the tool took the
+    // centre: the tool's own then show at once (IFoldersToolHost.ReadingShownBefore).
+    public bool ReadingShownBefore { get; private set; }
+
+    // The window's shapes while the folder's reach is checked: those of the
+    // display the tool shows (Sizes and Map show a list), over the room the
+    // tool's rows will take, under the list's heading row.
+    private void BeginCentreReading()
+    {
+        ReadingShownBefore = false;
+        string tool = ActiveTool.Id;
+        FileListDisplay display = tool is "files" or "photos" ? Bar.Display : FileListDisplay.List;
+        CentreReading.Margin = new Thickness(12, display == FileListDisplay.List && tool == "files" ? 40 : 8, 12, 0);
+        CentreReading.Begin(display);
+    }
+
     // The folder the centre was last made for; null at Home.
     private string? _centreFolder;
 
@@ -67,7 +83,7 @@ public sealed partial class FoldersWindow
         if (_centreFolder is null || !FolderPaths.Comparer.Equals(_centreFolder, place.Path))
         {
             CentreHost.Visibility = Visibility.Collapsed;
-            CentreProgress.Visibility = Visibility.Visible;
+            BeginCentreReading();
         }
         _centreFolder = place.Path;
         MarkActiveTool();
@@ -104,7 +120,7 @@ public sealed partial class FoldersWindow
         _unreachableShown = null;
         _showingFolder = false;
         _centreFolder = null;
-        CentreProgress.Visibility = Visibility.Collapsed;
+        CentreReading.End();
         Select(null, null);
         MarkActiveTool();
         SetTopRowEnabled(false);

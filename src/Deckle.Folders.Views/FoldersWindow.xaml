@@ -364,14 +364,13 @@
                         <ContentPresenter x:Name="CentreHost" Grid.Row="2" />
 
                         <!-- While another folder is read and no tool shows yet: the
-                             old folder's view is gone from the centre. The margin is
-                             the tools' own (12 padding, 4 inset, 8 top). -->
-                        <ProgressBar x:Name="CentreProgress"
-                                     Grid.Row="2"
-                                     Margin="16,8,16,0"
-                                     VerticalAlignment="Top"
-                                     IsIndeterminate="True"
-                                     Visibility="Collapsed" />
+                             old folder's view is gone from the centre, and a read
+                             that takes more than a moment shows grey shapes in the
+                             layout of the display (spec, Window 9). Its margin is
+                             the tools' own, set with the display. -->
+                        <local:ReadingPlaceholder x:Name="CentreReading"
+                                                  Grid.Row="2"
+                                                  Margin="12,8,12,0" />
 
                         <!-- Before any folder is added (12.11). -->
                         <ScrollViewer x:Name="EmptyState" Grid.RowSpan="3" Visibility="Collapsed">

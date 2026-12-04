@@ -286,13 +286,9 @@
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                    Visibility="Collapsed" />
 
-        <!-- While another folder is read: its rows are not there yet, and the
-             old folder's are gone. -->
-        <ProgressBar x:Name="Progress"
-                     Grid.RowSpan="3"
-                     Margin="4,0"
-                     VerticalAlignment="Top"
-                     IsIndeterminate="True"
-                     Visibility="Collapsed" />
+        <!-- While another folder is read for more than a moment: its rows are
+             not there yet, and the old folder's are gone. Grey shapes in the
+             layout of the display stand in their place. -->
+        <local:ReadingPlaceholder x:Name="Reading" Grid.Row="2" />
     </Grid>
 </UserControl>
