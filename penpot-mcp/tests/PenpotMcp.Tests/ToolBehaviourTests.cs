@@ -1962,6 +1962,33 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_switches_the_variant_then_places_and_sizes_the_new_instance_in_one_change()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 100, 100, 600, 200),
+            new ShapeSpec("component", "Go", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var former = Named(page, "Go");
+        var (formerX, formerY) = (former["x"]!.GetValue<double>(), former["y"]!.GetValue<double>());
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Hover" }, X: 20, Dy: 10, Width: 150));
+
+        var now = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
+        Assert.Equal((120.0, formerY + 10, 150.0), (now["x"]!.GetValue<double>(), now["y"]!.GetValue<double>(), now["width"]!.GetValue<double>()));
+        Assert.Equal(formerX, page.Objects[Guid.Parse(former["id"]!.GetValue<string>())]["x"]!.GetValue<double>());
+        Assert.True(page.Objects[Guid.Parse(former["id"]!.GetValue<string>())]["hidden"]!.GetValue<bool>());
+        Assert.Contains("variant State=Hover", text);
+        Assert.Contains("at 20,", text);
+        Assert.Contains("size 150×", text);
+        var kids = page.Objects.Values.Where(o => o["parentId"]?.GetValue<string>() == now["id"]!.GetValue<string>()).ToList();
+        Assert.All(kids, k => Assert.InRange(k["x"]!.GetValue<double>(), 120, 270));
+    }
+
+    [Fact]
     public async Task Change_shapes_switches_the_variant_of_an_instance_nested_in_another_instance_and_marks_it_as_a_swap()
     {
         var v = new VariantWorld();

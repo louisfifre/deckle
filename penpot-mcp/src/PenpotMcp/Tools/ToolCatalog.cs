@@ -116,7 +116,7 @@ public static class ToolCatalog
                                 ["variant"] = new JsonObject
                                 {
                                     ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" },
-                                    ["description"] = "For a component instance of a variant set: the properties to change, e.g. {\"State\": \"Hover\"}; the others keep their value. The instance becomes the other variant, in the same place and size, with the texts it had changed; the former instance is hidden and renamed, not deleted. Also on an instance nested in another instance (reached by Instance/Inner), which Penpot records as a swap. Only text, texts and glyph may come with it.",
+                                    ["description"] = "For a component instance of a variant set: the properties to change, e.g. {\"State\": \"Hover\"}; the others keep their value. The instance becomes the other variant, in the same place and size unless x, y, dx, dy, width or height come with it (the switch is made first, then the new instance is placed and sized), with the texts it had changed; the former instance is hidden and renamed, not deleted. Also on an instance nested in another instance (reached by Instance/Inner), which Penpot records as a swap. Only text, texts, glyph and place or size (x, y, dx, dy, width, height) may come with it.",
                                 },
                                 ["texts"] = new JsonObject
                                 {
