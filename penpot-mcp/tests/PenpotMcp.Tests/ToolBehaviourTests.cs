@@ -286,6 +286,28 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Copy_board_leaves_the_hidden_shapes_of_the_source_out_with_what_they_hold()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("text", "Old title", 5, 5, 80, 20, Inside: "Window", Text: "Old"),
+            new ShapeSpec("board", "Old pane", 100, 10, 100, 100, Inside: "Window"),
+            new ShapeSpec("text", "In old pane", 5, 5, 40, 20, Inside: "Old pane", Text: "x"),
+            new ShapeSpec("text", "Title", 5, 40, 80, 20, Inside: "Window", Text: "Hi"));
+        await ChangeOnWork(w, new ShapeChange("Window", "Old title", Hidden: true), new ShapeChange("Window", "Old pane", Hidden: true));
+
+        var text = await new CopyBoard(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", "Window", "Window 2", 500, 0, null, false, Ct);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "Title" && o["x"]!.GetValue<double>() == 505);
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "Old title");
+        Assert.Single(page.Objects.Values, o => o["name"]!.GetValue<string>() == "In old pane");
+        Assert.Single(Named(page, "Window 2")["shapes"]!.AsArray());
+        Assert.Contains("2 shapes, 2 hidden left out", text);
+    }
+
+    [Fact]
     public async Task Copy_board_copies_a_nested_board_to_the_top_level_or_inside_another_board_and_names_the_paths_when_ambiguous()
     {
         var w = await WorldWithExploration();

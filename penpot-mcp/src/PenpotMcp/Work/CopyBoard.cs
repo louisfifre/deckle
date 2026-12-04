@@ -46,7 +46,8 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
                 $"{Workspace.Q(slot.Page.Name)} already has a board named {Workspace.Q(name)}{(inside is null ? "" : $" in {Workspace.Q(inside)}")}: give the copy another name, or replace it.");
 
         var copied = new List<(Guid Id, JsonObject Shape)> { (rootId, objects[rootId]) };
-        copied.AddRange(ChangeShapes.Within(objects, rootId).Select(kv => (kv.Key, kv.Value)));
+        var leftOut = 0;
+        copied.AddRange(VisibleWithin(objects, rootId, () => leftOut++));
         if (copied.Any(c => c.Shape["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main))
             throw new InvalidOperationException(
                 $"{Workspace.Q(board)} holds the main of a component: copy a board of the application, or place the component with draw_shapes.");
@@ -76,7 +77,7 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
             obj["parentId"] = parent.ToString();
             obj["frameId"] = frame.ToString();
             if (shape["shapes"] is JsonArray kids)
-                obj["shapes"] = new JsonArray(kids.Select(k => (JsonNode)JsonValue.Create(Map(k).ToString())!).ToArray());
+                obj["shapes"] = new JsonArray(kids.Where(k => Guid.TryParse(Workspace.Str(k), out var kid) && ids.ContainsKey(kid)).Select(k => (JsonNode)JsonValue.Create(Map(k).ToString())!).ToArray());
             foreach (var (attr, val) in Shapes.Moved(shape, dx, dy)) obj[attr] = val;
             if (oldId == rootId) obj["name"] = PlainText.Of(name);
             changes.Add(new JsonObject
@@ -91,7 +92,31 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
         }
         await api.UpdateFileAsync(file, changes, ct);
         return $"copied {Workspace.Q(rootName)} as {Workspace.Q(name)} at {Workspace.Num(x)},{Workspace.Num(y)}{(inside is null ? "" : $" in {Workspace.Q(inside)}")} on {Workspace.Q(slot.Page.Name)}, " +
-               $"{copied.Count} shapes{said}; change it with change_shapes or draw_shapes with replace.";
+               $"{copied.Count} shapes{(leftOut == 0 ? "" : $", {leftOut} hidden left out")}{said}; change it with change_shapes or draw_shapes with replace.";
+    }
+
+    private static IEnumerable<(Guid Id, JsonObject Shape)> VisibleWithin(IReadOnlyDictionary<Guid, JsonObject> objects, Guid root, Action leftOut)
+    {
+        var queue = new Queue<Guid>();
+        void Enqueue(JsonObject parent)
+        {
+            if (parent["shapes"] is JsonArray kids)
+                foreach (var k in kids) if (Guid.TryParse(Workspace.Str(k), out var id)) queue.Enqueue(id);
+        }
+        Enqueue(objects[root]);
+        var seen = new HashSet<Guid>();
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (!seen.Add(id) || !objects.TryGetValue(id, out var shape)) continue;
+            if (Workspace.IsHidden(shape))
+            {
+                leftOut();
+                continue;
+            }
+            yield return (id, shape);
+            Enqueue(shape);
+        }
     }
 
     private static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
