@@ -494,7 +494,7 @@ public sealed partial class BrowserWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new TextBlock
             {
-                Text = $"{BrowserText.Get("Permission_Name_" + permission.Kind)}: "
+                Text = $"{string.Format(BrowserText.Get("Permission_Name_" + permission.Kind), permission.Scheme)}: "
                     + BrowserText.Get(permission.Decision == PermissionDecision.Allow ? "Permission_Allowed" : "Permission_Blocked"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -510,7 +510,7 @@ public sealed partial class BrowserWindow
     private void OnRemovePermissionClick(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).Tag is not StoredPermission permission) return;
-        _permissions.Remove(permission.Origin, permission.Kind);
+        _permissions.Remove(permission.Origin, permission.Kind, permission.Scheme);
         SavePermissions();
         FillSiteSettings();
     }
@@ -626,29 +626,71 @@ public sealed partial class BrowserWindow
 
     // ── Other apps ───────────────────────────────────────────────────────────
 
+    private int _externalCancelled;
+
     private void OnLaunchingExternalUriScheme(CoreWebView2LaunchingExternalUriSchemeEventArgs args)
     {
-        // Nothing starts on its own: the page's request is cancelled and the
-        // person is asked, every time.
         args.Cancel = true;
-        if (Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)) _ = AskExternalAsync(uri);
+        if (!args.IsUserInitiated
+            || !Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
+            || !Uri.TryCreate(args.InitiatingOrigin, UriKind.Absolute, out Uri? from))
+        {
+            _externalCancelled++;
+            return;
+        }
+        _ = LaunchExternalAsync(uri, OriginOf(from), from.IdnHost);
     }
 
-    private async Task AskExternalAsync(Uri uri)
+    private async Task LaunchExternalAsync(Uri uri, string origin, string host)
     {
         try
         {
-            string name = uri.Scheme;
-            IReadOnlyList<Windows.ApplicationModel.AppInfo> handlers = await Launcher.FindUriSchemeHandlersAsync(uri.Scheme);
-            if (handlers.Count > 0 && handlers[0].DisplayInfo.DisplayName is { Length: > 0 } display) name = display;
-
-            if (await ConfirmAsync(null, string.Format(BrowserText.Get("External_Question"), name),
-                    BrowserText.Get("External_Open"), BrowserText.Get("External_Cancel")))
-                await Launcher.LaunchUriAsync(uri);
+            bool allowed = _permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow
+                || await AskExternalAsync(uri, origin, host);
+            if (allowed) await Launcher.LaunchUriAsync(uri);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            // Nothing opened; nothing to say.
+        }
+    }
+
+    private async Task<bool> AskExternalAsync(Uri uri, string origin, string host)
+    {
+        IReadOnlyList<Windows.ApplicationModel.AppInfo> handlers = await Launcher.FindUriSchemeHandlersAsync(uri.Scheme);
+        string name = handlers.Count > 0 && handlers[0].DisplayInfo.DisplayName is { Length: > 0 } display ? display : uri.Scheme;
+
+        await _dialogGate.WaitAsync();
+        try
+        {
+            if (_permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow) return true;
+
+            var always = new CheckBox { Content = BrowserText.Get("External_Always") };
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Content.XamlRoot,
+                Title = string.Format(BrowserText.Get("External_Title"), name, RegistrableDomain.Of(host)),
+                Content = always,
+                PrimaryButtonText = BrowserText.Get("External_Open"),
+                CloseButtonText = BrowserText.Get("External_Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            bool open = await dialog.ShowAsync() == ContentDialogResult.Primary;
+            using var gesture = new GestureScope(BrowserGesture.ExternalAppAnswer);
+            if (!open)
+            {
+                gesture.Outcome = "cancelled";
+                return false;
+            }
+            if (always.IsChecked == true)
+            {
+                _permissions.Set(origin, PermissionKind.ExternalApp, PermissionDecision.Allow, uri.Scheme);
+                SavePermissions();
+            }
+            return true;
+        }
+        finally
+        {
+            _dialogGate.Release();
         }
     }
 
@@ -716,4 +758,6 @@ public sealed partial class BrowserWindow
 
     /// <summary>How many downloads this run holds.</summary>
     public int DownloadCount => _downloads.Count;
+
+    public int ExternalLaunchesCancelledForReview => _externalCancelled;
 }

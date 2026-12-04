@@ -269,6 +269,9 @@
   <data name="Permission_Name_ClipboardRead" xml:space="preserve">
     <value>Clipboard</value>
   </data>
+  <data name="Permission_Name_ExternalApp" xml:space="preserve">
+    <value>Open {0} app</value>
+  </data>
   <data name="Permission_Name_Other" xml:space="preserve">
     <value>Other</value>
   </data>
@@ -380,8 +383,11 @@
   <data name="Downloads_Empty" xml:space="preserve">
     <value>No downloads yet.</value>
   </data>
-  <data name="External_Question" xml:space="preserve">
-    <value>Open this link in {0}?</value>
+  <data name="External_Title" xml:space="preserve">
+    <value>Open {0} from {1}?</value>
+  </data>
+  <data name="External_Always" xml:space="preserve">
+    <value>Always allow this site to open this app</value>
   </data>
   <data name="External_Open" xml:space="preserve">
     <value>Open</value>

@@ -102,4 +102,44 @@ public sealed class SitePermissionsTests : IDisposable
     {
         Assert.Equal(0, SitePermissions.Load(Path.Combine(_folder, "none.json")).Count);
     }
+
+    [Fact]
+    public void AnExternalAppAnswerIsKeptPerSiteAndPerScheme()
+    {
+        var store = new SitePermissions();
+        store.Set("https://example.com", PermissionKind.ExternalApp, PermissionDecision.Allow, "mailto");
+
+        Assert.Equal(PermissionDecision.Allow, store.Get("https://example.com", PermissionKind.ExternalApp, "MAILTO"));
+        Assert.Null(store.Get("https://example.com", PermissionKind.ExternalApp, "tel"));
+        Assert.Null(store.Get("https://example.com", PermissionKind.ExternalApp));
+        Assert.Null(store.Get("https://other.example", PermissionKind.ExternalApp, "mailto"));
+    }
+
+    [Fact]
+    public void AnExternalAppAnswerIsListedWithItsSchemeAndRemovedByIt()
+    {
+        var store = new SitePermissions();
+        store.Set("https://example.com", PermissionKind.ExternalApp, PermissionDecision.Allow, "mailto");
+        store.Set("https://example.com", PermissionKind.ExternalApp, PermissionDecision.Allow, "tel");
+
+        Assert.Equal(["mailto", "tel"], store.ForOrigin("https://example.com").Select(p => p.Scheme));
+        Assert.True(store.Remove("https://example.com", PermissionKind.ExternalApp, "mailto"));
+        Assert.Equal(["tel"], store.ForOrigin("https://example.com").Select(p => p.Scheme));
+    }
+
+    [Fact]
+    public void AnExternalAppAnswerSurvivesSavingAndLoading()
+    {
+        string path = Path.Combine(_folder, "permissions.json");
+        var store = new SitePermissions();
+        store.Set("https://example.com", PermissionKind.ExternalApp, PermissionDecision.Allow, "mailto");
+        store.Set("https://example.com", PermissionKind.Camera, PermissionDecision.Block);
+        store.Save(path);
+
+        SitePermissions loaded = SitePermissions.Load(path);
+
+        Assert.Equal(PermissionDecision.Allow, loaded.Get("https://example.com", PermissionKind.ExternalApp, "mailto"));
+        Assert.Equal(PermissionDecision.Block, loaded.Get("https://example.com", PermissionKind.Camera));
+        Assert.Equal(2, loaded.Count);
+    }
 }
