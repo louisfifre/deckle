@@ -19,10 +19,22 @@ public sealed partial class BrowserWindow
         "(function(){function off(){var r=document.documentElement;if(!r)return false;"
         + "r.setAttribute('spellcheck','false');return true;}"
         + "if(off())return;var o=new MutationObserver(function(){if(off())o.disconnect();});"
-        + "o.observe(document,{childList:true});})()";
+        + "o.observe(document,{childList:true});})();";
+
+    // Redo: a capture-phase keydown listener on the window. Ctrl+Y (without
+    // Shift or Alt) in an editable field of the page (input, textarea or
+    // contenteditable, found through the shadow roots by the event's path) is
+    // given preventDefault, so the engine's own redo does not run. The event is
+    // not stopped: a site's own handler still sees the key. Ctrl+Shift+Z is
+    // left alone, the engine redoes with it.
+    private const string RedoRuleScript =
+        "window.addEventListener('keydown',function(e){"
+        + "if(!e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||!e.key||e.key.toLowerCase()!=='y')return;"
+        + "var t=e.composedPath&&e.composedPath()[0]||e.target;"
+        + "if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t.tagName)))e.preventDefault();},true);";
 
     // Translation needs nothing here: the engine has none (WebViewSettings).
-    private const string PageRulesScript = SpellcheckOffScript;
+    private const string PageRulesScript = "(function(){" + SpellcheckOffScript + RedoRuleScript + "})()";
 
     private static async Task RegisterPageRulesAsync(CoreWebView2 core) =>
         await core.AddScriptToExecuteOnDocumentCreatedAsync(PageRulesScript);
