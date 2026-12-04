@@ -25,6 +25,14 @@ public static class PhotosReview
     // bar's sort and filters left.
     public static IReadOnlyList<string> ShownNames(Window window) => [.. Find(window).Tiles.Select(t => t.Name)];
 
+    // The headers of the gallery's sections, top to bottom ("Keep · 7").
+    public static IReadOnlyList<string> SectionHeaders(Window window) => Find(window).SectionHeadersForReview;
+
+    // Whether the large view holds a player with a video set; whether it holds none.
+    public static bool LargePlayerLoaded(Window window) => Find(window).LargePlayerLoadedForReview;
+
+    public static bool LargePlayerEmpty(Window window) => Find(window).LargePlayerEmptyForReview;
+
     // How many photos the folder holds, whatever the filters hide.
     public static int AllCount(Window window) => Find(window).AllCountForReview;
 

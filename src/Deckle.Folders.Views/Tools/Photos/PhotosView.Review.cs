@@ -8,6 +8,15 @@ internal sealed partial class PhotosView
 {
     internal IReadOnlyList<PhotoTile> Tiles => _tiles;
 
+    // The headers the gallery's sections show, top to bottom.
+    internal IReadOnlyList<string> SectionHeadersForReview => _sectionHeaders;
+
+    // Whether the large view of a video holds its player with the video set,
+    // and whether it is empty (as it is after leaving the large view).
+    internal bool LargePlayerLoadedForReview => LargePlayer.Source is not null && LargePlayer.Visibility == Visibility.Visible;
+
+    internal bool LargePlayerEmptyForReview => LargePlayer.Source is null;
+
     // How many photos the folder holds, shown or not.
     internal int AllCountForReview => _all.Count;
 

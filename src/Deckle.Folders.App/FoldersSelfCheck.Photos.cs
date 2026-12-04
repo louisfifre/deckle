@@ -102,6 +102,8 @@ internal static partial class FoldersSelfCheck
         RequireBar(PhotosReview.ShownNames(window).Count == PhotosReview.AllCount(window),
             "Showing every mark again did not bring the hidden photos back.");
 
+        await WalkFoldersMediaArrangementAsync(window, Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
+
         await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
 
         // The strip beneath the large photo and the buttons above it, on a
@@ -135,8 +137,10 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.ShowLargeAsync(window, SamplePhotos.VideoName);
             if (!await PhotosReview.PlaySignShownAsync(window, SamplePhotos.VideoName, inStrip: true))
                 throw new InvalidOperationException($"The strip of the large view shows no play sign on {SamplePhotos.VideoName}.");
+            RequireBar(PhotosReview.LargePlayerLoaded(window), $"The large view of {SamplePhotos.VideoName} holds no player with the video set.");
         });
         PhotosReview.LeaveLarge(window);
+        RequireBar(PhotosReview.LargePlayerEmpty(window), "The player still held the video after the large view was left.");
 
         await Capture("photos-apply-summary", async () =>
         {
@@ -196,6 +200,42 @@ internal static partial class FoldersSelfCheck
         gate.ThrowIfDone();
         step("folders/files-rename-by-date");
         RequireRenameDialog(await FilesReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
+    }
+
+    // The bar's sort and grouping in Media (spec, "Moving among folders" 7),
+    // through the handlers their menus call, on the shoot with its marks
+    // (seven Keep, three Delete, the rest unmarked): Name descending reverses
+    // the gallery's order, Size descending leaves no tile heavier than the one
+    // before it, and grouping by Mark makes a section per mark, each header
+    // with its count. The walk puts the order and the grouping back.
+    private static async Task WalkFoldersMediaArrangementAsync(FoldersWindow window, string shoot)
+    {
+        int total = PhotosReview.AllCount(window);
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, true, FileGrouping.None);
+        await Task.Delay(300);
+        IReadOnlyList<string> names = PhotosReview.ShownNames(window);
+        RequireBar(names.Count == total && names.SequenceEqual(names.OrderByDescending(n => n, StringComparer.OrdinalIgnoreCase)),
+            $"Sorting Media by name, descending, left the tiles [{string.Join(", ", names)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Size, true, FileGrouping.None);
+        await Task.Delay(300);
+        long[] sizes = [.. PhotosReview.ShownNames(window).Select(n => new FileInfo(Path.Combine(shoot, n)).Length)];
+        RequireBar(sizes.Length == total && sizes.Zip(sizes.Skip(1)).All(pair => pair.First >= pair.Second),
+            $"Sorting Media by size, descending, left a tile heavier than the one before it: [{string.Join(", ", sizes)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.Mark);
+        await Task.Delay(300);
+        string[] expected = [$"Keep · {SampleKept.Length}", $"Delete · {SampleDeleted.Length}", $"No mark · {total - SampleKept.Length - SampleDeleted.Length}"];
+        IReadOnlyList<string> headers = PhotosReview.SectionHeaders(window);
+        RequireBar(headers.Order().SequenceEqual(expected.Order()),
+            $"Grouping Media by mark showed the sections [{string.Join(", ", headers)}], not [{string.Join(", ", expected)}].");
+
+        window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
+        await Task.Delay(300);
+        names = PhotosReview.ShownNames(window);
+        RequireBar(names.Count == total && names.SequenceEqual(names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)) && PhotosReview.SectionHeaders(window).Count == 0,
+            "Putting Media's sort and grouping back did not restore the gallery's order.");
     }
 
     // The dialog named each photo's new name as the rule gives it from the

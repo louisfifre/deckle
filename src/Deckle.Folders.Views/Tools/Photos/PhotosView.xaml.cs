@@ -346,6 +346,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         // Grouped by a property, a photo with two labels is in two sections;
         // the order the strip and the large view walk holds it once.
         _tiles = [.. arranged.Photos.Select(p => byPath[p.Path]).Distinct()];
+        _sectionHeaders = [];
         if (_host.ViewOptions.Group == FileGrouping.None)
         {
             Gallery.ItemsSource = _tiles;
@@ -353,8 +354,12 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
         List<PhotoTileGroup> groups = [.. arranged.Sections.Select(s =>
             new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path])))];
+        _sectionHeaders = [.. groups.Select(g => g.Header)];
         Gallery.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
     }
+
+    // The headers of the gallery's sections, top to bottom; none when ungrouped.
+    private IReadOnlyList<string> _sectionHeaders = [];
 
     // The bar's choices changed (or a mark did, under a mark filter): the
     // gallery, the strip and the large view take the new order and the new
