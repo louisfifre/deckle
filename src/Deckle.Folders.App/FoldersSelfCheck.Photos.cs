@@ -63,6 +63,7 @@ internal static partial class FoldersSelfCheck
             await Task.Delay(300);
             double top = PhotosReview.ContentTop(window);
             RequireBar(top <= 16, $"The first row of photos starts {top} below the top of Media's view, under a band left empty.");
+            RequireBar(!PhotosReview.CountersTrimmed(window), $"Media's counters are cut with an ellipsis: \"{PhotosReview.Counters(window)}\".");
         });
 
         await WalkFoldersEditMarkInMediaAsync(window);
@@ -108,7 +109,12 @@ internal static partial class FoldersSelfCheck
 
         await WalkFoldersMediaArrangementAsync(window, Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
 
-        await Capture("photos-large", () => PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG"));
+        await Capture("photos-large", async () =>
+        {
+            await PhotosReview.ShowLargeAsync(window, "DSC_0207.JPG");
+            await Task.Delay(300);
+            RequireBar(!PhotosReview.CountersTrimmed(window), $"Media's counters are cut with an ellipsis beside Apply marks: \"{PhotosReview.Counters(window)}\".");
+        });
 
         // The strip beneath the large photo and the buttons above it, on a
         // photo with no mark: a click on a thumbnail shows that photo; Keep

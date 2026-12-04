@@ -55,8 +55,27 @@ public sealed partial class FoldersWindow
     // commands, which make the 720.
     private const double BarWordsFromWidth = 720;
 
-    private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) =>
-        Bar.SetCompact(e.NewSize.Width < BarWordsFromWidth);
+    private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateBarCompact();
+
+    // The bar with its words, as it last measured while it had them: the
+    // slot's own width is added to it, so the tool's commands are never cut
+    // to leave the words room.
+    private double _barWordsWidth;
+
+    internal void UpdateBarCompact()
+    {
+        double row = BarRow.ActualWidth;
+        if (row <= 0) return;
+        if (!Bar.IsCompact && Bar.DesiredSize.Width > 0) _barWordsWidth = Bar.DesiredSize.Width;
+        double slot = 0;
+        if (BarCommands.Content is FrameworkElement commands && commands.Visibility == Visibility.Visible)
+        {
+            commands.Measure(new Windows.Foundation.Size(double.PositiveInfinity, BarRow.Height));
+            slot = commands.DesiredSize.Width + BarCommands.Margin.Left + BarRow.ColumnSpacing;
+            commands.InvalidateMeasure();
+        }
+        Bar.SetCompact(row < Math.Max(BarWordsFromWidth, _barWordsWidth + slot));
+    }
 
     // Beside the content, or over it.
     private void ApplyDetailsPlace(bool overlay)

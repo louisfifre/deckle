@@ -221,6 +221,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileR
         // A folder with no photo has nothing to apply:
         // the row is empty and the message below says why (Open 33).
         Commands.Visibility = _tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        _host.SetBarCommands(BarContent);
 
         // "Apply marks…" is the window's: it offers it while the photos shown
         // hold a Delete mark, and asks for them when the person applies.
