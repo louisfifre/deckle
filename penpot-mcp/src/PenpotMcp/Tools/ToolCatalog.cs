@@ -460,7 +460,7 @@ public static class ToolCatalog
                     ["additionalProperties"] = new JsonObject { ["type"] = "string" },
                     ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; find_designs lists each component's texts.",
                 },
-                ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "A board or shape of that name already there (on the page for a board drawn on the page, inside the board for a shape with inside) is hidden and renamed, not deleted, and this one takes its place." },
+                ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "A board or shape of that name already there (on the page for a board drawn on the page, inside the board for a shape with inside) is hidden and renamed, not deleted, and this one takes its place. Without replace, a shape whose name a visible shape of the same board (or of the page) already has is refused as already drawn, so that a redraw after a lost reply makes no double." },
                 ["variant"] = new JsonObject
                 {
                     ["type"] = "object",

@@ -2077,6 +2077,30 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_refuses_a_shape_whose_name_a_visible_sibling_has_unless_replace_is_set()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200), new ShapeSpec("rectangle", "Cell", 0, 0, 10, 10, Inside: "Card"));
+        var before = w.Fake.UpdateCount;
+        var again = await Assert.ThrowsAsync<InvalidOperationException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "cell", 5, 0, 10, 10, Inside: "Card")));
+        Assert.Contains("« cell » is already drawn in « Card »", again.Message);
+        Assert.Contains("replace redraws it", again.Message);
+        var board = await Assert.ThrowsAsync<InvalidOperationException>(() => DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200)));
+        Assert.Contains("is already drawn", board.Message);
+        var together = await Assert.ThrowsAsync<InvalidOperationException>(() => DrawOnWork(w,
+            new ShapeSpec("rectangle", "Dup", 0, 0, 10, 10, Inside: "Card"), new ShapeSpec("rectangle", "Dup", 20, 0, 10, 10, Inside: "Card")));
+        Assert.Contains("« Dup » is already drawn", together.Message);
+        var copies = await Assert.ThrowsAsync<InvalidOperationException>(() => DrawOnWork(w,
+            new ShapeSpec("rectangle", "Tile 1", 0, 0, 10, 10, Inside: "Card", Repeat: new RepeatSpec(2, 20, 0)),
+            new ShapeSpec("rectangle", "Tile 2", 0, 30, 10, 10, Inside: "Card")));
+        Assert.Contains("« Tile 2 » is already drawn", copies.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Cell", 5, 0, 10, 10, Inside: "Card", Replace: true));
+        Assert.Equal(2, w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Work")).Count(n => n.StartsWith("Cell")));
+    }
+
+    [Fact]
     public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
     {
         Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));

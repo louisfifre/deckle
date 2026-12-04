@@ -155,6 +155,12 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var asked = "";
             string? overflow = null;
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
+            var stack = StackOf(parent);
+            if (!s.Replace && stack.Any(k => !k.Hidden && PlainText.Same(k.Name, s.Name)))
+            {
+                errors.Add($"{Workspace.Q(s.Name)} is already drawn{(s.Inside is null ? " on the page" : where)}: replace redraws it, so set replace on the shape, or give it another name.");
+                continue;
+            }
             if (s.Replace && s.Inside is not null && objects.ContainsKey(parent))
                 foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
                              .Where(kv => !Workspace.IsHidden(kv.Value) && PlainText.Same(Workspace.Str(kv.Value["name"]) ?? "", s.Name)).ToList())
@@ -228,7 +234,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     break;
                 }
             }
-            var stack = StackOf(parent);
             if (s.Behind is null) stack.Add((s.Name, false));
             else
             {
