@@ -27,21 +27,27 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
 
         var pngs = await images.ExportAsync(file, slot.Page.Id, boards.Select(b => b.Id).ToList(), ct);
         var objects = file.Objects(slot.Page.Id);
+        var used = 0;
         var text = string.Join("\n", pngs.Zip(boards).Select(p =>
-            $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}" +
-            ShapeNames(objects, p.Second.Id)));
+        {
+            var head = $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
+            var names = ShapeNames(objects, p.Second.Id, board is null ? ReplyBudget - used - head.Length : null);
+            used += head.Length + names.Length + 1;
+            return head + names;
+        }));
         var left = board is null ? Workspace.TopBoards(file, slot.Page.Id, hidden: true).Count : 0;
         if (left > 0) text += $"\n{left} hidden boards left out (find_designs lists them).";
         return (text, pngs.Select(p => p.Png).ToList());
     }
 
     private const int MaxNames = 250;
+    private const int ReplyBudget = 20000;
 
     /// <summary>
     /// The visible shapes inside a board, nearest first, one per line: name, role, size and place
     /// from the corner of the board that holds it (as change_shapes takes them), and a text's font.
     /// </summary>
-    private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board)
+    private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board, int? room)
     {
         static double D(System.Text.Json.Nodes.JsonNode? n) => n?.GetValue<double>() ?? 0;
         static bool IsInstance(System.Text.Json.Nodes.JsonObject s) => Role(s) == " (instance)";
@@ -80,6 +86,9 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
                 }
                 return line;
             }).ToList();
+        var left = hidden > 0 ? $"\n  and {hidden} hidden shapes, left out" : "";
+        if (lines.Count > 0 && room is { } r && string.Join("\n", lines).Length + 1 + left.Length > r)
+            return $"\n  {lines.Count} shapes; call show_boards with board for the list{left}";
         if (hidden > 0) lines.Add($"  and {hidden} hidden shapes, left out");
         if (lines.Count == 0) return "";
         var more = lines.Count > MaxNames ? $"\n  and {lines.Count - MaxNames} more" : "";

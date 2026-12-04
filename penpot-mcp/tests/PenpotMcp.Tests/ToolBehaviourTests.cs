@@ -220,6 +220,33 @@ public class ToolBehaviourTests
         Assert.Contains("renamed « New »", text);
     }
 
+    private sealed class EveryBoardImage : IBoardImages
+    {
+        public Task<IReadOnlyList<(string Board, byte[] Png)>> ExportAsync(
+            PenpotFile file, Guid pageId, IReadOnlyList<Guid> boardIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<(string, byte[])>>(boardIds.Select(id => (file.Objects(pageId)[id]["name"]!.GetValue<string>(), new byte[] { 1 })).ToList());
+    }
+
+    [Fact]
+    public async Task Show_boards_on_a_whole_page_lists_shapes_within_a_budget_and_counts_the_rest_but_a_single_board_is_listed_whole()
+    {
+        var w = await WorldWithExploration();
+        var shapes = new List<ShapeSpec>();
+        foreach (var board in new[] { "Big A", "Big B", "Big C" })
+        {
+            shapes.Add(new ShapeSpec("board", board, shapes.Count * 10, 0, 500, 500));
+            for (var i = 0; i < 200; i++) shapes.Add(new ShapeSpec("rectangle", $"Cell number {i}", 0, 0, 5, 5, Inside: board));
+        }
+        await DrawOnWork(w, shapes.ToArray());
+        var (text, images) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", null, Ct);
+        Assert.Equal(3, images.Count);
+        Assert.True(text.Length < 20500);
+        Assert.Contains("« Cell number 199 »", text);
+        Assert.EndsWith("\n  200 shapes; call show_boards with board for the list", text);
+        var (single, _) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", "Big C", Ct);
+        Assert.Contains("« Cell number 199 »", single);
+    }
+
     [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
