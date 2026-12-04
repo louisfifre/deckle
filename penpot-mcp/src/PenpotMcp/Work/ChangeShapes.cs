@@ -424,6 +424,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 updates.Add(ComponentChanges.ModObj(inner[i].Id, pageId, edits.ToArray()));
             }
             lines.Add($"{who}: {shown}");
+            foreach (var changed in ComponentInstance.ChangedTexts(clones.Select(k => (JsonObject)k["obj"]!).Where((k, i) => k["content"]?.ToJsonString() != inner[i].Shape["content"]?.ToJsonString())))
+                if (TextFit.Warning(changed) is { } fit) lines.Add(fit);
             return library;
         }
 
@@ -473,6 +475,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         if (nested)
             foreach (var (innerId, _) in inner.Skip(1)) updates.Add(ComponentChanges.ModObj(innerId, pageId, ("shape-ref", null)));
         updates.AddRange(added);
+        foreach (var changed in ComponentInstance.ChangedTexts(boxes.Select(b => b.Item2)))
+            if (TextFit.Warning(changed) is { } fit) lines.Add(fit);
         lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}{placedWords}; the former {(nested ? "nested " : "")}instance is hidden and renamed {Workspace.Q(hidden)}");
         return library;
     }

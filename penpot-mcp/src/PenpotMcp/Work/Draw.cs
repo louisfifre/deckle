@@ -164,7 +164,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
             var asked = "";
-            string? overflow = null;
+            var overflows = new List<string>();
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
             var stack = StackOf(parent);
             if (!s.Replace && stack.Any(k => !k.Hidden && PlainText.Same(k.Name, s.Name)))
@@ -230,7 +230,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     }).ToList();
                     changes.Add(Shapes.Text(id, pageId, parent, s.Name, rect, text, size,
                         color, colorOpacity, prepared[index], s.Opacity, icon, s.TextAlign, s.VerticalAlign, runs));
-                    if (!icon) overflow = TextFit.Warning((JsonObject)changes[^1]["obj"]!);
+                    if (!icon && TextFit.Warning((JsonObject)changes[^1]["obj"]!) is { } fit) overflows.Add(fit);
                     break;
                 }
                 default:
@@ -244,6 +244,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
                     var resized = ComponentInstance.Resize(boxes, s.Width > 0 ? s.Width : null, s.Height > 0 ? s.Height : null);
                     ComponentInstance.Apply(boxes, resized);
+                    overflows.AddRange(ComponentInstance.ChangedTexts(boxes.Select(b => b.Item2)).Select(TextFit.Warning).OfType<string>());
                     (w, h) = (resized.Width, resized.Height);
                     asked = AskedWords(s.Width > 0 ? s.Width : w, s.Height > 0 ? s.Height : h, w, h);
                     changes.AddRange(added);
@@ -266,7 +267,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 where += $", behind {Workspace.Q(s.Behind)}";
             }
             lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}{asked}");
-            if (overflow is not null) lines.Add(overflow);
+            lines.AddRange(overflows);
             if (s.Inside is null && s.Kind is not ("board" or "component")) pageShapes.Add((s.Name, new Rect(rect.X, rect.Y, w, h)));
         }
         foreach (var (name, box) in pageShapes)

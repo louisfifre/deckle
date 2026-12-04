@@ -532,7 +532,7 @@ public static class ToolCatalog
         " x and y of a shape inside a board or an instance (inside: Instance) count from that frame's corner, not the page's. A shape other than a board drawn without inside sits at page level: when its box overlaps a board, the reply says so (« Name » is drawn on the page, over board « B »; give inside to draw it in the board). One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";
 
     private const string TextMetrics =
-        " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards. A text whose words may wrap to more lines than its box holds is named in the reply, with the lines it may need (an estimate).";
+        " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards. A text whose words may wrap to more lines than its box holds is named in the reply, with the lines it may need (an estimate that allows a line 10 % more than the box width); the text and texts set on a component instance are checked the same way.";
 
     private static JsonObject RunsSchema(string description) => new()
     {

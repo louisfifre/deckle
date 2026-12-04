@@ -170,6 +170,11 @@ public static class ComponentInstance
         shapes.Where(o => o["type"]?.GetValue<string>() == "text" && IsGlyphText(o))
             .Select(o => char.ConvertToUtf32(Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat), 0).ToString("X4"));
 
+    /// <summary>The texts whose content was changed on the instance (touched for content).</summary>
+    public static IEnumerable<JsonObject> ChangedTexts(IEnumerable<JsonObject> shapes) =>
+        shapes.Where(o => o["type"]?.GetValue<string>() == "text" && o["hidden"] is not JsonValue
+                          && (o["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "content-group"));
+
     public static bool IsLabel(JsonObject o) => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o);
 
     public static bool IsGlyphText(JsonObject o) =>

@@ -2536,6 +2536,28 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_short_label_that_fits_is_not_said_and_the_texts_set_on_an_instance_are_checked_too()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Tag", new Rect(0, 0, 140, 24));
+        w.Fake.AddTextToComponent(w.Design, "Tag", "Label", "Tag", new Rect(10, 2, 100, 20));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+
+        var plain = await DrawOnWork(w, new ShapeSpec("text", "Sort", 0, 0, 100, 20, Text: "Sort and filter", FontSize: 14));
+        Assert.DoesNotContain("may need", plain);
+
+        var fits = await DrawOnWork(w, new ShapeSpec("component", "Tag A", 0, 100, 0, 0, Component: "Tag", Text: "Sort and filter"));
+        Assert.DoesNotContain("may need", fits);
+        var wraps = await DrawOnWork(w, new ShapeSpec("component", "Tag B", 0, 200, 0, 0, Component: "Tag", Text: "Sort and filter all the files of the folder"));
+        Assert.Matches(@"text « Label » may need about \d+ lines \(about \d+ px\); its box is 20 px high", wraps);
+
+        var changed = await ChangeOnWork(w, new ShapeChange("Tag A", Text: "Sort and filter all the files of the folder"));
+        Assert.Contains("may need about", changed);
+        var named = await ChangeOnWork(w, new ShapeChange("Tag B", Texts: new Dictionary<string, string> { ["Label"] = "Sort" }));
+        Assert.DoesNotContain("may need", named);
+    }
+
+    [Fact]
     public async Task Change_shapes_refuses_two_explicit_changes_that_find_the_same_shape_naming_both_positions_but_lets_an_explicit_one_win_over_a_wildcard()
     {
         var w = await WorldWithExploration();
