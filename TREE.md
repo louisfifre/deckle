@@ -243,9 +243,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Proof3-Export.ps1
 │   │   └── Proof4-Draw-Components.ps1
 │   ├── render/
-│   │   └── PenpotRender/
-│   │       ├── PenpotRender.csproj
-│   │       └── Program.cs
+│   │   ├── PenpotRender/
+│   │   │   ├── PenpotRender.csproj
+│   │   │   └── Program.cs
+│   │   └── Start-Renderer.ps1  — Starts the renderer of show_boards on this machine, so that it outlives the SSH session that starts it. Run on win-serv, as main, from the folder that holds the published renderer (Pe…
 │   ├── src/
 │   │   └── PenpotMcp/
 │   │       ├── Hosting/
