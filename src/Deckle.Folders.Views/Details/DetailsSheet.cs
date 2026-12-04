@@ -174,15 +174,6 @@ public sealed class DetailsSheet
         return null;
     }
 
-    internal static bool ButtonShown(UIElement? panel, string text)
-    {
-        if (panel is Button button) return button.Content as string == text;
-        if (panel is Panel parent)
-            foreach (UIElement child in parent.Children)
-                if (ButtonShown(child, text)) return true;
-        return false;
-    }
-
     // The titles of the sections of a panel built with a sheet, top to bottom,
     // for the self-check: the sheet's head (kind and name) is not a section.
     internal static IReadOnlyList<string> SectionTitles(UIElement? panel)

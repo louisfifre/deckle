@@ -110,11 +110,16 @@ internal sealed class PhotoDescriptionSection
         }
     }
 
-    // A model describes photos only: a video says so and offers no button.
+    // A model describes photos only: a video says so, and the button stays
+    // where it is, disabled, with the reason in its tooltip.
     private void ShowVideo()
     {
         _root.Children.Clear();
         _root.Children.Add(Caption(FoldersText.Get("Photos_Description_NoneVideo"), secondary: true));
+        Button button = Command("Photos_Description_DescribeOne", Describe);
+        button.IsEnabled = false;
+        ToolTipService.SetToolTip(button, FoldersText.Get("Photos_Description_VideoNotDescribed"));
+        _root.Children.Add(Buttons(button));
     }
 
     // A failure of the setup leads to the setting; one that a second try may
