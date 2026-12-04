@@ -88,10 +88,20 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 ? PlainText.Same(Workspace.Str(kv.Value["name"]), c.Shape)
                 : PlainText.Of(Workspace.Str(kv.Value["name"]) ?? "").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                   && (c.Hidden == false || !Workspace.IsHidden(kv.Value))).ToList();
-            if (inside.Count == 0 || (prefix is null && inside.Count > 1))
+            if (prefix is null && c.Hidden != false && inside.Any(kv => !Workspace.IsHidden(kv.Value)))
+                inside = inside.Where(kv => !Workspace.IsHidden(kv.Value)).ToList();
+            if (inside.Count == 0)
             {
                 var names = Within(objects, board[0].Id).Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Distinct();
-                errors.Add($"{(inside.Count == 0 ? "no shape" : "several shapes")} named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}. Shapes: {Workspace.Names(names)}.");
+                errors.Add($"no shape named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}. Shapes: {Workspace.Names(names)}.");
+                continue;
+            }
+            if (prefix is null && inside.Count > 1)
+            {
+                var places = inside.Take(10).Select(kv => Guid.TryParse(Workspace.Str(kv.Value["parentId"]), out var p) && objects.TryGetValue(p, out var po)
+                    ? Workspace.Q(Workspace.Str(po["name"]) ?? "") : "?");
+                errors.Add($"{inside.Count} shapes named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}, inside the boards {string.Join(", ", places)}" +
+                           $"{(inside.Count > 10 ? " (the first 10)" : "")}: rename them apart, or give « Name* ».");
                 continue;
             }
             foreach (var (id, shape) in inside) Check(c with { Shape = Workspace.Str(shape["name"]) }, id, shape);

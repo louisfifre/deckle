@@ -182,6 +182,30 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_takes_the_one_visible_shape_despite_a_hidden_twin_and_lists_at_most_10_visible_ones_with_their_board()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 400),
+            new ShapeSpec("rectangle", "Cell", 0, 0, 10, 10, Inside: "Card"));
+        await DrawOnWork(w, new ShapeSpec("rectangle", "Cell", 20, 0, 10, 10, Inside: "Card", Replace: true));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(1, page.Objects.Values.Count(o => o["name"]!.GetValue<string>().StartsWith("Cell (replaced")));
+
+        await ChangeOnWork(w, new ShapeChange("Card", "Cell", Fill: "#00FF00"));
+        Assert.Equal(20, page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Cell")["x"]!.GetValue<double>());
+
+        await DrawOnWork(w, Enumerable.Range(0, 12).SelectMany(i => new[]
+        {
+            new ShapeSpec("board", $"Row{i}", 0, 50 + i * 10, 100, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Dup", 0, 0, 5, 5, Inside: $"Row{i}"),
+        }).ToArray());
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Dup", Fill: "#FF0000")));
+        Assert.Contains("12 shapes named « Dup »", e.Message);
+        Assert.Equal(10, e.Message.Split("« Row").Length - 1);
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();

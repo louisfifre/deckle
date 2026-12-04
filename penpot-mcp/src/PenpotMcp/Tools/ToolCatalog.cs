@@ -89,7 +89,7 @@ public static class ToolCatalog
                             ["properties"] = new JsonObject
                             {
                                 ["board"] = Str("Board on the page itself that holds the shape."),
-                                ["shape"] = Str("Name of the shape inside the board, at any depth; « Name* » changes every visible shape whose name starts with « Name »; omit it to change the board itself."),
+                                ["shape"] = Str("Name of the shape inside the board, at any depth; « Name* » changes every visible shape whose name starts with « Name »; omit it to change the board itself. A hidden copy of the same name does not count when exactly one visible shape has it; several visible ones are refused, with their boards."),
                                 ["text"] = Str("New text of a text shape."),
                                 ["runs"] = RunsSchema("For a text, instead of text: rewrites its content as these runs, keeping the shape, its place, box, alignment and color; each run may have its own fill, font_weight or font_size, e.g. a figure in semibold inside a sentence."),
                                 ["font_family"] = Str("Family name of a font uploaded to the Penpot team, for every run of a text."),
