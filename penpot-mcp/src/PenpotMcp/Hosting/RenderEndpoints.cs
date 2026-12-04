@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using System.Text.Json.Nodes;
+using PenpotMcp.Penpot;
 using PenpotMcp.Work;
 
 namespace PenpotMcp.Hosting;
@@ -12,7 +14,9 @@ namespace PenpotMcp.Hosting;
 /// GET /render/next asks for a board, POST /render/{job}/result sends its PNG (or, as text/plain,
 /// why it failed), and /render/{job}/api/... carries the render page's API calls to Penpot. Those are
 /// the three reads of the render page, for the job's file only, while the job is held: the token
-/// this server adds never leaves it, and the renderer can read nothing else.
+/// this server adds never leaves it, and the renderer can read nothing else. The same holds for
+/// /render/{job}/assets/by-file-media-id/{id}[/thumbnail], the images of the board: only a media
+/// object that a shape of the job's file uses is served.
 /// </summary>
 public static class RenderEndpoints
 {
@@ -62,6 +66,31 @@ public static class RenderEndpoints
             return done ? Results.NoContent() : Results.NotFound();
         });
 
+        var api = new PenpotApi(penpot, penpotToken);
+        foreach (var route in new[] { "", "/thumbnail" })
+        {
+            app.MapGet("/render/{job:guid}/assets/by-file-media-id/{media:guid}" + route, async (HttpContext ctx, Guid job, Guid media) =>
+            {
+                var held = queue.Taken(job);
+                if (held is null) return Results.NotFound();
+                try
+                {
+                    if (!UsesMedia(await api.GetFileAsync(held.FileId, ctx.RequestAborted), media)) return Results.NotFound();
+                }
+                catch (PenpotApiException)
+                {
+                    return Results.NotFound();
+                }
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, $"assets/by-file-media-id/{media}{route}");
+                request.Headers.Authorization = new AuthenticationHeaderValue("Token", penpotToken);
+                using var response = await penpot.SendAsync(request, ctx.RequestAborted);
+                if (!response.IsSuccessStatusCode) return Results.NotFound();
+                var bytes = await response.Content.ReadAsByteArrayAsync(ctx.RequestAborted);
+                return Results.Bytes(bytes, response.Content.Headers.ContentType?.ToString() ?? "application/octet-stream");
+            });
+        }
+
         app.Map("/render/{job:guid}/api/{**rest}", async (HttpContext ctx, Guid job, string rest) =>
         {
             var held = queue.Taken(job);
@@ -88,4 +117,19 @@ public static class RenderEndpoints
             return Results.Empty;
         });
     }
+
+    private static bool UsesMedia(PenpotFile file, Guid media)
+    {
+        var id = media.ToString();
+        return file.Pages.Any(page => file.Objects(page.Id).Values.Any(shape => Refers(shape, id)))
+               || Refers(file.Components, id);
+    }
+
+    private static bool Refers(JsonNode? node, string id) => node switch
+    {
+        JsonObject o => o.Any(kv => (kv.Key is "fillImage" or "metadata" && string.Equals(Workspace.Str(kv.Value?["id"]), id, StringComparison.OrdinalIgnoreCase))
+                                    || Refers(kv.Value, id)),
+        JsonArray a => a.Any(item => Refers(item, id)),
+        _ => false,
+    };
 }

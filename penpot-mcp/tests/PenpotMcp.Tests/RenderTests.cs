@@ -152,6 +152,62 @@ public class RenderTests
         Assert.DoesNotContain("update-file", host.Fake.Commands);
     }
 
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 9, 8, 7];
+
+    [Fact]
+    public async Task The_renderer_gets_the_images_of_the_job_file_from_the_assets_route_and_never_those_of_another_file_or_without_a_job()
+    {
+        await using var host = await StartAsync();
+        var page = host.File.Pages.Single(p => p.Name == "Stats");
+        var board = host.Fake.AddBoard(host.File, page, "Gallery", new Rect(0, 0, 300, 200));
+        var mine = host.Fake.AddImage(page, "Photo", new Rect(0, 0, 100, 80), board, Jpeg, "image/jpeg");
+        var other = host.Fake.AddFile(host.Fake.Projects.Keys.First(), "Other app");
+        var otherPage = host.Fake.AddPage(other, "Page 1");
+        var foreign = host.Fake.AddImage(otherPage, "Elsewhere", new Rect(0, 0, 10, 10), Shapes.Root, Png, "image/png");
+
+        using var renderer = Client(host, Render);
+        var rendering = Task.Run(async () =>
+        {
+            var job = await NextJobAsync(renderer);
+            var id = job["id"]!.GetValue<string>();
+            var answers = new List<(HttpStatusCode, string?, byte[])>();
+            foreach (var path in new[]
+                     {
+                         $"/render/{id}/assets/by-file-media-id/{mine}",
+                         $"/render/{id}/assets/by-file-media-id/{mine}/thumbnail",
+                         $"/render/{id}/assets/by-file-media-id/{foreign}",
+                         $"/render/{id}/assets/by-file-media-id/{Guid.NewGuid()}",
+                         $"/render/{Guid.NewGuid()}/assets/by-file-media-id/{mine}",
+                     })
+            {
+                using var reply = await renderer.GetAsync(path, Ct);
+                answers.Add((reply.StatusCode, reply.Content.Headers.ContentType?.MediaType, await reply.Content.ReadAsByteArrayAsync(Ct)));
+            }
+            using var sent = await renderer.PostAsync($"/render/{id}/result",
+                new ByteArrayContent(Png) { Headers = { ContentType = new MediaTypeHeaderValue("image/png") } }, Ct);
+            using var after = await renderer.GetAsync($"/render/{id}/assets/by-file-media-id/{mine}", Ct);
+            answers.Add((after.StatusCode, null, []));
+            return answers;
+        }, Ct);
+
+        await using var session = await ConnectAsync(host);
+        var result = await session.CallToolAsync("show_boards", new Dictionary<string, object?>
+            { ["application"] = "Outpost Tools", ["page"] = "Stats", ["board"] = "Gallery" }, cancellationToken: Ct);
+        Assert.True(result.IsError != true, (result.Content[0] as TextContentBlock)?.Text);
+
+        var answers = await rendering;
+        Assert.Equal(
+            [HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound],
+            answers.Select(a => a.Item1));
+        foreach (var served in answers.Take(2))
+        {
+            Assert.Equal("image/jpeg", served.Item2);
+            Assert.Equal(Jpeg, served.Item3);
+        }
+        Assert.Equal(2, host.Fake.Commands.Count(c => c == "asset"));
+        Assert.Equal("Token penpot-token", host.Fake.Authorizations[host.Fake.Commands.IndexOf("asset")]);
+    }
+
     [Fact]
     public async Task The_render_endpoints_refuse_any_bearer_but_the_renderers()
     {

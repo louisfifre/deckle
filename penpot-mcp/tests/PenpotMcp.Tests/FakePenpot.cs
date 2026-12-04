@@ -47,6 +47,16 @@ public sealed class FakePenpot : HttpMessageHandler
     public Dictionary<string, (int Width, int Height, string MediaType)> Fetchable { get; } = new();
     public List<(string Name, string MediaType, byte[] Bytes)> Uploads { get; } = [];
     public List<string> FetchedUrls { get; } = [];
+    public Dictionary<Guid, (byte[] Bytes, string MediaType)> Served { get; } = new();
+
+    /// <summary>An image shape of a page, and the bytes Penpot serves for its media object.</summary>
+    public Guid AddImage(FakePage page, string name, Rect rect, Guid parent, byte[] bytes, string mediaType)
+    {
+        var media = Guid.NewGuid();
+        Served[media] = (bytes, mediaType);
+        ApplyAddObj(page, Shapes.Image(Guid.NewGuid(), page.Id, parent, name, rect, media, 320, 200, mediaType, null, null));
+        return media;
+    }
 
     public Guid AddProject(string name)
     {
@@ -177,6 +187,17 @@ public sealed class FakePenpot : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        var path = request.RequestUri!.AbsolutePath;
+        if (path.StartsWith("/assets/by-file-media-id/", StringComparison.Ordinal))
+        {
+            Commands.Add("asset");
+            Authorizations.Add(request.Headers.Authorization?.ToString());
+            var id = path["/assets/by-file-media-id/".Length..].Split('/')[0];
+            if (!Guid.TryParse(id, out var media) || !Served.TryGetValue(media, out var found))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new ByteArrayContent(found.Bytes) { Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(found.MediaType) } } });
+        }
         var command = request.RequestUri!.Segments[^1];
         Commands.Add(command);
         Authorizations.Add(request.Headers.Authorization?.ToString());
