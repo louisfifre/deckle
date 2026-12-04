@@ -1054,6 +1054,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs
 │   │   │   ├── BrowserWindow.Adblock.cs
+│   │   │   ├── BrowserWindow.AppTitleBar.cs
 │   │   │   ├── BrowserWindow.Bookmarks.cs
 │   │   │   ├── BrowserWindow.Caption.cs
 │   │   │   ├── BrowserWindow.Capture.cs

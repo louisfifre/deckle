@@ -106,6 +106,10 @@ public sealed partial class BrowserWindow : Window
             SetTitleBar(ButtonRow);
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
         }
+        else
+        {
+            ConfigureAppTitleBar();
+        }
 
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
         Title = _app is null ? BrowserText.Get("Window_Title") : SiteName.Display(_app);
