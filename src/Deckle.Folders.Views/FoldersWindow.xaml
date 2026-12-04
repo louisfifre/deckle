@@ -300,10 +300,14 @@
                               Expanding="OnFolderTreeExpanding"
                               ItemInvoked="OnFolderTreeItemInvoked">
                         <TreeView.ItemTemplate>
-                            <DataTemplate x:DataType="local:FolderTreeEntry">
-                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind Reason, Mode=OneWay}">
+                            <!-- Built from nodes, the tree gives its template the
+                                 TreeViewNode, not the node's Content: bound as a
+                                 FolderTreeEntry, every node threw on screen and the
+                                 app ended with a stowed exception. -->
+                            <DataTemplate x:DataType="TreeViewNode">
+                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{x:Bind ((local:FolderTreeEntry)Content).Reason, Mode=OneWay}">
                                     <FontIcon Glyph="&#xE8B7;" FontSize="14" />
-                                    <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind ((local:FolderTreeEntry)Content).Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </DataTemplate>
                         </TreeView.ItemTemplate>
