@@ -252,6 +252,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Browser.Adblock", "src\Deckle.Browser.Adblock\Deckle.Browser.Adblock.csproj", "{ED916EB0-58C9-48AF-9B6E-D4AF106C6FA9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Browser.Adblock.Tests", "tests\Deckle.Browser.Adblock.Tests\Deckle.Browser.Adblock.Tests.csproj", "{7ADB27F8-7AD8-477B-BF6A-CA7E5499B4FB}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Movies", "src\Deckle.Movies\Deckle.Movies.csproj", "{A54B1B66-D42D-4260-8CB8-FB2A5284052E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Movies.Tests", "tests\Deckle.Movies.Tests\Deckle.Movies.Tests.csproj", "{95B918A4-8199-4167-8A0E-AF720D4F35C2}"
@@ -261,6 +262,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Movies.App", "src\Deckle.Movies.App\Deckle.Movies.App.csproj", "{8F5BA8BB-5616-4640-B881-87798903204F}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Movies.App.Tests", "tests\Deckle.Movies.App.Tests\Deckle.Movies.App.Tests.csproj", "{35BE1598-B09C-47B3-99AC-ACEFC31D4AB5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Mail.Sorting", "src\Deckle.Mail.Sorting\Deckle.Mail.Sorting.csproj", "{E3313ED0-7086-440A-8043-0B13B4989C80}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deckle.Mail.Sorting.Tests", "tests\Deckle.Mail.Sorting.Tests\Deckle.Mail.Sorting.Tests.csproj", "{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -1802,6 +1807,30 @@ Global
 		{35BE1598-B09C-47B3-99AC-ACEFC31D4AB5}.Release|x64.ActiveCfg = Release|x64
 		{35BE1598-B09C-47B3-99AC-ACEFC31D4AB5}.Release|x64.Build.0 = Release|x64
 		{35BE1598-B09C-47B3-99AC-ACEFC31D4AB5}.Release|x86.ActiveCfg = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|Any CPU.Build.0 = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|x64.ActiveCfg = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|x64.Build.0 = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|x86.ActiveCfg = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Debug|x86.Build.0 = Debug|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|Any CPU.ActiveCfg = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|Any CPU.Build.0 = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|x64.ActiveCfg = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|x64.Build.0 = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|x86.ActiveCfg = Release|x64
+		{E3313ED0-7086-440A-8043-0B13B4989C80}.Release|x86.Build.0 = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|Any CPU.Build.0 = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|x64.ActiveCfg = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|x64.Build.0 = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|x86.ActiveCfg = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Debug|x86.Build.0 = Debug|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|Any CPU.ActiveCfg = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|Any CPU.Build.0 = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|x64.ActiveCfg = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|x64.Build.0 = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|x86.ActiveCfg = Release|x64
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905}.Release|x86.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1935,5 +1964,7 @@ Global
 		{00A19E02-BAC9-4EC7-8BC8-75E359A44660} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{8F5BA8BB-5616-4640-B881-87798903204F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{35BE1598-B09C-47B3-99AC-ACEFC31D4AB5} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{E3313ED0-7086-440A-8043-0B13B4989C80} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{D1CBD9FD-A2CC-4010-A74B-9622FEF93905} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
