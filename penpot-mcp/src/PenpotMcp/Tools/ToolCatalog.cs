@@ -19,15 +19,20 @@ public static class ToolCatalog
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
                 ReadOnly: true),
             new("open_exploration",
-                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page or empty. When work in progress already has a page of that title, returns it unchanged.",
+                "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page (the whole page, or only the boards listed) or empty. When work in progress already has a page of that title, returns it unchanged.",
                 Schema(["application", "task_id", "task_title"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("task_id", Str("Anytype id of the task this exploration serves.")),
                     ("task_title", Str("Exact title of the task; it names the page.")),
-                    ("reference_page", Str("Reference page to copy. Omit it to start from an empty page."))),
+                    ("reference_page", Str("Reference page to copy. Omit it to start from an empty page.")),
+                    ("boards", new JsonObject
+                    {
+                        ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" },
+                        ["description"] = "Top-level boards of the reference page to copy, with all they hold; omit for the whole page. Needs reference_page.",
+                    })),
                 async (a, ct) => new ToolOutput(await new OpenExploration(c.Api, c.DrawThroughApi).RunAsync(
                     Args.Required(a, "application"), Args.Optional(a, "task_id") ?? "", Args.Required(a, "task_title"),
-                    Args.Optional(a, "reference_page"), ct)),
+                    Args.Optional(a, "reference_page"), ct, ParseNames(a, "boards"))),
                 ReadOnly: false),
         };
         if (c.DrawThroughApi)
@@ -155,8 +160,7 @@ public static class ToolCatalog
                 })),
             async (a, ct) => new ToolOutput(await new PutInReference(c.Api).RunAsync(
                 Args.Required(a, "application"), Args.Required(a, "exploration_page"), Args.Optional(a, "reference_page"),
-                a["boards"] is JsonArray chosen ? chosen.Select(n => n is JsonValue v && v.TryGetValue<string>(out var b) ? b
-                    : throw new ArgumentException("Parameter « boards » must be a list of board names.")).ToList() : null, ct)),
+                ParseNames(a, "boards"), ct)),
             ReadOnly: false));
         tools.Add(new("new_application",
             "Creates the file of a new application, once the person asks for it: its section pages, its cover and its link to the design system.",
@@ -222,6 +226,12 @@ public static class ToolCatalog
                 Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"))
             : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity or order.")).ToList();
     }
+
+    private static List<string>? ParseNames(JsonObject a, string key) =>
+        a[key] is JsonArray chosen
+            ? chosen.Select(n => n is JsonValue v && v.TryGetValue<string>(out var b) ? b
+                : throw new ArgumentException($"Parameter « {key} » must be a list of board names.")).ToList()
+            : null;
 
     private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
     {

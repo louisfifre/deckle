@@ -142,6 +142,22 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Open_exploration_copies_only_the_boards_asked_for_and_names_the_boards_when_one_is_unknown()
+    {
+        var w = new World();
+        w.Fake.AddBoard(w.App, w.Launcher, "Settings", new Rect(900, 0, 400, 300));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Part", "Launcher", Ct, ["Nope"]));
+        Assert.Contains("Boards: « Main window », « Settings »", e.Message);
+        Assert.DoesNotContain(w.App.Pages, p => p.Name == "Part");
+
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Part", "Launcher", Ct, ["settings"]);
+        Assert.Equal(["Settings"], w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Part")).ToArray());
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Whole", "Launcher", Ct);
+        Assert.Equal(3, w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Whole")).Count());
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();
