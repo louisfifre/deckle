@@ -22,11 +22,11 @@ public sealed partial class FoldersWindow
     private const string ChangeIconGlyph = "";     // Edit, the pencil
     private const string RemoveGlyph = "";         // Remove, the minus
 
-    // The pane's items before the added folders: "Home", its separator, the
-    // rail's plus item and the title line of the added folders
-    // (FoldersWindow.xaml). One item per group follows them, each holding its
+    // The pane's items before the added folders: "Home", its separator and the
+    // rail's plus item (FoldersWindow.xaml); the title line of the added
+    // folders is the pane's header, pinned above them. One item per group follows them, each holding its
     // folders, by the name of the group, then the folders in no group.
-    private const int PaneLeadingItems = 4;
+    private const int PaneLeadingItems = 3;
 
     // The "..." button's slot at the end of an item, the same on every item,
     // shown or not, so no name shifts when the button appears.
@@ -427,15 +427,13 @@ public sealed partial class FoldersWindow
         });
     }
 
-    // The opened pane adds from the plus button of the title line; the rail
-    // has no title line to hold it, so its own item stands in. The header is
-    // never collapsed: NavigationView draws its own state (text in the opened
-    // pane, a rule in the rail) on a header it keeps in the tree, whereas one
-    // collapsed in the rail came back from the first opening with its heading
-    // and button not drawn.
+    // The opened pane adds from the plus button of the title line, the pane's
+    // pinned header; the rail has no room for a title line, so it is hidden
+    // there and the rail's own item stands in.
     private void ShowAddAffordance(bool open)
     {
         AddItem.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        FoldersHeadingLine.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetItemsPaneOpen(bool open)

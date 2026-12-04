@@ -154,7 +154,8 @@ public sealed partial class FoldersWindow
     // on its own past it.
     private void FitFolderTreeHeight()
     {
-        double used = 0;
+        // The pinned title line takes its height off the pane too.
+        double used = FoldersHeadingLine.Visibility == Visibility.Visible ? FoldersHeadingLine.ActualHeight : 0;
         foreach (object item in Nav.MenuItems)
             if (item is FrameworkElement { Visibility: Visibility.Visible } element) used += element.ActualHeight;
         FolderTree.MaxHeight = Math.Max(TreeMinHeight, Nav.ActualHeight - used - TreePaneReserve);

@@ -225,14 +225,41 @@
                 </ResourceDictionary>
             </NavigationView.Resources>
 
-            <!-- Home first, then its separator, then the title line of the
-                 added folders, then the folders themselves, which the window
-                 puts after them (PaneLeadingItems). The title line is a
-                 NavigationView item header holding the heading and, at its
-                 right, the plus button that opens the Add menu, so the
-                 button stays in view however many folders are added. A
-                 header folds to a rule in the rail, so there the same menu
-                 opens from AddItem, shown in the rail alone. -->
+            <!-- The title line of the added folders is the pane's header, above
+                 the scrolling items: the heading and, at its right, the plus
+                 button that opens the Add menu, so the button stays in view
+                 however many folders are added and however far the list is
+                 scrolled. In the rail there is no room for a title line, so it
+                 is hidden and the same menu opens from AddItem, shown in the
+                 rail alone. -->
+            <NavigationView.PaneHeader>
+                <Grid x:Name="FoldersHeadingLine" Margin="16,0,4,4" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FoldersHeadingText"
+                               x:Uid="FoldersHeading"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="AddButton"
+                            Grid.Column="1"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Click="OnAddButtonClick">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                    </Button>
+                </Grid>
+            </NavigationView.PaneHeader>
+
+            <!-- Home first, then its separator, then the rail's plus item, then
+                 the folders, which the window puts after them (PaneLeadingItems). -->
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="HomeItem">
                     <NavigationViewItem.Icon>
@@ -245,31 +272,6 @@
                         <FontIcon Glyph="&#xE710;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItemHeader x:Name="FoldersHeading">
-                    <Grid x:Name="FoldersHeadingLine" ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="FoldersHeadingText"
-                                   x:Uid="FoldersHeading"
-                                   Style="{StaticResource BodyStrongTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <Button x:Name="AddButton"
-                                Grid.Column="1"
-                                Style="{StaticResource SubtleButtonStyle}"
-                                Width="32"
-                                Height="32"
-                                Padding="0"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Click="OnAddButtonClick">
-                            <FontIcon Glyph="&#xE710;" FontSize="14" />
-                        </Button>
-                    </Grid>
-                </NavigationViewItemHeader>
             </NavigationView.MenuItems>
 
             <!-- The folder tree of the added folder the window is in, under

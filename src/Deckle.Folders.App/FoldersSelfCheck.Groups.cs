@@ -102,6 +102,9 @@ internal static partial class FoldersSelfCheck
                     && projectsTint != documentsTint,
                 "Two folders added one after the other do not wear different colours.");
             Check(window.AddButtonOnTitleLineForReview(), "The plus button is not at the right of the title line of the added folders.");
+            // Pinned above the list: still there, in the same place, once the pane's folders are scrolled to their end.
+            string? pinned = await window.CheckAddButtonPinnedForReviewAsync();
+            Check(pinned is null, pinned ?? "");
             Check(window.CurrentFolderForReview is { } now && string.Equals(now, documents, StringComparison.OrdinalIgnoreCase),
                 "The window does not stand in the Documents folder.");
             string? tip = window.GroupTooltipForReview(groupId);

@@ -286,8 +286,44 @@ public sealed partial class FoldersWindow
         return buttonMiddle >= title.Top && buttonMiddle <= title.Bottom && button.Left >= title.Left + title.Width - 1;
     }
 
+    // Scrolls the pane's list of folders to its end and returns null when the
+    // plus button, drawn in the opened pane, stays where it was, inside the
+    // pane and outside the scrolling list; otherwise what is wrong. A pane
+    // whose folders all fit does not scroll, so the button's place outside the
+    // scrolling list is read too.
+    public async Task<string?> CheckAddButtonPinnedForReviewAsync()
+    {
+        if (!Nav.IsPaneOpen || !AddButton.IsLoaded) return "The plus button is not drawn: the pane is not open.";
+        Microsoft.UI.Xaml.Controls.ScrollViewer? list = FindDescendant<Microsoft.UI.Xaml.Controls.ScrollViewer>(
+            Nav, v => v.Name == "MenuItemsScrollViewer");
+        if (list is null) return "The pane's scrolling list of folders was not found.";
+        Windows.Foundation.Rect Bounds() => AddButton.TransformToVisual(Nav).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, AddButton.ActualWidth, AddButton.ActualHeight));
+        Windows.Foundation.Rect before = Bounds();
+        list.ChangeView(null, list.ScrollableHeight, null, disableAnimation: true);
+        await Task.Delay(300);
+        Windows.Foundation.Rect after = Bounds();
+        for (DependencyObject? up = AddButton; up is not null; up = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(up))
+            if (ReferenceEquals(up, list)) return "The plus button is inside the scrolling list of folders.";
+        if (Math.Abs(before.Top - after.Top) > 0.5) return $"The plus button moved from {before.Top} to {after.Top} when the pane scrolled.";
+        bool inside = after.Top >= 0 && after.Bottom <= Nav.ActualHeight && after.Left >= 0 && after.Right <= Nav.ActualWidth;
+        return inside ? null : "The plus button is not inside the pane once it is scrolled.";
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root, Func<T, bool> match) where T : DependencyObject
+    {
+        int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T found && match(found)) return found;
+            if (FindDescendant(child, match) is { } deeper) return deeper;
+        }
+        return null;
+    }
+
     private bool FoldersHeadingDrawn() =>
-        FoldersHeading.Visibility == Visibility.Visible && FoldersHeadingText.ActualWidth > 0 && AddButton.ActualWidth > 0;
+        FoldersHeadingLine.Visibility == Visibility.Visible && FoldersHeadingText.ActualWidth > 0 && AddButton.ActualWidth > 0;
 
     // The colour an added folder wears, as the store holds it; null when no
     // added folder sits at that path.
