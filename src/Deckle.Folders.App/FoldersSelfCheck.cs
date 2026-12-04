@@ -155,6 +155,8 @@ internal static partial class FoldersSelfCheck
             await window.ShowToolForReviewAsync("files");
             window.SetPaneOpenForReview(true);
         });
+        Check(window.FolderTreeOverflowForReview() is { Count: 0 },
+            $"In the opened pane the folder tree draws names past its edge instead of ending them with an ellipsis: {string.Join(", ", window.FolderTreeOverflowForReview())}.");
         window.SetPaneOpenForReview(false);
 
         await Capture("files-subfolder", () => window.OpenForReviewAsync("Photos"));

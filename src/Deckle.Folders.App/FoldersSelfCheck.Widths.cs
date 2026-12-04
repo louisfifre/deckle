@@ -38,6 +38,8 @@ internal static partial class FoldersSelfCheck
             window.SetPaneOpenForReview(true);
             await Task.Delay(400);
         });
+        RequireBar(window.FolderTreeOverflowForReview() is { Count: 0 },
+            $"At 640 with the pane open the folder tree draws names past its edge instead of ending them with an ellipsis: {string.Join(", ", window.FolderTreeOverflowForReview())}.");
         window.SetPaneOpenForReview(false);
         await capture("width-640-details", async () =>
         {
