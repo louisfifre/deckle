@@ -399,6 +399,14 @@
   <data name="Map_Cites_Format" xml:space="preserve"><value>Cites ({0})</value></data>
   <data name="Map_CitedBy_Format" xml:space="preserve"><value>Cited by ({0})</value></data>
   <data name="Map_Mutual" xml:space="preserve"><value>both ways</value></data>
+  <!-- The type of a link (dictation D58): its way, then its kind. -->
+  <data name="Map_LinkType_Cites" xml:space="preserve"><value>Cites</value></data>
+  <data name="Map_LinkType_CitedBy" xml:space="preserve"><value>Cited by</value></data>
+  <data name="Map_LinkType_Both" xml:space="preserve"><value>Both ways</value></data>
+  <data name="Map_LinkType_Format" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Map_LinkKind_Link" xml:space="preserve"><value>link</value></data>
+  <data name="Map_LinkKind_Import" xml:space="preserve"><value>import</value></data>
+  <data name="Map_LinkKind_Mention" xml:space="preserve"><value>mention</value></data>
 
   <!-- An added folder's icon (spec, Window; boards 12.3, 12.3b): the address
        bar's icon button, then the keys the shared picker of Deckle.Catalog

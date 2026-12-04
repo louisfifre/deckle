@@ -78,6 +78,21 @@ internal static partial class FoldersSelfCheck
             RequireBar(overNeighbour.Away.All(n => n.Opacity == 1), "The pointer leaving a node of the graph left a node dimmed.");
         }
 
+        // The type of each link (dictation D58): a tooltip on each line of the
+        // graph (its way, then its kind) and, in the list, the same words
+        // beside each link.
+        IReadOnlyList<string> ways = MapReview.LinkWays;
+        IReadOnlyList<(string Name, string? ToolTip)> tips = MapReview.GraphLineTips(window)
+            ?? throw new InvalidOperationException("The map's graph held no line to hover for its type.");
+        RequireBar(tips.Count > 0, "The map's graph drew no link line.");
+        RequireBar(tips.All(t => t.ToolTip is { Length: > 0 } tip && ways.Any(w => tip.StartsWith(w, StringComparison.Ordinal))),
+            $"A link line of the graph has no type for its tooltip: [{string.Join(" | ", tips.Select(t => t.Name + ": " + t.ToolTip))}].");
+        RequireBar(tips.Any(t => t.ToolTip!.Contains(" · ", StringComparison.Ordinal)),
+            "No link line of the graph names the kind of its link (link, import or mention).");
+        IReadOnlyList<string> listed = MapReview.LinkListLines(window);
+        RequireBar(listed.Count > 0 && listed.All(l => ways.Any(w => l.Contains(" · " + w, StringComparison.Ordinal))),
+            $"A link of the list does not say its type beside its name: [{string.Join(" | ", listed)}].");
+
         // The filter by file type, now the content bar's own Filter: the code
         // files leave the list, and come back when it is ticked again.
         int allRows = MapReview.RowCount(window);

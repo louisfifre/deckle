@@ -32,6 +32,7 @@ internal sealed partial class MapLinkGraph : Grid
     private readonly MapNeighbourhood _around;
     private readonly Canvas _canvas = new();
     private readonly Func<MapItem, MenuFlyout?>? _menuOf;
+    private readonly Func<MapItem, string?>? _kindsOf;
     private double _drawnFor = -1;
 
     // What the pointer over a node lights: a neighbour with the line and the
@@ -42,10 +43,12 @@ internal sealed partial class MapLinkGraph : Grid
     private Border? _middle;
     private readonly List<Link> _links = [];
 
-    public MapLinkGraph(MapNeighbourhood around, Func<MapItem, MenuFlyout?>? menuOf = null)
+    public MapLinkGraph(MapNeighbourhood around, Func<MapItem, MenuFlyout?>? menuOf = null,
+        Func<MapItem, string?>? kindsOf = null)
     {
         _around = around;
         _menuOf = menuOf;
+        _kindsOf = kindsOf;
         Height = 288;
         Children.Add(_canvas);
         AutomationProperties.SetName(this, FoldersText.Format("Map_Graph_Name_Format", around.Centre.Name));
@@ -74,6 +77,7 @@ internal sealed partial class MapLinkGraph : Grid
 
         (double X, double Y)[] slots = Slots(_around.Shown.Count);
         var edges = new List<UIElement>();
+        var hits = new List<UIElement>();
         var nodes = new List<UIElement> { middle };
         for (int i = 0; i < _around.Shown.Count; i++)
         {
@@ -83,6 +87,7 @@ internal sealed partial class MapLinkGraph : Grid
             nodes.Add(node);
             List<UIElement> link = [.. Edge(middleBox, box, neighbour.Direction)];
             edges.AddRange(link);
+            hits.Add(HitLine(middleBox, box, neighbour));
             _links.Add(new Link(node, link));
         }
 
@@ -112,6 +117,7 @@ internal sealed partial class MapLinkGraph : Grid
         // the lines, so the nodes cover the lines' ends.
         _canvas.Children.Clear();
         foreach (UIElement edge in edges) _canvas.Children.Add(edge);
+        foreach (UIElement hit in hits) _canvas.Children.Add(hit);
         foreach (UIElement node in nodes) _canvas.Children.Add(node);
     }
 
@@ -263,6 +269,38 @@ internal sealed partial class MapLinkGraph : Grid
         if (direction is MapLinkDirection.Out or MapLinkDirection.Both) yield return Arrow(from, to, stroke);
         if (direction is MapLinkDirection.In or MapLinkDirection.Both) yield return Arrow(to, from, stroke);
     }
+
+    // The link's type in words, as the tooltip of its line says it.
+    private string TypeOf(MapNeighbour neighbour) =>
+        MapLinkType.Text(neighbour.Direction, _kindsOf?.Invoke(neighbour.Item));
+
+    // A wide line, invisible, over the thin one: a pointer finds a 1 px line
+    // with difficulty. It holds the link's type as a tooltip and is no part of
+    // the link's own parts, so lighting a link leaves it as it is.
+    private Line HitLine(Rect middle, Rect neighbour, MapNeighbour link)
+    {
+        Point from = Border(middle, Mid(neighbour));
+        Point to = Border(neighbour, Mid(middle));
+        var line = new Line
+        {
+            X1 = from.X, Y1 = from.Y, X2 = to.X, Y2 = to.Y,
+            Stroke = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            StrokeThickness = HitThickness,
+            Tag = link,
+        };
+        ToolTipService.SetToolTip(line, TypeOf(link));
+        return line;
+    }
+
+    private const double HitThickness = 12;
+
+    // What the self-check reads: the tooltip of each link's line, by the name
+    // of the neighbour it joins.
+    internal IReadOnlyList<(string Name, string? ToolTip)> LineTipsForReview() =>
+    [
+        .. _canvas.Children.OfType<Line>().Where(l => l.Tag is MapNeighbour)
+            .Select(l => (((MapNeighbour)l.Tag).Item.Name, ToolTipService.GetToolTip(l) as string)),
+    ];
 
     private static Polygon Arrow(Point from, Point tip, Brush fill)
     {

@@ -224,6 +224,19 @@ public static class MapReview
         FoldersWindow window, string? name = null) =>
         Views.TryGetValue(window, out MapView? view) ? view.GraphHoverForReview(name) : null;
 
+    // The tooltip of each link's line in the panel's graph, and the lines of
+    // the panel's lists with their type beside the name (dictation D58).
+    public static IReadOnlyList<(string Name, string? ToolTip)>? GraphLineTips(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.GraphLineTipsForReview() : null;
+
+    // The three words a link's way is said in: cites, cited by, both ways.
+    public static IReadOnlyList<string> LinkWays =>
+    [
+        FoldersText.Get("Map_LinkType_Cites"), FoldersText.Get("Map_LinkType_CitedBy"), FoldersText.Get("Map_LinkType_Both")];
+
+    public static IReadOnlyList<string> LinkListLines(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.LinkListLinesForReview() : [];
+
     // Null when the row shows the word of the mark beside its sign (none for
     // no mark); otherwise what is wrong.
     public static string? CheckMarkWord(FoldersWindow window, string name, Deckle.Folders.FileMark mark) =>

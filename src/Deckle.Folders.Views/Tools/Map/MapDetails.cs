@@ -38,11 +38,11 @@ internal static class MapDetails
         MapNeighbourhood around = MapNeighbourhood.Around(map, item);
         if (around.Total == 0) return root;
 
-        var picture = new MapLinkGraph(around, menuOf);
+        var picture = new MapLinkGraph(around, menuOf, other => MapLinkType.Kinds(map, item, other));
         graphBuilt?.Invoke(picture);
         var list = new StackPanel { Spacing = 12 };
-        AddLinkList(list, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))));
-        AddLinkList(list, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))));
+        AddLinkList(list, "Map_Cites_Format", map.LinksFrom(item).Select(l => (map.Find(l.ToId)!, map.IsMutual(l))), map, item, MapLinkDirection.Out);
+        AddLinkList(list, "Map_CitedBy_Format", map.LinksTo(item).Select(l => (map.Find(l.FromId)!, map.IsMutual(l))), map, item, MapLinkDirection.In);
 
         void Show()
         {
@@ -133,6 +133,11 @@ internal static class MapDetails
     }
 
     // Plain text (Open 23), the list every panel draws (LinkList).
-    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links) =>
-        LinkList.Add(section, titleKey, links.Select(l => new LinkLine(l.Item.Name, MapKindText.Place(l.Item), l.Mutual)));
+    // Each link says its type beside its name, the same words as the picture's
+    // line (MapLinkType): its way (both ways when the other cites back), then
+    // its kind.
+    private static void AddLinkList(Panel section, string titleKey, IEnumerable<(MapItem Item, bool Mutual)> links,
+        MapInventory map, MapItem item, MapLinkDirection way) =>
+        LinkList.Add(section, titleKey, links.Select(l => new LinkLine(l.Item.Name, MapKindText.Place(l.Item), l.Mutual,
+            MapLinkType.Text(l.Mutual ? MapLinkDirection.Both : way, MapLinkType.Kinds(map, item, l.Item)))));
 }

@@ -191,6 +191,27 @@ internal sealed partial class MapView
         return (over, _graph.LeaveForReview());
     }
 
+    // The tooltip of each link's line in the panel's graph, by the neighbour's
+    // name; null when the panel shows no graph.
+    internal IReadOnlyList<(string Name, string? ToolTip)>? GraphLineTipsForReview() => _graph?.LineTipsForReview();
+
+    // The lines of the panel's lists ("Cites", "Cited by") as they read, each
+    // with the type beside its name. The lists are in the panel whichever form
+    // the toggle shows.
+    internal IReadOnlyList<string> LinkListLinesForReview()
+    {
+        var lines = new List<string>();
+        Collect(_details);
+        return lines;
+
+        void Collect(UIElement? element)
+        {
+            if (element is TextBlock { Inlines.Count: > 1 } line) lines.Add(line.Text);
+            else if (element is Panel panel)
+                foreach (UIElement child in panel.Children) Collect(child);
+        }
+    }
+
     // Null when the row, on screen, shows the word of the mark beside its sign
     // (none for no mark); otherwise what is wrong.
     internal string? CheckMarkWordForReview(string name, FileMark mark)
