@@ -1936,6 +1936,13 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
+    {
+        Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));
+        Assert.Equal("Home (replaced 2026-07-01 12:05)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 7, 1, 10, 5, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
     public async Task Draw_repeat_continues_the_number_a_name_ends_with()
     {
         var w = await WorldWithExploration();

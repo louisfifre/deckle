@@ -175,9 +175,11 @@ public sealed class Workspace(PenpotApi api)
 
     public static string? Str(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    /// <summary>The name a board takes when replace hides it: the old name, and when it was replaced.</summary>
-    public static string ReplacedName(string name) =>
-        $"{name} (replaced {DateTime.Now.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
+    /// <summary>The name a board takes when replace hides it: the old name, and when it was replaced, in Paris time.</summary>
+    public static string ReplacedName(string name) => ReplacedName(name, DateTimeOffset.UtcNow);
+
+    public static string ReplacedName(string name, DateTimeOffset now) =>
+        $"{name} (replaced {TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)})";
 
     /// <summary>The visible top-level boards of a page, in the order the root frame lists them; with hidden, the hidden ones instead (those a replace hid, among others).</summary>
     public static IReadOnlyList<(Guid Id, string Name)> TopBoards(PenpotFile file, Guid pageId, bool hidden = false)

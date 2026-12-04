@@ -14,7 +14,7 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\".",
+                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\" in Paris time.",
                 Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything."))),
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
                 ReadOnly: true),
