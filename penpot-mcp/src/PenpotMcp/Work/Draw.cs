@@ -363,8 +363,8 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (s.TextAlign is not null)
         {
             if (s.Kind != "text") Refuse(s, "text_align", "a text");
-            if (s.TextAlign is not ("left" or "center" or "right"))
-                throw new ArgumentException($"text_align « {s.TextAlign} » of {Workspace.Q(s.Name)} is unknown: use left, center or right.");
+            if (s.TextAlign is not ("left" or "center" or "right" or "justify"))
+                throw new ArgumentException($"text_align « {s.TextAlign} » of {Workspace.Q(s.Name)} is unknown: use left, center, right or justify.");
         }
         if (s.VerticalAlign is not null)
         {

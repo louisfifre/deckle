@@ -10,9 +10,9 @@ public sealed record ShapeChange(string Board, string? Shape = null, string? Tex
     double? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
     double? Dx = null, double? Dy = null,
     string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null, string? Name = null, string? StrokeAlign = null,
-    IReadOnlyDictionary<string, string>? Variant = null, IReadOnlyDictionary<string, string>? Texts = null, string? Glyph = null)
+    IReadOnlyDictionary<string, string>? Variant = null, IReadOnlyDictionary<string, string>? Texts = null, string? Glyph = null, string? TextAlign = null)
 {
-    public bool Restyles => FontFamily is not null || FontWeight is not null || FontSize is not null || Runs is not null || VerticalAlign is not null;
+    public bool Restyles => FontFamily is not null || FontWeight is not null || FontSize is not null || Runs is not null || VerticalAlign is not null || TextAlign is not null;
     public bool Places => X is not null || Y is not null || Width is not null || Height is not null || Dx is not null || Dy is not null;
     public bool OfInstance => Variant is not null || Texts is not null || Glyph is not null;
     public bool Styles => Radius is not null || Stroke is not null || StrokeWidth is not null || Opacity is not null || StrokeAlign is not null;
@@ -33,7 +33,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         foreach (var c in changes)
         {
             if (c.Text is null && c.Fill is null && c.Hidden is null && c.Order is null && c.Name is null && !c.Places && !c.Styles && !c.Restyles && !c.OfInstance)
-                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.");
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, text_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.");
             if ((c.X is not null && c.Dx is not null) || (c.Y is not null && c.Dy is not null))
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has x with dx or y with dy: give one of each pair.");
             if (c.Radius is < 0 || c.StrokeWidth is <= 0 || c.Opacity is < 0 or > 1)
@@ -58,6 +58,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 throw new ArgumentException($"glyph {Workspace.Q(c.Glyph)} of {who} is not a code point, give 4 or 5 hex digits such as « E713 ».");
             if (c.Order is not null and not ("front" or "back"))
                 throw new ArgumentException($"order « {c.Order} » of {who} is unknown: use front or back.");
+            if (c.TextAlign is not null and not ("left" or "center" or "right" or "justify"))
+                throw new ArgumentException($"text_align « {c.TextAlign} » of {who} is unknown: use left, center, right or justify.");
             if (c.VerticalAlign is not null and not ("top" or "center" or "bottom"))
                 throw new ArgumentException($"vertical_align « {c.VerticalAlign} » of {who} is unknown: use top, center or bottom.");
         }
@@ -222,7 +224,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 {
                     c.Runs is null ? null : $"{c.Runs.Count} runs", c.FontFamily is null ? null : $"font {c.FontFamily}",
                     c.FontWeight is null ? null : $"weight {c.FontWeight}", c.FontSize is null ? null : $"size {c.FontSize}",
-                    c.VerticalAlign is null ? null : $"vertical align {c.VerticalAlign}",
+                    c.VerticalAlign is null ? null : $"vertical align {c.VerticalAlign}", c.TextAlign is null ? null : $"text align {c.TextAlign}",
                 }.OfType<string>()));
             }
             if (content)
@@ -357,7 +359,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 var (rc, ro) = r.Fill is null ? (color, opacity) : Shapes.ParseColor(r.Fill);
                 return new TextRun(r.Text, rc, ro, FontOf(first, r.FontWeight), r.FontSize ?? size);
             }).ToList();
-            var align = Workspace.Str(root["children"]?[0]?["children"]?[0]?["textAlign"]);
+            var align = c.TextAlign ?? Workspace.Str(root["children"]?[0]?["children"]?[0]?["textAlign"]);
             text["content"] = Shapes.TextContent(runs, align, c.VerticalAlign ?? Workspace.Str(root["verticalAlign"]));
             return;
         }
@@ -368,6 +370,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             else if (c.FontSize is not null) leaf["fontSize"] = size.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (c.VerticalAlign is not null) root["verticalAlign"] = c.VerticalAlign;
+        if (c.TextAlign is not null)
+            foreach (var paragraph in Paragraphs(root)) paragraph["textAlign"] = c.TextAlign;
         text.Remove("positionData");
     }
 
@@ -450,6 +454,9 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}; the former {(nested ? "nested " : "")}instance is hidden and renamed {Workspace.Q(hidden)}");
         return library;
     }
+
+    private static IEnumerable<JsonObject> Paragraphs(JsonObject root) =>
+        (root["children"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(set => (set["children"] as JsonArray ?? []).OfType<JsonObject>());
 
     private static JsonNode TouchedWith(JsonObject shape, string group)
     {

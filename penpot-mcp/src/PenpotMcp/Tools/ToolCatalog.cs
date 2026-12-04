@@ -77,7 +77,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name (rename), variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name (rename), text_align (left, center, right or justify, as draw_shapes takes it), variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given (when several do and only one is outside the archives, that one; otherwise they are refused, each with its section).")),
@@ -97,6 +97,7 @@ public static class ToolCatalog
                                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600 for every run of a text; the font must have it." },
                                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels for every run of a text; default of the runs." },
                                 ["vertical_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("top", "center", "bottom"), ["description"] = "Vertical alignment of a text in its box." },
+                                ["text_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("left", "center", "right", "justify"), ["description"] = "Horizontal alignment of a text, kept by the other changes of its content." },
                                 ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
                                 ["dx"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape right by this much (left if below 0); instead of x." },
@@ -242,8 +243,8 @@ public static class ToolCatalog
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
                 Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"),
                 Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"), Args.Optional(o, "stroke_align"),
-                ParseVariant(o), ParseMap(o, "texts"), Args.Optional(o, "glyph"))
-            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.")).ToList();
+                ParseVariant(o), ParseMap(o, "texts"), Args.Optional(o, "glyph"), Args.Optional(o, "text_align"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, text_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.")).ToList();
     }
 
     private static List<string>? ParseNames(JsonObject a, string key) =>
@@ -476,7 +477,7 @@ public static class ToolCatalog
                     ["type"] = "number", ["exclusiveMinimum"] = 0,
                     ["description"] = "Blurs what lies under the shape, in pixels. For Acrylic or Mica, prefer a flat fill with WinUI's alpha; add this only to show the blur.",
                 },
-                ["text_align"] = Enum("Horizontal alignment of a text.", "left", "center", "right"),
+                ["text_align"] = Enum("Horizontal alignment of a text.", "left", "center", "right", "justify"),
                 ["vertical_align"] = Enum("Vertical alignment of a text in its box.", "top", "center", "bottom"),
                 ["shadow"] = new JsonObject
                 {

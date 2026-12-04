@@ -1278,6 +1278,29 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_sets_the_text_align_of_a_text_and_keeps_it_through_a_rewrite_as_runs()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 300, 100),
+            new ShapeSpec("text", "Title", 0, 0, 200, 20, Inside: "Card", Text: "Hello", TextAlign: "left"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string Align() => Named(page, "Title")["content"]!["children"]![0]!["children"]![0]!["textAlign"]!.GetValue<string>();
+
+        var said = await ChangeOnWork(w, new ShapeChange("Card", "Title", TextAlign: "justify"));
+        Assert.Equal("justify", Align());
+        Assert.Contains("text align justify", said);
+        await ChangeOnWork(w, new ShapeChange("Card", "Title", Runs: [new RunSpec("Hello "), new RunSpec("again", Fill: "#FF0000")]));
+        Assert.Equal("justify", Align());
+        await ChangeOnWork(w, new ShapeChange("Card", "Title", TextAlign: "center", Runs: [new RunSpec("Hello")]));
+        Assert.Equal("center", Align());
+        var e = await Assert.ThrowsAsync<ArgumentException>(() => ChangeOnWork(w, new ShapeChange("Card", "Title", TextAlign: "middle")));
+        Assert.Contains("use left, center, right or justify", e.Message);
+        var notText = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", TextAlign: "right")));
+        Assert.Contains("is not a text", notText.Message);
+    }
+
+    [Fact]
     public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_bare_one_takes_any_size()
     {
         var w = await WorldWithExploration();
