@@ -115,7 +115,8 @@ public sealed partial class FoldersWindow
             // The files may lie in several folders (the Map's): each folder's
             // shared store settles its own marks.
             outcome = await FoldersToolCatalog.MarkQueue.Run(() =>
-                MarksApplier.Execute(plan, FoldersToolCatalog.MarkStoreOf, new ShellRecycleBin(), progress, cancel.Token));
+                MarksApplier.Execute(plan, FoldersToolCatalog.MarkStoreOf, new ShellRecycleBin(), progress, cancel.Token,
+                    FoldersToolCatalog.DescriptionsOf, FoldersToolCatalog.ItemProperties));
         }
         catch (Exception ex)
         {

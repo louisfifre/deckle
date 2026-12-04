@@ -98,7 +98,7 @@ public static class FoldersToolCatalog
 
     private static readonly Dictionary<string, ItemDescriptionStore> OwnDescriptions = new(FolderPaths.Comparer);
 
-    private static ItemDescriptionStore DescriptionsOf(string folder)
+    internal static ItemDescriptionStore DescriptionsOf(string folder)
     {
         if (_descriptions is { } shared) return shared.StoreOf(folder);
         lock (OwnDescriptions)

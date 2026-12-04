@@ -101,21 +101,25 @@ public static class MarksApplier
     // the disk and the shell: the view runs it off the UI thread, as
     // ExecuteAsync does.
     public static Task<MarksOutcome> ExecuteAsync(MarksPlan plan, FileMarkStore marks, IRecycleBin bin,
-                                                  IProgress<int>? progress = null, CancellationToken cancel = default) =>
-        Task.Run(() => Execute(plan, marks, bin, progress, cancel), CancellationToken.None);
+                                                  IProgress<int>? progress = null, CancellationToken cancel = default,
+                                                  ItemDescriptionStore? descriptions = null, ItemPropertyStore? properties = null) =>
+        Task.Run(() => Execute(plan, marks, bin, progress, cancel, descriptions, properties), CancellationToken.None);
 
     public static Task<MarksOutcome> ExecuteAsync(MarksPlan plan, Func<string, FileMarkStore> storeOf, IRecycleBin bin,
-                                                  IProgress<int>? progress = null, CancellationToken cancel = default) =>
-        Task.Run(() => Execute(plan, storeOf, bin, progress, cancel), CancellationToken.None);
+                                                  IProgress<int>? progress = null, CancellationToken cancel = default,
+                                                  Func<string, ItemDescriptionStore>? descriptionsOf = null, ItemPropertyStore? properties = null) =>
+        Task.Run(() => Execute(plan, storeOf, bin, progress, cancel, descriptionsOf, properties), CancellationToken.None);
 
     public static MarksOutcome Execute(MarksPlan plan, FileMarkStore marks, IRecycleBin bin,
-                                       IProgress<int>? progress = null, CancellationToken cancel = default) =>
-        Execute(plan, _ => marks, bin, progress, cancel);
+                                       IProgress<int>? progress = null, CancellationToken cancel = default,
+                                       ItemDescriptionStore? descriptions = null, ItemPropertyStore? properties = null) =>
+        Execute(plan, _ => marks, bin, progress, cancel, descriptions is null ? null : _ => descriptions, properties);
 
     // Several folders: the marks of the recycled files leave the store of the
     // folder each one was in; a file that stayed keeps its mark.
     public static MarksOutcome Execute(MarksPlan plan, Func<string, FileMarkStore> storeOf, IRecycleBin bin,
-                                       IProgress<int>? progress = null, CancellationToken cancel = default)
+                                       IProgress<int>? progress = null, CancellationToken cancel = default,
+                                       Func<string, ItemDescriptionStore>? descriptionsOf = null, ItemPropertyStore? properties = null)
     {
         string runId = Guid.NewGuid().ToString("N")[..8];
         var clock = Stopwatch.StartNew();
@@ -144,7 +148,11 @@ public static class MarksApplier
             .Select(r => r.Photo)
             .GroupBy(FolderOf, FolderPaths.Comparer);
         foreach (IGrouping<string, PhotoFile> group in recycledByFolder)
+        {
             storeOf(group.Key).Settle(group.Select(p => p.Name), []);
+            descriptionsOf?.Invoke(group.Key).Settle(group.Select(p => p.Name), []);
+            properties?.Removed(group.Select(p => p.Path));
+        }
 
         var outcome = new MarksOutcome(
             [.. recycleResults.Select((r, i) => r ?? new RecycleResult(plan.Recycles[i].Photo, new RecycleOutcome(RecycleStatus.NotDone)))]);

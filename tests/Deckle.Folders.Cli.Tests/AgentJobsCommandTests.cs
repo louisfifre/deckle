@@ -182,9 +182,19 @@ public sealed class AgentJobsCommandTests
         using var run = new CommandRun();
         MarkedFolder(run);
         run.Bin.Refuse.Add("del2.jpg");
+        foreach (string name in new[] { "del1.jpg", "del2.jpg" })
+        {
+            string path = Path.Combine(run.Folder, name);
+            run.Ok("props", "set-text", "--path", path, "--property", "description", "--value", "sunrise");
+            run.Ok("props", "add-label", "--path", path, "--property", "tags", "--label", "Anna");
+        }
 
         string[] lines = run.Lines("sort", "--folder", run.Folder, "--apply-marks", "--confirm");
 
+        bool HasAnna(string name) => new Deckle.Folders.ItemPropertyStore(run.DataRoot)
+            .Read(Path.Combine(run.Folder, name)).Single().Properties.Any(v => v.Labels.Contains("Anna"));
+        Assert.False(HasAnna("del1.jpg"));
+        Assert.True(HasAnna("del2.jpg"));
         Assert.Equal("""{"done":1,"total":2}""", lines[0]);
         Assert.Equal(["del1.jpg", "del1.jpg.xmp"], run.Bin.Sent);
         Assert.False(File.Exists(Path.Combine(run.Folder, "del1.jpg")));
