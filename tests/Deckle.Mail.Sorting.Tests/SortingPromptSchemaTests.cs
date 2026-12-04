@@ -21,6 +21,37 @@ public class SortingPromptSchemaTests
         Assert.False(root.GetProperty("additionalProperties").GetBoolean());
     }
 
+    // The Claude API answered 400 to every mail on 4 December 2026: "Enum value
+    // 'newsletter' does not match declared type ['string', 'null']".
+    [Fact]
+    public void EveryEnumSitsUnderOneTypeThatEachOfItsValuesHas()
+    {
+        using var schema = JsonDocument.Parse(SortingPrompt.ResponseSchema);
+
+        foreach (var node in Nodes(schema.RootElement).Where(n => n.ValueKind == JsonValueKind.Object && n.TryGetProperty("enum", out _)))
+        {
+            var type = node.GetProperty("type");
+            Assert.Equal(JsonValueKind.String, type.ValueKind);
+            var kind = type.GetString() == "string" ? JsonValueKind.String : JsonValueKind.Undefined;
+            Assert.All(node.GetProperty("enum").EnumerateArray(), value => Assert.Equal(kind, value.ValueKind));
+        }
+    }
+
+    private static IEnumerable<JsonElement> Nodes(JsonElement element)
+    {
+        yield return element;
+        IEnumerable<JsonElement> children = element.ValueKind switch
+        {
+            JsonValueKind.Object => element.EnumerateObject().Select(p => p.Value),
+            JsonValueKind.Array => element.EnumerateArray(),
+            _ => [],
+        };
+        foreach (var child in children.SelectMany(Nodes))
+        {
+            yield return child;
+        }
+    }
+
     [Fact]
     public void EveryExampleReplyOfThePromptUsesOnlyTheSchemasProperties()
     {

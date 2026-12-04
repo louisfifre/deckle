@@ -17,8 +17,10 @@ internal static class SortingPrompt
 
     // The reply System asks for, as a schema the provider enforces where it can.
     // Every property is required and none is added: the structured-output
-    // subset of the providers takes nothing looser. MailFacts.Parse still
-    // validates, for a provider that drops the schema.
+    // subset of the providers takes nothing looser. A value that may be null
+    // is an anyOf with {"type": "null"}: the Claude API refuses an enum under a
+    // type list such as ["string", "null"]. MailFacts.Parse still validates,
+    // for a provider that drops the schema.
     public const string ResponseSchema = """
         {
           "type": "object",
@@ -26,8 +28,10 @@ internal static class SortingPrompt
             "asks": { "type": "string", "enum": ["yes", "no", "unsure"] },
             "changes_something": { "type": "boolean" },
             "set_aside_reason": {
-              "type": ["string", "null"],
-              "enum": ["newsletter", "promotion", "receipt", "no_action_needed", null]
+              "anyOf": [
+                { "type": "string", "enum": ["newsletter", "promotion", "receipt", "no_action_needed"] },
+                { "type": "null" }
+              ]
             },
             "title": { "type": "string" },
             "deadline": {
