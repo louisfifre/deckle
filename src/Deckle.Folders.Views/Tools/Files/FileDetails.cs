@@ -23,22 +23,47 @@ internal static class FileDetails
     // if it did.
     public static UIElement For(FolderEntry entry, string folder, IFoldersToolHost host, CancellationToken cancellation)
     {
-        DetailsSheet sheet = Sheet(entry);
+        FolderSizeCell? size = entry.IsFolder ? new FolderSizeCell() : null;
+        DetailsSheet sheet = Sheet(entry, size);
         var editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, [entry.Path]);
         editor.Attach(sheet);
+        if (size is not null) _ = ShowFolderSizeAsync(size, entry.Path, cancellation);
         _ = FillAsync(sheet, editor, entry, folder, host, cancellation);
         return sheet.Element;
     }
 
     // The first part, for every file and folder: its kind, its name, and its
-    // size, date and place.
-    public static DetailsSheet Sheet(FolderEntry entry) =>
+    // size, date and place. A folder's size is a grey shape until it is known.
+    public static DetailsSheet Sheet(FolderEntry entry, FolderSizeCell? folderSize = null) =>
         new DetailsSheet(Kind(entry), entry.Name)
-            .Section(
+            .RowsSection(
                 FoldersText.Get("Details_Section"),
-                (FoldersText.Get("Details_Size"), entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null),
-                (FoldersText.Get("Details_Modified"), EntryFormat.Date(entry.Modified, FoldersText.Culture)),
-                (FoldersText.Get("Details_Location"), System.IO.Path.GetDirectoryName(entry.Path)));
+                (FoldersText.Get("Details_Size"), folderSize?.Element ?? FileValue(entry.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null)),
+                (FoldersText.Get("Details_Modified"), FileValue(EntryFormat.Date(entry.Modified, FoldersText.Culture))),
+                (FoldersText.Get("Details_Location"), FileValue(System.IO.Path.GetDirectoryName(entry.Path))));
+
+    private static UIElement? FileValue(string? text) => text is null ? null : new Microsoft.UI.Xaml.Controls.TextBlock
+    {
+        Text = text,
+        Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+        TextWrapping = TextWrapping.Wrap,
+        IsTextSelectionEnabled = true,
+    };
+
+    // The folder's size: the one measured already in this session, else
+    // measured in the background (the same analysis as Sizes); the shape
+    // stays while it is not known, and when the pane is left.
+    private static async Task ShowFolderSizeAsync(FolderSizeCell cell, string path, CancellationToken cancellation)
+    {
+        try
+        {
+            long? bytes = await FolderSizes.MeasureAsync(path, cancellation);
+            if (bytes is long known && !cancellation.IsCancellationRequested) cell.Show(known);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
 
     // Also the first part of a large row's line (FileRow.Summary).
     public static string Kind(FolderEntry entry)

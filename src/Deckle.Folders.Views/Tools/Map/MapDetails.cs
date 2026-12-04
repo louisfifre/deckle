@@ -7,7 +7,7 @@ namespace Deckle.Folders.Views;
 // What the details panel holds for an item of the map (board 12.8a; spec,
 // Picturing what a folder holds, 6 and 7): what it is and where, then three
 // sections apart: its Header (only when the file has one), its Measures, and
-// last its Links, with a toggle between the small graph (Picture, the
+// then the group of its properties (when it has a value, or in Edit), and last its Links, with a toggle between the small graph (Picture, the
 // default) and the lists "Cites" and "Cited by" in words (List). A list with
 // nothing in it is left out, and an item with no link at all has no such
 // section: "Cited by (0)" said nothing worth a line. Header and Measures
@@ -19,7 +19,21 @@ internal static class MapDetails
         Action<MapLinkGraph>? graphBuilt = null)
     {
         var root = new StackPanel();
-        root.Children.Add(Sheet(item).Element);
+        DetailsSheet sheet = Sheet(item);
+        root.Children.Add(sheet.Element);
+
+        // A file's properties group and Edit are the ones of every Details
+        // pane (PropertiesEditor), after the measures and the header and
+        // before the groups of the type (Links). A server is a few lines of a
+        // shared file, not a file of its own: it has none.
+        if (item.Kind != MapItemKind.McpServer)
+        {
+            var editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, [item.Path]);
+            editor.Attach(sheet);
+            editor.PlaceSection(sheet);
+            root.Tag = editor;
+            _ = editor.LoadAsync();
+        }
 
         MapNeighbourhood around = MapNeighbourhood.Around(map, item);
         if (around.Total == 0) return root;
@@ -73,7 +87,7 @@ internal static class MapDetails
                 ? sheet.Children.Skip(1)
                 : [child];
             foreach (UIElement section in sections)
-                if (section is StackPanel { Children: [TextBlock title, ..] }) titles.Add(title.Text);
+                if (section is StackPanel { Children: [TextBlock title, ..], Visibility: Visibility.Visible }) titles.Add(title.Text);
         }
         return titles;
     }
@@ -108,6 +122,7 @@ internal static class MapDetails
                 (FoldersText.Get("Map_Header_Version"), item.Header?.Version));
         return sheet.Section(
             FoldersText.Get("Map_Measures_Section"),
+            (FoldersText.Get("Details_Size"), item.Size is long bytes ? EntryFormat.Size(bytes, FoldersText.Culture) : null),
             (FoldersText.Get("Map_Details_Lines"), item.Lines is int count ? MapKindText.Count(count) : null),
             (FoldersText.Get("Map_Details_Tokens"), tokens),
             (FoldersText.Get("Map_Details_Modified"), EntryFormat.Date(item.Modified, FoldersText.Culture)),

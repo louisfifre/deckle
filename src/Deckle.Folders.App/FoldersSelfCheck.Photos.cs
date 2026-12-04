@@ -63,6 +63,7 @@ internal static partial class FoldersSelfCheck
         });
 
         await WalkFoldersEditMarkInMediaAsync(window);
+        await WalkFoldersDetailsPhotoInMediaAsync(window);
 
         await Capture("photos-selected", () => window.SelectForReviewAsync("DSC_0207.JPG"));
 

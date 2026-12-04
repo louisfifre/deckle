@@ -126,15 +126,16 @@ public static class MapReview
         Views.TryGetValue(window, out MapView? view) ? view.DetailsSectionsForReview() : [];
 
     // What is wrong with the order of the panel's sections (Header when the
-    // item has one, then Measures, then Links), or null when it is right.
+    // item has one, then Measures, then Properties when it has a value, then Links), or null when it is right.
     public static string? DetailsOrderMismatch(FoldersWindow window)
     {
         IReadOnlyList<string> shown = DetailsSections(window);
         string header = FoldersText.Get("Map_Header_Section"), measures = FoldersText.Get("Map_Measures_Section"), links = FoldersText.Get("Map_Links_Section");
-        string[] expected = [.. shown.Where(s => s == header), measures, .. shown.Where(s => s == links)];
+        string properties = FoldersText.Get("Properties_Section");
+        string[] expected = [.. shown.Where(s => s == header), measures, .. shown.Where(s => s == properties), .. shown.Where(s => s == links)];
         return shown.SequenceEqual(expected)
             ? null
-            : $"The map's panel shows its sections as [{string.Join(", ", shown)}], not Header, Measures, Links in order.";
+            : $"The map's panel shows its sections as [{string.Join(", ", shown)}], not Header, Measures, Properties, Links in order.";
     }
 
     // Opens the selected item as a double-click or Enter does, through this

@@ -72,7 +72,6 @@ internal sealed partial class FilesView
         if (_photoTile is { } tile && files.Any(r => string.Equals(r.Name, tile.Name, StringComparison.OrdinalIgnoreCase)))
         {
             tile.Mark = mark;
-            _photoDetails?.ShowMark(mark);
         }
 
         string folder = place.Path;
@@ -86,6 +85,8 @@ internal sealed partial class FilesView
             // the file does not hold it.
             if (store.SaveFailed) DispatcherQueue.TryEnqueue(ShowMarksNotSaved);
         });
+        // The panel's group reads the mark again, queued after the write.
+        _photoDetails?.Refresh();
     }
 
     // Tells the window's bar whether "Apply marks…" is on offer: the files shown

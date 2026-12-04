@@ -70,6 +70,7 @@ internal static partial class FoldersSelfCheck
         await window.SelectForReviewAsync("notes-2023.zip");
         Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the second.");
 
+        await WalkFoldersDetailsFolderSizeAsync(window);
         await WalkFoldersEditGesturesAsync(window);
         await WalkFoldersLabelsAsync(window);
     }

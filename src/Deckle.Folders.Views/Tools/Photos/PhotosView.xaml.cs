@@ -64,6 +64,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         Root.AddHandler(KeyDownEvent, new KeyEventHandler(OnRootKeyDown), handledEventsToo: true);
         ApplyLabels();
         ListenToRunWhileLoaded();
+        WatchItemProperties();
     }
 
     FrameworkElement IFoldersToolView.Content => this;
@@ -266,7 +267,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         }
         if (selected.Count > 1)
         {
-            _details = PhotoDetails.ForMany(selected, MarkSelection);
+            _details = PhotoDetails.ForMany(selected);
             _host.Select(((PhotoTile)Gallery.SelectedItem).Photo.Path, _details.Element);
             return;
         }
@@ -280,7 +281,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         {
             await tile.EnsureDurationAsync();
             if (loading.IsCancellationRequested) return;
-            _details = PhotoDetails.For(tile, null, MarkSelection, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
+            _details = PhotoDetails.For(tile, null, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
             _host.Select(tile.Photo.Path, _details.Element);
             return;
         }
@@ -293,7 +294,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
             _readings[path] = reading;
         }
 
-        _details = PhotoDetails.For(tile, reading, MarkSelection, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
+        _details = PhotoDetails.For(tile, reading, large, _tiles.IndexOf(tile) + 1, _tiles.Count, _descriptions);
         _host.Select(tile.Photo.Path, _details.Element);
     }
 
@@ -322,7 +323,10 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
 
         if (_store is not { } store) return Task.CompletedTask;
         string[] names = [.. tiles.Select(t => t.Name)];
-        return _queue.Run(() => store.Mark(names, mark));
+        Task write = _queue.Run(() => store.Mark(names, mark));
+        // The panel's properties group reads the mark again, after the write.
+        _details?.Refresh();
+        return write;
     }
 
     // ── The bar's sort, filters and grouping ──────────────────────────────
@@ -436,11 +440,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void ShowSelectionMark()
     {
         ShowLargeMark();
-        if (_details is null) return;
-        IReadOnlyList<PhotoTile> shown = _largeTile is { } large ? [large] : SelectedTiles();
-        if (shown.Count == 0) return;
-        FileMark first = shown[0].Mark;
-        _details.ShowMark(shown.All(t => t.Mark == first) ? first : FileMark.None);
     }
 
     // ── Keyboard ──────────────────────────────────────────────────────────

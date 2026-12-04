@@ -1397,6 +1397,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersContribution.cs
 │   │   ├── FoldersDataMigration.cs
 │   │   ├── FoldersSelfCheck.AddedFolders.cs
+│   │   ├── FoldersSelfCheck.Chrome.cs
 │   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
 │   │   ├── FoldersSelfCheck.FileKeys.cs
@@ -1544,6 +1545,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersGlyphs.cs
 │   │   ├── FoldersText.cs
 │   │   ├── FoldersWindow.ApplyMarks.cs
+│   │   ├── FoldersWindow.Chrome.Review.cs
 │   │   ├── FoldersWindow.ContentBar.cs
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs

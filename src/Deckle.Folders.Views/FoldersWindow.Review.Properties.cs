@@ -71,4 +71,50 @@ public sealed partial class FoldersWindow
     // Every text the properties' group draws now.
     public async Task<IReadOnlyList<string>> PropertiesTextsForReviewAsync() =>
         (await PropertiesEditorForReviewAsync()).TextsForReview();
+
+    // Whether the pane holds Edit and its properties group for this
+    // selection, waiting for the panel to be built as the other steps do.
+    public async Task<bool> PropertiesEditorPresentForReviewAsync()
+    {
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            if (DetailsSheet.HandleOf(DetailsHost.Content as Microsoft.UI.Xaml.UIElement) is PropertiesEditor editor)
+            {
+                await editor.Ready.WaitAsync(TimeSpan.FromSeconds(10));
+                return true;
+            }
+            await Task.Delay(150);
+        }
+        return false;
+    }
+
+    // The titles of the sections the pane shows, top to bottom (the head, which
+    // is no section, left out), once the panel's first read is in.
+    public async Task<IReadOnlyList<string>> DetailsSectionTitlesForReviewAsync()
+    {
+        await PropertiesEditorPresentForReviewAsync();
+        return DetailsSheet.SectionTitles(DetailsHost.Content as Microsoft.UI.Xaml.UIElement);
+    }
+
+    // The size the pane of a selected folder shows, waiting for the measure;
+    // null when the pane draws no size row, or when the grey shape still
+    // stands in its place after the wait.
+    public async Task<string?> DetailsFolderSizeForReviewAsync(TimeSpan wait)
+    {
+        DateTime until = DateTime.UtcNow + wait;
+        while (true)
+        {
+            var panel = DetailsHost.Content as Microsoft.UI.Xaml.UIElement;
+            if (!FolderSizeCell.Exists(panel)) return null;
+            if (FolderSizeCell.TextIn(panel) is { } text) return text;
+            if (DateTime.UtcNow >= until) return null;
+            await Task.Delay(150);
+        }
+    }
+
+    // Whether the pane of a folder just selected shows the grey shape (the
+    // measure is not over); false once the size is there.
+    public bool DetailsFolderSizePendingForReview() =>
+        DetailsHost.Content is Microsoft.UI.Xaml.UIElement panel
+        && FolderSizeCell.Exists(panel) && FolderSizeCell.TextIn(panel) is null;
 }

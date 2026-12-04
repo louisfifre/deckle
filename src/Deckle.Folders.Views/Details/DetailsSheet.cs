@@ -66,7 +66,22 @@ public sealed class DetailsSheet
     internal static object? HandleOf(UIElement? panel) => (panel as FrameworkElement)?.Tag;
 
     // A section with its title and label/value rows; a null value skips its row.
-    public DetailsSheet Section(string title, params (string Label, string? Value)[] rows)
+    public DetailsSheet Section(string title, params (string Label, string? Value)[] rows) =>
+        Rows(title, [.. rows.Select(r => (r.Label, r.Value is null ? null : ValueText(r.Value)))]);
+
+    // The same, for a row whose value is a control (a size still being
+    // measured shows a grey shape); a null value skips its row.
+    internal DetailsSheet RowsSection(string title, params (string Label, UIElement? Value)[] rows) => Rows(title, rows);
+
+    private static TextBlock ValueText(string value) => new()
+    {
+        Text = value,
+        Style = Resource<Style>("CaptionTextBlockStyle"),
+        TextWrapping = TextWrapping.Wrap,
+        IsTextSelectionEnabled = true,
+    };
+
+    private DetailsSheet Rows(string title, IReadOnlyList<(string Label, UIElement? Value)> rows)
     {
         var section = new StackPanel
         {
@@ -81,7 +96,7 @@ public sealed class DetailsSheet
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         int row = 0;
-        foreach ((string label, string? value) in rows)
+        foreach ((string label, UIElement? value) in rows)
         {
             if (value is null) continue;
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -91,18 +106,11 @@ public sealed class DetailsSheet
                 Style = Resource<Style>("CaptionTextBlockStyle"),
                 Foreground = Resource<Brush>("TextFillColorSecondaryBrush"),
             };
-            var v = new TextBlock
-            {
-                Text = value,
-                Style = Resource<Style>("CaptionTextBlockStyle"),
-                TextWrapping = TextWrapping.Wrap,
-                IsTextSelectionEnabled = true,
-            };
             Grid.SetRow(l, row);
-            Grid.SetRow(v, row);
-            Grid.SetColumn(v, 1);
+            Grid.SetRow((FrameworkElement)value, row);
+            Grid.SetColumn((FrameworkElement)value, 1);
             grid.Children.Add(l);
-            grid.Children.Add(v);
+            grid.Children.Add((FrameworkElement)value);
             row++;
         }
         section.Children.Add(grid);

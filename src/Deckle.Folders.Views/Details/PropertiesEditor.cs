@@ -103,6 +103,16 @@ internal sealed partial class PropertiesEditor
         _first.TrySetResult();
     }
 
+    // The group reads the item again when its mark or its labels were set
+    // elsewhere in the tool (a key, a menu); nothing while Edit is on, which
+    // would pull the controls from under the person's hands.
+    public async Task RefreshAsync()
+    {
+        if (!_loaded || _editing) return;
+        await ReadAsync();
+        if (!_editing) Render();
+    }
+
     public async Task SetEditingAsync(bool on)
     {
         if (on == _editing) { _edit.IsChecked = on; return; }

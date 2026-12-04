@@ -32,6 +32,7 @@ internal static partial class FoldersSelfCheck
         // when the item has one, then Measures, then Links last.
         if (MapReview.DetailsOrderMismatch(window) is { } disorder)
             throw new InvalidOperationException(disorder);
+        await WalkFoldersDetailsMapItemAsync(window);
 
         // Enter on the selected row opens its file, through a launcher that
         // only records it: nothing leaves the app.

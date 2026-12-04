@@ -221,6 +221,7 @@ internal sealed class SizesView : UserControl, IFoldersToolView
     private void Show(SizeReport report, SizeProgress? progress)
     {
         _report = report;
+        FolderSizes.Record(report);
         if (report.FinishedAt is { } at) _lastRun = (report.Place, at);
         ShowRefreshLabel();
         ShowStatus(report, progress);
