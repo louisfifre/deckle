@@ -25,6 +25,9 @@ The proofs call the live Penpot and are run by the person, with an access token 
     pwsh -NoProfile -File proofs\Proof1-Write.ps1 -TokenFile <path>
     pwsh -NoProfile -File proofs\Proof2-Draw.ps1 -TokenFile <path>
     pwsh -NoProfile -File proofs\Proof3-Export.ps1 -TokenFile <path>
+    $env:PENPOT_ACCESS_TOKEN = '<token>'; pwsh -NoProfile -File proofs\Proof4-Draw-Components.ps1
+
+Proof 4 runs this MCP locally against the live Penpot and tries every drawing feature; it creates a project "Essais MCP <stamp>" and deletes nothing.
 
 Until proof 2 passes, `Penpot__DrawThroughApi` stays false (draw_shapes and the copy of open_exploration are unmounted); until proof 3 passes, `Penpot__ExportThroughApi` stays false.
 
