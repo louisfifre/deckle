@@ -90,9 +90,56 @@ public sealed partial class FoldersWindow
     {
         double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
         double captionStart = RootGrid.ActualWidth - AppWindow.TitleBar.RightInset / scale;
-        double right = DetailsToggle.TransformToVisual(RootGrid)
-            .TransformBounds(new Windows.Foundation.Rect(0, 0, DetailsToggle.ActualWidth, DetailsToggle.ActualHeight)).Right;
+        FrameworkElement last = _topRowFolded ? TopRowMore : DetailsToggle;
+        double right = last.TransformToVisual(RootGrid)
+            .TransformBounds(new Windows.Foundation.Rect(0, 0, last.ActualWidth, last.ActualHeight)).Right;
         return captionStart - right;
+    }
+
+    // Whether the tools are folded into the More button, and whether that
+    // button is drawn.
+    public bool MoreFoldedForReview => _topRowFolded;
+    public bool MoreShownForReview => TopRowMore.Visibility == Visibility.Visible && TopRowMore.ActualWidth > 0;
+
+    // The visible elements of the top row that stand outside the window's
+    // content width or under the caption buttons, by name; empty when none.
+    public IReadOnlyList<string> TopRowClippedForReview()
+    {
+        double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
+        double captionStart = RootGrid.ActualWidth - AppWindow.TitleBar.RightInset / scale;
+        List<string> clipped = [];
+        foreach (FrameworkElement e in new FrameworkElement[]
+                 { BackButton, ForwardButton, UpButton, RefreshButton, Address, SearchButton, ToolButtons, DetailsToggle, TopRowMore })
+        {
+            if (e.Visibility != Visibility.Visible || e.ActualWidth <= 0) continue;
+            Windows.Foundation.Rect r = e.TransformToVisual(RootGrid).TransformBounds(new Windows.Foundation.Rect(0, 0, e.ActualWidth, e.ActualHeight));
+            if (r.Left < -0.5 || r.Right > captionStart + 0.5) clipped.Add(e.Name);
+        }
+        return clipped;
+    }
+
+    // The address field's width as drawn.
+    public double AddressWidthForReview => Address.ActualWidth;
+
+    // Opens the More menu and presses its details item as a click takes it;
+    // returns false when the menu has no such item.
+    public async Task<bool> PressMoreDetailsForReviewAsync()
+    {
+        MoreFlyout.ShowAt(TopRowMore);
+        await Task.Delay(300);
+        ToggleMenuFlyoutItem? item = MoreFlyout.Items.OfType<ToggleMenuFlyoutItem>().FirstOrDefault(i => Equals(i.Tag, MoreDetailsTag));
+        if (item is null || !item.IsEnabled) { MoreFlyout.Hide(); return false; }
+        item.IsChecked = !item.IsChecked;
+        OnMoreDetailsClick(item, new RoutedEventArgs());
+        MoreFlyout.Hide();
+        return true;
+    }
+
+    // The names the More menu holds, in order.
+    public IReadOnlyList<string> MoreItemsForReview()
+    {
+        OnMoreFlyoutOpening(null, EventArgs.Empty);
+        return [.. MoreFlyout.Items.OfType<MenuFlyoutItem>().Select(i => i.Text)];
     }
 
     // Whether the details panel, when it shows, lies over the content, and

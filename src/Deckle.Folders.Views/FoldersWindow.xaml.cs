@@ -104,6 +104,7 @@ public sealed partial class FoldersWindow : Window
         // The active tool may say what Refresh does for it (FoldersWindow.Tools.cs).
         SetRefreshLabel(null);
         Label(SearchButton, "Search");
+        Label(TopRowMore, "TopRow_More");
         ToolTipService.SetToolTip(DetailsToggle, FoldersText.Get("Details_Toggle_Tip"));
         AutomationProperties.SetName(DetailsToggle, FoldersText.Get("Details_Toggle"));
         AutomationProperties.SetName(ToolButtons, FoldersText.Get("Tools_Group"));

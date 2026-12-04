@@ -1,6 +1,7 @@
 using Deckle.Shell.WindowChrome;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Folders.Views;
 
@@ -87,9 +88,93 @@ public sealed partial class FoldersWindow
         RefreshButton.Visibility = wide;
 
         ApplyDetailsPlace(width < DetailsOverlayBelowWidth);
+        FoldTopRow();
 
         if (narrow == _narrow) return;
         _narrow = narrow;
         UpdateDetailsPanel();
+    }
+
+    // The address keeps at least this much (the column's MinWidth in the XAML).
+    private const double AddressMinWidth = 120;
+
+    // Whether the tools, search and the details toggle are folded into More.
+    private bool _topRowFolded;
+
+    private void OnTopRowSizeChanged(object sender, SizeChangedEventArgs e) => FoldTopRow();
+
+    // Folds the row's right side into the More button when Back, Up (and, when
+    // shown, Forward and Refresh), the address at its floor and the tools
+    // laid out whole no longer fit the row's width. Every width is measured
+    // from the elements themselves (the tools' names, the buttons shown), so
+    // no threshold is written down: it moves with the layout.
+    private void FoldTopRow()
+    {
+        if (TopRow.ActualWidth <= 0) return;
+        NavPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        SetToolsFolded(false);
+        ToolsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double needed = NavPanel.DesiredSize.Width + AddressMinWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
+        bool fold = TopRow.ActualWidth < needed;
+        SetToolsFolded(fold);
+        _topRowFolded = fold;
+    }
+
+    private void SetToolsFolded(bool folded)
+    {
+        Visibility whole = folded ? Visibility.Collapsed : Visibility.Visible;
+        ToolButtons.Visibility = whole;
+        ToolsDivider.Visibility = whole;
+        DetailsToggle.Visibility = whole;
+        SearchButton.Visibility = whole;
+        TopRowMore.Visibility = folded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The menu holds what the row folded, by name, with the shortcut where
+    // there is one; it is built on opening so it reads the state of the day.
+    private void OnMoreFlyoutOpening(object? sender, object e)
+    {
+        MoreFlyout.Items.Clear();
+        foreach (IFoldersTool tool in _tools)
+        {
+            ToggleButton button = _toolButtons[tool.Id];
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = tool.Name,
+                Icon = new FontIcon { Glyph = tool.Glyph },
+                IsChecked = button.IsChecked == true,
+                IsEnabled = button.IsEnabled,
+            };
+            item.Click += (_, _) => OnToolButtonClick(tool);
+            MoreFlyout.Items.Add(item);
+        }
+        MoreFlyout.Items.Add(new MenuFlyoutSeparator());
+        var search = new MenuFlyoutItem
+        {
+            Text = FoldersText.Get("Search"),
+            Icon = new FontIcon { Glyph = "\uE721" },
+            IsEnabled = SearchButton.IsEnabled,
+        };
+        search.Click += (_, _) => _ = OpenSearchAsync();
+        MoreFlyout.Items.Add(search);
+        var details = new ToggleMenuFlyoutItem
+        {
+            Text = FoldersText.Get("Details_Toggle"),
+            Icon = new FontIcon { Glyph = "\uE90D" },
+            KeyboardAcceleratorTextOverride = "Alt+Shift+P",
+            IsChecked = DetailsToggle.IsChecked == true,
+            IsEnabled = DetailsToggle.IsEnabled,
+            Tag = MoreDetailsTag,
+        };
+        details.Click += OnMoreDetailsClick;
+        MoreFlyout.Items.Add(details);
+    }
+
+    private const string MoreDetailsTag = "details";
+
+    private void OnMoreDetailsClick(object sender, RoutedEventArgs e)
+    {
+        DetailsToggle.IsChecked = ((ToggleMenuFlyoutItem)sender).IsChecked;
+        OnDetailsToggleClick(DetailsToggle, e);
     }
 }

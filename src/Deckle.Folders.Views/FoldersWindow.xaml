@@ -81,7 +81,7 @@
                 <ImageIconSource x:Name="AppTitleBarIcon" />
             </TitleBar.IconSource>
             <TitleBar.Content>
-                <Grid Margin="4,0,0,0" ColumnSpacing="4">
+                <Grid x:Name="TopRow" Margin="4,0,0,0" ColumnSpacing="4" SizeChanged="OnTopRowSizeChanged">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <!-- The address field's floor is its icon, the search
@@ -90,7 +90,7 @@
                              the window's minimum width (the narrow layout, with Back
                              and Up, the tools as glyphs and the details toggle) a
                              floor of 96 clipped the toggle's pressed fill. -->
-                        <ColumnDefinition Width="*" MinWidth="80" />
+                        <ColumnDefinition Width="*" MinWidth="120" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
@@ -102,7 +102,7 @@
                          Explorer's, measured on Windows 11, 2026-12-02), 2 px
                          apart; Louis found them big and far apart, and 16 px
                          glyphs made them bigger still. -->
-                    <StackPanel Orientation="Horizontal" Spacing="2">
+                    <StackPanel x:Name="NavPanel" Orientation="Horizontal" Spacing="2">
                         <Button x:Name="BackButton" Style="{StaticResource SubtleButtonStyle}" Width="32" Height="32" Padding="0" Click="OnBackClick">
                             <FontIcon Glyph="&#xE72B;" FontSize="12" />
                         </Button>
@@ -154,7 +154,7 @@
                          (spec, Window), and a click on it leaves it pressed.
                          Built from the tool catalog in code. The divider and the details-pane toggle sit
                          after them. -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="2,0">
+                    <StackPanel x:Name="ToolsPanel" Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="2,0">
                         <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="2">
                             <StackPanel.Resources>
                                 <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
@@ -164,7 +164,7 @@
                             </StackPanel.Resources>
                         </StackPanel>
 
-                        <Rectangle Width="1" Height="20" Margin="4,0" VerticalAlignment="Center"
+                        <Rectangle x:Name="ToolsDivider" Width="1" Height="20" Margin="4,0" VerticalAlignment="Center"
                                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                         <!-- Whether the details panel shows: the person's
@@ -179,6 +179,16 @@
                             </ToggleButton.Resources>
                             <FontIcon Glyph="&#xE90D;" FontSize="16" />
                         </ToggleButton>
+
+                        <!-- Below the width where the tools no longer fit
+                             (FoldTopRow), the tools, search and the details
+                             toggle fold into this button's menu. -->
+                        <Button x:Name="TopRowMore" Style="{StaticResource SubtleButtonStyle}" Width="36" Height="32" Padding="0" Visibility="Collapsed">
+                            <FontIcon Glyph="&#xE712;" FontSize="16" />
+                            <Button.Flyout>
+                                <MenuFlyout x:Name="MoreFlyout" Opening="OnMoreFlyoutOpening" />
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </TitleBar.Content>

@@ -93,7 +93,15 @@ internal static partial class FoldersSelfCheck
         RequireBar(window.TopRowClearanceForReview() >= 0,
             $"At {NarrowestWidth} the top row runs {-window.TopRowClearanceForReview()} under the caption buttons: the details toggle is cut.");
         RequireBar(window.AddressShowsFullPathForReview, $"At {NarrowestWidth} the address no longer holds the whole path.");
-        window.SetDetailsOnForReview(true);
+        // The tools, search and the details toggle are folded into More, the
+        // address keeps 120 at least, and nothing stands outside the window.
+        RequireBar(window.MoreShownForReview, $"At {NarrowestWidth} the More button is not shown.");
+        RequireBar(window.TopRowClippedForReview() is { Count: 0 },
+            $"At {NarrowestWidth} the top row clips: {string.Join(", ", window.TopRowClippedForReview())}.");
+        RequireBar(window.AddressWidthForReview >= 120, $"At {NarrowestWidth} the address is {window.AddressWidthForReview} wide, under 120.");
+        RequireBar(window.MoreItemsForReview().Count >= 3, $"At {NarrowestWidth} the More menu holds {window.MoreItemsForReview().Count} items.");
+        // The details toggle is reached through More: pressing its item opens the panel.
+        RequireBar(await window.PressMoreDetailsForReviewAsync(), $"At {NarrowestWidth} the More menu has no usable details item.");
         await Task.Delay(400);
         (bool overlaid, bool shown) = window.DetailsPlaceForReview;
         RequireBar(shown && overlaid, $"At {NarrowestWidth} the details panel, open, did not lie over the content (shown {shown}, overlaid {overlaid}).");
