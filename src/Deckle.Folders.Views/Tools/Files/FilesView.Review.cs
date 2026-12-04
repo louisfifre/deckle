@@ -28,6 +28,25 @@ internal sealed partial class FilesView
         return _reviewedActions is not null;
     }
 
+    // How far the button of three dots of that row, in the shown display,
+    // stands from the right edge of the row's container, and the padding that
+    // container keeps on its right: the two are equal when the button sits at
+    // the right edge of the row's content. Null when the row is not on screen
+    // or has no button.
+    internal (double Gap, double Padding)? RowMenuGapForReview(string name)
+    {
+        FileRow? row = _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null) return null;
+        var items = ItemsOf(Display);
+        items.ScrollIntoView(row);
+        items.UpdateLayout();
+        if (items.ContainerFromItem(row) is not Control container) return null;
+        if (Find<ItemMenuButton>(container) is not { ActualWidth: > 0 } button) return null;
+        Windows.Foundation.Rect box = button.TransformToVisual(container)
+            .TransformBounds(new Windows.Foundation.Rect(0, 0, button.ActualWidth, button.ActualHeight));
+        return (container.ActualWidth - box.Right, container.Padding.Right);
+    }
+
     internal void HideRowActionsForReview()
     {
         _reviewedActions?.SetPointerOver(false);
@@ -56,10 +75,31 @@ internal sealed partial class FilesView
     }
 
     // A key pressed on the rows selected, through the handler a key reaches:
-    // K, X and U (marks), Enter. Delete is never pressed from here (it sends
-    // the rows to the Recycle Bin). False when the key was not taken.
+    // K, X and U (marks), Enter. Delete is not taken here (it sends the rows
+    // to the Recycle Bin): PressDeleteForReviewAsync presses it, on one row. False when the key was not taken.
     internal bool PressKeyForReview(Windows.System.VirtualKey key) =>
         key != Windows.System.VirtualKey.Delete && HandleItemKey(key, modified: false, shift: false);
+
+    // The Delete key on the one row selected, through the handler the list's
+    // key event reaches, which sends the row to the Recycle Bin without a
+    // question, as File Explorer's Delete does. Waits for the row to leave the
+    // list. Throws when the selection is not that row alone (a press would
+    // send something else away), when the list does not take the key, or when
+    // the row is still there after the bin has been given the time.
+    internal async Task PressDeleteForReviewAsync(string name)
+    {
+        if (!SelectedNamesForReview.SequenceEqual([name], StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"The list has [{string.Join(", ", SelectedNamesForReview)}] selected, not {name} alone, so Delete was not pressed.");
+        if (!HandleItemKey(Windows.System.VirtualKey.Delete, modified: false, shift: false))
+            throw new InvalidOperationException("The list did not take the Delete key on its selection.");
+        for (int waited = 0; waited < 10000; waited += 100)
+        {
+            if (!RowNamesForReview.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
+            await Task.Delay(100);
+        }
+        throw new InvalidOperationException($"The row {name} was still in the list after the Delete key.");
+    }
 
     // The entry of that key in the menu of that row, run as a click on it runs
     // it. False when the row or the entry is absent.

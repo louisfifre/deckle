@@ -137,6 +137,14 @@ public static class SizesReview
     public static bool Mark(FoldersWindow window, string name, FileMark mark) =>
         Views.TryGetValue(window, out SizesView? view) && view.ListForReview.MarkForReview(name, mark);
 
+    // The Delete key on that one row of the sizes list, selected alone, through
+    // the list's key handler: the row leaves the list and its file goes to the
+    // Recycle Bin with no question. Throws when it does not.
+    public static Task PressDeleteAsync(FoldersWindow window, string name) =>
+        Views.TryGetValue(window, out SizesView? view)
+            ? view.ListForReview.PressDeleteForReviewAsync(name)
+            : throw new InvalidOperationException("The sizes tool is not shown in this window.");
+
     // The rows the sizes list has selected, by name.
     public static IReadOnlyList<string> SelectedNames(FoldersWindow window) =>
         Views.TryGetValue(window, out SizesView? view) ? view.ListForReview.SelectedNamesForReview : [];

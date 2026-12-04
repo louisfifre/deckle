@@ -166,11 +166,10 @@ internal static partial class FoldersSelfCheck
     // the clicks and keys reach. Nothing is opened, recycled or moved. Ends at
     // the root in Sizes with nothing selected.
     //
-    // Not played: the Delete key on a Sizes row. The file list Sizes hosts
-    // sends the selected rows to the Recycle Bin without asking, as the file
-    // tool does (FilesView.Actions.cs: "The Recycle Bin asks no question
-    // first"), so there is no confirmation to assert and a press would send a
-    // file of the sample away.
+    // The Delete key on a Sizes row is played on a scratch file of its own: the
+    // file list Sizes hosts sends the selected rows to the Recycle Bin without
+    // asking, as the file tool does (FilesView.Actions.cs), so the step asserts
+    // the row left the list and the file left the disk, and nothing else goes.
     private static async Task WalkFoldersSizesGesturesAsync(FoldersWindow window, string sample)
     {
         await window.ShowToolForReviewAsync("sizes");
@@ -247,6 +246,16 @@ internal static partial class FoldersSelfCheck
         RequireBar(SizesReview.Mark(window, marked, FileMark.None), $"The sizes list has no row {marked} to clear.");
         (bool offered, _) = window.ApplyButtonForReview();
         RequireBar(!offered, "\"Apply marks…\" stayed in the bar with no file marked Delete in Sizes.");
+
+        // Delete on a scratch file's row: gone from the list and from the disk,
+        // with no question. The report is measured again with it present, and
+        // the selection is cleared by the end of this walk.
+        await WalkFoldersDeleteKeyAsync(window, "scratch-delete-sizes.txt", async () =>
+        {
+            RequireBar(SizesReview.SelectedNames(window).SequenceEqual(["scratch-delete-sizes.txt"]),
+                "The scratch file's row was not the one selected in Sizes.");
+            await SizesReview.PressDeleteAsync(window, "scratch-delete-sizes.txt");
+        });
 
         // F5 measures again: the report ends complete once more and the time
         // of the last measure moves on.

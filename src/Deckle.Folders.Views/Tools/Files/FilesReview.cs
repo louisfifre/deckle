@@ -77,6 +77,13 @@ public static class FilesReview
 
     public static void HideRowActions(Window window) => Find(window).HideRowActionsForReview();
 
+    // How far the button of three dots of that row stands from the right edge
+    // of its container, and the padding the container keeps there, in the
+    // display shown. Throws when the row or its button is not on screen.
+    public static (double Gap, double Padding) RowMenuGap(Window window, string name) =>
+        Find(window).RowMenuGapForReview(name)
+        ?? throw new InvalidOperationException($"The row {name} has no button of three dots on screen in the file tool.");
+
     // The keys of the menu of that file's row, top to bottom (the same keys
     // the map's menus are compared with). Throws when it is not in the folder.
     public static IReadOnlyList<string> MenuKeys(Window window, string name) =>
@@ -111,6 +118,14 @@ public static class FilesReview
             throw new InvalidOperationException($"The file tool did not take the key {(key == '\r' ? "Enter" : key)} on its selection.");
         await Task.Delay(200);
     }
+
+    // The names of the rows selected in the file tool now, in the list's order.
+    public static IReadOnlyList<string> SelectedNames(Window window) => Find(window).SelectedNamesForReview;
+
+    // The Delete key on that one row, selected alone, as the keyboard sends it
+    // to the list: the row leaves the list, its file goes to the Recycle Bin
+    // with no question. Throws when it does not.
+    public static Task PressDeleteAsync(Window window, string name) => Find(window).PressDeleteForReviewAsync(name);
 
     // Marks that file as the menu's Keep, Delete or Clear mark does, then
     // requires its row, in the shown display, to show the word of that mark

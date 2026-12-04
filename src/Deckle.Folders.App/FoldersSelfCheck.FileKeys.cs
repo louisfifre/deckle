@@ -64,7 +64,40 @@ internal static partial class FoldersSelfCheck
         await Task.Delay(500);
         RequireBar(window.CurrentFolderNameForReview == "Documents", "Enter on the selected folder did not open it.");
         await window.OpenForReviewAsync("..");
+
+        await WalkFoldersDeleteKeyAsync(window, "scratch-delete-files.txt", async () =>
+        {
+            RequireBar(FilesReview.SelectedNames(window).SequenceEqual(["scratch-delete-files.txt"]),
+                "The scratch file's row was not the one selected in Files.");
+            await FilesReview.PressDeleteAsync(window, "scratch-delete-files.txt");
+        });
         await window.SelectForReviewAsync("notes-2023.zip");
+    }
+
+    // The Delete key moves a file to the Recycle Bin with no question, as File
+    // Explorer's does (decided; no dialog). A scratch file is written in the
+    // folder the window stands in (the sample's root), its row is selected,
+    // `press` sends the key through the list's key handler and requires the
+    // row to leave the list; the file must then be gone from the disk. The
+    // step removes nothing else: the key goes to that one row alone, and the
+    // scratch file is its own.
+    private static async Task WalkFoldersDeleteKeyAsync(FoldersWindow window, string name, Func<Task> press)
+    {
+        string folder = window.CurrentFolderForReview ?? throw new InvalidOperationException("The window stands in no folder to write the scratch file in.");
+        string path = Path.Combine(folder, name);
+        File.WriteAllText(path, "A scratch file the self-check sends to the Recycle Bin with the Delete key.");
+        try
+        {
+            await window.RefreshForReviewAsync();
+            await window.SelectForReviewAsync(name);
+            await press();
+            RequireBar(!File.Exists(path), $"The Delete key took {name} out of the list but it is still on the disk.");
+        }
+        finally
+        {
+            // Only its own scratch file, and only if the key failed to take it.
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     // The folder tree of the pane: a node expanded lists its sub-folders, and
