@@ -77,7 +77,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name (rename), text_align (left, center, right or justify, as draw_shapes takes it), variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name (rename), text_align (left, center, right or justify, as draw_shapes takes it), variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon); glyph also replaces the glyph of a drawn icon, keeping its font, size, color and place; and an inner shape of an instance is reached by Instance/Shape; a shape drawn at page level (without inside) is reached with board omitted, looked for among the top-level shapes of the page; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given (when several do and only one is outside the archives, that one; otherwise they are refused, each with its section).")),
@@ -86,10 +86,10 @@ public static class ToolCatalog
                         ["type"] = "array", ["minItems"] = 1,
                         ["items"] = new JsonObject
                         {
-                            ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("board"),
+                            ["type"] = "object", ["additionalProperties"] = false,
                             ["properties"] = new JsonObject
                             {
-                                ["board"] = Str("Board that holds the shape: a board of the page itself, or a nested board by its name when only one visible board of the page has it, or Parent/Child. The shape is looked for inside that board."),
+                                ["board"] = Str("Board that holds the shape: a board of the page itself, or a nested board by its name when only one visible board of the page has it, or Parent/Child. The shape is looked for inside that board. Omit it for a shape drawn at page level (without inside): it is then looked for among the page's top-level shapes, to hide, move or rename it (give shape)."),
                                 ["shape"] = Str("Name of the shape inside the board, at any depth, or Parent/Shape[/...] to choose among shapes of the same name (the board is the top of the path); « Name* », « *Name » or « Na*me » changes every visible shape whose name matches, * standing for any characters or none, but not what a component instance holds (the instance itself counts; reach an inner shape by Instance/Shape) and not hidden shapes, unless hidden is false; omit it to change the board itself. A hidden copy of the same name does not count when exactly one visible shape has it; several visible ones are refused, with their boards."),
                                 ["text"] = Str("New text of a text shape; for a component instance, the text that replaces its label, and an empty text \"\" hides the label (hidden, not deleted; a later text shows it again)."),
                                 ["runs"] = RunsSchema("For a text, instead of text: rewrites its content as these runs, keeping the shape, its place, box, alignment and color; each run may have its own fill, font_weight or font_size, e.g. a figure in semibold inside a sentence."),
@@ -237,7 +237,7 @@ public static class ToolCatalog
         if (a["changes"] is not JsonArray array || array.Count == 0)
             throw new ArgumentException("Parameter « changes » is required and needs at least one change: give it and call again.");
         return array.Select(n => n is JsonObject o
-            ? new ShapeChange(Args.Required(o, "board"), Args.Optional(o, "shape"), Args.Optional(o, "text"), Args.Optional(o, "fill"),
+            ? new ShapeChange(Args.Optional(o, "board") ?? "", Args.Optional(o, "shape"), Args.Optional(o, "text"), Args.Optional(o, "fill"),
                 o["hidden"] is JsonValue h && h.TryGetValue<bool>(out var hidden) ? hidden : null,
                 Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
@@ -529,7 +529,7 @@ public static class ToolCatalog
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon (glyph \"\" hides it) and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it).";
 
     private const string CallWords =
-        " One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";
+        " A shape other than a board drawn without inside sits at page level: when its box overlaps a board, the reply says so (« Name » is drawn on the page, over board « B »; give inside to draw it in the board). One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";
 
     private const string TextMetrics =
         " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards. A text whose words may wrap to more lines than its box holds is named in the reply, with the lines it may need (an estimate).";

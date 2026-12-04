@@ -508,7 +508,8 @@ public class ToolBehaviourTests
         Assert.Equal(0, w.Fake.UpdateCount);
 
         var text = await new Draw(w.Api, ClientProfile.Manager).RunAsync("Outpost Tools", "Launcher", shapes, Ct);
-        Assert.Equal(["drew 1 shapes on « Launcher »", "rectangle « Patch » at 10,10, 50×50"], text.Split('\n'));
+        Assert.Equal(["drew 1 shapes on « Launcher »", "rectangle « Patch » at 10,10, 50×50",
+            "« Patch » is drawn on the page, over board « Main window »; give inside to draw it in the board"], text.Split('\n'));
         Assert.Contains("Patch", w.Fake.ObjectNames(w.Launcher));
         Assert.Equal(1, w.Fake.UpdateCount);
     }
@@ -1298,6 +1299,32 @@ public class ToolBehaviourTests
         Assert.Contains("use left, center, right or justify", e.Message);
         var notText = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", TextAlign: "right")));
         Assert.Contains("is not a text", notText.Message);
+    }
+
+    [Fact]
+    public async Task Draw_says_a_shape_drawn_at_page_level_over_a_board_and_change_shapes_without_board_reaches_it()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200));
+
+        var text = await DrawOnWork(w,
+            new ShapeSpec("rectangle", "Stray", 10, 10, 50, 50),
+            new ShapeSpec("rectangle", "Far", 500, 500, 20, 20),
+            new ShapeSpec("rectangle", "Fine", 20, 20, 10, 10, Inside: "Card"));
+        Assert.Contains("« Stray » is drawn on the page, over board « Card »; give inside to draw it in the board", text);
+        Assert.DoesNotContain("« Far » is drawn", text);
+        Assert.DoesNotContain("« Fine » is drawn", text);
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var moved = await ChangeOnWork(w, new ShapeChange("", "Stray", Dx: 100, Name: "Moved"));
+        Assert.Equal(110.0, Named(page, "Moved")["x"]!.GetValue<double>());
+        Assert.Contains("in the page", moved);
+        await ChangeOnWork(w, new ShapeChange("", "Moved", Hidden: true));
+        Assert.True(Named(page, "Moved")["hidden"]!.GetValue<bool>());
+        var inside = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("", "Fine", Hidden: true)));
+        Assert.Contains("no shape named « Fine » in the page", inside.Message);
+        var bare = await Assert.ThrowsAsync<ArgumentException>(() => ChangeOnWork(w, new ShapeChange("", Hidden: true)));
+        Assert.Contains("give board, or the name of a shape drawn at page level", bare.Message);
     }
 
     [Fact]

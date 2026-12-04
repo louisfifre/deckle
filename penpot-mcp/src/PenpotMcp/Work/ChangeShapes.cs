@@ -36,6 +36,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, text_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order, name, stroke_align, variant, texts or glyph.");
             if ((c.X is not null && c.Dx is not null) || (c.Y is not null && c.Dy is not null))
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has x with dx or y with dy: give one of each pair.");
+            if (string.IsNullOrWhiteSpace(c.Board) && c.Shape is null)
+                throw new ArgumentException("A change without board needs shape: give board, or the name of a shape drawn at page level.");
             if (c.Radius is < 0 || c.StrokeWidth is <= 0 || c.Opacity is < 0 or > 1)
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} needs radius at 0 or more, stroke_width above 0 and opacity from 0 to 1.");
             if (c.Stroke is not null && c.Stroke != "none") Shapes.ParseColor(c.Stroke);
@@ -84,20 +86,21 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         foreach (var c in changes)
         {
             position++;
-            var board = boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
+            var atPage = string.IsNullOrWhiteSpace(c.Board);
+            var board = atPage ? [(Shapes.Root, "")] : boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
             if (board.Count == 0)
             {
                 var nested = Workspace.Match(Workspace.VisibleBoards(objects), b => b.Name, b => b.Path, c.Board);
                 if (nested.Count > 1)
                 {
-                    errors.Add($"several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(c.Board)}: {Workspace.Names(nested.Select(b => b.Path))}; write Parent/Child to choose.");
+                    errors.Add($"several boards of {Workspace.Q(slot.Page.Name)} are named {In(c)}: {Workspace.Names(nested.Select(b => b.Path))}; write Parent/Child to choose.");
                     continue;
                 }
                 if (nested.Count == 1) board = [(nested[0].Id, nested[0].Name)];
             }
             if (board.Count != 1)
             {
-                errors.Add($"{(board.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(c.Board)} on {Workspace.Q(slot.Page.Name)}. Boards: {Workspace.Names(boards.Select(b => b.Name))}; a nested board is named by its name or Parent/Child.");
+                errors.Add($"{(board.Count == 0 ? "no board" : "several boards")} named {In(c)} on {Workspace.Q(slot.Page.Name)}. Boards: {Workspace.Names(boards.Select(b => b.Name))}; a nested board is named by its name or Parent/Child.");
                 continue;
             }
             if (c.Shape is null)
@@ -105,8 +108,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 Check(c, board[0].Id, objects[board[0].Id]);
                 continue;
             }
+            IEnumerable<KeyValuePair<Guid, JsonObject>> Scope() => atPage
+                ? Within(objects, Shapes.Root).Where(kv => Workspace.Str(kv.Value["parentId"]) == Shapes.Root.ToString())
+                : Within(objects, board[0].Id);
             var star = c.Shape.Contains('*');
-            var candidates = Within(objects, board[0].Id)
+            var candidates = Scope()
                 .Select(kv => (Id: kv.Key, Shape: kv.Value, Name: Workspace.Str(kv.Value["name"]) ?? "", Path: PathIn(objects, kv.Key, board[0].Id))).ToList();
             List<(Guid Id, JsonObject Shape, string Name, string Path)> hits;
             if (star)
@@ -128,18 +134,18 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             var inside = hits.Select(k => new KeyValuePair<Guid, JsonObject>(k.Id, k.Shape)).ToList();
             if (inside.Count == 0)
             {
-                var names = Within(objects, board[0].Id).Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Distinct();
-                errors.Add($"no shape named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}. Shapes: {Workspace.Names(names)}.");
+                var names = Scope().Select(kv => Workspace.Str(kv.Value["name"]) ?? "").Distinct();
+                errors.Add($"no shape named {Workspace.Q(c.Shape)} in {In(c)}. Shapes: {Workspace.Names(names)}.");
                 continue;
             }
             if (c.Name is not null && inside.Count > 1)
             {
-                errors.Add($"{inside.Count} shapes match {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}: a rename takes one shape, not several.");
+                errors.Add($"{inside.Count} shapes match {Workspace.Q(c.Shape)} in {In(c)}: a rename takes one shape, not several.");
                 continue;
             }
             if (!star && inside.Count > 1)
             {
-                errors.Add($"{inside.Count} shapes named {Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}: {Workspace.Names(hits.Take(10).Select(k => k.Path))}" +
+                errors.Add($"{inside.Count} shapes named {Workspace.Q(c.Shape)} in {In(c)}: {Workspace.Names(hits.Take(10).Select(k => k.Path))}" +
                            $"{(inside.Count > 10 ? " (the first 10)" : "")}; write Parent/Shape to choose, rename them apart, or give « Name* ».");
                 continue;
             }
@@ -151,25 +157,25 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             var type = Workspace.Str(shape["type"]);
             var isInstance = IsInstanceHead(shape);
             if (!owners.TryAdd(id, position))
-                errors.Add($"{Workspace.Q(Workspace.Str(shape["name"]) ?? c.Board)} in {Workspace.Q(c.Board)} is found by changes {owners[id]} and {position} of the list: give one change per shape.");
+                errors.Add($"{Workspace.Q(Workspace.Str(shape["name"]) ?? c.Board)} in {In(c)} is found by changes {owners[id]} and {position} of the list: give one change per shape.");
             else if ((c.Variant is not null || c.Texts is not null) && !isInstance)
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant and texts only to an instance.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} is not a component instance: give variant and texts only to an instance.");
             else if (c.Glyph is not null && !isInstance && !(type == "text" && ComponentInstance.IsGlyphText(shape)))
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance and not an icon: give glyph only to an instance or to an icon.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} is not a component instance and not an icon: give glyph only to an instance or to an icon.");
             else if (c.Glyph is { Length: 0 } && !isInstance)
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: glyph \"\" hides the icon of an instance; to hide an icon shape give hidden.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} is not a component instance: glyph \"\" hides the icon of an instance; to hide an icon shape give hidden.");
             else if (c.Variant is not null && (c.Fill is not null || c.Hidden is not null || c.Order is not null || c.Name is not null || c.Styles || c.Restyles))
                 errors.Add($"The change of {Workspace.Q(c.Shape ?? c.Board)} has variant with other changes: a variant takes only text, texts, glyph and place or size (x, y, dx, dy, width, height) with it.");
             else if (((c.Text is not null && !isInstance) || c.Restyles) && type != "text")
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a text: give text, runs, font_family, font_weight, font_size and vertical_align only to a text.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} is not a text: give text, runs, font_family, font_weight, font_size and vertical_align only to a text.");
             else if (c.Name is not null && objects.TryGetValue(Guid.TryParse(Workspace.Str(shape["parentId"]), out var parentId) ? parentId : Guid.Empty, out var parent)
                      && (parent["shapes"] as JsonArray ?? []).Select(k => Guid.TryParse(Workspace.Str(k), out var kid) && kid != id && objects.TryGetValue(kid, out var o) ? o : null)
                          .Any(o => o is not null && !Workspace.IsHidden(o) && PlainText.Same(Workspace.Str(o["name"]), c.Name)))
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} cannot be renamed {Workspace.Q(c.Name)}: a visible shape beside it already has that name.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} cannot be renamed {Workspace.Q(c.Name)}: a visible shape beside it already has that name.");
             else if (c.Radius is not null && type is not ("rect" or "frame"))
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is {type}: give radius only to a rectangle or a board.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} is {type}: give radius only to a rectangle or a board.");
             else if ((c.StrokeWidth is not null || c.StrokeAlign is not null) && c.Stroke is null && (shape["strokes"] as JsonArray ?? []).Count == 0)
-                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} has no border: give stroke with stroke_width or stroke_align.");
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {In(c)} has no border: give stroke with stroke_width or stroke_align.");
             else found.Add((c, id, shape));
         }
         if (errors.Count > 0)
@@ -190,7 +196,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines, ct); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException)
                 {
-                    throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {e.Message}");
+                    throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {In(c)}: {e.Message}");
                 }
                 c = c with { Text = null, Texts = null, Glyph = null };
                 if (c.Variant is not null) c = c with { Variant = null, X = null, Y = null, Dx = null, Dy = null, Width = null, Height = null };
@@ -219,7 +225,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 try { Restyle(copy, c, fonts); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException)
                 {
-                    throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)}: {e.Message}");
+                    throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {In(c)}: {e.Message}");
                 }
                 said.Add(string.Join(", ", new[]
                 {
@@ -317,7 +323,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
-            lines.Add($"{(c.Shape is null ? "board " + Workspace.Q(c.Board) : $"{Workspace.Q(c.Shape)} in {Workspace.Q(c.Board)}")}: {string.Join(", ", said)}");
+            lines.Add($"{(c.Shape is null ? "board " + In(c) : $"{Workspace.Q(c.Shape)} in {In(c)}")}: {string.Join(", ", said)}");
             if (isText)
             {
                 copy["name"] = c.Name ?? Workspace.Str(shape["name"]);
@@ -384,7 +390,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var glyph = c.Glyph is null ? null : Draw.GlyphOf(c.Glyph);
         var inner = Within(objects, id).Select(kv => (Id: kv.Key, Shape: kv.Value)).Prepend((Id: id, Shape: shape)).ToList();
         var said = new List<string>();
-        var who = $"{Workspace.Q(name)} in {Workspace.Q(c.Board)}";
+        var who = $"{Workspace.Q(name)} in {In(c)}";
         if (c.Variant is null)
         {
             var clones = inner.Select(k => new JsonObject { ["obj"] = k.Shape.DeepClone() }).ToList();
@@ -464,6 +470,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
 
     private static IEnumerable<JsonObject> Paragraphs(JsonObject root) =>
         (root["children"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(set => (set["children"] as JsonArray ?? []).OfType<JsonObject>());
+
+    private static string In(ShapeChange c) => string.IsNullOrWhiteSpace(c.Board) ? "the page" : Workspace.Q(c.Board);
 
     private static JsonNode TouchedWith(JsonObject shape, string group)
     {

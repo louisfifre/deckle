@@ -144,6 +144,9 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
         var changes = new List<JsonObject>();
         var lines = new List<string>();
+        var pageShapes = new List<(string Name, Rect Box)>();
+        static double N(JsonNode? n) => n?.GetValue<double>() ?? 0;
+        var pageBoards = topBoards.Select(b => (b.Id, b.Name, Box: new Rect(N(objects[b.Id]["x"]), N(objects[b.Id]["y"]), N(objects[b.Id]["width"]), N(objects[b.Id]["height"])))).ToList();
         var stacks = new Dictionary<Guid, List<(string Name, bool Hidden)>>();
         List<(string Name, bool Hidden)> StackOf(Guid parentId)
         {
@@ -187,7 +190,9 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                             var hiddenName = Workspace.ReplacedName(s.Name);
                             changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
                             lines.Add($"board {Workspace.Q(s.Name)} already there: hidden and renamed {Workspace.Q(hiddenName)}");
+                            pageBoards.RemoveAll(b => b.Id == oldId);
                         }
+                    if (s.Inside is null) pageBoards.Add((id, s.Name, rect));
                     changes.Add(Shapes.Board(id, pageId, parent, s.Name, rect, LookOf(s, DefaultBoardFill)));
                     origins[id] = (rect.X, rect.Y);
                     break;
@@ -262,7 +267,11 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             }
             lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}{asked}");
             if (overflow is not null) lines.Add(overflow);
+            if (s.Inside is null && s.Kind is not ("board" or "component")) pageShapes.Add((s.Name, new Rect(rect.X, rect.Y, w, h)));
         }
+        foreach (var (name, box) in pageShapes)
+            if (pageBoards.FirstOrDefault(b => box.X < b.Box.X + b.Box.Width && b.Box.X < box.X + box.Width && box.Y < b.Box.Y + b.Box.Height && b.Box.Y < box.Y + box.Height) is { Name: not null } over)
+                lines.Add($"{Workspace.Q(name)} is drawn on the page, over board {Workspace.Q(over.Name)}; give inside to draw it in the board");
         if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 
         await api.UpdateFileAsync(file, changes, ct);
