@@ -62,6 +62,9 @@ public sealed partial class FoldersWindow
     private void ApplyDetailsPlace(bool overlay)
     {
         DetailsOverlaid = overlay;
+        // Laid over, it starts in the content's column and spans both: left
+        // in its Auto column, it kept the column 320 wide and the content shrank.
+        Grid.SetColumn(DetailsPanel, overlay ? 0 : 1);
         Grid.SetColumnSpan(DetailsPanel, overlay ? 2 : 1);
         DetailsPanel.HorizontalAlignment = overlay ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
         DetailsPanel.Margin = overlay ? new Thickness(0) : new Thickness(8, 0, 0, 0);
@@ -115,7 +118,14 @@ public sealed partial class FoldersWindow
         SetToolsFolded(false);
         ToolsPanel.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
         double needed = NavPanel.DesiredSize.Width + AddressMinWidth + ToolsPanel.DesiredSize.Width + 2 * TopRow.ColumnSpacing;
-        bool fold = TopRow.ActualWidth < needed;
+        // The room is up to the caption buttons, not the row's own width: a
+        // row whose content does not fit keeps the width of its content and
+        // runs under them, so it never seemed short of room (self-check,
+        // 2026-12-04: 110 under the buttons at 500).
+        double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
+        double captionStart = RootGrid.ActualWidth - AppWindow.TitleBar.RightInset / scale;
+        double left = TopRow.TransformToVisual(RootGrid).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+        bool fold = captionStart - left < needed;
         SetToolsFolded(fold);
         _topRowFolded = fold;
     }
