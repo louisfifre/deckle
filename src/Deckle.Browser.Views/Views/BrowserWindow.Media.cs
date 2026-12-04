@@ -112,11 +112,14 @@ public sealed partial class BrowserWindow
     private bool _mediaPausedByCard;
     private bool _mediaReading;
     private MediaReading? _mediaLast;
+    private bool _mediaSeeking;
+    private bool _mediaSeekShowing;
     private string _mediaShownTitle = "";
     private string _mediaShownArtist = "";
 
     private void WireMedia()
     {
+        WireMediaSeek();
         _mediaTimer = DispatcherQueue.CreateTimer();
         _mediaTimer.Interval = TimeSpan.FromSeconds(1);
         _mediaTimer.IsRepeating = true;
@@ -226,9 +229,15 @@ public sealed partial class BrowserWindow
         _mediaLast = reading;
         ShowMediaTexts(reading);
         ShowMediaIcon();
-        MediaProgress.Value = reading.Progress;
-        MediaProgress.Visibility = reading.Duration > 0 ? Visibility.Visible : Visibility.Collapsed;
-        MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
+        MediaSeekSlider.Visibility = reading.Duration > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!_mediaSeeking)
+        {
+            _mediaSeekShowing = true;
+            MediaSeekSlider.Maximum = Math.Max(1, reading.Duration);
+            MediaSeekSlider.Value = Math.Min(reading.Position, MediaSeekSlider.Maximum);
+            _mediaSeekShowing = false;
+            MediaPositionText.Text = MediaReading.FormatTime(reading.Position);
+        }
         MediaDurationText.Text = reading.Duration > 0 ? "/ " + MediaReading.FormatTime(reading.Duration) : "";
         MediaPlayPauseIcon.Glyph = reading.Paused ? Glyphs.Transport.Play : Glyphs.Transport.Pause;
         string playPause = BrowserText.Get(reading.Paused ? "Media_Play" : "Media_Pause");
@@ -254,6 +263,35 @@ public sealed partial class BrowserWindow
             return;
         }
         await ReadMediaAsync();
+    }
+
+    private static string SeekScript(double seconds) =>
+        "(function(){" + PickMedia + "if(e)e.currentTime=" + seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ";})()";
+
+    // A drag or a click on the bar sets the time when the pointer is released;
+    // a key or the automation's value sets it at once.
+    private void WireMediaSeek()
+    {
+        MediaSeekSlider.AddHandler(UIElement.PointerPressedEvent,
+            new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => _mediaSeeking = true), true);
+        Microsoft.UI.Xaml.Input.PointerEventHandler release = (_, _) => CommitMediaSeek();
+        MediaSeekSlider.AddHandler(UIElement.PointerReleasedEvent, release, true);
+        MediaSeekSlider.AddHandler(UIElement.PointerCaptureLostEvent, release, true);
+    }
+
+    private void OnMediaSeekChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_mediaSeekShowing) return;
+        MediaPositionText.Text = MediaReading.FormatTime(e.NewValue);
+        if (!_mediaSeeking) CommitMediaSeek();
+    }
+
+    private void CommitMediaSeek()
+    {
+        if (_mediaItem is null) return;
+        _mediaSeeking = false;
+        using var gesture = new GestureScope(BrowserGesture.MediaSeek);
+        _ = RunMediaScriptAsync(SeekScript(MediaSeekSlider.Value));
     }
 
     private void OnMediaTitleClick(object sender, RoutedEventArgs e)

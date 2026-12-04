@@ -275,6 +275,16 @@ public sealed partial class BrowserWindow
     /// <summary>The item the card follows.</summary>
     public Guid? MediaItemForReview => _mediaItem?.Item.Id;
 
+    /// <summary>The bar set to a fraction of the duration, as a key or the automation sets it; false while the bar is hidden.</summary>
+    public bool SeekMediaForReview(double fraction)
+    {
+        if (MediaSeekSlider.Visibility != Visibility.Visible) return false;
+        MediaSeekSlider.Value = MediaSeekSlider.Maximum * fraction;
+        return true;
+    }
+
+    public bool MediaSeekShownForReview => MediaSeekSlider.Visibility == Visibility.Visible;
+
     public bool MediaNextEnabledForReview => MediaNextButton.IsEnabled;
 
     public bool MediaPipEnabledForReview => MediaPipButton.IsEnabled;

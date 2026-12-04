@@ -46,6 +46,7 @@ public enum BrowserGesture
     MediaPictureInPicture,
     MediaClose,
     MediaSelect,
+    MediaSeek,
     Print,
     CapturePage,
     SavePage,
