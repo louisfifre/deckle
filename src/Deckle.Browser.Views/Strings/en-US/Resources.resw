@@ -255,6 +255,12 @@
   <data name="Permission_Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="SiteSettings_Secure" xml:space="preserve">
+    <value>Connection is secure</value>
+  </data>
+  <data name="SiteSettings_NotSecure" xml:space="preserve">
+    <value>Connection is not secure</value>
+  </data>
   <data name="SiteSettings_Blocker" xml:space="preserve">
     <value>Ad blocker</value>
   </data>

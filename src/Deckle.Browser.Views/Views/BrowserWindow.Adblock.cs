@@ -404,6 +404,17 @@ public sealed partial class BrowserWindow
         }
     }
 
+    /// <summary>What the site settings say of the shown page's connection; empty when they say nothing.</summary>
+    public string SiteConnectionTextForReview
+    {
+        get
+        {
+            FillSiteSettings();
+            return SiteSettingsPanel.Children.OfType<TextBlock>()
+                .FirstOrDefault(t => Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(t) == "SiteConnection")?.Text ?? "";
+        }
+    }
+
     /// <summary>Whether the blocker is stored off for the site of this address.</summary>
     public bool BlockerOffForReview(string pageUrl) => BlockerOff.IsOff(pageUrl);
 

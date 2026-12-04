@@ -9,7 +9,8 @@ namespace Deckle.Browser.App;
 // loopback address (TcpListener, port 0) answers /hop on 127.0.0.1 with a 302
 // to http://localhost:<port>/landed.html. The site settings must name the site
 // the page landed on (localhost), not the one the navigation started on, and
-// the blocker switch must store its answer under that site.
+// the blocker switch must store its answer under that site, and the connection
+// line must read the final address (http here: not secure).
 internal static class RedirectWalk
 {
     private const string Landed = "<!doctype html><html><head><meta charset=\"utf-8\"><title>landed</title></head><body>landed</body></html>";
@@ -34,6 +35,11 @@ internal static class RedirectWalk
             bool named = title == "localhost";
             await Note($"after a redirect the site settings name the site the page landed on (\"{title}\", expected localhost; navigated={navigated}): {(named ? "pass" : "FAIL")}");
             if (!named) failures.Add($"after a redirect the site settings named \"{title}\", localhost expected");
+
+            string connection = browser.SiteConnectionTextForReview;
+            bool notSecure = connection == "Connection is not secure";
+            await Note($"after a redirect to a plain http page the site settings say \"{connection}\": {(notSecure ? "pass" : "FAIL")}");
+            if (!notSecure) failures.Add($"after a redirect to an http page the site settings said \"{connection}\"");
 
             bool toggled = browser.ToggleSiteBlockerForReview();
             await Task.Delay(1000);
