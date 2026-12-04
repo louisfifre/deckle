@@ -76,6 +76,7 @@ public enum BrowserGesture
     TrackingProtection,
     SettingsResetAll,
     ReaderView,
+    PermissionRemove,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

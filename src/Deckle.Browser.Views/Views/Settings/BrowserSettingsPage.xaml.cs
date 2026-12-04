@@ -18,6 +18,11 @@ public sealed partial class BrowserSettingsPage : UserControl
     /// <summary>The sections the page lists, in order.</summary>
     internal IEnumerable<ISettingsSection> SectionList => Sections.Children.OfType<ISettingsSection>();
 
+    internal void Refresh()
+    {
+        foreach (IRefreshableSection section in SectionList.OfType<IRefreshableSection>()) section.Refresh();
+    }
+
     /// <summary>Gives every section the window's settings.</summary>
     internal void Bind(BrowserSettingsContext context)
     {
@@ -49,4 +54,9 @@ internal interface ISettingsSection
     string Title { get; }
 
     void Bind(BrowserSettingsContext context);
+}
+
+internal interface IRefreshableSection
+{
+    void Refresh();
 }

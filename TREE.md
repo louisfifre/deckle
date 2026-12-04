@@ -972,6 +972,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ResourceMerge.cs
 │   │   ├── SearchEngines.cs
 │   │   ├── SessionStore.cs
+│   │   ├── ShortcutGroups.cs
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
@@ -1043,11 +1044,15 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── BrowserSettingsPage.xaml.cs
 │   │   │   │   ├── HistorySettings.xaml
 │   │   │   │   ├── HistorySettings.xaml.cs
+│   │   │   │   ├── PermissionsSettings.xaml
+│   │   │   │   ├── PermissionsSettings.xaml.cs
 │   │   │   │   ├── PrivacySettings.xaml
 │   │   │   │   ├── PrivacySettings.xaml.cs
 │   │   │   │   ├── ResetWheel.cs
 │   │   │   │   ├── SearchSettings.xaml
-│   │   │   │   └── SearchSettings.xaml.cs
+│   │   │   │   ├── SearchSettings.xaml.cs
+│   │   │   │   ├── ShortcutsSettings.xaml
+│   │   │   │   └── ShortcutsSettings.xaml.cs
 │   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
@@ -3194,6 +3199,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ResourceMergeTests.cs
 │   │   ├── SearchEnginesTests.cs
 │   │   ├── SessionStoreTests.cs
+│   │   ├── ShortcutGroupsTests.cs
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameCredentialsTests.cs
 │   │   ├── SiteNameTests.cs

@@ -5,7 +5,7 @@ namespace Deckle.Browser.Views;
 // What the Settings sections reach of the window: its state and the few actions
 // that need the window itself. A private window's context writes nothing to
 // disk: the window gives it saving actions that do nothing.
-internal sealed class BrowserSettingsContext(bool isPrivate, SearchEngines engines, Action saveEngines, BrowserSettings settings, Action saveSettings, History history, Action saveHistory, Func<Task<bool>> deleteCookies)
+internal sealed class BrowserSettingsContext(bool isPrivate, SearchEngines engines, Action saveEngines, BrowserSettings settings, Action saveSettings, History history, Action saveHistory, Func<Task<bool>> deleteCookies, SitePermissions permissions, Action<StoredPermission> removePermission)
 {
     /// <summary>The window is a private one: it keeps its settings in memory.</summary>
     public bool IsPrivate { get; } = isPrivate;
@@ -30,4 +30,8 @@ internal sealed class BrowserSettingsContext(bool isPrivate, SearchEngines engin
 
     /// <summary>Deletes the cookies of the window's profile; false when it could not.</summary>
     public Func<Task<bool>> DeleteCookies { get; } = deleteCookies;
+
+    public SitePermissions Permissions { get; } = permissions;
+
+    public Action<StoredPermission> RemovePermission { get; } = removePermission;
 }

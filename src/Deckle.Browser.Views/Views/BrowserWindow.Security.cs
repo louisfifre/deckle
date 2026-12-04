@@ -510,9 +510,14 @@ public sealed partial class BrowserWindow
     private void OnRemovePermissionClick(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).Tag is not StoredPermission permission) return;
+        RemovePermission(permission);
+        FillSiteSettings();
+    }
+
+    private void RemovePermission(StoredPermission permission)
+    {
         _permissions.Remove(permission.Origin, permission.Kind);
         SavePermissions();
-        FillSiteSettings();
     }
 
     // ── Downloads ────────────────────────────────────────────────────────────

@@ -97,6 +97,11 @@
     <x:String x:Key="Icon.Browser.FindPrevious">&#xE70E;</x:String>
     <!-- Chevron down: next match. -->
     <x:String x:Key="Icon.Browser.FindNext">&#xE70D;</x:String>
+    <x:String x:Key="Icon.Browser.Camera">&#xE722;</x:String>
+    <x:String x:Key="Icon.Browser.Microphone">&#xE720;</x:String>
+    <x:String x:Key="Icon.Browser.Location">&#xE81D;</x:String>
+    <x:String x:Key="Icon.Browser.Notifications">&#xEA8F;</x:String>
+    <x:String x:Key="Icon.Browser.Clipboard">&#xE77F;</x:String>
     <!-- Three dots: a line's more options. -->
     <x:String x:Key="Icon.Browser.More">&#xE712;</x:String>
     <x:String x:Key="Icon.Browser.Reader">&#xE736;</x:String>

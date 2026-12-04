@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Browser.Views;
 
@@ -92,4 +93,23 @@ public sealed partial class BrowserWindow
 
     /// <summary>What the settings say in place about the cookies.</summary>
     public string CookiesNoteForReview => PrivacySection?.CookiesNoteForReview ?? "";
+
+    private PermissionsSettings? PermissionsSection => _settingsPage?.SectionList.OfType<PermissionsSettings>().FirstOrDefault();
+
+    private ShortcutsSettings? ShortcutsSection => _settingsPage?.SectionList.OfType<ShortcutsSettings>().FirstOrDefault();
+
+    public IReadOnlyDictionary<PermissionKind, int> PermissionTilesForReview =>
+        PermissionsSection?.TilesForReview ?? new Dictionary<PermissionKind, int>();
+
+    public bool PermissionSiteShownForReview(PermissionKind kind, string site) => PermissionsSection?.ShowsSiteForReview(kind, site) ?? false;
+
+    public bool PermissionsEmptyShownForReview => PermissionsSection?.EmptyForReview ?? false;
+
+    public bool RemovePermissionForReview(PermissionKind kind, string site) => PermissionsSection?.RemoveForReview(kind, site) ?? false;
+
+    public IReadOnlyList<string> SiteSettingsPermissionLinesForReview =>
+        [.. SiteSettingsPanel.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<TextBlock>()).Select(t => t.Text)];
+
+    public IReadOnlyList<(string Group, string Action, IReadOnlyList<string> Chords)> ShortcutsShownForReview =>
+        ShortcutsSection?.ShownForReview ?? [];
 }
