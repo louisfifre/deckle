@@ -1435,11 +1435,15 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ItemPaths.cs
 │   │   ├── JsonOutput.cs
 │   │   ├── LabelsCommands.cs
+│   │   ├── ListCommands.cs
+│   │   ├── MapCommands.cs
 │   │   ├── MarkCommands.cs
 │   │   ├── Program.cs
 │   │   ├── PropertyLookup.cs
 │   │   ├── PropsCommands.cs
 │   │   ├── RenameCommands.cs
+│   │   ├── RenamePatternCommands.cs
+│   │   ├── SizesCommands.cs
 │   │   ├── SortCommands.cs
 │   │   ├── SyncProgress.cs
 │   │   └── Wording.cs
@@ -1503,6 +1507,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapDetails.cs
 │   │   │   │   ├── MapKindText.cs
 │   │   │   │   ├── MapLinkGraph.cs
+│   │   │   │   ├── MapLinkType.cs
 │   │   │   │   ├── MapPanelSection.cs
 │   │   │   │   ├── MapReview.cs
 │   │   │   │   ├── MapRow.cs
@@ -3353,6 +3358,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CommandLineTests.cs
 │   │   ├── CommandRun.cs
 │   │   ├── Deckle.Folders.Cli.Tests.csproj
+│   │   ├── FolderJobsCommandTests.cs
 │   │   ├── LabelsAndMarkCommandTests.cs
 │   │   └── PropsCommandTests.cs
 │   ├── Deckle.Folders.Tests/
