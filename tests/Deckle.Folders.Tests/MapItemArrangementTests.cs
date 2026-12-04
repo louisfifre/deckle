@@ -101,4 +101,39 @@ public sealed class MapItemArrangementTests
         MapSection scripts = sections.Single(s => s.Kind == MapItemKind.Script);
         Assert.Equal(["b.png", "c.cs"], Names(scripts.Items));
     }
+
+    // ── Grouping by a Labels property (spec, "Giving labels and properties" 4) ──
+
+    private static ItemLabels Labelled(params (string Name, string[] Labels)[] given) =>
+        new(["tags"], (path, property) =>
+            [.. given.Where(g => property == "tags" && @"C:\Code\src\" + g.Name == path).SelectMany(g => g.Labels)]);
+
+    [Fact]
+    public void GroupingByALabelsPropertyGivesOneSectionPerLabelAnItemWithTwoInBothAndThoseWithNoneLast()
+    {
+        ItemLabels labels = Labelled(("a.md", ["work"]), ("b.png", ["trip", "work"]));
+        var options = new FolderViewOptions { Group = FileGrouping.Property, GroupPropertyId = "tags" };
+        IReadOnlyList<MapItem> sorted = MapItemArrangement.Sort(Items, FileSortKey.Name, false);
+
+        IReadOnlyList<MapLabelSection> sections =
+            MapItemArrangement.LabelSections(sorted, "tags", new LabelView(Items.Select(i => i.Path), options, labels));
+
+        Assert.Equal(["trip", "work", null], sections.Select(s => s.Label));
+        Assert.Equal(["b.png"], Names(sections[0].Items));
+        Assert.Equal(["a.md", "b.png"], Names(sections[1].Items));
+        Assert.Equal(["c.cs", "server"], Names(sections[2].Items));
+    }
+
+    [Fact]
+    public void GroupingByALabelsPropertyNobodyCarriesGivesTheOneSectionOfThoseWithNone()
+    {
+        var options = new FolderViewOptions { Group = FileGrouping.Property, GroupPropertyId = "tags" };
+
+        IReadOnlyList<MapLabelSection> sections = MapItemArrangement.LabelSections(
+            Items, "tags", new LabelView(Items.Select(i => i.Path), options, ItemLabels.None));
+
+        MapLabelSection only = Assert.Single(sections);
+        Assert.Null(only.Label);
+        Assert.Equal(Items.Length, only.Items.Count);
+    }
 }

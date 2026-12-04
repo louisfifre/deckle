@@ -118,24 +118,9 @@ public static class FolderArrangement
                 break;
             case FileGrouping.Property:
                 AddFolders(sections, sortedFolders);
-                string property = options.GroupPropertyId ?? "";
-                var byLabel = new Dictionary<string, List<FolderEntry>>(StringComparer.Ordinal);
-                List<FolderEntry> unlabelled = [];
-                foreach (FolderEntry e in sortedFiles)
-                {
-                    IReadOnlyList<string> carried = labelView.LabelsOf(e.Path, property);
-                    if (carried.Count == 0) unlabelled.Add(e);
-                    foreach (string label in carried)
-                    {
-                        if (!byLabel.TryGetValue(label, out List<FolderEntry>? list)) byLabel[label] = list = [];
-                        list.Add(e);
-                    }
-                }
-                List<string> order = [.. byLabel.Keys];
-                order.Sort(StringComparer.CurrentCultureIgnoreCase);
-                foreach (string label in order)
-                    Add(sections, new FolderSection(FolderSectionKind.Label, null, null, byLabel[label], label));
-                Add(sections, new FolderSection(FolderSectionKind.Label, null, null, unlabelled));
+                foreach ((string? label, IReadOnlyList<FolderEntry> inSection) in
+                         LabelGrouping.Group(sortedFiles, e => e.Path, labelView, options.GroupPropertyId ?? ""))
+                    Add(sections, new FolderSection(FolderSectionKind.Label, null, null, inSection, label));
                 break;
             default:
                 AddFolders(sections, sortedFolders);
@@ -193,4 +178,35 @@ public static class FolderArrangement
 
     private static int Then(int primary, FolderEntry a, FolderEntry b) =>
         primary != 0 ? primary : FolderNameOrder.Comparer.Compare(a.Name, b.Name);
+}
+
+// One section per label of a property, the same for the files of a folder and
+// the items of the map (spec, "Giving labels and properties" 4): the items
+// come in the order the sort gave them and keep it inside each section; an item
+// with two labels is in both; the sections go by label, and the items with no
+// label in that property are the last section, whose label is null. A section
+// with no item is not made.
+public static class LabelGrouping
+{
+    public static IReadOnlyList<(string? Label, IReadOnlyList<T> Items)> Group<T>(
+        IEnumerable<T> sorted, Func<T, string> pathOf, LabelView labels, string propertyId)
+    {
+        var byLabel = new Dictionary<string, List<T>>(StringComparer.Ordinal);
+        List<T> unlabelled = [];
+        foreach (T item in sorted)
+        {
+            IReadOnlyList<string> carried = labels.LabelsOf(pathOf(item), propertyId);
+            if (carried.Count == 0) unlabelled.Add(item);
+            foreach (string label in carried)
+            {
+                if (!byLabel.TryGetValue(label, out List<T>? list)) byLabel[label] = list = [];
+                list.Add(item);
+            }
+        }
+        List<string> order = [.. byLabel.Keys];
+        order.Sort(StringComparer.CurrentCultureIgnoreCase);
+        List<(string? Label, IReadOnlyList<T> Items)> sections = [.. order.Select(l => ((string?)l, (IReadOnlyList<T>)byLabel[l]))];
+        if (unlabelled.Count > 0) sections.Add((null, unlabelled));
+        return sections;
+    }
 }

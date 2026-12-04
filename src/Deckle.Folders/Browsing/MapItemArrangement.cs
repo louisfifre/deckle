@@ -48,6 +48,13 @@ public static class MapItemArrangement
             .Select(kind => new MapSection(kind, [.. byKind[kind]]))];
     }
 
+    // The sections of the map's list grouped by a Labels property (Tags, or one
+    // of the person's own): one per label, an item with two labels in both, the
+    // items with none last (null Label). The items keep the order they come in.
+    public static IReadOnlyList<MapLabelSection> LabelSections(
+        IEnumerable<MapItem> sorted, string propertyId, LabelView labels) =>
+        [.. LabelGrouping.Group(sorted, i => i.Path, labels, propertyId).Select(s => new MapLabelSection(s.Label, s.Items))];
+
     private static bool IsHidden(MapItem item, Func<MapItem, FileMark> markOf, FolderViewOptions options, LabelView? labels) =>
         options.HiddenFamilies.Contains(item.Family) || options.HiddenMarks.Contains(markOf(item))
         || (labels is not null && !labels.Keeps(item.Path));
@@ -76,3 +83,6 @@ public static class MapItemArrangement
             : StringComparer.OrdinalIgnoreCase.Compare(Path.GetExtension(a.Path), Path.GetExtension(b.Path));
     }
 }
+
+// One section of the map's list grouped by a label; a null Label is the items with none.
+public sealed record MapLabelSection(string? Label, IReadOnlyList<MapItem> Items);

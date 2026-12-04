@@ -272,12 +272,16 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
             SelectIndexes(items, [.. Enumerable.Range(0, _rows.Count).Where(i => selected.Contains(_rows[i]))]);
     }
 
+    // A label's section: the label, or "No tags" / "No {property}" for the last one.
+    internal static string LabelName(string? label, string? groupPropertyId) =>
+        label ?? FoldersText.Format("ContentBar_Group_NoLabel_Format",
+            ListColumn.NameOf(groupPropertyId ?? "").ToLower(System.Globalization.CultureInfo.CurrentCulture));
+
     internal static string SectionHeader(FolderSection section, int count, string? groupPropertyId = null)
     {
         string name = section.Kind switch
         {
-            FolderSectionKind.Label => section.Label ?? FoldersText.Format("ContentBar_Group_NoLabel_Format",
-                ListColumn.NameOf(groupPropertyId ?? "").ToLower(System.Globalization.CultureInfo.CurrentCulture)),
+            FolderSectionKind.Label => LabelName(section.Label, groupPropertyId),
             FolderSectionKind.Folders => FoldersText.Get("ContentBar_Group_Folders"),
             FolderSectionKind.Family => ContentBar.FamilyName(section.Family!.Value),
             _ => section.Mark switch
