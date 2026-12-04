@@ -63,8 +63,7 @@ namespace Deckle.Browser.Views;
 // engine's tracking prevention is the profile's, the same for every site: it
 // stays on.
 //
-// The shield is a state, not a toggle. Nothing here logs an address: the count
-// shown is a number.
+// The site button's glyph is a state, not a toggle. Nothing here logs an address.
 public sealed partial class BrowserWindow
 {
     private static BlockerOffSites? _sharedBlockerOff;
@@ -101,7 +100,7 @@ public sealed partial class BrowserWindow
                 DeckleBrowserViewsSource.Log.BlockerOffListFailed("save", ex.GetType().Name);
             }
         }
-        UpdateShield();
+        UpdateSiteButton();
         ReloadShown();
     }
 
@@ -253,28 +252,22 @@ public sealed partial class BrowserWindow
         args.Response = _environment.CreateWebResourceResponse(null, 403, "Blocked", "");
         panel.BlockedCount++;
         BrowserActivity.Blocked();
-        if (_shown == panel)
-        {
-            long shield = System.Diagnostics.Stopwatch.GetTimestamp();
-            UpdateShield();
-            Interlocked.Add(ref _shieldTicks, System.Diagnostics.Stopwatch.GetTimestamp() - shield);
-        }
     }
 
     // What the handler cost on the interface thread since the process began, in Stopwatch ticks:
-    // all of it, the engine's question, the shield's update. Read by the speed measure.
+    // all of it, the engine's question (the site button no longer updates per request: its
+    // third figure stays 0). Read by the speed measure.
     private static long _handlerTicks, _engineTicks, _shieldTicks;
 
     // A top-level navigation starts: the count restarts, and the cosmetic script
     // of the target replaces the previous one.
     private void AdblockNavigationStarting(PanelItem panel, CoreWebView2 core, Uri target, bool redirected)
     {
-        if (!redirected)
-        {
-            panel.BlockedCount = 0;
-            panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
-            if (_shown == panel) UpdateShield();
-        }
+        // A redirect keeps the count but moves the page to the site it leads to,
+        // so the site settings and their switch name the site the page lands on.
+        if (!redirected) panel.BlockedCount = 0;
+        panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
+        if (_shown == panel) UpdateSiteButton();
         _ = InstallCosmeticAsync(panel, core, target, BlockerOff.IsOff(target.AbsoluteUri));
     }
 
@@ -328,19 +321,17 @@ public sealed partial class BrowserWindow
         return script.ToString();
     }
 
-    // ── The shield in the address field ──────────────────────────────────────
+    // ── The site button in the address field ─────────────────────────────────
 
-    private void UpdateShield()
+    private void UpdateSiteButton()
     {
-        int blocked = _shown?.BlockedCount ?? 0;
-        bool active = BrowserAdblock.Engine is not null;
         bool offHere = _shown is { } shown && BlockerOff.IsOff(shown.PageUrl);
-        string text = offHere ? BrowserText.Get("Adblock_OffForSite")
-            : active ? string.Format(CultureInfo.CurrentCulture, BrowserText.Get("Adblock_Blocked"), blocked)
-            : BrowserText.Get("Adblock_Loading");
-        ToolTipService.SetToolTip(AdblockShield, text);
-        AutomationProperties.SetName(AdblockShield, text);
-        AdblockShield.Opacity = active && blocked > 0 ? 1.0 : 0.55;
+        string site = _shown is { PageUrl.Length: > 0 } page ? SiteName.Display(new Uri(page.PageUrl)) : "";
+        string text = site.Length == 0 ? BrowserText.Get("SiteSettings_Button") : site;
+        if (offHere) text += Environment.NewLine + BrowserText.Get("Adblock_OffForSite");
+        ToolTipService.SetToolTip(SiteSettingsButton, text);
+        AutomationProperties.SetName(SiteSettingsButton, text);
+        SiteSettingsGlyph.Glyph = (string)Application.Current.Resources[offHere ? "Icon.Browser.Shield" : "Icon.Browser.SiteSettings"];
     }
 
     // ── For the self-check ───────────────────────────────────────────────────
@@ -381,8 +372,10 @@ public sealed partial class BrowserWindow
     /// <summary>The requests blocked for the shown page so far.</summary>
     public int BlockedCount => _shown?.BlockedCount ?? 0;
 
-    /// <summary>The shield's tooltip text, as a person reads it.</summary>
-    public string AdblockTooltipText => ToolTipService.GetToolTip(AdblockShield) as string ?? "";
+    /// <summary>The site button's tooltip text, as a person reads it.</summary>
+    public string SiteButtonTooltipText => ToolTipService.GetToolTip(SiteSettingsButton) as string ?? "";
+
+    public bool SiteButtonShowsShield => SiteSettingsGlyph.Glyph == (string)Application.Current.Resources["Icon.Browser.Shield"];
 
     /// <summary>The site settings' ad blocker switch of the shown page, as the flyout fills it
     /// when it opens; null when it offers none.</summary>
@@ -394,6 +387,30 @@ public sealed partial class BrowserWindow
             return SiteSettingsPanel.Children.OfType<ToggleSwitch>().FirstOrDefault()?.IsOn;
         }
     }
+
+    /// <summary>The site the site settings name, as the flyout fills it when it opens.</summary>
+    public string SiteSettingsTitleForReview
+    {
+        get
+        {
+            FillSiteSettings();
+            return SiteSettingsPanel.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
+        }
+    }
+
+    /// <summary>What the site settings say of the shown page's connection; empty when they say nothing.</summary>
+    public string SiteConnectionTextForReview
+    {
+        get
+        {
+            FillSiteSettings();
+            return SiteSettingsPanel.Children.OfType<TextBlock>()
+                .FirstOrDefault(t => Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(t) == "SiteConnection")?.Text ?? "";
+        }
+    }
+
+    /// <summary>Whether the blocker is stored off for the site of this address.</summary>
+    public bool BlockerOffForReview(string pageUrl) => BlockerOff.IsOff(pageUrl);
 
     /// <summary>Turns that switch over, which runs what a click on it runs; false when there is none.</summary>
     public bool ToggleSiteBlockerForReview()

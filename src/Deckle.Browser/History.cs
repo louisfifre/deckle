@@ -26,6 +26,19 @@ public sealed class History
 
     public event EventHandler? Changed;
 
+    /// <summary>Whether a visit is kept. Off (the "Keep history" setting),
+    /// <see cref="Record"/> and <see cref="Retitle"/> change nothing: the
+    /// entries already kept stay, and the suggestions stop growing.</summary>
+    public bool IsRecording { get; set; } = true;
+
+    /// <summary>Forgets every page.</summary>
+    public void Clear()
+    {
+        if (_entries.Count == 0) return;
+        _entries.Clear();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Only http and https pages are kept: nothing else (a blank page,
     /// a file, a page of the browser) is a visit.</summary>
     public static bool IsRecordable(string? url) =>
@@ -37,7 +50,7 @@ public sealed class History
     /// recordable.</summary>
     public bool Record(string url, string title, DateTimeOffset at)
     {
-        if (!IsRecordable(url)) return false;
+        if (!IsRecording || !IsRecordable(url)) return false;
         string key = new Uri(url).AbsoluteUri;
         _entries[key] = _entries.TryGetValue(key, out HistoryEntry? known)
             ? known with { Title = title.Length > 0 ? title : known.Title, LastVisit = at, Visits = known.Visits + 1 }
@@ -51,7 +64,7 @@ public sealed class History
     /// entry takes it, without counting a visit.</summary>
     public void Retitle(string url, string title)
     {
-        if (title.Length == 0 || !IsRecordable(url)) return;
+        if (!IsRecording || title.Length == 0 || !IsRecordable(url)) return;
         string key = new Uri(url).AbsoluteUri;
         if (!_entries.TryGetValue(key, out HistoryEntry? known) || known.Title == title) return;
         _entries[key] = known with { Title = title };

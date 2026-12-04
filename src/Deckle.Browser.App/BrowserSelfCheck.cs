@@ -55,6 +55,8 @@ internal sealed class BrowserWalkContext(
 //   fullscreen    the window in full screen (F11)
 //   tab-hover     a tab's line under the pointer, its grip drawn
 //   app           the local page as an installed app's window (AppWindowWalk.cs)
+//   capture       the page saved as PNG, WebP and PDF, by the command and the button (CaptureWalk.cs)
+//   settings      the settings page, shown in the page card (SettingsWalk.cs)
 //
 // The gestures walk (GesturesWalk.cs) presses the window's gestures through
 // their controls and times each; at the end of a full run the measures of every
@@ -68,7 +70,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", AppWindowWalk.Slug, .. WindowWalk.Slugs];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", SettingsWalk.Slug, AppWindowWalk.Slug, CaptureWalk.Slug, .. WindowWalk.Slugs];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -305,6 +307,12 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/app", () => AppWindowWalk.RunAsync(context, browser, new Uri(file), loaded));
             }
 
+            if (only is null or CaptureWalk.Slug)
+            {
+                Step("browser/capture");
+                await Isolated("browser/capture", () => CaptureWalk.RunAsync(context, browser));
+            }
+
             if (only is null || only is "tabs" or "tabs-rail")
             {
                 Step("browser/tabs");
@@ -321,6 +329,12 @@ internal static class BrowserSelfCheck
             {
                 Step("browser/gestures");
                 await Isolated("browser/gestures", () => GesturesWalk.RunAsync(context, browser));
+            }
+
+            if (only is null)
+            {
+                Step("browser/split");
+                await Isolated("browser/split", () => SplitWalk.RunAsync(context, browser));
             }
 
             if (only is null or "find" or "media")
@@ -343,6 +357,8 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/cosmetic-race", () => CosmeticRaceWalk.RunAsync(context, browser));
                 Step("browser/generic-cosmetic");
                 await Isolated("browser/generic-cosmetic", () => GenericCosmeticWalk.RunAsync(context, browser));
+                Step("browser/redirect");
+                await Isolated("browser/redirect", () => RedirectWalk.RunAsync(context, browser));
             }
 
             if (only is null or TypingWalk.Slug)
@@ -355,6 +371,12 @@ internal static class BrowserSelfCheck
             {
                 Step("browser/accessibility");
                 await Isolated("browser/accessibility", () => AccessibilityWalk.RunAsync(context, browser));
+            }
+
+            if (only is null or SettingsWalk.Slug)
+            {
+                Step("browser/settings");
+                await Isolated("browser/settings", () => SettingsWalk.RunAsync(context, browser, loaded));
             }
 
             if (walkFailures.Count > 0) throw new AggregateException("walks failed: " + string.Join(" | ", walkFailures.Select(f => f.Message)), walkFailures);

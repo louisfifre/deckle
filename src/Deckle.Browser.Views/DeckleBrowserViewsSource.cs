@@ -40,6 +40,20 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtWebAppShellFailed = 22;
     public const int EvtSessionFileSetAside = 23;
     public const int EvtBlockerOffListFailed = 24;
+    public const int EvtBookmarksFileFailed = 25;
+
+    // The bookmarks file could not be read at launch: an empty list started
+    // (stage "load"), or a change could not be written (stage "save"). The
+    // exception's type only: never the path, an address or a name.
+    [Event(EvtBookmarksFileFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The bookmarks file failed\nstage={0} | ex_type={1}")]
+    public void BookmarksFileFailed(string stage, string ex_type)
+    {
+        if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtBookmarksFileFailed, stage, ex_type);
+    }
 
     // The list of sites where the ad blocker is off could not be read
     // (stage "load": it was dropped and the blocker is on everywhere) or

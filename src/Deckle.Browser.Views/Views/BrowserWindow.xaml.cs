@@ -54,10 +54,14 @@ public sealed partial class BrowserWindow : Window
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _saveTimer;
     private readonly string _historyPath = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "history.json");
     private readonly History _history;
+    private readonly SearchEngines _engines;
+    private readonly BrowserSettings _settings;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _historyTimer;
     private readonly ClosedTabs _closedTabs = new();
     private CoreWebView2Environment? _environment;
     private PanelItem? _shown;
+    private PanelItem? _beside;
+    private PanelItem? _splitLeft;
     private Uri? _current;
     private int _syncing;
     private int _completedNavigations;
@@ -104,6 +108,10 @@ public sealed partial class BrowserWindow : Window
             SetTitleBar(ButtonRow);
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
         }
+        else
+        {
+            ConfigureAppTitleBar();
+        }
 
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
         Title = _app is null ? BrowserText.Get("Window_Title") : SiteName.Display(_app);
@@ -125,6 +133,7 @@ public sealed partial class BrowserWindow : Window
         AppWindow.SetPresenter(presenter);
         _overlapped = presenter;
         SwitchPresenter = SwitchPresenterOnScreen;
+        PickCaptureFile = PickCaptureFileOnScreenAsync;
         if (_app is null) WireCaptionButtons();
 
         string? icoPath = _app is not null && File.Exists(AppIconPath) ? AppIconPath : IconAssets.ResolvePath(false);
@@ -146,6 +155,7 @@ public sealed partial class BrowserWindow : Window
         // its site alone, and keeps no session.
         bool sessionSetAside = false;
         _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
+        Nav.OpenPaneLength = _session.PanelWidth;
         if (sessionSetAside) ShowSessionBar();
         if (_app is not null) _session.OpenTab(_app.AbsoluteUri);
         if (_isPrivate)
@@ -175,6 +185,10 @@ public sealed partial class BrowserWindow : Window
         // from the session, saved 2 s after the last change; a private window
         // keeps none.
         _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
+        _engines = _app is null ? SearchEnginesStore.Load(EnginesPath) : new SearchEngines();
+        _settings = _app is null ? BrowserSettingsStore.Load(SettingsPath) : new BrowserSettings();
+        _settings.Changed += (_, _) => ApplySettings();
+        ApplySettings();
         _historyTimer = DispatcherQueue.CreateTimer();
         _historyTimer.Interval = TimeSpan.FromSeconds(2);
         _historyTimer.IsRepeating = false;
@@ -184,6 +198,7 @@ public sealed partial class BrowserWindow : Window
             _historyTimer.Stop();
             _historyTimer.Start();
         };
+        InitBookmarks();
         WireKeys();
         WireMedia();
         if (_app is not null) ConfigureAsApp();
@@ -208,6 +223,10 @@ public sealed partial class BrowserWindow : Window
 
     private void OnPaneToggleClick(object sender, RoutedEventArgs e) => TogglePanel();
 
+    // The button runs what F11 runs.
+    private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
+    private void OnCaptureClick(object sender, RoutedEventArgs e) => _ = CapturePageAsync();
+
     // The rail shows the icons: the button row in a column, the tiles and the
     // lines as far as they fit; the address field needs the open pane. A
     // narrow window hides the panel, and a button over the page opens it.
@@ -219,7 +238,14 @@ public sealed partial class BrowserWindow : Window
         // The foot: downloads on the left, settings on the right; in the rail, one above the other.
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
-        ButtonStack.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
+        // The row's two groups: side by side when open; in the rail, one
+        // column, the left group then the right one.
+        ButtonStackLeft.Orientation = ButtonStackRight.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
+        Grid.SetColumn(ButtonStackRight, open ? 2 : 0);
+        Grid.SetRow(ButtonStackRight, open ? 0 : 1);
+        ButtonStackRight.Margin = open ? new Thickness(0, 4, 4, 4) : new Thickness(4, 0, 0, 4);
+        ButtonStackRight.HorizontalAlignment = open ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        ApplyPanelGrip();
         NarrowToggleButton.Visibility = _pane.IsOverPage && !open && !_fullScreen && _app is null ? Visibility.Visible : Visibility.Collapsed;
         PinnedLayout.MinItemWidth = open ? 64 : 36;
         if (_isPrivate) PinnedGrid.Visibility = Visibility.Collapsed;
@@ -275,6 +301,7 @@ public sealed partial class BrowserWindow : Window
 
     private void SelectItem(PanelItem panel)
     {
+        LeaveSettings();
         _session.Select(panel.Item.Id);
         ApplySelection();
     }
@@ -305,6 +332,7 @@ public sealed partial class BrowserWindow : Window
     {
         if (panel.Item.IsPinned) return;
         _closedTabs.Push(panel.Item.Url, panel.Item.Title);
+        PanelItem? partner = DissolveSplitOf(panel);
         _session.Close(panel.Item.Id);
         ForgetMedia(panel);
         _syncing++;
@@ -313,6 +341,7 @@ public sealed partial class BrowserWindow : Window
         _byId.Remove(panel.Item.Id);
         if (_shown == panel) _shown = null;
         DisposeView(panel);
+        if (partner is not null) _session.Select(partner.Item.Id);
 
         // A browser never shows nothing: closing the last page opens a blank one.
         if (_session.Pinned.Count == 0 && _session.Tabs.Count == 0) AddTab("about:blank");
@@ -336,12 +365,17 @@ public sealed partial class BrowserWindow : Window
     {
         PanelItem? next = _session.SelectedId is { } id && _byId.TryGetValue(id, out PanelItem? found) ? found : null;
         PanelItem? previous = _shown;
+        if (_beside is not null && next is not null && previous is not null && next == _beside) _beside = previous;
+        else if (_beside is not null && next != previous) EndSplit();
         _shown = next;
         if (previous != next) CloseFind();
         if (previous != next) LeavePageFullScreen();
+        if (previous != next && previous is not null && previous != _beside) LeaveForPictureInPicture(previous);
+        if (previous != next && next is not null) ReturnFromPictureInPicture(next);
+        if (previous != next) LeaveSettings();
         SyncSelectionUi();
 
-        if (previous is not null && previous != next && previous.View is { } hidden)
+        if (previous is not null && previous != next && previous != _beside && previous.View is { } hidden)
         {
             hidden.Visibility = Visibility.Collapsed;
             _ = SuspendIfIdleAsync(previous);
@@ -349,29 +383,44 @@ public sealed partial class BrowserWindow : Window
 
         if (next is null)
         {
+            LayoutSplit();
             UpdateChrome();
             return;
         }
 
-        WebView2 view = EnsureView(next);
+        ShowView(next);
+        LayoutSplit();
+        UpdateChrome();
+    }
+
+    private void ShowView(PanelItem panel)
+    {
+        WebView2 view = EnsureView(panel);
         view.Visibility = Visibility.Visible;
-        if (!next.Started)
+        if (!panel.Started)
         {
-            next.Started = true;
-            _ = StartViewAsync(next);
+            panel.Started = true;
+            _ = StartViewAsync(panel);
         }
         else if (view.CoreWebView2 is { IsSuspended: true } core)
         {
             core.Resume();
         }
-        UpdateChrome();
     }
 
     private void SyncSelectionUi()
     {
-        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown;
+        // While the settings show, no tab or pinned site is the selected one: a click on the one
+        // whose page is behind them is then a selection like any other, and leaves the settings.
+        foreach (PanelItem panel in AllItems)
+        {
+            panel.IsSelected = (panel == _shown || panel == _beside) && !_settingsShown;
+            panel.IsBeside = panel == _beside;
+            panel.InSplit = _beside is not null && (panel == _shown || panel == _beside);
+            panel.CanShowBeside = _shown is not null && panel != _shown && panel != _beside;
+        }
         _syncing++;
-        TabList.SelectedItem = _shown is { Item.IsPinned: false } ? _shown : null;
+        TabList.SelectedItem = !_settingsShown && _shown is { Item.IsPinned: false } ? _shown : null;
         _syncing--;
     }
 
@@ -384,7 +433,8 @@ public sealed partial class BrowserWindow : Window
             VerticalAlignment = VerticalAlignment.Stretch,
             Visibility = Visibility.Collapsed,
         };
-        PageHost.Children.Add(view);
+        view.GotFocus += (_, _) => OnPageGotFocus(panel);
+        PageHost.Children.Insert(0, view);
         _detachClip[panel.Item.Id] = RoundedClip.Attach(PageCard, view);
         panel.View = view;
         return view;
@@ -435,6 +485,8 @@ public sealed partial class BrowserWindow : Window
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
             await RegisterTypedScriptAsync(view.CoreWebView2);
+            await RegisterPageRulesAsync(view.CoreWebView2);
+            await RegisterScrollRuleAsync(view.CoreWebView2);
             Wire(panel, view.CoreWebView2);
             view.CoreWebView2.Navigate(panel.Item.Url.Length > 0 ? panel.Item.Url : "about:blank");
             DeckleBrowserViewsSource.Log.WebViewReady(clock.ElapsedMilliseconds);
@@ -450,6 +502,8 @@ public sealed partial class BrowserWindow : Window
     {
         SecurityWire(panel, core);
         AdblockWire(panel, core);
+        PageMenuWire(panel, core);
+        if (_app is not null) AppTitleWire(panel, core);
         core.DocumentTitleChanged += (_, _) =>
         {
             BrowserActivity.LabelChanged();
@@ -475,6 +529,7 @@ public sealed partial class BrowserWindow : Window
         {
             LastNavigationForReview = (args.IsSuccess, args.HttpStatusCode, args.WebErrorStatus.ToString());
             OnNavigationCompleted(panel, args);
+            if (args.IsSuccess && _app is null) ProbeReader(panel, core);
             AdblockNavigationCompleted(panel, core);
             if (args.IsSuccess && !_isPrivate) _history.Record(core.Source, core.DocumentTitle, DateTimeOffset.UtcNow);
             if (_shown == panel) UpdateHistoryButtons();
@@ -547,6 +602,8 @@ public sealed partial class BrowserWindow : Window
             tab.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(tab.View.CoreWebView2);
             await RegisterTypedScriptAsync(tab.View.CoreWebView2);
+            await RegisterPageRulesAsync(tab.View.CoreWebView2);
+            await RegisterScrollRuleAsync(tab.View.CoreWebView2);
             Wire(tab, tab.View.CoreWebView2);
             args.NewWindow = tab.View.CoreWebView2;
             args.Handled = true;
@@ -668,7 +725,9 @@ public sealed partial class BrowserWindow : Window
         }
 
         site.Url = site.PinnedAddress;
+        PanelItem? partner = DissolveSplitOf(panel);
         _session.Deselect(site.Id);
+        if (partner is not null) _session.Select(partner.Item.Id);
         ForgetMedia(panel);
         DisposeView(panel);
         panel.Started = false;
@@ -740,9 +799,10 @@ public sealed partial class BrowserWindow : Window
     {
         _current = _shown is not null && Uri.TryCreate(_shown.Item.Url, UriKind.Absolute, out Uri? uri) ? uri : null;
         if (!AddressFocused) AddressBox.Text = AddressText();
-        UpdateShield();
+        UpdateSiteButton();
         SiteSettingsButton.IsEnabled = SiteName.Display(_current).Length > 0;
         UpdateNotice();
+        UpdateReaderButton();
         UpdateHistoryButtons();
     }
 
@@ -757,7 +817,8 @@ public sealed partial class BrowserWindow : Window
     private void GoBack()
     {
         using var gesture = new GestureScope(BrowserGesture.Back);
-        if (ShownCore?.CanGoBack == true) ShownCore.GoBack();
+        if (_shown is { Reader: ReaderState.Reading } reading && ShownCore is { } readingCore) LeaveReader(reading, readingCore);
+        else if (ShownCore?.CanGoBack == true) ShownCore.GoBack();
     }
 
     private void OnForwardClick(object sender, RoutedEventArgs e) => GoForward();
@@ -838,7 +899,7 @@ public sealed partial class BrowserWindow : Window
     private void CommitAddress(SuggestionLine? chosen = null)
     {
         using var gesture = new GestureScope(chosen is null ? BrowserGesture.AddressCommit : BrowserGesture.AddressSuggestionChosen);
-        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text);
+        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text, _engines);
         if (target is not null && _shown is not null)
         {
             if (ShownCore is { } core) core.Navigate(target.AbsoluteUri);

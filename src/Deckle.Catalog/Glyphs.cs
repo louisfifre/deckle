@@ -105,6 +105,10 @@ public static class Glyphs
         public const string Back = "";
         public const string Forward = "";
         public const string Pane = "";
+        // Segoe Fluent "FullScreen" (E740), the full-screen button.
+        public const string FullScreen = "";
+        // Segoe Fluent "Camera" (E722), the capture button.
+        public const string Capture = "";
         // The site settings button.
         public const string SiteSettings = "\uE72E";
         // The blocker's state shield.
@@ -117,8 +121,6 @@ public static class Glyphs
         public const string Mute = "\uE74F";
         // The plus: a new tab.
         public const string NewTab = "\uE710";
-        // The tab's drag grip.
-        public const string Grip = "\uE784";
         // Picture in picture.
         public const string PictureInPicture = "\uEE49";
         // The downloads button.
@@ -127,6 +129,11 @@ public static class Glyphs
         public const string FindPrevious = "\uE70E";
         // Chevron down: next match.
         public const string FindNext = "\uE70D";
+        public const string Camera = "\uE722";
+        public const string Microphone = "\uE720";
+        public const string Location = "\uE81D";
+        public const string Notifications = "\uEA8F";
+        public const string Clipboard = "\uE77F";
     }
 
     // The Mail window (Icons.xaml, Mail cluster). Written as escapes: the

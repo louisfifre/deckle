@@ -25,6 +25,12 @@ public sealed partial class BrowserWindow
     /// which owns its windows.</summary>
     public static Action<Uri>? OpenApp { get; set; }
 
+    public static Action<Uri>? CloseApp { get; set; }
+
+    internal static string ProgramsFolder => ProgramsFolderForReview ?? Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+
+    public static string? ProgramsFolderForReview { get; set; }
+
     /// <summary>Shows the browser's window and returns it; set by the
     /// application. An app's window opens there what its page asks to open.</summary>
     public static Func<BrowserWindow?>? ShowBrowser { get; set; }
@@ -39,7 +45,7 @@ public sealed partial class BrowserWindow
 
     private string AppIconPath => Path.Combine(AppsDirectory, WebApps.Key(_app!) + ".ico");
 
-    private static string IconPathOf(Uri address) => Path.Combine(AppsDirectory, WebApps.Key(address) + ".ico");
+    internal static string IconPathOf(Uri address) => Path.Combine(AppsDirectory, WebApps.Key(address) + ".ico");
 
     // No panel and a page from edge to edge; the taskbar gives the window the
     // app's button.
@@ -111,7 +117,7 @@ public sealed partial class BrowserWindow
 
         try
         {
-            InstallApp(address, name, Environment.GetFolderPath(Environment.SpecialFolder.Programs));
+            InstallApp(address, name, ProgramsFolder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                                        or System.Runtime.InteropServices.COMException or InvalidCastException)

@@ -15,10 +15,15 @@ public enum ShortcutCommand
     PreviousTab,
     PrivateWindow,
     Print,
+    CapturePage,
+    SavePage,
     CopyAddress,
     FullScreen,
     TogglePanel,
     ShowDownloads,
+    ShowHistory,
+    AddBookmark,
+    ShowBookmarks,
     Quit,
     ShowItem1,
     ShowItem2,
@@ -33,6 +38,7 @@ public enum ShortcutCommand
     MoveTabDown,
     NextPane,
     PreviousPane,
+    ReaderView,
 }
 
 /// <summary>A key with its modifiers. <see cref="Key"/> is the name of the key as the framework names a virtual key
@@ -66,10 +72,16 @@ public static class Shortcuts
         (new KeyGesture("Tab", Ctrl: true, Shift: true), ShortcutCommand.PreviousTab),
         (new KeyGesture("N", Ctrl: true, Shift: true), ShortcutCommand.PrivateWindow),
         (new KeyGesture("P", Ctrl: true), ShortcutCommand.Print),
+        // Ctrl+Shift+S captures the whole page (Louis, 2026-12-04).
+        (new KeyGesture("S", Ctrl: true, Shift: true), ShortcutCommand.CapturePage),
+        (new KeyGesture("S", Ctrl: true), ShortcutCommand.SavePage),
         (new KeyGesture("C", Ctrl: true, Shift: true), ShortcutCommand.CopyAddress),
         (new KeyGesture("F11"), ShortcutCommand.FullScreen),
         (new KeyGesture("B", Ctrl: true), ShortcutCommand.TogglePanel),
         (new KeyGesture("J", Ctrl: true), ShortcutCommand.ShowDownloads),
+        (new KeyGesture("H", Ctrl: true), ShortcutCommand.ShowHistory),
+        (new KeyGesture("D", Ctrl: true), ShortcutCommand.AddBookmark),
+        (new KeyGesture("O", Ctrl: true, Shift: true), ShortcutCommand.ShowBookmarks),
         // Ctrl+Q alone stays unbound: no slip of Ctrl+Q closes the browser.
         (new KeyGesture("Q", Ctrl: true, Shift: true), ShortcutCommand.Quit),
         (new KeyGesture("Number1", Ctrl: true), ShortcutCommand.ShowItem1),
@@ -86,13 +98,14 @@ public static class Shortcuts
         // Edge: F6 switches the focus to the next pane, Shift+F6 to the previous one.
         (new KeyGesture("F6"), ShortcutCommand.NextPane),
         (new KeyGesture("F6", Shift: true), ShortcutCommand.PreviousPane),
+        (new KeyGesture("F9"), ShortcutCommand.ReaderView),
     ];
 
     /// <summary>Whether a command has a meaning in an app's window, which has
     /// one page and no panel: no tabs, no address field, no private window.</summary>
     public static bool WorksInApp(ShortcutCommand command) => command is
         ShortcutCommand.Find or ShortcutCommand.Reload or ShortcutCommand.Back or ShortcutCommand.Forward
-        or ShortcutCommand.Print or ShortcutCommand.CopyAddress or ShortcutCommand.FullScreen;
+        or ShortcutCommand.Print or ShortcutCommand.CapturePage or ShortcutCommand.SavePage or ShortcutCommand.CopyAddress or ShortcutCommand.FullScreen;
 
     /// <summary>The command a gesture runs, none when it is not a shortcut.</summary>
     public static ShortcutCommand? Find(KeyGesture gesture)

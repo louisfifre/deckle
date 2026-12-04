@@ -144,6 +144,90 @@ public sealed partial class BrowserWindow
         RunShortcut(ShortcutCommand.ShowDownloads);
     }
 
+    /// <summary>The history shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowHistoryForReview()
+    {
+        HistoryFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowHistory);
+    }
+
+    /// <summary>The title of the most recently visited page of the history.</summary>
+    public string NewestHistoryTitleForReview =>
+        HistoryGroups.Group(_history.Entries, DateTimeOffset.UtcNow, TimeZoneInfo.Local).FirstOrDefault()?.Entries[0].Title ?? "";
+
+    public bool HistoryFlyoutOpenForReview => HistoryFlyout.IsOpen;
+
+    /// <summary>The history list's rows as shown: a heading is its text, a page is "title | domain".</summary>
+    public IReadOnlyList<string> HistoryRowsForReview =>
+        HistoryList.ItemsSource is IEnumerable<HistoryLine> rows
+            ? [.. rows.Select(r => r.IsHeader ? r.Title : $"{r.Title} | {r.Domain}")]
+            : [];
+
+    public bool HistoryEmptyShownForReview => HistoryEmpty.Visibility == Visibility.Visible;
+
+    /// <summary>Escape in the history list. Not a key: the handler's own close.</summary>
+    public void PressEscapeInHistoryForReview() => HideHistory();
+
+    // ── Bookmarks ────────────────────────────────────────────────────────
+
+    /// <summary>Ctrl+D's path, with the confirmation kept inside the window.</summary>
+    public void AddBookmarkForReview() => RunShortcut(ShortcutCommand.AddBookmark);
+
+    public bool BookmarkConfirmationOpenForReview => BookmarkFlyout.IsOpen;
+
+    /// <summary>How many times the confirmation has finished closing (its Closed event), which comes after IsOpen is false.</summary>
+    public int BookmarkConfirmationsClosedForReview => _confirmationsClosed;
+
+    /// <summary>What the confirmation says: "Bookmark added" or "Already in your bookmarks".</summary>
+    public string BookmarkConfirmationTextForReview => BookmarkStatus.Text;
+
+    /// <summary>The name the confirmation's text box shows.</summary>
+    public string BookmarkConfirmationNameForReview => BookmarkNameBox.Text;
+
+    /// <summary>Types a name in the confirmation's box and presses Enter there: the handler's own path, no key.</summary>
+    public void RenameInConfirmationForReview(string name)
+    {
+        BookmarkNameBox.Text = name;
+        HideBookmarkConfirmation();
+    }
+
+    /// <summary>The confirmation's Remove button, by its own handler.</summary>
+    public void RemoveInConfirmationForReview() => RemoveConfirmed();
+
+    public string BookmarksPathForReview => _bookmarksPath;
+
+    public int BookmarksCountForReview => _bookmarks.Count;
+
+    /// <summary>The bookmarks shortcut, with the flyout kept inside the window as a click's is.</summary>
+    public void ShowBookmarksForReview()
+    {
+        BookmarksFlyout.ShouldConstrainToRootBounds = true;
+        RunShortcut(ShortcutCommand.ShowBookmarks);
+    }
+
+    public bool BookmarksFlyoutOpenForReview => BookmarksFlyout.IsOpen;
+
+    /// <summary>The bookmarks list's lines as shown: "name | domain".</summary>
+    public IReadOnlyList<string> BookmarkRowsForReview => [.. _bookmarkLines.Select(l => $"{l.Title} | {l.Domain}")];
+
+    public bool BookmarksEmptyShownForReview => BookmarksEmpty.Visibility == Visibility.Visible;
+
+    public string BookmarksEmptyTextForReview => BookmarksEmpty.Text;
+
+    /// <summary>Rename on a line, then a new name and Enter: the handlers' own paths, no key.</summary>
+    public void RenameBookmarkLineForReview(int index, string name)
+    {
+        BookmarkLine line = _bookmarkLines[index];
+        BeginRenameLine(line);
+        CommitRenameLine(line, name);
+    }
+
+    /// <summary>Remove in a line's menu, by its own handler.</summary>
+    public void RemoveBookmarkLineForReview(int index) => RemoveBookmarkLine(_bookmarkLines[index]);
+
+    /// <summary>Escape in the bookmarks list. Not a key: the handler's own close.</summary>
+    public void PressEscapeInBookmarksForReview() => HideBookmarks();
+
     /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
     public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 
@@ -151,13 +235,16 @@ public sealed partial class BrowserWindow
 
     public bool MediaCardShownForReview => MediaCard.Visibility == Visibility.Visible;
 
-    public string MediaTitleForReview => MediaTitleText.Text;
+    public double MediaCardHeightForReview => MediaCard.ActualHeight;
 
-    public string MediaArtistForReview => MediaArtistText.Text;
+    public string MediaTitleForReview => _mediaShownTitle;
+
+    public string MediaArtistForReview => _mediaShownArtist;
 
     /// <summary>Every text the media card shows now (each TextBlock under it), as a person reads the card.
-    /// Read only: what the card says about the tab that plays is judged by the walk, not changed here.</summary>
-    public IReadOnlyList<string> MediaCardTextsForReview => [.. FindAll<TextBlock>(MediaCard).Select(t => t.Text)];
+    /// With the title button's tooltip, which holds the whole title and the site. Read only: what the card says about the tab that plays is judged by the walk, not changed here.</summary>
+    public IReadOnlyList<string> MediaCardTextsForReview => [.. FindAll<TextBlock>(MediaCard).Select(t => t.Text),
+         Microsoft.UI.Xaml.Controls.ToolTipService.GetToolTip(MediaTitleButton) as string ?? ""];
 
     /// <summary>What the panel shows to name an item: the title as its line reads it, and the site name
     /// the field shows for its address (empty when the page is not on the web). Empty list for an unknown item.</summary>
@@ -173,8 +260,30 @@ public sealed partial class BrowserWindow
 
     public bool MediaMutedForReview => _mediaItem?.View?.CoreWebView2?.IsMuted ?? false;
 
+    /// <summary>Runs a script in the page of an item, shown or not, and returns its JSON result (empty
+    /// when the item has no page): what the walk reads of a tab it has left.</summary>
+    public async Task<string> ExecuteScriptForReviewAsync(Guid id, string script)
+    {
+        if (!_byId.TryGetValue(id, out PanelItem? panel) || panel.View?.CoreWebView2 is not { } core) return "";
+        return await core.ExecuteScriptAsync(script);
+    }
+
+    /// <summary>Whether the item's page counts as playing sound (the state the card and the automatic
+    /// picture-in-picture read).</summary>
+    public bool IsPlayingForReview(Guid id) => _byId.TryGetValue(id, out PanelItem? panel) && panel.IsPlaying;
+
     /// <summary>The item the card follows.</summary>
     public Guid? MediaItemForReview => _mediaItem?.Item.Id;
+
+    /// <summary>The bar set to a fraction of the duration, as a key or the automation sets it; false while the bar is hidden.</summary>
+    public bool SeekMediaForReview(double fraction)
+    {
+        if (MediaSeekSlider.Visibility != Visibility.Visible) return false;
+        MediaSeekSlider.Value = MediaSeekSlider.Maximum * fraction;
+        return true;
+    }
+
+    public bool MediaSeekShownForReview => MediaSeekSlider.Visibility == Visibility.Visible;
 
     public bool MediaNextEnabledForReview => MediaNextButton.IsEnabled;
 
@@ -185,6 +294,12 @@ public sealed partial class BrowserWindow
     public bool ClickMediaMuteForReview() => InvokeByAutomation(MediaMuteButton);
 
     public bool ClickMediaCloseForReview() => InvokeByAutomation(MediaCloseButton);
+
+    public bool MediaRailShownForReview => MediaRailButton.Visibility == Visibility.Visible;
+
+    public string MediaRailTipForReview => Microsoft.UI.Xaml.Controls.ToolTipService.GetToolTip(MediaRailButton) as string ?? "";
+
+    public bool ClickMediaRailForReview() => MediaRailShownForReview && InvokeByAutomation(MediaRailButton);
 
     public bool ClickMediaTitleForReview() => InvokeByAutomation(MediaTitleButton);
 

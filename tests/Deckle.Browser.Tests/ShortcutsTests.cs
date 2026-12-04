@@ -34,10 +34,16 @@ public sealed class ShortcutsTests
     [InlineData("Left", false, false, true, ShortcutCommand.Back)]
     [InlineData("Tab", true, true, false, ShortcutCommand.PreviousTab)]
     [InlineData("N", true, true, false, ShortcutCommand.PrivateWindow)]
+    [InlineData("S", true, false, false, ShortcutCommand.SavePage)]
     [InlineData("C", true, true, false, ShortcutCommand.CopyAddress)]
+    [InlineData("S", true, true, false, ShortcutCommand.CapturePage)]
     [InlineData("F11", false, false, false, ShortcutCommand.FullScreen)]
+    [InlineData("F9", false, false, false, ShortcutCommand.ReaderView)]
     [InlineData("B", true, false, false, ShortcutCommand.TogglePanel)]
     [InlineData("J", true, false, false, ShortcutCommand.ShowDownloads)]
+    [InlineData("H", true, false, false, ShortcutCommand.ShowHistory)]
+    [InlineData("D", true, false, false, ShortcutCommand.AddBookmark)]
+    [InlineData("O", true, true, false, ShortcutCommand.ShowBookmarks)]
     [InlineData("Q", true, true, false, ShortcutCommand.Quit)]
     [InlineData("F6", false, false, false, ShortcutCommand.NextPane)]
     [InlineData("F6", false, true, false, ShortcutCommand.PreviousPane)]
@@ -47,6 +53,13 @@ public sealed class ShortcutsTests
     [InlineData("PageDown", true, true, false, ShortcutCommand.MoveTabDown)]
     public void AGestureFindsItsCommand(string key, bool ctrl, bool shift, bool alt, ShortcutCommand expected) =>
         Assert.Equal(expected, Shortcuts.Find(new KeyGesture(key, ctrl, shift, alt)));
+
+    [Fact]
+    public void BookmarkShortcutsAreNotForAppWindows()
+    {
+        Assert.False(Shortcuts.WorksInApp(ShortcutCommand.AddBookmark));
+        Assert.False(Shortcuts.WorksInApp(ShortcutCommand.ShowBookmarks));
+    }
 
     [Fact]
     public void PrintHasItsGesture() =>
@@ -59,13 +72,14 @@ public sealed class ShortcutsTests
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
     }
 
-    // Ctrl+Q must never close the browser; Ctrl+S waits for the maintainer.
+    // Ctrl+Q must never close the browser.
     [Fact]
-    public void CtrlQAndCtrlSAreBoundToNothing()
-    {
+    public void CtrlQIsBoundToNothing() =>
         Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
-        Assert.Null(Shortcuts.Find(new KeyGesture("S", Ctrl: true)));
-    }
+
+    [Fact]
+    public void CapturingThePageWorksInAnAppWindowToo() =>
+        Assert.True(Shortcuts.WorksInApp(ShortcutCommand.CapturePage));
 
     [Fact]
     public void TheClosedTabsComeBackMostRecentFirstAndABlankPageIsNotKept()
