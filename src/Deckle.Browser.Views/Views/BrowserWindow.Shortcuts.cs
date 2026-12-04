@@ -1,6 +1,7 @@
 using Microsoft.UI.Input;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
@@ -36,6 +37,7 @@ public sealed partial class BrowserWindow
         if (e.Key == VirtualKey.Escape) OnFullScreenEscape();
 
         var gesture = new KeyGesture(e.Key.ToString(), IsDown(VirtualKey.Control), IsDown(VirtualKey.Shift), IsDown(VirtualKey.Menu));
+        if (HandleTextRedoKey(gesture, FocusManager.GetFocusedElement(Content.XamlRoot) as TextBox)) { e.Handled = true; return; }
         // In an app's window, a key that means tabs or the panel stays the page's.
         if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return;
         e.Handled = true;
@@ -49,6 +51,23 @@ public sealed partial class BrowserWindow
         if (Shortcuts.Find(gesture) is not { } command || (_app is not null && !Shortcuts.WorksInApp(command))) return false;
         DispatcherQueue.TryEnqueue(() => RunShortcut(command));
         return true;
+    }
+
+    // Redo in the browser's own text fields (the address field, the find bar's
+    // box, any TextBox of the window), once for the window: Ctrl+Shift+Z redoes
+    // when the box can, Ctrl+Y does nothing (RedoKey, spec rule 10). The box's
+    // own Ctrl+Y would run after this tunnelling handler, so handling the key
+    // here is what stops it. True when the key is taken.
+    private static bool HandleTextRedoKey(KeyGesture gesture, TextBox? box)
+    {
+        if (box is null) return false;
+        if (RedoKey.IsRefused(gesture)) return true;
+        if (RedoKey.IsAccepted(gesture) && box.CanRedo)
+        {
+            box.Redo();
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Runs what a shortcut asks, as its keys do.</summary>

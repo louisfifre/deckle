@@ -664,6 +664,52 @@ internal static class ComfortWalk
             await Task.Delay(600);
             Check(!browser.FindBarShownForReview, "the find bar opened while a field of the page had the focus");
         });
+        // Spec rules 10 and 14: no spell checking, and redo is Ctrl+Shift+Z, never Ctrl+Y.
+        await Gesture("no-spellcheck", async s =>
+        {
+            s.Via = "a read of the page's own spellcheck properties";
+            await browser.ExecuteScriptAsync("(function(){var i=document.createElement('input');i.id='redo';document.body.appendChild(i);})()");
+            Check(await browser.ExecuteScriptAsync("document.documentElement.spellcheck") == "false", "the page's root still checks spelling");
+            Check(await browser.ExecuteScriptAsync("document.getElementById('redo').spellcheck") == "false", "a field of the page still checks spelling");
+        });
+        await Gesture("redo-in-page-field", async s =>
+        {
+            s.Via = "keys posted to the engine's input window while a field of the page has the focus";
+            browser.FocusPageForReview();
+            await Task.Delay(300);
+            await browser.ExecuteScriptAsync("document.getElementById('redo').focus()");
+            await Task.Delay(300);
+            Check(EngineKeys.Type('a') && EngineKeys.Type('b'), "the page's input window is not focused");
+            await WaitScriptIs("document.getElementById('redo').value", "\"ab\"", "the page's field holds the typed ab");
+            s.Mark();
+            Check(EngineKeys.PressWithCtrl(0x5A), "the page's input window is not focused");
+            await WaitUntilScriptIsNot("document.getElementById('redo').value", "\"ab\"", "the field undone");
+            string undone = await browser.ExecuteScriptAsync("document.getElementById('redo').value");
+            Check(EngineKeys.PressWithCtrl(0x59), "the page's input window is not focused");
+            await Task.Delay(500);
+            string afterY = await browser.ExecuteScriptAsync("document.getElementById('redo').value");
+            Check(afterY == undone, $"Ctrl+Y redid the field ({afterY} after {undone})");
+            Check(EngineKeys.PressWithCtrlShift(0x5A), "the page's input window is not focused");
+            await WaitUntilScriptIsNot("document.getElementById('redo').value", undone, "the field redone by Ctrl+Shift+Z");
+        });
+        await Gesture("redo-in-address-field", async s =>
+        {
+            s.Via = "keys posted to the window with the address field focused (no key of the keyboard is pressed)";
+            Check(browser.TypeAddressForReview(""), $"the address field did not take the focus ({browser.TypeAddressNote})");
+            await Task.Delay(200);
+            Check(EngineKeys.Type('a') && EngineKeys.Type('b'), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview == "ab", "the address field holds the typed ab");
+            s.Mark();
+            Check(EngineKeys.PressWithCtrl(0x5A), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview != "ab", "the address field undone");
+            string undone = browser.AddressTextForReview;
+            Check(EngineKeys.PressWithCtrl(0x59), "no window has the focus");
+            await Task.Delay(500);
+            Check(browser.AddressTextForReview == undone, $"Ctrl+Y redid the address field ({browser.AddressTextForReview})");
+            Check(EngineKeys.PressWithCtrlShift(0x5A), "no window has the focus");
+            await WaitUntil(() => browser.AddressTextForReview != undone, "the address field redone by Ctrl+Shift+Z");
+            browser.PressEscapeInAddressForReview();
+        });
         await Note($"type in a page field: bar shown {browser.FindBarShownForReview} (expected False)");
         browser.CloseTab(haystack);
         await browser.SelectAsync(home);
