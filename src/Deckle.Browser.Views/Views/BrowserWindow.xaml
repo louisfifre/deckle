@@ -460,7 +460,7 @@
                              the same button (ShowHistory): the list is virtualized, the
                              page lines and the day headers are rows of one list. -->
                         <Grid.Resources>
-                            <Flyout x:Name="HistoryFlyout" Placement="Top" Opening="OnHistoryOpening">
+                            <Flyout x:Name="HistoryFlyout" Placement="Top" Opening="OnHistoryOpening" Closed="OnHistoryClosed">
                                 <StackPanel Width="320" Spacing="8">
                                     <TextBlock x:Name="HistoryEmpty"
                                                x:Uid="BrowserHistoryEmpty"

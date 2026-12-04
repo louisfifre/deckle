@@ -477,7 +477,7 @@ internal static class ComfortWalk
         {
             s.Via = "the keys posted to the engine's input window (no key of the keyboard is pressed)";
             browser.FocusPageForReview();
-            await Task.Delay(300);
+            await WaitUntil(EngineKeys.FocusIsEngineInput, "the page's input window has the focus");
             const string Ratio = "String(window.devicePixelRatio)";
             string start = await browser.ExecuteScriptAsync(Ratio);
             Check(browser.ZoomKeyWindowsForReview > 0, "no engine input window carries the zoom keys");
