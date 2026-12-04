@@ -1234,7 +1234,7 @@ public class ToolBehaviourTests
         Assert.Contains("geometry-group", Added(w, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
 
         text = await DrawOnWork(w, new ShapeSpec("component", "Small", 0, 0, 50, 0, Component: "Panel"));
-        Assert.EndsWith("180×100 (asked 50×100: its shapes do not fit smaller)", text);
+        Assert.EndsWith("180×100 (asked 50×100: its shapes do not fit smaller; « Pied » sets the width: hide or narrow it first)", text);
     }
 
     [Fact]
@@ -1257,7 +1257,7 @@ public class ToolBehaviourTests
         Assert.Contains("geometry-group", Named(page, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
 
         text = await ChangeOnWork(w, new ShapeChange("Card", "Box", X: 50, Width: 20));
-        Assert.Contains("at 50,10 size 180×150 (asked 20×150: its shapes do not fit smaller)", text);
+        Assert.Contains("at 50,10 size 180×150 (asked 20×150: its shapes do not fit smaller; « Pied » sets the width: hide or narrow it first)", text);
         Assert.Equal(50.0 + 180 - 10 - 20, Named(page, "Fermer")["x"]!.GetValue<double>());
         Assert.Equal(60.0, Named(page, "Titre")["x"]!.GetValue<double>());
     }

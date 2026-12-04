@@ -223,7 +223,7 @@ public static class ComponentInstance
         text.Remove("positionData");
     }
 
-    public sealed record Resized(double Width, double Height, IReadOnlyDictionary<Guid, Rect> Rects);
+    public sealed record Resized(double Width, double Height, IReadOnlyDictionary<Guid, Rect> Rects, string? Floor = null);
 
     /// <summary>
     /// The boxes of an instance (root first) once it is width by height, null keeping the axis. A shape that spans the
@@ -238,7 +238,7 @@ public static class ComponentInstance
         var kids = shapes.Skip(1).Select(k => (k.Id, Box: R(k.Shape), Label: IsLabel(k.Shape))).ToList();
         var label = kids.FirstOrDefault(k => k.Label).Id;
 
-        static (double Total, List<(double Start, double Length)> Parts) Axis(
+        static (double Total, List<(double Start, double Length)> Parts, int Limit) Axis(
             IReadOnlyList<(double Start, double Length, bool Label)> parts, double total, double? asked)
         {
             var info = parts.Select(p =>
@@ -247,11 +247,13 @@ public static class ComponentInstance
                 var stretches = p.Label || (p.Start <= 1 && far <= 1);
                 return (p.Start, p.Length, Far: far, Stretches: stretches, Centered: !stretches && Math.Abs(p.Start - far) <= 2);
             }).ToList();
-            var floor = info.Select(p => p.Stretches ? 1 - p.Length : p.Centered ? -2 * Math.Min(p.Start, p.Far) : -Math.Max(p.Start, p.Far)).Append(1 - total).Max();
+            var floors = info.Select(p => p.Stretches ? 1 - p.Length : p.Centered ? -2 * Math.Min(p.Start, p.Far) : -Math.Max(p.Start, p.Far)).ToList();
+            var floor = floors.Append(1 - total).Max();
             var delta = Math.Max((asked ?? total) - total, floor);
+            var limit = (asked ?? total) - total < floor && floors.Count > 0 && floors.Max() >= 1 - total ? floors.IndexOf(floors.Max()) : -1;
             return (total + delta, info.Select(p => p.Stretches ? (p.Start, p.Length + delta)
                 : p.Centered ? (p.Start + delta / 2, p.Length)
-                : p.Start <= p.Far ? (p.Start, p.Length) : (p.Start + delta, p.Length)).ToList());
+                : p.Start <= p.Far ? (p.Start, p.Length) : (p.Start + delta, p.Length)).ToList(), limit);
         }
 
         var across = Axis(kids.Select(k => (k.Box.X - root.X, k.Box.Width, k.Id == label && label != Guid.Empty)).ToList(), root.Width, width);
@@ -264,7 +266,9 @@ public static class ComponentInstance
             var box = new Rect(root.X + across.Parts[i].Start, root.Y + down.Parts[i].Start, across.Parts[i].Length, down.Parts[i].Length);
             if (Differs(box, kids[i].Box)) rects[kids[i].Id] = box;
         }
-        return new Resized(across.Total, down.Total, rects);
+        string Named(int i) => $"« {shapes[i + 1].Shape["name"]?.GetValue<string>()} »";
+        var floor = string.Join(", ", new[] { across.Limit < 0 ? null : $"{Named(across.Limit)} sets the width", down.Limit < 0 ? null : $"{Named(down.Limit)} sets the height" }.OfType<string>());
+        return new Resized(across.Total, down.Total, rects, floor.Length == 0 ? null : floor);
     }
 
     private static bool Differs(Rect a, Rect b) =>

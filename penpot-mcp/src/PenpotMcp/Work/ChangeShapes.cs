@@ -320,6 +320,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.Opacity is { } layerOpacity) { sets.Add(("opacity", layerOpacity)); said.Add($"opacity {Workspace.Num(layerOpacity)}"); }
             var moved = (X: 0.0, Y: 0.0);
             IReadOnlyDictionary<Guid, Rect> stretched = new Dictionary<Guid, Rect>();
+            string? floor = null;
             if (c.Places)
             {
                 static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
@@ -334,6 +335,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     var resized = ComponentInstance.Resize(Within(objects, id).Select(kv => (kv.Key, kv.Value)).Prepend((id, shape)).ToList(), c.Width, c.Height);
                     r = r with { Width = resized.Width, Height = resized.Height };
                     stretched = resized.Rects;
+                    floor = resized.Floor;
                 }
                 copy["width"] = r.Width;
                 copy["height"] = r.Height;
@@ -343,7 +345,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     sets.Add(("content", Shapes.Remapped(pathContent, new Rect(D(shape["x"]), D(shape["y"]), D(shape["width"]), D(shape["height"])), r)));
                 if (isText && !content) sets.Add(("position-data", null));
                 if (c.Width is not null && ComponentInstance.AutoWidth(shape)) sets.Add(("grow-type", "fixed"));
-                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)}{FrameWords(frame, c)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");
+                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)}{FrameWords(frame, c)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height, floor)}");
             }
             if (shape["shapeRef"] is not null)
             {
@@ -513,9 +515,10 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 : null;
         var kept = ComponentInstance.Override(added, name, c.Text ?? Carried(ComponentInstance.IsLabel, ComponentInstance.IsLabel), glyph ?? Carried(ComponentInstance.IsGlyphText, ComponentInstance.IsGlyphText), slots);
         var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
-        ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, place.Width, place.Height));
+        var resizedBoxes = ComponentInstance.Resize(boxes, place.Width, place.Height);
+        ComponentInstance.Apply(boxes, resizedBoxes);
         var placed = boxes[0].Item2;
-        var placedWords = c.Places ? $", at {Workspace.Num(D(placed["x"]) - frameX)},{Workspace.Num(D(placed["y"]) - frameY)}{FrameWords(frame, c)} size {Workspace.Num(D(placed["width"]))}×{Workspace.Num(D(placed["height"]))}{Draw.AskedWords(place.Width, place.Height, D(placed["width"]), D(placed["height"]))}" : "";
+        var placedWords = c.Places ? $", at {Workspace.Num(D(placed["x"]) - frameX)},{Workspace.Num(D(placed["y"]) - frameY)}{FrameWords(frame, c)} size {Workspace.Num(D(placed["width"]))}×{Workspace.Num(D(placed["height"]))}{Draw.AskedWords(place.Width, place.Height, D(placed["width"]), D(placed["height"]), resizedBoxes.Floor)}" : "";
         var hidden = Workspace.ReplacedName(name);
         updates.Add(nested
             ? ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden), ("component-id", null), ("component-file", null), ("shape-ref", null))

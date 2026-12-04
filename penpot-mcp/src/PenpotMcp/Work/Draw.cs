@@ -260,7 +260,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     ComponentInstance.Apply(boxes, resized);
                     overflows.AddRange(ComponentInstance.ChangedTexts(boxes.Select(b => b.Item2)).Select(TextFit.Warning).OfType<string>());
                     (w, h) = (resized.Width, resized.Height);
-                    asked = AskedWords(s.Width > 0 ? s.Width : w, s.Height > 0 ? s.Height : h, w, h);
+                    asked = AskedWords(s.Width > 0 ? s.Width : w, s.Height > 0 ? s.Height : h, w, h, resized.Floor);
                     changes.AddRange(added);
                     if (shown.Length > 0) where += $", {shown}";
                     break;
@@ -300,10 +300,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             ? $"Nothing was drawn. {errors[0]}"
             : $"Nothing was drawn; {errors.Count} shapes need a fix:\n- " + string.Join("\n- ", errors));
 
-    internal static string AskedWords(double askedWidth, double askedHeight, double width, double height) =>
+    internal static string AskedWords(double askedWidth, double askedHeight, double width, double height, string? floor = null) =>
         Math.Abs(askedWidth - width) < 0.01 && Math.Abs(askedHeight - height) < 0.01
             ? ""
-            : $" (asked {Num(askedWidth)}×{Num(askedHeight)}: its shapes do not fit smaller)";
+            : $" (asked {Num(askedWidth)}×{Num(askedHeight)}: its shapes do not fit smaller{(floor is null ? "" : $"; {floor}: hide or narrow it first")})";
 
     private static string Num(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 
