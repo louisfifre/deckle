@@ -18,6 +18,8 @@ internal sealed partial class ContentBar : UserControl
     private readonly Dictionary<bool, RadioMenuFlyoutItem> _directions = [];
     private readonly Dictionary<FileGrouping, RadioMenuFlyoutItem> _groupings = [];
     private readonly MenuFlyout _filterMenu = new();
+    private readonly MenuFlyoutSeparator _propertiesSeparator = new();
+    private readonly MenuFlyoutSubItem _propertiesMenu = new() { Text = FoldersText.Get("ContentBar_View_Properties") };
     private IReadOnlyList<MapFileFamily> _families = [];
     private int _hidden;
 
@@ -61,6 +63,15 @@ internal sealed partial class ContentBar : UserControl
     internal void ChooseDirection(bool descending) => Change(Options with { Descending = descending });
 
     internal void ChooseGroup(FileGrouping group) => Change(Options with { Group = group });
+
+    // A property of the large rows' line, ticked or unticked as a click does;
+    // the choice is kept by ViewProperties and the view that shows it follows.
+    internal void ChooseLargeRowsProperty(string id, bool shown)
+    {
+        ViewProperties choice = FoldersToolCatalog.ViewProperties;
+        if (shown) choice.Add(PropertyView.LargeRows, id);
+        else choice.Remove(PropertyView.LargeRows, id);
+    }
 
     internal void ChooseFamily(MapFileFamily family, bool shown) => Change(Options with
     {
@@ -124,8 +135,37 @@ internal sealed partial class ContentBar : UserControl
             _displays[display] = item;
             menu.Items.Add(item);
         }
+        // The properties of the large rows' line, offered while that is the
+        // view; built each time the menu opens, so a property made since is there.
+        menu.Items.Add(_propertiesSeparator);
+        menu.Items.Add(_propertiesMenu);
+        menu.Opening += (_, _) => BuildPropertiesMenu();
         return menu;
     }
+
+    private void BuildPropertiesMenu()
+    {
+        ViewProperties choice = FoldersToolCatalog.ViewProperties;
+        _propertiesMenu.Items.Clear();
+        foreach (string id in ViewProperties.Offered(FoldersToolCatalog.ItemProperties))
+        {
+            string chosen = id;
+            _propertiesMenu.Items.Add(Toggle(ListColumn.NameOf(id), choice.Shows(PropertyView.LargeRows, id),
+                shown => ChooseLargeRowsProperty(chosen, shown)));
+        }
+    }
+
+    // For the self-check: the toggles the Properties submenu holds, with their state.
+    internal IReadOnlyList<(string Text, bool IsChecked)> LargeRowsPropertiesForReview
+    {
+        get
+        {
+            BuildPropertiesMenu();
+            return [.. _propertiesMenu.Items.OfType<ToggleMenuFlyoutItem>().Select(i => (i.Text, i.IsChecked))];
+        }
+    }
+
+    internal bool PropertiesMenuShownForReview => _propertiesMenu.Visibility == Visibility.Visible;
 
     private MenuFlyout BuildSortMenu()
     {
@@ -224,6 +264,9 @@ internal sealed partial class ContentBar : UserControl
 
     private void Refresh()
     {
+        Visibility properties = Display == FileListDisplay.LargeRows ? Visibility.Visible : Visibility.Collapsed;
+        _propertiesSeparator.Visibility = properties;
+        _propertiesMenu.Visibility = properties;
         ViewButton.Content = Label("ContentBar_View", FoldersText.Get(Display switch
         {
             FileListDisplay.LargeRows => "Display_LargeRows",

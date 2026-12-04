@@ -74,6 +74,15 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     // A mark of the bar's Filter, ticked or unticked as a click does.
     public void ChooseMarkForReview(FileMark mark, bool shown) => Bar.ChooseMark(mark, shown);
 
+    // A property of the large rows' line, ticked or unticked in the bar's View
+    // menu as a click does; the toggles of that submenu with their state, and
+    // whether the submenu is shown (only while Large rows is the view).
+    public void ChooseLargeRowsPropertyForReview(string id, bool shown) => Bar.ChooseLargeRowsProperty(id, shown);
+
+    public IReadOnlyList<(string Text, bool IsChecked)> LargeRowsPropertiesForReview => Bar.LargeRowsPropertiesForReview;
+
+    public bool LargeRowsPropertiesMenuShownForReview => Bar.PropertiesMenuShownForReview;
+
     public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
 
     // The families the bar's Filter offers now.
