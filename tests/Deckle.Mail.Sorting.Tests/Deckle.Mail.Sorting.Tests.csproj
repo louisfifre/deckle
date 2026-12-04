@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The xunit.v3 / MTP harness comes from tests\Directory.Build.props. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Deckle.Mail.Sorting\Deckle.Mail.Sorting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The synthetic mails and what a correct reading finds in them. -->
+    <None Include="Corpus\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "invoice",
+  "why": "A plain-text French mail with a real PDF attachment and an RFC 2047 sender name.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-15", "time": null },
+  "matterNumbers": ["FA-2026-11842"],
+  "titleMentionsAny": ["facture", "électricité"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "montant de 84,20 €"
+  }
+}

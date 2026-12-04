@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "delivery",
+  "why": "An HTML-only English mail whose logo is an inline cid image, so it carries no attachment.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["NB-77120"],
+  "titleMentionsAny": ["order", "shipped", "arrive"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "has shipped and will arrive"
+  }
+}
