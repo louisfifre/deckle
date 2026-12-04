@@ -37,6 +37,8 @@ internal sealed partial class ContentBar : UserControl
         GroupButton.Flyout = BuildGroupMenu();
         FilterButton.Flyout = _filterMenu;
         BuildFilterMenu();
+        ApplyButton.Content = FoldersText.Get("Apply_Button");
+        StopApplyingButton.Content = FoldersText.Get("Apply_Stop");
         Refresh();
     }
 
@@ -47,6 +49,11 @@ internal sealed partial class ContentBar : UserControl
     public event Action<FileListDisplay>? DisplayChosen;
 
     public event Action? OptionsChanged;
+
+    // "Apply marks…" and the Stop beside the progress, which the window answers.
+    public event Action? ApplyRequested;
+
+    public event Action? StopApplyRequested;
 
     // ── What the menus call ───────────────────────────────────────────────
 
@@ -119,6 +126,43 @@ internal sealed partial class ContentBar : UserControl
         _hidden = hidden;
         Refresh();
     }
+
+    // "Apply marks…" is offered while the files of the view hold a Delete mark.
+    internal void SetApplyAvailable(bool available) =>
+        ApplyButton.Visibility = available && Applying.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed;
+
+    internal void ShowApplying(int total)
+    {
+        ApplyButton.Visibility = Visibility.Collapsed;
+        ApplyingBar.Maximum = total;
+        ApplyingBar.Value = 0;
+        ApplyingText.Text = FoldersText.Format("Apply_Progress_Format", 0, total);
+        StopApplyingButton.IsEnabled = true;
+        Applying.Visibility = Visibility.Visible;
+    }
+
+    internal void ReportApplying(int done, int total)
+    {
+        ApplyingBar.Value = done;
+        ApplyingText.Text = FoldersText.Format("Apply_Progress_Format", done, total);
+    }
+
+    // The tool says whether to offer the button again once it has read the folder.
+    internal void HideApplying() => Applying.Visibility = Visibility.Collapsed;
+
+    private void OnApplyClick(object sender, RoutedEventArgs e) => ApplyRequested?.Invoke();
+
+    private void OnStopApplyingClick(object sender, RoutedEventArgs e)
+    {
+        StopApplyingButton.IsEnabled = false;
+        StopApplyRequested?.Invoke();
+    }
+
+    internal bool ApplyShownForReview => ApplyButton.Visibility == Visibility.Visible;
+
+    internal bool ApplyingShownForReview => Applying.Visibility == Visibility.Visible;
+
+    internal string ApplyTextForReview => ApplyButton.Content as string ?? "";
 
     // For the self-check: the four buttons, and the families the filter offers.
     internal IReadOnlyList<DropDownButton> ButtonsForReview => [ViewButton, SortButton, FilterButton, GroupButton];

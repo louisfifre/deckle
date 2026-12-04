@@ -35,4 +35,9 @@ internal sealed class SizesFilesHost(IFoldersToolHost window, Action<string?, UI
         window.SetFilterState(familiesPresent, hidden);
 
     public void SetBarCommands(UIElement? commands) => window.SetBarCommands(commands);
+
+    public void SetMarksInView(string? folder, int deletes, Func<IReadOnlyList<PhotoFile>>? files) =>
+        window.SetMarksInView(folder, deletes, files);
+
+    public bool ApplyingMarks => window.ApplyingMarks;
 }

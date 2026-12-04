@@ -188,8 +188,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     }
 
     // "215 unmarked · 160 to keep · 37 to delete" (12.4). What is left
-    // to sort leads, in the stronger weight the board gives it. Applying is
-    // the main command while there is something to delete.
+    // to sort leads, in the stronger weight the board gives it.
     private void ShowCounts()
     {
         MarkCounts counts = Counts();
@@ -200,15 +199,16 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         UnmarkedRun.Text = FoldersText.Format("Photos_Count_Unmarked_Format", counts.Unmarked);
         KeepRun.Text = FoldersText.Format("Photos_Count_Keep_Format", counts.Keep);
         DeleteRun.Text = FoldersText.Format("Photos_Count_Delete_Format", counts.Delete);
-        Counters.Visibility = _all.Count == 0 || _applying ? Visibility.Collapsed : Visibility.Visible;
+        Counters.Visibility = _all.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         // A folder with no photo has nothing to apply:
         // the row is empty and the message below says why (Open 33).
         Commands.Visibility = _tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
-        bool somethingToApply = counts.Delete > 0;
-        ApplyButton.IsEnabled = somethingToApply && !_applying;
-        ApplyButton.Style = ButtonStyle(somethingToApply ? "AccentButtonStyle" : "DefaultButtonStyle");
+        // "Apply marks…" is the window's: it offers it while the photos shown
+        // hold a Delete mark, and asks for them when the person applies.
+        _host.SetMarksInView(_shownFolder, counts.Delete,
+            () => [.. _tiles.Select(t => t.Photo)]);
     }
 
     // The two bars about the marks file, from the store just shown: a damaged
@@ -306,7 +306,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void MarkSelection(FileMark mark)
     {
         IReadOnlyList<PhotoTile> targets = _largeTile is { } large ? [large] : SelectedTiles();
-        if (targets.Count == 0 || _applying) return;
+        if (targets.Count == 0 || _host.ApplyingMarks) return;
         FileMark next = targets.All(t => t.Mark == mark) ? FileMark.None : mark;
         SetMark(targets, next);
     }
@@ -513,8 +513,6 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
     private void ApplyLabels()
     {
         DescribeButton.Content = FoldersText.Get("Photos_Describe_Folder");
-        ApplyButton.Content = FoldersText.Get("Photos_Apply");
-        StopApplyingButton.Content = FoldersText.Get("Photos_Apply_Stop");
         AutomationProperties.SetName(Gallery, FoldersText.Get("Photos_Gallery"));
         Label(StopDescribingButton, "Photos_Describe_Stop");
         Label(LeaveLargeButton, "Photos_LeaveLarge");
@@ -533,6 +531,4 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView
         ToolTipService.SetToolTip(element, text);
         AutomationProperties.SetName(element, text);
     }
-
-    private static Style ButtonStyle(string key) => (Style)Application.Current.Resources[key];
 }

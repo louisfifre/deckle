@@ -185,7 +185,7 @@
   <data name="Photos_Count_Unmarked_Format" xml:space="preserve"><value>{0} unmarked</value></data>
   <data name="Photos_Count_Keep_Format" xml:space="preserve"><value> · {0} to keep</value></data>
   <data name="Photos_Count_Delete_Format" xml:space="preserve"><value> · {0} to delete</value></data>
-  <data name="Photos_Apply" xml:space="preserve"><value>Apply marks…</value></data>
+  <data name="Apply_Button" xml:space="preserve"><value>Apply marks…</value></data>
   <data name="Photos_Tile_Keep_Format" xml:space="preserve"><value>{0}, to keep</value></data>
   <data name="Photos_Tile_Delete_Format" xml:space="preserve"><value>{0}, to delete</value></data>
   <data name="Photos_LeaveLarge" xml:space="preserve"><value>Back to the gallery (Esc)</value></data>
@@ -213,17 +213,17 @@
   <data name="Photos_Capture_Place" xml:space="preserve"><value>Location</value></data>
   <data name="Photos_Capture_None" xml:space="preserve"><value>This file holds no capture data.</value></data>
   <data name="Photos_Capture_Unreadable" xml:space="preserve"><value>The capture data of this file can't be read.</value></data>
-  <data name="Photos_Summary_Title_One" xml:space="preserve"><value>{0} photo goes to the Windows Recycle Bin</value></data>
-  <data name="Photos_Summary_Title_Other" xml:space="preserve"><value>{0} photos go to the Windows Recycle Bin</value></data>
-  <data name="Photos_Summary_Weight_Format" xml:space="preserve"><value>{0}. Recoverable until the Recycle Bin is emptied.</value></data>
-  <data name="Photos_Summary_More_Format" xml:space="preserve"><value>+{0}</value></data>
-  <data name="Photos_Summary_Kept_One" xml:space="preserve"><value>{0} photo to keep: nothing changes on the drive.</value></data>
-  <data name="Photos_Summary_Kept_Other" xml:space="preserve"><value>{0} photos to keep: nothing changes on the drive.</value></data>
-  <data name="Photos_Summary_Unmarked_One" xml:space="preserve"><value>{0} unmarked photo: nothing changes.</value></data>
-  <data name="Photos_Summary_Unmarked_Other" xml:space="preserve"><value>{0} unmarked photos: nothing changes.</value></data>
-  <data name="Photos_Summary_Confirm_One" xml:space="preserve"><value>Move {0} photo to the Recycle Bin</value></data>
-  <data name="Photos_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} photos to the Recycle Bin</value></data>
-  <data name="Photos_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Apply_Summary_Title_One" xml:space="preserve"><value>{0} file goes to the Windows Recycle Bin</value></data>
+  <data name="Apply_Summary_Title_Other" xml:space="preserve"><value>{0} files go to the Windows Recycle Bin</value></data>
+  <data name="Apply_Summary_Weight_Format" xml:space="preserve"><value>{0}. Recoverable until the Recycle Bin is emptied.</value></data>
+  <data name="Apply_Summary_More_Format" xml:space="preserve"><value>+{0}</value></data>
+  <data name="Apply_Summary_Kept_One" xml:space="preserve"><value>{0} file to keep: nothing changes on the drive.</value></data>
+  <data name="Apply_Summary_Kept_Other" xml:space="preserve"><value>{0} files to keep: nothing changes on the drive.</value></data>
+  <data name="Apply_Summary_Unmarked_One" xml:space="preserve"><value>{0} unmarked file: nothing changes.</value></data>
+  <data name="Apply_Summary_Unmarked_Other" xml:space="preserve"><value>{0} unmarked files: nothing changes.</value></data>
+  <data name="Apply_Summary_Confirm_One" xml:space="preserve"><value>Move {0} file to the Recycle Bin</value></data>
+  <data name="Apply_Summary_Confirm_Other" xml:space="preserve"><value>Move {0} files to the Recycle Bin</value></data>
+  <data name="Apply_Summary_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <!-- "Rename by date taken…": the item of the menu and the dialog it opens (spec, Sorting photos 10). -->
   <data name="Photos_Menu_RenameByDate" xml:space="preserve"><value>Rename by date taken…</value></data>
   <data name="Photos_Rename_Title" xml:space="preserve"><value>Rename by date taken</value></data>
@@ -247,14 +247,20 @@
   <data name="Photos_Rename_Reason_Failed" xml:space="preserve"><value>Windows refused. It keeps its name.</value></data>
   <data name="Photos_Rename_Unexpected_Title" xml:space="preserve"><value>The photos couldn't be renamed</value></data>
   <data name="Photos_Rename_Unexpected_Message" xml:space="preserve"><value>Something unexpected stopped the renaming. Some photos may have been renamed: the folder is shown as it is now.</value></data>
-  <data name="Photos_Applying_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
-  <data name="Photos_Stayed_One" xml:space="preserve"><value>{0} photo couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
-  <data name="Photos_Stayed_Other" xml:space="preserve"><value>{0} photos couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
-  <data name="Photos_Destroyed_One" xml:space="preserve"><value>{0} photo was permanently deleted instead of going to the Recycle Bin.</value></data>
-  <data name="Photos_Destroyed_Other" xml:space="preserve"><value>{0} photos were permanently deleted instead of going to the Recycle Bin.</value></data>
-  <data name="Photos_Apply_Stop" xml:space="preserve"><value>Stop</value></data>
-  <data name="Photos_ApplyFailed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
-  <data name="Photos_ApplyFailed_Message" xml:space="preserve"><value>Something went wrong. Some photos may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Apply_Progress_Format" xml:space="preserve"><value>Moving to the Recycle Bin: {0} of {1}</value></data>
+  <data name="Apply_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Apply_Stayed_Title_One" xml:space="preserve"><value>{0} file couldn't be moved to the Recycle Bin. It stays in the folder, with its mark.</value></data>
+  <data name="Apply_Stayed_Title_Other" xml:space="preserve"><value>{0} files couldn't be moved to the Recycle Bin. They stay in the folder, with their marks.</value></data>
+  <data name="Apply_Destroyed_Title_One" xml:space="preserve"><value>{0} file was permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Apply_Destroyed_Title_Other" xml:space="preserve"><value>{0} files were permanently deleted instead of going to the Recycle Bin.</value></data>
+  <data name="Apply_Failed_Title" xml:space="preserve"><value>Applying the marks stopped</value></data>
+  <data name="Apply_Failed_Message" xml:space="preserve"><value>Something went wrong. Some files may already be in the Recycle Bin; the folder is shown again as it is now.</value></data>
+  <data name="Apply_Failure_Format" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Apply_Reason_InUse" xml:space="preserve"><value>in use by another program</value></data>
+  <data name="Apply_Reason_AccessDenied" xml:space="preserve"><value>access denied</value></data>
+  <data name="Apply_Reason_NoLongerThere" xml:space="preserve"><value>no longer there</value></data>
+  <data name="Apply_Reason_Stopped" xml:space="preserve"><value>not done, stopped before its turn</value></data>
+  <data name="Apply_Reason_Other" xml:space="preserve"><value>Windows couldn't move it</value></data>
   <data name="Photos_MarksDamaged_Title" xml:space="preserve"><value>The marks of this folder couldn't be read</value></data>
   <data name="Photos_MarksDamaged_Message" xml:space="preserve"><value>The file was damaged. It was set aside, and the photos show as unmarked.</value></data>
   <data name="Marks_NotSaved_Title" xml:space="preserve"><value>Marks couldn't be saved</value></data>

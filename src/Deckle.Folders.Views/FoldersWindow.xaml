@@ -280,12 +280,20 @@
                 <!-- What Windows did not do when the window asked it to, from
                      the pane's menu (File Explorer did not open). Above the
                      centre, whichever tool shows. -->
-                <InfoBar x:Name="WindowNotice"
-                         Grid.Row="0"
-                         Margin="4,0,4,8"
-                         Severity="Warning"
-                         IsClosable="True"
-                         IsOpen="False" />
+                <StackPanel Grid.Row="0">
+                    <InfoBar x:Name="WindowNotice"
+                             Margin="4,0,4,8"
+                             Severity="Warning"
+                             IsClosable="True"
+                             IsOpen="False" />
+
+                    <!-- What "Apply marks…" could not move to the Recycle Bin,
+                         file by file with its reason. Same place in every tool. -->
+                    <InfoBar x:Name="ApplyNotice"
+                             Margin="4,0,4,8"
+                             IsClosable="True"
+                             IsOpen="False" />
+                </StackPanel>
 
                 <!-- The content bar (spec, Moving among folders 7): the one
                      bar of every tool, in this place and of this height. The

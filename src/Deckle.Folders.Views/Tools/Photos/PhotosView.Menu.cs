@@ -1,3 +1,4 @@
+using Deckle.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -55,7 +56,7 @@ internal sealed partial class PhotosView
             Recycle: () => _ = RecycleAsync(tile),
             Mark: mark =>
             {
-                if (!_applying) _ = SetMark(targets, mark);
+                if (!_host.ApplyingMarks) _ = SetMark(targets, mark);
             },
             RenameByDate: () => _ = RenameByDateAsync(targets)));
     }
@@ -80,7 +81,7 @@ internal sealed partial class PhotosView
     // kept stays in the gallery, and the bar says so.
     private async Task RecycleAsync(PhotoTile tile)
     {
-        if (_applying || _place is null) return;
+        if (_host.ApplyingMarks || _place is null) return;
         string path = tile.Photo.Path;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         RecycleOutcome outcome = await Task.Run(() => _bin.RecycleItem(path));
@@ -102,6 +103,16 @@ internal sealed partial class PhotosView
         if (noticeKey is not null) Tell(InfoBarSeverity.Warning, FoldersText.Format(noticeKey, gone.Name));
         string? keep = SelectedTiles().FirstOrDefault(t => t != gone)?.Photo.Path;
         await ShowAsync(place, keep, CancellationToken.None);
+    }
+
+    // The folder the bar below was last used for: it closes when the view shows
+    // another folder, so it never speaks of files that are not on screen.
+    private string? _applyFolder;
+
+    private void CloseApplyResultOutsideItsFolder()
+    {
+        if (_place is not { } place || !FolderPaths.Comparer.Equals(_applyFolder ?? "", place.Path))
+            ApplyResult.IsOpen = false;
     }
 
     private void Tell(InfoBarSeverity severity, string message)

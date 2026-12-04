@@ -130,4 +130,18 @@ public interface IFoldersToolHost
     // each time another tool takes the centre. The same element may be given
     // again; it must not stay in the tool's own tree.
     void SetBarCommands(UIElement? commands);
+
+    // The files of the view the tool shows, filters applied, so the bar offers
+    // "Apply marks…" (spec, "Marking files to keep or delete" 4) while some of
+    // them are marked Delete: the folder they lie in, how many carry that mark,
+    // and the files, asked for only when the person applies. The files carry
+    // their real size, which the confirmation sums. Called again whenever the
+    // files shown or their marks change; a tool with no marks, or none shown,
+    // never calls it, and the window forgets it when another tool takes the
+    // centre. Folders are not files: leave them out.
+    void SetMarksInView(string? folder, int deletes, Func<IReadOnlyList<PhotoFile>>? files);
+
+    // True while the window moves the marked files to the Recycle Bin: a tool
+    // gives no mark meanwhile, or the plan the person confirmed would change.
+    bool ApplyingMarks { get; }
 }

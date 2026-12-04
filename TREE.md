@@ -1314,6 +1314,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Marks/
 │   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
+│   │   │   ├── ApplyFailure.cs
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
@@ -1402,6 +1403,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.Groups.cs
 │   │   ├── FoldersSelfCheck.Map.cs
 │   │   ├── FoldersSelfCheck.Photos.cs
+│   │   ├── FoldersSelfCheck.Posters.cs
 │   │   ├── FoldersSelfCheck.Previews.cs
 │   │   ├── FoldersSelfCheck.Properties.cs
 │   │   ├── FoldersSelfCheck.Search.cs
@@ -1499,14 +1501,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
-│   │   │   │   ├── ApplySummary.cs
 │   │   │   │   ├── PhotoDescriptions.cs
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
-│   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
@@ -1524,6 +1524,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── SizesReview.cs
 │   │   │   │   ├── SizesTool.cs
 │   │   │   │   └── SizesView.cs
+│   │   │   ├── ApplySummary.cs
 │   │   │   ├── ClickToOpen.cs
 │   │   │   ├── ContentBar.xaml
 │   │   │   ├── ContentBar.xaml.cs

@@ -5,10 +5,11 @@ using Microsoft.UI.Xaml.Media;
 namespace Deckle.Folders.Views;
 
 // The summary "Apply marks…" opens before anything moves (board
-// 12.6): how many photos go to the Windows Recycle Bin and what they weigh,
-// that they can be recovered until the bin is emptied, a strip of the first
-// of them, then that the kept and the unmarked photos do not change. Its main
-// button names the act and its count ("Move 37 photos to the Recycle Bin");
+// 12.6, spec "Marking files to keep or delete" 5): how many files go to the
+// Windows Recycle Bin and what they weigh, that they can be recovered until
+// the bin is emptied, a strip of the first of them, then that the kept and
+// the unmarked files do not change. The same in every tool. Its main
+// button names the act and its count ("Move 37 files to the Recycle Bin");
 // "Cancel" leaves everything as it was.
 //
 // A ContentDialog: the system's own surface for a decision that blocks the
@@ -27,24 +28,24 @@ internal static class ApplySummary
         var body = new StackPanel { Spacing = 16, MinWidth = 400 };
 
         var recycle = new StackPanel { Spacing = 12 };
-        recycle.Children.Add(Line(PhotoGlyphs.RecycleBin, FoldersText.Format("Photos_Summary_Weight_Format",
+        recycle.Children.Add(Line(PhotoGlyphs.RecycleBin, FoldersText.Format("Apply_Summary_Weight_Format",
             EntryFormat.Size(plan.RecycleBytes, FoldersText.Culture)), secondary: false));
         recycle.Children.Add(Strip(plan, root, icons));
         body.Children.Add(recycle);
 
         if (plan.KeptUnchanged > 0)
-            body.Children.Add(Line(PhotoGlyphs.Keep, PhotoText.Count("Photos_Summary_Kept", plan.KeptUnchanged), secondary: true));
+            body.Children.Add(Line(PhotoGlyphs.Keep, PhotoText.Count("Apply_Summary_Kept", plan.KeptUnchanged), secondary: true));
         if (plan.Unmarked > 0)
-            body.Children.Add(Line(null, PhotoText.Count("Photos_Summary_Unmarked", plan.Unmarked), secondary: true));
+            body.Children.Add(Line(null, PhotoText.Count("Apply_Summary_Unmarked", plan.Unmarked), secondary: true));
 
         return new ContentDialog
         {
             XamlRoot = root,
             Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
-            Title = PhotoText.Count("Photos_Summary_Title", recycles),
+            Title = PhotoText.Count("Apply_Summary_Title", recycles),
             Content = body,
-            PrimaryButtonText = PhotoText.Count("Photos_Summary_Confirm", recycles),
-            CloseButtonText = FoldersText.Get("Photos_Summary_Cancel"),
+            PrimaryButtonText = PhotoText.Count("Apply_Summary_Confirm", recycles),
+            CloseButtonText = FoldersText.Get("Apply_Summary_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
     }
@@ -106,7 +107,7 @@ internal static class ApplySummary
         {
             strip.Children.Add(new TextBlock
             {
-                Text = FoldersText.Format("Photos_Summary_More_Format", more),
+                Text = FoldersText.Format("Apply_Summary_More_Format", more),
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
                 Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
                 VerticalAlignment = VerticalAlignment.Center,

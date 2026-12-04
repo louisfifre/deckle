@@ -142,6 +142,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _rows = [];
         _groups = null;
         _host.SetFilterState([], 0);
+        ReportMarksInView();
         _lastSelected = null;
         _filling = true;
         try
@@ -252,6 +253,7 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView
         _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden);
 
         _rows = [.. arranged.Entries.Select(e => byPath[e.Path])];
+        ReportMarksInView();
         if (_host.ViewOptions.Group == FileGrouping.None)
         {
             _groups = null;

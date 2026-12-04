@@ -14,6 +14,8 @@ public sealed partial class FoldersWindow : IFoldersToolHost
     {
         Bar.DisplayChosen += display => _centreView?.DisplayChosen(display);
         Bar.OptionsChanged += () => _centreView?.ViewOptionsChanged(Bar.Options);
+        Bar.ApplyRequested += () => _ = ApplyMarksAsync();
+        Bar.StopApplyRequested += StopApplyingMarks;
     }
 
     // The slot and the filter's offer belong to the tool that filled them.
@@ -22,6 +24,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         BarCommands.Content = null;
         Bar.SetFamilies([]);
         Bar.SetHidden(0);
+        ((IFoldersToolHost)this).SetMarksInView(null, 0, null);
     }
 
     FolderViewOptions IFoldersToolHost.ViewOptions => Bar.Options;

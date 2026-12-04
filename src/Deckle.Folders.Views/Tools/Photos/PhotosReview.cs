@@ -91,34 +91,12 @@ public static class PhotosReview
 
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();
 
-    // Returns once the summary is on screen; false when there was nothing to
-    // apply, so no summary opened.
-    public static async Task<bool> OpenApplySummaryAsync(Window window)
-    {
-        PhotosView view = Find(window);
-        var opened = new TaskCompletionSource<bool>();
-        void OnOpened() => opened.TrySetResult(true);
-        view.SummaryOpened += OnOpened;
-        try
-        {
-            Task applying = view.ApplyAsync();
-            Task first = await Task.WhenAny(opened.Task, applying, Task.Delay(TimeSpan.FromSeconds(5)));
-            return first == opened.Task;
-        }
-        finally
-        {
-            view.SummaryOpened -= OnOpened;
-        }
-    }
-
     // "Rename by date taken…" on those photos through the menu's handler: the
     // dialog's lines as it drew them, the dialog then cancelled so nothing
     // moves. Throws when the dialog did not open.
     public static async Task<IReadOnlyList<(string Current, string New)>> RenameByDateAsync(Window window, params string[] names) =>
         await Find(window).RenameByDateForReviewAsync(names, TimeSpan.FromSeconds(10))
             ?? throw new InvalidOperationException("The dialog of Rename by date taken did not open in the photo tool.");
-
-    public static void CloseApplySummary(Window window) => Find(window).CloseSummary();
 
     // ── Descriptions ──────────────────────────────────────────────────────
     //

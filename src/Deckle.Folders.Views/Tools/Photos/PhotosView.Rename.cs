@@ -16,7 +16,7 @@ internal sealed partial class PhotosView
 
     internal async Task RenameByDateAsync(IReadOnlyList<PhotoTile> tiles)
     {
-        if (_applying || _renaming || _place is not { } place || _store is not { } store || tiles.Count == 0) return;
+        if (_host.ApplyingMarks || _renaming || _place is not { } place || _store is not { } store || tiles.Count == 0) return;
         PhotoFile[] photos = [.. tiles.Select(t => t.Photo)];
 
         _renaming = true;
