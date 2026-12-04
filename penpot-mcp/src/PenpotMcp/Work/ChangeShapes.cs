@@ -93,15 +93,17 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 Check(c, board[0].Id, objects[board[0].Id]);
                 continue;
             }
-            var star = c.Shape.EndsWith('*');
+            var star = c.Shape.Contains('*');
             var candidates = Within(objects, board[0].Id)
                 .Select(kv => (Id: kv.Key, Shape: kv.Value, Name: Workspace.Str(kv.Value["name"]) ?? "", Path: PathIn(objects, kv.Key, board[0].Id))).ToList();
             List<(Guid Id, JsonObject Shape, string Name, string Path)> hits;
             if (star)
             {
-                var stem = PlainText.Of(c.Shape[..^1]);
+                var stem = PlainText.Of(c.Shape);
                 var cut = stem.LastIndexOf('/');
-                hits = candidates.Where(k => PlainText.Of(k.Name).StartsWith(stem[(cut + 1)..], StringComparison.OrdinalIgnoreCase)
+                var wanted = new System.Text.RegularExpressions.Regex("^" + string.Join(".*", stem[(cut + 1)..].Split('*').Select(System.Text.RegularExpressions.Regex.Escape)) + "$",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+                hits = candidates.Where(k => wanted.IsMatch(PlainText.Of(k.Name))
                     && (cut < 0 || (k.Path.Length > k.Name.Length && Workspace.PathEnds(k.Path[..^(k.Name.Length + 1)], stem[..cut])))
                     && !Above(objects, k.Id, board[0].Id).Any(IsInstanceRoot)
                     && (c.Hidden == false || !Workspace.IsHidden(k.Shape) && !Above(objects, k.Id, board[0].Id).Any(Workspace.IsHidden))).ToList();

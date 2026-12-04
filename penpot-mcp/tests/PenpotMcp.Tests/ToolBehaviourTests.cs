@@ -2062,6 +2062,21 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_takes_a_star_anywhere_in_the_name()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200),
+            new ShapeSpec("rectangle", "Onglet 1 titre", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Onglet 2 titre", 20, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Onglet 2 fond", 40, 0, 10, 10, Inside: "Card"));
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Onglet*titre", Fill: "#FF0000"));
+        Assert.StartsWith("changed 2 shapes", text);
+        Assert.StartsWith("changed 3 shapes", await ChangeOnWork(w, new ShapeChange("Card", "O*", Opacity: 0.5)));
+        Assert.StartsWith("changed 1 shapes", await ChangeOnWork(w, new ShapeChange("Card", "*fond", Opacity: 0.4)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Onglet*absent", Opacity: 0.4)));
+    }
+
+    [Fact]
     public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
     {
         Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));
