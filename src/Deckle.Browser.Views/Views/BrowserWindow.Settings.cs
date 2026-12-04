@@ -1,0 +1,60 @@
+using Deckle.Diagnostics;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace Deckle.Browser.Views;
+
+// ─── Browser window: the Settings ────────────────────────────────────────────
+//
+// The foot's settings button (and the rail's, the same button) shows the
+// settings page in the page card, in place of the web page, while the panel
+// stays; no second window. The button shows as selected while they show, and
+// no tab or pinned site does: choosing any of them leaves the settings. The web
+// pages are only hidden, never closed or navigated.
+//
+// The page is made on its first showing. A private window shows the same
+// settings and writes nothing to disk.
+public sealed partial class BrowserWindow
+{
+    private BrowserSettingsPage? _settingsPage;
+    private bool _settingsShown;
+
+    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate);
+
+    private BrowserSettingsContext? _settingsContext;
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => ShowSettings();
+
+    /// <summary>Shows the settings in the page card. Does nothing while they show.</summary>
+    public void ShowSettings()
+    {
+        using var gesture = new GestureScope(BrowserGesture.SettingsOpen);
+        if (_settingsShown) return;
+        CloseFind();
+        if (_settingsPage is null)
+        {
+            _settingsPage = new BrowserSettingsPage();
+            _settingsPage.Bind(SettingsContext);
+            Grid.SetRow(_settingsPage, 1);
+            PageCardGrid.Children.Insert(PageCardGrid.Children.IndexOf(PageHost) + 1, _settingsPage);
+        }
+        _settingsShown = true;
+        PageHost.Visibility = Visibility.Collapsed;
+        NoticeBar.Visibility = Visibility.Collapsed;
+        _settingsPage.Visibility = Visibility.Visible;
+        SettingsButton.Background = (Brush)SettingsButton.Resources["SettingsSelectedBrush"];
+        SyncSelectionUi();
+    }
+
+    // The page behind comes back. Called wherever a tab or a pinned site is chosen.
+    private void LeaveSettings()
+    {
+        if (!_settingsShown) return;
+        _settingsShown = false;
+        PageHost.Visibility = Visibility.Visible;
+        NoticeBar.Visibility = Visibility.Visible;
+        if (_settingsPage is not null) _settingsPage.Visibility = Visibility.Collapsed;
+        SettingsButton.ClearValue(Control.BackgroundProperty);
+    }
+}

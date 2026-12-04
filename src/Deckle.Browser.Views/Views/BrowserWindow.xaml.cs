@@ -286,6 +286,7 @@ public sealed partial class BrowserWindow : Window
 
     private void SelectItem(PanelItem panel)
     {
+        LeaveSettings();
         _session.Select(panel.Item.Id);
         ApplySelection();
     }
@@ -350,6 +351,7 @@ public sealed partial class BrowserWindow : Window
         _shown = next;
         if (previous != next) CloseFind();
         if (previous != next) LeavePageFullScreen();
+        if (previous != next) LeaveSettings();
         SyncSelectionUi();
 
         if (previous is not null && previous != next && previous.View is { } hidden)
@@ -380,9 +382,11 @@ public sealed partial class BrowserWindow : Window
 
     private void SyncSelectionUi()
     {
-        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown;
+        // While the settings show, no tab or pinned site is the selected one: a click on the one
+        // whose page is behind them is then a selection like any other, and leaves the settings.
+        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown && !_settingsShown;
         _syncing++;
-        TabList.SelectedItem = _shown is { Item.IsPinned: false } ? _shown : null;
+        TabList.SelectedItem = !_settingsShown && _shown is { Item.IsPinned: false } ? _shown : null;
         _syncing--;
     }
 

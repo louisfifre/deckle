@@ -53,6 +53,7 @@ public enum BrowserGesture
     NextPane,
     PreviousPane,
     ResizePanel,
+    SettingsOpen,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

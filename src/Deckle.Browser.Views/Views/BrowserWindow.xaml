@@ -533,7 +533,10 @@
                                 Style="{StaticResource SubtleButtonStyle}"
                                 Width="40" Height="32" Padding="0"
                                 Grid.Column="2"
-                                IsEnabled="False">
+                                Click="OnSettingsClick">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="SettingsSelectedBrush" Color="{ThemeResource SubtleFillColorSecondary}" />
+                            </Button.Resources>
                             <FontIcon Glyph="{StaticResource Icon.Settings}" FontSize="16" />
                         </Button>
                     </Grid>
@@ -590,7 +593,7 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         Background="{ThemeResource LayerFillColorDefaultBrush}">
-                    <Grid>
+                    <Grid x:Name="PageCardGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />

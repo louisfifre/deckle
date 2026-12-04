@@ -1016,6 +1016,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
 │   │   ├── Views/
+│   │   │   ├── Settings/
+│   │   │   │   ├── BrowserSettingsContext.cs
+│   │   │   │   ├── BrowserSettingsPage.xaml
+│   │   │   │   └── BrowserSettingsPage.xaml.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs
@@ -1030,6 +1034,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.PanelWidth.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
+│   │   │   ├── BrowserWindow.Settings.cs
+│   │   │   ├── BrowserWindow.SettingsReview.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs

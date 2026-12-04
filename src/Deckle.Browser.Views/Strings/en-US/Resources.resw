@@ -149,7 +149,7 @@
     <value>New Tab</value>
   </data>
   <data name="BrowserSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
-    <value>Settings (coming later)</value>
+    <value>Settings</value>
   </data>
   <data name="BrowserSettingsButton.AutomationProperties.Name" xml:space="preserve">
     <value>Settings</value>
@@ -407,5 +407,13 @@
   </data>
   <data name="Media_Restart" xml:space="preserve">
     <value>Restart</value>
+  </data>
+
+  <!-- Settings -->
+  <data name="BrowserSettingsHeader.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="BrowserSettingsHeader.Description" xml:space="preserve">
+    <value>Search, history, cookies and tracking protection.</value>
   </data>
 </root>
