@@ -44,6 +44,30 @@ internal static class AppWindowWalk
             if (!holds) failures.Add($"{name}: {detail}");
         }
 
+        async Task CheckStripAsync(string name, string head, string bodyAttributes, string strip, string buttons)
+        {
+            string file = Path.Combine(folder, $"strip-{name}.html");
+            await File.WriteAllTextAsync(file, $"<!doctype html><html><head><meta charset=\"utf-8\"><title>Strip {name}</title>{head}</head><body{bodyAttributes}><p>Strip {name}</p></body></html>");
+            var window = new BrowserWindow(new Uri(file));
+            try
+            {
+                OffscreenWindow.ShowInactive(window);
+                await window.ExecuteScriptAsync("1");
+                await Task.Delay(500);
+                await window.RefreshAppTitleColourForReview();
+                Check($"app-title-bar-{name}-colour",
+                    window.AppTitleStripBackgroundForReview == strip && window.AppCaptionForegroundForReview == buttons,
+                    $"strip={window.AppTitleStripBackgroundForReview}; buttons={window.AppCaptionForegroundForReview}; expected={strip}/{buttons}");
+                Check($"app-title-bar-{name}-keeps-the-title",
+                    window.Title == $"Strip {name}" && window.AppTitleStripTextCountForReview == 0,
+                    $"title={window.Title}; texts={window.AppTitleStripTextCountForReview}");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
         var app = new BrowserWindow(page);
         try
         {
@@ -62,6 +86,11 @@ internal static class AppWindowWalk
             string? onBrowser = browser.AppUserModelIdForReview;
             Check("app-has-its-own-taskbar-identity", onApp == expected && onBrowser is null,
                 $"app={onApp}; expected={expected}; browser={onBrowser}");
+
+            Check("app-title-bar-has-no-text", app.AppTitleStripHeightForReview >= 24 && app.AppTitleStripTextCountForReview == 0,
+                $"height={app.AppTitleStripHeightForReview}; texts={app.AppTitleStripTextCountForReview}");
+            await CheckStripAsync("themed", "<meta name=\"theme-color\" content=\"#1e90ff\">", "", "#1e90ff", "#ffffff");
+            await CheckStripAsync("plain", "", " style=\"background:#ffffff\"", "#ffffff", "#000000");
 
             // 3. Never suspended: hidden, then asked to answer.
             await browser.SuspendHiddenAsync();

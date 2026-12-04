@@ -9,12 +9,22 @@
          web content has the keyboard focus. The window's own key handling
          (BrowserWindow.Shortcuts) takes them from the Shortcuts table. -->
     <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border x:Name="AppTitleStrip"
+                Height="32"
+                Visibility="Collapsed"
+                Background="Transparent"
+                AutomationProperties.AccessibilityView="Raw" />
 
         <!-- No title bar of its own: the panel's button row stands in for it
              (SetTitleBar) and the caption buttons sit at the top right, above
              the page. The pane is Zen's panel: our own controls in the pane's
              slots, not navigation items. -->
         <NavigationView x:Name="Nav"
+                        Grid.Row="1"
                         x:Uid="BrowserNavigation"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"
@@ -813,6 +823,7 @@
              is the title bar's, read once the window is laid out; until then
              Windows 11's standard three buttons, 46 by 32 each. -->
         <Border x:Name="CaptionCorner"
+                Grid.RowSpan="2"
                 Width="138" Height="32"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
