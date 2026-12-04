@@ -1581,6 +1581,32 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_keeps_the_label_and_icon_an_instance_had_changed_when_it_switches_variant()
+    {
+        var v = new VariantWorld();
+        foreach (var state in new[] { "Rest", "Hover" })
+            foreach (var (name, content, x) in new[] { ("Libellé " + state, "Libellé", 30.0), ("Icône " + state, "", 5.0) })
+            {
+                var id = Guid.NewGuid();
+                v.D.Page.Objects[id] = (JsonObject)Shapes.Text(id, v.D.Page.Id, v.Kids[state], name, new Rect(x, 105, 80, 20), content, 14)["obj"]!.DeepClone();
+                v.D.Page.Objects[v.Kids[state]]["shapes"]!.AsArray().Add(id.ToString());
+            }
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Go", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent",
+                Variant: new Dictionary<string, string> { ["State"] = "Rest" }, Text: "Valider", Glyph: "E73E"));
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Go", Variant: new Dictionary<string, string> { ["State"] = "Hover" }));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var go = Named(page, "Go")["id"]!.GetValue<string>();
+        string Said(string name) => string.Concat(Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == name && o["parentId"]?.GetValue<string>() == go)));
+        Assert.Equal(("Valider", ""), (Said("Libellé Hover"), Said("Icône Hover")));
+        Assert.Contains("label « Valider »", text);
+    }
+
+    [Fact]
     public async Task Draw_refuses_a_variant_given_for_a_plain_component_or_another_kind()
     {
         var w = await WorldWithExploration();

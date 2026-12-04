@@ -125,7 +125,7 @@ public static class ComponentInstance
 
     public static bool IsLabel(JsonObject o) => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o);
 
-    private static bool IsGlyphText(JsonObject o) =>
+    public static bool IsGlyphText(JsonObject o) =>
         Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat) is var t
         && t.EnumerateRunes().Count() == 1 && t.EnumerateRunes().First().Value is >= 0xE000 and <= 0xF8FF;
 

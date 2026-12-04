@@ -383,7 +383,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (newTexts.Contains(key)) slots.TryAdd(key, string.Concat(ComponentInstance.Leaves(old.Shape).Select(l => Workspace.Str(l["text"]) ?? "")));
         }
         foreach (var (slot, value) in c.Texts ?? new Dictionary<string, string>()) slots[slot] = value;
-        var kept = ComponentInstance.Override(added, name, c.Text, glyph, slots);
+        string? Carried(Func<JsonObject, bool> role, Func<JsonObject, bool> inNew) =>
+            inner.Where(k => role(k.Shape) && (k.Shape["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "content-group")).Select(k => k.Shape).FirstOrDefault() is { } old
+            && added.Any(a => inNew((JsonObject)a["obj"]!))
+                ? string.Concat(ComponentInstance.Leaves(old).Select(l => Workspace.Str(l["text"]) ?? ""))
+                : null;
+        var kept = ComponentInstance.Override(added, name, c.Text ?? Carried(ComponentInstance.IsLabel, ComponentInstance.IsLabel), glyph ?? Carried(ComponentInstance.IsGlyphText, ComponentInstance.IsGlyphText), slots);
         var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
         ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, D(shape["width"]), D(shape["height"])));
         var hidden = Workspace.ReplacedName(name);
