@@ -1485,6 +1485,17 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Show_boards_lists_a_board_that_holds_a_path()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 100, 100, 400, 200),
+            new ShapeSpec("path", "Check", 10, 10, 0, 0, Inside: "Card", D: "M 4 12 L 9 17 L 20 6", Stroke: "#005FB8"));
+        var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
+        Assert.Contains("  « Check » path ", text);
+    }
+
+    [Fact]
     public async Task Copy_board_copies_a_board_and_what_it_holds_with_new_ids_at_its_new_place()
     {
         var w = await WorldWithExploration();

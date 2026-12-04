@@ -75,7 +75,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
                 var line = $"  {Workspace.Q(Workspace.Str(s["name"])!)}{Role(s)} {Workspace.Str(s["type"])} " +
                            $"{Workspace.Num(D(s["width"]))}×{Workspace.Num(D(s["height"]))} at {Workspace.Num(D(s["x"]) - ox)},{Workspace.Num(D(s["y"]) - oy)}" +
                            (frame is not null && f != board ? $" in {Workspace.Q(Workspace.Str(frame["name"]) ?? "")}" : "");
-                var leaf = s["content"]?["children"]?[0]?["children"]?[0]?["children"]?[0];
+                var leaf = (s["content"] as System.Text.Json.Nodes.JsonObject)?["children"]?[0]?["children"]?[0]?["children"]?[0];
                 if (leaf is not null)
                     line += $" · {(leaf["fontId"] is null ? "default font" : Workspace.Str(leaf["fontFamily"]))} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
                 if (IsInstance(s))
