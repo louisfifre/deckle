@@ -973,6 +973,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
+│   │   ├── SmoothScrollRule.cs
 │   │   ├── UboRelease.cs
 │   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
@@ -1038,7 +1039,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── PrivacySettings.xaml.cs
 │   │   │   │   ├── ResetWheel.cs
 │   │   │   │   ├── SearchSettings.xaml
-│   │   │   │   └── SearchSettings.xaml.cs
+│   │   │   │   ├── SearchSettings.xaml.cs
+│   │   │   │   ├── SitesSettings.xaml
+│   │   │   │   └── SitesSettings.xaml.cs
 │   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
@@ -1060,6 +1063,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Settings.cs
 │   │   │   ├── BrowserWindow.SettingsReview.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.SmoothScroll.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
@@ -3184,6 +3188,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
+│   │   ├── SmoothScrollRuleTests.cs
 │   │   ├── UboReleaseTests.cs
 │   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs

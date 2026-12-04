@@ -81,7 +81,7 @@ internal static class SettingsWalk
         Record("settings-open-by-the-button", shown && browser.SettingsButtonSelectedForReview && browser.PageHostHiddenForReview,
             $"pressed={pressed}; shown={browser.SettingsShownForReview}; button selected={browser.SettingsButtonSelectedForReview}; page host hidden={browser.PageHostHiddenForReview}");
         IReadOnlyList<string> titles = browser.SettingsSectionTitlesForReview;
-        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
+        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Sites"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", Slug, "The settings", loaded, 0));
 

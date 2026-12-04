@@ -631,6 +631,22 @@
   <data name="PrivacySettings_CookiesFailed" xml:space="preserve">
     <value>Cookies could not be deleted.</value>
   </data>
+  <!-- Settings: how sites behave -->
+  <data name="SitesSettingsSection.Title" xml:space="preserve">
+    <value>Sites</value>
+  </data>
+  <data name="SitesSettingsSmooth.Header" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettingsSmooth.Description" xml:space="preserve">
+    <value>Off, pages scroll the way you asked, without an animation of their own. Also off whenever Windows animation effects are off.</value>
+  </data>
+  <data name="SitesSettingsSmoothSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettings_ResetSmooth" xml:space="preserve">
+    <value>Reset to off</value>
+  </data>
   <data name="SettingsPage_ResetDetail" xml:space="preserve">
     <value>The search engines you added stay.</value>
   </data>

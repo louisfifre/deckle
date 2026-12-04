@@ -92,4 +92,13 @@ public sealed partial class BrowserWindow
 
     /// <summary>What the settings say in place about the cookies.</summary>
     public string CookiesNoteForReview => PrivacySection?.CookiesNoteForReview ?? "";
+
+    private SitesSettings? SitesSection => _settingsPage?.SectionList.OfType<SitesSettings>().FirstOrDefault();
+
+    public async Task<bool> SmoothScrollingForReviewAsync(bool allowed)
+    {
+        bool flipped = SitesSection?.SmoothForReview(allowed) ?? false;
+        await ScrollRulesAppliedForReview();
+        return flipped;
+    }
 }
