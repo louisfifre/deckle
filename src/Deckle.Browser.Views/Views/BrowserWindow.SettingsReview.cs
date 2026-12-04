@@ -14,8 +14,8 @@ public sealed partial class BrowserWindow
     /// <summary>Whether the settings show in the page card now.</summary>
     public bool SettingsShownForReview => _settingsShown;
 
-    /// <summary>Whether the settings button draws as selected (it has a fill of its own).</summary>
-    public bool SettingsButtonSelectedForReview => SettingsButton.Background is not null;
+    /// <summary>Whether the settings button draws as selected (it wears the selected fill).</summary>
+    public bool SettingsButtonSelectedForReview => ReferenceEquals(SettingsButton.Background, SettingsButton.Resources["SettingsSelectedBrush"]);
 
     /// <summary>The titles of the settings' sections, in the order they show.</summary>
     public IReadOnlyList<string> SettingsSectionTitlesForReview =>

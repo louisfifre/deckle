@@ -100,11 +100,18 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
     // ── The form ─────────────────────────────────────────────────────────────
 
     // Typing clears what was said of the last try; Add waits for both fields.
+    // What was refused stays said while the fields still hold what was refused: a TextChanged
+    // that arrives late, from text set in code, must not wipe the message.
+    private string? _refusedPair;
+
     private void OnAddTextChanged(object sender, TextChangedEventArgs e)
     {
-        AddError.Visibility = Visibility.Collapsed;
-        AddButton.IsEnabled = NameBox.Text.Trim().Length > 0 && AddressBox.Text.Trim().Length > 0;
+        if (_refusedPair != NameBox.Text + "|" + AddressBox.Text) AddError.Visibility = Visibility.Collapsed;
+        UpdateAddEnabled();
     }
+
+    private void UpdateAddEnabled() =>
+        AddButton.IsEnabled = NameBox.Text.Trim().Length > 0 && AddressBox.Text.Trim().Length > 0;
 
     private void OnAddKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -129,6 +136,7 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         else
         {
             gesture.Outcome = "refused";
+            _refusedPair = NameBox.Text + "|" + AddressBox.Text;
             AddError.Text = BrowserText.Get(problem switch
             {
                 SearchEngineProblem.NameMissing => "SearchSettings_NameMissing",
@@ -149,6 +157,7 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
     {
         NameBox.Text = name;
         AddressBox.Text = address;
+        UpdateAddEnabled(); // TextChanged arrives later than this synchronous press
         SearchEngines engines = _context!.Engines;
         int before = engines.All.Count;
         if (new ButtonAutomationPeer(AddButton).GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke && AddButton.IsEnabled)
