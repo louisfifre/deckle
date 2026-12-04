@@ -90,17 +90,19 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteStarted, new object[] { caller, provider, engine, model });
     }
 
-    [Event(EvtRewriteStartedDetail,
+    // What the engine is about to send, emitted by the engine for any caller
+    // of the generation seam.
+    [Event(EvtGenerationStartedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
            Message = "chars={0} | model={1} | profile={2} | family={3} | options={4}")]
-    public void RewriteStartedDetail(int chars, string model, string profile, string family, string options)
+    public void GenerationStartedDetail(int chars, string model, string profile, string family, string options)
     {
-        if (IsEnabled()) WriteEvent(EvtRewriteStartedDetail, chars, model, profile, family, options);
+        if (IsEnabled()) WriteEvent(EvtGenerationStartedDetail, chars, model, profile, family, options);
     }
 
-    // What the engine received back, emitted by the engine before the
-    // service closes the rewrite. stop_reason is the provider's own word
+    // What the engine received back, emitted by the engine for any caller of
+    // the generation seam (a rewrite closes its own milestone after it). stop_reason is the provider's own word
     // (stop, length, end_turn, max_tokens), empty when it reports none: a
     // truncated answer shows here first. prompt_tokens is the input billed
     // at the plain price; a provider that caches prompts reports apart what
@@ -118,11 +120,11 @@ public sealed partial class DeckleLlmSource
     // particular, so the fields a reader compares across calls line up: the
     // profile, the tokens, why it stopped, then the timings and the sizes.
     // The payload keeps its order.
-    [Event(EvtRewriteResponseDetail,
+    [Event(EvtGenerationResponseDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
            Message = "profile={3} | prompt_tokens={7} | eval_tokens={8} | cache_write_tokens={10} | cache_read_tokens={11} | stop_reason={9} | elapsed_ms={0} | load_ms={4} | prompt_eval_ms={5} | eval_ms={6} | in_chars={1} | out_chars={2}")]
-    public void RewriteResponseDetail(
+    public void GenerationResponseDetail(
         long elapsed_ms, int in_chars, int out_chars, string profile,
         long load_ms, long prompt_eval_ms, long eval_ms,
         int prompt_tokens, int eval_tokens, string stop_reason,
@@ -130,7 +132,7 @@ public sealed partial class DeckleLlmSource
     {
         if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Llm, this, EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
-            WriteEvent(EvtRewriteResponseDetail, new object[]
+            WriteEvent(EvtGenerationResponseDetail, new object[]
             {
                 elapsed_ms, in_chars, out_chars, profile,
                 load_ms, prompt_eval_ms, eval_ms,

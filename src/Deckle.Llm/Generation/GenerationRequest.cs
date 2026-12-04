@@ -23,7 +23,13 @@ namespace Deckle.Llm;
 /// <paramref name="Image"/> is one picture for a model that reads images;
 /// null for every text request. A request that carries one is sent only to a
 /// server on this machine (<see cref="LocalEndpoint"/>), and a hosted engine
-/// refuses it.</summary>
+/// refuses it.
+/// <paramref name="JsonSchema"/> is a JSON Schema document, as text, that the
+/// reply must follow; null leaves the reply free text. An engine whose
+/// provider cannot honour a schema drops it, so the caller still validates
+/// the reply.
+/// <paramref name="MaxOutputTokens"/> caps the reply; null keeps the engine's
+/// own default. An engine whose provider takes no cap drops it.</summary>
 public readonly record struct GenerationRequest(
     string Model,
     string SystemPrompt,
@@ -36,7 +42,9 @@ public readonly record struct GenerationRequest(
     string KeepAlive = "5m",
     PromptCacheScope Cache = PromptCacheScope.None,
     ReasoningLevel? Reasoning = null,
-    GenerationImage? Image = null);
+    GenerationImage? Image = null,
+    string? JsonSchema = null,
+    int? MaxOutputTokens = null);
 
 /// <summary>How much of a request a hosted API keeps for the next call. The
 /// cache matches a request from its first byte, so only calls that start
