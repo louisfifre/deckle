@@ -39,6 +39,10 @@ public static class PhotosReview
     // The counters as one line ("7 of 16 shown · 0 unmarked · 7 to keep ...").
     public static string Counters(Window window) => Find(window).CountersForReview;
 
+    public static double ContentTop(Window window) => Find(window).ContentTopForReview;
+
+    public static bool CountersTrimmed(Window window) => Find(window).CountersTrimmedForReview;
+
     // The side button or the arrow key of that step on the large photo;
     // returns the name of the photo shown after it.
     public static async Task<string?> MoveLargeAsync(Window window, int step)

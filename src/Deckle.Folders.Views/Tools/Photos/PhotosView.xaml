@@ -3,7 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Folders.Views"
-    xmlns:data="using:Microsoft.UI.Xaml.Data">
+    xmlns:data="using:Microsoft.UI.Xaml.Data"
+    xmlns:catalog="using:Deckle.Catalog">
 
     <!-- The photo tool of board 12.4: the gallery, under the window's content
          bar, whose slot holds the counters and the commands. A photo seen large (12.5)
@@ -89,17 +90,21 @@
             <InfoBar x:Name="MarksDamaged"
                      Margin="4,4,4,8"
                      Severity="Warning"
-                     IsOpen="False" />
+                     IsOpen="False"
+                     catalog:InfoBarLayout.CollapseWhenClosed="True" />
             <InfoBar x:Name="MarksNotSaved"
                      Margin="4,4,4,8"
                      Severity="Warning"
-                     IsOpen="False" />
+                     IsOpen="False"
+                     catalog:InfoBarLayout.CollapseWhenClosed="True" />
             <InfoBar x:Name="DescribeResult"
                      Margin="4,4,4,8"
-                     IsOpen="False" />
+                     IsOpen="False"
+                     catalog:InfoBarLayout.CollapseWhenClosed="True" />
             <InfoBar x:Name="ApplyResult"
                      Margin="4,4,4,8"
-                     IsOpen="False" />
+                     IsOpen="False"
+                     catalog:InfoBarLayout.CollapseWhenClosed="True" />
         </StackPanel>
 
         <GridView x:Name="Gallery"

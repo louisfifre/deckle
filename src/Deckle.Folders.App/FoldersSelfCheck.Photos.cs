@@ -60,6 +60,9 @@ internal static partial class FoldersSelfCheck
             await window.OpenForReviewAsync(SamplePhotos.ShootFolder);
             await window.ShowToolForReviewAsync("photos");
             await PhotosReview.MarkAsync(window, SamplePhotos.Names, FileMark.None);
+            await Task.Delay(300);
+            double top = PhotosReview.ContentTop(window);
+            RequireBar(top <= 16, $"The first row of photos starts {top} below the top of Media's view, under a band left empty.");
         });
 
         await WalkFoldersEditMarkInMediaAsync(window);

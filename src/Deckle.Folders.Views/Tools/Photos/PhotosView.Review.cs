@@ -26,6 +26,12 @@ internal sealed partial class PhotosView
             ? ShownRun.Text + UnmarkedRun.Text + KeepRun.Text + DeleteRun.Text
             : "";
 
+    // How far below the view's top the first row of photos starts.
+    internal double ContentTopForReview => Gallery.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+
+    // Whether the counters are drawn with an ellipsis.
+    internal bool CountersTrimmedForReview => Counters.Visibility == Visibility.Visible && Counters.IsTextTrimmed;
+
     // The photo shown large after the arrow key or the side button of that step.
     internal string? MoveLargeForReview(int step)
     {
