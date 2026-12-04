@@ -106,11 +106,11 @@ internal static class WindowWalk
         Check("fullscreen-leaves-the-panel-as-it-was", browser.PaneStateForReview == paneBefore,
             $"before: {paneBefore} | after: {browser.PaneStateForReview}");
 
-        // 2b. The row's buttons: toggle and full screen on the left, back,
+        // 2b. The row's buttons: toggle, full screen and capture on the left, back,
         // forward and reload on the right; the full-screen button runs F11's
         // path, and F11 brings the window back.
         string order = browser.ButtonRowOrderForReview;
-        Check("button-row-order", order == "pane-toggle,full-screen,back,forward,reload", order);
+        Check("button-row-order", order == "pane-toggle,full-screen,capture,back,forward,reload", order);
         bool invoked = browser.ClickFullScreenForReview();
         Check("fullscreen-button-enters", invoked && browser.IsFullScreen && Presenter.Last == true && !browser.PaneVisibleForReview,
             $"invoked={invoked}; full={browser.IsFullScreen}; presenter={Presenter.Last}");

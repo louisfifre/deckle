@@ -95,7 +95,7 @@ public sealed partial class BrowserWindow
         {
             (string Name, Button Button)[] buttons =
             [
-                ("pane-toggle", PaneToggleButton), ("full-screen", FullScreenButton),
+                ("pane-toggle", PaneToggleButton), ("full-screen", FullScreenButton), ("capture", CaptureButton),
                 ("back", BackButton), ("forward", ForwardButton), ("reload", ReloadButton),
             ];
             return string.Join(",", buttons
@@ -106,6 +106,7 @@ public sealed partial class BrowserWindow
     }
 
     public bool ClickFullScreenForReview() => InvokeByAutomation(FullScreenButton);
+    public bool ClickCaptureForReview() => InvokeByAutomation(CaptureButton);
 
     public bool BackEnabledForReview => BackButton.IsEnabled;
     public bool ForwardEnabledForReview => ForwardButton.IsEnabled;

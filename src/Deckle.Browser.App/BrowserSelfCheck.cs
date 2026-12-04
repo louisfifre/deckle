@@ -55,6 +55,7 @@ internal sealed class BrowserWalkContext(
 //   fullscreen    the window in full screen (F11)
 //   tab-hover     a tab's line under the pointer, its grip drawn
 //   app           the local page as an installed app's window (AppWindowWalk.cs)
+//   capture       the page saved as PNG, WebP and PDF, by the command and the button (CaptureWalk.cs)
 //
 // The gestures walk (GesturesWalk.cs) presses the window's gestures through
 // their controls and times each; at the end of a full run the measures of every
@@ -68,7 +69,7 @@ internal sealed class BrowserWalkContext(
 // log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
-    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", AppWindowWalk.Slug, .. WindowWalk.Slugs];
+    public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", AppWindowWalk.Slug, CaptureWalk.Slug, .. WindowWalk.Slugs];
 
     // The ground of the local page; the smoke looks for it in the web view's
     // own drawing, so the page and the check read the one constant.
@@ -303,6 +304,12 @@ internal static class BrowserSelfCheck
             {
                 Step("browser/app");
                 await Isolated("browser/app", () => AppWindowWalk.RunAsync(context, browser, new Uri(file), loaded));
+            }
+
+            if (only is null or CaptureWalk.Slug)
+            {
+                Step("browser/capture");
+                await Isolated("browser/capture", () => CaptureWalk.RunAsync(context, browser));
             }
 
             if (only is null || only is "tabs" or "tabs-rail")

@@ -60,6 +60,29 @@
   </resheader>
 
 
+  <!-- Capturing the page -->
+  <data name="Capture_PngType" xml:space="preserve">
+    <value>PNG image</value>
+  </data>
+  <data name="Capture_WebpType" xml:space="preserve">
+    <value>WebP image</value>
+  </data>
+  <data name="Capture_PdfType" xml:space="preserve">
+    <value>PDF document</value>
+  </data>
+  <data name="Capture_Saved" xml:space="preserve">
+    <value>Page saved</value>
+  </data>
+  <data name="Capture_SavedVisible" xml:space="preserve">
+    <value>Only the visible part is saved: the page is too tall to capture whole</value>
+  </data>
+  <data name="Capture_Failed" xml:space="preserve">
+    <value>The page could not be captured</value>
+  </data>
+  <data name="Capture_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+
   <!-- The window and its panel -->
   <data name="Window_Title" xml:space="preserve">
     <value>Deckle Browser</value>
@@ -75,6 +98,12 @@
   </data>
   <data name="BrowserFullScreenButton.AutomationProperties.Name" xml:space="preserve">
     <value>Full screen (F11)</value>
+  </data>
+  <data name="BrowserCaptureButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
+  </data>
+  <data name="BrowserCaptureButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
   </data>
   <data name="BrowserBackButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Back</value>

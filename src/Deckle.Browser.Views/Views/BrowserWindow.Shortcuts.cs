@@ -70,6 +70,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.MoveTabDown: MoveShownTab(+1); break;
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
+            case ShortcutCommand.CapturePage: _ = CapturePageAsync(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
