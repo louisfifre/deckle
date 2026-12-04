@@ -43,6 +43,13 @@ internal static class SettingsWalk
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-off.html"), Page("Settings visit off"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-on.html"), Page("Settings visit on"));
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-cookie.html"), Page("Settings cookie"));
+        await File.WriteAllTextAsync(Path.Combine(pages, "settings-scroll.html"),
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings scroll</title></head>"
+            + "<body style=\"margin:0\"><div style=\"height:6000px\"></div>"
+            + "<button id=\"b\" style=\"position:fixed;top:0;left:0\" onclick=\"window.scrollTo({top:2000,behavior:'smooth'});window.__after=window.scrollY;\">Scroll</button></body></html>");
+        await File.WriteAllTextAsync(Path.Combine(pages, "settings-external.html"),
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings external</title></head>"
+            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a></body></html>");
         browser.MapVirtualHost(Host, pages);
 
         var failures = new List<string>();
@@ -146,6 +153,30 @@ internal static class SettingsWalk
         Record("settings-tracking-protection", level == "Strict" && trackingOff && offLevel == "Balanced" && trackingOn && onLevel == "Strict",
             $"at the start={level}; off -> {offLevel}; on -> {onLevel}");
         context.Step("browser/settings tracking");
+
+        const string ClickScroll = "(function(){document.getElementById('b').click();return window.__after;})()";
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-scroll.html"));
+        string offAfter = navigated ? await browser.ExecuteScriptAsync(ClickScroll) : "";
+        Record("settings-scroll-off-flattens-smooth-scrolling", navigated && offAfter == "2000", $"scrollY right after a smooth scrollTo to 2000, switch off: {offAfter}");
+
+        bool smoothOn = await browser.SmoothScrollingForReviewAsync(true);
+        bool flattened = browser.ScrollFlattenedForReview;
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-scroll.html"));
+        string onAfter = navigated ? await browser.ExecuteScriptAsync(ClickScroll) : "";
+        bool onScrolledSmoothly = double.TryParse(onAfter, out double onY) && onY < 2000;
+        Record("settings-scroll-on-lets-the-site-scroll-smoothly", smoothOn && navigated && (flattened ? onAfter == "2000" : onScrolledSmoothly),
+            $"switch on={smoothOn}; Windows animations off={flattened}; scrollY right after: {onAfter}");
+        bool smoothOff = await browser.SmoothScrollingForReviewAsync(false);
+        Record("settings-scroll-switch-back-off", smoothOff && browser.ScrollFlattenedForReview, $"switched={smoothOff}; flattened={browser.ScrollFlattenedForReview}");
+        context.Step("browser/settings scrolling");
+
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
+        int cancelledBefore = browser.ExternalLaunchesCancelledForReview;
+        if (navigated) await browser.ExecuteScriptAsync("document.getElementById('m').click()");
+        bool cancelled = await WaitUntil(() => browser.ExternalLaunchesCancelledForReview > cancelledBefore);
+        Record("settings-external-launch-without-a-gesture-is-cancelled", navigated && cancelled && browser.ExternalLaunchesCancelledForReview == cancelledBefore + 1,
+            $"navigated={navigated}; cancelled launches {cancelledBefore} -> {browser.ExternalLaunchesCancelledForReview}; no dialog was asked");
+        context.Step("browser/settings external");
 
         // ── Leave by selecting the tab ───────────────────────────────────────────
         await browser.SelectAsync(tab);
