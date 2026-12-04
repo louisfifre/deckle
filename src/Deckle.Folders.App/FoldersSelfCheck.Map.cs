@@ -250,6 +250,29 @@ internal static partial class FoldersSelfCheck
         await window.RefreshForReviewAsync();
         RequireBar(MapReview.StoppedMessage(window) is null, "A new reading of the map kept the message of the one stopped.");
         RequireBar(MapReview.RowCount(window) == allRows, "A new reading after Stop did not give the map's rows back.");
+
+        // Rule 9: another folder read while the map shows is grey shapes in
+        // the list's layout, with the reading line and its Stop, and no
+        // progress bar; the rows replace them in place.
+        MapReview.HoldReading(window);
+        Task? other = null;
+        try
+        {
+            other = window.OpenForReviewAsync(".claude");
+            for (int waited = 0; !MapReview.ReadingShapesShown(window) && waited < 5000; waited += 50) await Task.Delay(50);
+            RequireBar(MapReview.ReadingShapesShown(window), "The map showed no grey shapes in its list's layout while another folder was read.");
+            RequireBar(MapReview.ReadingShown(window), "The map's reading line was gone while the grey shapes stood.");
+            MapReview.StopReading(window);
+            await other.WaitAsync(SizesPatience);
+        }
+        finally
+        {
+            MapReview.ReleaseReading(window);
+            if (other is not null) await other.WaitAsync(SizesPatience);
+        }
+        RequireBar(!MapReview.ReadingShapesShown(window), "The map's grey shapes stayed after its reading ended.");
+        await window.OpenForReviewAsync("..");
+        RequireBar(MapReview.RowCount(window) == allRows, "Coming back to the map's folder did not give its rows back.");
     }
 
     // The item menu of the map's rows (spec, "Moving among folders" 10, "Marking

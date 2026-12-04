@@ -47,6 +47,10 @@ public static class MapReview
     public static bool ReadingShown(FoldersWindow window) =>
         Views.TryGetValue(window, out MapView? view) && view.ReadingShownForReview;
 
+    // Whether the grey list shapes stand where the rows will be, with no row up.
+    public static bool ReadingShapesShown(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) && view.ReadingShapesShownForReview && !view.RowsShownForReview;
+
     public static string ReadingText(FoldersWindow window) =>
         Views.TryGetValue(window, out MapView? view) ? view.ReadingTextForReview : "";
 

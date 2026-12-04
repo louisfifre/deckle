@@ -120,12 +120,12 @@
             <TextBlock x:Uid="MapHeaderModified" Grid.Column="5" Style="{StaticResource MapFigureTextStyle}" />
         </Grid>
 
-        <ProgressBar x:Name="Progress"
-                     Grid.Row="2"
-                     Margin="4,0"
-                     VerticalAlignment="Top"
-                     IsIndeterminate="True"
-                     Visibility="Collapsed" />
+        <!-- While the folder is read and no row is up yet: the grey shapes
+             of the other views, in the list's own layout (the rows' height
+             and inset), which the rows replace in place (spec, Window 9). -->
+        <local:ReadingPlaceholder x:Name="Reading"
+                                  Grid.Row="2"
+                                  Margin="4,0,4,0" />
 
         <!-- Top-aligned so the list is as tall as its rows and the total
              follows the last one; past the window's height it scrolls. -->

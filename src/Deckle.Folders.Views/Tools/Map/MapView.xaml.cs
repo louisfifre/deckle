@@ -73,7 +73,6 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         ToolTipService.SetToolTip(TokensHeader, FoldersText.Get("Map_TokensHint"));
         EmptyGlyph.Glyph = FoldersGlyphs.MapTool;
         StopButton.Content = FoldersText.Get("Map_Stop");
-        AutomationProperties.SetName(Progress, FoldersText.Get("Map_Reading_Name"));
         foreach (MapItemKind kind in MapInventory.KindsLookedFor)
         {
             var box = new CheckBox { Content = MapKindText.Plural(kind), IsChecked = true, MinWidth = 0, Tag = kind };
@@ -95,7 +94,9 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         // ones replace them.
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
             ClearForOtherFolder();
-        Progress.Visibility = Visibility.Visible;
+        // Shapes only where no row is up: a folder read again keeps its rows
+        // until the new ones replace them.
+        if (Rows.Visibility != Visibility.Visible) Reading.Begin(FileListDisplay.List, _host.ReadingShownBefore);
         Stopped.IsOpen = false;
         ReadingText.Text = FoldersText.Format("Map_Reading_Format", MapKindText.Count(0));
         ReadingLine.Visibility = Visibility.Visible;
@@ -125,7 +126,7 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
             if (ReferenceEquals(_stop, stop)) _stop = null;
             if (call == _showing)
             {
-                Progress.Visibility = Visibility.Collapsed;
+                Reading.End();
                 ReadingLine.Visibility = Visibility.Collapsed;
             }
         }
@@ -538,6 +539,12 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         ReadingLine.Visibility == Visibility.Visible && StopButton.Visibility == Visibility.Visible;
 
     internal string ReadingTextForReview => ReadingText.Text;
+
+    // Whether the grey list shapes stand in the place of the rows, and as
+    // which layout.
+    internal bool ReadingShapesShownForReview => Reading.IsShown && Reading.Display == FileListDisplay.List && Reading.ShapeCountForReview > 0;
+
+    internal bool RowsShownForReview => Rows.Visibility == Visibility.Visible;
 
     internal bool StoppedShownForReview => Stopped.IsOpen;
 
