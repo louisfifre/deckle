@@ -156,10 +156,18 @@ public sealed class FakePenpot : HttpMessageHandler
         var parentId = Guid.Parse(change["parentId"]!.GetValue<string>());
         if (page.Objects.TryGetValue(parentId, out var parent))
         {
-            var shapes = parent["shapes"] as JsonArray ?? new JsonArray();
-            shapes.Add(id.ToString());
-            parent["shapes"] = shapes;
+            parent["shapes"] = InsertAtIndex(parent["shapes"] as JsonArray, change["index"]?.GetValue<int>(), id.ToString());
         }
+    }
+
+    /// <summary>Penpot 2.19.3, data.cljc insert-at-index: the index is a slot of the list as it stands; the element is first taken out of it.</summary>
+    private static JsonArray InsertAtIndex(JsonArray? shapes, int? index, string id)
+    {
+        var list = (shapes ?? []).Select(s => s!.GetValue<string>()).ToList();
+        var at = index ?? list.Count;
+        var before = list.Take(at).Where(s => s != id);
+        var after = list.Skip(at).Where(s => s != id);
+        return new JsonArray(before.Append(id).Concat(after).Select(s => (JsonNode)JsonValue.Create(s)!).ToArray());
     }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -319,6 +327,22 @@ public sealed class FakePenpot : HttpMessageHandler
             case "add-obj":
                 ApplyAddObj(PageOf(file, change["pageId"]), change);
                 break;
+            case "mov-objects":
+            {
+                var page = PageOf(file, change["pageId"]);
+                var parentId = change["parentId"]!.GetValue<string>();
+                foreach (var shape in change["shapes"]!.AsArray())
+                {
+                    var shapeId = shape!.GetValue<string>();
+                    var oldParent = page.Objects[Guid.Parse(page.Objects[Guid.Parse(shapeId)]["parentId"]!.GetValue<string>())];
+                    if (oldParent["id"]!.GetValue<string>() != parentId)
+                        oldParent["shapes"] = new JsonArray(oldParent["shapes"]!.AsArray().Where(s => s!.GetValue<string>() != shapeId).Select(s => (JsonNode)JsonValue.Create(s!.GetValue<string>())!).ToArray());
+                    var parent = page.Objects[Guid.Parse(parentId)];
+                    parent["shapes"] = InsertAtIndex(parent["shapes"] as JsonArray, change["index"]?.GetValue<int>(), shapeId);
+                    page.Objects[Guid.Parse(shapeId)]["parentId"] = parentId;
+                }
+                break;
+            }
             case "mod-obj":
             {
                 var page = PageOf(file, change["pageId"]);

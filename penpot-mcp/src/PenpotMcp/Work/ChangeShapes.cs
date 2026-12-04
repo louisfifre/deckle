@@ -9,7 +9,7 @@ public sealed record ShapeChange(string Board, string? Shape = null, string? Tex
     double? X = null, double? Y = null, double? Width = null, double? Height = null,
     double? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
     double? Dx = null, double? Dy = null,
-    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null)
+    string? FontFamily = null, int? FontWeight = null, int? FontSize = null, IReadOnlyList<RunSpec>? Runs = null, string? VerticalAlign = null, string? Order = null)
 {
     public bool Restyles => FontFamily is not null || FontWeight is not null || FontSize is not null || Runs is not null || VerticalAlign is not null;
     public bool Places => X is not null || Y is not null || Width is not null || Height is not null || Dx is not null || Dy is not null;
@@ -30,8 +30,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         if (changes.Count == 0) throw new ArgumentException("changes is empty: give at least one change.");
         foreach (var c in changes)
         {
-            if (c.Text is null && c.Fill is null && c.Hidden is null && !c.Places && !c.Styles && !c.Restyles)
-                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width or opacity.");
+            if (c.Text is null && c.Fill is null && c.Hidden is null && c.Order is null && !c.Places && !c.Styles && !c.Restyles)
+                throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} changes nothing: give text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity or order.");
             if ((c.X is not null && c.Dx is not null) || (c.Y is not null && c.Dy is not null))
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has x with dx or y with dy: give one of each pair.");
             if (c.Radius is < 0 || c.StrokeWidth is <= 0 || c.Opacity is < 0 or > 1)
@@ -48,6 +48,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.FontFamily is not null && string.IsNullOrWhiteSpace(c.FontFamily)) throw new ArgumentException($"font_family of {who} is empty: give the family name of a team font.");
             if (c.FontWeight is <= 0 || c.FontSize is <= 0 || c.Runs?.Any(r => r.FontWeight is <= 0 || r.FontSize is <= 0) == true)
                 throw new ArgumentException($"font_weight and font_size of {who} must be above 0.");
+            if (c.Order is not null and not ("front" or "back"))
+                throw new ArgumentException($"order « {c.Order} » of {who} is unknown: use front or back.");
             if (c.VerticalAlign is not null and not ("top" or "center" or "bottom"))
                 throw new ArgumentException($"vertical_align « {c.VerticalAlign} » of {who} is unknown: use top, center or bottom.");
         }
@@ -211,6 +213,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 sets.Add(("touched", new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray())));
             }
             updates.Add(ComponentChanges.ModObj(id, pageId, sets.ToArray()));
+            if (c.Order is { } order && Guid.TryParse(Workspace.Str(shape["parentId"]), out var parentId) && objects.TryGetValue(parentId, out var parentShape))
+            {
+                updates.Add(ComponentChanges.MovObjects(pageId, parentId, id, order == "front" ? (parentShape["shapes"] as JsonArray)?.Count ?? 0 : 0));
+                said.Add(order == "front" ? "to the front" : "to the back");
+            }
             if (moved != (0, 0))
                 foreach (var (inner, o) in Within(objects, id))
                 {

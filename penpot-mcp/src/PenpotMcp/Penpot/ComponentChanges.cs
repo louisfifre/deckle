@@ -107,6 +107,12 @@ public static class ComponentChanges
             ("shape-ref", shape["shapeRef"]?.DeepClone()),
             ("touched", shape["touched"]?.DeepClone()));
 
+    public static JsonObject MovObjects(Guid pageId, Guid parentId, Guid shapeId, int index) => new()
+    {
+        ["type"] = "mov-objects", ["pageId"] = pageId.ToString(), ["parentId"] = parentId.ToString(),
+        ["shapes"] = new JsonArray(shapeId.ToString()), ["index"] = index,
+    };
+
     public static JsonObject ModObj(Guid id, Guid pageId, params (string Attr, JsonNode? Val)[] sets)
     {
         var operations = new JsonArray();

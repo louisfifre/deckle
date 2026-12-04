@@ -21,7 +21,7 @@ public sealed record ShapeSpec(
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
-    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null);
+    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null, string? Behind = null);
 
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
@@ -124,6 +124,14 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
         var changes = new List<JsonObject>();
         var lines = new List<string>();
+        var stacks = new Dictionary<Guid, List<(string Name, bool Hidden)>>();
+        List<(string Name, bool Hidden)> StackOf(Guid parentId)
+        {
+            if (stacks.TryGetValue(parentId, out var known)) return known;
+            var kids = objects.TryGetValue(parentId, out var p) && p["shapes"] is JsonArray a ? a : [];
+            return stacks[parentId] = kids.Select(k => Guid.TryParse(Workspace.Str(k), out var kid) && objects.TryGetValue(kid, out var o)
+                ? (Workspace.Str(o["name"]) ?? "", Workspace.IsHidden(o)) : ("", true)).ToList();
+        }
         for (var index = 0; index < shapes.Count; index++)
         {
             var s = shapes[index];
@@ -146,6 +154,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     changes.Add(ComponentChanges.ModObj(oldId, pageId, ("hidden", true), ("name", hiddenName)));
                     lines.Add($"{Workspace.Q(s.Name)}{where} already there: hidden and renamed {Workspace.Q(hiddenName)}");
                 }
+            var start = changes.Count;
             switch (s.Kind)
             {
                 case "board":
@@ -199,8 +208,24 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     break;
                 }
             }
+            var stack = StackOf(parent);
+            if (s.Behind is null) stack.Add((s.Name, false));
+            else
+            {
+                var sisters = stack.Select((k, i) => (k.Name, k.Hidden, Index: i)).Where(k => !k.Hidden && PlainText.Same(k.Name, s.Behind)).ToList();
+                if (sisters.Count != 1)
+                {
+                    errors.Add($"{Workspace.Q(s.Name)}: {(sisters.Count == 0 ? "no shape" : "several shapes")} named {Workspace.Q(s.Behind)} to go behind{where}. " +
+                               $"Shapes: {Workspace.Names(stack.Where(k => !k.Hidden).Select(k => k.Name).Distinct())}.");
+                    continue;
+                }
+                stack.Insert(sisters[0].Index, (s.Name, false));
+                changes.Skip(start).First(c => c["type"]!.GetValue<string>() == "add-obj")["index"] = sisters[0].Index;
+                where += $", behind {Workspace.Q(s.Behind)}";
+            }
             lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}");
         }
+        if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 
         await api.UpdateFileAsync(file, changes, ct);
         foreach (var main in shapes.Select(s => s.Inside).OfType<string>().Distinct()
@@ -251,7 +276,6 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         if (s.Kind is not ("board" or "rectangle" or "ellipse" or "text" or "icon" or "component"))
             throw new ArgumentException($"kind « {s.Kind} » is unknown: use board, rectangle, ellipse, text, icon or component.");
         if (string.IsNullOrWhiteSpace(s.Name)) throw new ArgumentException("A shape has no name: give each shape a name.");
-        // A component without width or height keeps its own size (0 stands for omitted).
         if (s.Kind == "component" ? !(s.Width >= 0 && s.Height >= 0) : !(s.Width > 0 && s.Height > 0))
             throw new ArgumentException($"{Workspace.Q(s.Name)} has no size: width and height must be above 0" +
                                         (s.Kind == "component" ? ", or omitted to keep the component's size." : "."));
@@ -351,6 +375,8 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
         if (s.Glyph is not null && s.Kind is not ("icon" or "component")) Refuse(s, "glyph", "an icon or a component");
         if (s.Text is not null && s.Kind is not ("text" or "component" or "icon")) Refuse(s, "text", "a text or a component");
+        if (s.Behind is not null && string.IsNullOrWhiteSpace(s.Behind))
+            throw new ArgumentException($"behind of {Workspace.Q(s.Name)} is empty: give the name of a shape of the same board.");
         if (s.Replace && s.Kind != "board" && s.Inside is null) Refuse(s, "replace", "a board, or a shape inside a board");
         if (s.Texts is not null && s.Kind != "component") Refuse(s, "texts", "a component");
         if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))

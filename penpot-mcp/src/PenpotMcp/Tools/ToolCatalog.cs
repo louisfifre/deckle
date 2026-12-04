@@ -71,7 +71,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it.")),
                     ("page", Str("Page name.")),
@@ -103,6 +103,7 @@ public static class ToolCatalog
                                 ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape; « none » takes the border away."),
                                 ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
                                 ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
+                                ["order"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("front", "back"), ["description"] = "Stacking: front puts the shape on top of its siblings, back under all of them." },
                             },
                         },
                     })),
@@ -193,12 +194,11 @@ public static class ToolCatalog
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
                 ParseMap(s, "texts"),
-                ParseRuns(s), ParseRepeat(s)));
+                ParseRuns(s), ParseRepeat(s), Args.Optional(s, "behind")));
         }
         return result;
     }
 
-    /// <summary>A component may omit its size (0 then stands for its own); any other shape must give it.</summary>
     private static double Size(JsonObject s, string name) =>
         Args.Optional(s, "kind") == "component" ? Args.OptionalNumber(s, name) ?? 0 : Args.Number(s, name);
 
@@ -206,7 +206,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat", "behind",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -219,8 +219,8 @@ public static class ToolCatalog
                 Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
                 Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"),
-                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"))
-            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width or opacity.")).ToList();
+                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity or order.")).ToList();
     }
 
     private static Dictionary<string, string>? ParseMap(JsonObject s, string key)
@@ -421,6 +421,7 @@ public static class ToolCatalog
                         ["dy"] = Num("Shift downwards between two copies, default 0."),
                     },
                 },
+                ["behind"] = Str("Name of a shape of the same board (or of the page) that this shape goes just under; without it a shape sits on top of the ones drawn before. Draw a card before its icon, or give behind."),
                 ["texts"] = new JsonObject
                 {
                     ["type"] = "object",

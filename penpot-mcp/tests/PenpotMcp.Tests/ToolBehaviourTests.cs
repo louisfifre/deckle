@@ -673,6 +673,38 @@ public class ToolBehaviourTests
         await Assert.ThrowsAsync<ArgumentException>(() => tool.Handler(rect, Ct));
     }
 
+    private static List<string> Stack(World w, string board)
+    {
+        var page = w.Fake.PageNamed(w.App, "Work");
+        return Named(page, board)["shapes"]!.AsArray().Select(k => page.Objects[Guid.Parse(k!.GetValue<string>())]["name"]!.GetValue<string>()).ToList();
+    }
+
+    [Fact]
+    public async Task Draw_behind_inserts_the_shape_just_under_a_sibling_and_change_shapes_order_moves_it_to_the_front_or_back()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 200, 100),
+            new ShapeSpec("rectangle", "Back", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Icon", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Top", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Bg", 0, 0, 200, 100, Inside: "Card", Behind: "Icon"));
+        Assert.Equal(["Back", "Bg", "Icon", "Top"], Stack(w, "Card"));
+
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("rectangle", "Lost", 0, 0, 5, 5, Inside: "Card", Behind: "Nothing")));
+        Assert.Contains("no shape named « Nothing » to go behind", e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Icon", Order: "back"));
+        Assert.Equal(["Icon", "Back", "Bg", "Top"], Stack(w, "Card"));
+        Assert.Contains("to the back", text);
+        await ChangeOnWork(w, new ShapeChange("Card", "Back", Order: "front"));
+        Assert.Equal(["Icon", "Bg", "Top", "Back"], Stack(w, "Card"));
+        await Assert.ThrowsAsync<ArgumentException>(() => ChangeOnWork(w, new ShapeChange("Card", "Back", Order: "up")));
+    }
+
     [Fact]
     public async Task Find_designs_gives_a_component_its_texts_and_note_and_an_application_its_design_system_and_pages()
     {
