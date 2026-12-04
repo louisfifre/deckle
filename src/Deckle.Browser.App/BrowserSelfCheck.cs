@@ -331,6 +331,12 @@ internal static class BrowserSelfCheck
                 await Isolated("browser/gestures", () => GesturesWalk.RunAsync(context, browser));
             }
 
+            if (only is null)
+            {
+                Step("browser/split");
+                await Isolated("browser/split", () => SplitWalk.RunAsync(context, browser));
+            }
+
             if (only is null or "find" or "media")
             {
                 Step("browser/comfort");

@@ -77,6 +77,10 @@ public enum BrowserGesture
     SettingsResetAll,
     ReaderView,
     PermissionRemove,
+    ShowBeside,
+    CloseSplit,
+    ResizeSplit,
+    FocusSplitPage,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

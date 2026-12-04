@@ -269,6 +269,8 @@
                                             <MenuFlyout>
                                                 <MenuFlyoutItem x:Uid="BrowserUnpinItem" AutomationProperties.AutomationId="TileMenu_Unpin" Tag="{x:Bind}" Click="OnUnpinClick" />
                                                 <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TileMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
+                                                <MenuFlyoutItem x:Uid="BrowserShowBesideItem" AutomationProperties.AutomationId="TileMenu_ShowBeside" Visibility="{x:Bind ShowBesideVisibility, Mode=OneWay}" Tag="{x:Bind}" Click="OnShowBesideClick" />
+                                                <MenuFlyoutItem x:Uid="BrowserCloseSplitItem" AutomationProperties.AutomationId="TileMenu_CloseSplit" Visibility="{x:Bind CloseSplitVisibility, Mode=OneWay}" Click="OnCloseSplitClick" />
                                             </MenuFlyout>
                                         </Grid.ContextFlyout>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
@@ -353,9 +355,22 @@
                                         <MenuFlyout>
                                             <MenuFlyoutItem x:Uid="BrowserPinItem" AutomationProperties.AutomationId="TabMenu_Pin" Tag="{x:Bind}" Click="OnPinClick" />
                                             <MenuFlyoutItem x:Uid="BrowserInstallAppItem" AutomationProperties.AutomationId="TabMenu_InstallApp" Tag="{x:Bind}" Click="OnInstallAppClick" />
+                                            <MenuFlyoutItem x:Uid="BrowserShowBesideItem" AutomationProperties.AutomationId="TabMenu_ShowBeside" Visibility="{x:Bind ShowBesideVisibility, Mode=OneWay}" Tag="{x:Bind}" Click="OnShowBesideClick" />
+                                            <MenuFlyoutItem x:Uid="BrowserCloseSplitItem" AutomationProperties.AutomationId="TabMenu_CloseSplit" Visibility="{x:Bind CloseSplitVisibility, Mode=OneWay}" Click="OnCloseSplitClick" />
                                             <MenuFlyoutItem x:Uid="BrowserCloseItem" AutomationProperties.AutomationId="TabMenu_Close" Tag="{x:Bind}" Click="OnCloseTabClick" />
                                         </MenuFlyout>
                                     </Grid.ContextFlyout>
+                                    <Border Grid.ColumnSpan="3"
+                                            Margin="-10,0,-4,0"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            IsHitTestVisible="False"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            Visibility="{x:Bind BesideVisibility, Mode=OneWay}">
+                                        <Border Width="3" Height="16"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                CornerRadius="1.5"
+                                                Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                                    </Border>
                                     <Grid Width="16" Height="16" VerticalAlignment="Center">
                                         <Image Source="{x:Bind Icon, Mode=OneWay}"
                                                Visibility="{x:Bind IconVisibility, Mode=OneWay}"
@@ -707,7 +722,41 @@
                                 <Button x:Name="PageNoticeButton" Click="OnPageNoticeAction" />
                             </InfoBar.ActionButton>
                         </InfoBar>
-                        <Grid x:Name="PageHost" Grid.Row="1" />
+                        <Grid x:Name="PageHost" Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="SplitLeftColumn" Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition x:Name="SplitRightColumn" Width="0" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="ActivePageLine"
+                                    Height="2"
+                                    Margin="8,0,8,0"
+                                    VerticalAlignment="Top"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                            <local:SplitDivider x:Name="SplitDivider"
+                                                x:Uid="BrowserSplitDivider"
+                                                Grid.Column="1"
+                                                Width="8"
+                                                Background="Transparent"
+                                                IsTabStop="True"
+                                                UseSystemFocusVisuals="True"
+                                                Visibility="Collapsed"
+                                                PointerPressed="OnSplitDividerPressed"
+                                                PointerMoved="OnSplitDividerMoved"
+                                                PointerReleased="OnSplitDividerReleased"
+                                                PointerCaptureLost="OnSplitDividerCaptureLost"
+                                                KeyDown="OnSplitDividerKeyDown">
+                                <Border x:Name="SplitDividerBar"
+                                        Width="2"
+                                        Margin="0,8,0,8"
+                                        CornerRadius="1"
+                                        HorizontalAlignment="Center"
+                                        IsHitTestVisible="False"
+                                        Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                            </local:SplitDivider>
+                        </Grid>
                         <!-- Find in page (Ctrl+F): at the top right of the card.
                              Typing searches, Enter goes to the next match,
                              Shift+Enter to the previous, Escape closes. -->

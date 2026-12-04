@@ -976,6 +976,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
+│   │   ├── SplitRatio.cs
 │   │   ├── UboRelease.cs
 │   │   ├── VideoFrame.cs
 │   │   ├── WebApps.cs
@@ -1018,6 +1019,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RestWalk.cs
 │   │   ├── SecurityWalk.cs
 │   │   ├── SettingsWalk.cs
+│   │   ├── SplitWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
 │   │   ├── TypingWalk.cs
@@ -1077,6 +1079,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Settings.cs
 │   │   │   ├── BrowserWindow.SettingsReview.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.Split.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
@@ -1089,6 +1092,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── PanelResizeGrip.cs
 │   │   │   ├── RoundedClip.cs
+│   │   │   ├── SplitDivider.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── SwitchMenuItem.cs
 │   │   │   ├── ubo-converter.js
@@ -3205,6 +3209,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteNameTests.cs
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
+│   │   ├── SplitRatioTests.cs
 │   │   ├── UboReleaseTests.cs
 │   │   ├── VideoFrameTests.cs
 │   │   ├── WebAppsTests.cs
