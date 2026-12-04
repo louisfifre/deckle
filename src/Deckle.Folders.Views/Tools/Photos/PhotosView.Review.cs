@@ -37,14 +37,34 @@ internal sealed partial class PhotosView
         return container is not null && HasVisiblePlaySign(container);
     }
 
-    private static bool HasVisiblePlaySign(DependencyObject parent)
+    // Whether the named tile, as realized in the gallery, shows the sign of
+    // that mark: Keep's or Delete's glyph, visible; for none, neither sign.
+    internal bool MarkSignShownForReview(string name, FileMark mark)
+    {
+        PhotoTile? tile = _tiles.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (tile is null) return false;
+        Gallery.ScrollIntoView(tile);
+        if (Gallery.ContainerFromItem(tile) is not { } container) return false;
+        bool keep = HasVisibleGlyph(container, PhotoGlyphs.Keep);
+        bool delete = HasVisibleGlyph(container, PhotoGlyphs.Delete);
+        return mark switch
+        {
+            FileMark.Keep => keep && !delete,
+            FileMark.Delete => delete && !keep,
+            _ => !keep && !delete,
+        };
+    }
+
+    private static bool HasVisiblePlaySign(DependencyObject parent) => HasVisibleGlyph(parent, PhotoGlyphs.Play);
+
+    private static bool HasVisibleGlyph(DependencyObject parent, string glyph)
     {
         int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent);
         for (int i = 0; i < count; i++)
         {
             DependencyObject child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
-            if (child is Microsoft.UI.Xaml.Controls.FontIcon { Glyph: PhotoGlyphs.Play } icon && IsShown(icon)) return true;
-            if (HasVisiblePlaySign(child)) return true;
+            if (child is Microsoft.UI.Xaml.Controls.FontIcon icon && icon.Glyph == glyph && IsShown(icon)) return true;
+            if (HasVisibleGlyph(child, glyph)) return true;
         }
         return false;
     }

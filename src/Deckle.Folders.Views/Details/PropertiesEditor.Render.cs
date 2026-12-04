@@ -149,11 +149,14 @@ internal sealed partial class PropertiesEditor
         box.LostFocus += (_, _) => SaveDescription();
         box.KeyDown += (_, e) =>
         {
-            if (e.Key != VirtualKey.Enter || !CtrlDown()) return;
+            if (!SavesOnKey(e.Key, CtrlDown())) return;
             e.Handled = true;
             SaveDescription();
         };
     }
+
+    // Ctrl+Enter saves the description where it stands.
+    private static bool SavesOnKey(VirtualKey key, bool ctrl) => key == VirtualKey.Enter && ctrl;
 
     private void EditLabels(StackPanel block, ItemPropertyValue value)
     {

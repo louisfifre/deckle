@@ -77,11 +77,14 @@ internal sealed partial class PropertiesEditor
         sheet.Handle = this;
         sheet.Element.KeyDown += async (_, e) =>
         {
-            if (e.Key != VirtualKey.Escape || !_editing || e.Handled) return;
+            if (e.Handled || !EscapeLeaves(e.Key)) return;
             e.Handled = true;
             await SetEditingAsync(false);
         };
     }
+
+    // Esc leaves Edit, and does nothing when the person is not editing.
+    private bool EscapeLeaves(VirtualKey key) => key == VirtualKey.Escape && _editing;
 
     // The group joins the panel after what it holds now, hidden until it has
     // a value to show or the person edits.

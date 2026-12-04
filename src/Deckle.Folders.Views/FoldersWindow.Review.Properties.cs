@@ -44,6 +44,30 @@ public sealed partial class FoldersWindow
     public async Task<string?> AddPropertyForReviewAsync(string name) =>
         await (await PropertiesEditorForReviewAsync()).AddPropertyForReviewAsync(name);
 
+    // The description typed in its box and saved as Ctrl+Enter saves it, or as
+    // the box losing focus does.
+    public async Task TypeDescriptionForReviewAsync(string text, bool ctrlEnter)
+    {
+        if (!(await PropertiesEditorForReviewAsync()).TypeDescriptionForReview(text, ctrlEnter))
+            throw new InvalidOperationException("The pane offers no description box for this selection.");
+    }
+
+    // The description the store holds for the selected item now.
+    public async Task<string> StoredDescriptionForReviewAsync() =>
+        await (await PropertiesEditorForReviewAsync()).StoredDescriptionForReviewAsync();
+
+    // Esc pressed in the pane; whether it left Edit.
+    public async Task<bool> PressEscapeForReviewAsync() =>
+        await (await PropertiesEditorForReviewAsync()).PressEscapeForReviewAsync();
+
+    // Whether the pane is in Edit.
+    public async Task<bool> PropertiesEditingForReviewAsync() =>
+        (await PropertiesEditorForReviewAsync()).IsEditing;
+
+    // The remove button of that label's chip pressed; whether the chip went.
+    public async Task<bool> RemoveLabelChipForReviewAsync(string label) =>
+        await (await PropertiesEditorForReviewAsync()).RemoveLabelChipForReviewAsync(label);
+
     // Every text the properties' group draws now.
     public async Task<IReadOnlyList<string>> PropertiesTextsForReviewAsync() =>
         (await PropertiesEditorForReviewAsync()).TextsForReview();

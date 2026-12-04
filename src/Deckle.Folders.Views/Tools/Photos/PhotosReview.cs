@@ -89,6 +89,20 @@ public static class PhotosReview
         return true;
     }
 
+    // Whether the named tile of the gallery shows the sign of that mark (none:
+    // no sign), given up to two seconds to be realized and to read the store.
+    public static async Task<bool> MarkSignShownAsync(Window window, string name, FileMark mark)
+    {
+        PhotosView view = Find(window);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!view.MarkSignShownForReview(name, mark))
+        {
+            if (clock.Elapsed > TimeSpan.FromSeconds(2)) return false;
+            await Task.Delay(100);
+        }
+        return true;
+    }
+
     public static void LeaveLarge(Window window) => Find(window).LeaveLargeForReview();
 
     // "Rename by date taken…" on those photos through the menu's handler: the

@@ -62,6 +62,8 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.MarkAsync(window, SamplePhotos.Names, FileMark.None);
         });
 
+        await WalkFoldersEditMarkInMediaAsync(window);
+
         await Capture("photos-selected", () => window.SelectForReviewAsync("DSC_0207.JPG"));
 
         await Capture("photos-marked", async () =>

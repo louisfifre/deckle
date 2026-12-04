@@ -70,7 +70,65 @@ internal static partial class FoldersSelfCheck
         await window.SelectForReviewAsync("notes-2023.zip");
         Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag given to two items is missing on the second.");
 
+        await WalkFoldersEditGesturesAsync(window);
         await WalkFoldersLabelsAsync(window);
+    }
+
+    // The gestures of Edit that nothing above performs (spec, Looking at files
+    // 10 to 12), through the handlers their controls reach. On the sample's
+    // tariffs file, which carries the tag "both" by now. Ends with the file as
+    // it was found, selected, Edit left, and the walk back in Files. The mark
+    // set in Edit is played on the shoot of the photo walk, where Media lists
+    // photos (WalkFoldersEditMarkInMediaAsync).
+    private static async Task WalkFoldersEditGesturesAsync(FoldersWindow window)
+    {
+        static void Require(bool holds, string what)
+        {
+            if (!holds) throw new InvalidOperationException(what);
+        }
+
+        await window.ShowToolForReviewAsync("files");
+        await window.SelectForReviewAsync("Tarifs-2026.pdf");
+
+        // The description saves when its box loses focus and on Ctrl+Enter:
+        // the store holds it while Edit is still on, and the pane reads it
+        // after Edit is left.
+        const string byFocus = "Plan tarifaire de la saison";
+        const string byKeys = "Plan tarifaire révisé";
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.TypeDescriptionForReviewAsync(byFocus, ctrlEnter: false);
+        Require(await window.StoredDescriptionForReviewAsync() == byFocus, "The description was not saved when its box lost focus.");
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require((await window.PropertiesTextsForReviewAsync()).Contains(byFocus), "The description saved on focus loss did not show after leaving Edit.");
+
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.TypeDescriptionForReviewAsync(byKeys, ctrlEnter: true);
+        Require(await window.StoredDescriptionForReviewAsync() == byKeys, "The description was not saved on Ctrl+Enter.");
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require((await window.PropertiesTextsForReviewAsync()).Contains(byKeys), "The description saved on Ctrl+Enter did not show after leaving Edit.");
+
+        // The remove button of a label's chip takes the label off the item;
+        // the label is given back, so the tags the later steps count stay.
+        await window.SetPropertiesEditForReviewAsync(true);
+        Require(await window.RemoveLabelChipForReviewAsync("both"), "The remove button of the chip \"both\" did not take the label off.");
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require(!(await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag \"both\" still showed after its chip was removed.");
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.AddLabelForReviewAsync("Tags", "both");
+
+        // Esc leaves Edit; with Edit off it does nothing.
+        Require(await window.PressEscapeForReviewAsync(), "Esc did not leave Edit.");
+        Require(!await window.PropertiesEditingForReviewAsync(), "The pane stayed in Edit after Esc.");
+        Require((await window.PropertiesTextsForReviewAsync()).Contains("both"), "The tag \"both\" given back did not show after Esc left Edit.");
+        Require(!await window.PressEscapeForReviewAsync(), "Esc did something while Edit was off.");
+
+        // The description is cleared, as it was found.
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.TypeDescriptionForReviewAsync("", ctrlEnter: true);
+        await window.SetPropertiesEditForReviewAsync(false);
+        Require(await window.StoredDescriptionForReviewAsync() == "", "The description was not cleared at the end of the Edit gestures.");
+
+        await window.SelectForReviewAsync("Tarifs-2026.pdf");
     }
 
     // The bar's Filter and Group by labels (spec, "Giving labels and
@@ -101,5 +159,36 @@ internal static partial class FoldersSelfCheck
         await FilesReview.FilterByLabelAsync(window, "Tags", "both", true, 7);
         await FilesReview.FilterByLabelAsync(window, "Tags", "both", false, 5);
         await FilesReview.FilterByLabelAsync(window, "Tags", "sample", false, 9);
+    }
+
+    // A mark set in Edit shows in Media for the same file (spec, Looking at
+    // files 10 to 12): the photo's tile carries the sign, and loses it when
+    // the mark is released in Edit. Played in the shoot's folder with no mark
+    // on the photo, from Files, then back in Media as it was found.
+    private static async Task WalkFoldersEditMarkInMediaAsync(FoldersWindow window)
+    {
+        static void Require(bool holds, string what)
+        {
+            if (!holds) throw new InvalidOperationException(what);
+        }
+
+        const string photo = "DSC_0205.JPG";
+        await window.ShowToolForReviewAsync("files");
+        await window.SelectForReviewAsync(photo);
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.PressMarkForReviewAsync(FileMark.Keep);
+        await window.SetPropertiesEditForReviewAsync(false);
+        await window.ShowToolForReviewAsync("photos");
+        Require(await PhotosReview.MarkSignShownAsync(window, photo, FileMark.Keep),
+            $"The tile of {photo} shows no Keep sign in Media after Keep was set in Edit.");
+
+        await window.ShowToolForReviewAsync("files");
+        await window.SelectForReviewAsync(photo);
+        await window.SetPropertiesEditForReviewAsync(true);
+        await window.PressMarkForReviewAsync(FileMark.Keep);
+        await window.SetPropertiesEditForReviewAsync(false);
+        await window.ShowToolForReviewAsync("photos");
+        Require(await PhotosReview.MarkSignShownAsync(window, photo, FileMark.None),
+            $"The tile of {photo} still shows a sign in Media after the mark was released in Edit.");
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using Windows.System;
 
 namespace Deckle.Folders.Views;
 
@@ -39,6 +40,73 @@ internal sealed partial class PropertiesEditor
         box.Text = name;
         await AddPropertyAsync();
         return refusal.Visibility == Visibility.Visible ? refusal.Text : null;
+    }
+
+    // The description typed in its box, then saved as the box saves it:
+    // by Ctrl+Enter (the key handler's own test) or by losing focus. False
+    // when Edit is not on or the box is absent (several items).
+    internal bool TypeDescriptionForReview(string text, bool ctrlEnter)
+    {
+        if (_description is not { } box) return false;
+        box.Text = text;
+        if (ctrlEnter)
+        {
+            if (!SavesOnKey(VirtualKey.Enter, true)) return false;
+            SaveDescription();
+        }
+        else
+        {
+            SaveDescription();
+        }
+        return true;
+    }
+
+    // The description the store holds for the item, read after the writes the
+    // queue still has: what is saved, whatever the box says.
+    internal async Task<string> StoredDescriptionForReviewAsync()
+    {
+        string[] paths = [.. _paths];
+        IReadOnlyList<ItemPropertyValue> values = await _queue.Run(() => _store.ReadMany(paths).Single().Properties);
+        return values.FirstOrDefault(v => v.Property.Id == ItemProperty.DescriptionId)?.Text ?? "";
+    }
+
+    // Esc pressed in the pane: leaves Edit when the pane's handler would.
+    // False when it would not (Edit is not on).
+    internal async Task<bool> PressEscapeForReviewAsync()
+    {
+        if (!EscapeLeaves(VirtualKey.Escape)) return false;
+        await SetEditingAsync(false);
+        return true;
+    }
+
+    // The button that removes that label's chip pressed, as a click presses
+    // it (through its automation peer), and the wait for the group to be
+    // drawn without the label. False when the chip has no such button.
+    internal async Task<bool> RemoveLabelChipForReviewAsync(string label)
+    {
+        _content.UpdateLayout();
+        string name = FoldersText.Format("Properties_Label_Remove_Format", label);
+        Button? button = FindButton(_content, name);
+        if (button is null) return false;
+        new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(button).Invoke();
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            await Task.Delay(150);
+            _content.UpdateLayout();
+            if (FindButton(_content, name) is null) return true;
+        }
+        return false;
+
+        static Button? FindButton(DependencyObject element, string name)
+        {
+            if (element is Button button && Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(button) == name) return button;
+            int count = VisualTreeHelper.GetChildrenCount(element);
+            for (int i = 0; i < count; i++)
+            {
+                if (FindButton(VisualTreeHelper.GetChild(element, i), name) is { } found) return found;
+            }
+            return null;
+        }
     }
 
     // Every text the group draws now, chips and names included.
