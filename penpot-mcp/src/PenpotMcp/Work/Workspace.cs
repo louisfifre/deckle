@@ -78,7 +78,6 @@ public sealed class Workspace(PenpotApi api)
 
     public static string HiddenWords(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id) => IsHiddenIn(objects, id) ? " (hidden)" : "";
 
-    /// <summary>The boards that a name reaches among those hidden, or inside a hidden board: what is taken when no visible board has the name.</summary>
     public static List<(Guid Id, string Name, string Path)> HiddenMatches(PenpotFile file, IReadOnlyDictionary<Guid, JsonObject> objects, string wanted)
     {
         var found = new List<(Guid Id, string Name, string Path)>();
