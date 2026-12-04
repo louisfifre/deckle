@@ -110,7 +110,8 @@ internal sealed class RenderForm : Form
             await _view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, options));
             var core = _view.CoreWebView2;
             core.ServerCertificateErrorDetected += OnCertificateError;
-            core.AddWebResourceRequestedFilter(new Uri(_penpot, "api/").ToString() + "*", CoreWebView2WebResourceContext.All);
+            foreach (var route in Routes)
+                core.AddWebResourceRequestedFilter(new Uri(_penpot, route).ToString() + "*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += OnRequest;
             await WorkAsync();
         }
@@ -131,13 +132,20 @@ internal sealed class RenderForm : Form
         if (!ok) Program.Log($"certificate refused: {e.ErrorStatus} {e.RequestUri}");
     }
 
-    /// <summary>Every API call of the render page goes to the MCP under the job; the MCP adds the Penpot token.</summary>
+    private static readonly string[] Routes = ["api/", "assets/by-file-media-id/"];
+
+    /// <summary>Every API call and every image of the render page goes to the MCP under the job; the MCP adds the Penpot token.</summary>
     private void OnRequest(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
-        var api = new Uri(_penpot, "api/").ToString();
-        if (_job is not Guid job || !e.Request.Uri.StartsWith(api, StringComparison.Ordinal)) return;
-        e.Request.Uri = new Uri(_mcp, $"render/{job}/api/").ToString() + e.Request.Uri[api.Length..];
-        e.Request.Headers.SetHeader("Authorization", "Bearer " + _token);
+        if (_job is not Guid job) return;
+        foreach (var route in Routes)
+        {
+            var from = new Uri(_penpot, route).ToString();
+            if (!e.Request.Uri.StartsWith(from, StringComparison.Ordinal)) continue;
+            e.Request.Uri = new Uri(_mcp, $"render/{job}/{route}").ToString() + e.Request.Uri[from.Length..];
+            e.Request.Headers.SetHeader("Authorization", "Bearer " + _token);
+            return;
+        }
     }
 
     private async Task WorkAsync()
