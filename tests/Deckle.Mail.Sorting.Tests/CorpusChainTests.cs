@@ -57,7 +57,7 @@ public class CorpusChainTests
         foreach (var value in new[]
         {
             "camille@example.com", "achats@example.com", "camille.martin@example.org",
-            "Camille Martin", "Martin Camille", "06 39 98 12 34", "0639981234", "12 rue des Exemples",
+            "Camille Martin", "Martin Camille", "Camille", "06 39 98 12 34", "0639981234", "12 rue des Exemples",
         })
         {
             Assert.False(sent.Contains(value, StringComparison.OrdinalIgnoreCase), $"{id}: the text sent holds \"{value}\"");

@@ -25,6 +25,16 @@ public sealed class Masker
         ArgumentNullException.ThrowIfNull(owner);
         var entries = owner.Where(entry => !string.IsNullOrWhiteSpace(entry.Value)).ToList();
 
+        // The first name alone identifies the owner too ("Bonjour Camille,"):
+        // a full name, given first name first, also gives its first word under
+        // a tag of its own, so that Unmask brings back the first name alone.
+        entries.AddRange(entries
+            .Where(entry => IsFullName(entry.Tag))
+            .Select(entry => (Words: entry.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), entry.Tag))
+            .Where(name => name.Words.Length > 1)
+            .Select(name => (name.Tag.Replace("NAME", "FIRST_NAME", StringComparison.OrdinalIgnoreCase), name.Words[0]))
+            .ToList());
+
         // The first value given for a tag is the one Unmask brings back.
         foreach (var (tag, value) in entries)
         {
@@ -79,11 +89,15 @@ public sealed class Masker
         yield return new Regex(Edge(string.Join(@"\s+", words.Select(Regex.Escape))), options);
 
         // A name is written both ways: "Martin Camille" as well as "Camille Martin".
-        if (tag.Contains("NAME", StringComparison.OrdinalIgnoreCase) && words.Length > 1)
+        if (IsFullName(tag) && words.Length > 1)
         {
             yield return new Regex(Edge(string.Join(@"\s+", words.Reverse().Select(Regex.Escape))), options);
         }
     }
+
+    private static bool IsFullName(string tag) =>
+        tag.Contains("NAME", StringComparison.OrdinalIgnoreCase)
+        && !tag.Contains("FIRST_NAME", StringComparison.OrdinalIgnoreCase);
 
     // A letter or digit glued to the value means a longer word: leave that one alone.
     private static string Edge(string pattern) => @"(?<![\p{L}\p{N}])" + pattern + @"(?![\p{L}\p{N}])";

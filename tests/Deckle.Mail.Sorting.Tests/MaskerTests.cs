@@ -37,9 +37,24 @@ public class MaskerTests
     }
 
     [Fact]
-    public void AnotherPhoneAndTheFirstNameAloneStay()
+    public void AnotherPhoneStays()
     {
-        Assert.Equal("Camille, 01 99 00 12 34", _masker.Mask("Camille, 01 99 00 12 34"));
+        Assert.Equal("[OWNER_FIRST_NAME], 01 99 00 12 34", _masker.Mask("Camille, 01 99 00 12 34"));
+    }
+
+    [Fact]
+    public void TheFirstNameAloneIsReplacedAndComesBackAlone()
+    {
+        var masked = _masker.Mask("Bonjour CAMILLE,\nmerci Camille. Camillerie reste.");
+
+        Assert.Equal("Bonjour [OWNER_FIRST_NAME],\nmerci [OWNER_FIRST_NAME]. Camillerie reste.", masked);
+        Assert.Equal("Bonjour Camille,\nmerci Camille. Camillerie reste.", _masker.Unmask(masked));
+    }
+
+    [Fact]
+    public void TheFullNameStillGoesAsOnePiece()
+    {
+        Assert.Equal("Bonjour [OWNER_NAME] et [OWNER_NAME]", _masker.Mask("Bonjour Camille Martin et Martin Camille"));
     }
 
     [Fact]
