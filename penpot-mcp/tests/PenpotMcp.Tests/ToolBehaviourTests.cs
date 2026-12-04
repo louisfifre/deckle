@@ -2181,11 +2181,42 @@ public class ToolBehaviourTests
                 new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Button/Accent", variants, Ct));
             Assert.Contains("The component « Button / Accent » exists", e.Message);
             Assert.Contains("draw_shapes inside: \"Button / Accent [Prop=Value]\" and change_shapes;", e.Message);
-            Assert.Contains("a variant cannot be added to an existing set", e.Message);
+            Assert.Contains("to add variants to a set, draw each as a child board of the set", e.Message);
             Assert.Contains("State=Hover", e.Message);
         }
         Assert.Equal(before, v.D.W.Fake.UpdateCount);
         Assert.Equal(3, v.D.System.Components.Count);
+    }
+
+    [Fact]
+    public async Task Make_component_adds_a_new_child_board_as_a_variant_of_an_existing_set_and_leaves_the_others_untouched()
+    {
+        var v = await MadeVariants();
+        var fake = v.D.W.Fake;
+        var pressed = fake.AddBoard(v.D.System, v.D.Page, "Pressed", new Rect(0, 100, 120, 40), v.Container);
+        var fond = fake.AddRectangle(v.D.Page, "Fond Pressed", new Rect(0, 100, 120, 40), pressed);
+        var before = v.D.System.Components.Values.Select(c => c.ToJsonString()).ToList();
+
+        var text = await v.Make(V("Pressed", ("State", "Pressed")));
+
+        Assert.StartsWith("1 variants added to the set « Button / Accent »", text);
+        Assert.Equal(4, v.D.System.Components.Count);
+        Assert.All(before, b => Assert.Contains(v.D.System.Components.Values, c => c.ToJsonString() == b));
+        var added = v.D.System.Components.Values.Single(c => !before.Contains(c.ToJsonString()));
+        Assert.Equal(v.Container.ToString(), added["variantId"]!.GetValue<string>());
+        Assert.Equal(pressed.ToString(), added["mainInstanceId"]!.GetValue<string>());
+        var main = v.D.Page.Objects[pressed];
+        Assert.Equal(added["id"]!.GetValue<string>(), main["componentId"]!.GetValue<string>());
+        Assert.Equal(v.Container.ToString(), main["variantId"]!.GetValue<string>());
+        Assert.Equal("Button / Accent", main["name"]!.GetValue<string>());
+        Assert.Equal("Pressed", main["variantName"]!.GetValue<string>());
+        Assert.NotNull(v.D.Page.Objects[fond]["shapeRef"] ?? v.D.Page.Objects[fond]["componentId"] ?? v.D.Page.Objects[fond]["mainInstance"] ?? v.D.Page.Objects[fond]["parentId"]);
+
+        var listed = await new FindDesigns(v.D.W.Api).RunAsync("Button", Ct);
+        foreach (var state in new[] { "Rest", "Hover", "Disabled", "Pressed" }) Assert.Contains("State=" + state, listed);
+
+        var again = await Assert.ThrowsAsync<InvalidOperationException>(() => v.Make(V("Button / Accent", ("State", "Other"))));
+        Assert.Contains("« Button / Accent » is already a variant", again.Message);
     }
 
     [Fact]

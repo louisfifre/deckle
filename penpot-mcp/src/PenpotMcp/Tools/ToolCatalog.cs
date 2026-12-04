@@ -65,7 +65,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi && profile == ClientProfile.Manager)
             tools.Add(new("make_component",
-                "Turns a board of a reference page into a main component of its file, so that draw_shapes can place it by name. The file must be shared as a library. A name a component of the file already has is refused (no second component): change that component in place with draw_shapes inside \"Name [Prop=Value]\" and change_shapes.",
+                "Turns a board of a reference page into a main component of its file, so that draw_shapes can place it by name. The file must be shared as a library. A name a component of the file already has is refused (no second component): change that component in place with draw_shapes inside \"Name [Prop=Value]\" and change_shapes. To add variants to a variant set, draw each as a child board of the set, then call with board the set and variants the new child boards only: each becomes a variant, the existing ones untouched; a listed board that is a variant already (it carries the set's name) is refused.",
                 Schema(["application", "page", "board"],
                     ("application", Str("File name, as find_designs gives it.")),
                     ("page", Str("Reference page that holds the board.")),
@@ -306,7 +306,7 @@ public static class ToolCatalog
     private static JsonObject VariantsSchema() => new()
     {
         ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 20,
-        ["description"] = "Makes the board a variant set: each listed child board becomes one variant with these properties, e.g. {\"State\": \"Hover\"}. List every child board.",
+        ["description"] = "Makes the board a variant set: each listed child board becomes one variant with these properties, e.g. {\"State\": \"Hover\"}. List every child board of a new set; for a set that has variants already, list only the new child boards, each with the same property names as the set.",
         ["items"] = new JsonObject
         {
             ["type"] = "object",

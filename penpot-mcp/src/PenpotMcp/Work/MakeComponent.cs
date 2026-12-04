@@ -59,6 +59,9 @@ public sealed class MakeComponent(PenpotApi api)
             return $"note of {Workspace.Q(boardName)} set: {Workspace.Q(note)}" + (annotated.Count > 1 ? $" ({annotated.Count} variants)" : "");
         }
 
+        if (set is not null && NoteOnly(file, boardId, shape) is { Count: > 0 } existing)
+            return await AddVariantsAsync(file, pageId, slot.Page.Name, objects, boardId, boardName, existing, set, note, ct);
+
         var (name, path) = ComponentChanges.Split(boardName);
         if (name.Length == 0)
             throw new InvalidOperationException($"{Workspace.Q(boardName)} has no name to give a component: rename the board, then call again.");
@@ -68,10 +71,10 @@ public sealed class MakeComponent(PenpotApi api)
                         && string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), full, StringComparison.OrdinalIgnoreCase)).ToList();
         if (taken.Count > 0)
         {
-            var existing = taken.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
+            var current = taken.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
             throw new InvalidOperationException(
                 $"The component {Workspace.Q(full)} exists in {Workspace.Q(app.File.Name)}; no second component was made. Change its variants in place with draw_shapes inside: \"{full} [Prop=Value]\" and change_shapes; " +
-                "a variant cannot be added to an existing set, so a set with more variants takes another name." + (existing.Count > 0 ? $" Its variants: {string.Join("; ", existing)}." : ""));
+                "to add variants to a set, draw each as a child board of the set, then call make_component with board the set and variants the new child boards." + (current.Count > 0 ? $" Its variants: {string.Join("; ", current)}." : ""));
         }
 
         var seen = new HashSet<Guid>();
@@ -151,6 +154,58 @@ public sealed class MakeComponent(PenpotApi api)
 
         Guid? ParentOf(JsonObject o) =>
             Guid.TryParse(Workspace.Str(o["parentId"]), out var p) && p != Shapes.Root ? p : null;
+    }
+
+    private async Task<string> AddVariantsAsync(PenpotFile file, Guid pageId, string pageName, IReadOnlyDictionary<Guid, JsonObject> objects,
+        Guid boardId, string boardName, List<JsonObject> existing, IReadOnlyList<VariantSpec> given, string? note, CancellationToken ct)
+    {
+        var order = ComponentChanges.VariantProperties(existing[0]).Keys.ToList();
+        var (name, path) = ComponentChanges.Split(boardName);
+        var full = ComponentChanges.FullName(path, name);
+        var changes = new List<JsonObject>();
+        var lines = new List<string>();
+        var combinations = existing.Select(c => ComponentChanges.VariantProperties(c)).ToList();
+        foreach (var v in given)
+        {
+            var child = objects.Where(kv => Workspace.Str(kv.Value["parentId"]) == boardId.ToString() && Workspace.Str(kv.Value["type"]) == "frame"
+                                           && string.Equals(Workspace.Str(kv.Value["name"]), v.Board, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (child.Count == 0)
+                throw new InvalidOperationException($"{Workspace.Q(v.Board)} is not a board directly inside {Workspace.Q(boardName)}: draw it inside the set first (a board that is a variant already carries the name of the set).");
+            var fresh = child.Where(kv => kv.Value["componentId"] is null).ToList();
+            if (fresh.Count == 0)
+                throw new InvalidOperationException($"{Workspace.Q(v.Board)} is already a variant of {Workspace.Q(boardName)}: list only boards that are not variants yet.");
+            if (fresh.Count > 1)
+                throw new InvalidOperationException($"Several child boards of {Workspace.Q(boardName)} are named {Workspace.Q(v.Board)}: rename them apart.");
+            var (childId, childShape) = fresh[0];
+            var map = v.Properties.ToDictionary(p => p.Key, p => p.Value);
+            if (map.Count != order.Count || order.Any(n => !map.ContainsKey(n)))
+                throw new InvalidOperationException(
+                    $"Variant {Workspace.Q(v.Board)} has other property names than the set {Workspace.Q(boardName)} ({Workspace.Names(order)}): every variant needs the same properties.");
+            var properties = order.Select(n => new KeyValuePair<string, string>(n, map[n])).ToList();
+            if (combinations.Any(c => order.All(n => string.Equals(c.GetValueOrDefault(n), map[n], StringComparison.OrdinalIgnoreCase))))
+                throw new InvalidOperationException(
+                    $"Variant {Workspace.Q(v.Board)} has the same property values as a variant of {Workspace.Q(boardName)} already: each variant needs its own combination.");
+            combinations.Add(map);
+            var component = Guid.NewGuid();
+            changes.Add(ComponentChanges.AddVariantComponent(component, name, path, childId, pageId, boardId, properties));
+            changes.Add(ComponentChanges.MarkVariantRoot(childId, pageId, component, file.Id, full, boardId, properties));
+            var visited = new HashSet<Guid> { childId };
+            void Walk(JsonObject parent)
+            {
+                foreach (var kid in parent["shapes"] as JsonArray ?? [])
+                    if (Guid.TryParse(Workspace.Str(kid), out var kidId) && objects.TryGetValue(kidId, out var inner) && visited.Add(kidId))
+                    {
+                        changes.Add(ComponentChanges.MarkMainChild(kidId, pageId, inner));
+                        Walk(inner);
+                    }
+            }
+            Walk(childShape);
+            lines.Add(Workspace.Q(string.Join(", ", properties.Select(p => $"{p.Key}={p.Value}"))));
+        }
+        AddNotes(changes, note);
+        await api.UpdateFileAsync(file, changes, ct);
+        return $"{given.Count} variants added to the set {Workspace.Q(full)} on {Workspace.Q(pageName)}, its {existing.Count} variants untouched\n" + string.Join("\n", lines)
+            + (note is null ? "" : $"\nnote: {Workspace.Q(note)}");
     }
 
     /// <summary>add-component takes no annotation: Penpot's editor sets it with mod-component, and so does this.</summary>
