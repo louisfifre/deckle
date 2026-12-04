@@ -2516,6 +2516,22 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Show_boards_gives_the_fill_stroke_radius_and_text_colour_of_each_shape_for_one_board_only()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 300, 200),
+            new ShapeSpec("rectangle", "Fond", 0, 0, 100, 50, Inside: "Card", Fill: "#80112233", Radius: [4, 4, 4, 4], Stroke: "#FF000000", StrokeWidth: 2),
+            new ShapeSpec("text", "Titre", 5, 60, 100, 20, Inside: "Card", Text: "Hi", Fill: "#FF445566"));
+        var (one, _) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
+        Assert.Contains("fill #80112233, stroke #FF000000 2px, radius 4", one);
+        Assert.Contains("#FF445566", one);
+        var (page, _) = await new ShowBoards(w.Api, new EveryBoardImage()).RunAsync("Outpost Tools", "Work", null, Ct);
+        Assert.DoesNotContain("#80112233", page);
+        Assert.DoesNotContain("#FF445566", page);
+    }
+
+    [Fact]
     public async Task Draw_writes_background_blur_only_when_given()
     {
         var w = await WorldWithExploration();
@@ -2569,7 +2585,7 @@ public class ToolBehaviourTests
             new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card"));
         await new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", [new ShapeChange("Card", "Bar", Hidden: true)], Ct);
         var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", "Card", Ct);
-        Assert.EndsWith(" in work in progress · « Outpost Tools »\n  « Title » text 200×30 at 10,10 · default font 14 400\n  and 1 hidden shapes, left out", text);
+        Assert.EndsWith(" in work in progress · « Outpost Tools »\n  « Title » text 200×30 at 10,10 · default font 14 400 #FF000000\n  and 1 hidden shapes, left out", text);
     }
 
     [Fact]

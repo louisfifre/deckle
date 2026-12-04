@@ -46,7 +46,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         {
             var head = $"board {Workspace.Q(p.First.Board)}{Workspace.HiddenWords(objects, p.Second.Id)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
             if (!listShapes) return head;
-            var names = ShapeNames(objects, p.Second.Id, board is null ? ReplyBudget - used - head.Length : null);
+            var names = ShapeNames(objects, p.Second.Id, board is null ? ReplyBudget - used - head.Length : null, board is not null);
             used += head.Length + names.Length + 1;
             return head + names;
         }));
@@ -62,7 +62,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
     /// The visible shapes inside a board, nearest first, one per line: name, role, size and place
     /// from the corner of the board that holds it (as change_shapes takes them), and a text's font.
     /// </summary>
-    private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board, int? room)
+    private static string ShapeNames(IReadOnlyDictionary<Guid, System.Text.Json.Nodes.JsonObject> objects, Guid board, int? room, bool values)
     {
         static double D(System.Text.Json.Nodes.JsonNode? n) => n?.GetValue<double>() ?? 0;
         static bool IsInstance(System.Text.Json.Nodes.JsonObject s) => Role(s) == " (instance)";
@@ -92,7 +92,10 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
                            (frame is not null && f != board ? $" in {Workspace.Q(Workspace.Str(frame["name"]) ?? "")}" : "");
                 var leaf = (s["content"] as System.Text.Json.Nodes.JsonObject)?["children"]?[0]?["children"]?[0]?["children"]?[0];
                 if (leaf is not null)
-                    line += $" · {(leaf["fontId"] is null ? "default font" : Workspace.Str(leaf["fontFamily"]))} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}";
+                    line += $" · {(leaf["fontId"] is null ? "default font" : Workspace.Str(leaf["fontFamily"]))} {Workspace.Str(leaf["fontSize"])} {Workspace.Str(leaf["fontWeight"])}"
+                            + (values && Hex(leaf["fills"]?[0], "fillColor", "fillOpacity") is { } ink ? " " + ink : "");
+                if (values && leaf is null)
+                    line += Values(s);
                 if (TextFit.Warning(s) is { } overflow) line += "\n  " + overflow;
                 if (IsInstance(s))
                 {
@@ -109,6 +112,25 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         if (lines.Count == 0) return "";
         var more = lines.Count > MaxNames ? $"\n  and {lines.Count - MaxNames} more" : "";
         return "\n" + string.Join("\n", lines.Take(MaxNames)) + more;
+    }
+
+    private static string? Hex(System.Text.Json.Nodes.JsonNode? paint, string color, string opacity)
+    {
+        if (paint?[color] is null) return null;
+        var alpha = (int)Math.Round((paint[opacity]?.GetValue<double>() ?? 1) * 255);
+        return $"#{alpha:X2}{(Workspace.Str(paint[color]) ?? "").TrimStart('#').ToUpperInvariant()}";
+    }
+
+    private static string Values(System.Text.Json.Nodes.JsonObject s)
+    {
+        var parts = new List<string>();
+        if (Hex((s["fills"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault(), "fillColor", "fillOpacity") is { } fill) parts.Add($"fill {fill}");
+        else if ((s["fills"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault()?["fillColorGradient"] is not null) parts.Add("fill gradient");
+        if ((s["strokes"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault() is { } stroke)
+            parts.Add($"stroke {Hex(stroke, "strokeColor", "strokeOpacity") ?? "gradient"} {Workspace.Num(stroke["strokeWidth"]?.GetValue<double>() ?? 1)}px");
+        var corners = new[] { "r1", "r2", "r3", "r4" }.Select(k => s[k]?.GetValue<double>() ?? 0).ToList();
+        if (corners.Any(c => c > 0)) parts.Add($"radius {(corners.Distinct().Count() == 1 ? Workspace.Num(corners[0]) : string.Join("/", corners.Select(Workspace.Num)))}");
+        return parts.Count == 0 ? "" : " · " + string.Join(", ", parts);
     }
 
     /// <summary>« (component) » for the main of a component, « (instance) » for a placed one.</summary>
