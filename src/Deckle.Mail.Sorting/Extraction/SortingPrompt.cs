@@ -57,7 +57,7 @@ internal static class SortingPrompt
 
         Decide where the mail goes:
         - Triage: the mail ASKS something of the owner: pay, reply, send a document, decide, confirm, be present somewhere, act before a date.
-        - Information: the mail asks nothing but states a FACT THAT CHANGES SOMETHING for the owner: a refund received, an appointment cancelled or moved by the other side, a parcel delivered, a price or contract change, a delivery failure of a mail the owner sent, an account closed.
+        - Information: the mail asks nothing but states a FACT THAT CHANGES SOMETHING for the owner: a refund received, an appointment cancelled or moved by the other side, a parcel delivered, a price or contract change, a delivery failure or delay of a mail the owner sent, an account closed, a ticket or document the owner will need later (a travel ticket, a data export ready to download).
         - Set aside: the mail asks nothing and changes nothing. Give one reason:
           - newsletter: editorial bulk mail (a letter, a digest). A newsletter is never Information.
           - promotion: marketing, offers, sales.
@@ -65,6 +65,8 @@ internal static class SortingPrompt
           - no_action_needed: anything else that needs nothing: a late "thanks", an out-of-office auto-reply, a social notification, an FYI.
         When you are unsure whether a mail can be set aside, answer asks = "unsure". A mail wrongly set aside is silently lost; a wrong row costs little.
         A mail about the security of an account (a sign-in, a password reset, a changed address) that the owner may not have started is never set aside.
+        A mail a person wrote to the owner personally (family, a friend, a colleague, a client; not a company, a robot or a list) is never set aside unless it is only a short thanks: news, a photo, a link, condolences or an "ok" that settles a plan are Information.
+        A request addressed to someone else, with the owner in Cc or among many recipients, does not ask the owner: it is Information at most.
         An optional invitation (a survey, a review, an offer, "your cart is waiting") does not ask anything: it is set aside.
         A mail that says no reply is needed can still ask the owner to act (adjust a payment, bring a document): then it asks.
 
@@ -104,7 +106,14 @@ internal static class SortingPrompt
         var text = new StringBuilder();
         text.Append("Received: ").Append(received).Append('\n');
         text.Append("From: ").Append(masker.Mask(sender)).Append('\n');
-        text.Append("To: ").Append(masker.Mask(envelope.DeliveredTo)).Append('\n');
+        // The addressees as written: a request to someone else, with the owner
+        // in copy, is not the owner's. A mail with no To (Bcc) shows where it was delivered.
+        var to = mail.To.Count > 0 ? string.Join(", ", mail.To) : envelope.DeliveredTo;
+        text.Append("To: ").Append(masker.Mask(to)).Append('\n');
+        if (mail.Cc.Count > 0)
+        {
+            text.Append("Cc: ").Append(masker.Mask(string.Join(", ", mail.Cc))).Append('\n');
+        }
         text.Append("Subject: ").Append(masker.Mask(envelope.SubjectLine)).Append('\n');
         if (mail.BulkHeaders)
         {

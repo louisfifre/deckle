@@ -57,6 +57,18 @@ public class MailSorterTests
     }
 
     [Fact]
+    public void TheModelSeesWhomTheMailIsAddressedToAndThatTheOwnerIsOnlyInCopy()
+    {
+        var mail = Mail() with { To = ["Julien <julien@example.org>"], Cc = ["Camille Martin <camille@example.com>"] };
+
+        var (_, engine) = Run(Reply("yes"), mail);
+
+        var sent = Assert.Single(engine.Requests).UserText;
+        Assert.Contains("To: Julien <julien@example.org>\n", sent, StringComparison.Ordinal);
+        Assert.Contains("Cc: [OWNER_NAME] <[OWNER_EMAIL]>\n", sent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void UnsureWithAReasonIsADoubtfulSetAside()
     {
         var judgment = Run(Reply("unsure", reason: "promotion")).Outcome.Judgment;
