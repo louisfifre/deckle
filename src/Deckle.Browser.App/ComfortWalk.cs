@@ -664,7 +664,6 @@ internal static class ComfortWalk
             await Task.Delay(600);
             Check(!browser.FindBarShownForReview, "the find bar opened while a field of the page had the focus");
         });
-        // Spec rules 10 and 14: no spell checking, and redo is Ctrl+Shift+Z, never Ctrl+Y.
         await Gesture("no-spellcheck", async s =>
         {
             s.Via = "a read of the page's own spellcheck properties";
