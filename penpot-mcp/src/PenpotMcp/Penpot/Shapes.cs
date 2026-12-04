@@ -80,44 +80,52 @@ public static class Shapes
         var obj = Base(id, "text", pageId, parentId, name, r);
         obj["growType"] = "fixed";
         if (opacity is { } o) obj["opacity"] = o;
+        if (centred) (textAlign, verticalAlign) = ("center", "center");
+        obj["content"] = TextContent(runs ?? [new TextRun(text, color, colorOpacity, font, fontSize)], textAlign, verticalAlign);
+        return Change(id, pageId, parentId, obj);
+    }
+
+    /// <summary>The content tree of a text (root, paragraph-set, paragraph, one leaf per run); what draw and change both write.</summary>
+    public static JsonObject TextContent(IReadOnlyList<TextRun> runs, string? textAlign, string? verticalAlign)
+    {
         static JsonObject Leaf(TextRun run)
         {
             var leaf = new JsonObject { ["text"] = run.Text };
-            var size = run.FontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (run.Font is not { } font)
-            {
-                leaf["fontFamily"] = "sourcesanspro";
-                leaf["fontSize"] = size;
-                leaf["fontWeight"] = "400";
-            }
-            else
-            {
-                var weight = font.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                leaf["fontId"] = "custom-" + font.FontId;
-                leaf["fontFamily"] = font.Family;
-                leaf["fontSize"] = size;
-                leaf["fontVariantId"] = "normal-" + weight;
-                leaf["fontWeight"] = weight;
-                leaf["fontStyle"] = "normal";
-            }
+            StyleLeaf(leaf, run.Font, run.FontSize);
             leaf["fills"] = Fills(run.Color, run.ColorOpacity);
             return leaf;
         }
-        var leaves = (runs ?? [new TextRun(text, color, colorOpacity, font, fontSize)]).Select(run => (JsonNode)Leaf(run)).ToArray();
         var paragraph = new JsonObject { ["type"] = "paragraph" };
-        if (centred) textAlign = "center";
         if (textAlign is not null) paragraph["textAlign"] = textAlign;
-        paragraph["children"] = new JsonArray(leaves);
+        paragraph["children"] = new JsonArray(runs.Select(run => (JsonNode)Leaf(run)).ToArray());
         var root = new JsonObject { ["type"] = "root" };
-        if (centred) verticalAlign = "center";
         if (verticalAlign is not null) root["verticalAlign"] = verticalAlign;
         root["children"] = new JsonArray(new JsonObject
         {
             ["type"] = "paragraph-set",
             ["children"] = new JsonArray(paragraph),
         });
-        obj["content"] = root;
-        return Change(id, pageId, parentId, obj);
+        return root;
+    }
+
+    /// <summary>The font attributes of a text leaf; without a team font, Penpot's default family.</summary>
+    public static void StyleLeaf(JsonObject leaf, TeamFont? font, int fontSize)
+    {
+        var size = fontSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (font is null)
+        {
+            leaf["fontFamily"] = "sourcesanspro";
+            leaf["fontSize"] = size;
+            leaf["fontWeight"] = "400";
+            return;
+        }
+        var weight = font.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        leaf["fontId"] = "custom-" + font.FontId;
+        leaf["fontFamily"] = font.Family;
+        leaf["fontSize"] = size;
+        leaf["fontVariantId"] = "normal-" + weight;
+        leaf["fontWeight"] = weight;
+        leaf["fontStyle"] = "normal";
     }
 
     private static Guid FrameOf(Guid parentId) => parentId == Root ? Root : parentId;

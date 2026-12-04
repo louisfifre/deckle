@@ -103,7 +103,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var s = shapes[i];
             try
             {
-                if (NeedsFont(s)) fonts ??= await LoadFontsAsync(file.Id, ct);
+                if (NeedsFont(s)) fonts ??= await LoadFontsAsync(api, file.Id, ct);
                 if (s.Kind == "icon") prepared[i] = fonts!.Find(IconFont, DefaultFontWeight);
                 else if (s.Kind == "text" && s.Font is not null) prepared[i] = fonts!.Find(s.Font, s.FontWeight ?? DefaultFontWeight);
                 if (s.Runs is not null)
@@ -402,7 +402,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             throw new ArgumentException($"{property} « {value} » of {Workspace.Q(s.Name)} is not a color: write it as #RRGGBB or #AARRGGBB.");
     }
 
-    private sealed class TeamFonts(List<(Guid FontId, string Family, int Weight)> rows)
+    internal sealed class TeamFonts(List<(Guid FontId, string Family, int Weight)> rows)
     {
         public TeamFont Find(string family, int weight)
         {
@@ -424,7 +424,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         }
     }
 
-    private async Task<TeamFonts> LoadFontsAsync(Guid fileId, CancellationToken ct)
+    internal static async Task<TeamFonts> LoadFontsAsync(PenpotApi api, Guid fileId, CancellationToken ct)
     {
         var reply = await api.CallAsync("get-font-variants", new JsonObject { ["fileId"] = fileId.ToString() }, ct) as JsonArray
                     ?? new JsonArray();

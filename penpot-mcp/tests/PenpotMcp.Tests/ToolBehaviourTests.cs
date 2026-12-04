@@ -1374,4 +1374,83 @@ public class ToolBehaviourTests
         Assert.Equal((110.0, 200.0, 250.0), (note["x"]!.GetValue<double>(), note["y"]!.GetValue<double>(), note["width"]!.GetValue<double>()));
         Assert.Contains("« Row » in « Card »: at 20,60 size 300×40", text);
     }
+
+    private static Task<string> ChangeOnWork(World w, params ShapeChange[] changes) =>
+        new ChangeShapes(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work", changes, Ct);
+
+    private static JsonArray Leaves(JsonObject text) => text["content"]!["children"]![0]!["children"]![0]!["children"]!.AsArray();
+
+    [Fact]
+    public async Task Change_shapes_sets_font_weight_and_size_of_a_text_in_place_and_keeps_its_id_box_and_alignment()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Segoe UI", 400);
+        w.Fake.AddFont("Segoe UI", 600);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Hello", Font: "Segoe UI", FontSize: 14, Fill: "#112233",
+                TextAlign: "center", VerticalAlign: "center"));
+        var id = Named(w.Fake.PageNamed(w.App, "Work"), "Title")["id"]!.GetValue<string>();
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Title", FontWeight: 600, FontSize: 20));
+        var title = Named(w.Fake.PageNamed(w.App, "Work"), "Title");
+        Assert.Equal(id, title["id"]!.GetValue<string>());
+        Assert.Equal((10.0, 200.0, 30.0), (title["x"]!.GetValue<double>(), title["width"]!.GetValue<double>(), title["height"]!.GetValue<double>()));
+        var leaf = Leaves(title).Single()!;
+        Assert.Equal(("600", "20", "Segoe UI", "normal-600"),
+            (leaf["fontWeight"]!.GetValue<string>(), leaf["fontSize"]!.GetValue<string>(), leaf["fontFamily"]!.GetValue<string>(), leaf["fontVariantId"]!.GetValue<string>()));
+        Assert.Equal("#112233", leaf["fills"]![0]!["fillColor"]!.GetValue<string>());
+        Assert.Equal("center", title["content"]!["children"]![0]!["children"]![0]!["textAlign"]!.GetValue<string>());
+        Assert.Equal("center", title["content"]!["verticalAlign"]!.GetValue<string>());
+        Assert.Contains("weight 600", text);
+        Assert.Contains(w.Fake.AllChanges, c => c["type"]!.GetValue<string>() == "mod-obj"
+            && c["operations"]!.AsArray().Any(o => o!["attr"]!.GetValue<string>() == "position-data" && o["val"] is null));
+    }
+
+    [Fact]
+    public async Task Change_shapes_rewrites_a_text_as_runs_with_the_texts_default_color_and_the_same_shape()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Segoe UI", 400);
+        w.Fake.AddFont("Segoe UI", 600);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Sentence", 10, 10, 300, 30, Inside: "Card", Text: "1 284 dictées", Font: "Segoe UI", FontSize: 14, Fill: "#112233", TextAlign: "right"));
+        var id = Named(w.Fake.PageNamed(w.App, "Work"), "Sentence")["id"]!.GetValue<string>();
+        await ChangeOnWork(w, new ShapeChange("Card", "Sentence", Runs: [new RunSpec("1 284", FontWeight: 600), new RunSpec(" dictées", Fill: "#0067C0")]));
+        var sentence = Named(w.Fake.PageNamed(w.App, "Work"), "Sentence");
+        Assert.Equal(id, sentence["id"]!.GetValue<string>());
+        var leaves = Leaves(sentence);
+        Assert.Equal(["1 284", " dictées"], leaves.Select(l => l!["text"]!.GetValue<string>()));
+        Assert.Equal(["600", "400"], leaves.Select(l => l!["fontWeight"]!.GetValue<string>()));
+        Assert.Equal(["#112233", "#0067C0"], leaves.Select(l => l!["fills"]![0]!["fillColor"]!.GetValue<string>()));
+        Assert.Equal("right", sentence["content"]!["children"]![0]!["children"]![0]!["textAlign"]!.GetValue<string>());
+        Assert.Equal((300.0, 30.0), (sentence["width"]!.GetValue<double>(), sentence["height"]!.GetValue<double>()));
+    }
+
+    [Fact]
+    public async Task Change_shapes_refuses_an_unknown_font_or_weight_and_changes_nothing()
+    {
+        var w = await WorldWithExploration();
+        w.Fake.AddFont("Segoe UI", 400);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Hello"));
+        var before = w.Fake.UpdateCount;
+        var unknown = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Title", FontFamily: "Nope")));
+        Assert.Contains("No font named « Nope »", unknown.Message);
+        var weight = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Title", FontFamily: "Segoe UI", FontWeight: 900)));
+        Assert.Contains("has no weight 900", weight.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Change_shapes_sets_the_vertical_alignment_of_a_text()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("text", "Label", 10, 10, 200, 30, Inside: "Card", Text: "Hello"));
+        await ChangeOnWork(w, new ShapeChange("Card", "Label", VerticalAlign: "center"));
+        Assert.Equal("center", Named(w.Fake.PageNamed(w.App, "Work"), "Label")["content"]!["verticalAlign"]!.GetValue<string>());
+    }
 }
