@@ -161,6 +161,7 @@ internal static partial class FoldersSelfCheck
 
         await WalkFoldersMapAsync(window, sample, Capture);
         await WalkFoldersContentBarAsync(window);
+        if (loaded) await WalkFoldersChromeAsync(window, sample);
 
         // The field three folders down: at rest, the whole path with no
         // ellipsis while it fits (Louis, 2026-12-02); with a chevron's list
@@ -173,10 +174,14 @@ internal static partial class FoldersSelfCheck
             await window.OpenPathForReviewAsync(deep);
             Check(window.AddressShowsFullPathForReview, "At rest, the address field folded a path that fits.");
         });
-        await CaptureState("address-chevron", () =>
+        await CaptureState("address-chevron", async () =>
         {
             Check(window.OpenAddressChevronForReview(1), "The chevron after the Photos folder did not open its list.");
-            return Task.CompletedTask;
+            // Its menu has a fill of its own: nothing shows through it. The
+            // popup lays out over the next frames.
+            await Task.Delay(400);
+            Check(window.OpenPresentersForReview > 0 && window.OpenMenusHaveFillForReview(),
+                "The address bar's chevron list has no background of its own.");
         }, keepPopups: true);
         await Capture("address-text", () =>
         {

@@ -1,0 +1,94 @@
+using Deckle.Folders.Views;
+
+namespace Deckle.Folders.App;
+
+// The self-check's walk of the window's chrome and surfaces (dictation of 2
+// December 2026), called from WalkFoldersAsync once the content bar is walked.
+// Each step is a measure on the drawn window, not an image: the title bar draws
+// no title text while the window keeps its title; Back, Forward, Up and Refresh
+// are File Explorer's small subtle buttons; the content and the details panel
+// are cards of one model with the same gap between them as around them; the
+// bar's single-choice menus are radio items; a button of three dots stands at
+// the right edge of its row, in the list, the large rows and the pane; and the
+// bar's buttons give way to their glyphs in a narrow window. The window ends in
+// the sample's root, in Files, details on, at the walk's size.
+internal static partial class FoldersSelfCheck
+{
+    private const double SurfaceGap = 8;
+
+    private static async Task WalkFoldersChromeAsync(FoldersWindow window, string sample)
+    {
+        await window.OpenPathForReviewAsync(sample);
+        await window.ShowToolForReviewAsync("files");
+        window.SetPaneOpenForReview(false);
+        window.SetDetailsOnForReview(true);
+        await window.SelectForReviewAsync("notes-2023.zip");
+        ResizeFolders(window, FoldersDrawnWidth, FoldersDrawnHeight);
+        await Task.Delay(400);
+
+        // No title text in the header; the window's own title stays for the
+        // taskbar and Alt+Tab.
+        (string titleBar, string title) = window.TitlesForReview;
+        RequireBar(titleBar.Length == 0, $"The title bar draws the text \"{titleBar}\"; it carries none.");
+        RequireBar(title.Length > 0, "The window has no title for the taskbar and Alt+Tab.");
+
+        // Back, Forward, Up and Refresh: File Explorer's size and spacing.
+        NavButtonsReview buttons = window.NavButtonsForReview();
+        RequireBar(buttons.Shown == 4, $"The top row shows {buttons.Shown} of Back, Forward, Up and Refresh, not 4, in the wide window.");
+        RequireBar(buttons.LargestSide <= 36, $"A navigation button is {buttons.LargestSide} wide or high, over 36.");
+        RequireBar(buttons.GlyphSize == 16, $"The navigation glyphs are {buttons.GlyphSize} high, not 16.");
+        RequireBar(buttons.LargestGap <= 4, $"The navigation buttons are {buttons.LargestGap} apart, over 4.");
+
+        // The cards: the content and the details panel, one fill, one radius,
+        // apart by the gap that frames them on the window's right and bottom
+        // and that separates them from the pane.
+        SurfacesReview surfaces = window.SurfacesForReview();
+        if (surfaces.Details is not { } details) throw new InvalidOperationException("The details panel was not shown to measure its card.");
+        RequireBar(Near(surfaces.Content.Right + SurfaceGap, details.Left), $"The content card ends at {surfaces.Content.Right} and the details card starts at {details.Left}, not {SurfaceGap} apart.");
+        RequireBar(Near(surfaces.RootWidth - SurfaceGap, details.Right), $"The details card ends {surfaces.RootWidth - details.Right} from the window's right edge, not {SurfaceGap}.");
+        RequireBar(Near(surfaces.RootHeight - SurfaceGap, details.Bottom) && Near(surfaces.RootHeight - SurfaceGap, surfaces.Content.Bottom),
+            $"The cards end {surfaces.RootHeight - surfaces.Content.Bottom} and {surfaces.RootHeight - details.Bottom} from the window's bottom edge, not {SurfaceGap}.");
+        if (surfaces.PaneRight is { } paneRight)
+            RequireBar(Near(paneRight + SurfaceGap, surfaces.Content.Left), $"The content card starts {surfaces.Content.Left - paneRight} after the pane, not {SurfaceGap}.");
+        RequireBar(surfaces.ContentFill == surfaces.DetailsFill && surfaces.ContentFill is { A: > 0 }, "The content and the details cards do not share one fill.");
+        RequireBar(surfaces.ContentRadius == surfaces.DetailsRadius && surfaces.ContentRadius > 0, "The content and the details cards do not share one corner radius.");
+
+        // The bar's single-choice menus are radio items, in one group each
+        // (Sort has two: its key and its direction), with nothing else in them.
+        foreach ((string menu, int radios, int others, int groups) in window.ChoiceMenusForReview)
+        {
+            RequireBar(radios > 0 && others == 0, $"The bar's {menu} menu holds {radios} radio items and {others} of another kind.");
+            RequireBar(groups == (menu == "Sort" ? 2 : 1), $"The bar's {menu} menu draws {groups} radio groups.");
+        }
+
+        // The button of three dots at the right edge of its row, in the list
+        // and in the large rows; and in the pane, 4 px from the item's edge.
+        foreach (FileListDisplay display in new[] { FileListDisplay.List, FileListDisplay.LargeRows })
+        {
+            await FilesReview.ShowDisplayAsync(window, display);
+            (double gap, double padding) = FilesReview.RowMenuGap(window, "notes-2023.zip");
+            RequireBar(Math.Abs(gap - padding) <= 1, $"In {display}, the button of three dots ends {gap} from its row's right edge, not the row's padding of {padding}.");
+        }
+        await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
+        window.SetPaneOpenForReview(true);
+        await Task.Delay(400);
+        double? paneGap = window.PaneMoreGapForReview(sample);
+        window.SetPaneOpenForReview(false);
+        RequireBar(paneGap is null or <= 6, $"The \"...\" of the folder in the pane stands {paneGap} from its item's right edge, over 6.");
+
+        // A narrow window: the bar's buttons show only their glyph.
+        ResizeFolders(window, 640, FoldersDrawnHeight);
+        await Task.Delay(400);
+        RequireBar(window.ContentBarCompactForReview, "At 640 the bar's buttons still show their words.");
+        // Back and Up stay reachable in the smallest window.
+        RequireBar(window.NavButtonsForReview().Shown == 2, "At 640 the top row does not hold Back and Up.");
+        window.SetDetailsOnForReview(false);
+        ResizeFolders(window, FoldersDrawnWidth, FoldersDrawnHeight);
+        await Task.Delay(400);
+        RequireBar(!window.ContentBarCompactForReview, "At the walk's width, with no details panel, the bar's buttons show only their glyph.");
+        window.SetDetailsOnForReview(true);
+        await Task.Delay(300);
+    }
+
+    private static bool Near(double a, double b) => Math.Abs(a - b) <= 1.5;
+}

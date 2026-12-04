@@ -19,14 +19,8 @@ public sealed partial class FoldersWindow
     // docks from: below it the window is the narrow layout.
     private const double NarrowBelowWidth = NavigationPane.DefaultDockedFromWidth;
 
-    // The title's text is not hidden here: the TitleBar control collapses it
-    // by itself when its Content (the whole row below) needs the room, and
-    // gives it back from a content width of 947 DIPs (a 960 px window at 100%
-    // scale), where the address field in its full form still holds 253 DIPs
-    // with the tools as glyphs. Measured on the running window; that is the
-    // width this layout wants the title from, and the control's own rule lands
-    // on it, so the narrow layout's hidden title (the app icon stays) needs no
-    // code of ours either.
+    // The title bar carries no title text (FoldersWindow.xaml); its icon is
+    // hidden in the narrow layout, below.
 
     // The tools' names, hidden while the glyphs stand alone.
     private readonly List<TextBlock> _toolNames = [];
@@ -46,6 +40,17 @@ public sealed partial class FoldersWindow
     private bool _narrow;
 
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) => ApplyWidth(e.NewSize.Width);
+
+    // The content bar's four buttons say their choice in words while the bar
+    // has room, and show only their glyph below this width of the bar's row (a
+    // DIP count of the row, not of the window: the details panel takes its
+    // 320 from the centre). With the words, View, Sort, Filter and Group
+    // measure about 480; the row also holds "Apply marks…" and the tool's own
+    // commands, which make the 720.
+    private const double BarWordsFromWidth = 720;
+
+    private void OnBarRowSizeChanged(object sender, SizeChangedEventArgs e) =>
+        Bar.SetCompact(e.NewSize.Width < BarWordsFromWidth);
 
     // Everything is derived from the width alone, so going back to a width
     // gives back what it showed there.

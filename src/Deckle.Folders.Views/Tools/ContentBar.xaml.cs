@@ -203,6 +203,31 @@ internal sealed partial class ContentBar : UserControl
 
     internal IReadOnlyList<MapFileFamily> FamiliesForReview => _families;
 
+    // The single-choice menus of the bar as built: for each, the radio items
+    // it holds, the other items that are not separators (none, in a menu that
+    // is a choice), and the radio groups it draws (View one, Sort two: the key
+    // and the direction, Group one).
+    internal IReadOnlyList<(string Menu, int Radios, int Others, int Groups)> ChoiceMenusForReview
+    {
+        get
+        {
+            BuildGroupProperties();
+            IReadOnlyList<(string, DropDownButton)> menus = [("View", ViewButton), ("Sort", SortButton), ("Group", GroupButton)];
+            return
+            [
+                .. menus.Select(m =>
+                {
+                    List<MenuFlyoutItemBase> items = [.. ((MenuFlyout)m.Item2.Flyout).Items.Where(i => i is not MenuFlyoutSeparator)];
+                    // The View menu's properties and extensions items belong to the
+                    // large rows and the gallery; only the radios are the choice.
+                    List<RadioMenuFlyoutItem> radios = [.. items.OfType<RadioMenuFlyoutItem>()];
+                    int others = m.Item1 == "View" ? 0 : items.Count - radios.Count;
+                    return (m.Item1, radios.Count, others, radios.Select(r => r.GroupName).Distinct().Count());
+                }),
+            ];
+        }
+    }
+
     internal IReadOnlyList<(string Property, IReadOnlyList<(string Label, bool IsChecked)> Labels)> FilterLabelsForReview =>
     [
         .. _labelMenus.Select(m => (m.Menu.Text,
@@ -431,22 +456,53 @@ internal sealed partial class ContentBar : UserControl
         _propertiesSeparator.Visibility = Display == FileListDisplay.List ? Visibility.Collapsed : Visibility.Visible;
         _hideExtensionsItem.Visibility = hideExtensions;
         _propertiesMenu.Visibility = properties;
-        ViewButton.Content = Label("ContentBar_View", FoldersText.Get(Display switch
+        string view = Label("ContentBar_View", FoldersText.Get(Display switch
         {
             FileListDisplay.LargeRows => "Display_LargeRows",
             FileListDisplay.Gallery => "Display_Gallery",
             _ => "Display_List",
         }));
-        SortButton.Content = FoldersText.Format("ContentBar_Sort_Label_Format",
+        string sort = FoldersText.Format("ContentBar_Sort_Label_Format",
             FoldersText.Get("ContentBar_Sort"),
             FoldersText.Get("ContentBar_Sort_" + Options.Sort),
             FoldersText.Get(Options.Descending ? "ContentBar_Sort_Descending" : "ContentBar_Sort_Ascending"));
-        GroupButton.Content = Label("ContentBar_Group", Options.Group == FileGrouping.Property
+        string group = Label("ContentBar_Group", Options.Group == FileGrouping.Property
             ? ListColumn.NameOf(Options.GroupPropertyId ?? "")
             : FoldersText.Get("ContentBar_Group_" + Options.Group));
-        FilterButton.Content = _hidden > 0
+        string filter = _hidden > 0
             ? FoldersText.Format("ContentBar_Filter_Hidden_Format", FoldersText.Get("ContentBar_Filter"), _hidden)
             : FoldersText.Get("ContentBar_Filter");
+
+        string viewGlyph = Display switch
+        {
+            FileListDisplay.LargeRows => FoldersGlyphs.DisplayLargeRows,
+            FileListDisplay.Gallery => FoldersGlyphs.DisplayGallery,
+            _ => FoldersGlyphs.DisplayList,
+        };
+        Show(ViewButton, view, viewGlyph);
+        Show(SortButton, sort, FoldersGlyphs.Sort);
+        Show(FilterButton, filter, FoldersGlyphs.Filter);
+        Show(GroupButton, group, FoldersGlyphs.Group);
+    }
+
+    // Whether the four buttons show only their glyph. The window sets it from
+    // the width the bar has (FoldersWindow.Widths.cs); each button then says
+    // its choice in its tooltip and to a screen reader, as it says it in words
+    // when there is room.
+    public bool IsCompact { get; private set; }
+
+    internal void SetCompact(bool compact)
+    {
+        if (compact == IsCompact) return;
+        IsCompact = compact;
+        Refresh();
+    }
+
+    private void Show(DropDownButton button, string text, string glyph)
+    {
+        button.Content = IsCompact ? new FontIcon { Glyph = glyph, FontSize = 16 } : text;
+        ToolTipService.SetToolTip(button, IsCompact ? text : null);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text);
     }
 
     private static string Label(string nameKey, string choice) =>

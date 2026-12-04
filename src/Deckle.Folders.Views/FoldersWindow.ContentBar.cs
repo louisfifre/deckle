@@ -110,6 +110,10 @@ public sealed partial class FoldersWindow : IFoldersToolHost
 
     public IReadOnlyList<string> GroupPropertiesForReview => Bar.GroupPropertiesForReview;
 
+    // The bar's View, Sort and Group menus as built: their radio items, the
+    // items that are not, and the radio groups.
+    public IReadOnlyList<(string Menu, int Radios, int Others, int Groups)> ChoiceMenusForReview => Bar.ChoiceMenusForReview;
+
     public void ChooseFamilyForReview(MapFileFamily family, bool shown) => Bar.ChooseFamily(family, shown);
 
     // The families the bar's Filter offers now.

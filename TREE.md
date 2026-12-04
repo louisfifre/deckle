@@ -1399,6 +1399,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersSelfCheck.AddedFolders.cs
 │   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
+│   │   ├── FoldersSelfCheck.FileKeys.cs
 │   │   ├── FoldersSelfCheck.FileSelection.cs
 │   │   ├── FoldersSelfCheck.FolderIcons.cs
 │   │   ├── FoldersSelfCheck.Groups.cs
