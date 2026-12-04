@@ -960,6 +960,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PageCapture.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
@@ -987,6 +988,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
+│   │   ├── CaptureWalk.cs
 │   │   ├── ComfortWalk.cs
 │   │   ├── Composition.cs
 │   │   ├── CosmeticRaceWalk.cs
@@ -1014,6 +1016,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── WindowRender.cs
 │   │   └── WindowWalk.cs
 │   ├── Deckle.Browser.Views/
+│   │   ├── Reader/
+│   │   │   ├── LICENSE
+│   │   │   ├── Readability-readerable.js
+│   │   │   └── Readability.js
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
@@ -1025,6 +1031,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Adblock.cs
 │   │   │   ├── BrowserWindow.Bookmarks.cs
 │   │   │   ├── BrowserWindow.Caption.cs
+│   │   │   ├── BrowserWindow.Capture.cs
 │   │   │   ├── BrowserWindow.ComfortReview.cs
 │   │   │   ├── BrowserWindow.Find.cs
 │   │   │   ├── BrowserWindow.FullScreen.cs
@@ -3144,6 +3151,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PageCaptureTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
