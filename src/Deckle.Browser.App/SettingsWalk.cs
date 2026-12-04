@@ -49,7 +49,8 @@ internal static class SettingsWalk
             + "<button id=\"b\" style=\"position:fixed;top:0;left:0\" onclick=\"window.scrollTo({top:2000,behavior:'smooth'});window.__after=window.scrollY;\">Scroll</button></body></html>");
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-external.html"),
             "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings external</title></head>"
-            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a></body></html>");
+            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a>"
+            + "<script>setTimeout(function(){document.getElementById('m').click();},300);</script></body></html>");
         browser.MapVirtualHost(Host, pages);
 
         var failures = new List<string>();
@@ -170,12 +171,17 @@ internal static class SettingsWalk
         Record("settings-scroll-switch-back-off", smoothOff && browser.ScrollFlattenedForReview, $"switched={smoothOff}; flattened={browser.ScrollFlattenedForReview}");
         context.Step("browser/settings scrolling");
 
-        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
         int cancelledBefore = browser.ExternalLaunchesCancelledForReview;
-        if (navigated) await browser.ExecuteScriptAsync("document.getElementById('m').click()");
-        bool cancelled = await WaitUntil(() => browser.ExternalLaunchesCancelledForReview > cancelledBefore);
-        Record("settings-external-launch-without-a-gesture-is-cancelled", navigated && cancelled && browser.ExternalLaunchesCancelledForReview == cancelledBefore + 1,
-            $"navigated={navigated}; cancelled launches {cancelledBefore} -> {browser.ExternalLaunchesCancelledForReview}; no dialog was asked");
+        int raisedBefore = browser.ExternalLaunchesRaisedForReview;
+        int askedBefore = browser.ExternalQuestionsAskedForReview;
+        navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
+        await WaitUntil(() => browser.ExternalLaunchesRaisedForReview > raisedBefore, 2000);
+        await Task.Delay(500);
+        int raised = browser.ExternalLaunchesRaisedForReview - raisedBefore;
+        int cancelledNow = browser.ExternalLaunchesCancelledForReview - cancelledBefore;
+        int asked = browser.ExternalQuestionsAskedForReview - askedBefore;
+        Record("settings-external-launch-without-a-gesture-is-cancelled", navigated && asked == 0 && raised == 1 && cancelledNow == 1,
+            $"navigated={navigated}; launches the engine raised={raised}; cancelled={cancelledNow}; questions asked={asked}");
         context.Step("browser/settings external");
 
         // ── Leave by selecting the tab ───────────────────────────────────────────

@@ -627,10 +627,13 @@ public sealed partial class BrowserWindow
     // ── Other apps ───────────────────────────────────────────────────────────
 
     private int _externalCancelled;
+    private int _externalRaised;
+    private int _externalAsked;
 
     private void OnLaunchingExternalUriScheme(CoreWebView2LaunchingExternalUriSchemeEventArgs args)
     {
         args.Cancel = true;
+        _externalRaised++;
         if (!args.IsUserInitiated
             || !Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
             || !Uri.TryCreate(args.InitiatingOrigin, UriKind.Absolute, out Uri? from))
@@ -674,6 +677,7 @@ public sealed partial class BrowserWindow
                 CloseButtonText = BrowserText.Get("External_Cancel"),
                 DefaultButton = ContentDialogButton.Close,
             };
+            _externalAsked++;
             bool open = await dialog.ShowAsync() == ContentDialogResult.Primary;
             using var gesture = new GestureScope(BrowserGesture.ExternalAppAnswer);
             if (!open)
@@ -760,4 +764,8 @@ public sealed partial class BrowserWindow
     public int DownloadCount => _downloads.Count;
 
     public int ExternalLaunchesCancelledForReview => _externalCancelled;
+
+    public int ExternalLaunchesRaisedForReview => _externalRaised;
+
+    public int ExternalQuestionsAskedForReview => _externalAsked;
 }
