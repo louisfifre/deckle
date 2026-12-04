@@ -15,6 +15,51 @@ public static class MapReview
 
     internal static void Register(IFoldersToolHost host, MapView view) => Views.AddOrUpdate(host, view);
 
+    // The readings of this window wait at a gate until Release, or until Stop
+    // is pressed: the person has the time to see a reading go on. In the app
+    // nothing ever holds one.
+    private static readonly ConditionalWeakTable<IFoldersToolHost, ManualResetEventSlim> Holds = new();
+
+    public static void HoldReading(FoldersWindow window) => Holds.AddOrUpdate(window, new ManualResetEventSlim(false));
+
+    public static void ReleaseReading(FoldersWindow window)
+    {
+        if (!Holds.TryGetValue(window, out ManualResetEventSlim? gate)) return;
+        gate.Set();
+        Holds.Remove(window);
+    }
+
+    // Called from the reading's thread: waits at the gate, if one holds, and
+    // goes on once it opens or the person stops the reading.
+    internal static void WaitIfHeld(IFoldersToolHost host, CancellationToken stop)
+    {
+        if (!Holds.TryGetValue(host, out ManualResetEventSlim? gate)) return;
+        try
+        {
+            gate.Wait(stop);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // Whether the reading's line shows with its Stop button, and what it says.
+    public static bool ReadingShown(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) && view.ReadingShownForReview;
+
+    public static string ReadingText(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) ? view.ReadingTextForReview : "";
+
+    // Presses the reading's Stop button, as a click does.
+    public static void StopReading(FoldersWindow window)
+    {
+        if (Views.TryGetValue(window, out MapView? view)) view.StopForReview();
+    }
+
+    // The bar that says the reading was stopped, and its message; null when it is not open.
+    public static string? StoppedMessage(FoldersWindow window) =>
+        Views.TryGetValue(window, out MapView? view) && view.StoppedShownForReview ? view.StoppedMessageForReview : null;
+
     // Ticks or unticks the box the way a click does, on the window's map
     // view; nothing happens before the map was first shown in that window.
     public static void SetAlwaysReadOnly(FoldersWindow window, bool alwaysReadOnly)

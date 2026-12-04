@@ -107,7 +107,11 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         try
         {
             // The walk reads every file of the folder and below: off the UI thread.
-            map = await Task.Run(() => MapInventory.Read(place.Path, progress, stop.Token));
+            map = await Task.Run(() =>
+            {
+                MapReview.WaitIfHeld(_host, stop.Token);
+                return MapInventory.Read(place.Path, progress, stop.Token);
+            });
         }
         finally
         {
@@ -446,6 +450,17 @@ internal sealed partial class MapView : UserControl, IFoldersToolView
         _kindBoxes[kind].IsChecked = shown;
         OnFilterClick(_kindBoxes[kind], new RoutedEventArgs());
     }
+
+    // Whether the reading's line is on screen with its Stop button, the line
+    // it says, and the bar that says the reading was stopped.
+    internal bool ReadingShownForReview =>
+        ReadingLine.Visibility == Visibility.Visible && StopButton.Visibility == Visibility.Visible;
+
+    internal string ReadingTextForReview => ReadingText.Text;
+
+    internal bool StoppedShownForReview => Stopped.IsOpen;
+
+    internal string StoppedMessageForReview => Stopped.Message;
 
     // Presses Stop, as a click does.
     internal void StopForReview() => OnStopClick(StopButton, new RoutedEventArgs());

@@ -92,6 +92,8 @@ internal static partial class FoldersSelfCheck
         RequireBar(window.ContentBarForReview().ButtonsEnabled, "The bar's buttons were not all enabled in the map.");
         window.ChooseSortAndGroupForReview(FileSortKey.Name, false, FileGrouping.None);
 
+        await WalkFoldersMapStopAsync(window, allRows);
+
         await capture("map-always-read", () =>
         {
             MapReview.SetAlwaysReadOnly(window, true);
@@ -148,6 +150,37 @@ internal static partial class FoldersSelfCheck
 
         // The walk goes on in the file tool, where the map found it.
         await window.ShowToolForReviewAsync("files");
+    }
+
+    // A reading the person stops (spec, Picturing 1 and the reading's count):
+    // held at a gate so it is still going on when it is looked at, it shows
+    // its count and its Stop button; Stop ends it and the list says it was
+    // stopped; the next reading, free, gives the whole list back and takes the
+    // message down.
+    private static async Task WalkFoldersMapStopAsync(FoldersWindow window, int allRows)
+    {
+        MapReview.HoldReading(window);
+        Task? reading = null;
+        try
+        {
+            reading = window.RefreshForReviewAsync();
+            for (int waited = 0; !MapReview.ReadingShown(window) && waited < 5000; waited += 50) await Task.Delay(50);
+            RequireBar(MapReview.ReadingShown(window), "The map showed no reading line with its Stop button while it read.");
+            RequireBar(MapReview.ReadingText(window).Length > 0, "The map's reading line said nothing of how far it was.");
+            MapReview.StopReading(window);
+            await reading.WaitAsync(SizesPatience);
+        }
+        finally
+        {
+            MapReview.ReleaseReading(window);
+            if (reading is not null) await reading.WaitAsync(SizesPatience);
+        }
+        RequireBar(MapReview.StoppedMessage(window) is { Length: > 0 }, "Stop on the map's reading did not say that the reading was stopped.");
+        RequireBar(!MapReview.ReadingShown(window), "The map's reading line stayed after Stop.");
+
+        await window.RefreshForReviewAsync();
+        RequireBar(MapReview.StoppedMessage(window) is null, "A new reading of the map kept the message of the one stopped.");
+        RequireBar(MapReview.RowCount(window) == allRows, "A new reading after Stop did not give the map's rows back.");
     }
 
     // The item menu of the map's rows (spec, "Moving among folders" 10, "Marking
@@ -218,6 +251,12 @@ internal static partial class FoldersSelfCheck
             return new LaunchOutcome(LaunchStatus.Launched);
         }
 
-        public LaunchOutcome ShowInFolder(string path) => new(LaunchStatus.Launched);
+        public volatile string? Shown;
+
+        public LaunchOutcome ShowInFolder(string path)
+        {
+            Shown = path;
+            return new LaunchOutcome(LaunchStatus.Launched);
+        }
     }
 }
