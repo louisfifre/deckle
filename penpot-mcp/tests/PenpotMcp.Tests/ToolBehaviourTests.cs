@@ -248,6 +248,34 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Copy_board_copies_a_nested_board_to_the_top_level_or_inside_another_board_and_names_the_paths_when_ambiguous()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane", Text: "Hi"),
+            new ShapeSpec("board", "Other", 600, 0, 300, 200),
+            new ShapeSpec("board", "Pane", 20, 20, 50, 50, Inside: "Other"));
+        var copy = new CopyBoard(w.Api, ClientProfile.Session);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => copy.RunAsync("Outpost Tools", "Work", "Pane", "Pane copy", 0, 500, null, false, Ct));
+        Assert.Contains("« Window/Pane », « Other/Pane »", e.Message);
+
+        await copy.RunAsync("Outpost Tools", "Work", "window / pane", "Pane copy", 0, 500, null, false, Ct);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var top = Named(page, "Pane copy");
+        Assert.Equal(Shapes.Root.ToString(), top["parentId"]!.GetValue<string>());
+        Assert.Equal((0.0, 500.0), (top["x"]!.GetValue<double>(), top["y"]!.GetValue<double>()));
+        Assert.Equal(5.0, page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Title" && o["x"]!.GetValue<double>() == 5)["x"]!.GetValue<double>());
+
+        var text = await copy.RunAsync("Outpost Tools", "Work", "Other/Pane", "Inner", 100, 50, null, false, Ct, "Window");
+        var inner = Named(page, "Inner");
+        Assert.Equal(Named(page, "Window")["id"]!.GetValue<string>(), inner["parentId"]!.GetValue<string>());
+        Assert.Equal((100.0, 50.0), (inner["x"]!.GetValue<double>(), inner["y"]!.GetValue<double>()));
+        Assert.Contains("at 100,50 in « Window »", text);
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();

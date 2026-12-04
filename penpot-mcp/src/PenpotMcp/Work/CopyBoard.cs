@@ -14,7 +14,7 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
     private readonly Workspace _ws = new(api);
 
     public async Task<string> RunAsync(string application, string page, string board, string name, double x, double y,
-        string? fromPage, bool replace, CancellationToken ct)
+        string? fromPage, bool replace, CancellationToken ct, string? inside = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("name is empty: give the copy its name.");
         var app = await _ws.FindApplicationAsync(application, ct);
@@ -28,28 +28,33 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
                 $"{Workspace.Q(slot.Page.Name)} is in {Workspace.SectionWords(slot.Section)}: copy onto an exploration page in work in progress.");
         var source = fromPage is null ? slot : Workspace.FindPage(app.File.Name, layout, fromPage);
 
-        var boards = Workspace.TopBoards(file, source.Page.Id);
-        var match = boards.Where(b => PlainText.Same(b.Name, board)).ToList();
-        if (match.Count != 1)
-            throw new InvalidOperationException(
-                $"{(match.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(board)} on {Workspace.Q(source.Page.Name)}. " +
-                $"Boards: {Workspace.Names(boards.Select(b => b.Name))}.");
-        var taken = Workspace.TopBoards(file, slot.Page.Id).Where(b => PlainText.Same(b.Name, name)).ToList();
+        var objects = file.Objects(source.Page.Id);
+        var (rootId, rootName) = Find(objects, source.Page.Name, board);
+        var targetObjects = file.Objects(slot.Page.Id);
+        var parentId = Shapes.Root;
+        var (ox, oy) = (0.0, 0.0);
+        if (inside is not null)
+        {
+            parentId = Find(targetObjects, slot.Page.Name, inside).Id;
+            (ox, oy) = (D(targetObjects[parentId]["x"]), D(targetObjects[parentId]["y"]));
+        }
+        var taken = (targetObjects[parentId]["shapes"] as JsonArray ?? []).Select(k => Guid.TryParse(Workspace.Str(k), out var kid) ? kid : Guid.Empty)
+            .Where(kid => targetObjects.TryGetValue(kid, out var o) && Workspace.Str(o["type"]) == "frame" && !Workspace.IsHidden(o)
+                          && PlainText.Same(Workspace.Str(o["name"]), name)).Select(kid => (Id: kid, Name: name)).ToList();
         if (taken.Count > 0 && !replace)
             throw new InvalidOperationException(
-                $"{Workspace.Q(slot.Page.Name)} already has a board named {Workspace.Q(name)}: give the copy another name, or replace it.");
+                $"{Workspace.Q(slot.Page.Name)} already has a board named {Workspace.Q(name)}{(inside is null ? "" : $" in {Workspace.Q(inside)}")}: give the copy another name, or replace it.");
 
-        var objects = file.Objects(source.Page.Id);
-        var rootId = match[0].Id;
         var copied = new List<(Guid Id, JsonObject Shape)> { (rootId, objects[rootId]) };
         copied.AddRange(ChangeShapes.Within(objects, rootId).Select(kv => (kv.Key, kv.Value)));
         if (copied.Any(c => c.Shape["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main))
             throw new InvalidOperationException(
                 $"{Workspace.Q(board)} holds the main of a component: copy a board of the application, or place the component with draw_shapes.");
 
-        static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
-        double dx = x - D(objects[rootId]["x"]), dy = y - D(objects[rootId]["y"]);
         var ids = copied.ToDictionary(c => c.Id, _ => Guid.NewGuid());
+        if (ids.ContainsKey(parentId))
+            throw new InvalidOperationException($"{Workspace.Q(inside!)} is inside {Workspace.Q(board)}: choose another board to copy into.");
+        double dx = ox + x - D(objects[rootId]["x"]), dy = oy + y - D(objects[rootId]["y"]);
         Guid Map(JsonNode? node) => Guid.TryParse(Workspace.Str(node), out var old) && ids.TryGetValue(old, out var fresh) ? fresh : Shapes.Root;
 
         var changes = new List<JsonObject>();
@@ -66,8 +71,8 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
             obj.Remove("useForThumbnail");
             obj.Remove("positionData");
             obj["id"] = ids[oldId].ToString();
-            var parent = oldId == rootId ? Shapes.Root : Map(shape["parentId"]);
-            var frame = oldId == rootId ? Shapes.Root : Map(shape["frameId"]);
+            var parent = oldId == rootId ? parentId : Map(shape["parentId"]);
+            var frame = oldId == rootId ? parentId : Map(shape["frameId"]);
             obj["parentId"] = parent.ToString();
             obj["frameId"] = frame.ToString();
             if (shape["shapes"] is JsonArray kids)
@@ -85,7 +90,42 @@ public sealed class CopyBoard(PenpotApi api, ClientProfile profile)
             });
         }
         await api.UpdateFileAsync(file, changes, ct);
-        return $"copied {Workspace.Q(match[0].Name)} as {Workspace.Q(name)} at {Workspace.Num(x)},{Workspace.Num(y)} on {Workspace.Q(slot.Page.Name)}, " +
+        return $"copied {Workspace.Q(rootName)} as {Workspace.Q(name)} at {Workspace.Num(x)},{Workspace.Num(y)}{(inside is null ? "" : $" in {Workspace.Q(inside)}")} on {Workspace.Q(slot.Page.Name)}, " +
                $"{copied.Count} shapes{said}; change it with change_shapes or draw_shapes with replace.";
+    }
+
+    private static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
+
+    private static string Normal(string path) => string.Join("/", path.Split('/').Select(part => part.Trim()));
+
+    private static List<(Guid Id, string Path)> VisibleBoards(IReadOnlyDictionary<Guid, JsonObject> objects)
+    {
+        var found = new List<(Guid, string)>();
+        void Walk(Guid parent, string prefix)
+        {
+            foreach (var kid in objects[parent]["shapes"] as JsonArray ?? [])
+            {
+                if (!Guid.TryParse(Workspace.Str(kid), out var id) || !objects.TryGetValue(id, out var shape) || Workspace.IsHidden(shape)) continue;
+                var isBoard = Workspace.Str(shape["type"]) == "frame";
+                var path = prefix + (Workspace.Str(shape["name"]) ?? "");
+                if (isBoard) found.Add((id, path));
+                Walk(id, isBoard ? path + "/" : prefix);
+            }
+        }
+        Walk(Shapes.Root, "");
+        return found;
+    }
+
+    private static (Guid Id, string Name) Find(IReadOnlyDictionary<Guid, JsonObject> objects, string pageName, string board)
+    {
+        var all = VisibleBoards(objects);
+        var wanted = Normal(board);
+        var match = all.Where(b => PlainText.Same(Normal(b.Path), wanted) || Normal(b.Path).EndsWith("/" + PlainText.Of(wanted), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (match.Count != 1)
+            throw new InvalidOperationException(
+                $"{(match.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(board)} on {Workspace.Q(pageName)}" +
+                (match.Count > 1 ? $": {Workspace.Names(match.Select(b => b.Path))}; write Parent/Child to choose" : "") +
+                $". Boards: {Workspace.Names(all.Select(b => b.Path))}.");
+        return (match[0].Id, Workspace.Str(objects[match[0].Id]["name"]) ?? "");
     }
 }

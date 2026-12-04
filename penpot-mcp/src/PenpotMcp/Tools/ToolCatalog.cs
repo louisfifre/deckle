@@ -132,21 +132,22 @@ public static class ToolCatalog
                 ReadOnly: true));
         if (c.DrawThroughApi)
             tools.Add(new("copy_board",
-                "Copies a board and all it holds under a new name and place, to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
+                "Copies a board, even one nested in another, and all it holds under a new name and place (top level, or inside a board), to start a variant of a screen from the screen itself; then change the copy with change_shapes, or draw_shapes with replace.",
                 Schema(["application", "page", "board", "name", "x", "y"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Exploration page that receives the copy.")),
-                    ("board", Str("Board to copy, on the page itself.")),
+                    ("board", Str("Board to copy: its name when only one visible board of the page has it, at any depth, or Parent/Child to choose a board nested in another.")),
                     ("name", Str("Name of the copy.")),
-                    ("x", new JsonObject { ["type"] = "number", ["description"] = "Left edge of the copy, in page coordinates." }),
-                    ("y", new JsonObject { ["type"] = "number", ["description"] = "Top edge of the copy, in page coordinates." }),
+                    ("x", new JsonObject { ["type"] = "number", ["description"] = "Left edge of the copy, in page coordinates; from the left of the board given by inside when there is one." }),
+                    ("y", new JsonObject { ["type"] = "number", ["description"] = "Top edge of the copy, in page coordinates; from the top of the board given by inside when there is one." }),
+                    ("inside", Str("Board of the receiving page that holds the copy, by name or Parent/Child; omit it to place the copy at the top level of the page.")),
                     ("from_page", Str("Page that holds the board, if not the same page, e.g. a reference page.")),
                     ("replace", new JsonObject { ["type"] = "boolean", ["description"] = "A board named name already on the page is hidden and renamed, not deleted, and the copy takes its place." })),
                 async (a, ct) => new ToolOutput(await new CopyBoard(c.Api, profile).RunAsync(
                     Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), Args.Required(a, "name"),
                     Args.OptionalNumber(a, "x") ?? throw new ArgumentException("Parameter « x » is required."),
                     Args.OptionalNumber(a, "y") ?? throw new ArgumentException("Parameter « y » is required."),
-                    Args.Optional(a, "from_page"), a["replace"] is JsonValue rv && rv.TryGetValue<bool>(out var replace) && replace, ct)),
+                    Args.Optional(a, "from_page"), a["replace"] is JsonValue rv && rv.TryGetValue<bool>(out var replace) && replace, ct, Args.Optional(a, "inside"))),
                 ReadOnly: false));
         tools.Add(new("put_in_reference",
             "Copies an exploration page into references, in place of the reference page it replaces or as a new one, once the person has agreed in the conversation. The exploration and the former reference move to the top of archives.",
