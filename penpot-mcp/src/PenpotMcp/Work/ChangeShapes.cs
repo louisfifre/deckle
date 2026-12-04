@@ -243,6 +243,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.Name is not null) { sets.Add(("name", c.Name)); said.Add($"renamed {Workspace.Q(c.Name)}"); }
             if (c.Opacity is { } layerOpacity) { sets.Add(("opacity", layerOpacity)); said.Add($"opacity {Workspace.Num(layerOpacity)}"); }
             var moved = (X: 0.0, Y: 0.0);
+            IReadOnlyDictionary<Guid, Rect> stretched = new Dictionary<Guid, Rect>();
             if (c.Places)
             {
                 static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
@@ -250,10 +251,17 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 var (ox, oy) = frame is null ? (0.0, 0.0) : (D(frame["x"]), D(frame["y"]));
                 var r = new Rect(c.X is { } x ? ox + x : D(shape["x"]) + (c.Dx ?? 0), c.Y is { } y ? oy + y : D(shape["y"]) + (c.Dy ?? 0),
                     c.Width ?? D(shape["width"]), c.Height ?? D(shape["height"]));
+                var asked = r;
+                if (IsInstanceRoot(shape) && (c.Width is not null || c.Height is not null))
+                {
+                    var resized = ComponentInstance.Resize(Within(objects, id).Select(kv => (kv.Key, kv.Value)).Prepend((id, shape)).ToList(), c.Width, c.Height);
+                    r = r with { Width = resized.Width, Height = resized.Height };
+                    stretched = resized.Rects;
+                }
                 moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
                 sets.AddRange(Shapes.Placed(r));
                 if (isText && !content) sets.Add(("position-data", null));
-                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}");
+                said.Add($"at {Workspace.Num(r.X - ox)},{Workspace.Num(r.Y - oy)} size {Workspace.Num(r.Width)}×{Workspace.Num(r.Height)}{Draw.AskedWords(asked.Width, asked.Height, r.Width, r.Height)}");
             }
             if (shape["shapeRef"] is not null)
             {
@@ -273,10 +281,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 updates.Add(ComponentChanges.MovObjects(pageId, parentId, id, order == "front" ? (parentShape["shapes"] as JsonArray)?.Count ?? 0 : 0));
                 said.Add(order == "front" ? "to the front" : "to the back");
             }
-            if (moved != (0, 0))
+            if (moved != (0, 0) || stretched.Count > 0)
                 foreach (var (inner, o) in Within(objects, id))
                 {
-                    var follow = Shapes.Moved(o, moved.X, moved.Y).ToList();
+                    var follow = stretched.TryGetValue(inner, out var box)
+                        ? Shapes.Placed(box with { X = box.X + moved.X, Y = box.Y + moved.Y }).Append(("touched", TouchedWith(o, "geometry-group"))).ToList()
+                        : Shapes.Moved(o, moved.X, moved.Y).ToList();
                     if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
@@ -344,14 +354,13 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         if (c.Variant is null)
         {
             var clones = inner.Select(k => new JsonObject { ["obj"] = k.Shape.DeepClone() }).ToList();
-            var shown = ComponentInstance.Override(clones, name, c.Text, glyph, 0, c.Texts);
+            var shown = ComponentInstance.Override(clones, name, c.Text, glyph, c.Texts);
             for (var i = 0; i < inner.Count; i++)
             {
                 var clone = (JsonObject)clones[i]["obj"]!;
                 if (clone["content"]?.ToJsonString() == inner[i].Shape["content"]?.ToJsonString()) continue;
-                var touched = new HashSet<string>((inner[i].Shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? "")) { "content-group" };
                 updates.Add(ComponentChanges.ModObj(inner[i].Id, pageId, ("content", clone["content"]!.DeepClone()), ("position-data", null),
-                    ("touched", new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray()))));
+                    ("touched", TouchedWith(inner[i].Shape, "content-group"))));
             }
             lines.Add($"{who}: {shown}");
             return library;
@@ -374,7 +383,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (newTexts.Contains(key)) slots.TryAdd(key, string.Concat(ComponentInstance.Leaves(old.Shape).Select(l => Workspace.Str(l["text"]) ?? "")));
         }
         foreach (var (slot, value) in c.Texts ?? new Dictionary<string, string>()) slots[slot] = value;
-        var kept = ComponentInstance.Override(added, name, c.Text, glyph, 0, slots);
+        var kept = ComponentInstance.Override(added, name, c.Text, glyph, slots);
         var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
         ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, D(shape["width"]), D(shape["height"])));
         var hidden = Workspace.ReplacedName(name);
@@ -382,6 +391,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         updates.AddRange(added);
         lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}; the former instance is hidden and renamed {Workspace.Q(hidden)}");
         return library;
+    }
+
+    private static JsonNode TouchedWith(JsonObject shape, string group)
+    {
+        var touched = new HashSet<string>((shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? "")) { group };
+        return new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray());
     }
 
     private static bool IsInstanceRoot(JsonObject shape) =>

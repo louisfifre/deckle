@@ -81,12 +81,11 @@ public static class ComponentInstance
     }
 
     /// <summary>
-    /// Replaces, in the copies just made, the label (the first text that is not a lone icon glyph)
-    /// and the icon (the first text that is one glyph of the private use area), and widens the
-    /// instance and its label by widen. The copies are marked touched, so a later sync of the
-    /// library keeps them. Returns what was changed, in words; throws when the component has no such text.
+    /// Replaces, in the copies just made, the label (the first text that is not a lone icon glyph), the icon (the first
+    /// text that is one glyph of the private use area) and the texts named in slots. The copies are marked touched, so a
+    /// later sync of the library keeps them. Returns what was changed, in words; throws when the component has no such text.
     /// </summary>
-    public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph, double widen,
+    public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph,
         IReadOnlyDictionary<string, string>? slots = null)
     {
         var texts = added.Select(c => (JsonObject)c["obj"]!).Where(o => o["type"]?.GetValue<string>() == "text").ToList();
@@ -99,32 +98,19 @@ public static class ComponentInstance
             SetText(shape, value);
             said.Add($"{slot} « {value} »");
         }
-        static bool IsGlyph(JsonObject o) => IsGlyphText(o);
-        JsonObject? labelShape = null;
-        if (label is not null || widen > 0)
-        {
-            var own = (JsonObject)added[0]["obj"]!;
-            labelShape = texts.FirstOrDefault(o => !IsGlyph(o))
-                ?? throw new InvalidOperationException(
-                    $"{name}: the component has no label to change: omit text, and omit width or give its own width " +
-                    $"({own["width"]?.GetValue<double>():0.##} x {own["height"]?.GetValue<double>():0.##}).");
-        }
         if (label is not null)
         {
-            SetText(labelShape!, label);
+            var labelShape = texts.FirstOrDefault(o => !IsGlyphText(o))
+                ?? throw new InvalidOperationException($"{name}: the component has no label to change: omit text.");
+            SetText(labelShape, label);
             said.Add($"label « {label} »");
         }
         if (glyph is not null)
         {
-            var icon = texts.FirstOrDefault(IsGlyph)
+            var icon = texts.FirstOrDefault(IsGlyphText)
                 ?? throw new InvalidOperationException($"{name}: the component has no icon to change: omit glyph.");
             SetText(icon, glyph);
             said.Add($"icon U+{char.ConvertToUtf32(glyph, 0):X4}");
-        }
-        if (widen > 0)
-        {
-            Widen((JsonObject)added[0]["obj"]!, widen);
-            Widen(labelShape!, widen);
         }
         return string.Join(", ", said);
     }
@@ -235,20 +221,6 @@ public static class ComponentInstance
             if (!touched.Any(t => t?.GetValue<string>() == "geometry-group")) touched.Add("geometry-group");
             shape["touched"] = touched;
         }
-    }
-
-    private static void Widen(JsonObject obj, double delta)
-    {
-        Shift(obj, "width", delta);
-        if (obj["selrect"] is JsonObject sel) { Shift(sel, "width", delta); Shift(sel, "x2", delta); }
-        if (obj["points"] is JsonArray points && points.Count == 4)
-        {
-            Shift((JsonObject)points[1]!, "x", delta);
-            Shift((JsonObject)points[2]!, "x", delta);
-        }
-        var touched = obj["touched"] as JsonArray ?? new JsonArray();
-        if (!touched.Any(t => t?.GetValue<string>() == "geometry-group")) touched.Add("geometry-group");
-        obj["touched"] = touched;
     }
 
     private static void Translate(JsonObject obj, double dx, double dy)

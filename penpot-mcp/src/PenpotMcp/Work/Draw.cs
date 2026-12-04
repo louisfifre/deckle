@@ -152,6 +152,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             var id = ids[index];
             var rect = new Rect(ox + s.X, oy + s.Y, s.Width, s.Height);
             double w = s.Width, h = s.Height;
+            var asked = "";
             var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
             if (s.Replace && s.Inside is not null && objects.ContainsKey(parent))
                 foreach (var (oldId, _) in ChangeShapes.Within(objects, parent)
@@ -213,12 +214,13 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     var added = ComponentInstance.Instantiate(pageId, parent, parent, rect.X, rect.Y,
                         component.LibraryId, component.Id, component.Objects, component.MainInstanceId);
                     added[0]["obj"]!["name"] = s.Name;
-                    var main = component.Objects[component.MainInstanceId];
-                    w = main["width"]!.GetValue<double>();
-                    h = main["height"]!.GetValue<double>();
                     var shown = ComponentInstance.Override(added, s.Name, s.Text,
-                        s.Glyph is null ? null : char.ConvertFromUtf32(Convert.ToInt32(s.Glyph, 16)), Math.Max(0, s.Width - w), s.Texts);
-                    w = Math.Max(w, s.Width);
+                        s.Glyph is null ? null : GlyphOf(s.Glyph), s.Texts);
+                    var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
+                    var resized = ComponentInstance.Resize(boxes, s.Width > 0 ? s.Width : null, s.Height > 0 ? s.Height : null);
+                    ComponentInstance.Apply(boxes, resized);
+                    (w, h) = (resized.Width, resized.Height);
+                    asked = AskedWords(s.Width > 0 ? s.Width : w, s.Height > 0 ? s.Height : h, w, h);
                     changes.AddRange(added);
                     if (shown.Length > 0) where += $", {shown}";
                     break;
@@ -239,7 +241,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 changes.Skip(start).First(c => c["type"]!.GetValue<string>() == "add-obj")["index"] = sisters[0].Index;
                 where += $", behind {Workspace.Q(s.Behind)}";
             }
-            lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}");
+            lines.Add($"{s.Kind} {Workspace.Q(s.Name)} at {Num(s.X)},{Num(s.Y)}{where}, {Num(w)}×{Num(h)}{asked}");
         }
         if (errors.Count > 0) throw new InvalidOperationException(Refused(errors).Message);
 
@@ -253,6 +255,11 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         new(errors.Count == 1
             ? $"Nothing was drawn. {errors[0]}"
             : $"Nothing was drawn; {errors.Count} shapes need a fix:\n- " + string.Join("\n- ", errors));
+
+    internal static string AskedWords(double askedWidth, double askedHeight, double width, double height) =>
+        Math.Abs(askedWidth - width) < 0.01 && Math.Abs(askedHeight - height) < 0.01
+            ? ""
+            : $" (asked {Num(askedWidth)}×{Num(askedHeight)}: its shapes do not fit smaller)";
 
     private static string Num(double d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 

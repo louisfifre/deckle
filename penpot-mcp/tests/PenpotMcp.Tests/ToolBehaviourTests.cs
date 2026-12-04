@@ -785,7 +785,7 @@ public class ToolBehaviourTests
         var w = new World();
         await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
         var text = await new Draw(w.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Go", 40, 50, 1, 1, Component: "Button")], Ct);
+            [new ShapeSpec("component", "Go", 40, 50, 0, 0, Component: "Button")], Ct);
         Assert.EndsWith("component « Go » at 40,50, 120×40", text);
         var go = w.Fake.PageNamed(w.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
         Assert.Equal(40, go["x"]!.GetValue<double>());
@@ -880,13 +880,71 @@ public class ToolBehaviourTests
         return w;
     }
 
+    private static World WorldWithPanel()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Panel", new Rect(0, 0, 200, 100));
+        var main = Guid.Parse(w.Design.Components.Values.Single(c => c["name"]!.GetValue<string>() == "Panel")["mainInstanceId"]!.GetValue<string>());
+        w.Fake.AddRectangle(w.Design.Pages[0], "Fond", new Rect(0, 0, 200, 100), main);
+        w.Fake.AddTextToComponent(w.Design, "Panel", "Titre", "Titre", new Rect(10, 10, 100, 20));
+        w.Fake.AddTextToComponent(w.Design, "Panel", "Fermer", "", new Rect(170, 10, 20, 20));
+        w.Fake.AddTextToComponent(w.Design, "Panel", "Pied", "Pied", new Rect(10, 70, 180, 20));
+        return w;
+    }
+
+    [Fact]
+    public async Task Draw_resizes_any_component_stretching_what_spans_it_and_keeping_the_distance_to_the_nearest_edge_and_says_a_size_it_cannot_draw()
+    {
+        var w = WorldWithPanel();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var text = await DrawOnWork(w, new ShapeSpec("component", "Big", 100, 200, 300, 150, Component: "Panel"));
+        Assert.EndsWith("300×150", text);
+        Assert.DoesNotContain("asked", text);
+        (double X, double Y, double W, double H) Box(string name) => (Added(w, name)["x"]!.GetValue<double>(), Added(w, name)["y"]!.GetValue<double>(),
+            Added(w, name)["width"]!.GetValue<double>(), Added(w, name)["height"]!.GetValue<double>());
+        Assert.Equal((100, 200, 300, 150), Box("Big"));
+        Assert.Equal((100, 200, 300, 150), Box("Fond"));
+        Assert.Equal((110, 210, 200, 20), Box("Titre"));
+        Assert.Equal((370, 210, 20, 20), Box("Fermer"));
+        Assert.Equal((110, 320, 180, 20), Box("Pied"));
+        Assert.Contains("geometry-group", Added(w, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+
+        text = await DrawOnWork(w, new ShapeSpec("component", "Small", 0, 0, 50, 0, Component: "Panel"));
+        Assert.EndsWith("190×100 (asked 50×100: its shapes do not fit smaller)", text);
+    }
+
+    [Fact]
+    public async Task Change_shapes_resizes_an_instance_with_its_shapes_and_says_the_size_it_could_draw()
+    {
+        var w = WorldWithPanel();
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 400),
+            new ShapeSpec("component", "Box", 10, 10, 0, 0, Inside: "Card", Component: "Panel"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Box", Width: 300, Height: 150));
+        Assert.Contains("size 300×150", text);
+        Assert.DoesNotContain("asked", text);
+        Assert.Equal((300.0, 150.0), (Named(page, "Fond")["width"]!.GetValue<double>(), Named(page, "Fond")["height"]!.GetValue<double>()));
+        Assert.Equal((280.0, 20.0), (Named(page, "Fermer")["x"]!.GetValue<double>(), Named(page, "Fermer")["y"]!.GetValue<double>()));
+        Assert.Equal(130.0, Named(page, "Pied")["y"]!.GetValue<double>());
+        Assert.Equal(200.0, Named(page, "Titre")["width"]!.GetValue<double>());
+        Assert.Contains("geometry-group", Named(page, "Fond")["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+
+        text = await ChangeOnWork(w, new ShapeChange("Card", "Box", X: 50, Width: 20));
+        Assert.Contains("at 50,10 size 190×150 (asked 20×150: its shapes do not fit smaller)", text);
+        Assert.Equal(50.0 + 190 - 10 - 20, Named(page, "Fermer")["x"]!.GetValue<double>());
+        Assert.Equal(60.0, Named(page, "Titre")["x"]!.GetValue<double>());
+    }
+
     [Fact]
     public async Task Draw_a_component_with_texts_sets_each_text_by_its_name_and_names_them_when_one_is_unknown()
     {
         var w = WorldWithInfoBar();
         await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
         var draw = new Draw(w.Api, ClientProfile.Session);
-        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("component", "Erreur", 0, 0, 1, 1, Component: "InfoBar",
+        await draw.RunAsync("Outpost Tools", "Work", [new ShapeSpec("component", "Erreur", 0, 0, 0, 0, Component: "InfoBar",
             Texts: new Dictionary<string, string> { ["Titre"] = "Erreur", ["Message"] = "Le dossier n'a pas pu être ajouté." })], Ct);
 
         var page = w.Fake.PageNamed(w.App, "Work");
@@ -896,20 +954,20 @@ public class ToolBehaviourTests
         Assert.Equal(["Le dossier n'a pas pu être ajouté."], Runs(kids.Single(k => k["name"]!.GetValue<string>() == "Message")));
 
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Autre", 0, 100, 1, 1, Component: "InfoBar", Texts: new Dictionary<string, string> { ["Corps"] = "x" })], Ct));
+            [new ShapeSpec("component", "Autre", 0, 100, 0, 0, Component: "InfoBar", Texts: new Dictionary<string, string> { ["Corps"] = "x" })], Ct));
         Assert.Contains("no text named « Corps ». Its texts: « Titre », « Message ».", e.Message);
     }
 
     [Fact]
-    public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_wider_one_without_label_names_that_size()
+    public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_bare_one_takes_any_size()
     {
         var w = await WorldWithExploration();
         var text = await DrawOnWork(w, new ShapeSpec("component", "Go", 10, 20, 0, 0, Component: "Button"));
         Assert.Equal(120, Named(w.Fake.PageNamed(w.App, "Work"), "Go")["width"]!.GetValue<double>());
         Assert.EndsWith("120×40", text);
-        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            DrawOnWork(w, new ShapeSpec("component", "Wide", 0, 0, 300, 0, Component: "Button")));
-        Assert.Contains("omit width or give its own width (120 x 40)", e.Message);
+        text = await DrawOnWork(w, new ShapeSpec("component", "Wide", 0, 0, 300, 90, Component: "Button"));
+        Assert.EndsWith("300×90", text);
+        Assert.Equal((300.0, 90.0), (Named(w.Fake.PageNamed(w.App, "Work"), "Wide")["width"]!.GetValue<double>(), Named(w.Fake.PageNamed(w.App, "Work"), "Wide")["height"]!.GetValue<double>()));
 
         var call = (JsonObject)JsonNode.Parse("""{"application":"Outpost Tools","page":"Work","shapes":[{"kind":"component","name":"Via","x":0,"y":0,"component":"Button"}]}""")!;
         var tool = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
@@ -994,7 +1052,7 @@ public class ToolBehaviourTests
             new ShapeSpec("board", "Card", 0, 0, 400, 200),
             new ShapeSpec("text", "Title", 10, 10, 200, 30, Inside: "Card", Text: "Old"),
             new ShapeSpec("rectangle", "Bar", 10, 50, 200, 10, Inside: "Card", Fill: "#FF0000"),
-            new ShapeSpec("component", "Info", 10, 80, 1, 1, Inside: "Card", Component: "InfoBar"),
+            new ShapeSpec("component", "Info", 10, 80, 0, 0, Inside: "Card", Component: "InfoBar"),
         ], Ct);
         var updates = w.Fake.UpdateCount;
 
@@ -1138,7 +1196,7 @@ public class ToolBehaviourTests
         await new MakeComponent(d.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", Ct);
         await new OpenExploration(d.W.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
         await new Draw(d.W.Api, ClientProfile.Session).RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Go", 5, 6, 1, 1, Component: "button / accent")], Ct);
+            [new ShapeSpec("component", "Go", 5, 6, 0, 0, Component: "button / accent")], Ct);
         var go = d.W.Fake.PageNamed(d.W.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
         var id = Assert.Single(d.System.Components.Keys);
         Assert.Equal(id.ToString(), go["componentId"]!.GetValue<string>());
@@ -1410,7 +1468,7 @@ public class ToolBehaviourTests
         var draw = new Draw(w.Api, ClientProfile.Session);
 
         await draw.RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Go", 5, 6, 1, 1, Component: "button / accent",
+            [new ShapeSpec("component", "Go", 5, 6, 0, 0, Component: "button / accent",
                 Variant: new Dictionary<string, string> { ["State"] = "hover" })], Ct);
         var go = w.Fake.PageNamed(w.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
         var hover = v.D.System.Components.Values.Single(c => c["variantProperties"]![0]!["value"]!.GetValue<string>() == "Hover");
@@ -1419,11 +1477,11 @@ public class ToolBehaviourTests
 
         var before = w.Fake.UpdateCount;
         var none = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Go2", 5, 6, 1, 1, Component: "Button / Accent")], Ct));
+            [new ShapeSpec("component", "Go2", 5, 6, 0, 0, Component: "Button / Accent")], Ct));
         Assert.Contains("State=Rest", none.Message);
         Assert.Contains("State=Hover", none.Message);
         await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
-            [new ShapeSpec("component", "Go3", 5, 6, 1, 1, Component: "Button / Accent",
+            [new ShapeSpec("component", "Go3", 5, 6, 0, 0, Component: "Button / Accent",
                 Variant: new Dictionary<string, string> { ["State"] = "Pressed" })], Ct));
         Assert.Equal(before, w.Fake.UpdateCount);
     }
@@ -1498,7 +1556,7 @@ public class ToolBehaviourTests
         var w = await WorldWithExploration();
         var variant = new Dictionary<string, string> { ["State"] = "Hover" };
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            DrawOnWork(w, new ShapeSpec("component", "Go", 0, 0, 1, 1, Component: "Button", Variant: variant)));
+            DrawOnWork(w, new ShapeSpec("component", "Go", 0, 0, 0, 0, Component: "Button", Variant: variant)));
         Assert.Contains("not a variant set", e.Message);
         await Assert.ThrowsAsync<ArgumentException>(() =>
             DrawOnWork(w, new ShapeSpec("rectangle", "R", 0, 0, 10, 10, Variant: variant)));
