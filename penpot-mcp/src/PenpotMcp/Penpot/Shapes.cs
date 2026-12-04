@@ -11,7 +11,8 @@ public sealed record TeamFont(Guid FontId, string Family, int Weight);
 public sealed record Look(
     string FillColor, double FillOpacity, IReadOnlyList<double>? Radius = null,
     string? StrokeColor = null, double StrokeOpacity = 1, double StrokeWidth = 1, double? Opacity = null,
-    Gradient? FillGradient = null, Gradient? StrokeGradient = null, IReadOnlyList<Shadow>? Shadows = null);
+    Gradient? FillGradient = null, Gradient? StrokeGradient = null, IReadOnlyList<Shadow>? Shadows = null,
+    double? BackgroundBlur = null);
 
 /// <summary>A linear gradient; points are fractions of the shape's box, colors are already split into #RRGGBB and opacity.</summary>
 public sealed record Gradient(
@@ -64,6 +65,7 @@ public static class Shapes
         obj["strokes"] = Strokes(look);
         if (look.Opacity is { } o) obj["opacity"] = o;
         AddShadows(obj, look);
+        AddBackgroundBlur(obj, look);
         return Change(id, pageId, parentId, obj);
     }
 
@@ -224,6 +226,16 @@ public static class Shapes
         obj["r4"] = radius?[3] ?? 0;
         if (look.Opacity is { } o) obj["opacity"] = o;
         AddShadows(obj, look);
+        AddBackgroundBlur(obj, look);
+    }
+
+    private static void AddBackgroundBlur(JsonObject obj, Look look)
+    {
+        if (look.BackgroundBlur is not { } v) return;
+        obj["backgroundBlur"] = new JsonObject
+        {
+            ["id"] = Guid.NewGuid().ToString(), ["type"] = "background-blur", ["value"] = v, ["hidden"] = false,
+        };
     }
 
     private static JsonObject Change(Guid id, Guid pageId, Guid parentId, JsonObject obj) => new()

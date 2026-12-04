@@ -319,6 +319,8 @@ public sealed class FakePenpot : HttpMessageHandler
                     ["mainInstanceId"] = change["mainInstanceId"]!.DeepClone(),
                     ["mainInstancePage"] = change["mainInstancePage"]!.DeepClone(),
                 };
+                if (change["variantId"] is { } variantId) file.Components[id]["variantId"] = variantId.DeepClone();
+                if (change["variantProperties"] is { } variantProperties) file.Components[id]["variantProperties"] = variantProperties.DeepClone();
                 break;
             }
             default:

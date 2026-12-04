@@ -723,6 +723,211 @@ public class ToolBehaviourTests
             e.Message);
     }
 
+    private sealed class VariantWorld
+    {
+        public DesignWorld D { get; } = new("Other");
+        public Guid Container { get; }
+        public Dictionary<string, Guid> Kids { get; } = new();
+        public Dictionary<string, Guid> Fonds { get; } = new();
+
+        public VariantWorld()
+        {
+            var fake = D.W.Fake;
+            Container = fake.AddBoard(D.System, D.Page, "Button / Accent", new Rect(0, 100, 400, 60));
+            foreach (var name in new[] { "Rest", "Hover", "Disabled" })
+            {
+                Kids[name] = fake.AddBoard(D.System, D.Page, name, new Rect(0, 100, 120, 40), Container);
+                Fonds[name] = fake.AddRectangle(D.Page, "Fond " + name, new Rect(0, 100, 120, 40), Kids[name]);
+            }
+        }
+
+        public Task<string> Make(params VariantSpec[] variants) =>
+            new MakeComponent(D.W.Api).RunAsync("WinUI", "Composants", "Button / Accent", variants, Ct);
+    }
+
+    private static VariantSpec V(string board, params (string Name, string Value)[] props) =>
+        new(board, props.Select(p => new KeyValuePair<string, string>(p.Name, p.Value)).ToList());
+
+    private static VariantSpec[] States() =>
+        [V("Rest", ("State", "Rest")), V("Hover", ("State", "Hover")), V("Disabled", ("State", "Disabled"))];
+
+    [Fact]
+    public async Task Make_component_with_variants_marks_the_container_then_adds_each_variant_with_its_properties()
+    {
+        var v = new VariantWorld();
+        var text = await v.Make(States());
+
+        Assert.Equal(
+            ["variant set « Button / Accent » on « Composants »: 3 variants", "« State=Rest »", "« State=Hover »", "« State=Disabled »"],
+            text.Split('\n'));
+        var kinds = v.D.W.Fake.AllChanges.Select(c => c["type"]!.GetValue<string>()).ToList();
+        Assert.Equal("mod-obj", kinds[0]);
+        var container = Changes(v.D.W.Fake, "mod-obj").First();
+        Assert.Equal(v.Container.ToString(), container["id"]!.GetValue<string>());
+        Assert.True(SetVal(container, "is-variant-container")!.GetValue<bool>());
+        Assert.Equal(["mod-obj", "add-component", "mod-obj", "mod-obj", "add-component", "mod-obj", "mod-obj", "add-component", "mod-obj", "mod-obj"],
+            kinds);
+
+        var adds = Changes(v.D.W.Fake, "add-component").ToList();
+        Assert.Equal(3, adds.Count);
+        var hover = adds[1];
+        Assert.Equal(v.Container.ToString(), hover["variantId"]!.GetValue<string>());
+        Assert.Equal("State", hover["variantProperties"]![0]!["name"]!.GetValue<string>());
+        Assert.Equal("Hover", hover["variantProperties"]![0]!["value"]!.GetValue<string>());
+        Assert.Equal(v.Kids["Hover"].ToString(), hover["mainInstanceId"]!.GetValue<string>());
+
+        var onChild = Changes(v.D.W.Fake, "mod-obj").Single(c => c["id"]!.GetValue<string>() == v.Kids["Hover"].ToString());
+        Assert.Equal("Button / Accent", SetVal(onChild, "name")!.GetValue<string>());
+        Assert.Equal(v.Container.ToString(), SetVal(onChild, "variant-id")!.GetValue<string>());
+        Assert.Equal("Hover", SetVal(onChild, "variant-name")!.GetValue<string>());
+        Assert.True(SetVal(onChild, "component-root")!.GetValue<bool>());
+        Assert.True(SetVal(onChild, "main-instance")!.GetValue<bool>());
+        Assert.Equal(hover["id"]!.GetValue<string>(), SetVal(onChild, "component-id")!.GetValue<string>());
+        var onFond = Changes(v.D.W.Fake, "mod-obj").Single(c => c["id"]!.GetValue<string>() == v.Fonds["Hover"].ToString());
+        Assert.Null(SetVal(onFond, "component-root"));
+    }
+
+    [Fact]
+    public async Task Make_component_with_variants_writes_properties_in_the_order_of_the_first_variant()
+    {
+        var v = new VariantWorld();
+        await v.Make(
+            V("Rest", ("State", "Rest"), ("Size", "S")),
+            V("Hover", ("Size", " S "), ("State", "Hover")),
+            V("Disabled", ("Size", "S"), ("State", "Disabled")));
+        var adds = Changes(v.D.W.Fake, "add-component").ToList();
+        foreach (var add in adds)
+            Assert.Equal(["State", "Size"], add["variantProperties"]!.AsArray().Select(p => p!["name"]!.GetValue<string>()).ToArray());
+        var onHover = Changes(v.D.W.Fake, "mod-obj").Single(c => c["id"]!.GetValue<string>() == v.Kids["Hover"].ToString());
+        Assert.Equal("Hover, S", SetVal(onHover, "variant-name")!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_places_the_variant_asked_for_and_refuses_a_missing_or_unknown_variant()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        var draw = new Draw(w.Api, ClientProfile.Session);
+
+        await draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Go", 5, 6, 1, 1, Component: "button / accent",
+                Variant: new Dictionary<string, string> { ["State"] = "hover" })], Ct);
+        var go = w.Fake.PageNamed(w.App, "Work").Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Go");
+        var hover = v.D.System.Components.Values.Single(c => c["variantProperties"]![0]!["value"]!.GetValue<string>() == "Hover");
+        Assert.Equal(hover["id"]!.GetValue<string>(), go["componentId"]!.GetValue<string>());
+        Assert.Null(go["variantId"]);
+
+        var before = w.Fake.UpdateCount;
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Go2", 5, 6, 1, 1, Component: "Button / Accent")], Ct));
+        Assert.Contains("State=Rest", none.Message);
+        Assert.Contains("State=Hover", none.Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => draw.RunAsync("Outpost Tools", "Work",
+            [new ShapeSpec("component", "Go3", 5, 6, 1, 1, Component: "Button / Accent",
+                Variant: new Dictionary<string, string> { ["State"] = "Pressed" })], Ct));
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_refuses_a_variant_given_for_a_plain_component_or_another_kind()
+    {
+        var w = await WorldWithExploration();
+        var variant = new Dictionary<string, string> { ["State"] = "Hover" };
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            DrawOnWork(w, new ShapeSpec("component", "Go", 0, 0, 1, 1, Component: "Button", Variant: variant)));
+        Assert.Contains("not a variant set", e.Message);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            DrawOnWork(w, new ShapeSpec("rectangle", "R", 0, 0, 10, 10, Variant: variant)));
+    }
+
+    public static TheoryData<string> VariantRefusals => new()
+    {
+        "child-missing-from-list", "listed-board-not-a-child", "child-is-a-rectangle", "child-already-a-component",
+        "different-property-names", "same-values", "comma-in-value", "value-too-long", "empty-value",
+        "container-already-a-variant-container",
+    };
+
+    [Theory]
+    [MemberData(nameof(VariantRefusals))]
+    public async Task Make_component_with_variants_refuses_without_writing(string which)
+    {
+        var v = new VariantWorld();
+        var objects = v.D.Page.Objects;
+        VariantSpec[] variants = States();
+        switch (which)
+        {
+            case "child-missing-from-list": variants = variants[..2]; break;
+            case "listed-board-not-a-child": variants[2] = V("Elsewhere", ("State", "Disabled")); break;
+            case "child-is-a-rectangle":
+                var rect = v.D.W.Fake.AddRectangle(v.D.Page, "Loose", new Rect(0, 0, 5, 5), v.Container);
+                Assert.True(objects.ContainsKey(rect));
+                variants = [.. variants, V("Loose", ("State", "Loose"))];
+                break;
+            case "child-already-a-component": objects[v.Kids["Rest"]]["componentId"] = Guid.NewGuid().ToString(); break;
+            case "different-property-names": variants[2] = V("Disabled", ("Mode", "Disabled")); break;
+            case "same-values": variants[2] = V("Disabled", ("State", "Hover")); break;
+            case "comma-in-value": variants[2] = V("Disabled", ("State", "A,B")); break;
+            case "value-too-long": variants[2] = V("Disabled", ("State", new string('x', 61))); break;
+            case "empty-value": variants[2] = V("Disabled", ("State", "  ")); break;
+            case "container-already-a-variant-container": objects[v.Container]["isVariantContainer"] = true; break;
+        }
+        await Assert.ThrowsAnyAsync<Exception>(() => v.Make(variants));
+        Assert.Equal(0, v.D.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Make_component_refuses_without_writing_a_board_inside_a_variant_container()
+    {
+        var v = new VariantWorld();
+        v.D.Page.Objects[v.Container]["isVariantContainer"] = true;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MakeComponent(v.D.W.Api).RunAsync("WinUI", "Composants", "Rest", Ct));
+        Assert.Contains("sits inside a variant set", e.Message);
+        Assert.Equal(0, v.D.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_refuses_without_writing_to_draw_inside_a_variant_container()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        var before = v.D.W.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new Draw(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+                [new ShapeSpec("rectangle", "Extra", 0, 0, 10, 10, Inside: "Button / Accent")], Ct));
+        Assert.Contains("is a variant set", e.Message);
+        Assert.Equal(before, v.D.W.Fake.UpdateCount);
+    }
+
+    [Fact]
+    public async Task Draw_writes_background_blur_only_when_given()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("rectangle", "Frosted", 0, 0, 10, 10, BackgroundBlur: 20),
+            new ShapeSpec("rectangle", "Plain", 0, 0, 10, 10));
+        var blur = Added(w, "Frosted")["backgroundBlur"]!;
+        Assert.Equal("background-blur", blur["type"]!.GetValue<string>());
+        Assert.Equal(20, blur["value"]!.GetValue<double>());
+        Assert.False(blur["hidden"]!.GetValue<bool>());
+        Assert.True(Guid.TryParse(blur["id"]!.GetValue<string>(), out _));
+        Assert.Null(Added(w, "Plain")["backgroundBlur"]);
+    }
+
+    [Theory]
+    [InlineData("text", 20)]
+    [InlineData("rectangle", 0)]
+    public async Task Draw_refuses_background_blur_on_a_text_or_at_zero(string kind, double value)
+    {
+        var w = await WorldWithExploration();
+        var before = w.Fake.UpdateCount;
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            DrawOnWork(w, new ShapeSpec(kind, "T", 0, 0, 10, 10, Text: kind == "text" ? "a" : null, BackgroundBlur: value)));
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
     private sealed class OneImage : IBoardImages
     {
         public Task<IReadOnlyList<(string Board, byte[] Png)>> ExportAsync(

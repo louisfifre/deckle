@@ -27,6 +27,35 @@ public static class ComponentChanges
         ["mainInstancePage"] = mainInstancePage.ToString(),
     };
 
+    /// <summary>A variant: the component carries the container id and its properties, in the shared order.</summary>
+    public static JsonObject AddVariantComponent(Guid id, string name, string path, Guid mainInstanceId, Guid mainInstancePage,
+        Guid containerId, IReadOnlyList<KeyValuePair<string, string>> properties)
+    {
+        var change = AddComponent(id, name, path, mainInstanceId, mainInstancePage);
+        change["variantId"] = containerId.ToString();
+        var props = new JsonArray();
+        foreach (var (n, v) in properties) props.Add(new JsonObject { ["name"] = n, ["value"] = v });
+        change["variantProperties"] = props;
+        return change;
+    }
+
+    public static JsonObject MarkVariantContainer(Guid boardId, Guid pageId) =>
+        ModObj(boardId, pageId, ("is-variant-container", JsonValue.Create(true)));
+
+    /// <summary>The child board becomes a variant main: root of the component, named as the set, with its variant id and name.</summary>
+    public static JsonObject MarkVariantRoot(Guid boardId, Guid pageId, Guid componentId, Guid fileId,
+        string fullName, Guid containerId, IReadOnlyList<KeyValuePair<string, string>> properties) =>
+        ModObj(boardId, pageId,
+            ("component-id", JsonValue.Create(componentId.ToString())),
+            ("component-file", JsonValue.Create(fileId.ToString())),
+            ("component-root", JsonValue.Create(true)),
+            ("main-instance", JsonValue.Create(true)),
+            ("shape-ref", null),
+            ("touched", null),
+            ("name", JsonValue.Create(fullName)),
+            ("variant-id", JsonValue.Create(containerId.ToString())),
+            ("variant-name", JsonValue.Create(string.Join(", ", properties.Select(p => p.Value).Where(v => v.Length > 0)))));
+
     public static JsonObject Rename(Guid shapeId, Guid pageId, string name) =>
         ModObj(shapeId, pageId, ("name", JsonValue.Create(name)));
 

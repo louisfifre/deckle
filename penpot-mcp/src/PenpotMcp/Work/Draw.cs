@@ -19,7 +19,8 @@ public sealed record ShapeSpec(
     IReadOnlyList<double>? Radius = null, string? Stroke = null, double? StrokeWidth = null, double? Opacity = null,
     string? Font = null, int? FontWeight = null, string? Glyph = null,
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
-    GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null);
+    GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
+    IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -53,10 +54,12 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
         var objects = file.Objects(pageId);
         var boards = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var ambiguous = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var variantSets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, shape) in objects)
         {
             if (id == Shapes.Root || Workspace.Str(shape["type"]) != "frame") continue;
             var n = Workspace.Str(shape["name"]) ?? "";
+            if (shape["isVariantContainer"] is JsonValue vc && vc.TryGetValue<bool>(out var isSet) && isSet) variantSets.Add(n);
             if (!boards.TryAdd(n, id)) ambiguous.Add(n);
         }
 
@@ -82,6 +85,9 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     throw new InvalidOperationException(
                         $"No board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
                         $"Boards: {Workspace.Names(boards.Keys)}. Draw the board first, in this call or an earlier one.");
+                if (variantSets.Contains(s.Inside))
+                    throw new InvalidOperationException(
+                        $"{Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, or make a new variant set.");
                 if (ambiguous.Contains(s.Inside))
                     throw new InvalidOperationException(
                         $"Several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(s.Inside)}: ask the person which one is meant, or draw in a board with a unique name.");
@@ -114,7 +120,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                 }
                 default:
                     library ??= await LoadLibraryAsync(file.Id, ct);
-                    var component = library.Find(s.Component!);
+                    var component = library.Find(s.Component!, s.Variant);
                     var added = ComponentInstance.Instantiate(pageId, parent, parent, s.X, s.Y,
                         component.LibraryId, component.Id, component.Objects, component.MainInstanceId);
                     added[0]["obj"]!["name"] = s.Name;
@@ -145,7 +151,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             {
                 var (c, o) = Shapes.ParseColor(sh.Color);
                 return new Shadow(sh.X, sh.Y, sh.Blur, sh.Spread, c, o);
-            }).ToList());
+            }).ToList(), s.BackgroundBlur);
     }
 
     private static Gradient? ToGradient(GradientSpec? g) =>
@@ -212,6 +218,13 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     throw new ArgumentException($"shadow blur of {Workspace.Q(s.Name)} must be 0 or more.");
                 CheckColor(s, "shadow color", sh.Color);
             }
+        }
+        if (s.Variant is not null && s.Kind != "component") Refuse(s, "variant", "a component");
+        if (s.BackgroundBlur is not null)
+        {
+            if (s.Kind is not ("board" or "rectangle" or "ellipse")) Refuse(s, "background_blur", Boxed);
+            if (!(s.BackgroundBlur > 0) || !double.IsFinite(s.BackgroundBlur.Value))
+                throw new ArgumentException($"background_blur of {Workspace.Q(s.Name)} must be above 0.");
         }
         if (s.FillGradient is not null)
         {
@@ -341,21 +354,64 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
 
     private sealed class Library(List<(Guid LibraryId, string LibraryName, PenpotFile File, JsonObject Components)> libs)
     {
-        public FoundComponent Find(string name)
+        public FoundComponent Find(string name, IReadOnlyDictionary<string, string>? variant)
         {
+            var candidates = new List<(Guid LibraryId, PenpotFile File, string Key, JsonObject C)>();
             foreach (var (libraryId, _, file, components) in libs)
                 foreach (var (key, value) in components)
                 {
                     if (value is not JsonObject c || c["deleted"] is JsonValue d && d.TryGetValue<bool>(out var gone) && gone) continue;
                     if (!string.Equals(ComponentChanges.FullName(Workspace.Str(c["path"]), Workspace.Str(c["name"])), name, StringComparison.OrdinalIgnoreCase)) continue;
-                    var pageId = Guid.Parse(Workspace.Str(c["mainInstancePage"])!);
-                    return new FoundComponent(libraryId, Guid.Parse(Workspace.Str(c["id"]) ?? key),
-                        Guid.Parse(Workspace.Str(c["mainInstanceId"])!), file.Objects(pageId));
+                    candidates.Add((libraryId, file, key, c));
                 }
-            var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"])));
-            throw new InvalidOperationException(
-                $"The design system has no component named {Workspace.Q(name)}. Components: {Workspace.Names(known)}.");
+            if (candidates.Count == 0)
+            {
+                var known = libs.SelectMany(l => l.Components).Select(kv => ComponentChanges.FullName(Workspace.Str(kv.Value?["path"]), Workspace.Str(kv.Value?["name"])));
+                throw new InvalidOperationException(
+                    $"The design system has no component named {Workspace.Q(name)}. Components: {Workspace.Names(known)}.");
+            }
+            var variants = candidates.Where(k => k.C["variantId"] is not null).ToList();
+            if (variants.Count == 0)
+            {
+                if (variant is not null)
+                    throw new InvalidOperationException($"{Workspace.Q(name)} is not a variant set: omit variant.");
+                return Found(candidates[0]);
+            }
+            var lines = string.Join("\n", variants.Select(k => Describe(k.C)));
+            if (variant is null)
+                throw new InvalidOperationException(
+                    $"{Workspace.Q(name)} is a variant set: give variant, one of\n{lines}");
+            var given = variant.ToDictionary(kv => kv.Key.Trim(), kv => kv.Value.Trim());
+            var hits = variants.Where(k =>
+            {
+                var props = Properties(k.C);
+                return props.Count == given.Count && given.All(g =>
+                    props.TryGetValue(g.Key, out var v) && string.Equals(v, g.Value, StringComparison.OrdinalIgnoreCase));
+            }).ToList();
+            if (hits.Count != 1)
+                throw new InvalidOperationException(
+                    $"No single variant of {Workspace.Q(name)} has {Workspace.Q(string.Join(", ", given.Select(g => $"{g.Key}={g.Value}")))}: give every property of one of\n{lines}");
+            return Found(hits[0]);
+
+            static FoundComponent Found((Guid LibraryId, PenpotFile File, string Key, JsonObject C) k)
+            {
+                var pageId = Guid.Parse(Workspace.Str(k.C["mainInstancePage"])!);
+                return new FoundComponent(k.LibraryId, Guid.Parse(Workspace.Str(k.C["id"]) ?? k.Key),
+                    Guid.Parse(Workspace.Str(k.C["mainInstanceId"])!), k.File.Objects(pageId));
+            }
         }
+
+        private static Dictionary<string, string> Properties(JsonObject c)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (c["variantProperties"] is JsonArray array)
+                foreach (var p in array.OfType<JsonObject>())
+                    if (Workspace.Str(p["name"]) is { } n) map[n.Trim()] = (Workspace.Str(p["value"]) ?? "").Trim();
+            return map;
+        }
+
+        private static string Describe(JsonObject c) =>
+            string.Join(", ", Properties(c).Select(p => $"{p.Key}={p.Value}"));
     }
 
     private async Task<Library> LoadLibraryAsync(Guid fileId, CancellationToken ct)

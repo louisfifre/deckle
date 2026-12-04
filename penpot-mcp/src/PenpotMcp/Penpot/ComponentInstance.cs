@@ -44,6 +44,8 @@ public static class ComponentInstance
             obj["shapeRef"] = original.ToString();
             obj.Remove("mainInstance");
             obj.Remove("touched");
+            obj.Remove("variantId");
+            obj.Remove("variantName");
             if (isRoot)
             {
                 obj["componentId"] = componentId.ToString();

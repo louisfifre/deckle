@@ -45,9 +45,10 @@ public static class ToolCatalog
                 Schema(["application", "page", "board"],
                     ("application", Str("File name, as find_designs gives it.")),
                     ("page", Str("Reference page that holds the board.")),
-                    ("board", Str("Board name; « Group / Name » files the component under a group."))),
+                    ("board", Str("Board name; « Group / Name » files the component under a group.")),
+                    ("variants", VariantsSchema())),
                 async (a, ct) => new ToolOutput(await new MakeComponent(c.Api).RunAsync(
-                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ct)),
+                    Args.Required(a, "application"), Args.Required(a, "page"), Args.Required(a, "board"), ParseVariants(a), ct)),
                 ReadOnly: false));
         if (c.ExportThroughApi)
             tools.Add(new("show_boards",
@@ -104,7 +105,8 @@ public static class ToolCatalog
                 Args.OptionalNumber(s, "opacity"), Args.Optional(s, "font"), Args.OptionalInt(s, "font_weight"),
                 Args.Optional(s, "glyph"),
                 Args.Optional(s, "text_align"), Args.Optional(s, "vertical_align"), ParseShadows(s),
-                ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient")));
+                ParseGradient(s, "fill_gradient"), ParseGradient(s, "stroke_gradient"),
+                ParseVariant(s), Args.OptionalNumber(s, "background_blur")));
         }
         return result;
     }
@@ -113,8 +115,62 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur",
     ];
+
+    private static Dictionary<string, string>? ParseVariant(JsonObject s)
+    {
+        if (!s.TryGetPropertyValue("variant", out var node) || node is null) return null;
+        if (node is not JsonObject o) throw new ArgumentException("Parameter « variant » must be an object such as {\"State\": \"Hover\"}: give it and call again.");
+        var map = new Dictionary<string, string>();
+        foreach (var (key, value) in o)
+            map[key] = value is JsonValue v && v.TryGetValue<string>(out var text)
+                ? text
+                : throw new ArgumentException($"variant « {key} » must be text: give it as text and call again.");
+        return map;
+    }
+
+    private static IReadOnlyList<VariantSpec>? ParseVariants(JsonObject a)
+    {
+        if (!a.TryGetPropertyValue("variants", out var node) || node is null) return null;
+        if (node is not JsonArray array)
+            throw new ArgumentException("Parameter « variants » must be an array of {board, properties}: give it and call again.");
+        var result = new List<VariantSpec>();
+        foreach (var item in array)
+        {
+            if (item is not JsonObject o) throw new ArgumentException("Each variant must be an object with board and properties.");
+            if (o["properties"] is not JsonObject props)
+                throw new ArgumentException("Each variant needs properties, an object such as {\"State\": \"Hover\"}: give it and call again.");
+            var list = new List<KeyValuePair<string, string>>();
+            foreach (var (key, value) in props)
+                list.Add(new(key, value is JsonValue v && v.TryGetValue<string>(out var text)
+                    ? text
+                    : throw new ArgumentException($"Property « {key} » must be text: give it as text and call again.")));
+            result.Add(new VariantSpec(Args.Required(o, "board"), list));
+        }
+        return result;
+    }
+
+    private static JsonObject VariantsSchema() => new()
+    {
+        ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 20,
+        ["description"] = "Makes the board a variant set: each listed child board becomes one variant with these properties, e.g. {\"State\": \"Hover\"}. List every child board.",
+        ["items"] = new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["board"] = new JsonObject { ["type"] = "string" },
+                ["properties"] = new JsonObject
+                {
+                    ["type"] = "object", ["minProperties"] = 1,
+                    ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                },
+            },
+            ["required"] = new JsonArray("board", "properties"),
+            ["additionalProperties"] = false,
+        },
+    };
 
     /// <summary>One number becomes the four corners; an array must hold exactly 4 numbers (top-left, top-right, bottom-right, bottom-left).</summary>
     private static double[]? ParseRadius(JsonObject s)
@@ -236,6 +292,17 @@ public static class ToolCatalog
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; only with font." },
                 ["glyph"] = Str("Unicode code point in hex, 4 or 5 digits such as E713, for an icon."),
                 ["component"] = Str("Component name in the design system, for kind component."),
+                ["variant"] = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["additionalProperties"] = new JsonObject { ["type"] = "string" },
+                    ["description"] = "For a variant set, the property values of the variant to place, e.g. {\"State\": \"Hover\"}.",
+                },
+                ["background_blur"] = new JsonObject
+                {
+                    ["type"] = "number", ["exclusiveMinimum"] = 0,
+                    ["description"] = "Blurs what lies under the shape, in pixels. For Acrylic or Mica, prefer a flat fill with WinUI's alpha; add this only to show the blur.",
+                },
                 ["text_align"] = Enum("Horizontal alignment of a text.", "left", "center", "right"),
                 ["vertical_align"] = Enum("Vertical alignment of a text in its box.", "top", "center", "bottom"),
                 ["shadow"] = new JsonObject
