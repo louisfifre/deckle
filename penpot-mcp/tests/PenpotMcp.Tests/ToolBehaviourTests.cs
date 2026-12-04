@@ -1607,6 +1607,44 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_switches_the_variant_of_an_instance_nested_in_another_instance_and_marks_it_as_a_swap()
+    {
+        var v = new VariantWorld();
+        await v.Make(States());
+        var w = v.D.W;
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 600, 200),
+            new ShapeSpec("component", "Interrupteur", 5, 6, 0, 0, Inside: "Card", Component: "Button / Accent", Variant: new Dictionary<string, string> { ["State"] = "Rest" }));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var nested = Named(page, "Interrupteur");
+        var reference = Guid.NewGuid().ToString();
+        nested.Remove("componentRoot");
+        nested["shapeRef"] = reference;
+        var former = nested["id"]!.GetValue<string>();
+        var hover = v.D.System.Components.Values.Single(c => c["variantProperties"]![0]!["value"]!.GetValue<string>() == "Hover");
+
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Interrupteur", Variant: new Dictionary<string, string> { ["State"] = "Hover" }));
+
+        var now = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Interrupteur");
+        Assert.Equal(hover["id"]!.GetValue<string>(), now["componentId"]!.GetValue<string>());
+        Assert.Equal((5.0, 6.0), (now["x"]!.GetValue<double>(), now["y"]!.GetValue<double>()));
+        Assert.Null(now["componentRoot"]);
+        Assert.Contains("swap-slot-" + reference, now["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+        var hidden = page.Objects[Guid.Parse(former)];
+        Assert.True(hidden["hidden"]!.GetValue<bool>());
+        Assert.StartsWith("Interrupteur (replaced ", hidden["name"]!.GetValue<string>());
+        Assert.Null(hidden["shapeRef"]);
+        Assert.Contains("variant State=Hover", text);
+        Assert.Contains("nested instance", text);
+
+        var again = await ChangeOnWork(w, new ShapeChange("Card", "Interrupteur", Variant: new Dictionary<string, string> { ["State"] = "Disabled" }));
+        var latest = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Interrupteur");
+        Assert.Contains("swap-slot-" + reference, latest["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
+        Assert.Contains("State=Disabled", again);
+    }
+
+    [Fact]
     public async Task Draw_refuses_a_variant_given_for_a_plain_component_or_another_kind()
     {
         var w = await WorldWithExploration();

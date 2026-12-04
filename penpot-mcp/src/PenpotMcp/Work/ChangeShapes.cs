@@ -137,7 +137,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         void Check(ShapeChange c, Guid id, JsonObject shape)
         {
             var type = Workspace.Str(shape["type"]);
-            var isInstance = IsInstanceRoot(shape);
+            var isInstance = IsInstanceHead(shape);
             if (!owners.TryAdd(id, position))
                 errors.Add($"{Workspace.Q(Workspace.Str(shape["name"]) ?? c.Board)} in {Workspace.Q(c.Board)} is found by changes {owners[id]} and {position} of the list: give one change per shape.");
             else if (c.OfInstance && !isInstance)
@@ -169,7 +169,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         foreach (var (original, id, shape) in found)
         {
             var c = original;
-            if (IsInstanceRoot(shape) && (c.Text is not null || c.OfInstance))
+            if (IsInstanceHead(shape) && (c.Text is not null || c.OfInstance))
             {
                 try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines, ct); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException)
@@ -259,7 +259,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 var r = new Rect(c.X is { } x ? ox + x : D(shape["x"]) + (c.Dx ?? 0), c.Y is { } y ? oy + y : D(shape["y"]) + (c.Dy ?? 0),
                     c.Width ?? D(shape["width"]), c.Height ?? D(shape["height"]));
                 var asked = r;
-                if (IsInstanceRoot(shape) && (c.Width is not null || c.Height is not null))
+                if (IsInstanceHead(shape) && (c.Width is not null || c.Height is not null))
                 {
                     var resized = ComponentInstance.Resize(Within(objects, id).Select(kv => (kv.Key, kv.Value)).Prepend((id, shape)).ToList(), c.Width, c.Height);
                     r = r with { Width = resized.Width, Height = resized.Height };
@@ -388,6 +388,15 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             switched.LibraryId, switched.Id, switched.Objects, switched.MainInstanceId);
         added[0]["obj"]!["name"] = name;
         added[0]["index"] = index;
+        var nested = shape["componentRoot"] is not JsonValue rootFlag || !rootFlag.TryGetValue<bool>(out var isRoot) || !isRoot;
+        if (nested)
+        {
+            var head = (JsonObject)added[0]["obj"]!;
+            head.Remove("componentRoot");
+            var slot = (shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? "").FirstOrDefault(t => t.StartsWith("swap-slot-", StringComparison.Ordinal))
+                       ?? (Workspace.Str(shape["shapeRef"]) is { } reference ? "swap-slot-" + reference : null);
+            if (slot is not null) head["touched"] = new JsonArray(slot);
+        }
         var newTexts = added.Select(a => (JsonObject)a["obj"]!).Where(o => Workspace.Str(o["type"]) == "text").Select(o => Workspace.Str(o["name"]) ?? "").ToHashSet();
         var slots = new Dictionary<string, string>();
         foreach (var old in inner.Where(k => Workspace.Str(k.Shape["type"]) == "text"
@@ -406,9 +415,13 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var boxes = added.Select(a => (Guid.Parse(a["id"]!.GetValue<string>()), (JsonObject)a["obj"]!)).ToList();
         ComponentInstance.Apply(boxes, ComponentInstance.Resize(boxes, D(shape["width"]), D(shape["height"])));
         var hidden = Workspace.ReplacedName(name);
-        updates.Add(ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden)));
+        updates.Add(nested
+            ? ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden), ("component-id", null), ("component-file", null), ("shape-ref", null))
+            : ComponentChanges.ModObj(id, pageId, ("hidden", true), ("name", hidden)));
+        if (nested)
+            foreach (var (innerId, _) in inner.Skip(1)) updates.Add(ComponentChanges.ModObj(innerId, pageId, ("shape-ref", null)));
         updates.AddRange(added);
-        lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}; the former instance is hidden and renamed {Workspace.Q(hidden)}");
+        lines.Add($"{who}: variant {switched.Variant}{(kept.Length > 0 ? ", " + kept : "")}; the former {(nested ? "nested " : "")}instance is hidden and renamed {Workspace.Q(hidden)}");
         return library;
     }
 
@@ -417,6 +430,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var touched = new HashSet<string>((shape["touched"] as JsonArray ?? []).Select(t => t?.GetValue<string>() ?? "")) { group };
         return new JsonArray(touched.Where(t => t.Length > 0).Select(t => (JsonNode)JsonValue.Create(t)!).ToArray());
     }
+
+    private static bool IsInstanceHead(JsonObject shape) =>
+        IsInstanceRoot(shape)
+        || (shape["componentId"] is not null && shape["shapeRef"] is not null
+            && !(shape["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main));
 
     private static bool IsInstanceRoot(JsonObject shape) =>
         shape["componentRoot"] is JsonValue r && r.TryGetValue<bool>(out var root) && root

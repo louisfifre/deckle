@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name, variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon), and an inner shape of an instance is reached by Instance/Shape. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name, variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon), and an inner shape of an instance is reached by Instance/Shape; an instance nested in another (a toggle in a card) is reached so too, e.g. Card/Interrupteur with variant {\"État\": \"On\"}. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
@@ -114,7 +114,7 @@ public static class ToolCatalog
                                 ["variant"] = new JsonObject
                                 {
                                     ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" },
-                                    ["description"] = "For a component instance of a variant set: the properties to change, e.g. {\"State\": \"Hover\"}; the others keep their value. The instance becomes the other variant, in the same place and size, with the texts it had changed; the former instance is hidden and renamed, not deleted. Only text, texts and glyph may come with it.",
+                                    ["description"] = "For a component instance of a variant set: the properties to change, e.g. {\"State\": \"Hover\"}; the others keep their value. The instance becomes the other variant, in the same place and size, with the texts it had changed; the former instance is hidden and renamed, not deleted. Also on an instance nested in another instance (reached by Instance/Inner), which Penpot records as a swap. Only text, texts and glyph may come with it.",
                                 },
                                 ["texts"] = new JsonObject
                                 {
