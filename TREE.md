@@ -1022,6 +1022,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserText.cs
 │   │   │   ├── BrowserWindow.Adblock.cs
 │   │   │   ├── BrowserWindow.Caption.cs
+│   │   │   ├── BrowserWindow.Capture.cs
 │   │   │   ├── BrowserWindow.ComfortReview.cs
 │   │   │   ├── BrowserWindow.Find.cs
 │   │   │   ├── BrowserWindow.FullScreen.cs

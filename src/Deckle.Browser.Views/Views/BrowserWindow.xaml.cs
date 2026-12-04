@@ -125,6 +125,7 @@ public sealed partial class BrowserWindow : Window
         AppWindow.SetPresenter(presenter);
         _overlapped = presenter;
         SwitchPresenter = SwitchPresenterOnScreen;
+        PickCaptureFile = PickCaptureFileOnScreenAsync;
         if (_app is null) WireCaptionButtons();
 
         string? icoPath = _app is not null && File.Exists(AppIconPath) ? AppIconPath : IconAssets.ResolvePath(false);
