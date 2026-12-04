@@ -14,7 +14,7 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, design systems, pages (with their section), boards and components (with their variants) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\" in Paris time.",
+                "Lists the applications, design systems, pages (with their section), boards and components (with their variants, texts and icon) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\" in Paris time.",
                 Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything."))),
                 async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
                 ReadOnly: true),
@@ -38,8 +38,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + TextMetrics
-                    : "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page." + RepeatWords + TextMetrics,
+                    ? "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + ComponentWords + CallWords + TextMetrics
+                    : "Draws boards, rectangles, ellipses, texts, icons, paths and design-system components on an exploration page." + RepeatWords + ComponentWords + CallWords + TextMetrics,
                 DrawSchema(),
                 async (a, ct) =>
                 {
@@ -516,6 +516,12 @@ public static class ToolCatalog
 
     private const string RepeatWords =
         " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy}: the i-th copy is shifted by i*dx and i*dy and named like the first followed by its rank (Tile 2, Tile 3), or continuing its number when it ends with one (Site 1, Site 2, Site 3); a repeated board takes along the shapes listed after it that sit inside it.";
+
+    private const string ComponentWords =
+        " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts.";
+
+    private const string CallWords =
+        " One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";
 
     private const string TextMetrics =
         " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards.";

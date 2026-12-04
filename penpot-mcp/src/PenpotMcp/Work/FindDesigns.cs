@@ -8,7 +8,7 @@ namespace PenpotMcp.Work;
 
 /// <summary>
 /// What exists, by name: applications, pages with their section, top-level boards, and the
-/// components of each file with their variants, texts and note. Without words, everything; words that
+/// components of each file with their variants, texts, icon and note. Without words, everything; words that
 /// name an application list everything in it.
 /// </summary>
 public sealed class FindDesigns(PenpotApi api)
@@ -80,17 +80,19 @@ public sealed class FindDesigns(PenpotApi api)
             {
                 var variants = set.Where(c => c["variantId"] is not null).Select(ComponentChanges.DescribeVariant).ToList();
                 var first = set.First();
-                var texts = set.SelectMany(c =>
+                var inside = set.Select(c =>
                         Guid.TryParse(Workspace.Str(c["mainInstancePage"]), out var mainPage)
                         && Guid.TryParse(Workspace.Str(c["mainInstanceId"]), out var mainId)
                         && file.Pages.Any(p => p.Id == mainPage)
-                            ? ComponentInstance.TextSlots(Subtree(file.Objects(mainPage), mainId))
-                            : [])
-                    .Distinct().ToList();
+                            ? Subtree(file.Objects(mainPage), mainId).ToList()
+                            : []).ToList();
+                var texts = inside.SelectMany(ComponentInstance.TextSlots).Distinct().ToList();
+                var icons = inside.SelectMany(ComponentInstance.Icons).Distinct().ToList();
                 var note = Workspace.Str(first["annotation"]);
                 lines.Add($"component {Workspace.Q(set.Key)}" +
                           (variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "") +
                           (texts.Count > 0 ? $" · texts {Workspace.Names(texts)}" : "") +
+                          (icons.Count > 0 ? $" · icon {string.Join(", ", icons)}" : "") +
                           (note is { Length: > 0 } ? $" · note {Workspace.Q(note)}" : " · no note") + $" · {appName}");
             }
         }

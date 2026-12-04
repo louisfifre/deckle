@@ -119,6 +119,10 @@ public static class ComponentInstance
     public static IEnumerable<string> TextSlots(IEnumerable<JsonObject> shapes) =>
         shapes.Where(o => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o)).Select(o => o["name"]?.GetValue<string>() ?? "");
 
+    public static IEnumerable<string> Icons(IEnumerable<JsonObject> shapes) =>
+        shapes.Where(o => o["type"]?.GetValue<string>() == "text" && IsGlyphText(o))
+            .Select(o => char.ConvertToUtf32(Leaves(o).Select(l => l["text"]?.GetValue<string>() ?? "").Aggregate("", string.Concat), 0).ToString("X4"));
+
     public static bool IsLabel(JsonObject o) => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o);
 
     private static bool IsGlyphText(JsonObject o) =>

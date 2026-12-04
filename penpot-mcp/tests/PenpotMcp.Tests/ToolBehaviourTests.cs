@@ -939,6 +939,19 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Find_designs_lists_the_icon_of_a_component_and_draw_shapes_says_how_to_change_it_and_that_a_fault_refuses_the_call()
+    {
+        var w = WorldWithInfoBar();
+        w.Fake.AddTextToComponent(w.Design, "InfoBar", "Icone", "", new Rect(10, 14, 20, 20));
+        Assert.Contains("component « InfoBar » · texts « Titre », « Message » · icon E700 · note « InfoBar »", await new FindDesigns(w.Api).RunAsync("infobar", Ct));
+        var draw = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
+            new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false)).Single(t => t.Name == "draw_shapes");
+        Assert.Contains("find_designs lists each component's texts and its icon", draw.Description);
+        Assert.Contains("glyph to change its icon and texts", draw.Description);
+        Assert.Contains("One faulty shape refuses the whole call", draw.Description);
+    }
+
+    [Fact]
     public async Task Draw_a_component_with_texts_sets_each_text_by_its_name_and_names_them_when_one_is_unknown()
     {
         var w = WorldWithInfoBar();
