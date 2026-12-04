@@ -21,10 +21,13 @@ public sealed record ShapeSpec(
     string? TextAlign = null, string? VerticalAlign = null, IReadOnlyList<ShadowSpec>? Shadows = null,
     GradientSpec? FillGradient = null, GradientSpec? StrokeGradient = null,
     IReadOnlyDictionary<string, string>? Variant = null, double? BackgroundBlur = null, bool Replace = false,
-    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null);
+    IReadOnlyDictionary<string, string>? Texts = null, IReadOnlyList<RunSpec>? Runs = null, RepeatSpec? Repeat = null);
 
 /// <summary>A run of a text: its own color, weight or size; what it leaves out comes from the text.</summary>
 public sealed record RunSpec(string Text, string? Fill = null, int? FontWeight = null, int? FontSize = null);
+
+/// <summary>Draws a shape Count times, the i-th copy shifted by i*Dx and i*Dy.</summary>
+public sealed record RepeatSpec(int Count, double Dx, double Dy);
 
 public sealed class Draw(PenpotApi api, ClientProfile profile)
 {
@@ -39,9 +42,10 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     private static readonly Regex GlyphCode = new("^[0-9A-Fa-f]{4,5}$", RegexOptions.Compiled);
     private readonly Workspace _ws = new(api);
 
-    public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> shapes, CancellationToken ct)
+    public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> given, CancellationToken ct)
     {
-        if (shapes.Count == 0) throw new ArgumentException("shapes is empty: give at least one shape to draw.");
+        if (given.Count == 0) throw new ArgumentException("shapes is empty: give at least one shape to draw.");
+        var shapes = Repeats.Expand(given);
         var errors = new List<string>();
         foreach (var s in shapes)
         {

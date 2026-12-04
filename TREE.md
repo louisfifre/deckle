@@ -284,6 +284,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │       │   ├── PageOrder.cs
 │   │       │   ├── PutInReference.cs
 │   │       │   ├── RenderQueue.cs
+│   │       │   ├── Repeats.cs
 │   │       │   ├── ShowBoards.cs
 │   │       │   └── Workspace.cs
 │   │       ├── PenpotMcp.csproj

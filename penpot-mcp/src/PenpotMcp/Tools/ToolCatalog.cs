@@ -33,8 +33,8 @@ public static class ToolCatalog
         if (c.DrawThroughApi)
             tools.Add(new("draw_shapes",
                 profile == ClientProfile.Manager
-                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code." + TextMetrics
-                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page." + TextMetrics,
+                    ? "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page, or on a reference page to redo it from the code." + RepeatWords + TextMetrics
+                    : "Draws boards, rectangles, ellipses, texts, icons and design-system components on an exploration page." + RepeatWords + TextMetrics,
                 DrawSchema(),
                 async (a, ct) =>
                 {
@@ -193,7 +193,7 @@ public static class ToolCatalog
                 ParseVariant(s), Args.OptionalNumber(s, "background_blur"),
                 s["replace"] is JsonValue r && r.TryGetValue<bool>(out var replace) && replace,
                 ParseMap(s, "texts"),
-                ParseRuns(s)));
+                ParseRuns(s), ParseRepeat(s)));
         }
         return result;
     }
@@ -202,7 +202,7 @@ public static class ToolCatalog
     [
         "kind", "name", "x", "y", "width", "height", "inside", "fill", "text", "font_size", "component",
         "radius", "stroke", "stroke_width", "opacity", "font", "font_weight", "glyph",
-        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs",
+        "text_align", "vertical_align", "shadow", "fill_gradient", "stroke_gradient", "variant", "background_blur", "replace", "texts", "runs", "repeat",
     ];
 
     private static IReadOnlyList<ShapeChange> ParseChanges(JsonObject a)
@@ -406,6 +406,17 @@ public static class ToolCatalog
                 ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
                 ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants."),
                 ["runs"] = RunsSchema("For a text, instead of text: runs that follow each other in one line, each with its own fill, font_weight or font_size, e.g. a bold number and its caption."),
+                ["repeat"] = new JsonObject
+                {
+                    ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("count"),
+                    ["description"] = "Draws this shape count times, the i-th copy (from 0) shifted by i*dx and i*dy; the first keeps the name, the others take it followed by a space and their rank (Tile 2, Tile 3...). For a board, the shapes listed after it that sit inside it are repeated with it, each copy whole.",
+                    ["properties"] = new JsonObject
+                    {
+                        ["count"] = new JsonObject { ["type"] = "integer", ["minimum"] = 2, ["maximum"] = 50 },
+                        ["dx"] = Num("Shift to the right between two copies, default 0."),
+                        ["dy"] = Num("Shift downwards between two copies, default 0."),
+                    },
+                },
                 ["texts"] = new JsonObject
                 {
                     ["type"] = "object",
@@ -469,6 +480,9 @@ public static class ToolCatalog
         };
     }
 
+    private const string RepeatWords =
+        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy}: the i-th copy is shifted by i*dx and i*dy and named like the first followed by its rank (Tile 2, Tile 3); a repeated board takes along the shapes listed after it that sit inside it.";
+
     private const string TextMetrics =
         " A text's glyphs sit by Penpot's own font metrics, so two fonts at the same y and height do not share a baseline: to center a text on a shape, give the text the shape's y and height and vertical_align center, then check with show_boards.";
 
@@ -489,6 +503,15 @@ public static class ToolCatalog
             },
         },
     };
+
+    private static RepeatSpec? ParseRepeat(JsonObject s)
+    {
+        if (!s.TryGetPropertyValue("repeat", out var node) || node is null) return null;
+        if (node is not JsonObject o || o.Select(p => p.Key).Except(["count", "dx", "dy"]).Any())
+            throw new ArgumentException("Parameter « repeat » must be an object {count, dx, dy}: give it and call again.");
+        return new RepeatSpec(Args.OptionalInt(o, "count") ?? throw new ArgumentException("repeat needs a count."),
+            Args.OptionalNumber(o, "dx") ?? 0, Args.OptionalNumber(o, "dy") ?? 0);
+    }
 
     private static IReadOnlyList<RunSpec>? ParseRuns(JsonObject s) =>
         s["runs"] is JsonArray runs

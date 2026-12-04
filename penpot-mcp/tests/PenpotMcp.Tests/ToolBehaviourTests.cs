@@ -1465,4 +1465,46 @@ public class ToolBehaviourTests
         Assert.Equal("center", label["content"]!["verticalAlign"]!.GetValue<string>());
         Assert.Null(Leaves(label).Single()!["lineHeight"]);
     }
+
+    [Fact]
+    public async Task Draw_repeat_draws_a_shape_count_times_shifted_with_ranked_names_and_fresh_ids()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 400, 200),
+            new ShapeSpec("rectangle", "Tile", 10, 20, 30, 30, Inside: "Card", Repeat: new RepeatSpec(3, 40, 5)));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var tiles = new[] { "Tile", "Tile 2", "Tile 3" }.Select(n => Named(page, n)).ToList();
+        Assert.Equal([10.0, 50.0, 90.0], tiles.Select(t => t["x"]!.GetValue<double>()));
+        Assert.Equal([20.0, 25.0, 30.0], tiles.Select(t => t["y"]!.GetValue<double>()));
+        Assert.Equal(3, tiles.Select(t => t["id"]!.GetValue<string>()).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Draw_repeat_of_a_board_repeats_what_sits_inside_it_with_each_copy()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Row", 0, 0, 100, 40, Repeat: new RepeatSpec(2, 0, 50)),
+            new ShapeSpec("text", "Label", 5, 5, 80, 20, Inside: "Row", Text: "Hi"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        Assert.Equal(50.0, Named(page, "Row 2")["y"]!.GetValue<double>());
+        var labels = page.Objects.Values.Where(o => o["name"]!.GetValue<string>() == "Label").ToList();
+        Assert.Equal([5.0, 55.0], labels.Select(l => l["y"]!.GetValue<double>()).Order());
+        Assert.Equal(Named(page, "Row 2")["id"]!.GetValue<string>(), labels.Single(l => l["y"]!.GetValue<double>() == 55.0)["parentId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Draw_repeat_names_the_faulty_copy_and_refuses_a_count_out_of_range_and_draws_nothing()
+    {
+        var w = await WorldWithExploration();
+        var before = w.Fake.UpdateCount;
+        var faulty = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w,
+            new ShapeSpec("text", "Tile", 0, 0, 30, 30, Repeat: new RepeatSpec(2, 10, 0))));
+        Assert.Contains("« Tile »", faulty.Message);
+        Assert.Contains("« Tile 2 »", faulty.Message);
+        var few = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "Tile", 0, 0, 30, 30, Repeat: new RepeatSpec(1, 10, 0))));
+        Assert.Contains("from 2 to 50", few.Message);
+        var many = await Assert.ThrowsAsync<ArgumentException>(() => DrawOnWork(w, new ShapeSpec("rectangle", "Tile", 0, 0, 30, 30, Repeat: new RepeatSpec(51, 10, 0))));
+        Assert.Contains("from 2 to 50", many.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
 }
