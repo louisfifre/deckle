@@ -15,7 +15,12 @@ internal sealed partial class FilesView
             FoldersToolCatalog.ItemProperties.Changed -= OnItemPropertiesChanged;
             FoldersToolCatalog.ItemProperties.Changed += OnItemPropertiesChanged;
         };
-        Unloaded += (_, _) => FoldersToolCatalog.ItemProperties.Changed -= OnItemPropertiesChanged;
+        // Moved to another parent, the view is loaded there before it is
+        // unloaded here: an Unloaded that finds it loaded keeps listening.
+        Unloaded += (_, _) =>
+        {
+            if (!IsLoaded) FoldersToolCatalog.ItemProperties.Changed -= OnItemPropertiesChanged;
+        };
     }
 
     // Raised on the thread that wrote; the row is read again on the UI thread,
