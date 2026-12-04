@@ -81,6 +81,9 @@ public enum BrowserGesture
     CloseSplit,
     ResizeSplit,
     FocusSplitPage,
+    AppRename,
+    AppOpen,
+    AppRemove,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

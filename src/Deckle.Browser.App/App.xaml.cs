@@ -107,6 +107,7 @@ public partial class App : Application
 
         _ui = DispatcherQueue.GetForCurrentThread();
         BrowserWindow.OpenApp = OpenApp;
+        BrowserWindow.CloseApp = CloseApp;
         BrowserWindow.ShowBrowser = ShowBrowser;
         OpenRequests.Listen(line => _ui.TryEnqueue(() => OnRequest(line)));
 
@@ -157,6 +158,12 @@ public partial class App : Application
             QuitIfNoWindow();
         };
         window.ShowAndActivate();
+    }
+
+    private void CloseApp(Uri address)
+    {
+        string key = WebApps.Key(address);
+        _appWindows.FirstOrDefault(w => WebApps.Key(w.AppAddress!) == key)?.Close();
     }
 
     private void QuitIfNoWindow()

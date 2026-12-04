@@ -76,6 +76,52 @@ public static class WebApps
         return cleaned.Trim().TrimEnd('.');
     }
 
+    public static IReadOnlyList<string> SplitArguments(string arguments)
+    {
+        var tokens = new List<string>();
+        var current = new StringBuilder();
+        bool inQuotes = false;
+        bool started = false;
+        foreach (char c in arguments)
+        {
+            if (c == '"')
+            {
+                inQuotes = !inQuotes;
+                started = true;
+            }
+            else if (char.IsWhiteSpace(c) && !inQuotes)
+            {
+                if (!started) continue;
+                tokens.Add(current.ToString());
+                current.Clear();
+                started = false;
+            }
+            else
+            {
+                current.Append(c);
+                started = true;
+            }
+        }
+        if (started) tokens.Add(current.ToString());
+        return tokens;
+    }
+
+    public static Uri? AddressFromShortcut(string target, string arguments, string browserExe) =>
+        string.Equals(target, browserExe, StringComparison.OrdinalIgnoreCase)
+            ? AddressFromArguments(SplitArguments(arguments))
+            : null;
+
+    private static readonly string[] ReservedNames =
+        ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).SelectMany(i => new[] { "COM" + i, "LPT" + i })];
+
+    public static string? ValidShortcutName(string typed)
+    {
+        string name = ShortcutName(typed);
+        if (name.Length == 0) return null;
+        string stem = name.Split('.')[0].TrimEnd();
+        return ReservedNames.Contains(stem, StringComparer.OrdinalIgnoreCase) ? null : name;
+    }
+
     /// <summary>An .ico file holding one PNG image, as Windows reads them since
     /// Vista: the shortcut and the window take their icon from it. Null when
     /// the bytes are not a PNG.</summary>

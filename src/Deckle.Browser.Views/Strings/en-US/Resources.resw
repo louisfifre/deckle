@@ -827,4 +827,43 @@
   <data name="Shortcut_Quit" xml:space="preserve">
     <value>Quit</value>
   </data>
+  <data name="AppsSettingsSection.Title" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="AppsSettingsEmpty.Text" xml:space="preserve">
+    <value>No app installed. Use Install as app on a tab or a pinned site.</value>
+  </data>
+  <data name="AppsSettings_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AppsSettings_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="AppsSettings_Open_Format" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="AppsSettings_NameRefused" xml:space="preserve">
+    <value>Enter a name Windows accepts.</value>
+  </data>
+  <data name="AppsSettings_NameTaken" xml:space="preserve">
+    <value>Another entry in the Start menu has this name.</value>
+  </data>
+  <data name="AppsSettings_RenameFailed" xml:space="preserve">
+    <value>Windows refused this name.</value>
+  </data>
+  <data name="AppsSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AppsSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="AppsSettings_RemoveFailed" xml:space="preserve">
+    <value>Windows could not remove the app.</value>
+  </data>
+  <data name="AppsSettings_RemoveTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="AppsSettings_RemoveBody" xml:space="preserve">
+    <value>Its entry leaves the Start menu and its icon is deleted. The site stays available in the browser.</value>
+  </data>
 </root>

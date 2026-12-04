@@ -89,7 +89,7 @@ internal static class SettingsWalk
         Record("settings-open-by-the-button", shown && browser.SettingsButtonSelectedForReview && browser.PageHostHiddenForReview,
             $"pressed={pressed}; shown={browser.SettingsShownForReview}; button selected={browser.SettingsButtonSelectedForReview}; page host hidden={browser.PageHostHiddenForReview}");
         IReadOnlyList<string> titles = browser.SettingsSectionTitlesForReview;
-        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Permissions", "Shortcuts"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
+        Record("settings-sections", titles.SequenceEqual(["Search", "History", "Privacy", "Permissions", "Shortcuts", "Apps"]), $"sections={titles.Count}: {string.Join(", ", titles)}");
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", Slug, "The settings", loaded, 0));
 
@@ -207,6 +207,68 @@ internal static class SettingsWalk
         Record("settings-shortcuts-listed", again && hasAddress && hasQuit && named && grouped,
             $"rows={shortcuts.Count}; Ctrl+K listed={hasAddress}; Ctrl+Shift+Q listed={hasQuit}; named={named}; groups in order={grouped}");
         context.Step("browser/settings shortcuts");
+
+        string startMenu = Path.Combine(folder, "settings-start-menu");
+        if (Directory.Exists(startMenu)) Directory.Delete(startMenu, true);
+        var appAddress = new Uri($"https://{Host}/settings-app.html");
+        string iconFile = Path.Combine(AppPaths.GetModuleDirectory("browser"), "Apps", WebApps.Key(appAddress) + ".ico");
+        var opened = new List<Uri>();
+        var closed = new List<Uri>();
+        Action<Uri>? previousOpen = BrowserWindow.OpenApp;
+        Action<Uri>? previousClose = BrowserWindow.CloseApp;
+        BrowserWindow.ProgramsFolderForReview = startMenu;
+        BrowserWindow.OpenApp = opened.Add;
+        BrowserWindow.CloseApp = closed.Add;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(iconFile)!);
+            byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+            await File.WriteAllBytesAsync(iconFile, WebApps.IcoFromPng(png)!);
+
+            await browser.SelectAsync(tab);
+            await Task.Delay(300);
+            bool noneYet = browser.OpenSettingsForReview() && await WaitUntil(() => browser.SettingsShownForReview);
+            await Task.Delay(400);
+            Record("settings-apps-empty-line", noneYet && browser.AppTilesForReview.Count == 0 && browser.AppsEmptyShownForReview,
+                $"settings shown={noneYet}; tiles={browser.AppTilesForReview.Count}; empty line shown={browser.AppsEmptyShownForReview}");
+
+            string lnk = BrowserWindow.InstallAppForReview(appAddress, "Settings app", startMenu);
+            await browser.SelectAsync(tab);
+            await Task.Delay(300);
+            bool shownAgain = browser.OpenSettingsForReview() && await WaitUntil(() => browser.SettingsShownForReview);
+            await Task.Delay(600);
+            var tilesShown = browser.AppTilesForReview;
+            bool listed = tilesShown.Count == 1 && tilesShown[0].Name == "Settings app" && tilesShown[0].Domain == Host && tilesShown[0].HasIcon;
+            Record("settings-apps-tile-reads-the-entry", shownAgain && listed && !browser.AppsEmptyShownForReview,
+                $"settings shown={shownAgain}; tiles={tilesShown.Count}; name={tilesShown.FirstOrDefault().Name}; domain={tilesShown.FirstOrDefault().Domain}; icon={tilesShown.FirstOrDefault().HasIcon}");
+
+            byte[] linkBytes = await File.ReadAllBytesAsync(lnk);
+            bool refusedEmpty = !browser.RenameAppForReview("Settings app", "   ") && browser.AppNameErrorForReview("Settings app").Length > 0 && File.Exists(lnk);
+            bool refusedReserved = !browser.RenameAppForReview("Settings app", "con") && browser.AppNameErrorForReview("Settings app").Length > 0 && File.Exists(lnk);
+            Record("settings-apps-rename-refuses-an-empty-or-reserved-name", refusedEmpty && refusedReserved, $"empty refused={refusedEmpty}; reserved refused={refusedReserved}");
+
+            bool renamed = browser.RenameAppForReview("Settings app", "Renamed app");
+            string renamedLnk = Path.Combine(startMenu, "Renamed app.lnk");
+            bool sameLink = File.Exists(renamedLnk) && (await File.ReadAllBytesAsync(renamedLnk)).AsSpan().SequenceEqual(linkBytes);
+            Record("settings-apps-rename-renames-the-entry", renamed && !File.Exists(lnk) && sameLink && browser.AppTilesForReview.Select(t => t.Name).SequenceEqual(["Renamed app"])
+                && browser.AppNameErrorForReview("Renamed app").Length == 0,
+                $"renamed={renamed}; old gone={!File.Exists(lnk)}; new exists={File.Exists(renamedLnk)}; same link and identity={sameLink}; tiles={string.Join(",", browser.AppTilesForReview.Select(t => t.Name))}");
+
+            bool pressedOpen = browser.OpenAppForReview("Renamed app");
+            Record("settings-apps-open", pressedOpen && opened.SequenceEqual([appAddress]), $"pressed={pressedOpen}; opened={opened.Count}");
+
+            bool removedApp = browser.RemoveAppForReview("Renamed app");
+            Record("settings-apps-remove", removedApp && !File.Exists(renamedLnk) && !File.Exists(iconFile) && closed.SequenceEqual([appAddress])
+                && browser.AppTilesForReview.Count == 0 && browser.AppsEmptyShownForReview,
+                $"via the confirmed action; removed={removedApp}; entry gone={!File.Exists(renamedLnk)}; icon gone={!File.Exists(iconFile)}; window closed asked={closed.Count}; tiles={browser.AppTilesForReview.Count}; empty line shown={browser.AppsEmptyShownForReview}");
+        }
+        finally
+        {
+            BrowserWindow.ProgramsFolderForReview = null;
+            BrowserWindow.OpenApp = previousOpen;
+            BrowserWindow.CloseApp = previousClose;
+        }
+        context.Step("browser/settings apps");
 
         // ── Leave by selecting the tab ───────────────────────────────────────────
         await browser.SelectAsync(tab);

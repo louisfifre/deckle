@@ -952,6 +952,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
 │   │   ├── BrowserSettings.cs
+│   │   ├── CaptionContrast.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
 │   │   ├── FaviconCache.cs
@@ -960,6 +961,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── History.cs
 │   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
+│   │   ├── InstalledApps.cs
 │   │   ├── MediaReading.cs
 │   │   ├── PageCapture.cs
 │   │   ├── PageMenu.cs
@@ -1041,6 +1043,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── Generic.xaml
 │   │   ├── Views/
 │   │   │   ├── Settings/
+│   │   │   │   ├── AppsSettings.xaml
+│   │   │   │   ├── AppsSettings.xaml.cs
 │   │   │   │   ├── BrowserSettingsContext.cs
 │   │   │   │   ├── BrowserSettingsPage.xaml
 │   │   │   │   ├── BrowserSettingsPage.xaml.cs
@@ -1060,6 +1064,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs
 │   │   │   ├── BrowserWindow.Adblock.cs
+│   │   │   ├── BrowserWindow.AppTitleBar.cs
 │   │   │   ├── BrowserWindow.Bookmarks.cs
 │   │   │   ├── BrowserWindow.Caption.cs
 │   │   │   ├── BrowserWindow.Capture.cs
@@ -3182,6 +3187,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BookmarksTests.cs
 │   │   ├── BrowserSessionTests.cs
 │   │   ├── BrowserSettingsTests.cs
+│   │   ├── CaptionContrastTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
 │   │   ├── FaviconCacheTests.cs
@@ -3191,6 +3197,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryGroupsTests.cs
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
+│   │   ├── InstalledAppsTests.cs
 │   │   ├── MediaReadingTests.cs
 │   │   ├── PageCaptureTests.cs
 │   │   ├── PageMenuTests.cs
