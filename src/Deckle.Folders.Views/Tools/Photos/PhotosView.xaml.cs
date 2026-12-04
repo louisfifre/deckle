@@ -381,7 +381,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileR
             }
             List<FileGroup> rowGroups = [.. arranged.Sections.Select(s =>
                 new FileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path].Row)))];
-            _sectionHeaders = [.. rowGroups.Select(g => g.Header)];
+            _sectionHeaders = [.. rowGroups.Select(g => g.Title)];
             Shown.ItemsSource = new CollectionViewSource { Source = rowGroups, IsSourceGrouped = true }.View;
             return;
         }
@@ -392,7 +392,7 @@ internal sealed partial class PhotosView : UserControl, IFoldersToolView, IFileR
         }
         List<PhotoTileGroup> groups = [.. arranged.Sections.Select(s =>
             new PhotoTileGroup(FilesView.SectionHeader(s.Section, s.Photos.Count, _host.ViewOptions.GroupPropertyId), s.Photos.Select(p => byPath[p.Path])))];
-        _sectionHeaders = [.. groups.Select(g => g.Header)];
+        _sectionHeaders = [.. groups.Select(g => g.Title)];
         Gallery.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
     }
 

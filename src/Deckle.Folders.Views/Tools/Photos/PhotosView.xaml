@@ -13,17 +13,17 @@
         <ResourceDictionary.MergedDictionaries>
             <local:FileRowTemplates />
         </ResourceDictionary.MergedDictionaries>
-        <local:PhotoGroupHeaderConverter x:Key="GroupHeader" />
-        <local:FileGroupHeaderConverter x:Key="RowGroupHeader" />
-        <DataTemplate x:Key="RowGroupHeaderTemplate" x:DataType="data:ICollectionViewGroup">
-            <TextBlock Text="{x:Bind Group, Converter={StaticResource RowGroupHeader}}"
+        <!-- A section header's data is the source's group itself, as in
+             the file tool (FilesView.xaml). -->
+        <DataTemplate x:Key="RowGroupHeaderTemplate" x:DataType="local:FileGroup">
+            <TextBlock Text="{x:Bind Title}"
                        Style="{StaticResource BodyStrongTextBlockStyle}"
                        Margin="4,12,0,4" />
         </DataTemplate>
         <!-- Explorer's compact rows, not ListView's touch-sized default, as in the file tool. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
-        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="data:ICollectionViewGroup">
-            <TextBlock Text="{x:Bind Group, Converter={StaticResource GroupHeader}}"
+        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="local:PhotoTileGroup">
+            <TextBlock Text="{x:Bind Title}"
                        Style="{StaticResource BodyStrongTextBlockStyle}"
                        Margin="4,12,0,4" />
         </DataTemplate>

@@ -23,9 +23,11 @@
             <ResourceDictionary.MergedDictionaries>
                 <local:FileRowTemplates />
             </ResourceDictionary.MergedDictionaries>
-        <local:FileGroupHeaderConverter x:Key="GroupHeader" />
-        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="data:ICollectionViewGroup">
-            <TextBlock Text="{x:Bind Group, Converter={StaticResource GroupHeader}}"
+        <!-- A section header's data is the source's group itself, the
+             FileGroup, as the map's MapRowGroup: bound as an
+             ICollectionViewGroup, the header was never filled and showed blank. -->
+        <DataTemplate x:Key="GroupHeaderTemplate" x:DataType="local:FileGroup">
+            <TextBlock Text="{x:Bind Title}"
                        Style="{StaticResource BodyStrongTextBlockStyle}"
                        Margin="4,12,0,4" />
         </DataTemplate>

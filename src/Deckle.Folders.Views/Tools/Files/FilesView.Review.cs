@@ -182,7 +182,7 @@ internal sealed partial class FilesView
     // control draws it (none when the items are not grouped).
     internal string? FirstNameForReview => _rows.FirstOrDefault(r => !r.Entry.IsFolder)?.Name;
 
-    internal IReadOnlyList<string> SectionHeadersForReview => [.. _groups?.Select(g => g.Header) ?? []];
+    internal IReadOnlyList<string> SectionHeadersForReview => [.. _groups?.Select(g => g.Title) ?? []];
 
     // The first header the shown control has realized, so the image of a
     // grouped list fails without one. Null when there is one.
@@ -190,7 +190,7 @@ internal sealed partial class FilesView
     {
         ListViewBase items = ItemsOf(Display);
         items.UpdateLayout();
-        return All<TextBlock>(items).Any(t => t.Visibility == Visibility.Visible && _groups!.Any(g => g.Header == t.Text))
+        return All<TextBlock>(items).Any(t => t.Visibility == Visibility.Visible && _groups!.Any(g => g.Title == t.Text))
             ? null
             : "No section header is on screen in the file tool.";
     }
@@ -235,7 +235,7 @@ internal sealed partial class FilesView
         };
         if (wanted == "")
             return shown.Length == 0 ? null : $"{name} shows the word {shown[0]} in the {Display} display though it has no mark.";
-        if (!shown.Contains(wanted)) return $"{name} shows no word {wanted} in the {Display} display.";
+        if (!shown.Contains(wanted)) return $"{name} shows no word {wanted} in the {Display} display (its row holds the mark {row.Mark}).";
         bool named = All<FrameworkElement>(container)
             .Any(f => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(f) == row.AccessibleName);
         return named && row.AccessibleName.Contains(wanted) ? null : $"The accessible name of {name} does not say {wanted}.";
