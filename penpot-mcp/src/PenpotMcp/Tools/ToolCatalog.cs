@@ -98,7 +98,7 @@ public static class ToolCatalog
                                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels for every run of a text; default of the runs." },
                                 ["vertical_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("top", "center", "bottom"), ["description"] = "Vertical alignment of a text in its box." },
                                 ["text_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("left", "center", "right", "justify"), ["description"] = "Horizontal alignment of a text, kept by the other changes of its content." },
-                                ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color; « none » takes the fills away (no fill)."),
+                                ["fill"] = Str("New color as #RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA; for a text, its color; « none » takes the fills away (no fill)."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
                                 ["dx"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape right by this much (left if below 0); instead of x." },
                                 ["dy"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape down by this much (up if below 0); instead of y." },
@@ -107,7 +107,7 @@ public static class ToolCatalog
                                 ["width"] = new JsonObject { ["type"] = "number", ["description"] = "New width; for a text, the width it wraps at. What is inside a board keeps its place and size (only that board's own box changes; if the board sits in a board with an auto layout, Penpot's layout reflows it and its siblings when the file is opened: change the layout board first, or hide the layout); for a component instance, what spans it stretches and the other shapes keep their distance to the nearest edge (the reply says the size drawn when it differs from the one asked)." },
                                 ["height"] = new JsonObject { ["type"] = "number", ["description"] = "New height; for a component instance, as width." },
                                 ["radius"] = new JsonObject { ["type"] = "number", ["description"] = "Corner radius of a rectangle or a board, all four corners." },
-                                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape unless stroke_align says otherwise; « none » takes the border away."),
+                                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA, drawn inside the shape unless stroke_align says otherwise; « none » takes the border away."),
                                 ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
                                 ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
                                 ["name"] = Str("Renames the shape found: its new name; refused when a visible shape beside it already has that name."),
@@ -412,7 +412,7 @@ public static class ToolCatalog
                     ["items"] = Obj(new JsonObject
                     {
                         ["offset"] = new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
-                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB"),
+                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA"),
                     }, "offset", "color"),
                 },
             },
@@ -437,7 +437,7 @@ public static class ToolCatalog
                 ["width"] = Num("Width in pixels. Required, except for a component: it keeps its own width (omit width). A component takes any width: what spans its width stretches with it, its label stretches, every other shape keeps its distance to the nearest edge; never below what keeps its shapes inside, and the reply then says the width drawn."),
                 ["height"] = Num("Height in pixels. Required, except for a component, which keeps its own height (omit height); a component takes any height, its shapes following as for width."),
                 ["inside"] = Str("Board that holds the shape, by its name, or Parent/Child[/...] when several boards of the page share the name (copy_board keeps the names of the inner boards); a board drawn earlier in the same call wins a bare name; « Component [Prop=Value] » is the main board of that variant of a variant set (what is drawn there becomes part of the component and reaches its instances once the person accepts the library update in Penpot); omit for the page itself."),
-                ["fill"] = Str("Color as #RRGGBB or #AARRGGBB (alpha first); for a board, a rectangle or an ellipse its fill, for a text or an icon its color. A board, a rectangle or an ellipse with a stroke (or stroke_gradient) and no fill nor fill_gradient has no fill; with neither stroke nor fill it gets the default fill (white for a board, grey for the others)."),
+                ["fill"] = Str("Color as #RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA, alpha first, as in XAML; not CSS's #RRGGBBAA; for a board, a rectangle or an ellipse its fill, for a text or an icon its color. A board, a rectangle or an ellipse with a stroke (or stroke_gradient) and no fill nor fill_gradient has no fill; with neither stroke nor fill it gets the default fill (white for a board, grey for the others)."),
                 ["text"] = new JsonObject
                 {
                     ["type"] = new JsonArray("string", "array"),
@@ -458,7 +458,7 @@ public static class ToolCatalog
                         }),
                     ["description"] = "Corner radius in pixels, one number or 4 (top-left, top-right, bottom-right, bottom-left), for a board or a rectangle.",
                 },
-                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside a board, a rectangle or an ellipse unless stroke_align says otherwise."),
+                ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA, drawn inside a board, a rectangle or an ellipse unless stroke_align says otherwise."),
                 ["stroke_width"] = Num("Border width in pixels, above 0, default 1; only with stroke or stroke_gradient."),
                 ["opacity"] = Num("Opacity of the whole shape and what it holds, from 0 to 1; any kind but component. For a see-through fill alone, give fill as #AARRGGBB instead."),
                 ["stroke_align"] = Enum("Where the border sits on the edge: inner (default, inside the shape), center or outer; cells side by side show a doubled line with inner. Only with stroke or stroke_gradient.", "inner", "center", "outer"),
@@ -516,7 +516,7 @@ public static class ToolCatalog
                         ["x"] = Plain("number"), ["y"] = Plain("number"),
                         ["blur"] = new JsonObject { ["type"] = "number", ["minimum"] = 0 },
                         ["spread"] = Plain("number", "Default 0."),
-                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB"),
+                        ["color"] = Plain("string", "#RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA"),
                     }, "x", "y", "blur", "color"),
                     ["description"] = "1 or 2 drop shadows, for a board, a rectangle or an ellipse.",
                 },
@@ -574,7 +574,7 @@ public static class ToolCatalog
             ["properties"] = new JsonObject
             {
                 ["text"] = new JsonObject { ["type"] = "string" },
-                ["fill"] = new JsonObject { ["type"] = "string", ["description"] = "#RRGGBB or #AARRGGBB; default the text's fill." },
+                ["fill"] = new JsonObject { ["type"] = "string", ["description"] = "#RRGGBB or #AARRGGBB, alpha first, as in XAML; not CSS's #RRGGBBAA; default the text's fill." },
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Default the text's font_weight; needs the text's font." },
                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Default the text's font_size." },
             },
