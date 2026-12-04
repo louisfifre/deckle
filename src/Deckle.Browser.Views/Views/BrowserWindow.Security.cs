@@ -629,28 +629,40 @@ public sealed partial class BrowserWindow
     private int _externalCancelled;
     private int _externalRaised;
     private int _externalAsked;
+    private int _externalLaunched;
+    private ContentDialog? _externalDialog;
 
     private void OnLaunchingExternalUriScheme(CoreWebView2LaunchingExternalUriSchemeEventArgs args)
     {
         args.Cancel = true;
         _externalRaised++;
-        if (!args.IsUserInitiated
-            || !Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri)
             || !Uri.TryCreate(args.InitiatingOrigin, UriKind.Absolute, out Uri? from))
         {
             _externalCancelled++;
             return;
         }
-        _ = LaunchExternalAsync(uri, OriginOf(from), from.IdnHost);
+        string origin = OriginOf(from);
+        bool alwaysAllowed = _permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow;
+        ExternalLaunchAnswer answer = ExternalLaunchRule.Decide(args.IsUserInitiated, alwaysAllowed);
+        if (answer == ExternalLaunchAnswer.Cancel)
+        {
+            _externalCancelled++;
+            return;
+        }
+        _ = LaunchExternalAsync(uri, origin, from.IdnHost, answer == ExternalLaunchAnswer.Ask);
     }
 
-    private async Task LaunchExternalAsync(Uri uri, string origin, string host)
+    private async Task LaunchExternalAsync(Uri uri, string origin, string host, bool ask)
     {
         try
         {
-            bool allowed = _permissions.Get(origin, PermissionKind.ExternalApp, uri.Scheme) == PermissionDecision.Allow
-                || await AskExternalAsync(uri, origin, host);
-            if (allowed) await Launcher.LaunchUriAsync(uri);
+            bool allowed = !ask || await AskExternalAsync(uri, origin, host);
+            if (allowed)
+            {
+                _externalLaunched++;
+                await Launcher.LaunchUriAsync(uri);
+            }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
@@ -678,7 +690,11 @@ public sealed partial class BrowserWindow
                 DefaultButton = ContentDialogButton.Close,
             };
             _externalAsked++;
-            bool open = await dialog.ShowAsync() == ContentDialogResult.Primary;
+            _externalDialog = dialog;
+            ContentDialogResult result;
+            try { result = await dialog.ShowAsync(); }
+            finally { _externalDialog = null; }
+            bool open = result == ContentDialogResult.Primary;
             using var gesture = new GestureScope(BrowserGesture.ExternalAppAnswer);
             if (!open)
             {
@@ -768,4 +784,15 @@ public sealed partial class BrowserWindow
     public int ExternalLaunchesRaisedForReview => _externalRaised;
 
     public int ExternalQuestionsAskedForReview => _externalAsked;
+
+    public int ExternalLaunchesOpenedForReview => _externalLaunched;
+
+    public bool ExternalQuestionOnScreenForReview => _externalDialog is { IsLoaded: true };
+
+    public bool CancelExternalQuestionForReview()
+    {
+        if (_externalDialog is not { IsLoaded: true } dialog) return false;
+        Button? button = FindAll<Button>(dialog).FirstOrDefault(b => b.Name == "CloseButton");
+        return button is not null && InvokeByAutomation(button);
+    }
 }

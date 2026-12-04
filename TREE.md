@@ -954,6 +954,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserSettings.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
+│   │   ├── ExternalLaunchRule.cs
 │   │   ├── FaviconCache.cs
 │   │   ├── FilterDownload.cs
 │   │   ├── FilterLists.cs
@@ -3166,6 +3167,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BrowserSettingsTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
+│   │   ├── ExternalLaunchRuleTests.cs
 │   │   ├── FaviconCacheTests.cs
 │   │   ├── FilterDownloadFailureTests.cs
 │   │   ├── FilterListsTests.cs
