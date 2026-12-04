@@ -37,7 +37,7 @@ namespace Deckle.Browser.Views;
 public sealed partial class BrowserWindow
 {
     /// <summary>What a menu shows of one entry, as the walk reads it.</summary>
-    public sealed record ReviewMenuEntry(string AutomationId, string Text, bool IsEnabled, bool Drawn);
+    public sealed record ReviewMenuEntry(string AutomationId, string Text, bool IsEnabled, bool Drawn, bool? IsOn = null);
 
     // ── The address field ────────────────────────────────────────────────
 
@@ -473,7 +473,8 @@ public sealed partial class BrowserWindow
     private static IReadOnlyList<ReviewMenuEntry> Entries(MenuFlyoutPresenter presenter) =>
     [
         .. presenter.Items.OfType<MenuFlyoutItem>().Select(e => new ReviewMenuEntry(
-            AutomationProperties.GetAutomationId(e), e.Text, e.IsEnabled, e.ActualHeight > 0 && e.Visibility == Visibility.Visible)),
+            AutomationProperties.GetAutomationId(e), e.Text, e.IsEnabled, e.ActualHeight > 0 && e.Visibility == Visibility.Visible,
+            (e as SwitchMenuItem)?.IsOn)),
     ];
 
     // A popup opens and lays out over the next frames.

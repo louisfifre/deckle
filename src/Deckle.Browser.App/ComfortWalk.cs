@@ -898,6 +898,129 @@ internal static class ComfortWalk
                            + "The real picture-in-picture window was NOT opened (the page replaced the function); it is left to Louis's trial");
             });
         }
+
+        await browser.ExecuteScriptAsync("document.getElementById('v').loop = false; document.getElementById('v').style.background = '#c00'; document.body.style.minHeight = '3000px'; scrollTo(0, 40); 0");
+        browser.PageMenuInRootForReview = true;
+        async Task RightClickAsync(double x, double y)
+        {
+            string at = string.Create(CultureInfo.InvariantCulture, $"\"x\":{x:0.##},\"y\":{y:0.##}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseMoved\",{at}}}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mousePressed\",{at},\"button\":\"right\",\"buttons\":2,\"clickCount\":1}}");
+            await browser.CallDevToolsForReviewAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseReleased\",{at},\"button\":\"right\",\"buttons\":0,\"clickCount\":1}}");
+        }
+        async Task<(double Tx, double Ty, double Vx, double Vy)> PointsAsync()
+        {
+            using var points = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(
+                "(function(){var h=document.querySelector('h1').getBoundingClientRect(),v=document.getElementById('v').getBoundingClientRect();"
+                + "return {tx:h.left+60,ty:h.top+h.height/2,vx:v.left+v.width/2,vy:v.top+v.height/2};})()"));
+            System.Text.Json.JsonElement p = points.RootElement;
+            return (p.GetProperty("tx").GetDouble(), p.GetProperty("ty").GetDouble(), p.GetProperty("vx").GetDouble(), p.GetProperty("vy").GetDouble());
+        }
+        async Task<IReadOnlyList<BrowserWindow.ReviewMenuEntry>> OpenPageMenuAsync(double x, double y)
+        {
+            await RightClickAsync(x, y);
+            return await browser.PageMenuEntriesForReviewAsync();
+        }
+        async Task ClosePageMenuAsync() =>
+            Check(await browser.ClosePageMenuForReviewAsync(), "the page menu stayed open after it was hidden");
+        string[] Ids(IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries) => [.. entries.Select(e => e.AutomationId)];
+        bool Enabled(IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries, string id) => entries.FirstOrDefault(e => e.AutomationId == id)?.IsEnabled == true;
+
+        (double tx, double ty, double vx, double vy) = await PointsAsync();
+        string[] pageIds = ["PageMenu_Back", "PageMenu_Reload", "PageMenu_SavePage", "PageMenu_Print"];
+        await Gesture("page-menu-on-the-page", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button)";
+            s.Mark();
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await OpenPageMenuAsync(tx, ty);
+            try
+            {
+                Check(Ids(entries).SequenceEqual(pageIds), $"the menu on the page text offered [{string.Join(", ", Ids(entries))}]");
+                Check(entries.All(e => e.Drawn), "an entry of the menu was not drawn");
+                Check(Enabled(entries, "PageMenu_Reload") && Enabled(entries, "PageMenu_SavePage") && Enabled(entries, "PageMenu_Print"),
+                    "Reload, Save page as or Print was disabled");
+                Windows.Foundation.Point anchor = browser.PageMenuAnchorForReview;
+                Check(Math.Abs(anchor.X - tx) <= 2 && Math.Abs(anchor.Y - ty) <= 2,
+                    $"the menu was anchored at {anchor.X:0.#},{anchor.Y:0.#} for a click at {tx:0.#},{ty:0.#}");
+                await Note($"page menu: on the page text [{string.Join(", ", entries.Select(e => e.Text + (e.IsEnabled ? "" : " (off)")))}]; anchor {anchor.X:0.#},{anchor.Y:0.#} for a click at {tx:0.#},{ty:0.#}");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        (tx, ty, vx, vy) = await PointsAsync();
+        string[] videoIds = [.. pageIds, "PageMenu_LoopVideo", "PageMenu_ShowVideoControls", "PageMenu_SaveVideoFrame", "PageMenu_CopyVideoFrame", "PageMenu_PictureInPicture"];
+        await Gesture("page-menu-on-a-video", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button)";
+            s.Mark();
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await OpenPageMenuAsync(vx, vy);
+            try
+            {
+                Check(Ids(entries).SequenceEqual(videoIds), $"the menu on the video offered [{string.Join(", ", Ids(entries))}] (the engine said: {browser.PageMenuTargetForReview})");
+                Check(Enabled(entries, "PageMenu_SaveVideoFrame") && Enabled(entries, "PageMenu_CopyVideoFrame") && Enabled(entries, "PageMenu_SavePage"),
+                    "Save video frame as, Copy video frame or Save page as was disabled");
+                Check(entries.First(e => e.AutomationId == "PageMenu_LoopVideo").IsOn == false, "Loop showed on for a video that does not loop");
+                Check(entries.First(e => e.AutomationId == "PageMenu_ShowVideoControls").IsOn == false, "Show controls showed on for a video with none");
+                await Note($"page menu: on the video [{string.Join(", ", entries.Select(e => e.Text))}]; Loop {(entries[4].IsOn)}, Show controls {(entries[5].IsOn)}");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        await Gesture("page-menu-loop-switch-toggles-the-video", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button), then the entry's UI Automation invoke";
+            await OpenPageMenuAsync(vx, vy);
+            s.Mark();
+            Check(browser.ChooseMenuEntryForReview("PageMenu_LoopVideo"), "the Loop entry offered no invoke");
+            await WaitScriptIs("document.getElementById('v').loop", "true", "the video's loop set");
+            await Task.Delay(300);
+            IReadOnlyList<BrowserWindow.ReviewMenuEntry> again = await OpenPageMenuAsync(vx, vy);
+            try
+            {
+                Check(again.FirstOrDefault(e => e.AutomationId == "PageMenu_LoopVideo")?.IsOn == true, "Loop did not show on after it was switched on");
+            }
+            finally { await ClosePageMenuAsync(); }
+        });
+        await Gesture("page-menu-picture-in-picture-asks-the-page", async s =>
+        {
+            s.Via = "DevTools Input.dispatchMouseEvent (right button), then the entry's UI Automation invoke";
+            string before = await browser.ExecuteScriptAsync("window.__pip || 0");
+            await OpenPageMenuAsync(vx, vy);
+            s.Mark();
+            Check(browser.ChooseMenuEntryForReview("PageMenu_PictureInPicture"), "the Picture in picture entry offered no invoke");
+            await WaitUntilScriptIsNot("window.__pip || 0", before, "the page's requestPictureInPicture called");
+            await Note("page menu: picture in picture asked the page for its stand-in; no real window opened");
+        });
+        await Gesture("page-menu-video-frame-is-the-video", async s =>
+        {
+            s.Via = "the capture the two frame entries share (no dialog, no clipboard)";
+            s.Mark();
+            await OpenPageMenuAsync(vx, vy);
+            await ClosePageMenuAsync();
+            byte[]? png = await browser.CaptureVideoFrameForReviewAsync();
+            Check(png is { Length: > 0 }, "no frame was captured for the marked video");
+            using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            using (var writer = new Windows.Storage.Streams.DataWriter(stream))
+            {
+                writer.WriteBytes(png!);
+                await writer.StoreAsync();
+                writer.DetachStream();
+            }
+            stream.Seek(0);
+            Windows.Graphics.Imaging.BitmapDecoder decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+            using var rect = System.Text.Json.JsonDocument.Parse(await browser.ExecuteScriptAsync(
+                "(function(){var r=document.getElementById('v').getBoundingClientRect();return {w:r.width,h:r.height,d:devicePixelRatio};})()"));
+            double wantedW = rect.RootElement.GetProperty("w").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
+            double wantedH = rect.RootElement.GetProperty("h").GetDouble() * rect.RootElement.GetProperty("d").GetDouble();
+            Windows.Graphics.Imaging.PixelDataProvider pixels = await decoder.GetPixelDataAsync();
+            byte[] data = pixels.DetachPixelData();
+            int width = (int)decoder.PixelWidth, height = (int)decoder.PixelHeight;
+            (byte b, byte g, byte r) At(int x, int y) { int i = (y * width + x) * 4; return (data[i], data[i + 1], data[i + 2]); }
+            (byte b, byte g, byte r) top = At(width / 2, 1), bottom = At(width / 2, height - 2), middle = At(width / 2, height / 2);
+            await Note($"page menu: the video frame is {width}x{height} (the video {wantedW:0}x{wantedH:0}); top pixel rgb({top.r},{top.g},{top.b}), middle rgb({middle.r},{middle.g},{middle.b}), bottom rgb({bottom.r},{bottom.g},{bottom.b}); the video is red on a page of rgb(30,86,49)");
+            Check(Math.Abs(width - wantedW) <= 2 && Math.Abs(height - wantedH) <= 2, $"the frame is {width}x{height}, the video {wantedW:0}x{wantedH:0}");
+            Check(top.r > 150 && top.g < 40 && bottom.r > 150 && bottom.g < 40 && middle.r > 150, "the frame's edges show the page, not the video");
+        });
+        browser.PageMenuInRootForReview = false;
+
         browser.CloseTab(playlist);
         await browser.SelectAsync(home);
         await Task.Delay(300);

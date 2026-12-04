@@ -90,6 +90,7 @@ public sealed partial class BrowserWindow
             case ShortcutCommand.PrivateWindow: OpenPrivateWindow(); break;
             case ShortcutCommand.Print: PrintShown(); break;
             case ShortcutCommand.CapturePage: _ = CapturePageAsync(); break;
+            case ShortcutCommand.SavePage: _ = SavePageShownAsync(); break;
             case ShortcutCommand.CopyAddress: CopyShownAddress(); break;
             case ShortcutCommand.FullScreen: ToggleFullScreen(); break;
             case ShortcutCommand.TogglePanel: TogglePanel(); break;
@@ -218,6 +219,28 @@ public sealed partial class BrowserWindow
             return;
         }
         core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+    }
+
+    // Ctrl+S and the page menu's Save page as: the engine's own save dialog for the shown page
+    // (its file name and type are the engine's). A cancelled dialog is not a failure.
+    private async Task SavePageShownAsync()
+    {
+        using var gesture = new GestureScope(BrowserGesture.SavePage);
+        if (ShownCore is not { } core)
+        {
+            gesture.Outcome = "refused";
+            return;
+        }
+        try
+        {
+            CoreWebView2SaveAsUIResult result = await core.ShowSaveAsUIAsync();
+            if (result != CoreWebView2SaveAsUIResult.Success) gesture.Outcome = result.ToString().ToLowerInvariant();
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            // The page is gone or the engine cannot save this kind of page.
+            gesture.Outcome = "refused";
+        }
     }
 
     private void ReopenClosedTab()

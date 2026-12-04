@@ -634,4 +634,58 @@
   <data name="SettingsPage_ResetDetail" xml:space="preserve">
     <value>The search engines you added stay.</value>
   </data>
+  <data name="PageMenu_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PageMenu_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="PageMenu_SavePage" xml:space="preserve">
+    <value>Save page as…</value>
+  </data>
+  <data name="PageMenu_Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="PageMenu_OpenLinkInNewTab" xml:space="preserve">
+    <value>Open link in new tab</value>
+  </data>
+  <data name="PageMenu_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="PageMenu_Cut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="PageMenu_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="PageMenu_Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PageMenu_SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="PageMenu_CopyImage" xml:space="preserve">
+    <value>Copy image</value>
+  </data>
+  <data name="PageMenu_SaveImage" xml:space="preserve">
+    <value>Save image as…</value>
+  </data>
+  <data name="PageMenu_LoopVideo" xml:space="preserve">
+    <value>Loop</value>
+  </data>
+  <data name="PageMenu_ShowVideoControls" xml:space="preserve">
+    <value>Show controls</value>
+  </data>
+  <data name="PageMenu_SaveVideoFrame" xml:space="preserve">
+    <value>Save video frame as…</value>
+  </data>
+  <data name="PageMenu_CopyVideoFrame" xml:space="preserve">
+    <value>Copy video frame</value>
+  </data>
+  <data name="PageMenu_PictureInPicture" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="VideoFrame_PngType" xml:space="preserve">
+    <value>PNG image</value>
+  </data>
 </root>

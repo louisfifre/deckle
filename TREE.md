@@ -962,6 +962,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
 │   │   ├── PageCapture.cs
+│   │   ├── PageMenu.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
 │   │   ├── RedoKey.cs
@@ -974,6 +975,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
 │   │   ├── UboRelease.cs
+│   │   ├── VideoFrame.cs
 │   │   ├── WebApps.cs
 │   │   └── WebEngine.cs
 │   ├── Deckle.Browser.Adblock/
@@ -1027,6 +1029,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
+│   │   ├── Themes/
+│   │   │   └── Generic.xaml
 │   │   ├── Views/
 │   │   │   ├── Settings/
 │   │   │   │   ├── BrowserSettingsContext.cs
@@ -1053,6 +1057,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Gestures.cs
 │   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
+│   │   │   ├── BrowserWindow.PageMenu.cs
+│   │   │   ├── BrowserWindow.PageMenuVideo.cs
 │   │   │   ├── BrowserWindow.PageRules.cs
 │   │   │   ├── BrowserWindow.PanelWidth.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
@@ -1073,6 +1079,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PanelResizeGrip.cs
 │   │   │   ├── RoundedClip.cs
 │   │   │   ├── SuggestionLine.cs
+│   │   │   ├── SwitchMenuItem.cs
 │   │   │   ├── ubo-converter.js
 │   │   │   ├── WebAppShell.cs
 │   │   │   └── WebViewSettings.cs
@@ -3171,6 +3178,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
 │   │   ├── PageCaptureTests.cs
+│   │   ├── PageMenuTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
 │   │   ├── RedoKeyTests.cs
@@ -3185,6 +3193,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SitePermissionsGateTests.cs
 │   │   ├── SitePermissionsTests.cs
 │   │   ├── UboReleaseTests.cs
+│   │   ├── VideoFrameTests.cs
 │   │   ├── WebAppsTests.cs
 │   │   └── WebEngineTests.cs
 │   ├── Deckle.Catalog.Tests/

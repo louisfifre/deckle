@@ -108,6 +108,7 @@ public sealed class WebAppsTests
     {
         Assert.True(Shortcuts.WorksInApp(ShortcutCommand.Reload));
         Assert.True(Shortcuts.WorksInApp(ShortcutCommand.Find));
+        Assert.True(Shortcuts.WorksInApp(ShortcutCommand.SavePage));
         Assert.False(Shortcuts.WorksInApp(ShortcutCommand.NewTab));
         Assert.False(Shortcuts.WorksInApp(ShortcutCommand.FocusAddress));
         Assert.False(Shortcuts.WorksInApp(ShortcutCommand.PrivateWindow));

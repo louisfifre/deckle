@@ -78,8 +78,10 @@ public sealed partial class BrowserWindow
         + "if(kept.nexttrack){try{kept.nexttrack({action:'nexttrack'});}catch(x){}return;}"
         + "var b=document.querySelector('.ytp-next-button');if(b)b.click();})()";
 
-    private const string PictureInPictureScript =
-        "(function(){var v=document.querySelector('video');if(!v)return;"
+    // The script that opens or closes picture-in-picture for the video a selector finds: the card's takes the
+    // first video of the page, the page menu's the one the right click reached.
+    private static string PictureInPictureFor(string selector) =>
+        "(function(){var v=" + selector + ";if(!v)return;"
         + "if(document.pictureInPictureElement)document.exitPictureInPicture();"
         + "else v.requestPictureInPicture().catch(function(){});})()";
 
@@ -95,8 +97,13 @@ public sealed partial class BrowserWindow
     private const string ExitPictureInPictureScript =
         "(function(){if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){});})()";
 
-    private static async Task RegisterMediaScriptAsync(CoreWebView2 core) =>
+    private static readonly string PictureInPictureScript = PictureInPictureFor("document.querySelector('video')");
+
+    private static async Task RegisterMediaScriptAsync(CoreWebView2 core)
+    {
         await core.AddScriptToExecuteOnDocumentCreatedAsync(MediaSessionScript);
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(VideoMarkScript);
+    }
 
     private readonly HashSet<Guid> _mediaDismissed = [];
     private DispatcherQueueTimer? _mediaTimer;
