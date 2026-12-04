@@ -20,6 +20,10 @@ internal static class WebViewSettings
         // (BrowserWindow.Shortcuts) runs the shortcuts, with the page focused too.
         // The zoom keys alone turn them on while they pass (EngineZoomKeys).
         settings.AreBrowserAcceleratorKeysEnabled = false;
+        // Translation: the engine has none (Microsoft's table of the browser
+        // features lists Translate as off and not configurable in WebView2), so
+        // the product, which does not translate pages (spec rule 14), has nothing
+        // to switch off. Spelling is the page rules' script (BrowserWindow.PageRules).
 #if DEBUG
         settings.AreDevToolsEnabled = true;
 #else

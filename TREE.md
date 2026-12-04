@@ -959,6 +959,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
 │   │   ├── MediaReading.cs
+│   │   ├── PageCapture.cs
 │   │   ├── PanelWidth.cs
 │   │   ├── PinnedClose.cs
 │   │   ├── RegistrableDomain.cs
@@ -986,6 +987,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AppWindowWalk.cs
 │   │   ├── BrowserContribution.cs
 │   │   ├── BrowserSelfCheck.cs
+│   │   ├── CaptureWalk.cs
 │   │   ├── ComfortWalk.cs
 │   │   ├── Composition.cs
 │   │   ├── CosmeticRaceWalk.cs
@@ -1024,12 +1026,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.Adblock.cs
 │   │   │   ├── BrowserWindow.Bookmarks.cs
 │   │   │   ├── BrowserWindow.Caption.cs
+│   │   │   ├── BrowserWindow.Capture.cs
 │   │   │   ├── BrowserWindow.ComfortReview.cs
 │   │   │   ├── BrowserWindow.Find.cs
 │   │   │   ├── BrowserWindow.FullScreen.cs
 │   │   │   ├── BrowserWindow.Gestures.cs
 │   │   │   ├── BrowserWindow.History.cs
 │   │   │   ├── BrowserWindow.Media.cs
+│   │   │   ├── BrowserWindow.PageRules.cs
 │   │   │   ├── BrowserWindow.PanelWidth.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
@@ -3142,6 +3146,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
 │   │   ├── MediaReadingTests.cs
+│   │   ├── PageCaptureTests.cs
 │   │   ├── PanelWidthTests.cs
 │   │   ├── PinnedCloseTests.cs
 │   │   ├── RegistrableDomainTests.cs
