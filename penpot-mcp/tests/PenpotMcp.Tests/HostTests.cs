@@ -182,6 +182,19 @@ public class CatalogTests
         new(new FakePenpot().Api(), new NotProvenBoardImages(), draw, export);
 
     [Fact]
+    public void Change_and_draw_descriptions_list_every_change_and_per_shape_option_at_the_start()
+    {
+        var tools = ToolCatalog.Build(ClientProfile.Session, Context(true));
+        var change = tools.Single(t => t.Name == "change_shapes").Description;
+        foreach (var word in new[] { "text", "font", "runs", "color", "place", "size", "corners", "border", "opacity", "order", "name", "variant", "texts", "glyph", "hidden" })
+            Assert.Contains(word, change[..change.IndexOf(". ", StringComparison.Ordinal)]);
+        var draw = tools.Single(t => t.Name == "draw_shapes").Description;
+        var options = draw[draw.IndexOf("Per-shape options", StringComparison.Ordinal)..];
+        foreach (var word in new[] { "behind", "repeat", "replace", "inside", "stroke_align", "path" })
+            Assert.Contains(word, options[..options.IndexOf(". ", StringComparison.Ordinal)]);
+    }
+
+    [Fact]
     public void Draw_and_change_descriptions_say_how_to_center_a_text_on_a_shape()
     {
         foreach (var tool in ToolCatalog.Build(ClientProfile.Session, Context(true)).Where(t => t.Name is "draw_shapes" or "change_shapes"))

@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted); on a component instance, its variant, its label (text), its named texts (texts) and its icon (glyph); an inner shape of an instance is reached by Instance/Shape, without drawing the board again. show_boards names the shapes of each board. Two changes that find the same shape refuse the call: give one change per shape." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name, without drawing the board again: text, font, runs, color, place, size, corners, border, opacity, order, name, variant, texts, glyph, hidden. A font is family, weight and size; runs rewrite a text as runs of its own; order puts a shape in front or at the back of its siblings; hidden hides a shape (nothing is deleted); variant, texts and glyph change a component instance (its variant, its named texts, its icon), and an inner shape of an instance is reached by Instance/Shape. show_boards names the shapes of each board. One change per shape in a call: two that find the same shape refuse it." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
@@ -518,7 +518,7 @@ public static class ToolCatalog
     }
 
     private const string RepeatWords =
-        " To repeat a motif without a component, give a shape repeat {count 2 to 50, dx, dy, and for a grid rows, row_dx, row_dy}: the i-th copy is shifted by i*dx and i*dy (each row by its number times row_dx and row_dy) and named like the first followed by its rank (Tile 2, Tile 3), or continuing its number when it ends with one (Site 1, Site 2, Site 3); a repeated board takes along the shapes listed after it that sit inside it.";
+        " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align and path (d).";
 
     private const string ComponentWords =
         " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts.";
