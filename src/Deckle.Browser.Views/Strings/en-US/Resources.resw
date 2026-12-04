@@ -416,4 +416,63 @@
   <data name="BrowserSettingsHeader.Description" xml:space="preserve">
     <value>Search, history, cookies and tracking protection.</value>
   </data>
+
+  <!-- Settings: search -->
+  <data name="SearchSettingsSection.Title" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchSettingsDefault.Header" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsDefault.Description" xml:space="preserve">
+    <value>The address field searches with it when what you type is not an address.</value>
+  </data>
+  <data name="SearchSettingsDefaultBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Header" xml:space="preserve">
+    <value>Add a search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Description" xml:space="preserve">
+    <value>Give its name and its search address, with %s where the words go.</value>
+  </data>
+  <data name="SearchSettingsNameBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SearchSettingsNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine name</value>
+  </data>
+  <data name="SearchSettingsAddressBox.PlaceholderText" xml:space="preserve">
+    <value>https://example.com/search?q=%s</value>
+  </data>
+  <data name="SearchSettingsAddressBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine address</value>
+  </data>
+  <data name="SearchSettingsAddButton.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SearchSettingsAddButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Add search engine</value>
+  </data>
+  <data name="SearchSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SearchSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="SearchSettings_ResetDefault" xml:space="preserve">
+    <value>Reset to Google</value>
+  </data>
+  <data name="SearchSettings_NameMissing" xml:space="preserve">
+    <value>Give the engine a name.</value>
+  </data>
+  <data name="SearchSettings_NameTaken" xml:space="preserve">
+    <value>An engine already has this name.</value>
+  </data>
+  <data name="SearchSettings_AddressNotHttps" xml:space="preserve">
+    <value>The address must start with https://.</value>
+  </data>
+  <data name="SearchSettings_AddressWithoutWords" xml:space="preserve">
+    <value>The address needs %s where the words go.</value>
+  </data>
 </root>

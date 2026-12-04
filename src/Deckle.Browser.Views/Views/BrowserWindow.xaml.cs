@@ -54,6 +54,7 @@ public sealed partial class BrowserWindow : Window
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _saveTimer;
     private readonly string _historyPath = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "history.json");
     private readonly History _history;
+    private readonly SearchEngines _engines;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _historyTimer;
     private readonly ClosedTabs _closedTabs = new();
     private CoreWebView2Environment? _environment;
@@ -176,6 +177,7 @@ public sealed partial class BrowserWindow : Window
         // from the session, saved 2 s after the last change; a private window
         // keeps none.
         _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
+        _engines = _app is null ? SearchEnginesStore.Load(EnginesPath) : new SearchEngines();
         _historyTimer = DispatcherQueue.CreateTimer();
         _historyTimer.Interval = TimeSpan.FromSeconds(2);
         _historyTimer.IsRepeating = false;
@@ -853,7 +855,7 @@ public sealed partial class BrowserWindow : Window
     private void CommitAddress(SuggestionLine? chosen = null)
     {
         using var gesture = new GestureScope(chosen is null ? BrowserGesture.AddressCommit : BrowserGesture.AddressSuggestionChosen);
-        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text);
+        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text, _engines);
         if (target is not null && _shown is not null)
         {
             if (ShownCore is { } core) core.Navigate(target.AbsoluteUri);

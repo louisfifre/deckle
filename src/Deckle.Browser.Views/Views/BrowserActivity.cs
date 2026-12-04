@@ -54,6 +54,14 @@ public enum BrowserGesture
     PreviousPane,
     ResizePanel,
     SettingsOpen,
+    SearchEngineAdd,
+    SearchEngineRemove,
+    SearchEngineDefault,
+    HistoryKeep,
+    HistoryClear,
+    CookiesDelete,
+    TrackingProtection,
+    SettingsResetAll,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

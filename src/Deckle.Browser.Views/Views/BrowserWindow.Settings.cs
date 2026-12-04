@@ -1,3 +1,4 @@
+using Deckle.Core;
 using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -20,9 +21,23 @@ public sealed partial class BrowserWindow
     private BrowserSettingsPage? _settingsPage;
     private bool _settingsShown;
 
-    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate);
+    private BrowserSettingsContext SettingsContext => _settingsContext ??= new BrowserSettingsContext(_isPrivate, _engines, SaveEngines);
 
     private BrowserSettingsContext? _settingsContext;
+
+    // The search engines: the person's, read from the module's folder. A private window reads
+    // them (its default engine is the person's) but keeps its own changes in memory.
+    private static string EnginesPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "search-engines.json");
+
+    private void SaveEngines()
+    {
+        if (!KeepsSession) return;
+        try { SearchEnginesStore.Save(_engines, EnginesPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+        }
+    }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e) => ShowSettings();
 

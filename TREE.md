@@ -1020,7 +1020,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── Settings/
 │   │   │   │   ├── BrowserSettingsContext.cs
 │   │   │   │   ├── BrowserSettingsPage.xaml
-│   │   │   │   └── BrowserSettingsPage.xaml.cs
+│   │   │   │   ├── BrowserSettingsPage.xaml.cs
+│   │   │   │   ├── ResetWheel.cs
+│   │   │   │   ├── SearchSettings.xaml
+│   │   │   │   └── SearchSettings.xaml.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
 │   │   │   ├── BrowserText.cs

@@ -23,4 +23,29 @@ public sealed partial class BrowserWindow
 
     /// <summary>Whether the web pages' host is hidden behind the settings.</summary>
     public bool PageHostHiddenForReview => PageHost.Visibility == Visibility.Collapsed;
+
+    // ── The search engines ───────────────────────────────────────────────
+
+    private SearchSettings? SearchSection => _settingsPage?.SectionList.OfType<SearchSettings>().FirstOrDefault();
+
+    /// <summary>Types an engine into the form and presses Add. None when it was added, else why not.</summary>
+    public SearchEngineProblem AddSearchEngineForReview(string name, string address) =>
+        SearchSection?.AddForReview(name, address) ?? SearchEngineProblem.NameMissing;
+
+    /// <summary>What the form says under its field, empty when nothing.</summary>
+    public string SearchEngineErrorForReview => SearchSection?.AddErrorForReview ?? "";
+
+    /// <summary>Chooses the default engine in the dropdown.</summary>
+    public bool ChooseSearchEngineForReview(string name) => SearchSection?.ChooseDefaultForReview(name) ?? false;
+
+    /// <summary>Presses the Remove button of an engine added.</summary>
+    public bool RemoveSearchEngineForReview(string name) => SearchSection?.RemoveForReview(name) ?? false;
+
+    /// <summary>The engines the cards and the dropdown show, and the one selected.</summary>
+    public (IReadOnlyList<string> Cards, IReadOnlyList<string> Choices, string? Selected) SearchEnginesShownForReview =>
+        SearchSection?.ShownForReview ?? ([], [], null);
+
+    /// <summary>The address the address field builds for the words typed: what pressing Enter would open
+    /// (null when the text is empty). The text is typed into the field as the walk types it.</summary>
+    public Uri? AddressForReview(string typed) => AddressInput.Resolve(typed, _engines);
 }
