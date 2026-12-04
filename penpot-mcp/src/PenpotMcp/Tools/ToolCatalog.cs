@@ -98,7 +98,7 @@ public static class ToolCatalog
                                 ["font_size"] = new JsonObject { ["type"] = "integer", ["description"] = "Font size in pixels for every run of a text; default of the runs." },
                                 ["vertical_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("top", "center", "bottom"), ["description"] = "Vertical alignment of a text in its box." },
                                 ["text_align"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("left", "center", "right", "justify"), ["description"] = "Horizontal alignment of a text, kept by the other changes of its content." },
-                                ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color."),
+                                ["fill"] = Str("New color as #RRGGBB or #AARRGGBB; for a text, its color; « none » takes the fills away (no fill)."),
                                 ["hidden"] = new JsonObject { ["type"] = "boolean", ["description"] = "true hides the shape, as a removal that keeps it; false shows it again." },
                                 ["dx"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape right by this much (left if below 0); instead of x." },
                                 ["dy"] = new JsonObject { ["type"] = "number", ["description"] = "Moves the shape down by this much (up if below 0); instead of y." },

@@ -43,8 +43,9 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.Stroke is not null && c.Stroke != "none") Shapes.ParseColor(c.Stroke);
             if (c.Width is <= 0 || c.Height is <= 0)
                 throw new ArgumentException($"The change of {Workspace.Q(c.Shape ?? c.Board)} has a width or height that is not above 0.");
-            if (c.Fill is not null) Shapes.ParseColor(c.Fill);
+            if (c.Fill is not null && c.Fill != "none") Shapes.ParseColor(c.Fill);
             var who = Workspace.Q(c.Shape ?? c.Board);
+            if (c.Fill == "none" && c.Runs is not null) throw new ArgumentException($"The change of {who} has runs and fill none: give each run its own fill, or omit runs.");
             if (c.Runs is not null && c.Text is not null) throw new ArgumentException($"The change of {who} has text and runs: give one of them, not both.");
             if (c.Runs is not null && (c.Runs.Count == 0 || c.Runs.Any(r => string.IsNullOrEmpty(r.Text))))
                 throw new ArgumentException($"runs of {who} need at least one run, each with its text.");
@@ -236,11 +237,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (c.Glyph is not null) { ComponentInstance.SetText(copy, Draw.GlyphOf(c.Glyph)); said.Add($"glyph U+{c.Glyph.ToUpperInvariant()}"); }
             if (c.Fill is not null)
             {
-                var (color, opacity) = Shapes.ParseColor(c.Fill);
-                var fills = new JsonArray(new JsonObject { ["fillColor"] = color, ["fillOpacity"] = opacity });
+                var none = c.Fill == "none";
+                var (color, opacity) = none ? ("", 1) : Shapes.ParseColor(c.Fill);
+                var fills = none ? new JsonArray() : new JsonArray(new JsonObject { ["fillColor"] = color, ["fillOpacity"] = opacity });
                 if (isText && c.Runs is null) ComponentInstance.SetTextFills(copy, fills);
                 else sets.Add(("fills", fills));
-                said.Add($"fill {c.Fill}");
+                said.Add(none ? "no fill" : $"fill {c.Fill}");
             }
             var content = isText && (c.Text is not null || c.Glyph is not null || c.Fill is not null || c.Restyles);
             if (isText && c.Restyles)

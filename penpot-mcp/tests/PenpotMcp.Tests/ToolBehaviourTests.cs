@@ -2190,6 +2190,33 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_fill_none_removes_the_fills_of_a_shape_and_keeps_a_stroke()
+    {
+        var v = await MadeVariants();
+        var change = new ChangeShapes(v.D.W.Api, ClientProfile.Manager);
+        var text = await change.RunAsync("WinUI", "Composants",
+            [new ShapeChange("Button / Accent [State=Hover]", "Fond Hover", Fill: "none", Stroke: "#112233")], Ct);
+
+        Assert.Contains("no fill", text);
+        var shape = v.D.Page.Objects[v.Fonds["Hover"]];
+        Assert.Empty(shape["fills"]!.AsArray());
+        Assert.Equal("#112233", shape["strokes"]![0]!["strokeColor"]!.GetValue<string>());
+        var last = Changes(v.D.W.Fake, "mod-obj").Last();
+        Assert.Empty(SetVal(last, "fills")!.AsArray());
+        Assert.Equal("#FF0000", v.D.Page.Objects[v.Fonds["Rest"]]["fills"]![0]!["fillColor"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Change_shapes_fill_none_on_runs_is_refused_without_writing()
+    {
+        var v = await MadeVariants();
+        var before = v.D.W.Fake.UpdateCount;
+        await Assert.ThrowsAsync<ArgumentException>(() => new ChangeShapes(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeChange("Button / Accent [State=Hover]", "Fond Hover", Fill: "none", Runs: [new RunSpec("x")])], Ct));
+        Assert.Equal(before, v.D.W.Fake.UpdateCount);
+    }
+
+    [Fact]
     public async Task Draw_inside_a_variant_that_matches_no_variant_is_refused_with_the_variants_listed()
     {
         var v = await MadeVariants();
