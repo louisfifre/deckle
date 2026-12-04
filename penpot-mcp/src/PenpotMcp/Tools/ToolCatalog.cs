@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted), without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),
@@ -108,6 +108,7 @@ public static class ToolCatalog
                                 ["stroke"] = Str("Border color as #RRGGBB or #AARRGGBB, drawn inside the shape; « none » takes the border away."),
                                 ["stroke_width"] = new JsonObject { ["type"] = "number", ["description"] = "Border width; with stroke, or on a shape that has a border." },
                                 ["opacity"] = new JsonObject { ["type"] = "number", ["description"] = "Opacity of the whole shape, 0 to 1." },
+                                ["name"] = Str("New name of the shape found; refused when a visible shape beside it already has that name."),
                                 ["order"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("front", "back"), ["description"] = "Stacking: front puts the shape on top of its siblings, back under all of them." },
                             },
                         },
@@ -223,8 +224,8 @@ public static class ToolCatalog
                 Args.OptionalNumber(o, "x"), Args.OptionalNumber(o, "y"), Args.OptionalNumber(o, "width"), Args.OptionalNumber(o, "height"),
                 Args.OptionalNumber(o, "radius"), Args.Optional(o, "stroke"), Args.OptionalNumber(o, "stroke_width"), Args.OptionalNumber(o, "opacity"),
                 Args.OptionalNumber(o, "dx"), Args.OptionalNumber(o, "dy"),
-                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"))
-            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity or order.")).ToList();
+                Args.Optional(o, "font_family"), Args.OptionalInt(o, "font_weight"), Args.OptionalInt(o, "font_size"), ParseRuns(o), Args.Optional(o, "vertical_align"), Args.Optional(o, "order"), Args.Optional(o, "name"))
+            : throw new ArgumentException("Each change must be an object with board, and what to change: shape, text, runs, font_family, font_weight, font_size, vertical_align, fill, hidden, x, y, width, height, radius, stroke, stroke_width, opacity, order or name.")).ToList();
     }
 
     private static List<string>? ParseNames(JsonObject a, string key) =>

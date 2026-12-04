@@ -206,6 +206,21 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_renames_a_shape_and_refuses_the_name_of_a_visible_sibling()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Card", 0, 0, 100, 100),
+            new ShapeSpec("rectangle", "Old", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Taken", 0, 0, 10, 10, Inside: "Card"));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Card", "Old", Name: "taken")));
+        Assert.Contains("already has that name", e.Message);
+        var text = await ChangeOnWork(w, new ShapeChange("Card", "Old", Name: "New"));
+        Assert.Equal(["Card", "New", "Taken"], w.Fake.ObjectNames(w.Fake.PageNamed(w.App, "Work")).Order().ToArray());
+        Assert.Contains("renamed « New »", text);
+    }
+
+    [Fact]
     public async Task Open_exploration_strips_use_for_thumbnail_from_the_copy()
     {
         var w = new World();
