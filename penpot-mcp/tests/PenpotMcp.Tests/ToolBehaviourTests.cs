@@ -1201,7 +1201,7 @@ public class ToolBehaviourTests
         var draw = PenpotMcp.Tools.ToolCatalog.Build(ClientProfile.Session,
             new PenpotMcp.Tools.ToolContext(w.Api, new NotProvenBoardImages(), true, false)).Single(t => t.Name == "draw_shapes");
         Assert.Contains("find_designs lists each component's texts and its icon", draw.Description);
-        Assert.Contains("glyph to change its icon and texts", draw.Description);
+        Assert.Contains("glyph to change its icon (glyph \"\" hides it) and texts", draw.Description);
         Assert.Contains("One faulty shape refuses the whole call", draw.Description);
     }
 
@@ -1249,6 +1249,32 @@ public class ToolBehaviourTests
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             ChangeOnWork(w, new ShapeChange("Confirm", Texts: new Dictionary<string, string> { ["Third/Label"] = "x" })));
         Assert.Contains("« Titre », « Primary/Label », « Secondary/Label »", e.Message);
+    }
+
+    [Fact]
+    public async Task Glyph_empty_hides_the_icon_of_an_instance_as_text_empty_hides_its_label_and_a_glyph_shows_it_again()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Chip", new Rect(0, 0, 120, 32));
+        w.Fake.AddTextToComponent(w.Design, "Chip", "Icon", "", new Rect(8, 8, 16, 16));
+        w.Fake.AddTextToComponent(w.Design, "Chip", "Label", "Réglages", new Rect(32, 8, 80, 16));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+
+        var said = await DrawOnWork(w, new ShapeSpec("component", "Chip A", 0, 0, 0, 0, Component: "Chip", Glyph: ""));
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        JsonObject Icon() => page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Icon" && o["parentId"]!.GetValue<string>() == Named(page, "Chip A")["id"]!.GetValue<string>());
+        Assert.True(Icon()["hidden"]!.GetValue<bool>());
+        Assert.Contains("icon hidden", said);
+        Assert.Equal([""], Runs(Icon()));
+
+        await ChangeOnWork(w, new ShapeChange("Chip A", Glyph: "E713"));
+        Assert.Null(Icon()["hidden"]);
+        Assert.Equal([""], Runs(Icon()));
+        var again = await ChangeOnWork(w, new ShapeChange("Chip A", Glyph: ""));
+        Assert.True(Icon()["hidden"]!.GetValue<bool>());
+        Assert.Contains("icon hidden", again);
+        Assert.Contains("visibility-group", Icon()["touched"]!.AsArray().Select(t => t!.GetValue<string>()));
     }
 
     [Fact]

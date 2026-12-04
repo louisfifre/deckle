@@ -154,6 +154,8 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant and texts only to an instance.");
             else if (c.Glyph is not null && !isInstance && !(type == "text" && ComponentInstance.IsGlyphText(shape)))
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance and not an icon: give glyph only to an instance or to an icon.");
+            else if (c.Glyph is { Length: 0 } && !isInstance)
+                errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: glyph \"\" hides the icon of an instance; to hide an icon shape give hidden.");
             else if (c.Variant is not null && (c.Fill is not null || c.Hidden is not null || c.Order is not null || c.Name is not null || c.Places || c.Styles || c.Restyles))
                 errors.Add($"The change of {Workspace.Q(c.Shape ?? c.Board)} has variant with other changes: a variant takes only text, texts and glyph with it.");
             else if (((c.Text is not null && !isInstance) || c.Restyles) && type != "text")

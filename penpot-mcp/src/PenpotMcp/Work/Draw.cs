@@ -44,9 +44,9 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
     private static readonly Regex GlyphCode = new("^[0-9A-Fa-f]{4,5}$", RegexOptions.Compiled);
     private readonly Workspace _ws = new(api);
 
-    internal static bool IsGlyphCode(string code) => GlyphCode.IsMatch(code) && Convert.ToInt32(code, 16) is not (>= 0xD800 and <= 0xDFFF);
+    internal static bool IsGlyphCode(string code) => code.Length == 0 || GlyphCode.IsMatch(code) && Convert.ToInt32(code, 16) is not (>= 0xD800 and <= 0xDFFF);
 
-    internal static string GlyphOf(string code) => char.ConvertFromUtf32(Convert.ToInt32(code, 16));
+    internal static string GlyphOf(string code) => code.Length == 0 ? "" : char.ConvertFromUtf32(Convert.ToInt32(code, 16));
 
     public async Task<string> RunAsync(string application, string page, IReadOnlyList<ShapeSpec> given, CancellationToken ct)
     {
@@ -449,7 +449,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             throw new ArgumentException($"behind of {Workspace.Q(s.Name)} is empty: give the name of a shape of the same board.");
         if (s.Replace && s.Kind != "board" && s.Inside is null) Refuse(s, "replace", "a board, or a shape inside a board");
         if (s.Texts is not null && s.Kind != "component") Refuse(s, "texts", "a component");
-        if (s.Glyph is not null && s.Kind == "component" && !GlyphCode.IsMatch(s.Glyph))
+        if (s.Glyph is not null && s.Kind == "component" && !IsGlyphCode(s.Glyph))
             throw new ArgumentException($"glyph {Workspace.Q(s.Glyph)} of {Workspace.Q(s.Name)} is not a code point, give 4 or 5 hex digits such as « E713 ».");
         if (s.Runs is not null)
         {

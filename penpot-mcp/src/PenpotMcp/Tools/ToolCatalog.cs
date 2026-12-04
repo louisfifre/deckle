@@ -440,7 +440,7 @@ public static class ToolCatalog
                 ["stroke_cap"] = Enum("For a path: the shape of the ends of its line, round or square.", "round", "square"),
                 ["font"] = Str("Family name of a font uploaded to the Penpot team, for a text; without it a text takes Segoe UI when the team has it, else Penpot's default font."),
                 ["font_weight"] = new JsonObject { ["type"] = "integer", ["description"] = "Font weight such as 400 or 600, default 400; for a text, with font or when the team has Segoe UI." },
-                ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
+                ["glyph"] = Str("Unicode code point in hex of a Segoe Fluent Icons glyph, for an icon; for a component, the glyph that replaces its icon; \"\" hides the icon of a component (hidden, not deleted), as text \"\" hides its label. Common ones: E700 menu, E710 add, E711 close, E712 more, E713 settings, E715 mail, E721 search, E72A forward, E72B back, E72C refresh, E73E check mark, E74A up, E74D delete, E70F edit, E80F home, E8B7 folder, E838 open folder, E8F4 new folder, E8A5 document, E8C8 copy, E720 microphone, E767 volume, E768 play, E769 pause, E946 info, E7BA warning, E783 error, E734 star, E9D9 diagnostic."),
                 ["component"] = Str("Component name in the design system, for kind component; find_designs lists the components and their variants. In a design-system file, the file's own components can be placed as well as those of its libraries."),
                 ["runs"] = RunsSchema("For a text, instead of text: runs that follow each other in one line, each with its own fill, font_weight or font_size, e.g. a bold number and its caption."),
                 ["repeat"] = new JsonObject
@@ -525,7 +525,7 @@ public static class ToolCatalog
         " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside).";
 
     private const string ComponentWords =
-        " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it).";
+        " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon (glyph \"\" hides it) and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it).";
 
     private const string CallWords =
         " One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";

@@ -122,8 +122,18 @@ public static class ComponentInstance
         {
             var icon = texts.FirstOrDefault(IsGlyphText)
                 ?? throw new InvalidOperationException($"{name}: the component has no icon to change: omit glyph.");
-            SetText(icon, glyph);
-            said.Add($"icon U+{char.ConvertToUtf32(glyph, 0):X4}");
+            if (glyph.Length == 0)
+            {
+                icon["hidden"] = true;
+                Touch(icon, "visibility-group");
+                said.Add("icon hidden");
+            }
+            else
+            {
+                if (icon["hidden"] is not null) { icon.Remove("hidden"); Touch(icon, "visibility-group"); }
+                SetText(icon, glyph);
+                said.Add($"icon U+{char.ConvertToUtf32(glyph, 0):X4}");
+            }
         }
         return string.Join(", ", said);
     }
