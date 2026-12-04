@@ -127,16 +127,14 @@ public sealed partial class FoldersWindow
     // returns false when the menu has no such item.
     public async Task<bool> PressMoreDetailsForReviewAsync()
     {
-        // In the window, as the window's other review menus (ShowReviewMenu):
-        // free, the menu of a window off every monitor is brought onto one.
-        MoreFlyout.ShouldConstrainToRootBounds = true;
-        MoreFlyout.ShowAt(TopRowMore);
-        await Task.Delay(300);
+        // Built as its opening builds it, never shown: a menu shown from a
+        // window off every monitor is brought onto one (MoreItemsForReview).
+        OnMoreFlyoutOpening(null, EventArgs.Empty);
+        await Task.Delay(100);
         ToggleMenuFlyoutItem? item = MoreFlyout.Items.OfType<ToggleMenuFlyoutItem>().FirstOrDefault(i => Equals(i.Tag, MoreDetailsTag));
-        if (item is null || !item.IsEnabled) { MoreFlyout.Hide(); return false; }
+        if (item is null || !item.IsEnabled) return false;
         item.IsChecked = !item.IsChecked;
         OnMoreDetailsClick(item, new RoutedEventArgs());
-        MoreFlyout.Hide();
         return true;
     }
 

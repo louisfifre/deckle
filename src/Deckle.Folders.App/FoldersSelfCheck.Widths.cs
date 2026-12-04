@@ -17,10 +17,11 @@ internal static partial class FoldersSelfCheck
     {
         await capture("width-960", async () =>
         {
-            // Back in the folder, the address field at rest, as the text form
-            // the walk left it in would hide the path.
-            await window.OpenForReviewAsync("..");
-            await window.OpenForReviewAsync("2026-06-14 Mariage");
+            // In the photo folder, the address field at rest, as the text form
+            // the walk left it in would hide the path. Reached from the
+            // sample's root, whatever folder the walks before left it in.
+            await window.AddFolderForReviewAsync(sample);
+            await window.OpenForReviewAsync(Path.Combine("Photos", "2026", "2026-06-14 Mariage"));
             await window.ShowToolForReviewAsync("photos");
             await window.SelectForReviewAsync("DSC_0207.JPG");
             window.SetPaneOpenForReview(false);
