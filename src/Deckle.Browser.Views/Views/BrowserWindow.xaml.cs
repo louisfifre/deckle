@@ -58,6 +58,8 @@ public sealed partial class BrowserWindow : Window
     private readonly ClosedTabs _closedTabs = new();
     private CoreWebView2Environment? _environment;
     private PanelItem? _shown;
+    private PanelItem? _beside;
+    private PanelItem? _splitLeft;
     private Uri? _current;
     private int _syncing;
     private int _completedNavigations;
@@ -319,6 +321,7 @@ public sealed partial class BrowserWindow : Window
     {
         if (panel.Item.IsPinned) return;
         _closedTabs.Push(panel.Item.Url, panel.Item.Title);
+        PanelItem? partner = DissolveSplitOf(panel);
         _session.Close(panel.Item.Id);
         ForgetMedia(panel);
         _syncing++;
@@ -327,6 +330,7 @@ public sealed partial class BrowserWindow : Window
         _byId.Remove(panel.Item.Id);
         if (_shown == panel) _shown = null;
         DisposeView(panel);
+        if (partner is not null) _session.Select(partner.Item.Id);
 
         // A browser never shows nothing: closing the last page opens a blank one.
         if (_session.Pinned.Count == 0 && _session.Tabs.Count == 0) AddTab("about:blank");
@@ -350,14 +354,16 @@ public sealed partial class BrowserWindow : Window
     {
         PanelItem? next = _session.SelectedId is { } id && _byId.TryGetValue(id, out PanelItem? found) ? found : null;
         PanelItem? previous = _shown;
+        if (_beside is not null && next is not null && previous is not null && next == _beside) _beside = previous;
+        else if (_beside is not null && next != previous) EndSplit();
         _shown = next;
         if (previous != next) CloseFind();
         if (previous != next) LeavePageFullScreen();
-        if (previous != next && previous is not null) LeaveForPictureInPicture(previous);
+        if (previous != next && previous is not null && previous != _beside) LeaveForPictureInPicture(previous);
         if (previous != next && next is not null) ReturnFromPictureInPicture(next);
         SyncSelectionUi();
 
-        if (previous is not null && previous != next && previous.View is { } hidden)
+        if (previous is not null && previous != next && previous != _beside && previous.View is { } hidden)
         {
             hidden.Visibility = Visibility.Collapsed;
             _ = SuspendIfIdleAsync(previous);
@@ -365,27 +371,40 @@ public sealed partial class BrowserWindow : Window
 
         if (next is null)
         {
+            LayoutSplit();
             UpdateChrome();
             return;
         }
 
-        WebView2 view = EnsureView(next);
+        ShowView(next);
+        LayoutSplit();
+        UpdateChrome();
+    }
+
+    private void ShowView(PanelItem panel)
+    {
+        WebView2 view = EnsureView(panel);
         view.Visibility = Visibility.Visible;
-        if (!next.Started)
+        if (!panel.Started)
         {
-            next.Started = true;
-            _ = StartViewAsync(next);
+            panel.Started = true;
+            _ = StartViewAsync(panel);
         }
         else if (view.CoreWebView2 is { IsSuspended: true } core)
         {
             core.Resume();
         }
-        UpdateChrome();
     }
 
     private void SyncSelectionUi()
     {
-        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown;
+        foreach (PanelItem panel in AllItems)
+        {
+            panel.IsSelected = panel == _shown || panel == _beside;
+            panel.IsBeside = panel == _beside;
+            panel.InSplit = _beside is not null && (panel == _shown || panel == _beside);
+            panel.CanShowBeside = _shown is not null && panel != _shown && panel != _beside;
+        }
         _syncing++;
         TabList.SelectedItem = _shown is { Item.IsPinned: false } ? _shown : null;
         _syncing--;
@@ -400,7 +419,8 @@ public sealed partial class BrowserWindow : Window
             VerticalAlignment = VerticalAlignment.Stretch,
             Visibility = Visibility.Collapsed,
         };
-        PageHost.Children.Add(view);
+        view.GotFocus += (_, _) => OnPageGotFocus(panel);
+        PageHost.Children.Insert(0, view);
         _detachClip[panel.Item.Id] = RoundedClip.Attach(PageCard, view);
         panel.View = view;
         return view;
@@ -684,7 +704,9 @@ public sealed partial class BrowserWindow : Window
         }
 
         site.Url = site.PinnedAddress;
+        PanelItem? partner = DissolveSplitOf(panel);
         _session.Deselect(site.Id);
+        if (partner is not null) _session.Select(partner.Item.Id);
         ForgetMedia(panel);
         DisposeView(panel);
         panel.Started = false;

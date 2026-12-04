@@ -10,8 +10,8 @@ public static class SplitRatio
     public static double Clamp(double ratio) =>
         double.IsNaN(ratio) ? Default : Math.Clamp(ratio, Min, Max);
 
-    public static double FromDrag(double dividerCentre, double width) =>
-        width > 0 ? Clamp(dividerCentre / width) : Default;
+    public static double FromDrag(double leftWidth, double width) =>
+        width > 0 ? Clamp(leftWidth / width) : Default;
 
     public static double Nudge(double ratio, int direction) =>
         Clamp(Math.Round(Clamp(ratio) + Math.Sign(direction) * Step, 4));

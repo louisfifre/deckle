@@ -59,6 +59,10 @@ public enum BrowserGesture
     BookmarkRemove,
     BookmarksOpen,
     BookmarkChosen,
+    ShowBeside,
+    CloseSplit,
+    ResizeSplit,
+    FocusSplitPage,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

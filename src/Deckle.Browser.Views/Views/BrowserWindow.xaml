@@ -694,7 +694,41 @@
                                 <Button x:Name="PageNoticeButton" Click="OnPageNoticeAction" />
                             </InfoBar.ActionButton>
                         </InfoBar>
-                        <Grid x:Name="PageHost" Grid.Row="1" />
+                        <Grid x:Name="PageHost" Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="SplitLeftColumn" Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition x:Name="SplitRightColumn" Width="0" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="ActivePageLine"
+                                    Height="2"
+                                    Margin="8,0,8,0"
+                                    VerticalAlignment="Top"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                            <local:SplitDivider x:Name="SplitDivider"
+                                                x:Uid="BrowserSplitDivider"
+                                                Grid.Column="1"
+                                                Width="8"
+                                                Background="Transparent"
+                                                IsTabStop="True"
+                                                UseSystemFocusVisuals="True"
+                                                Visibility="Collapsed"
+                                                PointerPressed="OnSplitDividerPressed"
+                                                PointerMoved="OnSplitDividerMoved"
+                                                PointerReleased="OnSplitDividerReleased"
+                                                PointerCaptureLost="OnSplitDividerCaptureLost"
+                                                KeyDown="OnSplitDividerKeyDown">
+                                <Border x:Name="SplitDividerBar"
+                                        Width="2"
+                                        Margin="0,8,0,8"
+                                        CornerRadius="1"
+                                        HorizontalAlignment="Center"
+                                        IsHitTestVisible="False"
+                                        Background="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                            </local:SplitDivider>
+                        </Grid>
                         <!-- Find in page (Ctrl+F): at the top right of the card.
                              Typing searches, Enter goes to the next match,
                              Shift+Enter to the previous, Escape closes. -->

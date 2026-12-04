@@ -14,6 +14,9 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     private ImageSource? _icon;
     private bool _isSelected;
     private bool _isHovered;
+    private bool _isBeside;
+    private bool _canShowBeside;
+    private bool _inSplit;
     private bool _isPlaying;
     private bool _inRail;
     private string _title = "";
@@ -121,6 +124,39 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 
     // The selected tile shows an accent outline, 2 px.
     public Visibility SelectedVisibility => _isSelected ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool IsBeside
+    {
+        get => _isBeside;
+        set
+        {
+            if (Set(ref _isBeside, value)) Raise(nameof(BesideVisibility));
+        }
+    }
+
+    public Visibility BesideVisibility => _isBeside ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool CanShowBeside
+    {
+        get => _canShowBeside;
+        set
+        {
+            if (Set(ref _canShowBeside, value)) Raise(nameof(ShowBesideVisibility));
+        }
+    }
+
+    public Visibility ShowBesideVisibility => _canShowBeside ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool InSplit
+    {
+        get => _inSplit;
+        set
+        {
+            if (Set(ref _inSplit, value)) Raise(nameof(CloseSplitVisibility));
+        }
+    }
+
+    public Visibility CloseSplitVisibility => _inSplit ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsHovered
     {

@@ -168,6 +168,15 @@
   <data name="BrowserCloseItem.Text" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="BrowserShowBesideItem.Text" xml:space="preserve">
+    <value>Show beside this tab</value>
+  </data>
+  <data name="BrowserCloseSplitItem.Text" xml:space="preserve">
+    <value>Close split view</value>
+  </data>
+  <data name="BrowserSplitDivider.AutomationProperties.Name" xml:space="preserve">
+    <value>Split divider</value>
+  </data>
   <data name="BrowserCloseTabButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Close tab</value>
   </data>

@@ -1040,6 +1040,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
+│   │   │   ├── BrowserWindow.Split.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs
 │   │   │   ├── BrowserWindow.Ubo.cs
@@ -1052,6 +1053,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── PanelItem.cs
 │   │   │   ├── PanelResizeGrip.cs
 │   │   │   ├── RoundedClip.cs
+│   │   │   ├── SplitDivider.cs
 │   │   │   ├── SuggestionLine.cs
 │   │   │   ├── ubo-converter.js
 │   │   │   ├── WebAppShell.cs
