@@ -422,13 +422,12 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                        ?? (Workspace.Str(shape["shapeRef"]) is { } reference ? "swap-slot-" + reference : null);
             if (slot is not null) head["touched"] = new JsonArray(slot);
         }
-        var newTexts = added.Select(a => (JsonObject)a["obj"]!).Where(o => Workspace.Str(o["type"]) == "text").Select(o => Workspace.Str(o["name"]) ?? "").ToHashSet();
+        var newTexts = ComponentInstance.Keyed(added.Select(a => (JsonObject)a["obj"]!).ToList()).Where(k => Workspace.Str(k.Shape["type"]) == "text").Select(k => k.Key).ToHashSet();
         var slots = new Dictionary<string, string>();
-        foreach (var old in inner.Where(k => Workspace.Str(k.Shape["type"]) == "text"
+        foreach (var (oldShape, key) in ComponentInstance.Keyed(inner.Select(k => k.Shape).ToList()).Where(k => Workspace.Str(k.Shape["type"]) == "text"
                                               && (k.Shape["touched"] as JsonArray ?? []).Any(t => t?.GetValue<string>() == "content-group")))
         {
-            var key = Workspace.Str(old.Shape["name"]) ?? "";
-            if (newTexts.Contains(key)) slots.TryAdd(key, string.Concat(ComponentInstance.Leaves(old.Shape).Select(l => Workspace.Str(l["text"]) ?? "")));
+            if (newTexts.Contains(key)) slots.TryAdd(key, string.Concat(ComponentInstance.Leaves(oldShape).Select(l => Workspace.Str(l["text"]) ?? "")));
         }
         foreach (var (slot, value) in c.Texts ?? new Dictionary<string, string>()) slots[slot] = value;
         string? Carried(Func<JsonObject, bool> role, Func<JsonObject, bool> inNew) =>

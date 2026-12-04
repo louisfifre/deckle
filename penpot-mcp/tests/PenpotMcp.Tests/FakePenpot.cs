@@ -149,6 +149,19 @@ public sealed class FakePenpot : HttpMessageHandler
         ApplyAddObj(page, Shapes.Text(Guid.NewGuid(), page.Id, Guid.Parse(c["mainInstanceId"]!.GetValue<string>()), name, rect, text, 14));
     }
 
+    /// <summary>A board of a component's main instance that is itself an instance of another component, with a text inside it.</summary>
+    public void AddNestedInstance(FakeFile library, string component, string name, Rect rect, string textName, string text, Rect textRect)
+    {
+        var c = library.Components.Values.Single(v => v["name"]!.GetValue<string>() == component);
+        var page = library.Pages.Single(p => p.Id == Guid.Parse(c["mainInstancePage"]!.GetValue<string>()));
+        var main = Guid.Parse(c["mainInstanceId"]!.GetValue<string>());
+        var nested = AddBoard(library, page, name, rect, main);
+        page.Objects[nested]["componentId"] = Guid.NewGuid().ToString();
+        page.Objects[nested]["componentFile"] = library.Id.ToString();
+        page.Objects[nested]["shapeRef"] = Guid.NewGuid().ToString();
+        ApplyAddObj(page, Shapes.Text(Guid.NewGuid(), page.Id, nested, textName, textRect, text, 14));
+    }
+
     public IReadOnlyList<string> PageList(FakeFile file) => file.Pages.Select(p => p.Name).ToList();
 
     public FakeFile FileNamed(string name) => Files.Values.Single(f => f.Name == name);

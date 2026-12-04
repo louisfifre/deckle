@@ -1226,6 +1226,32 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Find_designs_lists_the_texts_of_nested_instances_as_Inner_Text_and_texts_of_draw_and_change_take_them()
+    {
+        var w = new World();
+        w.Fake.AddComponent(w.Design, "Dialogue", new Rect(0, 0, 400, 200));
+        w.Fake.AddTextToComponent(w.Design, "Dialogue", "Titre", "Titre", new Rect(10, 10, 100, 20));
+        w.Fake.AddNestedInstance(w.Design, "Dialogue", "Primary", new Rect(200, 150, 90, 32), "Label", "Primary", new Rect(210, 156, 70, 20));
+        w.Fake.AddNestedInstance(w.Design, "Dialogue", "Secondary", new Rect(300, 150, 90, 32), "Label", "Secondary", new Rect(310, 156, 70, 20));
+        Assert.Contains("component « Dialogue » · texts « Titre », « Primary/Label », « Secondary/Label »", await new FindDesigns(w.Api).RunAsync("dialogue", Ct));
+        await new OpenExploration(w.Api, true).RunAsync("Outpost Tools", TaskId, "Work", null, Ct);
+
+        await DrawOnWork(w, new ShapeSpec("component", "Confirm", 0, 0, 0, 0, Component: "Dialogue",
+            Texts: new Dictionary<string, string> { ["Primary/Label"] = "Save", ["Secondary/Label"] = "Cancel" }));
+
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string LabelIn(string box) => Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Label"
+            && o["parentId"]!.GetValue<string>() == Named(page, box)["id"]!.GetValue<string>())).Single();
+        Assert.Equal(("Save", "Cancel"), (LabelIn("Primary"), LabelIn("Secondary")));
+
+        await ChangeOnWork(w, new ShapeChange("Confirm", Texts: new Dictionary<string, string> { ["Secondary/Label"] = "Later" }));
+        Assert.Equal(("Save", "Later"), (LabelIn("Primary"), LabelIn("Secondary")));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ChangeOnWork(w, new ShapeChange("Confirm", Texts: new Dictionary<string, string> { ["Third/Label"] = "x" })));
+        Assert.Contains("« Titre », « Primary/Label », « Secondary/Label »", e.Message);
+    }
+
+    [Fact]
     public async Task Draw_a_component_without_width_and_height_keeps_its_own_size_and_a_bare_one_takes_any_size()
     {
         var w = await WorldWithExploration();

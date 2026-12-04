@@ -88,13 +88,16 @@ public static class ComponentInstance
     public static string Override(IReadOnlyList<JsonObject> added, string name, string? label, string? glyph,
         IReadOnlyDictionary<string, string>? slots = null)
     {
-        var texts = added.Select(c => (JsonObject)c["obj"]!).Where(o => o["type"]?.GetValue<string>() == "text").ToList();
+        var everything = added.Select(c => (JsonObject)c["obj"]!).ToList();
+        var keyed = Keyed(everything).Where(k => k.Shape["type"]?.GetValue<string>() == "text").ToList();
+        var texts = keyed.Select(k => k.Shape).ToList();
         var said = new List<string>();
         foreach (var (slot, value) in slots ?? new Dictionary<string, string>())
         {
-            var shape = texts.FirstOrDefault(o => PlainText.Same(o["name"]?.GetValue<string>(), slot))
+            var shape = (keyed.FirstOrDefault(k => PlainText.Same(k.Key, slot)).Shape
+                         ?? (slot.Contains('/') ? null : texts.FirstOrDefault(o => PlainText.Same(o["name"]?.GetValue<string>(), slot))))
                 ?? throw new InvalidOperationException(
-                    $"{name}: the component has no text named « {slot} ». Its texts: {string.Join(", ", TextSlots(texts).Select(t => $"« {t} »"))}.");
+                    $"{name}: the component has no text named « {slot} ». Its texts: {string.Join(", ", TextSlots(everything).Select(t => $"« {t} »"))}.");
             SetText(shape, value);
             said.Add($"{slot} « {value} »");
         }
@@ -132,9 +135,26 @@ public static class ComponentInstance
         shape["touched"] = touched;
     }
 
-    /// <summary>The names of the texts of a component that are not a lone icon glyph: what text_slots can name.</summary>
-    public static IEnumerable<string> TextSlots(IEnumerable<JsonObject> shapes) =>
-        shapes.Where(o => o["type"]?.GetValue<string>() == "text" && !IsGlyphText(o)).Select(o => o["name"]?.GetValue<string>() ?? "");
+    /// <summary>The names of the texts of a component that are not a lone icon glyph, as texts can name them: Inner/Text for a text of a nested instance.</summary>
+    public static IEnumerable<string> TextSlots(IReadOnlyList<JsonObject> shapes) =>
+        Keyed(shapes).Where(k => k.Shape["type"]?.GetValue<string>() == "text" && !IsGlyphText(k.Shape)).Select(k => k.Key);
+
+    /// <summary>Each text of a group of shapes (the first is the root) with its slot name: its own name, or Inner/Text when the nearest instance above it, below the root, is a nested one.</summary>
+    public static IReadOnlyList<(JsonObject Shape, string Key)> Keyed(IReadOnlyList<JsonObject> shapes)
+    {
+        var byId = new Dictionary<string, JsonObject>();
+        foreach (var s in shapes) if (s["id"]?.GetValue<string>() is { } id) byId[id] = s;
+        JsonObject? Parent(JsonObject s) => s["parentId"]?.GetValue<string>() is { } p && byId.TryGetValue(p, out var found) && found != s ? found : null;
+        static bool IsInstance(JsonObject s) =>
+            s["componentId"] is not null && !(s["mainInstance"] is JsonValue m && m.TryGetValue<bool>(out var main) && main);
+        return shapes.Select(s =>
+        {
+            var name = s["name"]?.GetValue<string>() ?? "";
+            for (var up = Parent(s); up is not null && Parent(up) is not null; up = Parent(up))
+                if (IsInstance(up)) return (s, (up["name"]?.GetValue<string>() ?? "") + "/" + name);
+            return (s, name);
+        }).ToList();
+    }
 
     public static IEnumerable<string> Icons(IEnumerable<JsonObject> shapes) =>
         shapes.Where(o => o["type"]?.GetValue<string>() == "text" && IsGlyphText(o))

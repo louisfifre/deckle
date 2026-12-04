@@ -120,7 +120,7 @@ public static class ToolCatalog
                                 ["texts"] = new JsonObject
                                 {
                                     ["type"] = "object", ["additionalProperties"] = new JsonObject { ["type"] = "string" },
-                                    ["description"] = "For a component instance: new texts by the name of the instance's text, as draw_shapes takes them.",
+                                    ["description"] = "For a component instance: new texts by the name of the instance's text, as draw_shapes takes them; a text of an instance nested in it is Inner/Text, e.g. {\"Primary/Label\": \"Save\"}.",
                                 },
                                 ["glyph"] = Str("The hex code point of the Segoe Fluent Icons glyph that replaces the icon: of a component instance, or of a shape drawn as icon by draw_shapes, which keeps its font, size, color and place."),
                             },
@@ -462,7 +462,7 @@ public static class ToolCatalog
                 {
                     ["type"] = "object",
                     ["additionalProperties"] = new JsonObject { ["type"] = "string" },
-                    ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; find_designs lists each component's texts.",
+                    ["description"] = "For a component, new texts by the name of the component's text, e.g. {\"Titre\": \"Erreur\", \"Message\": \"Le dossier n'a pas pu être ajouté.\"}; a text of an instance nested in the component is Inner/Text, e.g. {\"Primary/Label\": \"Save\"} for a dialog's button; find_designs lists each component's texts, nested ones as Inner/Text.",
                 },
                 ["replace"] = new JsonObject { ["type"] = "boolean", ["description"] = "A board or shape of that name already there (on the page for a board drawn on the page, inside the board for a shape with inside) is hidden and renamed, not deleted, and this one takes its place. Without replace, a shape whose name a visible shape of the same board (or of the page) already has is refused as already drawn, so that a redraw after a lost reply makes no double." },
                 ["variant"] = new JsonObject
@@ -525,7 +525,7 @@ public static class ToolCatalog
         " Per-shape options: inside (the board that holds it), behind (goes just under a sibling), repeat (copies in a line or a grid: count, dx, dy, rows, row_dx, row_dy; the copies are named Tile, Tile 2, Tile 3, or continue a number, Site 1, Site 2; a repeated board takes along the shapes listed after it that sit inside it), replace (redraws a shape already drawn), stroke_align, path (d) and image (url, with the usual name, opacity, radius and inside).";
 
     private const string ComponentWords =
-        " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts.";
+        " find_designs lists each component's texts and its icon (glyph code): a component takes glyph to change its icon and texts {name: text} to change its named texts (a text of a nested instance, a dialog's button for example, is Inner/Text, as find_designs lists it).";
 
     private const string CallWords =
         " One faulty shape refuses the whole call, nothing being drawn, and every fault is named: a long call is best split by board, so that a fault costs one board.";
