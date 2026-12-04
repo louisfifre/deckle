@@ -323,10 +323,6 @@ public sealed partial class BrowserWindow
 
     // ── The site button in the address field ─────────────────────────────────
 
-    // One button for the site: its glyph is the site settings' while the blocker is on
-    // for this page's site, the shield while it is off there. Its tooltip and automation
-    // name say the site, and, when off, that the blocker is off. The count of blocked
-    // requests is kept for the self-check only; the window never shows it.
     private void UpdateSiteButton()
     {
         bool offHere = _shown is { } shown && BlockerOff.IsOff(shown.PageUrl);
@@ -379,8 +375,6 @@ public sealed partial class BrowserWindow
     /// <summary>The site button's tooltip text, as a person reads it.</summary>
     public string SiteButtonTooltipText => ToolTipService.GetToolTip(SiteSettingsButton) as string ?? "";
 
-    /// <summary>Whether the site button shows the shield (the blocker is off for this site)
-    /// rather than the site settings glyph.</summary>
     public bool SiteButtonShowsShield => SiteSettingsGlyph.Glyph == (string)Application.Current.Resources["Icon.Browser.Shield"];
 
     /// <summary>The site settings' ad blocker switch of the shown page, as the flyout fills it
