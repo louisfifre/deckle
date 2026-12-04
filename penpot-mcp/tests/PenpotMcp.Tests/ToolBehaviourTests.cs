@@ -2880,12 +2880,13 @@ public class ToolBehaviourTests
         await DrawOnWork(w, Enumerable.Range(0, 250).Select(i =>
             new ShapeSpec("board", $"Essai board with a rather long name to fill the reply number {i}", i * 10, 0, 5, 5)).ToArray());
 
-        var text = await new FindDesigns(w.Api).RunAsync("essai", Ct);
+        var text = await new FindDesigns(w.Api).RunAsync(null, Ct);
         Assert.True(text.Length < 20000);
         var lines = text.Split('\n');
         Assert.StartsWith("Too long to list boards and components (about ", lines[^1]);
-        Assert.EndsWith("; call find_designs with words that name a page, a board or a component", lines[^1]);
-        Assert.Contains(lines, l => l.StartsWith("application « Outpost Tools » · 1 page · 0 components"));
+        Assert.EndsWith("call find_designs with words that name a page, a board or a component for their texts, notes and boards", lines[^1]);
+        Assert.Contains(lines, l => l == "component « Button » · « Design System »");
+        Assert.Contains(lines, l => l.StartsWith("application « Outpost Tools » · ") && l.EndsWith(" · 0 components"));
         Assert.Contains(lines, l => l.StartsWith("page ") && l.EndsWith(" · 250 boards"));
         Assert.DoesNotContain(lines, l => l.StartsWith("board "));
 

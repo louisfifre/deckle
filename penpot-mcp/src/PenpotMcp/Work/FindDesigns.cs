@@ -49,6 +49,7 @@ public sealed class FindDesigns(PenpotApi api)
         foreach (var app in apps)
         {
             var pageLines = new List<string>();
+            var componentLines = new List<string>();
             var componentCount = 0;
             var appName = Workspace.Q(app.File.Name);
             var whole = wanted.Length > 0 && Matches(app.File.Name);
@@ -104,6 +105,7 @@ public sealed class FindDesigns(PenpotApi api)
                 var texts = inside.SelectMany(ComponentInstance.TextSlots).Distinct().ToList();
                 var icons = inside.SelectMany(ComponentInstance.Icons).Distinct().ToList();
                 var note = Workspace.Str(first["annotation"]);
+                componentLines.Add($"component {Workspace.Q(set.Key)}{(variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "")} · {appName}");
                 lines.Add($"component {Workspace.Q(set.Key)}" +
                           (variants.Count > 0 ? $" · variants {string.Join("; ", variants)}" : "") +
                           (texts.Count > 0 ? $" · texts {Workspace.Names(texts)}" : "") +
@@ -112,6 +114,7 @@ public sealed class FindDesigns(PenpotApi api)
             }
             if (Matches(app.File.Name) || pageLines.Count > 0 || componentCount > 0)
                 summary.Add($"{(app.File.IsShared ? "design system" : "application")} {appName} · {Count(pageLines.Count, "page")} · {Count(componentCount, "component")}");
+            summary.AddRange(componentLines);
             summary.AddRange(pageLines);
         }
         lines = lines.Distinct().ToList();
@@ -120,7 +123,7 @@ public sealed class FindDesigns(PenpotApi api)
                    "Call find_designs without words to list everything.";
         var full = string.Join("\n", lines);
         if (full.Length <= TooLong) return full;
-        summary.Add($"Too long to list boards and components (about {full.Length} characters); call find_designs with words that name a page, a board or a component");
+        summary.Add($"Too long to list boards and components (about {full.Length} characters); the components are listed with their variants only: call find_designs with words that name a page, a board or a component for their texts, notes and boards");
         return string.Join("\n", summary.Distinct());
     }
 
