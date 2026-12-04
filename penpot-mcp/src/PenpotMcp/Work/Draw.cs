@@ -101,8 +101,11 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
                     continue;
                 }
                 if (hits.Count > 1 && hits.Any(h => h.Drawn)) hits = [hits.Last(h => h.Drawn)];
-                if (hits.Any(h => variantSets.Contains(h.Id)))
-                    errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw inside one of its variants, as « Name [Prop=Value] », or make a new variant set.");
+                var sets = hits.Where(h => variantSets.Contains(h.Id)).ToList();
+                var intoSet = s.Kind == "board" && sets.Count == 1;
+                if (intoSet) hits = sets;
+                if (sets.Count > 0 && !intoSet)
+                    errors.Add($"{Workspace.Q(s.Name)}: {Workspace.Q(s.Inside)} is a variant set: draw a board there first (a new variant, then make_component), or draw inside one of its variants, as « Name [Prop=Value] ».");
                 else if (hits.Count == 0)
                     errors.Add($"{Workspace.Q(s.Name)}: no board named {Workspace.Q(s.Inside)} on {Workspace.Q(slot.Page.Name)}. " +
                                $"Boards: {Workspace.Names(all.Select(b => b.Path))}. Draw the board first, in this call or an earlier one.");

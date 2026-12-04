@@ -2321,6 +2321,32 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Draw_a_board_inside_a_variant_set_then_make_component_adds_it_as_a_variant()
+    {
+        var v = await MadeVariants();
+        var draw = new Draw(v.D.W.Api, ClientProfile.Manager);
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            draw.RunAsync("WinUI", "Composants", [new ShapeSpec("rectangle", "Extra", 0, 0, 10, 10, Inside: "Button / Accent")], Ct));
+        Assert.Contains("draw a board there first", refused.Message);
+
+        await draw.RunAsync("WinUI", "Composants",
+        [
+            new ShapeSpec("board", "Pressed", 0, 0, 120, 40, Inside: "Button / Accent"),
+            new ShapeSpec("rectangle", "Fond Pressed", 0, 0, 120, 40, Inside: "Pressed"),
+        ], Ct);
+        var pressed = v.D.Page.Objects.Single(kv => kv.Value["name"]?.GetValue<string>() == "Pressed").Key;
+        Assert.Equal(v.Container.ToString(), v.D.Page.Objects[pressed]["parentId"]!.GetValue<string>());
+        Assert.Equal(3, v.D.System.Components.Count);
+
+        await v.Make(V("Pressed", ("State", "Pressed")));
+
+        Assert.Equal(4, v.D.System.Components.Count);
+        var listed = await new FindDesigns(v.D.W.Api).RunAsync("Button", Ct);
+        foreach (var state in new[] { "Rest", "Hover", "Disabled", "Pressed" }) Assert.Contains("State=" + state, listed);
+    }
+
+    [Fact]
     public async Task Make_component_refuses_a_second_component_of_the_name_of_a_plain_one()
     {
         var d = new DesignWorld();
