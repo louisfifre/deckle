@@ -97,4 +97,35 @@ public static class MapReview
     // when no row is selected.
     public static bool OpenSelected(FoldersWindow window, Deckle.Folders.IFileLauncher launcher) =>
         Views.TryGetValue(window, out MapView? view) && view.OpenSelectedForReview(launcher);
+
+    // The keys of the menu a right click on that row of the list asks for, top
+    // to bottom; null when the map has no such row.
+    public static IReadOnlyList<string>? MenuKeys(FoldersWindow window, string name) =>
+        Views.TryGetValue(window, out MapView? view) ? view.MenuKeysForReview(name) : null;
+
+    // Presses the button of three dots of that row, which shows its menu; the
+    // keys it holds, or null when the row is not on screen. Close it with HideMenu.
+    public static IReadOnlyList<string>? ShowRowMenu(FoldersWindow window, string name) =>
+        Views.TryGetValue(window, out MapView? view) ? view.ShowRowMenuForReview(name) : null;
+
+    public static void HideMenu(FoldersWindow window)
+    {
+        if (Views.TryGetValue(window, out MapView? view)) view.HideMenuForReview();
+    }
+
+    // Runs the entry of that key of the row's menu as a click on it does (the
+    // keys are those of MenuKeys). False when the row or the entry is absent.
+    public static bool InvokeMenu(FoldersWindow window, string name, string key) =>
+        Views.TryGetValue(window, out MapView? view) && view.InvokeMenuForReview(name, key);
+
+    // The keys of the menu a right click on a node of the panel's graph asks
+    // for (the middle node's when no name is given); null when the panel shows
+    // no graph or no node bears the name.
+    public static IReadOnlyList<string>? GraphMenuKeys(FoldersWindow window, string? name = null) =>
+        Views.TryGetValue(window, out MapView? view) ? view.GraphMenuKeysForReview(name) : null;
+
+    // Null when the row shows the word of the mark beside its sign (none for
+    // no mark); otherwise what is wrong.
+    public static string? CheckMarkWord(FoldersWindow window, string name, Deckle.Folders.FileMark mark) =>
+        Views.TryGetValue(window, out MapView? view) ? view.CheckMarkWordForReview(name, mark) : "The map was not shown in this window.";
 }

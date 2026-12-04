@@ -49,6 +49,15 @@ internal static partial class FoldersSelfCheck
         if (clicked.Opened?.EndsWith(@"publier-version\SKILL.md", StringComparison.OrdinalIgnoreCase) != true)
             throw new InvalidOperationException($"One click on the selected map row asked for {clicked.Opened ?? "nothing"}, not the skill's file.");
 
+        // A right click on a node of the graph asks for the menu of its item
+        // (the selected skill, a file): the keys of the list's menu for a file.
+        IReadOnlyList<string> graphKeys = MapReview.GraphMenuKeys(window)
+            ?? throw new InvalidOperationException("The map's graph held no node of the selected item to right-click.");
+        IReadOnlyList<string> fileKeys = MapReview.MenuKeys(window, "LICENSE")
+            ?? throw new InvalidOperationException("The map's list held no LICENSE row.");
+        RequireBar(graphKeys.SequenceEqual(fileKeys),
+            $"The graph's node menu holds [{string.Join(", ", graphKeys)}], not the list's [{string.Join(", ", fileKeys)}].");
+
         // The filter by file type, now the content bar's own Filter: the code
         // files leave the list, and come back when it is ticked again.
         int allRows = MapReview.RowCount(window);
@@ -128,6 +137,8 @@ internal static partial class FoldersSelfCheck
         (bool mapOffered, _) = window.ApplyButtonForReview();
         RequireBar(!mapOffered, "\"Apply marks…\" stayed in the bar with no file marked Delete in the map.");
 
+        await WalkFoldersMapItemMenuAsync(window, capture);
+
         await capture("map-nothing", async () =>
         {
             await window.AddFolderForReviewAsync(sample);
@@ -137,6 +148,64 @@ internal static partial class FoldersSelfCheck
 
         // The walk goes on in the file tool, where the map found it.
         await window.ShowToolForReviewAsync("files");
+    }
+
+    // The item menu of the map's rows (spec, "Moving among folders" 10, "Marking
+    // files to keep or delete"): the keys of a file's menu are the file tool's,
+    // the button of three dots shows the same menu, a mark chosen in the menu
+    // shows its sign on the row and at once offers (or withdraws) the bar's
+    // "Apply marks…", reaches the file tool through the shared store, and the
+    // menu's Clear mark takes it off. Every step runs the handler the gesture
+    // reaches: the menu's entries are run as a click on them runs them.
+    private static async Task WalkFoldersMapItemMenuAsync(FoldersWindow window, Func<string, Func<Task>?, Task> capture)
+    {
+        const string file = "LICENSE";
+        IReadOnlyList<string> keys = MapReview.MenuKeys(window, file)
+            ?? throw new InvalidOperationException($"The map's list held no {file} row.");
+        await window.ShowToolForReviewAsync("files");
+        IReadOnlyList<string> filesKeys = FilesReview.MenuKeys(window, file);
+        await window.ShowToolForReviewAsync("map");
+        RequireBar(keys.SequenceEqual(filesKeys),
+            $"The map's menu of {file} holds [{string.Join(", ", keys)}], not the file tool's [{string.Join(", ", filesKeys)}].");
+        RequireBar(!keys.Contains("Marks_Clear"), $"The map's menu of unmarked {file} offered Clear mark.");
+
+        // The button of three dots shows the same menu as the right click.
+        IReadOnlyList<string>? buttonKeys = null;
+        await capture("map-item-menu", () =>
+        {
+            buttonKeys = MapReview.ShowRowMenu(window, file);
+            return Task.CompletedTask;
+        });
+        MapReview.HideMenu(window);
+        RequireBar(buttonKeys is not null && buttonKeys.SequenceEqual(keys),
+            $"The map's button of three dots showed [{string.Join(", ", buttonKeys ?? [])}], not the right click's [{string.Join(", ", keys)}].");
+
+        // Delete through the menu: the sign on the row, and the bar offers
+        // "Apply marks…" at once.
+        RequireBar(MapReview.InvokeMenu(window, file, "Marks_Delete"), "The map's menu had no Delete entry to run.");
+        RequireBar(MapReview.CheckMarkWord(window, file, FileMark.Delete) is null,
+            MapReview.CheckMarkWord(window, file, FileMark.Delete) ?? "");
+        (bool offered, _) = window.ApplyButtonForReview();
+        RequireBar(offered, "\"Apply marks…\" was not offered at once after Delete in the map's menu.");
+
+        // Keep through the menu: the sign changes, the bar's button goes, and
+        // Clear mark now shows in the menu.
+        RequireBar(MapReview.InvokeMenu(window, file, "Marks_Keep"), "The map's menu had no Keep entry to run.");
+        RequireBar(MapReview.CheckMarkWord(window, file, FileMark.Keep) is null,
+            MapReview.CheckMarkWord(window, file, FileMark.Keep) ?? "");
+        (offered, _) = window.ApplyButtonForReview();
+        RequireBar(!offered, "\"Apply marks…\" stayed in the bar after Keep in the map's menu.");
+        RequireBar(MapReview.MenuKeys(window, file)?.Contains("Marks_Clear") == true, $"The map's menu of marked {file} offered no Clear mark.");
+
+        // The same file in the file tool carries the mark (the shared store).
+        await window.ShowToolForReviewAsync("files");
+        await FilesReview.RequireMarkWordAsync(window, file, FileMark.Keep);
+        await window.ShowToolForReviewAsync("map");
+
+        // Clear mark through the menu takes the sign off.
+        RequireBar(MapReview.InvokeMenu(window, file, "Marks_Clear"), "The map's menu had no Clear mark entry to run.");
+        RequireBar(MapReview.CheckMarkWord(window, file, FileMark.None) is null,
+            MapReview.CheckMarkWord(window, file, FileMark.None) ?? "");
     }
 
     private sealed class RecordingLauncher : IFileLauncher

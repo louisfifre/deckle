@@ -128,6 +128,13 @@ internal sealed partial class FilesView
             : "No section header is on screen in the file tool.";
     }
 
+    // The keys of the menu a right click on that row asks for, top to bottom;
+    // null when the row is not in the folder.
+    internal IReadOnlyList<string>? MenuKeysForReview(string name) =>
+        _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } row
+            ? ItemMenu.Keys(BuildMenu(row))
+            : null;
+
     // Marks that file as the menu's Keep, Delete and Clear mark do, through
     // the same command. False when the row is not in the folder.
     internal bool MarkForReview(string name, FileMark mark)

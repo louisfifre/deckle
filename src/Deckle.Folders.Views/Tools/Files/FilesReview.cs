@@ -77,6 +77,12 @@ public static class FilesReview
 
     public static void HideRowActions(Window window) => Find(window).HideRowActionsForReview();
 
+    // The keys of the menu of that file's row, top to bottom (the same keys
+    // the map's menus are compared with). Throws when it is not in the folder.
+    public static IReadOnlyList<string> MenuKeys(Window window, string name) =>
+        Find(window).MenuKeysForReview(name)
+        ?? throw new InvalidOperationException($"The row {name} is not in the file tool's folder.");
+
     // Marks that file as the menu's Keep, Delete or Clear mark does, then
     // requires its row, in the shown display, to show the word of that mark
     // beside its sign (none for FileMark.None) and its accessible name to say
