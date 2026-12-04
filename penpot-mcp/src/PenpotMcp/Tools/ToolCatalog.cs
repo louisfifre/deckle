@@ -76,7 +76,7 @@ public static class ToolCatalog
                 ReadOnly: false));
         if (c.DrawThroughApi)
             tools.Add(new("change_shapes",
-                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted); on a component instance, its variant, its label (text), its named texts (texts) and its icon (glyph); an inner shape of an instance is reached by Instance/Shape, without drawing the board again. show_boards names the shapes of each board." + TextMetrics,
+                "Changes shapes already drawn, found by their board and their name: a text and its font (family, weight, size, runs of its own), a color, a place, a size, corners, a border, an opacity, its stacking order (front or back), its name, or hiding a shape (nothing is deleted); on a component instance, its variant, its label (text), its named texts (texts) and its icon (glyph); an inner shape of an instance is reached by Instance/Shape, without drawing the board again. show_boards names the shapes of each board. Two changes that find the same shape refuse the call: give one change per shape." + TextMetrics,
                 Schema(["application", "page", "changes"],
                     ("application", Str("Application file name, as find_designs gives it; when none is exact, the one whose name holds all the words given (case and accents ignored).")),
                     ("page", Str("Page name; when none is exact, the one page whose name holds all the words given.")),

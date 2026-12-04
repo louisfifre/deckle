@@ -2047,6 +2047,21 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_refuses_two_changes_that_find_the_same_shape_naming_both_positions()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w, new ShapeSpec("board", "Card", 0, 0, 300, 200),
+            new ShapeSpec("rectangle", "Cell A", 0, 0, 10, 10, Inside: "Card"),
+            new ShapeSpec("rectangle", "Cell B", 20, 0, 10, 10, Inside: "Card"));
+        var before = w.Fake.UpdateCount;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w,
+            new ShapeChange("Card", "Cell A", Fill: "#FF0000"), new ShapeChange("Card", "Cell B", Fill: "#00FF00"), new ShapeChange("Card", "Cell*", Opacity: 0.5)));
+        Assert.Contains("« Cell A » in « Card » is found by changes 1 and 3", e.Message);
+        Assert.Contains("« Cell B » in « Card » is found by changes 2 and 3", e.Message);
+        Assert.Equal(before, w.Fake.UpdateCount);
+    }
+
+    [Fact]
     public void A_replaced_name_carries_the_time_in_paris_winter_and_summer()
     {
         Assert.Equal("Home (replaced 2026-12-04 17:20)", Workspace.ReplacedName("Home", new DateTimeOffset(2026, 12, 4, 16, 20, 0, TimeSpan.Zero)));

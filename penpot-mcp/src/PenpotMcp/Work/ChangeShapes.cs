@@ -77,8 +77,11 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var boards = Workspace.TopBoards(file, pageId);
         var errors = new List<string>();
         var found = new List<(ShapeChange Change, Guid Id, JsonObject Shape)>();
+        var owners = new Dictionary<Guid, int>();
+        var position = 0;
         foreach (var c in changes)
         {
+            position++;
             var board = boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
             if (board.Count != 1)
             {
@@ -133,7 +136,9 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         {
             var type = Workspace.Str(shape["type"]);
             var isInstance = IsInstanceRoot(shape);
-            if (c.OfInstance && !isInstance)
+            if (!owners.TryAdd(id, position))
+                errors.Add($"{Workspace.Q(Workspace.Str(shape["name"]) ?? c.Board)} in {Workspace.Q(c.Board)} is found by changes {owners[id]} and {position} of the list: give one change per shape.");
+            else if (c.OfInstance && !isInstance)
                 errors.Add($"{Workspace.Q(c.Shape ?? c.Board)} in {Workspace.Q(c.Board)} is not a component instance: give variant, texts and glyph only to an instance.");
             else if (c.Variant is not null && (c.Fill is not null || c.Hidden is not null || c.Order is not null || c.Name is not null || c.Places || c.Styles || c.Restyles))
                 errors.Add($"The change of {Workspace.Q(c.Shape ?? c.Board)} has variant with other changes: a variant takes only text, texts and glyph with it.");
