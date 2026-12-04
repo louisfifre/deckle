@@ -970,6 +970,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ResourceMerge.cs
 │   │   ├── SearchEngines.cs
 │   │   ├── SessionStore.cs
+│   │   ├── ShortcutGroups.cs
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
 │   │   ├── SitePermissions.cs
@@ -3181,6 +3182,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ResourceMergeTests.cs
 │   │   ├── SearchEnginesTests.cs
 │   │   ├── SessionStoreTests.cs
+│   │   ├── ShortcutGroupsTests.cs
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameCredentialsTests.cs
 │   │   ├── SiteNameTests.cs
