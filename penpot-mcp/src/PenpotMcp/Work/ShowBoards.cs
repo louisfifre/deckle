@@ -20,7 +20,11 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
             if (top.Count == 0)
             {
                 var all = Workspace.VisibleBoards(file.Objects(slot.Page.Id));
-                var nested = Workspace.MatchBoards(file, file.Objects(slot.Page.Id), all, b => b.Id, b => b.Name, b => b.Path, board);
+                var objects0 = file.Objects(slot.Page.Id);
+                List<(Guid Id, string Name, string Path)> nested;
+                try { nested = Workspace.MatchBoards(file, objects0, all, b => b.Id, b => b.Name, b => b.Path, board); }
+                catch (InvalidOperationException) when (Workspace.HiddenMatches(file, objects0, board).Count > 0) { nested = []; }
+                if (nested.Count == 0) nested = Workspace.HiddenMatches(file, objects0, board);
                 if (nested.Count == 0)
                     throw new InvalidOperationException(
                         $"{Workspace.Q(slot.Page.Name)} has no board named {Workspace.Q(board)}. " +
@@ -40,7 +44,7 @@ public sealed class ShowBoards(PenpotApi api, IBoardImages images)
         var used = 0;
         var text = string.Join("\n", pngs.Zip(boards).Select(p =>
         {
-            var head = $"board {Workspace.Q(p.First.Board)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
+            var head = $"board {Workspace.Q(p.First.Board)}{Workspace.HiddenWords(objects, p.Second.Id)} · {Workspace.Box(file, slot.Page.Id, p.Second.Id)} · page {Workspace.Q(slot.Page.Name)} in {Workspace.SectionWords(slot.Section)} · {Workspace.Q(app.File.Name)}";
             if (!listShapes) return head;
             var names = ShapeNames(objects, p.Second.Id, board is null ? ReplyBudget - used - head.Length : null);
             used += head.Length + names.Length + 1;

@@ -104,10 +104,13 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             if (board.Count == 0)
             {
                 List<(Guid Id, string Name, string Path)> nested;
+                string? failure = null;
                 try { nested = Workspace.MatchBoards(file, objects, Workspace.VisibleBoards(objects), b => b.Id, b => b.Name, b => b.Path, c.Board); }
-                catch (InvalidOperationException e)
+                catch (InvalidOperationException e) { (nested, failure) = ([], e.Message); }
+                if (nested.Count == 0) nested = Workspace.HiddenMatches(file, objects, c.Board);
+                if (nested.Count == 0 && failure is not null)
                 {
-                    errors.Add(e.Message);
+                    errors.Add(failure);
                     continue;
                 }
                 if (nested.Count > 1)
@@ -152,7 +155,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             else
             {
                 hits = Workspace.Match(candidates, k => k.Name, k => k.Path, c.Shape);
-                if (c.Hidden != false && hits.Any(k => !Workspace.IsHidden(k.Shape))) hits = hits.Where(k => !Workspace.IsHidden(k.Shape)).ToList();
+                if (c.Hidden != false && hits.Any(k => !Workspace.IsHiddenIn(objects, k.Id))) hits = hits.Where(k => !Workspace.IsHiddenIn(objects, k.Id)).ToList();
             }
             var inside = hits.Select(k => new KeyValuePair<Guid, JsonObject>(k.Id, k.Shape)).ToList();
             if (inside.Count == 0)
@@ -359,7 +362,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                     if (stretched.ContainsKey(inner) && ComponentInstance.AutoWidth(o)) follow.Add(("grow-type", "fixed"));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
                 }
-            lines.Add($"{(c.Shape is null ? "board " + In(c) : $"{Workspace.Q(c.Shape)} in {In(c)}")}: {string.Join(", ", said)}");
+            lines.Add($"{(c.Shape is null ? "board " + In(c) : $"{Workspace.Q(c.Shape)}{Workspace.HiddenWords(objects, id)} in {In(c)}")}{(c.Shape is null ? Workspace.HiddenWords(objects, id) : "")}: {string.Join(", ", said)}");
             if (isText)
             {
                 copy["name"] = c.Name ?? Workspace.Str(shape["name"]);

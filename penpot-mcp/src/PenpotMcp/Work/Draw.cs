@@ -87,10 +87,17 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             if (s.Inside is not null)
             {
                 List<(Guid Id, string Name, string Path, bool Drawn)> hits;
+                string? failure = null;
                 try { hits = Workspace.MatchBoards(file, objects, all, b => b.Id, b => b.Name, b => b.Path, s.Inside); }
-                catch (InvalidOperationException e)
+                catch (InvalidOperationException e) { (hits, failure) = ([], e.Message); }
+                if (hits.Count == 0)
                 {
-                    errors.Add($"{Workspace.Q(s.Name)}: {e.Message}");
+                    hits = Workspace.HiddenMatches(file, objects, s.Inside).Select(b => (b.Id, b.Name, b.Path, false)).ToList();
+                    foreach (var h in hits) origins[h.Id] = (objects[h.Id]["x"]?.GetValue<double>() ?? 0, objects[h.Id]["y"]?.GetValue<double>() ?? 0);
+                }
+                if (hits.Count == 0 && failure is not null)
+                {
+                    errors.Add($"{Workspace.Q(s.Name)}: {failure}");
                     continue;
                 }
                 if (hits.Count > 1 && hits.Any(h => h.Drawn)) hits = [hits.Last(h => h.Drawn)];
@@ -172,7 +179,7 @@ public sealed class Draw(PenpotApi api, ClientProfile profile)
             double w = s.Width, h = s.Height;
             var asked = "";
             var overflows = new List<string>();
-            var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}";
+            var where = s.Inside is null ? "" : $" in {Workspace.Q(s.Inside)}{Workspace.HiddenWords(objects, parent)}";
             var stack = StackOf(parent);
             if (!s.Replace && stack.Any(k => !k.Hidden && PlainText.Same(k.Name, s.Name)))
             {

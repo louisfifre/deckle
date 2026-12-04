@@ -65,6 +65,39 @@ public sealed class Workspace(PenpotApi api)
         return found;
     }
 
+    public static bool IsHiddenIn(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id)
+    {
+        var seen = new HashSet<Guid>();
+        while (seen.Add(id) && objects.TryGetValue(id, out var shape))
+        {
+            if (IsHidden(shape)) return true;
+            if (!Guid.TryParse(Str(shape["parentId"]), out id)) break;
+        }
+        return false;
+    }
+
+    public static string HiddenWords(IReadOnlyDictionary<Guid, JsonObject> objects, Guid id) => IsHiddenIn(objects, id) ? " (hidden)" : "";
+
+    /// <summary>The boards that a name reaches among those hidden, or inside a hidden board: what is taken when no visible board has the name.</summary>
+    public static List<(Guid Id, string Name, string Path)> HiddenMatches(PenpotFile file, IReadOnlyDictionary<Guid, JsonObject> objects, string wanted)
+    {
+        var found = new List<(Guid Id, string Name, string Path)>();
+        void Walk(Guid parent, string prefix)
+        {
+            foreach (var kid in objects[parent]["shapes"] as JsonArray ?? [])
+            {
+                if (!Guid.TryParse(Str(kid), out var id) || !objects.TryGetValue(id, out var shape)) continue;
+                var isBoard = Str(shape["type"]) == "frame";
+                var path = prefix + (Str(shape["name"]) ?? "");
+                if (isBoard && IsHiddenIn(objects, id)) found.Add((id, Str(shape["name"]) ?? "", path));
+                Walk(id, isBoard ? path + "/" : prefix);
+            }
+        }
+        if (objects.ContainsKey(Shapes.Root)) Walk(Shapes.Root, "");
+        try { return MatchBoards(file, objects, found, b => b.Id, b => b.Name, b => b.Path, wanted); }
+        catch (InvalidOperationException) { return []; }
+    }
+
     public sealed record VariantHead(Guid Id, string Head, string? Rest);
 
     private static readonly System.Text.RegularExpressions.Regex VariantName =

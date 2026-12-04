@@ -2251,6 +2251,50 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task A_variant_main_inside_a_hidden_set_is_reached_by_change_shapes_and_draw_shapes_and_the_reply_says_hidden()
+    {
+        var v = await MadeVariants();
+        v.D.Page.Objects[v.Container]["hidden"] = true;
+
+        var changed = await new ChangeShapes(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeChange("Button / Accent [State=Hover]", "Fond Hover", Fill: "#00FF00")], Ct);
+        Assert.Contains("« Fond Hover » (hidden) in « Button / Accent [State=Hover] »", changed);
+
+        var drawn = await new Draw(v.D.W.Api, ClientProfile.Manager).RunAsync("WinUI", "Composants",
+            [new ShapeSpec("rectangle", "Extra", 4, 5, 10, 10, Inside: "Button / Accent [State=Hover]")], Ct);
+        Assert.Contains("in « Button / Accent [State=Hover] » (hidden)", drawn);
+        var add = Changes(v.D.W.Fake, "add-obj").Last();
+        Assert.Equal(v.Kids["Hover"].ToString(), add["parentId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Change_shapes_takes_a_single_hidden_board_when_no_visible_one_has_the_name_and_refuses_several_hidden_ones()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Menu", 0, 0, 100, 100), new ShapeSpec("rectangle", "Item", 0, 0, 10, 10, Inside: "Menu"),
+            new ShapeSpec("board", "Page", 200, 0, 100, 100), new ShapeSpec("board", "Menu", 0, 0, 50, 50, Inside: "Page"),
+            new ShapeSpec("rectangle", "Item", 0, 0, 5, 5, Inside: "Page/Menu"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var top = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Menu" && o["parentId"]!.GetValue<string>() == Shapes.Root.ToString());
+        top["hidden"] = true;
+        var nested = page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Menu" && o["parentId"]!.GetValue<string>() != Shapes.Root.ToString());
+        nested["name"] = "Other";
+
+        var ok = await ChangeOnWork(w, new ShapeChange("Menu", "Item", Fill: "#00FF00"));
+        Assert.Contains("« Item » (hidden) in « Menu »", ok);
+
+        nested["name"] = "Menu";
+        nested["hidden"] = true;
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Menu", "Item", Fill: "#FF0000")));
+        Assert.Contains("Page/Menu", e.Message);
+
+        nested["hidden"] = null;
+        var visible = await ChangeOnWork(w, new ShapeChange("Menu", "Item", Fill: "#FF0000"));
+        Assert.DoesNotContain("(hidden)", visible);
+    }
+
+    [Fact]
     public async Task Change_shapes_fill_none_removes_the_fills_of_a_shape_and_keeps_a_stroke()
     {
         var v = await MadeVariants();
