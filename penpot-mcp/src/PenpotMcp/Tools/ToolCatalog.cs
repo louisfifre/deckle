@@ -88,7 +88,7 @@ public static class ToolCatalog
                             ["type"] = "object", ["additionalProperties"] = false, ["required"] = new JsonArray("board"),
                             ["properties"] = new JsonObject
                             {
-                                ["board"] = Str("Board on the page itself that holds the shape."),
+                                ["board"] = Str("Board that holds the shape: a board of the page itself, or a nested board by its name when only one visible board of the page has it, or Parent/Child. The shape is looked for inside that board."),
                                 ["shape"] = Str("Name of the shape inside the board, at any depth, or Parent/Shape[/...] to choose among shapes of the same name (the board is the top of the path); « Name* », « *Name » or « Na*me » changes every visible shape whose name matches, * standing for any characters or none, but not what a component instance holds (the instance itself counts; reach an inner shape by Instance/Shape) and not hidden shapes, unless hidden is false; omit it to change the board itself. A hidden copy of the same name does not count when exactly one visible shape has it; several visible ones are refused, with their boards."),
                                 ["text"] = Str("New text of a text shape; for a component instance, the text that replaces its label."),
                                 ["runs"] = RunsSchema("For a text, instead of text: rewrites its content as these runs, keeping the shape, its place, box, alignment and color; each run may have its own fill, font_weight or font_size, e.g. a figure in semibold inside a sentence."),

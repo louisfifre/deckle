@@ -83,9 +83,19 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         {
             position++;
             var board = boards.Where(b => PlainText.Same(b.Name, c.Board)).ToList();
+            if (board.Count == 0)
+            {
+                var nested = Workspace.Match(Workspace.VisibleBoards(objects), b => b.Name, b => b.Path, c.Board);
+                if (nested.Count > 1)
+                {
+                    errors.Add($"several boards of {Workspace.Q(slot.Page.Name)} are named {Workspace.Q(c.Board)}: {Workspace.Names(nested.Select(b => b.Path))}; write Parent/Child to choose.");
+                    continue;
+                }
+                if (nested.Count == 1) board = [(nested[0].Id, nested[0].Name)];
+            }
             if (board.Count != 1)
             {
-                errors.Add($"{(board.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(c.Board)} on {Workspace.Q(slot.Page.Name)}. Boards: {Workspace.Names(boards.Select(b => b.Name))}.");
+                errors.Add($"{(board.Count == 0 ? "no board" : "several boards")} named {Workspace.Q(c.Board)} on {Workspace.Q(slot.Page.Name)}. Boards: {Workspace.Names(boards.Select(b => b.Name))}; a nested board is named by its name or Parent/Child.");
                 continue;
             }
             if (c.Shape is null)

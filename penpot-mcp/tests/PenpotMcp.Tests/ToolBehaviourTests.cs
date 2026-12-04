@@ -323,6 +323,28 @@ public class ToolBehaviourTests
     }
 
     [Fact]
+    public async Task Change_shapes_takes_a_nested_board_by_its_name_or_by_Parent_Child_and_looks_for_the_shape_inside_it()
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "Window", 0, 0, 400, 200),
+            new ShapeSpec("board", "Pane", 10, 10, 100, 180, Inside: "Window"),
+            new ShapeSpec("text", "Title", 5, 5, 80, 20, Inside: "Pane", Text: "Hi"),
+            new ShapeSpec("board", "Other", 600, 0, 300, 200),
+            new ShapeSpec("board", "Side", 20, 20, 50, 50, Inside: "Other"),
+            new ShapeSpec("text", "Title", 5, 5, 40, 20, Inside: "Side", Text: "Yo"));
+        var page = w.Fake.PageNamed(w.App, "Work");
+        string Said(string board) => string.Concat(Runs(page.Objects.Values.Single(o => o["name"]!.GetValue<string>() == "Title"
+            && page.Objects[Guid.Parse(o["parentId"]!.GetValue<string>())]["name"]!.GetValue<string>() == board)));
+
+        await ChangeOnWork(w, new ShapeChange("Pane", "Title", Text: "Changed"), new ShapeChange("Other/Side", "Title", Text: "Also"));
+        Assert.Equal(("Changed", "Also"), (Said("Pane"), Said("Side")));
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => ChangeOnWork(w, new ShapeChange("Nowhere", "Title", Text: "X")));
+        Assert.Contains("no board named « Nowhere »", e.Message);
+    }
+
+    [Fact]
     public async Task Change_shapes_takes_a_path_to_a_shape_and_names_the_paths_when_a_name_is_in_two_places()
     {
         var w = await WorldWithExploration();
