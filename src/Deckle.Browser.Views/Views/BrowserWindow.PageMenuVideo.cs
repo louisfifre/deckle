@@ -52,12 +52,13 @@ public sealed partial class BrowserWindow
         "(function(){var v=" + MarkedVideo + ";return v?{loop:v.loop,controls:v.controls}:null;})()";
 
     // The video's visible rectangle in the page's coordinates (the capture's clip is in them: the viewport's
-    // offset is added), in CSS pixels, with the device scale so the image has the screen's pixels.
+    // offset is added), in CSS pixels. The scale stays 1: the engine gives the image the display's pixels
+    // itself (seen at 200 %: a clip scale of 2 made an image four times the video's area).
     private const string VideoRectScript =
         "(function(){var v=" + MarkedVideo + ";if(!v)return null;var r=v.getBoundingClientRect();"
         + "var x0=Math.max(r.left,0),y0=Math.max(r.top,0),x1=Math.min(r.right,innerWidth),y1=Math.min(r.bottom,innerHeight);"
         + "if(x1-x0<1||y1-y0<1)return null;var vv=window.visualViewport;"
-        + "return {x:x0+(vv?vv.pageLeft:scrollX),y:y0+(vv?vv.pageTop:scrollY),width:x1-x0,height:y1-y0,scale:window.devicePixelRatio||1};})()";
+        + "return {x:x0+(vv?vv.pageLeft:scrollX),y:y0+(vv?vv.pageTop:scrollY),width:x1-x0,height:y1-y0,scale:1};})()";
 
     /// <summary>What the page's video says of its two settings when the menu opens.</summary>
     private sealed record VideoState(bool Loop, bool Controls);
