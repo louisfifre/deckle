@@ -300,6 +300,24 @@
   <data name="History_Yesterday" xml:space="preserve">
     <value>Yesterday</value>
   </data>
+  <data name="Bookmark_Added" xml:space="preserve">
+    <value>Bookmark added</value>
+  </data>
+  <data name="Bookmark_Already" xml:space="preserve">
+    <value>Already in your bookmarks</value>
+  </data>
+  <data name="BrowserBookmarkNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmark name</value>
+  </data>
+  <data name="BrowserBookmarkNameBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="BrowserBookmarkRemoveButton.Content" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="BrowserBookmarkRemoveButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Remove bookmark</value>
+  </data>
   <data name="Downloads_Empty" xml:space="preserve">
     <value>No downloads yet.</value>
   </data>

@@ -116,6 +116,25 @@
                          the whole address once it has the focus. Collapsed in
                          the rail. -->
                     <Grid x:Name="AddressRow" Grid.Row="1" Margin="8,4,8,8" ColumnSpacing="4">
+                        <!-- Ctrl+D's confirmation, in place under the address
+                             field: the name (Enter or closing keeps it) and a
+                             Remove. Light dismiss and Escape close it. -->
+                        <Grid.Resources>
+                            <Flyout x:Name="BookmarkFlyout" Placement="Bottom"
+                                    Opened="OnBookmarkFlyoutOpened" Closed="OnBookmarkFlyoutClosed">
+                                <StackPanel Width="280" Spacing="8">
+                                    <TextBlock x:Name="BookmarkStatus"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBox x:Name="BookmarkNameBox"
+                                             x:Uid="BrowserBookmarkNameBox"
+                                             KeyDown="OnBookmarkNameKeyDown" />
+                                    <Button x:Name="BookmarkRemoveButton"
+                                            x:Uid="BrowserBookmarkRemoveButton"
+                                            HorizontalAlignment="Right"
+                                            Click="OnBookmarkRemoveClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Grid.Resources>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />

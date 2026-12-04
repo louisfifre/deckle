@@ -52,6 +52,11 @@ public enum BrowserGesture
     InstallApp,
     NextPane,
     PreviousPane,
+    BookmarkAdd,
+    BookmarkRename,
+    BookmarkRemove,
+    BookmarksOpen,
+    BookmarkChosen,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

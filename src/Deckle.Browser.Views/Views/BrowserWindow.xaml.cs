@@ -184,6 +184,7 @@ public sealed partial class BrowserWindow : Window
             _historyTimer.Stop();
             _historyTimer.Start();
         };
+        InitBookmarks();
         WireKeys();
         WireMedia();
         if (_app is not null) ConfigureAsApp();

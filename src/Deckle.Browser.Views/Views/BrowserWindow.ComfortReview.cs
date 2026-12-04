@@ -168,6 +168,33 @@ public sealed partial class BrowserWindow
     /// <summary>Escape in the history list. Not a key: the handler's own close.</summary>
     public void PressEscapeInHistoryForReview() => HideHistory();
 
+    // ── Bookmarks ────────────────────────────────────────────────────────
+
+    /// <summary>Ctrl+D's path, with the confirmation kept inside the window.</summary>
+    public void AddBookmarkForReview() => RunShortcut(ShortcutCommand.AddBookmark);
+
+    public bool BookmarkConfirmationOpenForReview => BookmarkFlyout.IsOpen;
+
+    /// <summary>What the confirmation says: "Bookmark added" or "Already in your bookmarks".</summary>
+    public string BookmarkConfirmationTextForReview => BookmarkStatus.Text;
+
+    /// <summary>The name the confirmation's text box shows.</summary>
+    public string BookmarkConfirmationNameForReview => BookmarkNameBox.Text;
+
+    /// <summary>Types a name in the confirmation's box and presses Enter there: the handler's own path, no key.</summary>
+    public void RenameInConfirmationForReview(string name)
+    {
+        BookmarkNameBox.Text = name;
+        HideBookmarkConfirmation();
+    }
+
+    /// <summary>The confirmation's Remove button, by its own handler.</summary>
+    public void RemoveInConfirmationForReview() => RemoveConfirmed();
+
+    public string BookmarksPathForReview => _bookmarksPath;
+
+    public int BookmarksCountForReview => _bookmarks.Count;
+
     /// <summary>The pinned sites then the tabs, as the panel lists them.</summary>
     public IReadOnlyList<Guid> PanelOrderForReview => [.. _pinnedItems.Select(p => p.Item.Id), .. _tabItems.Select(p => p.Item.Id)];
 
