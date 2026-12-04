@@ -842,4 +842,19 @@
   <data name="AppsSettings_RenameFailed" xml:space="preserve">
     <value>Windows refused this name.</value>
   </data>
+  <data name="AppsSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AppsSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="AppsSettings_RemoveFailed" xml:space="preserve">
+    <value>Windows could not remove the app.</value>
+  </data>
+  <data name="AppsSettings_RemoveTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="AppsSettings_RemoveBody" xml:space="preserve">
+    <value>Its entry leaves the Start menu and its icon is deleted. The site stays available in the browser.</value>
+  </data>
 </root>

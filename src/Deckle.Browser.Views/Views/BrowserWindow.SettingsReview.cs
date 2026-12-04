@@ -124,4 +124,6 @@ public sealed partial class BrowserWindow
     public bool RenameAppForReview(string name, string typed) => ProgramsFolderForReview is not null && (AppsSection?.RenameForReview(name, typed) ?? false);
 
     public bool OpenAppForReview(string name) => AppsSection?.OpenForReview(name) ?? false;
+
+    public bool RemoveAppForReview(string name) => ProgramsFolderForReview is not null && (AppsSection?.RemoveForReview(name) ?? false);
 }

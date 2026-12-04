@@ -14,13 +14,15 @@ namespace Deckle.Browser.Views;
 
 public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefreshableSection
 {
-    private sealed class Tile(InstalledApp app, SettingsExpander expander, SettingsCard nameCard, TextBox nameBox, Button open)
+    private sealed class Tile(InstalledApp app, SettingsExpander expander, SettingsCard nameCard, TextBox nameBox, Button open, SettingsCard removeCard, Button remove)
     {
         public InstalledApp App { get; set; } = app;
         public SettingsExpander Expander { get; } = expander;
         public SettingsCard NameCard { get; } = nameCard;
         public TextBox NameBox { get; } = nameBox;
         public Button Open { get; } = open;
+        public SettingsCard RemoveCard { get; } = removeCard;
+        public Button Remove { get; } = remove;
     }
 
     private readonly List<Tile> _tiles = [];
@@ -65,6 +67,9 @@ public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefre
         var open = new Button { Content = BrowserText.Get("AppsSettings_Open") };
         AutomationProperties.SetName(open, string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("AppsSettings_Open_Format"), app.Name));
         var openCard = new SettingsCard { Header = BrowserText.Get("AppsSettings_Open"), Content = open };
+        var remove = new Button { Content = BrowserText.Get("AppsSettings_Remove") };
+        AutomationProperties.SetName(remove, string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("AppsSettings_Remove_Format"), app.Name));
+        var removeCard = new SettingsCard { Header = BrowserText.Get("AppsSettings_Remove"), Content = remove };
         var expander = new SettingsExpander
         {
             Header = app.Name,
@@ -74,14 +79,16 @@ public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefre
         AutomationProperties.SetName(expander, app.Name);
         expander.Items.Add(nameCard);
         expander.Items.Add(openCard);
+        expander.Items.Add(removeCard);
 
-        var tile = new Tile(app, expander, nameCard, nameBox, open);
+        var tile = new Tile(app, expander, nameCard, nameBox, open, removeCard, remove);
         nameBox.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Enter) Rename(tile, nameBox.Text);
         };
         nameBox.LostFocus += (_, _) => Rename(tile, nameBox.Text);
         open.Click += (_, _) => Open(tile);
+        remove.Click += (_, _) => _ = ConfirmRemoveAsync(tile);
         _tiles.Add(tile);
         return expander;
     }
@@ -121,6 +128,7 @@ public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefre
         tile.Expander.Header = name;
         AutomationProperties.SetName(tile.Expander, name);
         AutomationProperties.SetName(tile.Open, string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("AppsSettings_Open_Format"), name));
+        AutomationProperties.SetName(tile.Remove, string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("AppsSettings_Remove_Format"), name));
         tile.NameBox.Text = name;
         tile.NameCard.Description = string.Empty;
         return true;
@@ -137,6 +145,46 @@ public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefre
         using var gesture = new GestureScope(BrowserGesture.AppOpen);
         if (BrowserWindow.OpenApp is { } open) open(tile.App.Address);
         else gesture.Outcome = "refused";
+    }
+
+    private async Task ConfirmRemoveAsync(Tile tile)
+    {
+        bool confirmed = await ConfirmationService.RequestAsync(
+            XamlRoot,
+            new ConfirmationRequest(
+                string.Format(System.Globalization.CultureInfo.CurrentCulture, BrowserText.Get("AppsSettings_RemoveTitle"), tile.App.Name),
+                BrowserText.Get("AppsSettings_RemoveBody"),
+                BrowserText.Get("AppsSettings_Remove"),
+                IsDestructive: true));
+        if (confirmed) RemoveApp(tile);
+    }
+
+    private bool RemoveApp(Tile tile)
+    {
+        InstalledApp app = tile.App;
+        using var gesture = new GestureScope(BrowserGesture.AppRemove);
+        try
+        {
+            File.Delete(app.LinkPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            gesture.Outcome = "failed";
+            tile.RemoveCard.Description = BrowserText.Get("AppsSettings_RemoveFailed");
+            return false;
+        }
+        BrowserWindow.CloseApp?.Invoke(app.Address);
+        Rebuild();
+        string key = WebApps.Key(app.Address);
+        if (!_tiles.Any(t => WebApps.Key(t.App.Address) == key))
+        {
+            try { File.Delete(BrowserWindow.IconPathOf(app.Address)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                gesture.Outcome = "icon kept";
+            }
+        }
+        return true;
     }
 
     private Tile? TileOf(string name) => _tiles.FirstOrDefault(t => t.App.Name == name);
@@ -162,4 +210,6 @@ public sealed partial class AppsSettings : UserControl, ISettingsSection, IRefre
         invoke.Invoke();
         return true;
     }
+
+    internal bool RemoveForReview(string name) => TileOf(name) is { } tile && RemoveApp(tile);
 }

@@ -79,6 +79,7 @@ public enum BrowserGesture
     PermissionRemove,
     AppRename,
     AppOpen,
+    AppRemove,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

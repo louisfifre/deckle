@@ -25,6 +25,8 @@ public sealed partial class BrowserWindow
     /// which owns its windows.</summary>
     public static Action<Uri>? OpenApp { get; set; }
 
+    public static Action<Uri>? CloseApp { get; set; }
+
     internal static string ProgramsFolder => ProgramsFolderForReview ?? Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 
     public static string? ProgramsFolderForReview { get; set; }
