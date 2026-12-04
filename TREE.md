@@ -960,6 +960,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── History.cs
 │   │   ├── HistoryGroups.cs
 │   │   ├── HttpsFirst.cs
+│   │   ├── InstalledApps.cs
 │   │   ├── MediaReading.cs
 │   │   ├── PageCapture.cs
 │   │   ├── PageMenu.cs
@@ -3187,6 +3188,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HistoryGroupsTests.cs
 │   │   ├── HistoryTests.cs
 │   │   ├── HttpsFirstTests.cs
+│   │   ├── InstalledAppsTests.cs
 │   │   ├── MediaReadingTests.cs
 │   │   ├── PageCaptureTests.cs
 │   │   ├── PageMenuTests.cs
