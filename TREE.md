@@ -951,6 +951,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Bookmarks.cs
 │   │   ├── BrowserItem.cs
 │   │   ├── BrowserSession.cs
+│   │   ├── BrowserSettings.cs
 │   │   ├── Deckle.Browser.csproj
 │   │   ├── DownloadSafety.cs
 │   │   ├── FaviconCache.cs
@@ -966,6 +967,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RegistrableDomain.cs
 │   │   ├── RequestKind.cs
 │   │   ├── ResourceMerge.cs
+│   │   ├── SearchEngines.cs
 │   │   ├── SessionStore.cs
 │   │   ├── Shortcuts.cs
 │   │   ├── SiteName.cs
@@ -978,6 +980,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Browser.Adblock.csproj
 │   │   └── NativeAdblock.cs
 │   ├── Deckle.Browser.App/
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
 │   │   ├── AccessibilityWalk.cs
 │   │   ├── AdblockProbe.cs
 │   │   ├── AdblockWalk.cs
@@ -1007,6 +1012,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RenderedClock.cs
 │   │   ├── RestWalk.cs
 │   │   ├── SecurityWalk.cs
+│   │   ├── SettingsWalk.cs
 │   │   ├── TabsWalk.cs
 │   │   ├── TimedWalk.cs
 │   │   ├── TypingWalk.cs
@@ -1021,6 +1027,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
 │   │   ├── Views/
+│   │   │   ├── Settings/
+│   │   │   │   ├── BrowserSettingsContext.cs
+│   │   │   │   ├── BrowserSettingsPage.xaml
+│   │   │   │   ├── BrowserSettingsPage.xaml.cs
+│   │   │   │   ├── HistorySettings.xaml
+│   │   │   │   ├── HistorySettings.xaml.cs
+│   │   │   │   ├── PrivacySettings.xaml
+│   │   │   │   ├── PrivacySettings.xaml.cs
+│   │   │   │   ├── ResetWheel.cs
+│   │   │   │   ├── SearchSettings.xaml
+│   │   │   │   └── SearchSettings.xaml.cs
 │   │   │   ├── BookmarkLine.cs
 │   │   │   ├── BrowserActivity.cs
 │   │   │   ├── BrowserAdblock.cs
@@ -1038,6 +1055,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── BrowserWindow.PanelWidth.cs
 │   │   │   ├── BrowserWindow.RestReview.cs
 │   │   │   ├── BrowserWindow.Security.cs
+│   │   │   ├── BrowserWindow.Settings.cs
+│   │   │   ├── BrowserWindow.SettingsReview.cs
 │   │   │   ├── BrowserWindow.Shortcuts.cs
 │   │   │   ├── BrowserWindow.TimedReview.cs
 │   │   │   ├── BrowserWindow.TypeToFind.cs
@@ -3138,6 +3157,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BlockerOffSitesTests.cs
 │   │   ├── BookmarksTests.cs
 │   │   ├── BrowserSessionTests.cs
+│   │   ├── BrowserSettingsTests.cs
 │   │   ├── Deckle.Browser.Tests.csproj
 │   │   ├── DownloadSafetyTests.cs
 │   │   ├── FaviconCacheTests.cs
@@ -3154,6 +3174,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RegistrableDomainTests.cs
 │   │   ├── RequestKindTests.cs
 │   │   ├── ResourceMergeTests.cs
+│   │   ├── SearchEnginesTests.cs
 │   │   ├── SessionStoreTests.cs
 │   │   ├── ShortcutsTests.cs
 │   │   ├── SiteNameCredentialsTests.cs

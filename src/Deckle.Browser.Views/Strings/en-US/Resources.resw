@@ -178,7 +178,7 @@
     <value>New Tab</value>
   </data>
   <data name="BrowserSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
-    <value>Settings (coming later)</value>
+    <value>Settings</value>
   </data>
   <data name="BrowserSettingsButton.AutomationProperties.Name" xml:space="preserve">
     <value>Settings</value>
@@ -478,5 +478,160 @@
   </data>
   <data name="Media_Restart" xml:space="preserve">
     <value>Restart</value>
+  </data>
+
+  <!-- Settings -->
+  <data name="BrowserSettingsHeader.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="BrowserSettingsHeader.Description" xml:space="preserve">
+    <value>Search, history, cookies and tracking protection.</value>
+  </data>
+
+  <!-- Settings: search -->
+  <data name="SearchSettingsSection.Title" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchSettingsDefault.Header" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsDefault.Description" xml:space="preserve">
+    <value>The address field searches with it when what you type is not an address.</value>
+  </data>
+  <data name="SearchSettingsDefaultBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Header" xml:space="preserve">
+    <value>Add a search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Description" xml:space="preserve">
+    <value>Give its name and its search address, with %s where the words go.</value>
+  </data>
+  <data name="SearchSettingsNameBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SearchSettingsNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine name</value>
+  </data>
+  <data name="SearchSettingsAddressBox.PlaceholderText" xml:space="preserve">
+    <value>https://example.com/search?q=%s</value>
+  </data>
+  <data name="SearchSettingsAddressBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine address</value>
+  </data>
+  <data name="SearchSettingsAddButton.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SearchSettingsAddButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Add search engine</value>
+  </data>
+  <data name="SearchSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SearchSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="SearchSettings_ResetDefault" xml:space="preserve">
+    <value>Reset to Google</value>
+  </data>
+  <data name="SearchSettings_NameMissing" xml:space="preserve">
+    <value>Give the engine a name.</value>
+  </data>
+  <data name="SearchSettings_NameTaken" xml:space="preserve">
+    <value>An engine already has this name.</value>
+  </data>
+  <data name="SearchSettings_AddressNotHttps" xml:space="preserve">
+    <value>The address must start with https://.</value>
+  </data>
+  <data name="SearchSettings_AddressWithoutWords" xml:space="preserve">
+    <value>The address needs %s where the words go.</value>
+  </data>
+
+  <!-- Settings: history -->
+  <data name="HistorySettingsSection.Title" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistorySettingsKeep.Header" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsKeep.Description" xml:space="preserve">
+    <value>Pages you visit are remembered for the address field and the history list.</value>
+  </data>
+  <data name="HistorySettingsKeepSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsClear.Header" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClear.Description" xml:space="preserve">
+    <value>Forget every page you visited.</value>
+  </data>
+  <data name="HistorySettingsClearButton.Content" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClearButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsCleared.Text" xml:space="preserve">
+    <value>History cleared.</value>
+  </data>
+  <data name="HistorySettings_ResetKeep" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="HistorySettings_ClearTitle" xml:space="preserve">
+    <value>Clear history?</value>
+  </data>
+  <data name="HistorySettings_ClearBody" xml:space="preserve">
+    <value>Every page you visited is forgotten, in the address field and in the history list. This cannot be undone.</value>
+  </data>
+  <data name="HistorySettings_ClearVerb" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+
+  <!-- Settings: tracking protection and cookies -->
+  <data name="PrivacySettingsSection.Title" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="PrivacySettingsTracking.Header" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsTracking.Description" xml:space="preserve">
+    <value>Blocks the trackers that follow you from site to site. Off, the engine's standard level applies.</value>
+  </data>
+  <data name="PrivacySettingsTrackingSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsCookies.Header" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookies.Description" xml:space="preserve">
+    <value>Sites forget you, and you are signed out of them.</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.Content" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_ResetTracking" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="PrivacySettings_CookiesTitle" xml:space="preserve">
+    <value>Delete cookies?</value>
+  </data>
+  <data name="PrivacySettings_CookiesBody" xml:space="preserve">
+    <value>Every site forgets you and you are signed out of them. This cannot be undone.</value>
+  </data>
+  <data name="PrivacySettings_CookiesVerb" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_CookiesDeleted" xml:space="preserve">
+    <value>Cookies deleted.</value>
+  </data>
+  <data name="PrivacySettings_CookiesFailed" xml:space="preserve">
+    <value>Cookies could not be deleted.</value>
+  </data>
+  <data name="SettingsPage_ResetDetail" xml:space="preserve">
+    <value>The search engines you added stay.</value>
   </data>
 </root>

@@ -54,6 +54,8 @@ public sealed partial class BrowserWindow : Window
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _saveTimer;
     private readonly string _historyPath = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "history.json");
     private readonly History _history;
+    private readonly SearchEngines _engines;
+    private readonly BrowserSettings _settings;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _historyTimer;
     private readonly ClosedTabs _closedTabs = new();
     private CoreWebView2Environment? _environment;
@@ -177,6 +179,10 @@ public sealed partial class BrowserWindow : Window
         // from the session, saved 2 s after the last change; a private window
         // keeps none.
         _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
+        _engines = _app is null ? SearchEnginesStore.Load(EnginesPath) : new SearchEngines();
+        _settings = _app is null ? BrowserSettingsStore.Load(SettingsPath) : new BrowserSettings();
+        _settings.Changed += (_, _) => ApplySettings();
+        ApplySettings();
         _historyTimer = DispatcherQueue.CreateTimer();
         _historyTimer.Interval = TimeSpan.FromSeconds(2);
         _historyTimer.IsRepeating = false;
@@ -289,6 +295,7 @@ public sealed partial class BrowserWindow : Window
 
     private void SelectItem(PanelItem panel)
     {
+        LeaveSettings();
         _session.Select(panel.Item.Id);
         ApplySelection();
     }
@@ -355,6 +362,7 @@ public sealed partial class BrowserWindow : Window
         if (previous != next) LeavePageFullScreen();
         if (previous != next && previous is not null) LeaveForPictureInPicture(previous);
         if (previous != next && next is not null) ReturnFromPictureInPicture(next);
+        if (previous != next) LeaveSettings();
         SyncSelectionUi();
 
         if (previous is not null && previous != next && previous.View is { } hidden)
@@ -385,9 +393,11 @@ public sealed partial class BrowserWindow : Window
 
     private void SyncSelectionUi()
     {
-        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown;
+        // While the settings show, no tab or pinned site is the selected one: a click on the one
+        // whose page is behind them is then a selection like any other, and leaves the settings.
+        foreach (PanelItem panel in AllItems) panel.IsSelected = panel == _shown && !_settingsShown;
         _syncing++;
-        TabList.SelectedItem = _shown is { Item.IsPinned: false } ? _shown : null;
+        TabList.SelectedItem = !_settingsShown && _shown is { Item.IsPinned: false } ? _shown : null;
         _syncing--;
     }
 
@@ -854,7 +864,7 @@ public sealed partial class BrowserWindow : Window
     private void CommitAddress(SuggestionLine? chosen = null)
     {
         using var gesture = new GestureScope(chosen is null ? BrowserGesture.AddressCommit : BrowserGesture.AddressSuggestionChosen);
-        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text);
+        Uri? target = chosen is not null ? new Uri(chosen.Url) : AddressInput.Resolve(AddressBox.Text, _engines);
         if (target is not null && _shown is not null)
         {
             if (ShownCore is { } core) core.Navigate(target.AbsoluteUri);

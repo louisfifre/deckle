@@ -59,6 +59,15 @@ public enum BrowserGesture
     BookmarkRemove,
     BookmarksOpen,
     BookmarkChosen,
+    SettingsOpen,
+    SearchEngineAdd,
+    SearchEngineRemove,
+    SearchEngineDefault,
+    HistoryKeep,
+    HistoryClear,
+    CookiesDelete,
+    TrackingProtection,
+    SettingsResetAll,
 }
 
 // ─── What the window observes of itself ──────────────────────────────────────

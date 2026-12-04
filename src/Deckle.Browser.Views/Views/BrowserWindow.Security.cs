@@ -51,7 +51,7 @@ public sealed partial class BrowserWindow
     // hosts a self-check asked for, and the events the security layer answers.
     private void SecurityWire(PanelItem panel, CoreWebView2 core)
     {
-        StrictTrackingApplied = WebViewSettings.Apply(core);
+        StrictTrackingApplied = WebViewSettings.Apply(core, _settings.StrictTracking) && _settings.StrictTracking;
         foreach ((string host, string folder) in _hostMappings)
             core.SetVirtualHostNameToFolderMapping(host, folder, CoreWebView2HostResourceAccessKind.Allow);
 
