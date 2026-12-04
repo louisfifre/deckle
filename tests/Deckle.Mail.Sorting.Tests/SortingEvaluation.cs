@@ -11,6 +11,7 @@ namespace Deckle.Mail.Sorting.Tests;
 /// A measurement, not a test: sorts the whole corpus with a real model and writes a report.
 /// DECKLE_MAIL_EVAL picks the engine: claude:&lt;model&gt;, openai:&lt;endpoint&gt;|&lt;model&gt;,
 /// ollama:&lt;endpoint&gt;|&lt;model&gt;, dump:&lt;folder&gt;, replay:&lt;folder&gt;.
+/// DECKLE_MAIL_EVAL_SET picks the set: Corpus (the default, the set the prompt was tuned on) or HeldOut.
 /// DECKLE_MAIL_EVAL_OUT is the path of the Markdown report.
 /// </summary>
 [Trait("Category", "evaluation")]
@@ -31,7 +32,14 @@ public class SortingEvaluation
         var argument = colon < 0 ? "" : setting[(colon + 1)..];
 
         var masker = CorpusOwner.Masker();
-        var cases = Corpus.All();
+        // One set per measure: the two are never mixed, or the tuned set would flatter the held-out one.
+        var set = Environment.GetEnvironmentVariable("DECKLE_MAIL_EVAL_SET") is { Length: > 0 } named ? named.Trim() : Corpus.First;
+        if (set is not (Corpus.First or Corpus.HeldOut))
+        {
+            throw new InvalidOperationException($"DECKLE_MAIL_EVAL_SET \"{set}\" is not {Corpus.First} or {Corpus.HeldOut}.");
+        }
+
+        var cases = Corpus.All(set);
 
         if (kind == "dump")
         {
@@ -87,7 +95,7 @@ public class SortingEvaluation
             rows.Add(Evaluate(corpusCase, read, outcome));
         }
 
-        var report = Report(setting, rows);
+        var report = Report(setting, set, rows);
         var path = Environment.GetEnvironmentVariable("DECKLE_MAIL_EVAL_OUT");
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -132,7 +140,7 @@ public class SortingEvaluation
     private static string Show(DateOnly? day, TimeOnly? time) =>
         day is null ? "-" : day.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (time is null ? "" : " " + time.Value.ToString("HH:mm", CultureInfo.InvariantCulture));
 
-    private static string Report(string setting, List<Row> rows)
+    private static string Report(string setting, string set, List<Row> rows)
     {
         var n = rows.Count;
         string Percent(int count, int total) => total == 0 ? "n/a" : $"{count} ({100.0 * count / total:0.#} %)";

@@ -7,5 +7,7 @@
   <ItemGroup>
     <!-- The synthetic mails and what a correct reading finds in them. -->
     <None Include="Corpus\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A second set, never mixed with the first in a measure: see Corpus.cs. -->
+    <None Include="HeldOut\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
