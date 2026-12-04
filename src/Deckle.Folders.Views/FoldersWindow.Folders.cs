@@ -769,7 +769,9 @@ public sealed partial class FoldersWindow
         if (FindFolderItem(path) is not { } parts) return [];
         _reviewMenu?.Hide();
         MenuFlyout menu = BuildFolderMenu(parts);
-        ShowReviewMenu(menu, parts.Item, null);
+        if (Nav.IsPaneOpen) ShowReviewMenu(menu, parts.More, FlyoutPlacementMode.BottomEdgeAlignedRight);
+        else ShowReviewMenu(menu, parts.Item, FlyoutPlacementMode.RightEdgeAlignedTop);
+        _reviewMenuAnchor = Nav.IsPaneOpen ? parts.More : parts.Item;
         return MenuLabels(menu);
     }
 
@@ -804,6 +806,22 @@ public sealed partial class FoldersWindow
     }
 
     private MenuFlyout? _reviewMenu;
+
+    private FrameworkElement? _reviewMenuAnchor;
+
+    public string? FolderMenuPlacementForReview()
+    {
+        if (_reviewMenuAnchor is not { } anchor || OpenMenuPresenters().FirstOrDefault() is not { } presenter)
+            return "The folder's menu is not open.";
+        Windows.Foundation.Rect menu = presenter.TransformToVisual(RootGrid).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, presenter.ActualWidth, presenter.ActualHeight));
+        Windows.Foundation.Rect target = anchor.TransformToVisual(RootGrid).TransformBounds(
+            new Windows.Foundation.Rect(0, 0, anchor.ActualWidth, anchor.ActualHeight));
+        bool beside = Nav.IsPaneOpen
+            ? menu.Top >= target.Bottom - 1 && Math.Abs(menu.Right - target.Right) <= 1
+            : menu.Left >= target.Right - 1 && Math.Abs(menu.Top - target.Top) <= 1;
+        return beside ? null : "The folder's menu did not open at the button it was opened from.";
+    }
 
     public Task RemoveFolderForReviewAsync(string path) => RemoveFolderAsync(FolderPaths.Normalize(path));
 

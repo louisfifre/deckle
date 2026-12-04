@@ -79,6 +79,7 @@ internal static partial class FoldersSelfCheck
                 IReadOnlyList<string> labels = window.ShowFolderMenuForReview(documents);
                 Check(labels.Count == 4, $"The folder's menu holds {labels.Count} items, not 4.");
                 await Task.Delay(300);
+                Check(window.FolderMenuPlacementForReview() is null, window.FolderMenuPlacementForReview() ?? "");
             }, keepPopups: true);
             window.HideFolderMenuForReview();
         }
