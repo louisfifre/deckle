@@ -35,7 +35,15 @@ internal static partial class FoldersSelfCheck
         Require(properties >= 0 && camera >= 0 && properties < camera,
             $"The photo's pane shows its sections as [{string.Join(", ", sections)}], not the properties group before the camera's.");
 
+        // Edit leaves the camera's group in the pane, read-only, with its
+        // caption; the caption goes with Edit.
+        Require(await window.DetailsReadFromFileShownForReviewAsync() == false,
+            "The camera's group showed its caption \"Read from the file\" outside Edit, or the pane holds none.");
         await window.SetPropertiesEditForReviewAsync(true);
+        Require((await window.DetailsSectionTitlesForReviewAsync()).Contains("Capture"),
+            "The camera's group left the photo's pane in Edit.");
+        Require(await window.DetailsReadFromFileShownForReviewAsync() == true,
+            "In Edit, the camera's group did not say \"Read from the file\".");
         Require(await window.RemoveLabelChipForReviewAsync("sample"), "The chip \"sample\" of the photo could not be taken off.");
         await window.SetPropertiesEditForReviewAsync(false);
     }

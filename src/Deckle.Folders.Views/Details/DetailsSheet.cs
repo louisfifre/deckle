@@ -154,6 +154,26 @@ public sealed class DetailsSheet
         return section;
     }
 
+    // Puts a line under the title of the section added last; false when the
+    // sheet holds none.
+    internal bool InsertUnderLastTitle(UIElement line)
+    {
+        if (_root.Children.Count == 0 || _root.Children[^1] is not StackPanel { Children.Count: > 0 } section) return false;
+        section.Children.Insert(1, line);
+        return true;
+    }
+
+    // Whether a panel built with a sheet holds a line of this text, and shows
+    // it; null when it holds none. For the self-check.
+    internal static bool? LineShown(UIElement? panel, string text)
+    {
+        if (panel is TextBlock block) return block.Text == text ? block.Visibility == Visibility.Visible : null;
+        if (panel is Panel parent)
+            foreach (UIElement child in parent.Children)
+                if (LineShown(child, text) is { } found) return found;
+        return null;
+    }
+
     // The titles of the sections of a panel built with a sheet, top to bottom,
     // for the self-check: the sheet's head (kind and name) is not a section.
     internal static IReadOnlyList<string> SectionTitles(UIElement? panel)

@@ -476,6 +476,7 @@
   <data name="Properties_Name_Tags" xml:space="preserve"><value>Tags</value></data>
   <data name="Properties_Name_Mark" xml:space="preserve"><value>Mark</value></data>
   <data name="Properties_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Properties_ReadFromFile" xml:space="preserve"><value>Read from the file</value></data>
   <data name="Properties_Edit_Tip" xml:space="preserve"><value>Edit the properties</value></data>
   <data name="Properties_Description_Placeholder" xml:space="preserve"><value>Write a description</value></data>
   <data name="Properties_Description_Model_Format" xml:space="preserve"><value>Written by {0}</value></data>

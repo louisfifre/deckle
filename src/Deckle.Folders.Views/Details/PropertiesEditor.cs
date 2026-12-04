@@ -67,6 +67,27 @@ internal sealed partial class PropertiesEditor
 
     public bool IsEditing => _editing;
 
+    // Raised once Edit is turned on or off: the groups of the file's type,
+    // which Edit leaves read-only, say so while it is on (CaptionReadOnly).
+    public event Action<bool>? EditingChanged;
+
+    // The short caption under the title of a group of the file's type (the
+    // camera, a video's length, a song's tags), shown only in Edit: those
+    // values come from the file and are not edited here (spec, Looking at
+    // files 10, 13). The group keeps its place after the editable ones.
+    public void CaptionReadOnly(DetailsSheet sheet)
+    {
+        var caption = new TextBlock
+        {
+            Text = FoldersText.Get("Properties_ReadFromFile"),
+            Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            Visibility = _editing ? Visibility.Visible : Visibility.Collapsed,
+        };
+        if (!sheet.InsertUnderLastTitle(caption)) return;
+        EditingChanged += on => caption.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // Completes when the first read has filled the group.
     public Task Ready => _first.Task;
 
@@ -125,6 +146,7 @@ internal sealed partial class PropertiesEditor
         }
         _editing = on;
         _edit.IsChecked = on;
+        EditingChanged?.Invoke(on);
         if (!on) _refusal = null;
         Render();
         if (on) FocusFirstControl();

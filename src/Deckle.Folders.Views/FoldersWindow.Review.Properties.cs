@@ -96,6 +96,14 @@ public sealed partial class FoldersWindow
         return DetailsSheet.SectionTitles(DetailsHost.Content as Microsoft.UI.Xaml.UIElement);
     }
 
+    // Null when the pane holds no group of the file's type with its caption;
+    // else whether the caption "Read from the file" shows now.
+    public async Task<bool?> DetailsReadFromFileShownForReviewAsync()
+    {
+        await PropertiesEditorPresentForReviewAsync();
+        return DetailsSheet.LineShown(DetailsHost.Content as Microsoft.UI.Xaml.UIElement, FoldersText.Get("Properties_ReadFromFile"));
+    }
+
     // The size the pane of a selected folder shows, waiting for the measure;
     // null when the pane draws no size row, or when the grey shape still
     // stands in its place after the wait.

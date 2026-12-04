@@ -46,8 +46,13 @@ internal sealed class PhotoDetails
         {
             if (videoDuration is { } d) sheet.Section(FoldersText.Get("Photos_Section_Video"),
                 (FoldersText.Get("Photos_Video_Duration"), VideoDuration.Text(d)));
+            if (videoDuration is not null) _editor.CaptionReadOnly(sheet);
         }
-        else if (reading is not null) AddCapture(sheet, reading);
+        else if (reading is not null)
+        {
+            AddCapture(sheet, reading);
+            _editor.CaptionReadOnly(sheet);
+        }
         if (description is not null) sheet.Section(FoldersText.Get("Photos_Section_Description"), description.Element);
 
         // The keys the tool answers to, said once at the end of the panel.

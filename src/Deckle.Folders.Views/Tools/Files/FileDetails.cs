@@ -100,7 +100,7 @@ internal static class FileDetails
 
         FileDetailsSections.AddHeader(sheet, reading.Header);
         editor.PlaceSection(sheet);
-        FileDetailsSections.AddSong(sheet, reading.Song);
+        FileDetailsSections.AddSong(sheet, reading.Song, editor);
         FileDetailsSections.AddLinks(sheet, path, reading.Cites, map);
         await editor.LoadAsync();
     }
