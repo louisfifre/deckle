@@ -14,9 +14,10 @@ public static class ToolCatalog
         var tools = new List<ToolDescriptor>
         {
             new("find_designs",
-                "Lists the applications, design systems, pages (with their section), boards and components (with their variants, texts and icon) whose names contain all these words; without words, everything. A page's visible boards come first, then the hidden ones marked (hidden), such as those replace renamed \"(replaced date time)\" in Paris time.",
-                Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything."))),
-                async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct)),
+                "Lists the applications, design systems, pages (with their section), boards and components (with their variants, texts and icon) whose names contain all these words; without words, everything. A page's visible boards come first, then one line that counts its hidden boards (those replace renamed \"(replaced date time)\" in Paris time, or hidden); with hidden true they are listed one by one, marked (hidden).",
+                Schema([], ("words", Str("Words from the name of an application, a page, a board or a component. Omit them to list everything.")),
+                    ("hidden", new JsonObject { ["type"] = "boolean", ["description"] = "Default false: each page gives its visible boards and one line counting its hidden boards. true lists the hidden boards one by one." })),
+                async (a, ct) => new ToolOutput(await new FindDesigns(c.Api).RunAsync(Args.Optional(a, "words"), ct, a["hidden"] is JsonValue hv && hv.TryGetValue<bool>(out var listHidden) && listHidden)),
                 ReadOnly: true),
             new("open_exploration",
                 "Opens the exploration page of one Anytype task at the end of work in progress, as a copy of a reference page (the whole page, or only the boards listed) or empty. When work in progress already has a page of that title, returns it unchanged.",

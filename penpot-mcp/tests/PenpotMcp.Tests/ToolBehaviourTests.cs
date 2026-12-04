@@ -2263,10 +2263,16 @@ public class ToolBehaviourTests
         var hidden = page.Objects.Values.Single(o => o["hidden"]?.GetValue<bool>() == true)["name"]!.GetValue<string>();
         Assert.Matches(@"^Screen \(replaced \d{4}-\d{2}-\d{2} \d{2}:\d{2}\)$", hidden);
 
-        var lines = (await new FindDesigns(w.Api).RunAsync("Outpost Tools", Ct)).Split('\n').Where(l => l.StartsWith("board ") && l.Contains("page « Work »")).ToList();
-        Assert.Equal(3, lines.Count);
-        Assert.DoesNotContain("(hidden)", lines[0] + lines[1]);
-        Assert.StartsWith($"board « {hidden} » (hidden) · ", lines[2]);
+        var found = (await new FindDesigns(w.Api).RunAsync("Outpost Tools", Ct)).Split((char)10).Where(l => l.Contains("page « Work »")).ToList();
+        var boardLines = found.Where(l => l.StartsWith("board ")).ToList();
+        Assert.Equal(2, boardLines.Count);
+        Assert.DoesNotContain(hidden, string.Join(" ", found));
+        Assert.Single(found, l => l.StartsWith("1 hidden boards (replaced or hidden); find_designs with hidden: true lists them"));
+
+        var all = (await new FindDesigns(w.Api).RunAsync("Outpost Tools", Ct, hidden: true)).Split((char)10).Where(l => l.StartsWith("board ") && l.Contains("page « Work »")).ToList();
+        Assert.Equal(3, all.Count);
+        Assert.DoesNotContain("(hidden)", all[0] + all[1]);
+        Assert.StartsWith($"board « {hidden} » (hidden) · ", all[2]);
 
         var (text, _) = await new ShowBoards(w.Api, new OneImage()).RunAsync("Outpost Tools", "Work", null, Ct);
         Assert.Contains("1 hidden boards left out", text);

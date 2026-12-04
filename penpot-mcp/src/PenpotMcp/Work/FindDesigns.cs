@@ -38,7 +38,7 @@ public sealed class FindDesigns(PenpotApi api)
         return PlainText.Of(sb.ToString().Normalize(NormalizationForm.FormC)).ToLowerInvariant();
     }
 
-    public async Task<string> RunAsync(string? words, CancellationToken ct)
+    public async Task<string> RunAsync(string? words, CancellationToken ct, bool hidden = false)
     {
         var wanted = Fold(words ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         bool Matches(string name) { var f = Fold(name); return wanted.All(f.Contains); }
@@ -68,10 +68,18 @@ public sealed class FindDesigns(PenpotApi api)
                 var where = $"{Workspace.SectionWords(slot.Section)} · {appName}";
                 if (Shows(slot.Page.Name))
                     lines.Add($"page {Workspace.Q(slot.Page.Name)} · {where}");
-                foreach (var hidden in new[] { false, true })
-                    foreach (var (boardId, boardName) in Workspace.TopBoards(file, slot.Page.Id, hidden))
-                        if (Shows(boardName))
-                            lines.Add($"board {Workspace.Q(boardName)}{(hidden ? " (hidden)" : "")} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
+                foreach (var isHidden in new[] { false, true })
+                {
+                    var boards = Workspace.TopBoards(file, slot.Page.Id, isHidden).Where(b => Shows(b.Name)).ToList();
+                    if (isHidden && !hidden)
+                    {
+                        if (boards.Count > 0)
+                            lines.Add($"{boards.Count} hidden boards (replaced or hidden); find_designs with hidden: true lists them · page {Workspace.Q(slot.Page.Name)} · {where}");
+                        continue;
+                    }
+                    foreach (var (boardId, boardName) in boards)
+                        lines.Add($"board {Workspace.Q(boardName)}{(isHidden ? " (hidden)" : "")} · {Workspace.Box(file, slot.Page.Id, boardId)} · page {Workspace.Q(slot.Page.Name)} · {where}");
+                }
             }
             foreach (var set in file.Components.Select(kv => kv.Value).OfType<JsonObject>()
                          .Where(c => !ComponentChanges.IsDeleted(c))
