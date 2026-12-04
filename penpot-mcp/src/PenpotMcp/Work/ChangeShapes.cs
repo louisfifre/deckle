@@ -215,12 +215,14 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var mains = new List<string>();
         Draw.TeamFonts? fonts = null;
         Library? library = null;
-        foreach (var (original, id, shape) in found.OrderBy(f => owners[f.Id]))
+        var shifts = new Dictionary<Guid, (double X, double Y)>();
+        var foundIds = found.Select(f => f.Id).ToHashSet();
+        foreach (var (original, id, shape) in found.OrderBy(f => Above(objects, f.Id, Shapes.Root).Count(a => foundIds.Contains(Guid.Parse(Workspace.Str(a["id"])!)))).ThenBy(f => owners[f.Id]))
         {
             var c = original;
             if (IsInstanceHead(shape) && (c.Text is not null || c.OfInstance))
             {
-                try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines, ct); }
+                try { library = await ChangeInstanceAsync(c, id, shape, objects, file, pageId, library, updates, lines, shifts, ct); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException)
                 {
                     throw new InvalidOperationException($"Nothing was changed. {Workspace.Q(c.Shape ?? c.Board)} in {In(c)}: {e.Message}");
@@ -307,8 +309,9 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
             {
                 static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
                 var frame = Guid.TryParse(Workspace.Str(shape["frameId"]), out var f) && f != id && objects.TryGetValue(f, out var fo) ? fo : null;
-                var (ox, oy) = frame is null ? (0.0, 0.0) : (D(frame["x"]), D(frame["y"]));
-                var r = new Rect(c.X is { } x ? ox + x : D(shape["x"]) + (c.Dx ?? 0), c.Y is { } y ? oy + y : D(shape["y"]) + (c.Dy ?? 0),
+                var (ox, oy) = frame is null ? (0.0, 0.0) : (D(frame["x"]) + shifts.GetValueOrDefault(Guid.Parse(Workspace.Str(frame["id"])!)).X, D(frame["y"]) + shifts.GetValueOrDefault(Guid.Parse(Workspace.Str(frame["id"])!)).Y);
+                var (cx, cy) = (D(shape["x"]) + shifts.GetValueOrDefault(id).X, D(shape["y"]) + shifts.GetValueOrDefault(id).Y);
+                var r = new Rect(c.X is { } x ? ox + x : cx + (c.Dx ?? 0), c.Y is { } y ? oy + y : cy + (c.Dy ?? 0),
                     c.Width ?? D(shape["width"]), c.Height ?? D(shape["height"]));
                 var asked = r;
                 if (IsInstanceHead(shape) && (c.Width is not null || c.Height is not null))
@@ -319,7 +322,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 }
                 copy["width"] = r.Width;
                 copy["height"] = r.Height;
-                moved = (r.X - D(shape["x"]), r.Y - D(shape["y"]));
+                moved = (r.X - cx, r.Y - cy);
                 sets.AddRange(Shapes.Placed(r));
                 if (isText && !content) sets.Add(("position-data", null));
                 if (c.Width is not null && ComponentInstance.AutoWidth(shape)) sets.Add(("grow-type", "fixed"));
@@ -343,12 +346,15 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
                 updates.Add(ComponentChanges.MovObjects(pageId, parentId, id, order == "front" ? (parentShape["shapes"] as JsonArray)?.Count ?? 0 : 0));
                 said.Add(order == "front" ? "to the front" : "to the back");
             }
+            if (moved != (0, 0)) shifts[id] = (shifts.GetValueOrDefault(id).X + moved.X, shifts.GetValueOrDefault(id).Y + moved.Y);
             if (moved != (0, 0) || stretched.Count > 0)
                 foreach (var (inner, o) in Within(objects, id))
                 {
+                    var before = shifts.GetValueOrDefault(inner);
+                    shifts[inner] = (before.X + moved.X, before.Y + moved.Y);
                     var follow = stretched.TryGetValue(inner, out var box)
                         ? Shapes.Placed(box with { X = box.X + moved.X, Y = box.Y + moved.Y }).Append(("touched", TouchedWith(o, "geometry-group"))).ToList()
-                        : Shapes.Moved(o, moved.X, moved.Y).ToList();
+                        : Shapes.Moved(o, shifts[inner].X, shifts[inner].Y).ToList();
                     if (Workspace.Str(o["type"]) == "text") follow.Add(("position-data", null));
                     if (stretched.ContainsKey(inner) && ComponentInstance.AutoWidth(o)) follow.Add(("grow-type", "fixed"));
                     updates.Add(ComponentChanges.ModObj(inner, pageId, follow.ToArray()));
@@ -413,7 +419,7 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
     }
 
     private async Task<Library?> ChangeInstanceAsync(ShapeChange c, Guid id, JsonObject shape, IReadOnlyDictionary<Guid, JsonObject> objects,
-        PenpotFile file, Guid pageId, Library? library, List<JsonObject> updates, List<string> lines, CancellationToken ct)
+        PenpotFile file, Guid pageId, Library? library, List<JsonObject> updates, List<string> lines, Dictionary<Guid, (double X, double Y)> shifts, CancellationToken ct)
     {
         static double D(JsonNode? n) => n?.GetValue<double>() ?? 0;
         var name = Workspace.Str(shape["name"]) ?? "";
@@ -457,8 +463,10 @@ public sealed class ChangeShapes(PenpotApi api, ClientProfile profile)
         var parentId = Guid.Parse(Workspace.Str(shape["parentId"])!);
         var index = (objects[parentId]["shapes"] as JsonArray ?? []).Select(k => Workspace.Str(k)).ToList().IndexOf(id.ToString());
         var frame = Guid.TryParse(Workspace.Str(shape["frameId"]), out var frameId) && frameId != id && objects.TryGetValue(frameId, out var frameShape) ? frameShape : null;
-        var (frameX, frameY) = frame is null ? (0.0, 0.0) : (D(frame["x"]), D(frame["y"]));
-        var place = new Rect(c.X is { } px ? frameX + px : D(shape["x"]) + (c.Dx ?? 0), c.Y is { } py ? frameY + py : D(shape["y"]) + (c.Dy ?? 0),
+        var frameShift = frame is null ? default : shifts.GetValueOrDefault(Guid.Parse(Workspace.Str(frame["id"])!));
+        var ownShift = shifts.GetValueOrDefault(id);
+        var (frameX, frameY) = frame is null ? (0.0, 0.0) : (D(frame["x"]) + frameShift.X, D(frame["y"]) + frameShift.Y);
+        var place = new Rect(c.X is { } px ? frameX + px : D(shape["x"]) + ownShift.X + (c.Dx ?? 0), c.Y is { } py ? frameY + py : D(shape["y"]) + ownShift.Y + (c.Dy ?? 0),
             c.Width ?? D(shape["width"]), c.Height ?? D(shape["height"]));
         var added = ComponentInstance.Instantiate(pageId, parentId, Guid.Parse(Workspace.Str(shape["frameId"])!), place.X, place.Y,
             switched.LibraryId, switched.Id, switched.Objects, switched.MainInstanceId);

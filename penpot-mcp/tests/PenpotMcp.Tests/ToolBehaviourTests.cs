@@ -224,6 +224,31 @@ public class ToolBehaviourTests
         Assert.Equal(10, e.Message.Split("« Row").Length - 1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Change_shapes_counts_the_x_and_y_of_a_child_from_its_board_after_the_board_moved_in_the_same_call(bool childFirst)
+    {
+        var w = await WorldWithExploration();
+        await DrawOnWork(w,
+            new ShapeSpec("board", "B", 50, 20, 300, 200),
+            new ShapeSpec("rectangle", "S", 30, 0, 10, 10, Inside: "B"),
+            new ShapeSpec("rectangle", "T", 5, 5, 10, 10, Inside: "B"));
+        var changes = new[]
+        {
+            new ShapeChange("B", Dx: 100, Y: 40), new ShapeChange("B", "S", X: 10, Y: 3), new ShapeChange("B", "T", Dx: 5),
+        };
+        await ChangeOnWork(w, childFirst ? changes.Reverse().ToArray() : changes);
+        var page = w.Fake.PageNamed(w.App, "Work");
+        var (board, s, t) = (Named(page, "B"), Named(page, "S"), Named(page, "T"));
+        Assert.Equal(150.0, board["x"]!.GetValue<double>());
+        Assert.Equal(160.0, s["x"]!.GetValue<double>());
+        Assert.Equal(43.0, s["y"]!.GetValue<double>());
+        Assert.Equal(160.0, t["x"]!.GetValue<double>());
+        Assert.Equal(45.0, t["y"]!.GetValue<double>());
+        Assert.Equal(160.0, t["selrect"]!["x"]!.GetValue<double>());
+    }
+
     [Fact]
     public async Task Change_shapes_renames_a_shape_and_refuses_the_name_of_a_visible_sibling()
     {
