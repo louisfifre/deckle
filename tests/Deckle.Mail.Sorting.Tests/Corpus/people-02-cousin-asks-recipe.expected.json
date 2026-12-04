@@ -5,7 +5,10 @@
   "place": "Triage",
   "acceptablePlaces": [],
   "setAsideReason": null,
-  "deadline": null,
+  "deadline": {
+    "day": "2026-12-06",
+    "time": null
+  },
   "matterNumbers": [],
   "titleMentionsAny": [
     "recette",

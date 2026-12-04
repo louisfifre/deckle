@@ -155,7 +155,9 @@ public class SortingEvaluation
         text.Append($"- Set-aside reason correct among expected SetAside: {Percent(expectedSetAside.Count(r => r.Reason == r.Case.Expected.SetAsideReason), expectedSetAside.Count)}\n");
         text.Append($"- Deadline: exact {rows.Count(r => r.DeadlineKind == "exact")}, wrong {rows.Count(r => r.DeadlineKind == "wrong")}, invented {rows.Count(r => r.DeadlineKind == "invented")}, missed {rows.Count(r => r.DeadlineKind == "missed")}\n");
         text.Append($"- Matter numbers recall: {Percent(rows.Sum(r => r.NumbersFound), numbersExpected)}\n");
-        text.Append($"- Title mentions one of titleMentionsAny: {Percent(rows.Count(r => r.TitleOk), n)}\n");
+        // An unreadable mail has no title to judge.
+        var titled = rows.Where(r => r.Outcome.Judgment.Unreadable is null).ToList();
+        text.Append($"- Title mentions one of titleMentionsAny (readable mails): {Percent(titled.Count(r => r.TitleOk), titled.Count)}\n");
         text.Append($"- Failures (engine error or unparsable reply): {failures.Count}{(failures.Count == 0 ? "" : " — " + string.Join("; ", failures.Select(r => r.Case.Id + ": " + r.Outcome.Failure)))}\n");
         text.Append(times.Count == 0
             ? "- Time per mail: n/a\n"

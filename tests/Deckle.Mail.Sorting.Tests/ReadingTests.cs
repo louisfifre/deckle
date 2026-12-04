@@ -47,6 +47,8 @@ public class ReadingTests
         Assert.True(
             expected.Place == MailPlace.SetAside || !expected.AcceptablePlaces.Contains(MailPlace.SetAside),
             $"{id}: a mail that is not set aside never accepts SetAside");
+        // The core gives a deadline only to a mail that asks (MailJudgment.Asks).
+        Assert.True(expected.Deadline is null || expected.Place == MailPlace.Triage, $"{id}: only a mail that asks has a deadline");
 
         using var stream = File.OpenRead(corpusCase.EmlPath);
         var message = MimeKit.MimeMessage.Load(stream, TestContext.Current.CancellationToken);

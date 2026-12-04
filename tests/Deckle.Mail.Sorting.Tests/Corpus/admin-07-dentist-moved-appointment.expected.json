@@ -7,10 +7,7 @@
     "Triage"
   ],
   "setAsideReason": null,
-  "deadline": {
-    "day": "2026-12-11",
-    "time": "09:00"
-  },
+  "deadline": null,
   "matterNumbers": [],
   "titleMentionsAny": [
     "appointment",

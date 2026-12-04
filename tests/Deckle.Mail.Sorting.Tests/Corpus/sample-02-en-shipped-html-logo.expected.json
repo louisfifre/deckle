@@ -1,13 +1,21 @@
 {
   "language": "en",
   "kind": "delivery",
-  "why": "An HTML-only English mail whose logo is an inline cid image, so it carries no attachment.",
-  "place": "Information",
-  "acceptablePlaces": [],
-  "setAsideReason": null,
+  "why": "An HTML-only English shipping notice whose logo is an inline cid image: no attachment; like any shipping confirmation, Receipt with Information tolerated.",
+  "place": "SetAside",
+  "acceptablePlaces": [
+    "Information"
+  ],
+  "setAsideReason": "Receipt",
   "deadline": null,
-  "matterNumbers": ["NB-77120"],
-  "titleMentionsAny": ["order", "shipped", "arrive"],
+  "matterNumbers": [
+    "NB-77120"
+  ],
+  "titleMentionsAny": [
+    "order",
+    "shipped",
+    "arrive"
+  ],
   "reading": {
     "hasAttachment": false,
     "senderVerified": true,

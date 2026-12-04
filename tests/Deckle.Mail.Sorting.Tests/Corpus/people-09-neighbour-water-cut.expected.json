@@ -5,10 +5,7 @@
   "place": "Information",
   "acceptablePlaces": [],
   "setAsideReason": null,
-  "deadline": {
-    "day": "2026-12-01",
-    "time": "12:00"
-  },
+  "deadline": null,
   "matterNumbers": [],
   "titleMentionsAny": [
     "eau",

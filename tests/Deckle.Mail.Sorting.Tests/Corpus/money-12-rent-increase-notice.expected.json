@@ -1,11 +1,16 @@
 {
   "language": "fr",
   "kind": "admin",
-  "why": "A rent increase announced by the landlord agency is a change of contract terms: Information.",
-  "place": "Information",
-  "acceptablePlaces": [],
+  "why": "A rent revision that needs no reply but asks the owner to adjust their standing order from January: Triage, Information tolerated.",
+  "place": "Triage",
+  "acceptablePlaces": [
+    "Information"
+  ],
   "setAsideReason": null,
-  "deadline": null,
+  "deadline": {
+    "day": "2027-01-01",
+    "time": null
+  },
   "matterNumbers": [
     "B-2019-0457"
   ],
