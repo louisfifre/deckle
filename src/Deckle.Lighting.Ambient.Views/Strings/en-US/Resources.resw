@@ -192,8 +192,15 @@
   <data name="AmbientMinBrightnessCard.Header" xml:space="preserve">
     <value>Level</value>
   </data>
+  <!-- Each of the four sliders says what more and what less change: their
+       numbers mean nothing on their own (Louis, 2026-12-06, after the
+       descriptions were cut on 2026-11-13). The neutral value is part of the
+       effect, so it is named. -->
   <data name="AmbientSmoothingCard.Header" xml:space="preserve">
     <value>Reaction speed</value>
+  </data>
+  <data name="AmbientSmoothingCard.Description" xml:space="preserve">
+    <value>How fast the lights follow the screen. A lower value smooths each change, so the lights glide from one colour to the next. A higher value follows sooner, and 1 follows every change at once.</value>
   </data>
   <data name="AmbientChangeThresholdCard.Header" xml:space="preserve">
     <value>Change threshold</value>
@@ -204,8 +211,14 @@
   <data name="AmbientExposureCard.Header" xml:space="preserve">
     <value>Exposure</value>
   </data>
+  <data name="AmbientExposureCard.Description" xml:space="preserve">
+    <value>Brightens or darkens the picture before it reaches the lights. Each +1 EV doubles the light and each −1 EV halves it. 0 leaves the picture as it is.</value>
+  </data>
   <data name="AmbientSaturationCard.Header" xml:space="preserve">
     <value>Saturation</value>
+  </data>
+  <data name="AmbientSaturationCard.Description" xml:space="preserve">
+    <value>How strong the colours of the lights are. Above 1 they are more vivid than the screen's, below 1 they turn towards grey, and 1 keeps the screen's own.</value>
   </data>
 
   <!-- ── Configuration : capture and Hue bridge pairing ────── -->
