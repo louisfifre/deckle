@@ -111,7 +111,7 @@ public sealed partial class AmbientEngine : IAsyncDisposable
     // Null when no cleanup is in flight (cold-start state).
     private Task? _stopCleanupTask;
 
-    private Dictionary<string, (int R, int G, int B)>? _multiLastPushed;
+    private Dictionary<string, LightColor>? _multiLastPushed;
 
     private IReadOnlyList<LightDescriptor>? _multiLights;
 

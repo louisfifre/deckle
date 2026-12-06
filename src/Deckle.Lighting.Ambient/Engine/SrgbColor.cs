@@ -5,10 +5,10 @@ namespace Deckle.Lighting.Ambient;
 
 // The colour the ambient path works on between the sampler and the push :
 // three sRGB-encoded channels in [0, 1], kept in float so no stage rounds
-// to 8 bits. Encoded (not linear) because the brightness curve, the floor
+// early. Encoded (not linear) because the brightness curve, the floor
 // and the smoothing are defined on encoded values (an encoded 1.0 is the
-// byte 255). Quantize is the single rounding to the 8-bit LightColor the
-// transports take.
+// byte 255). Quantize is the single rounding, to the 16 bits per channel
+// of the LightColor the transports take.
 internal readonly record struct SrgbColor(float R, float G, float B)
 {
     public static SrgbColor Black => default;
@@ -30,11 +30,11 @@ internal readonly record struct SrgbColor(float R, float G, float B)
         => new(Math.Clamp(R * factor, 0f, 1f), Math.Clamp(G * factor, 0f, 1f), Math.Clamp(B * factor, 0f, 1f));
 
     public LightColor Quantize()
-        => new(ToByte(R), ToByte(G), ToByte(B));
+        => LightColor.From16Bit(To16Bit(R), To16Bit(G), To16Bit(B));
 
     private static float Encode(float linear)
         => Math.Clamp(ColorSpace.LinearToSrgb(linear), 0f, 1f);
 
-    private static byte ToByte(float encoded)
-        => (byte)Math.Clamp((int)MathF.Round(encoded * 255f), 0, 255);
+    private static ushort To16Bit(float encoded)
+        => (ushort)Math.Clamp((int)MathF.Round(encoded * 65535f), 0, 65535);
 }

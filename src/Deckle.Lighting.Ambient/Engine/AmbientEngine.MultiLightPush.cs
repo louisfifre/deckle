@@ -106,7 +106,7 @@ public sealed partial class AmbientEngine
             // batched event fires once at the end of the loop.
             PublishMultiEmitted(light.Id, targetColor);
 
-            var prev = _multiLastPushed.TryGetValue(light.Id, out var last) ? last : (-1, -1, -1);
+            LightColor? prev = _multiLastPushed.TryGetValue(light.Id, out var last) ? last : null;
             var decision = AmbientPushGate.Decide(
                 targetColor,
                 prev,
@@ -122,7 +122,7 @@ public sealed partial class AmbientEngine
             // A hold re-sends the light's last pushed colour so every
             // mapped light stays in the streamed frame.
             toPush[light.Id] = decision == AmbientPushDecision.HoldPrevious
-                ? AmbientPushGate.PreviousColor(prev)
+                ? prev!.Value
                 : targetColor;
         }
 
@@ -155,7 +155,7 @@ public sealed partial class AmbientEngine
                 (_hbPushDurationsMs ??= new List<double>(128)).Add(pushMs);
 
             foreach (var (id, pushedColor) in toPush)
-                _multiLastPushed[id] = (pushedColor.R, pushedColor.G, pushedColor.B);
+                _multiLastPushed[id] = pushedColor;
             _pushedCount++;
             if (heartbeatDetailEnabled) _hbPushed++;
             if (pushDetailEnabled)

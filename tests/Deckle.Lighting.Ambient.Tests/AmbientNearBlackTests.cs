@@ -5,8 +5,8 @@ using Xunit;
 namespace Deckle.Lighting.Ambient.Tests;
 
 // Near-black behaviour of the colour path : the black gate, and what the
-// 8-bit output does on dark sequences once tuning, smoothing and the
-// single quantisation run together.
+// output does on dark sequences once tuning, smoothing and the single
+// quantisation run together.
 [Trait("Category", "unit")]
 public sealed class AmbientNearBlackTests
 {
@@ -47,6 +47,36 @@ public sealed class AmbientNearBlackTests
 
         byte floor = (byte)settings.MinBrightness;
         Assert.Equal(new LightColor(floor, floor, floor), tuned.Quantize());
+    }
+
+    // The levels near black are counted in byte steps, the ones the lamps
+    // were tuned on, although the colours carry 16 bits: a lit lamp keeps
+    // its brightest channel at one byte step at least.
+    [Fact]
+    public void ALitLampNeverGoesUnderOneByteStep()
+    {
+        var latch = new AmbientBlackLatch();
+        latch.Quantize("light", new SrgbColor(0.5f, 0.5f, 0.5f));
+
+        LightColor dim = latch.Quantize("light", new SrgbColor(0.4f / 255f, 0.2f / 255f, 0f));
+
+        Assert.Equal(new LightColor(1, 0, 0).R16, dim.R16);
+        Assert.InRange(dim.G16, 1, dim.R16 - 1);
+        Assert.Equal(0, dim.B16);
+    }
+
+    // Above that step the output is finer than bytes: two levels a third of
+    // a byte step apart reach the lamp as two colours.
+    [Fact]
+    public void LevelsCloserThanAByteStepReachTheLampAsDifferentColours()
+    {
+        var latch = new AmbientBlackLatch();
+
+        LightColor lower = latch.Quantize("light", new SrgbColor(10.0f / 255f, 10.0f / 255f, 10.0f / 255f));
+        LightColor higher = latch.Quantize("light", new SrgbColor(10.3f / 255f, 10.3f / 255f, 10.3f / 255f));
+
+        Assert.NotEqual(lower, higher);
+        Assert.Equal(lower.R, higher.R);
     }
 
     public static TheoryData<bool, bool> CurveAndAlphaSources => new()
@@ -94,11 +124,11 @@ public sealed class AmbientNearBlackTests
     }
 
     // Under the gamma-like curve (0.42, 0, 1, 1), 6/255 maps to ~0.26/255 and
-    // 10/255 to ~0.71/255 : one on each side of the half step (0.5/255) at
-    // which plain rounding turns a value into black. A grey sequence that
-    // switches between them every half second makes the smoothed value
-    // cross that boundary again and again, while the whole swing stays
-    // inside the latch's band (enter black below 0.25/255, leave above
+    // 10/255 to ~0.71/255 : one on each side of the half step (0.5/255), the
+    // single level at which a lamp without the latch goes black. A grey
+    // sequence that switches between them every half second makes the
+    // smoothed value cross that level again and again, while the whole swing
+    // stays inside the latch's band (enter black below 0.25/255, leave above
     // 0.75/255), so the latch has no reason to toggle.
     private const byte BelowHalfStepLevel = 6;
     private const byte AboveHalfStepLevel = 10;
@@ -115,15 +145,20 @@ public sealed class AmbientNearBlackTests
             => frame / SwitchEveryFrames % 2 == 0 ? BelowHalfStepLevel : AboveHalfStepLevel;
 
         var latched = Simulate(LevelAtFrame, ambientCurve: false, ambientAlpha, new AmbientBlackLatch().Quantize);
-        var rounded = Simulate(LevelAtFrame, ambientCurve: false, ambientAlpha, (_, smoothed) => smoothed.Quantize());
+        var singleLevel = Simulate(LevelAtFrame, ambientCurve: false, ambientAlpha, BlackUnderHalfAStep);
 
-        // The sequence is faulty for plain rounding : without the latch the
-        // lamp goes on and off with the smoothed value.
+        // The sequence is faulty for a single black level : without the
+        // latch the lamp goes on and off with the smoothed value.
         Assert.True(
-            CountBlackToggles(rounded.Skip(SettlingTicks).ToList()) >= 2,
-            "plain rounding was expected to toggle black at the boundary");
+            CountBlackToggles(singleLevel.Skip(SettlingTicks).ToList()) >= 2,
+            "a single black level was expected to toggle at the boundary");
         Assert.InRange(CountBlackToggles(latched.Skip(SettlingTicks).ToList()), 0, 1);
     }
+
+    // What rounding to bytes did before the latch: black under half a byte
+    // step, lit above it, with nothing between the two.
+    private static LightColor BlackUnderHalfAStep(string key, SrgbColor smoothed)
+        => smoothed.Max < 0.5f / 255f ? LightColor.Black : smoothed.Quantize();
 
     private static List<LightColor> Simulate(Func<int, byte> encodedLevelAtFrame, bool ambientCurve, bool ambientAlpha)
         => Simulate(encodedLevelAtFrame, ambientCurve, ambientAlpha, new AmbientBlackLatch().Quantize);
