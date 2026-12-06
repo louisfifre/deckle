@@ -51,7 +51,7 @@ public sealed partial class AmbientEngine
                 // The engine stops driving this light : forget its trail
                 // so a later remap starts from the new zone's colour
                 // instead of fading from a stale one, and its first
-                // push goes out whatever the threshold.
+                // push goes out at once.
                 _smoother.Reset(light.Id);
                 _blackLatch.Reset(light.Id);
                 _multiLastPushed.Remove(light.Id);
@@ -110,7 +110,6 @@ public sealed partial class AmbientEngine
             var decision = AmbientPushGate.Decide(
                 targetColor,
                 prev,
-                _changeThreshold,
                 _requiresContinuousColorUpdates);
 
             if (decision == AmbientPushDecision.Drop)
