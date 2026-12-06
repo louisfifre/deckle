@@ -67,9 +67,11 @@ public partial class AmbientViewModel
     // value the section is about, so it opens it: Louis, 2026-10-14, reversing
     // the "instrument last" order for this page), then the
     // brightness floor (its switch and its level, drawn on the curve as a guide
-    // while it is on), reaction speed, exposure, saturation. The change
-    // threshold, an engine optimisation nobody tunes, is no longer exposed
-    // (triage of 2026-10-14).
+    // while it is on), reaction speed, change threshold, exposure, saturation.
+    // The change threshold left the page at the triage of 2026-10-14 as an
+    // engine optimisation nobody tunes, and is back (Louis, 2026-12-06): it
+    // decides whether a slow fade reaches the lamps as steps. It sits after
+    // reaction speed, the other value that shapes how a change arrives.
     public IReadOnlyList<SettingDescriptor> TuningSettings =>
     [
         Setting.Curve(
@@ -116,6 +118,12 @@ public partial class AmbientViewModel
             value => SmoothingAlpha = value,
             new MagnitudeArgs(0.05, 1),
             defaultValue: () => new AmbientSettings().SmoothingAlpha),
+        Setting.Magnitude(
+            "AmbientChangeThresholdCard",
+            () => ChangeThreshold,
+            value => ChangeThreshold = (int)Math.Round(value),
+            new MagnitudeArgs(0, 30, Integer: true),
+            defaultValue: () => new AmbientSettings().ChangeThreshold),
         Setting.Magnitude(
             "AmbientExposureCard",
             () => ExposureEv,

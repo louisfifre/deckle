@@ -178,7 +178,7 @@ public sealed partial class AmbientEngine
                     $"{_output.GetType().Name} cannot address single lights.");
             _multiLights = await multi.ListLightsAsync(ct).ConfigureAwait(false);
             ThrowIfStartAbortRequested();
-            _multiLastPushed = new Dictionary<string, (int, int, int)>(_multiLights.Count);
+            _multiLastPushed = new Dictionary<string, LightColor>(_multiLights.Count);
             _suggestedZones = LightPlacementResolver.SuggestZones(
                 area, _multiLights.Select(l => l.Id).ToArray());
 

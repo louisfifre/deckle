@@ -36,6 +36,20 @@ public sealed class HueEntertainmentFrameBuilderTests
             frame[52..]);
     }
 
+    // The stream takes 16 bits per channel, most significant byte first: a
+    // colour finer than a byte keeps its low byte on the wire.
+    [Fact]
+    public void BuildFramesWritesEachChannelOnSixteenBitsHighByteFirst()
+    {
+        var frames = HueEntertainmentFrameBuilder.BuildFrames(
+            "00112233-4455-6677-8899-aabbccddeeff",
+            [new HueEntertainmentChannelColor(3, LightColor.From16Bit(0x1234, 0x00FF, 0xFF00))]);
+
+        Assert.Equal(
+            new byte[] { 0x03, 0x12, 0x34, 0x00, 0xFF, 0xFF, 0x00 },
+            frames[0][52..]);
+    }
+
     [Fact]
     public void BuildFramesSplitsAfterTwentyChannels()
     {

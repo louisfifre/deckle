@@ -2,13 +2,18 @@ using Deckle.Lighting;
 
 namespace Deckle.Lighting.Ambient;
 
-// The single quantisation to 8 bits, with a black latch per key (a light
-// id). Plain rounding sends any max channel under half a step
-// (0.5/255) to black, so under a shadow-crushing curve a steady dark but
-// non-black frame would turn the lamp off. The latch splits that threshold
-// in two : a lit key goes black only below EnterBlack, a black key lights
-// again only above LeaveBlack, and while lit a value that would round to
-// black is lifted to one step (1/255).
+// The single quantisation, with a black latch per key (a light id). A lamp
+// turns off at one level and a value that hovers around it would switch
+// the lamp on and off, so under a shadow-crushing curve a steady dark but
+// non-black frame could flicker. The latch splits that level in two : a
+// lit key goes black only below EnterBlack, a black key lights again only
+// above LeaveBlack, and while lit the brightest channel never goes under
+// one byte step (1/255).
+//
+// The band and the step are counted in byte steps on purpose, although the
+// output has 16 bits per channel since 2026-12-06 : they are the levels the
+// near-black behaviour was tuned on at the lamps, and the finer output
+// changes nothing under them.
 //
 // An exactly black source smooths down to 0 and always ends black. With
 // the floor on, values never come near this band.
@@ -32,10 +37,9 @@ internal sealed class AmbientBlackLatch
 
         if (!lit) return LightColor.Black;
 
-        LightColor quantized = color.Quantize();
-        return quantized == LightColor.Black
+        return max < OneStep
             ? color.Scale(OneStep / max).Quantize()
-            : quantized;
+            : color.Quantize();
     }
 
     public void Reset(string key) => _lit.Remove(key);
