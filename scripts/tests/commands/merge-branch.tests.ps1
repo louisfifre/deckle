@@ -139,6 +139,9 @@ try {
     Assert-True ((Get-GateSelfCheckState -ExitCode -1073741571 -Log @('self-check: VOID')) -eq 'red') 'a crash is red whatever the log says'
     Assert-True ((Get-GateSelfCheckState -ExitCode 1 -Log @('self-check: VOID', 'self-check: FAILED')) -eq 'red') 'only the last line of the run gives its verdict'
     Assert-True ((Get-GateSelfCheckState -ExitCode 1) -eq 'red') 'a run with no log is red'
+    # 2026-12-06: the app crashed with 0xC0000602 before its first capture, the lock screen up.
+    Assert-True ((Get-GateSelfCheckState -ExitCode -1073740286 -Log @('self-check: FAILED') -DesktopHidden) -eq 'not measured') 'a self-check that fails while the session is locked is not measured, not red'
+    Assert-True ((Get-GateSelfCheckState -ExitCode 0 -DesktopHidden) -eq 'green') 'a self-check that passes while the session is locked is still green'
 
     # A not-measured self-check leaves the record as a step never reached: the
     # 15:49 run of 2026-11-30 (screen off) beside a green run of the same tree.

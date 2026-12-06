@@ -161,13 +161,29 @@ function Invoke-GateCrateTests {
 # 17:16, every capture plain white). Such a run says nothing of the code, so it
 # is neither red nor green: it must not count in the stability record, and it
 # still refuses the merge, since nothing was seen.
+# A locked session can do worse than blank captures: on 2026-12-06 the app
+# crashed with 0xC0000602 before its first capture, with the lock screen up
+# (LogonUI running, no foreground window), and an old build of main crashed the
+# same way. A run that fails while the session is locked is therefore not
+# measured either, whatever its exit code.
 function Get-GateSelfCheckState {
-    param([Parameter(Mandatory)][int]$ExitCode, [string[]]$Log = @())
+    param([Parameter(Mandatory)][int]$ExitCode, [string[]]$Log = @(), [switch]$DesktopHidden)
 
     if ($ExitCode -eq 0) { return 'green' }
+    if ($DesktopHidden) { return 'not measured' }
     $last = @($Log | Where-Object { $_.Trim() } | Select-Object -Last 1)
     if ($ExitCode -eq 1 -and $last.Count -eq 1 -and $last[0].Trim() -eq 'self-check: VOID') { return 'not measured' }
     return 'red'
+}
+
+# Whether the app the gate starts cannot show a window a person would see:
+# the session this process runs in shows the lock screen (LogonUI runs in it
+# only while it is locked), or it is session 0, the services' session, which
+# has no desktop at all (an agent started through a service lands there).
+function Test-GateDesktopHidden {
+    $session = (Get-Process -Id $PID).SessionId
+    if ($session -eq 0) { return $true }
+    return @(Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session }).Count -gt 0
 }
 
 # The checks that proved unstable on this tree: a check is unstable when it
@@ -208,4 +224,4 @@ function Format-GateTable {
     return @($lines)
 }
 
-Export-ModuleMember -Function Get-GateTouchedApps, Get-GateTouchedCrates, Invoke-GateCrateTests, Get-GateUnstableChecks, Get-GateSelfCheckState, Format-GateTable
+Export-ModuleMember -Function Get-GateTouchedApps, Get-GateTouchedCrates, Invoke-GateCrateTests, Get-GateUnstableChecks, Get-GateSelfCheckState, Test-GateDesktopHidden, Format-GateTable
