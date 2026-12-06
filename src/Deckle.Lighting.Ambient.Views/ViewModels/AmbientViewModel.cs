@@ -43,6 +43,9 @@ public partial class AmbientViewModel : ObservableObject
     [ObservableProperty]
     public partial double SmoothingAlpha { get; set; }
 
+    [ObservableProperty]
+    public partial int ChangeThreshold { get; set; }
+
     // ── Brightness floor ───────────────────────────────────────────────────
 
     [ObservableProperty]
@@ -79,7 +82,7 @@ public partial class AmbientViewModel : ObservableObject
 
     // ── Command-enable flag ──────────────────────────────────────────────────
     //
-    // Enabled only when the tuning surface (the seven tuning values, floor,
+    // Enabled only when the tuning surface (the eight tuning values, floor,
     // zone sampling) differs from
     // the shipping defaults — drives the Reset all button in the page's title
     // row. Recomputed on every Load(), and every live-save edit round-trips
@@ -167,6 +170,14 @@ public partial class AmbientViewModel : ObservableObject
         AmbientSettingsService.Instance.Save();
     }
 
+    partial void OnChangeThresholdChanged(int value)
+    {
+        if (_isSyncing) return;
+        DeckleAmbientSource.Log.TuningChanged("ChangeThreshold", value.ToString());
+        AmbientSettingsService.Instance.Current.ChangeThreshold = value;
+        AmbientSettingsService.Instance.Save();
+    }
+
     partial void OnBorderModeChanged(BorderThicknessMode value)
     {
         if (_isSyncing) return;
@@ -216,6 +227,7 @@ public partial class AmbientViewModel : ObservableObject
         BrightnessCurveX2      = d.BrightnessCurveX2;
         BrightnessCurveY2      = d.BrightnessCurveY2;
         SmoothingAlpha         = d.SmoothingAlpha;
+        ChangeThreshold        = d.ChangeThreshold;
         BorderMode             = d.BorderMode;
         BorderDepth            = d.BorderDepth;
         BorderCells            = d.BorderCells;
@@ -240,6 +252,7 @@ public partial class AmbientViewModel : ObservableObject
             BrightnessCurveX2     = s.BrightnessCurveX2;
             BrightnessCurveY2     = s.BrightnessCurveY2;
             SmoothingAlpha        = s.SmoothingAlpha;
+            ChangeThreshold       = s.ChangeThreshold;
             BorderMode            = s.BorderMode;
             BorderDepth           = s.BorderDepth;
             BorderCells           = s.BorderCells;
@@ -254,7 +267,7 @@ public partial class AmbientViewModel : ObservableObject
 
     // ── Reset to defaults ────────────────────────────────────────────────────
     //
-    // Snaps the tuning surface back to the shipping defaults: the seven
+    // Snaps the tuning surface back to the shipping defaults: the eight
     // tuning values, the floor and the zone-sampling band.
     // Connection state (bridge pairing, last group, monitor), the per-light
     // rows (LightZones, LightBrightness) and the pipeline on/off flag
@@ -275,6 +288,7 @@ public partial class AmbientViewModel : ObservableObject
         cur.BrightnessCurveX2    = d.BrightnessCurveX2;
         cur.BrightnessCurveY2    = d.BrightnessCurveY2;
         cur.SmoothingAlpha       = d.SmoothingAlpha;
+        cur.ChangeThreshold      = d.ChangeThreshold;
         cur.MinBrightnessEnabled = d.MinBrightnessEnabled;
         cur.MinBrightness        = d.MinBrightness;
         ApplyZoneSamplingDefaults(cur, d);
@@ -306,6 +320,7 @@ public partial class AmbientViewModel : ObservableObject
             s.BrightnessCurveX2     != d.BrightnessCurveX2 ||
             s.BrightnessCurveY2     != d.BrightnessCurveY2 ||
             s.SmoothingAlpha        != d.SmoothingAlpha ||
+            s.ChangeThreshold       != d.ChangeThreshold ||
             s.MinBrightnessEnabled  != d.MinBrightnessEnabled ||
             s.MinBrightness         != d.MinBrightness ||
             s.BorderMode            != d.BorderMode ||

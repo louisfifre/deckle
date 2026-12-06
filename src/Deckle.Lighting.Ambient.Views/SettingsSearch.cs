@@ -35,6 +35,7 @@ public static class SettingsSearch
         new() { LabelKey = "AmbientBrightnessCurveCard", Keywords = ["curve", "bezier", "response", "shadows"] },
         new() { LabelKey = "AmbientMinBrightnessGroup", Keywords = ["minimum brightness", "floor", "dark scenes"] },
         new() { LabelKey = "AmbientSmoothingCard", Keywords = ["smoothing", "speed", "fade", "lag"] },
+        new() { LabelKey = "AmbientChangeThresholdCard", Keywords = ["threshold", "steps", "flicker", "steady"] },
         new() { LabelKey = "AmbientExposureCard", Keywords = ["ev", "brightness", "hdr"] },
         new() { LabelKey = "AmbientSaturationCard", Keywords = ["vivid", "colour", "color", "chroma"] },
         new() { LabelKey = "AmbientMonitorCard", Keywords = ["monitor", "screen", "display"] },

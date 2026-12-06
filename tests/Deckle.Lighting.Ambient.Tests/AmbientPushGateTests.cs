@@ -50,6 +50,21 @@ public sealed class AmbientPushGateTests
         Assert.Equal(AmbientPushDecision.PushNew, decision);
     }
 
+    // The person sets the threshold to 0 to see a slow fade without steps.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AThresholdOfZeroFollowsTheSmallestChange(bool continuous)
+    {
+        var decision = AmbientPushGate.Decide(
+            new LightColor(11, 10, 10),
+            (10, 10, 10),
+            threshold: 0,
+            continuous);
+
+        Assert.Equal(AmbientPushDecision.PushNew, decision);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

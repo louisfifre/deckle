@@ -17,8 +17,9 @@ internal enum AmbientPushDecision
     Drop,
 }
 
-// ChangeThreshold, on every transport. A change is the sum of absolute
-// channel deltas against the last pushed colour, on the 0-765 scale.
+// The change threshold (AmbientSettings.ChangeThreshold), on every
+// transport. A change is the sum of absolute channel deltas against the
+// last pushed colour, on the 0-765 scale.
 //
 //   - The first push after start always goes out (no previous colour).
 //   - A change to exact black always goes out, so a lamp can always turn
@@ -36,12 +37,6 @@ internal enum AmbientPushDecision
 // fault.
 internal static class AmbientPushGate
 {
-    /// <summary>The sum-of-absolute-channel-deltas threshold, on the 0-765
-    /// scale: a change under it is held or dropped, a change at or above it
-    /// goes out. It is fixed in code; no setting changes it. On a slow fade
-    /// it shows as small steps.</summary>
-    public const int ChangeThreshold = 8;
-
     public static AmbientPushDecision Decide(
         LightColor target,
         (int R, int G, int B) previous,

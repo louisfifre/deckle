@@ -110,7 +110,7 @@ public sealed partial class AmbientEngine
             var decision = AmbientPushGate.Decide(
                 targetColor,
                 prev,
-                AmbientPushGate.ChangeThreshold,
+                _changeThreshold,
                 _requiresContinuousColorUpdates);
 
             if (decision == AmbientPushDecision.Drop)

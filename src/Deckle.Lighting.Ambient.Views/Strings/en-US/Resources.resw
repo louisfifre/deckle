@@ -118,7 +118,7 @@
 
   <!-- AmbientPage strings consumed via x:Uid. Master state +
        Behaviour (colour per zone) + Fine tuning (Brightness
-       curve / floor / Reaction speed / Exposure /
+       curve / floor / Reaction speed / Change threshold / Exposure /
        Saturation) + Configuration (display, Hue bridge
        pairing). The live preview and the per-light rows (zone,
        brightness, Identify) follow further down. -->
@@ -194,6 +194,12 @@
   </data>
   <data name="AmbientSmoothingCard.Header" xml:space="preserve">
     <value>Reaction speed</value>
+  </data>
+  <data name="AmbientChangeThresholdCard.Header" xml:space="preserve">
+    <value>Change threshold</value>
+  </data>
+  <data name="AmbientChangeThresholdCard.Description" xml:space="preserve">
+    <value>The smallest colour change the lights follow. A higher value keeps the lights steady on a still picture, and shows a slow fade as steps. A lower value follows finer changes, and 0 follows every one.</value>
   </data>
   <data name="AmbientExposureCard.Header" xml:space="preserve">
     <value>Exposure</value>
