@@ -45,8 +45,9 @@
 #      worktrees, never committed). A check that failed once and passed once on
 #      the same tree is unstable, and the gate refuses until the tree changes.
 #   4. A self-check whose captures are blank saw nothing (the screen off, the
-#      session locked): it is "not measured", stays out of that record, and
-#      still refuses the merge, saying to turn the screen on.
+#      session locked), and one that fails while the session is locked says
+#      nothing of the code: it is "not measured", stays out of that record,
+#      and still refuses the merge, saying to turn the screen on and unlock.
 
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -258,14 +259,17 @@ foreach ($app in $apps) {
     Write-Host "merge gate: self-check of $($app.App)..."
     $out = Join-Path $runDir "self-check-$($app.App)"
     $log = Join-Path $runDir "self-check-$($app.App).log"
+    $lockedBefore = Test-GateDesktopHidden
     $code = Invoke-Logged $log @('-File', (Join-Path $repo 'scripts\self-check.ps1'), '-App', $app.App, '-Target', $repo, '-OutputFolder', $out)
+    $locked = $lockedBefore -or (Test-GateDesktopHidden)
     $proof = "self-check.ps1 -App $($app.App), $(Get-Seconds $stepStart) s, captures in $out"
-    $state = Get-GateSelfCheckState -ExitCode $code -Log @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue)
+    $state = Get-GateSelfCheckState -ExitCode $code -Log @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue) -DesktopHidden:$locked
     if ($state -eq 'not measured') {
         # Neither red nor green: it leaves the stability record, as a step never reached.
         [void]$ran.Remove($step)
         $unmeasured = $step
-        Add-Row $check "$proof, log $log" 'not measured'
+        $why = if ($locked) { 'the session was locked or had no desktop' } else { 'its captures were blank' }
+        Add-Row $check "$proof, $why, log $log" 'not measured'
         Get-Content -LiteralPath $log | Where-Object { $_ -match '^FAILED' } | Select-Object -First 3 | ForEach-Object { $details.Add("  $($_.Trim())") }
     }
     elseif ($state -eq 'red') {
@@ -305,14 +309,14 @@ Write-Host ''
 if ($red -or $unmeasured -or $unstable.Count -gt 0) {
     $why = if ($red) { "$red is red" }
     elseif ($unstable.Count -gt 0) { 'a check is unstable: a flaky test blocks every merge until it is fixed' }
-    else { "$unmeasured was not measured: its captures were blank, so the app's windows were not seen" }
+    else { "$unmeasured was not measured: the screen was off or the session locked, so the app's windows were not seen" }
     Write-Host "REFUSED  $Branch at $short ($why; $minutes min)" -ForegroundColor Red
     $details | ForEach-Object { Write-Host $_ }
     if ($unstable.Count -gt 0) {
         Write-Host '         A test that counts events may race: read tests/process-wide-events.md'
     }
     if ($unmeasured -and -not $red -and $unstable.Count -eq 0) {
-        Write-Host '         The screen was off or the session locked: turn the screen on, unlock the session and run the gate again.'
+        Write-Host '         The screen was off, the session locked or without a desktop: turn the screen on, unlock the session and run the gate from it again.'
         Write-Host '         This run does not count against the tree in the stability record.'
     }
     Write-Host "         Logs: $runDir"

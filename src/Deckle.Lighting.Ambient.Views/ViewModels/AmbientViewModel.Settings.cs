@@ -70,8 +70,8 @@ public partial class AmbientViewModel
     // while it is on), reaction speed, change threshold, exposure, saturation.
     // The change threshold left the page at the triage of 2026-10-14 as an
     // engine optimisation nobody tunes, and is back (Louis, 2026-12-06): it
-    // decides whether a slow fade reaches the lamps as steps. It sits after
-    // reaction speed, the other value that shapes how a change arrives.
+    // keeps the lamps still on a still picture. It sits after reaction speed,
+    // the other value that shapes how a change arrives.
     public IReadOnlyList<SettingDescriptor> TuningSettings =>
     [
         Setting.Curve(

@@ -77,4 +77,60 @@ public sealed class AmbientColorSmootherTests
             Assert.InRange(channel, 0f, 1f);
         }
     }
+    // The change threshold acts on the colour the smoothing aims at, not on
+    // the smoothed colour: a slow fade reaches the lights as a glide on every
+    // tick, never as steps of the threshold's size (Louis, 2026-12-06).
+    [Fact]
+    [Trait("Category", "regression")]
+    public void ASlowFadeUnderAThresholdGlidesInsteadOfStepping()
+    {
+        const int Threshold = 8;
+        var smoother = new AmbientColorSmoother();
+        SrgbColor previous = smoother.Smooth(Key, new SrgbColor(0.2f, 0.2f, 0.2f), Alpha, Tick, Threshold);
+        float largestStep = 0f;
+        int movingTicks = 0;
+
+        for (int tick = 1; tick <= 200; tick++)
+        {
+            float level = 0.2f + tick * (1f / 255f) / 3f;
+            SrgbColor next = smoother.Smooth(Key, new SrgbColor(level, level, level), Alpha, Tick, Threshold);
+            largestStep = Math.Max(largestStep, Math.Abs(next.R - previous.R) * 255f);
+            if (next.R != previous.R) movingTicks++;
+            previous = next;
+        }
+
+        Assert.True(largestStep < 1f, $"largest step {largestStep} byte steps");
+        Assert.True(movingTicks > 190, $"moved on {movingTicks} of 200 ticks");
+    }
+
+    [Fact]
+    public void AChangeUnderTheThresholdKeepsTheLightStill()
+    {
+        var smoother = new AmbientColorSmoother();
+        SrgbColor grey = new(0.5f, 0.5f, 0.5f);
+        smoother.Smooth(Key, grey, Alpha, Tick, threshold: 8);
+
+        SrgbColor result = smoother.Smooth(Key, new SrgbColor(0.5f + 2f / 255f, 0.5f, 0.5f), Alpha, Tick, threshold: 8);
+
+        Assert.Equal(grey, result);
+    }
+
+    [Fact]
+    public void AChangeAtTheThresholdBecomesTheNewAim()
+    {
+        var smoother = new AmbientColorSmoother();
+        smoother.Smooth(Key, new SrgbColor(0.5f, 0.5f, 0.5f), 1.0, Tick, threshold: 8);
+        SrgbColor brighter = new(0.5f + 9f / 255f, 0.5f, 0.5f);
+
+        Assert.Equal(brighter, smoother.Smooth(Key, brighter, 1.0, Tick, threshold: 8));
+    }
+
+    [Fact]
+    public void ExactBlackIsAdoptedWhateverTheThreshold()
+    {
+        var smoother = new AmbientColorSmoother();
+        smoother.Smooth(Key, new SrgbColor(1f / 255f, 1f / 255f, 0f), 1.0, Tick, threshold: 30);
+
+        Assert.Equal(SrgbColor.Black, smoother.Smooth(Key, SrgbColor.Black, 1.0, Tick, threshold: 30));
+    }
 }

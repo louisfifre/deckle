@@ -25,4 +25,13 @@
 - **Cause:** `AmbientPushGate.ShouldDrop` returned false whenever the output was continuous, so the threshold was only read on Hue REST. The bypass existed because a continuous stream must send a colour on every tick, and dropping was the gate's only answer.
 - **Violated invariant:** Change threshold acts on every transport. Under the threshold a persistent output gets no push and a continuous output gets the previous pushed colour again (in multi mode, every mapped light stays in the frame); a change to exact black and the first push after start always go out.
 - **Recurrence cue:** A transport flag (`RequiresContinuousColorUpdates`, a preferred rate) that short-circuits a tuning gate instead of changing what the gate sends.
-- **Regression coverage:** `AmbientPushGateTests.ContinuousOutputsHoldThePreviousColourUnderTheThreshold` asserts a sub-threshold change on a continuous output is a hold of the previous colour, not a push of the new one.
+- **Regression coverage:** `AmbientPushGateTests.ContinuousOutputsHoldAnUnchangedColour` asserts an unchanged colour on a continuous output is a hold of the previous colour, not a drop. Since 2026-12-06 the threshold acts in `AmbientColorSmoother`, ahead of every transport (see the next note).
+
+## Change threshold turned a slow fade into steps
+
+- **Trigger:** Ambient Lighting with Change threshold above 0 (8 by default) on a slow fade on screen.
+- **Observed symptom:** The lamps moved by visible jumps during a slow fade; with the threshold at 0 the same fade was smooth (Louis at the lamps, 2026-12-06).
+- **Cause:** `AmbientPushGate` compared the smoothed, quantised colour with the last pushed one and held the old colour until the gap reached the threshold, so the smoothed fade went out only in jumps of the threshold's size, whatever the 16 bits the stream carries.
+- **Violated invariant:** The pipeline sends the smoothed colour at full resolution on every tick; the change threshold only decides which picture changes the smoothing aims at (comment in `AmbientColorSmoother`).
+- **Recurrence cue:** A threshold, deadband or rate limit placed after the smoothing or the quantisation.
+- **Regression coverage:** `AmbientColorSmootherTests.ASlowFadeUnderAThresholdGlidesInsteadOfStepping` feeds a fade of a third of a byte step per tick under a threshold of 8 and asserts no output step reaches one byte step and the output moves on nearly every tick; `AmbientPushGateTests.TheSmallestChangeGoesOut` asserts the gate passes a one-unit 16-bit change.

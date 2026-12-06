@@ -162,13 +162,14 @@ public sealed class AmbientSettings
 
     public double BrightnessCurveY2 { get; set; } = 0.67;
 
-    /// <summary>The smallest colour change a light follows, as the sum of
-    /// absolute channel deltas against the last pushed colour, on the 0-765
-    /// scale. A smaller change keeps the previous colour (AmbientPushGate);
-    /// a change to exact black always goes out. 0 follows every change. It
-    /// keeps a lamp steady on a still picture, and shows a slow fade as
-    /// steps of its own size. It was fixed in code from 2026-11-25 and is
-    /// a setting again (Louis, 2026-12-06).</summary>
+    /// <summary>The smallest picture change a light aims at, as the sum of
+    /// absolute channel deltas against its current aim, on the 0-765 scale.
+    /// It acts before the smoothing (AmbientColorSmoother): a smaller change
+    /// keeps the previous aim, so a lamp stays still on a still picture, and
+    /// the smoothing glides to each new aim, so a fade never shows steps of
+    /// the threshold's size. Exact black is always adopted. 0 aims at every
+    /// change. It was fixed in code from 2026-11-25 and is a setting again
+    /// (Louis, 2026-12-06).</summary>
     public int ChangeThreshold { get; set; } = 8;
 
     /// <summary>Exponential moving average factor applied to the colour
