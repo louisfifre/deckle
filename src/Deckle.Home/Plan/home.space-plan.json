@@ -23,7 +23,7 @@
     },
     {
       "key": "archive",
-      "name": "Archived",
+      "name": "Archive",
       "format": "checkbox"
     },
     {
