@@ -322,10 +322,14 @@ internal sealed class SpacePlanExecutor(
         string type = Str(obj, "type");
         var properties = new JsonObject { ["name"] = Str(obj, "name") };
         if (obj["properties"] is JsonObject given)
-            foreach ((string key, JsonNode? value) in given) properties[key] = value?.DeepClone();
+            foreach ((string key, JsonNode? value) in given) properties[key] = ResolveProperty(key, value);
         var body = new JsonObject { ["type"] = type, ["properties"] = properties };
+        if (obj["icon"] is { } icon) body["icon"] = icon.DeepClone();
+        bool hasBody = obj["blocks"] is JsonArray { Count: > 0 };
+        if (hasBody) body["blocks"] = PlanViews.BodyToWire((JsonArray)obj["blocks"]!, refs);
         string template = Str(obj, "template");
-        if (template == "none") body["template"] = "none";
+        // A body of its own replaces the type's default template, as on a page.
+        if (template == "none" || (hasBody && template.Length == 0)) body["template"] = "none";
         else if (template.Length > 0)
             body["template"] = _templateIds.TryGetValue(type + "/" + template, out string? tid)
                 ? tid : throw new InvalidOperationException($"Modèle « {template} » du type « {type} » introuvable.");
@@ -334,6 +338,34 @@ internal sealed class SpacePlanExecutor(
         refs.SetObject(Str(obj, "name"), id);
         await ReplacePlaceholderAsync(id, log, ct).ConfigureAwait(false);
         log.Add(step.Detail);
+    }
+
+    // « object:<Name> » becomes the id of the plan object or page of that name,
+    // alone or in an array. A property of format « objects » always goes as an
+    // array; one the plan read leaves out (assignee, linked_projects...) is taken
+    // for one when its value holds a reference. Other strings go unchanged.
+    private JsonNode? ResolveProperty(string key, JsonNode? value)
+    {
+        if (value is null) return null;
+        bool hadRef = false;
+        JsonNode? Resolve(JsonNode? node)
+        {
+            if (node is JsonValue v && v.TryGetValue(out string? s) && s.StartsWith("object:", StringComparison.Ordinal))
+            {
+                hadRef = true;
+                return refs.ObjectId(s["object:".Length..]);
+            }
+            return node?.DeepClone();
+        }
+
+        JsonNode? resolved = value is JsonArray array
+            ? new JsonArray(array.Select(Resolve).ToArray())
+            : Resolve(value);
+        string? format = (live.Plan["properties"] as JsonArray ?? []).OfType<JsonObject>()
+            .FirstOrDefault(p => Str(p, "key") == key) is { } known ? Str(known, "format") : null;
+        bool objects = format is null ? hadRef : string.Equals(format, "objects", StringComparison.OrdinalIgnoreCase);
+        if (objects && resolved is not JsonArray) return new JsonArray(resolved);
+        return resolved;
     }
 
     // A template carries the app's placeholder in its views' filters, where the

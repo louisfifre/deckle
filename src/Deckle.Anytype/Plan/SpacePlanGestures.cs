@@ -242,7 +242,12 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
                 if (!live.TypeIds.ContainsKey(type)) continue;
                 IReadOnlyList<AnytypeV2SearchRow> hits = await new AnytypeV2Searcher(api.V2, spaceId)
                     .SearchAllAsync(new AnytypeV2SearchRequest { Type = type, Query = name }, ct).ConfigureAwait(false);
-                if (hits.Any(h => h.Name == name)) existingObjects.Add(type + "|" + name);
+                if (hits.FirstOrDefault(h => h.Name == name) is { } hit)
+                {
+                    existingObjects.Add(type + "|" + name);
+                    // Kept so a later object that points at it still resolves.
+                    live.Refs.SetObject(name, hit.Id);
+                }
             }
 
         IReadOnlyList<PlanStep> steps = SpacePlanPlanner.Plan(
