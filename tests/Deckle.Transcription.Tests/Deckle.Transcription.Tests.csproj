@@ -4,4 +4,10 @@
     <ProjectReference Include="..\..\src\Deckle.Localization\Deckle.Localization.csproj" />
     <ProjectReference Include="..\..\src\Deckle.Audio\Deckle.Audio.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The reference speech the Silero cut system test says in noise. -->
+    <Content Include="..\..\src\Deckle.App\Assets\Sounds\speech.wav"
+             Link="Assets\Sounds\speech.wav"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
