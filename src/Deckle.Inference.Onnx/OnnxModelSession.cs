@@ -30,7 +30,11 @@ public sealed class OnnxModelSession : IDisposable
         ArgumentNullException.ThrowIfNull(sessionOptions);
 
         bool onDevice = sessionOptions.Target == OnnxExecutionTarget.DirectMl;
-        var options = new SessionOptions { ExecutionMode = ExecutionMode.ORT_SEQUENTIAL };
+        // No CPU memory arena: the arena keeps every buffer a pass allocates for the life of the
+        // session and never gives it back. The Parakeet encoder stays loaded between dictations, and
+        // its arena held more than 1 GB of activations on top of its weights (measured on 2026-12-09).
+        // Without it, a pass frees what it took when it ends, for a cost of a few percent per pass.
+        var options = new SessionOptions { ExecutionMode = ExecutionMode.ORT_SEQUENTIAL, EnableCpuMemArena = false };
         try
         {
             if (onDevice)
