@@ -10,8 +10,13 @@ namespace Deckle.Anytype;
 internal sealed class SpacePlanExecutor(
     AnytypeApiClient api,
     PlanApi v2,
-    SpacePlanRead live)
+    SpacePlanRead live,
+    SpacePlan? plan = null)
 {
+    // True when the plan declares the type with the layout « note ».
+    internal static bool IsNoteType(SpacePlan? plan, string type) =>
+        plan?.Manifest.Types.FirstOrDefault(t => t.Key == type)?.Layout == "note";
+
     private readonly LivePlanRefs refs = live.Refs;
 
     private readonly Dictionary<string, string> _templateIds = live.Templates
@@ -325,8 +330,23 @@ internal sealed class SpacePlanExecutor(
             foreach ((string key, JsonNode? value) in given) properties[key] = ResolveProperty(key, value);
         var body = new JsonObject { ["type"] = type, ["properties"] = properties };
         if (obj["icon"] is { } icon) body["icon"] = icon.DeepClone();
-        bool hasBody = obj["blocks"] is JsonArray { Count: > 0 };
-        if (hasBody) body["blocks"] = PlanViews.BodyToWire((JsonArray)obj["blocks"]!, refs);
+        var planBlocks = obj["blocks"] as JsonArray ?? [];
+        // A note has no title: Anytype drops its name, so the name goes first in the
+        // body, where a later apply finds it again by full-text search.
+        if (IsNoteType(plan, type))
+        {
+            string name = Str(obj, "name");
+            bool alreadyFirst = planBlocks.Count > 0 && planBlocks[0] is JsonObject first
+                && Str(first, "type") == "paragraph" && Str(first, "text") == name;
+            if (!alreadyFirst)
+            {
+                var withName = new JsonArray(new JsonObject { ["type"] = "paragraph", ["text"] = name });
+                foreach (JsonNode? block in planBlocks) withName.Add(block?.DeepClone());
+                planBlocks = withName;
+            }
+        }
+        bool hasBody = planBlocks.Count > 0;
+        if (hasBody) body["blocks"] = PlanViews.BodyToWire(planBlocks, refs);
         string template = Str(obj, "template");
         // A body of its own replaces the type's default template, as on a page.
         if (template == "none" || (hasBody && template.Length == 0)) body["template"] = "none";

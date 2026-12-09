@@ -152,6 +152,94 @@ public sealed class SpacePlanObjectTests
         Assert.Contains(SpacePlanValidator.Validate(plan), p => p.Contains("« nowhere »"));
     }
 
+    static JsonObject NotePlan(string objects) => JsonNode.Parse($$"""
+    {
+      "plan_version": 1,
+      "properties": [ { "key": "projects", "name": "Projects", "format": "objects" } ],
+      "types": [
+        { "key": "idea", "name": "Idea", "plural_name": "Ideas", "layout": "note" },
+        { "key": "ticket", "name": "Ticket", "plural_name": "Tickets", "layout": "basic", "properties": [ "projects" ] } ],
+      "objects": {{objects}}
+    }
+    """)!.AsObject();
+
+    [Fact]
+    public async Task ANoteObjectIsSentWithItsNameAsFirstParagraph()
+    {
+        SpacePlan plan = SpacePlan.Parse(NotePlan("""
+        [ { "type": "idea", "name": "Sell templates", "blocks": [ { "type": "paragraph", "text": "Details." } ] },
+          { "type": "idea", "name": "Already first", "blocks": [ { "type": "paragraph", "text": "Already first" }, { "type": "paragraph", "text": "More." } ] },
+          { "type": "ticket", "name": "Alpha", "blocks": [ { "type": "paragraph", "text": "Body." } ] } ]
+        """));
+
+        var server = new Recorder();
+        using var api = new AnytypeApiClient(
+            new AnytypeCredentials("http://127.0.0.1:31012", "2025-11-08", "test-bearer", "space-1"), endpointTrust: null, server);
+        var refs = new LivePlanRefs();
+        SpacePlanRead live = Live(plan, refs);
+        IReadOnlyList<PlanStep> steps = SpacePlanPlanner.Plan(plan, live.Plan, new HashSet<string>(), true, false)
+            .Where(s => s.Kind == "object_create").ToList();
+        await new SpacePlanExecutor(api, new PlanApi(api.V2, "space-1"), live, plan).RunAsync(steps, [], CancellationToken.None);
+
+        JsonArray first = server.Created[0]["blocks"]!.AsArray();
+        Assert.Equal(2, first.Count);
+        Assert.Equal("paragraph", first[0]!["type"]!.GetValue<string>());
+        Assert.Equal("Sell templates", first[0]!["text"]!.GetValue<string>());
+        Assert.Equal("Details.", first[1]!["text"]!.GetValue<string>());
+        Assert.Equal("Sell templates", server.Created[0]["properties"]!["name"]!.GetValue<string>());
+        Assert.Equal(2, server.Created[1]["blocks"]!.AsArray().Count);
+        // A type that is not a note keeps its body as written.
+        Assert.Single(server.Created[2]["blocks"]!.AsArray());
+    }
+
+    // Answers a search with one row of type « idea » whose name is empty.
+    sealed class NoteSearch : HttpMessageHandler
+    {
+        public List<JsonObject> Searches = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            string text = await request.Content!.ReadAsStringAsync(ct);
+            JsonObject body = JsonNode.Parse(text)!.AsObject();
+            Searches.Add(body);
+            var data = new JsonArray();
+            if (body["type"]?.GetValue<string>() == "idea")
+                data.Add(new JsonObject { ["id"] = Id('n'), ["name"] = "", ["type"] = "idea" });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    new JsonObject { ["data"] = data, ["has_more"] = false, ["total"] = data.Count }.ToJsonString(),
+                    System.Text.Encoding.UTF8, "application/json"),
+            };
+        }
+    }
+
+    [Fact]
+    public async Task AnExistingNoteWithAnEmptyNameIsFoundAndItsIdResolvesLaterReferences()
+    {
+        SpacePlan plan = SpacePlan.Parse(NotePlan("""
+        [ { "type": "idea", "name": "Sell templates" },
+          { "type": "ticket", "name": "Beta", "properties": { "projects": "object:Sell templates" } } ]
+        """));
+        var refs = new LivePlanRefs();
+        var types = new Dictionary<string, string> { ["idea"] = "t1", ["ticket"] = "t2" };
+        var live = new SpacePlanRead(new JsonObject(), refs, types, [], new Dictionary<string, string>(), new Dictionary<string, string>());
+        var search = new NoteSearch();
+        using var api = new AnytypeApiClient(
+            new AnytypeCredentials("http://127.0.0.1:31012", "2025-11-08", "test-bearer", "space-1"), endpointTrust: null, search);
+
+        HashSet<string> existing = await SpacePlanGestures.FindExistingObjectsAsync(api, "space-1", plan, live, CancellationToken.None);
+
+        Assert.Contains("idea|Sell templates", existing);
+        Assert.DoesNotContain("ticket|Beta", existing);
+        Assert.Equal("Sell templates", search.Searches[0]["query"]!.GetValue<string>());
+        Assert.Equal("idea", search.Searches[0]["type"]!.GetValue<string>());
+        Assert.Equal(Id('n'), refs.ObjectId("Sell templates"));
+        IReadOnlyList<PlanStep> steps = SpacePlanPlanner.Plan(plan, live.Plan, existing, true, false)
+            .Where(s => s.Kind == "object_create").ToList();
+        Assert.Equal(["ticket|Beta"], steps.Select(s => s.Key));
+    }
+
     [Fact]
     public async Task AnObjectBodyAndIconAreSentAsBlocks()
     {
