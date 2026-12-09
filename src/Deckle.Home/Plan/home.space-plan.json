@@ -8747,17 +8747,17 @@
       "view": "All"
     },
     {
+      "target": "object:Daily life",
+      "layout": "view",
+      "limit": 6
+    },
+    {
       "target": "object:Management",
       "layout": "view",
       "limit": 6
     },
     {
       "target": "object:Structure",
-      "layout": "view",
-      "limit": 6
-    },
-    {
-      "target": "object:Daily life",
       "layout": "view",
       "limit": 6
     },
