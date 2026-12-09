@@ -15,10 +15,13 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         CancellationToken ct = default) =>
         (await PreviewResultAsync(space, manifestNode, ct).ConfigureAwait(false)).Digest;
 
+    // replaceDiffering: an icon or a description the type holds and the manifest
+    // words otherwise is rewritten, not left as a note (the plan's prune stage).
     public async Task<SchemaPreviewResult> PreviewResultAsync(
         string space,
         JsonObject manifestNode,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool replaceDiffering = false)
     {
         var started = DateTime.UtcNow;
         string spaceId = aliases.Resolve(space);
@@ -26,7 +29,7 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         SchemaSnapshot snapshot = await _snapshotReader.BuildAsync(spaceId, manifest, ct);
         IReadOnlyList<SchemaCollectionObjectInfo> collections =
             await ReadSectionCollectionsAsync(spaceId, manifest, ct);
-        SchemaPreview preview = SchemaPlanner.Build(space, spaceId, manifest, snapshot, collections);
+        SchemaPreview preview = SchemaPlanner.Build(space, spaceId, manifest, snapshot, collections, replaceDiffering);
 
         DeckleAnytypeSource.Log.GestureCompleted("schema_preview", Elapsed(started));
         return new SchemaPreviewResult(
@@ -45,7 +48,8 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         string previewId,
         JsonObject manifestNode,
         bool confirm,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool replaceDiffering = false)
     {
         var started = DateTime.UtcNow;
         if (!confirm)
@@ -64,7 +68,7 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         IReadOnlyList<SchemaCollectionObjectInfo> collections =
             await ReadSectionCollectionsAsync(spaceId, manifest, ct);
         SchemaPreview preview = SchemaPlanner.Build(
-            space, spaceId, manifest, snapshot, collections);
+            space, spaceId, manifest, snapshot, collections, replaceDiffering);
         if (!string.Equals(preview.Id, previewId, StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "Le manifeste ou l'état Anytype a changé depuis le preview. Relance schema_preview.");
@@ -330,8 +334,9 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         // Descriptions after types exist: the REST type surface has no
         // description field, but a type IS an object, so the write goes through
         // PATCH /objects/{typeId} — the same ObjectSetDetails path the app
-        // uses. Planned only when the live description is empty; an existing
-        // different text was set in-app and is never overwritten.
+        // uses. Planned when the live description is empty, or when it differs
+        // and the run replaces what differs (the plan's prune stage); otherwise
+        // an existing different text is left as it is.
         var setDescriptionKeys = preview.Actions
             .Where(action => action.Kind == "set_description")
             .Select(action => action.Key)

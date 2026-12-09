@@ -67,7 +67,8 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
 
         if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
         {
-            SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+            SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                space, plan.ManifestNode, ct, replaceDiffering: stages.HasFlag(SpacePlanStages.Prune)).ConfigureAwait(false);
             actions.AddRange(schema.Actions);
             conflicts.AddRange(schema.Conflicts);
             notes.AddRange(schema.SkippedConflicts);
@@ -119,9 +120,11 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         {
             if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
             {
-                SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+                bool replaceDiffering = stages.HasFlag(SpacePlanStages.Prune);
+                SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                    space, plan.ManifestNode, ct, replaceDiffering).ConfigureAwait(false);
                 if (schema.Actions.Count > 0)
-                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct).ConfigureAwait(false))
+                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct, replaceDiffering).ConfigureAwait(false))
                         .Replace("\n", " "));
             }
 
