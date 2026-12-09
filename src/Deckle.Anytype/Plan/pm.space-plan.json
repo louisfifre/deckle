@@ -4177,19 +4177,19 @@
           "text": "What is inside"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Logo: clear space, minimum size, the three approved versions"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Colour: five brand colours with print and screen values"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Type: one serif for headlines, one sans for text"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Photography: warm light, real hands, no stock smiles"
         }
       ]
@@ -4216,15 +4216,15 @@
           "text": "Timeline"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Weeks 1 to 3: structure and wireframes"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Weeks 4 to 8: design and copy"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Weeks 9 to 11: build, test and launch"
         },
         {
@@ -4247,11 +4247,11 @@
           "text": "Formats"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Bag: 250 g and 1 kg, matte kraft paper"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Box: 12 cup pods, folding carton"
         },
         {
@@ -4323,11 +4323,11 @@
           "text": "Four limited bag designs, one per season, built on the same grid so the print setup stays cheap."
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Reuse the dielines from the main range"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "One illustrator per season, shown on the bag"
         }
       ]
@@ -4359,11 +4359,11 @@
           "text": "Turn the brand guidelines layout into a paid template for very small businesses."
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Needs a lighter version of the document"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Needs a licence the studio can explain in one paragraph"
         }
       ]
@@ -4942,11 +4942,11 @@
           "text": "Decisions"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "The identity comes first, the website and the packaging follow"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Weekly check-in on Thursday morning"
         },
         {
@@ -4992,11 +4992,11 @@
           "text": "Open points"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Minimum run is 2,000 bags per format"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Samples on three stocks arrive in January"
         },
         {
@@ -5060,11 +5060,11 @@
           "text": "What moved"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Homepage wireframes validated"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Brand budget is on track, 68% spent"
         },
         {

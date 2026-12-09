@@ -9877,11 +9877,11 @@
           "text": "Motorised blinds that close at sunset and open with the first morning light."
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Needs a power point near the window"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Should join the existing Zigbee network"
         }
       ]
@@ -9919,11 +9919,11 @@
           "text": "Collect roof water for the plants and the lawn."
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Check the gutter layout first"
         },
         {
-          "type": "bulleted",
+          "type": "bulleted_list_item",
           "text": "Compare a buried tank with a barrel"
         }
       ]
