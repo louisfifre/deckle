@@ -85,6 +85,21 @@
           "key": "tip",
           "color": "teal",
           "name": "Tip"
+        },
+        {
+          "key": "architecture",
+          "color": "pink",
+          "name": "Architecture"
+        },
+        {
+          "key": "instructions",
+          "color": "grey",
+          "name": "Instructions"
+        },
+        {
+          "key": "nomenclature",
+          "color": "orange",
+          "name": "Nomenclature"
         }
       ]
     },
