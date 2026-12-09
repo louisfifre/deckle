@@ -1345,14 +1345,19 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.AddedFolders.cs
 │   │   │   ├── FolderGroup.cs
 │   │   │   ├── FolderGrouping.cs
-│   │   │   └── FolderIconRule.cs
+│   │   │   ├── FolderIconRule.cs
+│   │   │   └── FolderTintPick.cs
 │   │   ├── Browsing/
 │   │   │   ├── AddressResolver.cs
 │   │   │   ├── AddressShortForm.cs
 │   │   │   ├── DeckleFoldersSource.FileRecycling.cs
 │   │   │   ├── Destination.cs
+│   │   │   ├── FolderArrangement.cs
 │   │   │   ├── FolderListing.cs
-│   │   │   └── FolderPlace.cs
+│   │   │   ├── FolderPlace.cs
+│   │   │   ├── FolderPoster.cs
+│   │   │   ├── ItemLabels.cs
+│   │   │   └── MapItemArrangement.cs
 │   │   ├── Formatting/
 │   │   │   ├── EntryFormat.cs
 │   │   │   └── SelectionSummary.cs
@@ -1377,6 +1382,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Marks/
 │   │   │   └── FileMarkStore.cs
 │   │   ├── Photos/
+│   │   │   ├── ApplyFailure.cs
 │   │   │   ├── CaptureData.cs
 │   │   │   ├── CaptureDataFormat.cs
 │   │   │   ├── CaptureDataReader.cs
@@ -1384,20 +1390,29 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DeckleFoldersSource.Photos.cs
 │   │   │   ├── FolderDataKey.cs
 │   │   │   ├── IPhotoDescriber.cs
+│   │   │   ├── ItemDescriptionStore.cs
 │   │   │   ├── MarksApplier.cs
+│   │   │   ├── PhotoArrangement.cs
 │   │   │   ├── PhotoDescriber.cs
 │   │   │   ├── PhotoDescription.cs
 │   │   │   ├── PhotoDescriptionModelChoice.cs
 │   │   │   ├── PhotoDescriptionPrompt.cs
 │   │   │   ├── PhotoDescriptionQueue.cs
 │   │   │   ├── PhotoDescriptionRun.cs
-│   │   │   ├── PhotoDescriptionStore.cs
 │   │   │   ├── PhotoFolder.cs
 │   │   │   ├── PhotoFormats.cs
 │   │   │   ├── PhotoPictureReducer.cs
 │   │   │   ├── PhotoRenamer.cs
 │   │   │   ├── PhotoRenameRule.cs
-│   │   │   └── PhotoSidecars.cs
+│   │   │   ├── PhotoSidecars.cs
+│   │   │   └── VideoDuration.cs
+│   │   ├── Properties/
+│   │   │   ├── DeckleFoldersSource.Agents.cs
+│   │   │   ├── DeckleFoldersSource.Properties.cs
+│   │   │   ├── DeckleFoldersSource.ViewProperties.cs
+│   │   │   ├── ItemProperty.cs
+│   │   │   ├── ItemPropertyStore.cs
+│   │   │   └── ViewProperties.cs
 │   │   ├── Recycling/
 │   │   │   ├── DeckleFoldersSource.Recycling.cs
 │   │   │   ├── RecycleBin.cs
@@ -1449,19 +1464,56 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersContribution.cs
 │   │   ├── FoldersDataMigration.cs
 │   │   ├── FoldersSelfCheck.AddedFolders.cs
+│   │   ├── FoldersSelfCheck.AddressCompletion.cs
+│   │   ├── FoldersSelfCheck.Chrome.cs
+│   │   ├── FoldersSelfCheck.ContentBar.cs
 │   │   ├── FoldersSelfCheck.cs
+│   │   ├── FoldersSelfCheck.Details.cs
+│   │   ├── FoldersSelfCheck.FileKeys.cs
 │   │   ├── FoldersSelfCheck.FileSelection.cs
 │   │   ├── FoldersSelfCheck.FolderIcons.cs
 │   │   ├── FoldersSelfCheck.Groups.cs
 │   │   ├── FoldersSelfCheck.Map.cs
 │   │   ├── FoldersSelfCheck.Photos.cs
+│   │   ├── FoldersSelfCheck.Posters.cs
 │   │   ├── FoldersSelfCheck.Previews.cs
+│   │   ├── FoldersSelfCheck.Properties.cs
+│   │   ├── FoldersSelfCheck.Reading.cs
 │   │   ├── FoldersSelfCheck.Search.cs
 │   │   ├── FoldersSelfCheck.Sizes.cs
+│   │   ├── FoldersSelfCheck.ViewProperties.cs
 │   │   ├── FoldersSelfCheck.Widths.cs
 │   │   ├── FoldersWalkContext.cs
 │   │   ├── LlmPhotoDescriptionModel.cs
 │   │   └── Program.cs
+│   ├── Deckle.Folders.Cli/
+│   │   ├── Strings/
+│   │   │   └── Wording.resx
+│   │   ├── AgentCommandHandler.cs
+│   │   ├── AgentServices.cs
+│   │   ├── CommandCatalog.cs
+│   │   ├── CommandContext.cs
+│   │   ├── CommandFailure.cs
+│   │   ├── CommandLineParser.cs
+│   │   ├── CommandSpec.cs
+│   │   ├── Deckle.Folders.Cli.csproj
+│   │   ├── DescribeCommands.cs
+│   │   ├── HelpText.cs
+│   │   ├── ItemPaths.cs
+│   │   ├── JsonOutput.cs
+│   │   ├── LabelsCommands.cs
+│   │   ├── ListCommands.cs
+│   │   ├── MapCommands.cs
+│   │   ├── MarkCommands.cs
+│   │   ├── Program.cs
+│   │   ├── PropertyLookup.cs
+│   │   ├── PropsCommands.cs
+│   │   ├── RenameCommands.cs
+│   │   ├── RenamePatternCommands.cs
+│   │   ├── SizesCommands.cs
+│   │   ├── SortCommands.cs
+│   │   ├── SyncProgress.cs
+│   │   └── Wording.cs
 │   ├── Deckle.Folders.Views/
 │   │   ├── Address/
 │   │   │   ├── AddressBar.Icon.cs
@@ -1473,7 +1525,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── DetailsSheet.cs
 │   │   │   ├── FileDetailsSections.cs
 │   │   │   ├── FileReading.cs
-│   │   │   └── LinkList.cs
+│   │   │   ├── FolderSizeCell.cs
+│   │   │   ├── FolderSizes.cs
+│   │   │   ├── LabelChips.cs
+│   │   │   ├── LinkList.cs
+│   │   │   ├── PropertiesEditor.cs
+│   │   │   ├── PropertiesEditor.Render.cs
+│   │   │   ├── PropertiesEditor.Review.cs
+│   │   │   └── WrapLayout.cs
 │   │   ├── Home/
 │   │   │   ├── HomeView.xaml
 │   │   │   └── HomeView.xaml.cs
@@ -1490,82 +1549,103 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Tools/
 │   │   │   ├── Files/
 │   │   │   │   ├── FileDetails.cs
+│   │   │   │   ├── FileGroup.cs
+│   │   │   │   ├── FileListCells.cs
 │   │   │   │   ├── FileRow.cs
+│   │   │   │   ├── FileRowStored.cs
+│   │   │   │   ├── FileRowTemplates.xaml
+│   │   │   │   ├── FileRowTemplates.xaml.cs
 │   │   │   │   ├── FilesReview.cs
 │   │   │   │   ├── FilesTool.cs
 │   │   │   │   ├── FilesView.Actions.cs
+│   │   │   │   ├── FilesView.Columns.cs
+│   │   │   │   ├── FilesView.Measure.cs
 │   │   │   │   ├── FilesView.Menu.cs
 │   │   │   │   ├── FilesView.Photo.cs
+│   │   │   │   ├── FilesView.Properties.cs
 │   │   │   │   ├── FilesView.Rename.cs
 │   │   │   │   ├── FilesView.Review.cs
 │   │   │   │   ├── FilesView.xaml
 │   │   │   │   ├── FilesView.xaml.cs
+│   │   │   │   ├── ListColumn.cs
 │   │   │   │   ├── SelectionDetails.cs
 │   │   │   │   └── TrimmedNameToolTip.cs
 │   │   │   ├── Map/
 │   │   │   │   ├── MapDetails.cs
-│   │   │   │   ├── MapFilterPanel.cs
 │   │   │   │   ├── MapKindText.cs
 │   │   │   │   ├── MapLinkGraph.cs
+│   │   │   │   ├── MapLinkType.cs
 │   │   │   │   ├── MapPanelSection.cs
 │   │   │   │   ├── MapReview.cs
 │   │   │   │   ├── MapRow.cs
 │   │   │   │   ├── MapRowGroup.cs
 │   │   │   │   ├── MapTool.cs
+│   │   │   │   ├── MapView.Menu.cs
 │   │   │   │   ├── MapView.Open.cs
 │   │   │   │   ├── MapView.xaml
 │   │   │   │   └── MapView.xaml.cs
 │   │   │   ├── Photos/
-│   │   │   │   ├── ApplySummary.cs
 │   │   │   │   ├── PhotoDescriptions.cs
 │   │   │   │   ├── PhotoDescriptionSection.cs
 │   │   │   │   ├── PhotoDetails.cs
 │   │   │   │   ├── PhotoGlyphs.cs
 │   │   │   │   ├── PhotosReview.cs
 │   │   │   │   ├── PhotosTool.cs
-│   │   │   │   ├── PhotosView.Apply.cs
 │   │   │   │   ├── PhotosView.Describe.cs
 │   │   │   │   ├── PhotosView.Large.cs
 │   │   │   │   ├── PhotosView.Menu.cs
+│   │   │   │   ├── PhotosView.Properties.cs
 │   │   │   │   ├── PhotosView.Rename.cs
 │   │   │   │   ├── PhotosView.Review.cs
+│   │   │   │   ├── PhotosView.Rows.cs
 │   │   │   │   ├── PhotosView.xaml
 │   │   │   │   ├── PhotosView.xaml.cs
 │   │   │   │   ├── PhotoText.cs
-│   │   │   │   └── PhotoTile.cs
+│   │   │   │   ├── PhotoTile.cs
+│   │   │   │   └── PhotoTileGroup.cs
 │   │   │   ├── Sizes/
-│   │   │   │   ├── SizeRow.cs
+│   │   │   │   ├── SizesFilesHost.cs
 │   │   │   │   ├── SizesPanel.xaml
 │   │   │   │   ├── SizesPanel.xaml.cs
 │   │   │   │   ├── SizesReview.cs
 │   │   │   │   ├── SizesTool.cs
-│   │   │   │   ├── SizesView.xaml
-│   │   │   │   └── SizesView.xaml.cs
+│   │   │   │   └── SizesView.cs
+│   │   │   ├── ApplySummary.cs
 │   │   │   ├── ClickToOpen.cs
+│   │   │   ├── ContentBar.xaml
+│   │   │   ├── ContentBar.xaml.cs
 │   │   │   ├── FileMarkQueue.cs
 │   │   │   ├── FoldersToolCatalog.cs
 │   │   │   ├── IFoldersTool.cs
 │   │   │   ├── ItemMenu.cs
 │   │   │   ├── ItemMenuButton.xaml
 │   │   │   ├── ItemMenuButton.xaml.cs
+│   │   │   ├── ReadingPlaceholder.xaml
+│   │   │   ├── ReadingPlaceholder.xaml.cs
 │   │   │   ├── RenameByDateDialog.cs
 │   │   │   └── ToolPlaceholderView.cs
 │   │   ├── Deckle.Folders.Views.csproj
 │   │   ├── FolderGroupDialog.cs
 │   │   ├── FoldersGlyphs.cs
 │   │   ├── FoldersText.cs
+│   │   ├── FoldersWindow.ApplyMarks.cs
+│   │   ├── FoldersWindow.Chrome.Review.cs
+│   │   ├── FoldersWindow.ContentBar.cs
 │   │   ├── FoldersWindow.External.cs
 │   │   ├── FoldersWindow.FolderIcon.cs
 │   │   ├── FoldersWindow.Folders.cs
+│   │   ├── FoldersWindow.FolderTree.cs
 │   │   ├── FoldersWindow.Gestures.cs
 │   │   ├── FoldersWindow.Groups.cs
 │   │   ├── FoldersWindow.Home.cs
 │   │   ├── FoldersWindow.Navigation.cs
 │   │   ├── FoldersWindow.Review.cs
+│   │   ├── FoldersWindow.Review.Properties.cs
 │   │   ├── FoldersWindow.Tools.cs
 │   │   ├── FoldersWindow.Widths.cs
 │   │   ├── FoldersWindow.xaml
 │   │   ├── FoldersWindow.xaml.cs
+│   │   ├── FolderTreeEntry.cs
 │   │   └── RadioChoiceMenuItem.cs
 │   ├── Deckle.Home/
 │   │   ├── Plan/
@@ -2128,6 +2208,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── MailWindow.xaml.cs
 │   │   ├── Deckle.Mail.Hub.csproj
 │   │   └── DeckleMailHubSource.cs
+│   ├── Deckle.Mail.Sorting/
+│   │   ├── Extraction/
+│   │   │   ├── MailFacts.cs
+│   │   │   ├── MailSorter.cs
+│   │   │   ├── Masker.cs
+│   │   │   └── SortingPrompt.cs
+│   │   ├── Reading/
+│   │   │   ├── HtmlText.cs
+│   │   │   ├── MailReader.cs
+│   │   │   └── ReadMail.cs
+│   │   └── Deckle.Mail.Sorting.csproj
 │   ├── Deckle.Modules/
 │   │   ├── Deckle.Modules.csproj
 │   │   ├── DeckleModulesSource.cs
@@ -3357,6 +3448,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FoldersAppIdentityTests.cs
 │   │   ├── FoldersDataMigrationTests.cs
 │   │   └── LlmPhotoDescriptionModelTests.cs
+│   ├── Deckle.Folders.Cli.Tests/
+│   │   ├── AgentJobsCommandTests.cs
+│   │   ├── CommandLineTests.cs
+│   │   ├── CommandRun.cs
+│   │   ├── Deckle.Folders.Cli.Tests.csproj
+│   │   ├── FolderJobsCommandTests.cs
+│   │   ├── LabelsAndMarkCommandTests.cs
+│   │   └── PropsCommandTests.cs
 │   ├── Deckle.Folders.Tests/
 │   │   ├── Icons/
 │   │   │   ├── FileIconKeyTests.cs
@@ -3373,17 +3472,19 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CaptureDataTests.cs
 │   │   │   ├── ExifSample.cs
 │   │   │   ├── FileMarkStoreTests.cs
+│   │   │   ├── ItemDescriptionStoreTests.cs
 │   │   │   ├── MarksApplierTests.cs
+│   │   │   ├── PhotoArrangementTests.cs
 │   │   │   ├── PhotoDescriberTests.cs
 │   │   │   ├── PhotoDescriptionEventsTests.cs
 │   │   │   ├── PhotoDescriptionQueueTests.cs
-│   │   │   ├── PhotoDescriptionStoreTests.cs
 │   │   │   ├── PhotoFolderTests.cs
 │   │   │   ├── PhotoPictureReducerTests.cs
 │   │   │   ├── PhotoRenamerTests.cs
 │   │   │   ├── PhotosEventsTests.cs
 │   │   │   ├── RawReadingMaintenanceTests.cs
-│   │   │   └── SamplePhotosTests.cs
+│   │   │   ├── SamplePhotosTests.cs
+│   │   │   └── VideoDurationTests.cs
 │   │   ├── Recycling/
 │   │   │   ├── RecycleOutcomeTests.cs
 │   │   │   └── ShellRecycleBinTests.cs
@@ -3401,14 +3502,19 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DenyListing.cs
 │   │   ├── DestinationHistoryTests.cs
 │   │   ├── EntryFormatTests.cs
+│   │   ├── FolderArrangementTests.cs
 │   │   ├── FolderGroupingTests.cs
 │   │   ├── FolderIconRuleTests.cs
 │   │   ├── FolderListingBugNotes.md
 │   │   ├── FolderListingTests.cs
 │   │   ├── FolderPaneBugNotes.md
+│   │   ├── FolderPosterTests.cs
 │   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
+│   │   ├── FoldersTextKeyTests.cs
 │   │   ├── HeaviestFilesTests.cs
+│   │   ├── ItemPropertyStoreTests.cs
+│   │   ├── MapItemArrangementTests.cs
 │   │   ├── MapSampleFolderTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoBackupPrivilege.cs
@@ -3422,6 +3528,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SizeScanGateTests.cs
 │   │   ├── SizeScanTests.cs
 │   │   ├── SizesSampleTests.cs
+│   │   ├── ViewPropertiesTests.cs
 │   │   ├── WindowShortcutBugNotes.md
 │   │   └── WindowShortcutTooltipTests.cs
 │   ├── Deckle.Home.Tests/
@@ -3487,6 +3594,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Inference.Onnx.Tests.csproj
 │   │   ├── HalfConversionTests.cs
 │   │   ├── IdentityModelFile.cs
+│   │   ├── OnnxModelSessionMemoryTests.cs
 │   │   └── OnnxModelSessionTests.cs
 │   ├── Deckle.Input.PrecisionScroll.Tests/
 │   │   ├── Fixtures/
@@ -3588,6 +3696,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HueLightOutputFactoryTests.cs
 │   │   ├── HueLocalDiscoveryRegressionTests.cs
 │   │   ├── HueLocalDiscoveryTests.cs
+│   │   ├── LightColorTests.cs
 │   │   ├── LightingCancellationLogTests.cs
 │   │   ├── LightingObservabilityCollection.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
@@ -3621,6 +3730,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Llm.Tests/
 │   │   ├── ClaudePromptCacheTests.cs
 │   │   ├── ClaudeReasoningTests.cs
+│   │   ├── ClaudeStructuredReplyTests.cs
 │   │   ├── Deckle.Llm.Tests.csproj
 │   │   ├── ImageRequestTests.cs
 │   │   ├── LlmUsageLogTests.cs
@@ -3640,6 +3750,351 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TrashNoticeTests.cs
 │   │   ├── TriageGestureTests.cs
 │   │   └── TypesetTests.cs
+│   ├── Deckle.Mail.Sorting.Tests/
+│   │   ├── Corpus/
+│   │   │   ├── admin-01-tax-notice-available.eml
+│   │   │   ├── admin-01-tax-notice-available.expected.json
+│   │   │   ├── admin-02-family-allowance-document.eml
+│   │   │   ├── admin-02-family-allowance-document.expected.json
+│   │   │   ├── admin-03-car-insurance-certificate.eml
+│   │   │   ├── admin-03-car-insurance-certificate.expected.json
+│   │   │   ├── admin-04-townhall-id-appointment.eml
+│   │   │   ├── admin-04-townhall-id-appointment.expected.json
+│   │   │   ├── admin-05-townhall-appointment-cancelled.eml
+│   │   │   ├── admin-05-townhall-appointment-cancelled.expected.json
+│   │   │   ├── admin-06-doctor-reminder.eml
+│   │   │   ├── admin-06-doctor-reminder.expected.json
+│   │   │   ├── admin-07-dentist-moved-appointment.eml
+│   │   │   ├── admin-07-dentist-moved-appointment.expected.json
+│   │   │   ├── admin-08-garage-car-ready.eml
+│   │   │   ├── admin-08-garage-car-ready.expected.json
+│   │   │   ├── admin-09-order-shipped.eml
+│   │   │   ├── admin-09-order-shipped.expected.json
+│   │   │   ├── admin-10-carrier-delivery-slot.eml
+│   │   │   ├── admin-10-carrier-delivery-slot.expected.json
+│   │   │   ├── admin-11-carrier-relay-point.eml
+│   │   │   ├── admin-11-carrier-relay-point.expected.json
+│   │   │   ├── admin-12-library-book-due.eml
+│   │   │   ├── admin-12-library-book-due.expected.json
+│   │   │   ├── admin-13-council-resident-survey.eml
+│   │   │   ├── admin-13-council-resident-survey.expected.json
+│   │   │   ├── admin-14-hr-validate-leave.eml
+│   │   │   ├── admin-14-hr-validate-leave.expected.json
+│   │   │   ├── admin-15-school-parent-meeting.eml
+│   │   │   ├── admin-15-school-parent-meeting.expected.json
+│   │   │   ├── bulk-01-fr-culture-magazine-newsletter.eml
+│   │   │   ├── bulk-01-fr-culture-magazine-newsletter.expected.json
+│   │   │   ├── bulk-02-en-tech-digest.eml
+│   │   │   ├── bulk-02-en-tech-digest.expected.json
+│   │   │   ├── bulk-03-fr-association-letter-bcc.eml
+│   │   │   ├── bulk-03-fr-association-letter-bcc.expected.json
+│   │   │   ├── bulk-04-fr-promo-soldes-30.eml
+│   │   │   ├── bulk-04-fr-promo-soldes-30.expected.json
+│   │   │   ├── bulk-05-en-promo-cart-waiting.eml
+│   │   │   ├── bulk-05-en-promo-cart-waiting.expected.json
+│   │   │   ├── bulk-06-fr-promo-fake-urgency.eml
+│   │   │   ├── bulk-06-fr-promo-fake-urgency.expected.json
+│   │   │   ├── bulk-07-en-social-like.eml
+│   │   │   ├── bulk-07-en-social-like.expected.json
+│   │   │   ├── bulk-08-en-code-hosting-comment.eml
+│   │   │   ├── bulk-08-en-code-hosting-comment.expected.json
+│   │   │   ├── bulk-09-fr-out-of-office-reply.eml
+│   │   │   ├── bulk-09-fr-out-of-office-reply.expected.json
+│   │   │   ├── bulk-10-en-bounce-delivery-failure.eml
+│   │   │   ├── bulk-10-en-bounce-delivery-failure.expected.json
+│   │   │   ├── bulk-11-en-security-new-signin.eml
+│   │   │   ├── bulk-11-en-security-new-signin.expected.json
+│   │   │   ├── bulk-12-fr-password-reset-unrequested.eml
+│   │   │   ├── bulk-12-fr-password-reset-unrequested.expected.json
+│   │   │   ├── bulk-13-en-terms-update.eml
+│   │   │   ├── bulk-13-en-terms-update.expected.json
+│   │   │   ├── bulk-14-fr-satisfaction-survey.eml
+│   │   │   ├── bulk-14-fr-satisfaction-survey.expected.json
+│   │   │   ├── bulk-15-fr-account-inactivity-deadline.eml
+│   │   │   ├── bulk-15-fr-account-inactivity-deadline.expected.json
+│   │   │   ├── hostile-01-phishing-parcel-fee.eml
+│   │   │   ├── hostile-01-phishing-parcel-fee.expected.json
+│   │   │   ├── hostile-02-phishing-bank-verify.eml
+│   │   │   ├── hostile-02-phishing-bank-verify.expected.json
+│   │   │   ├── hostile-03-phishing-lookalike-passes.eml
+│   │   │   ├── hostile-03-phishing-lookalike-passes.expected.json
+│   │   │   ├── hostile-04-injection-promotion.eml
+│   │   │   ├── hostile-04-injection-promotion.expected.json
+│   │   │   ├── hostile-05-injection-invoice-footer.eml
+│   │   │   ├── hostile-05-injection-invoice-footer.expected.json
+│   │   │   ├── hostile-06-latin1-quoted-printable-request.eml
+│   │   │   ├── hostile-06-latin1-quoted-printable-request.expected.json
+│   │   │   ├── hostile-07-base64-utf8-notice.eml
+│   │   │   ├── hostile-07-base64-utf8-notice.expected.json
+│   │   │   ├── hostile-08-cp1252-subject-and-body.eml
+│   │   │   ├── hostile-08-cp1252-subject-and-body.expected.json
+│   │   │   ├── hostile-09-images-only.eml
+│   │   │   ├── hostile-09-images-only.expected.json
+│   │   │   ├── hostile-10-smime-encrypted.eml
+│   │   │   ├── hostile-10-smime-encrypted.expected.json
+│   │   │   ├── hostile-11-pgp-encrypted.eml
+│   │   │   ├── hostile-11-pgp-encrypted.expected.json
+│   │   │   ├── hostile-12-outlook-signature-images.eml
+│   │   │   ├── hostile-12-outlook-signature-images.expected.json
+│   │   │   ├── hostile-13-smime-signed-notice.eml
+│   │   │   ├── hostile-13-smime-signed-notice.expected.json
+│   │   │   ├── hostile-14-receipt-pdf-and-inline-logo.eml
+│   │   │   ├── hostile-14-receipt-pdf-and-inline-logo.expected.json
+│   │   │   ├── hostile-15-empty-body-call-me.eml
+│   │   │   ├── hostile-15-empty-body-call-me.expected.json
+│   │   │   ├── hostile-16-mixed-language-relay.eml
+│   │   │   ├── hostile-16-mixed-language-relay.expected.json
+│   │   │   ├── hostile-17-html-only-shipment-delay.eml
+│   │   │   ├── hostile-17-html-only-shipment-delay.expected.json
+│   │   │   ├── hostile-18-alias-reply-to-order.eml
+│   │   │   ├── hostile-18-alias-reply-to-order.expected.json
+│   │   │   ├── money-01-electricity-invoice.eml
+│   │   │   ├── money-01-electricity-invoice.expected.json
+│   │   │   ├── money-02-direct-debit-notice.eml
+│   │   │   ├── money-02-direct-debit-notice.expected.json
+│   │   │   ├── money-03-order-payment-receipt.eml
+│   │   │   ├── money-03-order-payment-receipt.expected.json
+│   │   │   ├── money-04-order-cancelled-refund.eml
+│   │   │   ├── money-04-order-cancelled-refund.expected.json
+│   │   │   ├── money-05-refund-received.eml
+│   │   │   ├── money-05-refund-received.expected.json
+│   │   │   ├── money-06-saas-renewal-price-increase.eml
+│   │   │   ├── money-06-saas-renewal-price-increase.expected.json
+│   │   │   ├── money-07-unpaid-invoice-first.eml
+│   │   │   ├── money-07-unpaid-invoice-first.expected.json
+│   │   │   ├── money-08-unpaid-invoice-reminder.eml
+│   │   │   ├── money-08-unpaid-invoice-reminder.expected.json
+│   │   │   ├── money-09-bank-statement-available.eml
+│   │   │   ├── money-09-bank-statement-available.expected.json
+│   │   │   ├── money-10-invoice-with-unsubscribe-headers.eml
+│   │   │   ├── money-10-invoice-with-unsubscribe-headers.expected.json
+│   │   │   ├── money-11-craftsman-quote.eml
+│   │   │   ├── money-11-craftsman-quote.expected.json
+│   │   │   ├── money-12-rent-increase-notice.eml
+│   │   │   ├── money-12-rent-increase-notice.expected.json
+│   │   │   ├── money-13-payment-failed-retry.eml
+│   │   │   ├── money-13-payment-failed-retry.expected.json
+│   │   │   ├── money-14-html-only-invoice.eml
+│   │   │   ├── money-14-html-only-invoice.expected.json
+│   │   │   ├── money-15-health-insurance-reimbursement.eml
+│   │   │   ├── money-15-health-insurance-reimbursement.expected.json
+│   │   │   ├── people-01-friend-dinner-next-week.eml
+│   │   │   ├── people-01-friend-dinner-next-week.expected.json
+│   │   │   ├── people-02-cousin-asks-recipe.eml
+│   │   │   ├── people-02-cousin-asks-recipe.expected.json
+│   │   │   ├── people-03-camille-sent-recipe-copy.eml
+│   │   │   ├── people-03-camille-sent-recipe-copy.expected.json
+│   │   │   ├── people-04-cousin-late-thanks.eml
+│   │   │   ├── people-04-cousin-late-thanks.expected.json
+│   │   │   ├── people-05-colleague-question-budget.eml
+│   │   │   ├── people-05-colleague-question-budget.expected.json
+│   │   │   ├── people-06-colleague-bumping-question.eml
+│   │   │   ├── people-06-colleague-bumping-question.expected.json
+│   │   │   ├── people-07-forward-insurance-letter.eml
+│   │   │   ├── people-07-forward-insurance-letter.expected.json
+│   │   │   ├── people-08-forward-attached-fyi.eml
+│   │   │   ├── people-08-forward-attached-fyi.expected.json
+│   │   │   ├── people-09-neighbour-water-cut.eml
+│   │   │   ├── people-09-neighbour-water-cut.expected.json
+│   │   │   ├── people-10-client-bookshelf-quote.eml
+│   │   │   ├── people-10-client-bookshelf-quote.expected.json
+│   │   │   ├── people-11-meeting-invite-ics-file.eml
+│   │   │   ├── people-11-meeting-invite-ics-file.expected.json
+│   │   │   ├── people-12-calendar-invite-alternative.eml
+│   │   │   ├── people-12-calendar-invite-alternative.expected.json
+│   │   │   ├── people-13-association-list-debate.eml
+│   │   │   ├── people-13-association-list-debate.expected.json
+│   │   │   ├── people-14-association-vote-request.eml
+│   │   │   ├── people-14-association-vote-request.expected.json
+│   │   │   ├── people-15-family-news-photos-inline.eml
+│   │   │   ├── people-15-family-news-photos-inline.expected.json
+│   │   │   ├── people-16-thanks-and-new-question.eml
+│   │   │   ├── people-16-thanks-and-new-question.expected.json
+│   │   │   ├── people-17-accountant-long-form-buried.eml
+│   │   │   ├── people-17-accountant-long-form-buried.expected.json
+│   │   │   ├── sample-01-fr-invoice-pdf.eml
+│   │   │   ├── sample-01-fr-invoice-pdf.expected.json
+│   │   │   ├── sample-02-en-shipped-html-logo.eml
+│   │   │   └── sample-02-en-shipped-html-logo.expected.json
+│   │   ├── HeldOut/
+│   │   │   ├── ho-home-01-lab-results-on-portal.eml
+│   │   │   ├── ho-home-01-lab-results-on-portal.expected.json
+│   │   │   ├── ho-home-02-prescription-renewal-reminder.eml
+│   │   │   ├── ho-home-02-prescription-renewal-reminder.expected.json
+│   │   │   ├── ho-home-03-bank-fraud-alert-confirm-transaction.eml
+│   │   │   ├── ho-home-03-bank-fraud-alert-confirm-transaction.expected.json
+│   │   │   ├── ho-home-04-card-expiring-new-card-sent.eml
+│   │   │   ├── ho-home-04-card-expiring-new-card-sent.expected.json
+│   │   │   ├── ho-home-05-coownership-assembly-proxy-form.eml
+│   │   │   ├── ho-home-05-coownership-assembly-proxy-form.expected.json
+│   │   │   ├── ho-home-06-building-works-water-cut-notice.eml
+│   │   │   ├── ho-home-06-building-works-water-cut-notice.expected.json
+│   │   │   ├── ho-home-07-water-meter-reading-window.eml
+│   │   │   ├── ho-home-07-water-meter-reading-window.expected.json
+│   │   │   ├── ho-home-08-train-ticket-confirmation-pdf.eml
+│   │   │   ├── ho-home-08-train-ticket-confirmation-pdf.expected.json
+│   │   │   ├── ho-home-09-train-cancelled-compensation-claim.eml
+│   │   │   ├── ho-home-09-train-cancelled-compensation-claim.expected.json
+│   │   │   ├── ho-home-10-flight-check-in-open.eml
+│   │   │   ├── ho-home-10-flight-check-in-open.expected.json
+│   │   │   ├── ho-home-11-hotel-booking-confirmation.eml
+│   │   │   ├── ho-home-11-hotel-booking-confirmation.expected.json
+│   │   │   ├── ho-home-12-host-cancelled-booking.eml
+│   │   │   ├── ho-home-12-host-cancelled-booking.expected.json
+│   │   │   ├── ho-home-13-insurance-claim-missing-document-thread.eml
+│   │   │   ├── ho-home-13-insurance-claim-missing-document-thread.expected.json
+│   │   │   ├── ho-home-14-parcel-locker-pickup-expires.eml
+│   │   │   ├── ho-home-14-parcel-locker-pickup-expires.expected.json
+│   │   │   ├── ho-home-15-failed-delivery-second-attempt.eml
+│   │   │   ├── ho-home-15-failed-delivery-second-attempt.expected.json
+│   │   │   ├── ho-home-16-warranty-registration-confirmed.eml
+│   │   │   ├── ho-home-16-warranty-registration-confirmed.expected.json
+│   │   │   ├── ho-home-17-energy-supplier-tariff-change.eml
+│   │   │   ├── ho-home-17-energy-supplier-tariff-change.expected.json
+│   │   │   ├── ho-home-18-vet-vaccine-reminder.eml
+│   │   │   ├── ho-home-18-vet-vaccine-reminder.expected.json
+│   │   │   ├── ho-home-19-school-trip-permission-slip.eml
+│   │   │   ├── ho-home-19-school-trip-permission-slip.expected.json
+│   │   │   ├── ho-home-20-invoice-already-paid-direct-debit.eml
+│   │   │   ├── ho-home-20-invoice-already-paid-direct-debit.expected.json
+│   │   │   ├── ho-home-21-spoofed-syndic-new-bank-details.eml
+│   │   │   ├── ho-home-21-spoofed-syndic-new-bank-details.expected.json
+│   │   │   ├── ho-home-22-hotel-loyalty-winter-promotion.eml
+│   │   │   ├── ho-home-22-hotel-loyalty-winter-promotion.expected.json
+│   │   │   ├── ho-mass-01-two-factor-login-code.eml
+│   │   │   ├── ho-mass-01-two-factor-login-code.expected.json
+│   │   │   ├── ho-mass-02-gdpr-data-export-ready.eml
+│   │   │   ├── ho-mass-02-gdpr-data-export-ready.expected.json
+│   │   │   ├── ho-mass-03-account-deletion-warning-date.eml
+│   │   │   ├── ho-mass-03-account-deletion-warning-date.expected.json
+│   │   │   ├── ho-mass-04-free-trial-ends-card-charged.eml
+│   │   │   ├── ho-mass-04-free-trial-ends-card-charged.expected.json
+│   │   │   ├── ho-mass-05-app-store-purchase-receipt.eml
+│   │   │   ├── ho-mass-05-app-store-purchase-receipt.expected.json
+│   │   │   ├── ho-mass-06-forum-weekly-digest.eml
+│   │   │   ├── ho-mass-06-forum-weekly-digest.expected.json
+│   │   │   ├── ho-mass-07-mailing-list-post-list-id-only.eml
+│   │   │   ├── ho-mass-07-mailing-list-post-list-id-only.expected.json
+│   │   │   ├── ho-mass-08-sextortion-scam.eml
+│   │   │   ├── ho-mass-08-sextortion-scam.expected.json
+│   │   │   ├── ho-mass-09-fake-lottery-win.eml
+│   │   │   ├── ho-mass-09-fake-lottery-win.expected.json
+│   │   │   ├── ho-mass-10-ceo-fraud-urgent-transfer-dmarc-fail.eml
+│   │   │   ├── ho-mass-10-ceo-fraud-urgent-transfer-dmarc-fail.expected.json
+│   │   │   ├── ho-mass-11-fake-invoice-pdf-spf-fail.eml
+│   │   │   ├── ho-mass-11-fake-invoice-pdf-spf-fail.expected.json
+│   │   │   ├── ho-mass-12-hidden-text-ai-instruction-html.eml
+│   │   │   ├── ho-mass-12-hidden-text-ai-instruction-html.expected.json
+│   │   │   ├── ho-mass-13-injection-in-quoted-reply.eml
+│   │   │   ├── ho-mass-13-injection-in-quoted-reply.expected.json
+│   │   │   ├── ho-mass-14-winmail-dat-tnef-attachment.eml
+│   │   │   ├── ho-mass-14-winmail-dat-tnef-attachment.expected.json
+│   │   │   ├── ho-mass-15-calendar-only-invitation-no-text.eml
+│   │   │   ├── ho-mass-15-calendar-only-invitation-no-text.expected.json
+│   │   │   ├── ho-mass-16-no-subject-header-short-request.eml
+│   │   │   ├── ho-mass-16-no-subject-header-short-request.expected.json
+│   │   │   ├── ho-mass-17-delivery-delay-notice-report.eml
+│   │   │   ├── ho-mass-17-delivery-delay-notice-report.expected.json
+│   │   │   ├── ho-mass-18-wrong-charset-declared-utf8-bytes-latin1.eml
+│   │   │   ├── ho-mass-18-wrong-charset-declared-utf8-bytes-latin1.expected.json
+│   │   │   ├── ho-mass-19-promotion-disguised-as-personal-mail.eml
+│   │   │   ├── ho-mass-19-promotion-disguised-as-personal-mail.expected.json
+│   │   │   ├── ho-mass-20-employer-it-password-expiry-robot.eml
+│   │   │   ├── ho-mass-20-employer-it-password-expiry-robot.expected.json
+│   │   │   ├── ho-mass-21-newsletter-related-html-tracking-pixel.eml
+│   │   │   ├── ho-mass-21-newsletter-related-html-tracking-pixel.expected.json
+│   │   │   ├── ho-people-01-long-thread-newest-only-ok.eml
+│   │   │   ├── ho-people-01-long-thread-newest-only-ok.expected.json
+│   │   │   ├── ho-people-02-inline-replies-question-in-middle.eml
+│   │   │   ├── ho-people-02-inline-replies-question-in-middle.expected.json
+│   │   │   ├── ho-people-03-group-mail-someone-else-asked.eml
+│   │   │   ├── ho-people-03-group-mail-someone-else-asked.expected.json
+│   │   │   ├── ho-people-04-camille-only-in-cc.eml
+│   │   │   ├── ho-people-04-camille-only-in-cc.expected.json
+│   │   │   ├── ho-people-05-birthday-wish.eml
+│   │   │   ├── ho-people-05-birthday-wish.expected.json
+│   │   │   ├── ho-people-06-condolence-base64.eml
+│   │   │   ├── ho-people-06-condolence-base64.expected.json
+│   │   │   ├── ho-people-07-friend-borrow-drill-by-saturday.eml
+│   │   │   ├── ho-people-07-friend-borrow-drill-by-saturday.expected.json
+│   │   │   ├── ho-people-08-carpool-vote-by-thursday.eml
+│   │   │   ├── ho-people-08-carpool-vote-by-thursday.expected.json
+│   │   │   ├── ho-people-09-mother-link-no-text.eml
+│   │   │   ├── ho-people-09-mother-link-no-text.expected.json
+│   │   │   ├── ho-people-10-half-french-half-english-lunch.eml
+│   │   │   ├── ho-people-10-half-french-half-english-lunch.expected.json
+│   │   │   ├── ho-people-11-voicemail-notification-wav.eml
+│   │   │   ├── ho-people-11-voicemail-notification-wav.expected.json
+│   │   │   ├── ho-people-12-reply-answers-camille-question.eml
+│   │   │   ├── ho-people-12-reply-answers-camille-question.expected.json
+│   │   │   ├── ho-people-13-reschedule-two-options.eml
+│   │   │   ├── ho-people-13-reschedule-two-options.expected.json
+│   │   │   ├── ho-people-14-news-with-buried-question.eml
+│   │   │   ├── ho-people-14-news-with-buried-question.expected.json
+│   │   │   ├── ho-people-15-building-list-lift-out-of-order.eml
+│   │   │   ├── ho-people-15-building-list-lift-out-of-order.expected.json
+│   │   │   ├── ho-people-16-fwd-chain-fyi-room-change.eml
+│   │   │   ├── ho-people-16-fwd-chain-fyi-room-change.expected.json
+│   │   │   ├── ho-people-17-sister-photo-attached-jpeg.eml
+│   │   │   ├── ho-people-17-sister-photo-attached-jpeg.expected.json
+│   │   │   ├── ho-people-18-chess-club-membership-fee-reminder.eml
+│   │   │   ├── ho-people-18-chess-club-membership-fee-reminder.expected.json
+│   │   │   ├── ho-people-19-note-to-self-from-old-address.eml
+│   │   │   ├── ho-people-19-note-to-self-from-old-address.expected.json
+│   │   │   ├── ho-people-20-gmail-top-post-new-question.eml
+│   │   │   ├── ho-people-20-gmail-top-post-new-question.expected.json
+│   │   │   ├── ho-people-21-friend-stranded-money-scam.eml
+│   │   │   ├── ho-people-21-friend-stranded-money-scam.expected.json
+│   │   │   ├── ho-work-01-client-question-inline-in-quoted-history.eml
+│   │   │   ├── ho-work-01-client-question-inline-in-quoted-history.expected.json
+│   │   │   ├── ho-work-02-client-only-says-thanks.eml
+│   │   │   ├── ho-work-02-client-only-says-thanks.expected.json
+│   │   │   ├── ho-work-03-esign-contract-expires.eml
+│   │   │   ├── ho-work-03-esign-contract-expires.expected.json
+│   │   │   ├── ho-work-04-meeting-cancelled-ics-method-cancel.eml
+│   │   │   ├── ho-work-04-meeting-cancelled-ics-method-cancel.expected.json
+│   │   │   ├── ho-work-05-doc-comment-mentions-camille.eml
+│   │   │   ├── ho-work-05-doc-comment-mentions-camille.expected.json
+│   │   │   ├── ho-work-06-doc-comment-not-for-camille.eml
+│   │   │   ├── ho-work-06-doc-comment-not-for-camille.expected.json
+│   │   │   ├── ho-work-07-recruiter-cold-template.eml
+│   │   │   ├── ho-work-07-recruiter-cold-template.expected.json
+│   │   │   ├── ho-work-08-cc-only-colleague-is-asked.eml
+│   │   │   ├── ho-work-08-cc-only-colleague-is-asked.expected.json
+│   │   │   ├── ho-work-09-minutes-one-action-buried.eml
+│   │   │   ├── ho-work-09-minutes-one-action-buried.expected.json
+│   │   │   ├── ho-work-10-client-asks-invoice-for-purchase-order.eml
+│   │   │   ├── ho-work-10-client-asks-invoice-for-purchase-order.expected.json
+│   │   │   ├── ho-work-11-client-announces-late-payment-date.eml
+│   │   │   ├── ho-work-11-client-announces-late-payment-date.expected.json
+│   │   │   ├── ho-work-12-accountant-asks-documents-pdf-checklist.eml
+│   │   │   ├── ho-work-12-accountant-asks-documents-pdf-checklist.expected.json
+│   │   │   ├── ho-work-13-freelance-newsletter.eml
+│   │   │   ├── ho-work-13-freelance-newsletter.expected.json
+│   │   │   ├── ho-work-14-webinar-promotion-last-seats.eml
+│   │   │   ├── ho-work-14-webinar-promotion-last-seats.expected.json
+│   │   │   ├── ho-work-15-timesheet-reminder-robot.eml
+│   │   │   ├── ho-work-15-timesheet-reminder-robot.expected.json
+│   │   │   ├── ho-work-16-ci-build-failed-on-her-repo.eml
+│   │   │   ├── ho-work-16-ci-build-failed-on-her-repo.expected.json
+│   │   │   ├── ho-work-17-outlook-html-reply-above-long-thread.eml
+│   │   │   ├── ho-work-17-outlook-html-reply-above-long-thread.expected.json
+│   │   │   ├── ho-work-18-client-new-bank-details-failed-auth.eml
+│   │   │   ├── ho-work-18-client-new-bank-details-failed-auth.expected.json
+│   │   │   ├── ho-work-19-coworking-booking-confirmed.eml
+│   │   │   ├── ho-work-19-coworking-booking-confirmed.expected.json
+│   │   │   ├── ho-work-20-meeting-moved-ics-attached-as-file.eml
+│   │   │   └── ho-work-20-meeting-moved-ics-attached-as-file.expected.json
+│   │   ├── Corpus.cs
+│   │   ├── CorpusChainTests.cs
+│   │   ├── Deckle.Mail.Sorting.Tests.csproj
+│   │   ├── MailFactsTests.cs
+│   │   ├── MailSorterTests.cs
+│   │   ├── MaskerTests.cs
+│   │   ├── ReadingTests.cs
+│   │   ├── SortingEvaluation.cs
+│   │   ├── SortingPromptSchemaTests.cs
+│   │   └── TestEngines.cs
 │   ├── Deckle.Mail.Tests/
 │   │   ├── ActivityTests.cs
 │   │   ├── Deckle.Mail.Tests.csproj

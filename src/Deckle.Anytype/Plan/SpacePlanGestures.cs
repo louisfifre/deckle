@@ -67,7 +67,8 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
 
         if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
         {
-            SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+            SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                space, plan.ManifestNode, ct, replaceDiffering: stages.HasFlag(SpacePlanStages.Prune)).ConfigureAwait(false);
             actions.AddRange(schema.Actions);
             conflicts.AddRange(schema.Conflicts);
             notes.AddRange(schema.SkippedConflicts);
@@ -119,9 +120,11 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         {
             if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
             {
-                SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+                bool replaceDiffering = stages.HasFlag(SpacePlanStages.Prune);
+                SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                    space, plan.ManifestNode, ct, replaceDiffering).ConfigureAwait(false);
                 if (schema.Actions.Count > 0)
-                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct).ConfigureAwait(false))
+                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct, replaceDiffering).ConfigureAwait(false))
                         .Replace("\n", " "));
             }
 
@@ -136,6 +139,17 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
             // anyone reads the space again, or a created page reads as missing.
             if (steps.Any(s => s.Kind is "page_create" or "collection_create" or "query_create" or "object_create"))
                 await Task.Delay(SearchIndexSettle, ct).ConfigureAwait(false);
+
+            // One convergence pass: the server reorders a native type's view after the
+            // schema stage re-creates a property (seen 2026-12-02 and 2026-12-09).
+            (IReadOnlyList<PlanStep> again, SpacePlanRead liveAgain) =
+                await StepsAsync(spaceId, plan, stages, ct).ConfigureAwait(false);
+            if (again.Count > 0)
+            {
+                var second = new SpacePlanExecutor(api, new PlanApi(api.V2, spaceId), liveAgain);
+                await second.RunAsync(again, log, ct).ConfigureAwait(false);
+                log.Add($"Second passage : {again.Count} étape(s) restaient après le premier.");
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
