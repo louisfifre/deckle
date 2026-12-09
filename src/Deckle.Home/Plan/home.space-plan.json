@@ -8739,6 +8739,1196 @@
     }
   ],
   "queries": [],
+  "objects": [
+    {
+      "type": "zone",
+      "name": "Ground floor",
+      "template": "Default zone",
+      "properties": {
+        "code": "GF"
+      }
+    },
+    {
+      "type": "zone",
+      "name": "First floor",
+      "template": "Default zone",
+      "properties": {
+        "code": "1F"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Entrance hall",
+      "template": "Default room",
+      "properties": {
+        "code": "GF.01",
+        "zone": "object:Ground floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Living room",
+      "template": "Default room",
+      "properties": {
+        "code": "GF.02",
+        "zone": "object:Ground floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Kitchen",
+      "template": "Default room",
+      "properties": {
+        "code": "GF.03",
+        "zone": "object:Ground floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Utility room",
+      "template": "Default room",
+      "properties": {
+        "code": "GF.04",
+        "zone": "object:Ground floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Terrace",
+      "template": "Default room",
+      "properties": {
+        "code": "GF.05",
+        "zone": "object:Ground floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Main bedroom",
+      "template": "Default room",
+      "properties": {
+        "code": "1F.01",
+        "zone": "object:First floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Children's room",
+      "template": "Default room",
+      "properties": {
+        "code": "1F.02",
+        "zone": "object:First floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Bathroom",
+      "template": "Default room",
+      "properties": {
+        "code": "1F.03",
+        "zone": "object:First floor"
+      }
+    },
+    {
+      "type": "room",
+      "name": "Home office",
+      "template": "Default room",
+      "properties": {
+        "code": "1F.04",
+        "zone": "object:First floor"
+      }
+    },
+    {
+      "type": "panel",
+      "name": "Main panel",
+      "template": "Default panel",
+      "properties": {
+        "code": "MP-01",
+        "installed_in": "object:Utility room",
+        "carries": "LV 230 V",
+        "rcd_head": "63 A, 30 mA",
+        "rcd_type": "Type A",
+        "free_slots": 4,
+        "conduits": "Two 40 mm conduits to the first floor, one 50 mm conduit to the street"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Lighting circuit",
+      "template": "none",
+      "properties": {
+        "code": "C1",
+        "carries": "LV 230 V",
+        "assignment": "Lighting",
+        "panel": "object:Main panel",
+        "rating": "10 A",
+        "cable": "1.5 mm²",
+        "panel_position": "Row 1, slot 1",
+        "origin_label": "Lighting"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Sockets circuit",
+      "template": "none",
+      "properties": {
+        "code": "C2",
+        "carries": "LV 230 V",
+        "assignment": "Outlets",
+        "panel": "object:Main panel",
+        "rating": "16 A",
+        "cable": "2.5 mm²",
+        "panel_position": "Row 1, slot 2",
+        "origin_label": "Sockets"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Kitchen circuit",
+      "template": "none",
+      "properties": {
+        "code": "C3",
+        "carries": "LV 230 V",
+        "assignment": "Outlets",
+        "panel": "object:Main panel",
+        "rating": "20 A",
+        "cable": "2.5 mm²",
+        "panel_position": "Row 1, slot 3",
+        "origin_label": "Kitchen"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Washing machine circuit",
+      "template": "none",
+      "properties": {
+        "code": "C4",
+        "carries": "LV 230 V",
+        "assignment": "Dedicated",
+        "panel": "object:Main panel",
+        "rating": "20 A",
+        "cable": "2.5 mm²",
+        "panel_position": "Row 2, slot 1",
+        "origin_label": "Washer"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Heating circuit",
+      "template": "none",
+      "properties": {
+        "code": "C5",
+        "carries": "LV 230 V",
+        "assignment": "Dedicated",
+        "panel": "object:Main panel",
+        "rating": "16 A",
+        "cable": "2.5 mm²",
+        "panel_position": "Row 2, slot 2",
+        "origin_label": "Heating"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Outdoor circuit",
+      "template": "none",
+      "properties": {
+        "code": "C6",
+        "carries": "LV 230 V",
+        "assignment": "Outlets",
+        "panel": "object:Main panel",
+        "rating": "16 A",
+        "cable": "2.5 mm²",
+        "panel_position": "Row 2, slot 3",
+        "origin_label": "Outdoor",
+        "dedicated_rcd": "30 mA, type A"
+      }
+    },
+    {
+      "type": "circuit",
+      "name": "Network circuit",
+      "template": "none",
+      "properties": {
+        "code": "N1",
+        "carries": "Data",
+        "panel": "object:Main panel",
+        "cable": "Cat 6a",
+        "panel_position": "Network cabinet",
+        "origin_label": "Network",
+        "poe": true
+      }
+    },
+    {
+      "type": "point",
+      "name": "Entrance hall ceiling light",
+      "template": "none",
+      "properties": {
+        "code": "L-GF01-1",
+        "category": "LC — ceiling light",
+        "installed_in": "object:Entrance hall",
+        "circuit": "object:Lighting circuit"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Entrance hall push button",
+      "template": "none",
+      "properties": {
+        "code": "S-GF01-1",
+        "category": "CS — switch",
+        "installed_in": "object:Entrance hall",
+        "circuit": "object:Lighting circuit",
+        "switch_nature": "Push button",
+        "controls": [
+          "object:Entrance hall ceiling light"
+        ]
+      }
+    },
+    {
+      "type": "point",
+      "name": "Living room ceiling light",
+      "template": "none",
+      "properties": {
+        "code": "L-GF02-1",
+        "category": "LC — ceiling light",
+        "installed_in": "object:Living room",
+        "circuit": "object:Lighting circuit"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Living room wall socket",
+      "template": "none",
+      "properties": {
+        "code": "P-GF02-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Living room",
+        "circuit": "object:Sockets circuit",
+        "outlet_count": 2,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Living room TV socket",
+      "template": "none",
+      "properties": {
+        "code": "P-GF02-2",
+        "category": "PS — standard socket",
+        "installed_in": "object:Living room",
+        "circuit": "object:Sockets circuit",
+        "outlet_count": 3,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Kitchen ceiling spots",
+      "template": "none",
+      "properties": {
+        "code": "L-GF03-1",
+        "category": "LS — spot",
+        "installed_in": "object:Kitchen",
+        "circuit": "object:Lighting circuit"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Kitchen light switch",
+      "template": "none",
+      "properties": {
+        "code": "S-GF03-1",
+        "category": "CS — switch",
+        "installed_in": "object:Kitchen",
+        "circuit": "object:Lighting circuit",
+        "switch_nature": "Single switch",
+        "controls": [
+          "object:Kitchen ceiling spots"
+        ]
+      }
+    },
+    {
+      "type": "point",
+      "name": "Kitchen worktop socket",
+      "template": "none",
+      "properties": {
+        "code": "P-GF03-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Kitchen",
+        "circuit": "object:Kitchen circuit",
+        "outlet_count": 2,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Utility room washing machine socket",
+      "template": "none",
+      "properties": {
+        "code": "P-GF04-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Utility room",
+        "circuit": "object:Washing machine circuit",
+        "outlet_count": 1,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Terrace wall light",
+      "template": "none",
+      "properties": {
+        "code": "L-GF05-1",
+        "category": "LW — wall light",
+        "installed_in": "object:Terrace",
+        "circuit": "object:Outdoor circuit"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Terrace garden socket",
+      "template": "none",
+      "properties": {
+        "code": "P-GF05-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Terrace",
+        "circuit": "object:Outdoor circuit",
+        "outlet_count": 1,
+        "earthed": "Yes",
+        "location": "Under the window, 40 cm above the floor"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Main bedroom bedside socket",
+      "template": "none",
+      "properties": {
+        "code": "P-1F01-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Main bedroom",
+        "circuit": "object:Sockets circuit",
+        "outlet_count": 2,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Bathroom towel rail socket",
+      "template": "none",
+      "properties": {
+        "code": "P-1F03-1",
+        "category": "PR — reserve outlet",
+        "installed_in": "object:Bathroom",
+        "circuit": "object:Heating circuit",
+        "outlet_count": 1,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Home office wall socket",
+      "template": "none",
+      "properties": {
+        "code": "P-1F04-1",
+        "category": "PS — standard socket",
+        "installed_in": "object:Home office",
+        "circuit": "object:Sockets circuit",
+        "outlet_count": 4,
+        "earthed": "Yes"
+      }
+    },
+    {
+      "type": "point",
+      "name": "Home office network socket",
+      "template": "none",
+      "properties": {
+        "code": "N-1F04-1",
+        "category": "PN — network socket",
+        "installed_in": "object:Home office",
+        "circuit": "object:Network circuit",
+        "outlet_count": 2
+      }
+    },
+    {
+      "type": "system",
+      "name": "Underfloor heating",
+      "template": "Default system",
+      "properties": {
+        "equipment_category": "Heating",
+        "installed_in": "object:Utility room",
+        "domain": "Home automation",
+        "purchase_date": "2022-09-15",
+        "purchase_price": 6400
+      }
+    },
+    {
+      "type": "system",
+      "name": "Home network",
+      "template": "Default system",
+      "properties": {
+        "installed_in": "object:Home office",
+        "domain": "Computing",
+        "purchase_date": "2023-02-10",
+        "purchase_price": 780
+      }
+    },
+    {
+      "type": "device",
+      "name": "Fibre router",
+      "template": "Default device",
+      "properties": {
+        "domain": "Computing",
+        "model_ref": "RT-6000",
+        "purchase_price": 129,
+        "purchase_date": "2025-03-14",
+        "installed_in": "object:Home office",
+        "part_of": [
+          "object:Home network"
+        ],
+        "powered_by": [
+          "object:Home office wall socket"
+        ],
+        "power_supply": "Mains",
+        "rated_input_power": 20
+      }
+    },
+    {
+      "type": "device",
+      "name": "Living room smart bulb",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Bulb",
+        "domain": "Lighting",
+        "model_ref": "LB-806",
+        "purchase_price": 19,
+        "purchase_date": "2025-01-18",
+        "installed_in": "object:Living room",
+        "powered_by": [
+          "object:Living room ceiling light"
+        ],
+        "power_supply": "Mains",
+        "bulb_base": "E27",
+        "lighting_capabilities": [
+          "CCT",
+          "Dimmable"
+        ],
+        "color_temperature_min": 2700,
+        "color_temperature_max": 6500,
+        "luminous_flux": 806,
+        "luminous_flux_reference_temperature": 2700,
+        "supported_protocols": [
+          "Zigbee"
+        ],
+        "control_link": [
+          "Zigbee"
+        ]
+      }
+    },
+    {
+      "type": "device",
+      "name": "Main bedroom smart bulb",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Bulb",
+        "domain": "Lighting",
+        "model_ref": "LB-806",
+        "purchase_price": 19,
+        "purchase_date": "2025-01-18",
+        "installed_in": "object:Main bedroom",
+        "powered_by": [
+          "object:Main bedroom bedside socket"
+        ],
+        "power_supply": "Mains",
+        "bulb_base": "E27",
+        "lighting_capabilities": [
+          "CCT",
+          "Dimmable"
+        ],
+        "color_temperature_min": 2700,
+        "color_temperature_max": 6500,
+        "luminous_flux": 806,
+        "luminous_flux_reference_temperature": 2700,
+        "supported_protocols": [
+          "Zigbee"
+        ],
+        "control_link": [
+          "Zigbee"
+        ]
+      }
+    },
+    {
+      "type": "device",
+      "name": "Kitchen smart speaker",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Speaker",
+        "domain": "Audio",
+        "model_ref": "SP-20",
+        "purchase_price": 59,
+        "purchase_date": "2024-06-02",
+        "installed_in": "object:Kitchen",
+        "powered_by": [
+          "object:Kitchen worktop socket"
+        ],
+        "power_supply": "Mains",
+        "controls": [
+          "object:Living room smart bulb",
+          "object:Main bedroom smart bulb"
+        ],
+        "control_link": [
+          "Wi-Fi",
+          "Bluetooth"
+        ],
+        "connected_to": [
+          "object:Fibre router"
+        ],
+        "power_rms": 10
+      }
+    },
+    {
+      "type": "device",
+      "name": "Smart thermostat",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Controller",
+        "domain": "Home automation",
+        "model_ref": "TH-200",
+        "purchase_price": 89,
+        "purchase_date": "2022-10-01",
+        "installed_in": "object:Living room",
+        "part_of": [
+          "object:Underfloor heating"
+        ],
+        "powered_by": [
+          "object:Heating circuit"
+        ],
+        "power_supply": "Battery",
+        "control_link": [
+          "Zigbee"
+        ],
+        "supported_protocols": [
+          "Zigbee"
+        ],
+        "measured_quantity": [
+          "Temperature",
+          "Humidity"
+        ]
+      }
+    },
+    {
+      "type": "device",
+      "name": "Washing machine",
+      "template": "Default device",
+      "properties": {
+        "domain": "Appliances",
+        "model_ref": "WM-9000",
+        "purchase_price": 549,
+        "purchase_date": "2024-09-21",
+        "installed_in": "object:Utility room",
+        "powered_by": [
+          "object:Utility room washing machine socket"
+        ],
+        "power_supply": "Mains",
+        "rated_input_power": 2100,
+        "weight": 68
+      }
+    },
+    {
+      "type": "device",
+      "name": "Fridge freezer",
+      "template": "Default device",
+      "properties": {
+        "domain": "Appliances",
+        "model_ref": "FF-340",
+        "purchase_price": 799,
+        "purchase_date": "2023-05-06",
+        "installed_in": "object:Kitchen",
+        "powered_by": [
+          "object:Kitchen worktop socket"
+        ],
+        "power_supply": "Mains",
+        "rated_input_power": 150,
+        "weight": 74
+      }
+    },
+    {
+      "type": "device",
+      "name": "Living room TV",
+      "template": "Default device",
+      "properties": {
+        "domain": "Electronics",
+        "model_ref": "TV-55",
+        "purchase_price": 649,
+        "purchase_date": "2024-11-29",
+        "installed_in": "object:Living room",
+        "powered_by": [
+          "object:Living room TV socket"
+        ],
+        "power_supply": "Mains",
+        "connected_to": [
+          "object:Fibre router"
+        ],
+        "rated_input_power": 110
+      }
+    },
+    {
+      "type": "device",
+      "name": "Robot vacuum",
+      "template": "Default device",
+      "properties": {
+        "domain": "Appliances",
+        "model_ref": "RV-5",
+        "purchase_price": 349,
+        "purchase_date": "2025-02-08",
+        "installed_in": "object:Living room",
+        "powered_by": [
+          "object:Living room wall socket"
+        ],
+        "power_supply": "Mains",
+        "control_link": [
+          "Wi-Fi"
+        ],
+        "connected_to": [
+          "object:Fibre router"
+        ],
+        "battery_capacity": 5200
+      }
+    },
+    {
+      "type": "device",
+      "name": "Entrance hall motion sensor",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Sensor",
+        "domain": "Home automation",
+        "model_ref": "MS-10",
+        "purchase_price": 24,
+        "purchase_date": "2023-08-12",
+        "installed_in": "object:Entrance hall",
+        "power_supply": "Battery",
+        "measured_quantity": [
+          "Motion",
+          "Brightness"
+        ],
+        "supported_protocols": [
+          "Zigbee"
+        ],
+        "control_link": [
+          "Zigbee"
+        ],
+        "controls": [
+          "object:Living room smart bulb"
+        ]
+      }
+    },
+    {
+      "type": "device",
+      "name": "Front door camera",
+      "template": "Default device",
+      "properties": {
+        "equipment_category": "Camera",
+        "domain": "Home automation",
+        "model_ref": "CAM-4",
+        "purchase_price": 119,
+        "purchase_date": "2024-04-20",
+        "installed_in": "object:Entrance hall",
+        "part_of": [
+          "object:Home network"
+        ],
+        "connected_to": [
+          "object:Fibre router"
+        ],
+        "powered_by": [
+          "object:Network circuit"
+        ],
+        "power_supply": "PoE",
+        "control_link": [
+          "Ethernet"
+        ]
+      }
+    },
+    {
+      "type": "plant",
+      "name": "Monstera",
+      "template": "Default plant",
+      "properties": {
+        "scientific_name": "Monstera deliciosa",
+        "installed_in": "object:Living room",
+        "plant_exposure": "Partial shade",
+        "environment": "Indoor",
+        "substrate": [
+          "Potting soil"
+        ],
+        "acquisition_date": "2023-04-12",
+        "last_repotting": "2025-03-02"
+      }
+    },
+    {
+      "type": "plant",
+      "name": "Snake plant",
+      "template": "Default plant",
+      "properties": {
+        "scientific_name": "Dracaena trifasciata",
+        "installed_in": "object:Main bedroom",
+        "plant_exposure": "Shade",
+        "environment": "Indoor",
+        "substrate": [
+          "Potting soil"
+        ],
+        "acquisition_date": "2022-11-20",
+        "last_repotting": "2024-05-18"
+      }
+    },
+    {
+      "type": "plant",
+      "name": "Kitchen basil",
+      "template": "Default plant",
+      "properties": {
+        "scientific_name": "Ocimum basilicum",
+        "installed_in": "object:Kitchen",
+        "plant_exposure": "Sun",
+        "environment": "Indoor",
+        "substrate": [
+          "Potting soil"
+        ],
+        "acquisition_date": "2026-03-08"
+      }
+    },
+    {
+      "type": "plant",
+      "name": "Peace lily",
+      "template": "Default plant",
+      "properties": {
+        "scientific_name": "Spathiphyllum wallisii",
+        "installed_in": "object:Bathroom",
+        "plant_exposure": "Shade",
+        "environment": "Indoor",
+        "substrate": [
+          "Potting soil"
+        ],
+        "acquisition_date": "2024-01-27",
+        "last_repotting": "2025-09-14"
+      }
+    },
+    {
+      "type": "plant",
+      "name": "Lavender",
+      "template": "Default plant",
+      "properties": {
+        "scientific_name": "Lavandula angustifolia",
+        "installed_in": "object:Terrace",
+        "plant_exposure": "Sun",
+        "environment": "Outdoor",
+        "substrate": [
+          "Potting soil"
+        ],
+        "acquisition_date": "2024-05-04"
+      }
+    },
+    {
+      "type": "utensil",
+      "name": "Chef's knife",
+      "template": "none",
+      "properties": {
+        "model_ref": "CK-20",
+        "purchase_price": 85,
+        "purchase_date": "2023-12-02",
+        "quantity": 1,
+        "stored_in": "object:Kitchen",
+        "needed": false
+      }
+    },
+    {
+      "type": "utensil",
+      "name": "Cast iron skillet",
+      "template": "none",
+      "properties": {
+        "model_ref": "SK-26",
+        "purchase_price": 42,
+        "purchase_date": "2023-06-17",
+        "quantity": 1,
+        "stored_in": "object:Kitchen",
+        "needed": false
+      }
+    },
+    {
+      "type": "utensil",
+      "name": "Stand mixer",
+      "template": "none",
+      "properties": {
+        "model_ref": "SM-5",
+        "purchase_price": 329,
+        "purchase_date": "2024-12-12",
+        "quantity": 1,
+        "stored_in": "object:Kitchen",
+        "needed": false
+      }
+    },
+    {
+      "type": "utensil",
+      "name": "Mixing bowls",
+      "template": "none",
+      "properties": {
+        "model_ref": "MB-3",
+        "purchase_price": 28,
+        "purchase_date": "2023-05-30",
+        "quantity": 3,
+        "stored_in": "object:Kitchen",
+        "needed": false
+      }
+    },
+    {
+      "type": "utensil",
+      "name": "Hand blender",
+      "template": "none",
+      "properties": {
+        "model_ref": "HB-700",
+        "purchase_price": 39,
+        "purchase_date": "2022-10-22",
+        "quantity": 1,
+        "stored_in": "object:Kitchen",
+        "needed": true
+      }
+    },
+    {
+      "type": "product",
+      "name": "Fridge water filter",
+      "template": "none",
+      "properties": {
+        "product_category": "Maintenance",
+        "needed": true,
+        "quantity": 1,
+        "about": [
+          "object:Fridge freezer"
+        ]
+      }
+    },
+    {
+      "type": "product",
+      "name": "Spare E27 bulbs",
+      "template": "none",
+      "properties": {
+        "product_category": "Maintenance",
+        "needed": false,
+        "quantity": 4,
+        "about": [
+          "object:Living room"
+        ]
+      }
+    },
+    {
+      "type": "product",
+      "name": "AA batteries",
+      "template": "none",
+      "properties": {
+        "product_category": "Maintenance",
+        "needed": true,
+        "quantity": 8,
+        "about": [
+          "object:Smart thermostat"
+        ]
+      }
+    },
+    {
+      "type": "product",
+      "name": "Washing machine descaler",
+      "template": "none",
+      "properties": {
+        "product_category": "Maintenance",
+        "needed": false,
+        "quantity": 2,
+        "about": [
+          "object:Washing machine"
+        ]
+      }
+    },
+    {
+      "type": "product",
+      "name": "Robot vacuum filters",
+      "template": "none",
+      "properties": {
+        "product_category": "Maintenance",
+        "needed": true,
+        "quantity": 2,
+        "about": [
+          "object:Robot vacuum"
+        ]
+      }
+    },
+    {
+      "type": "product",
+      "name": "Dishwasher tablets",
+      "template": "none",
+      "properties": {
+        "product_category": "Hygiene and health",
+        "needed": false,
+        "quantity": 30,
+        "about": [
+          "object:Kitchen"
+        ]
+      }
+    },
+    {
+      "type": "worksite",
+      "name": "Renovate the bathroom",
+      "template": "none",
+      "properties": {
+        "state": "In progress",
+        "priority": "High",
+        "about": [
+          "object:Bathroom"
+        ],
+        "target_date": "2027-03-31",
+        "estimated_budget": 8500,
+        "actual_budget": 3200,
+        "estimated_effort": 14,
+        "actual_effort": 6
+      }
+    },
+    {
+      "type": "worksite",
+      "name": "Insulate the attic",
+      "template": "none",
+      "properties": {
+        "state": "Waiting",
+        "priority": "Normal",
+        "about": [
+          "object:Main bedroom",
+          "object:Children's room"
+        ],
+        "target_date": "2027-06-30",
+        "estimated_budget": 4200,
+        "actual_budget": 0,
+        "estimated_effort": 8,
+        "depends_on": [
+          "object:Renovate the bathroom"
+        ]
+      }
+    },
+    {
+      "type": "worksite",
+      "name": "Build a terrace pergola",
+      "template": "none",
+      "properties": {
+        "state": "Open",
+        "priority": "Low",
+        "about": [
+          "object:Terrace"
+        ],
+        "target_date": "2027-07-15",
+        "estimated_budget": 3600,
+        "estimated_effort": 10
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Choose tiles and fixtures",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Renovate the bathroom",
+        "state": "Finished",
+        "priority": "High",
+        "about": [
+          "object:Bathroom"
+        ],
+        "target_date": "2026-11-14",
+        "definition_of_done": "Tiles, bath, basin and tap are ordered.",
+        "estimated_effort": 2
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Remove the old bath",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Renovate the bathroom",
+        "state": "Finished",
+        "priority": "Normal",
+        "about": [
+          "object:Bathroom"
+        ],
+        "depends_on": [
+          "object:Choose tiles and fixtures"
+        ],
+        "target_date": "2026-12-05",
+        "definition_of_done": "The room is empty and the walls are clean.",
+        "estimated_effort": 1.5
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Replace the plumbing",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Renovate the bathroom",
+        "state": "In progress",
+        "priority": "Urgent",
+        "about": [
+          "object:Bathroom"
+        ],
+        "depends_on": [
+          "object:Remove the old bath"
+        ],
+        "target_date": "2027-01-30",
+        "definition_of_done": "New pipes pass the pressure test with no leak.",
+        "estimated_effort": 3
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Tile the walls and floor",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Renovate the bathroom",
+        "state": "Open",
+        "priority": "High",
+        "about": [
+          "object:Bathroom"
+        ],
+        "depends_on": [
+          "object:Replace the plumbing"
+        ],
+        "target_date": "2027-02-27",
+        "definition_of_done": "Tiles are laid, grouted and sealed.",
+        "estimated_effort": 4
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Install the heated towel rail",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Renovate the bathroom",
+        "state": "Open",
+        "priority": "Normal",
+        "about": [
+          "object:Bathroom"
+        ],
+        "depends_on": [
+          "object:Tile the walls and floor"
+        ],
+        "target_date": "2027-03-12",
+        "definition_of_done": "The rail is fixed and heats up from the socket.",
+        "estimated_effort": 1
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Get three insulation quotes",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Insulate the attic",
+        "state": "Waiting",
+        "priority": "Normal",
+        "about": [
+          "object:Main bedroom"
+        ],
+        "target_date": "2027-01-29",
+        "definition_of_done": "Three written quotes are in the folder.",
+        "estimated_effort": 1
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Choose the insulation material",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Insulate the attic",
+        "state": "Open",
+        "priority": "Low",
+        "about": [
+          "object:Main bedroom"
+        ],
+        "depends_on": [
+          "object:Get three insulation quotes"
+        ],
+        "target_date": "2027-02-19",
+        "definition_of_done": "One material and one installer are picked.",
+        "estimated_effort": 1
+      }
+    },
+    {
+      "type": "todo",
+      "name": "Measure the terrace and sketch the frame",
+      "template": "none",
+      "properties": {
+        "worksite": "object:Build a terrace pergola",
+        "state": "Open",
+        "priority": "Low",
+        "about": [
+          "object:Terrace"
+        ],
+        "target_date": "2027-04-23",
+        "definition_of_done": "A dimensioned sketch is ready to show a carpenter.",
+        "estimated_effort": 2
+      }
+    },
+    {
+      "type": "idea",
+      "name": "Smart blinds for the living room",
+      "template": "none",
+      "properties": {
+        "horizon": "Soon",
+        "about": [
+          "object:Living room"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Motorised blinds that close at sunset and open with the first morning light."
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Needs a power point near the window"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Should join the existing Zigbee network"
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Reading corner on the first floor",
+      "template": "none",
+      "properties": {
+        "horizon": "Maybe",
+        "about": [
+          "object:Children's room"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A bench with storage under the window, a warm reading light and a low shelf for the children."
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Rainwater tank for the garden",
+      "template": "none",
+      "properties": {
+        "horizon": "Someday",
+        "about": [
+          "object:Terrace"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Collect roof water for the plants and the lawn."
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Check the gutter layout first"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Compare a buried tank with a barrel"
+        }
+      ]
+    }
+  ],
   "widgets": [
     {
       "target": "type:idea",
@@ -8747,17 +9937,17 @@
       "view": "All"
     },
     {
+      "target": "object:Daily life",
+      "layout": "view",
+      "limit": 6
+    },
+    {
       "target": "object:Management",
       "layout": "view",
       "limit": 6
     },
     {
       "target": "object:Structure",
-      "layout": "view",
-      "limit": 6
-    },
-    {
-      "target": "object:Daily life",
       "layout": "view",
       "limit": 6
     },

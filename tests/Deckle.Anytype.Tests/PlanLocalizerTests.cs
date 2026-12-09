@@ -113,6 +113,33 @@ public sealed class PlanLocalizerTests
     }
 
     [Fact]
+    public void ADemoObjectKeepsMatchingItsTemplateOptionsAndReferences()
+    {
+        JsonObject plan = SamplePlan();
+        plan["objects"] = JsonNode.Parse("""
+        [
+          { "type": "idea", "name": "Contacts", "template": "Default idea", "icon": "x",
+            "properties": { "state": "Open", "description": "Open", "links": "object:Contacts" },
+            "blocks": [ { "type": "text", "text": "Contacts" } ] },
+          { "type": "project", "name": "Plain", "template": "none", "properties": { "state": [ "Open", "Other" ] } }
+        ]
+        """);
+        JsonObject localized = PlanLocalizer.Localize(plan, FrenchTerms());
+        JsonNode first = localized["objects"]![0]!;
+
+        Assert.Equal("Idée par défaut", first["template"]!.GetValue<string>());
+        Assert.Equal("none", localized["objects"]![1]!["template"]!.GetValue<string>());
+        Assert.Equal("Acteurs", first["name"]!.GetValue<string>());
+        Assert.Equal("idea", first["type"]!.GetValue<string>());
+        Assert.Equal("Ouvert", first["properties"]!["state"]!.GetValue<string>());
+        Assert.Equal("Open", first["properties"]!["description"]!.GetValue<string>());
+        Assert.Equal("object:Acteurs", first["properties"]!["links"]!.GetValue<string>());
+        Assert.Equal("Acteurs", first["blocks"]![0]!["text"]!.GetValue<string>());
+        Assert.Equal("Ouvert", localized["objects"]![1]!["properties"]!["state"]![0]!.GetValue<string>());
+        Assert.Equal("Other", localized["objects"]![1]!["properties"]!["state"]![1]!.GetValue<string>());
+    }
+
+    [Fact]
     public void AWordTheTermsDoNotNameStaysInEnglish()
     {
         JsonObject localized = PlanLocalizer.Localize(SamplePlan(), new JsonObject());

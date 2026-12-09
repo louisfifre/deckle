@@ -3133,6 +3133,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SpaceCleanGesturesTests.cs
 │   │   ├── SpacePlanBugNotes.md
 │   │   ├── SpacePlanFragmentsTests.cs
+│   │   ├── SpacePlanObjectTests.cs
 │   │   ├── SpacePlanTests.cs
 │   │   ├── SpacePlanTrialTests.cs
 │   │   ├── SpaceWriteLockBugNotes.md

@@ -4087,6 +4087,1011 @@
     }
   ],
   "queries": [],
+  "objects": [
+    {
+      "type": "company",
+      "name": "Brightfield Coffee Co.",
+      "template": "Default company",
+      "properties": {
+        "address": "100 Example Street, Sampletown",
+        "email": "hello@brightfield.example.com",
+        "phone": "+1 555 0100",
+        "website": "https://brightfield.example.com"
+      }
+    },
+    {
+      "type": "company",
+      "name": "Oakline Print Studio",
+      "template": "Default company",
+      "properties": {
+        "address": "24 Sample Road, Sampletown",
+        "email": "studio@oakline.example.com",
+        "phone": "+1 555 0120",
+        "website": "https://oakline.example.com"
+      }
+    },
+    {
+      "type": "person",
+      "name": "Maya Chen",
+      "template": "Default person",
+      "properties": {
+        "company": "object:Brightfield Coffee Co.",
+        "role": "Decision",
+        "email": "maya.chen@brightfield.example.com",
+        "phone": "+1 555 0101"
+      }
+    },
+    {
+      "type": "person",
+      "name": "Daniel Okafor",
+      "template": "Default person",
+      "properties": {
+        "company": "object:Brightfield Coffee Co.",
+        "role": "Finances",
+        "email": "daniel.okafor@brightfield.example.com",
+        "phone": "+1 555 0102"
+      }
+    },
+    {
+      "type": "person",
+      "name": "Priya Raman",
+      "template": "Default person",
+      "properties": {
+        "company": "object:Oakline Print Studio",
+        "role": "Technical",
+        "email": "priya.raman@oakline.example.com",
+        "phone": "+1 555 0121"
+      }
+    },
+    {
+      "type": "person",
+      "name": "Sofia Marino",
+      "template": "Default person",
+      "properties": {
+        "company": "object:Oakline Print Studio",
+        "role": "Product",
+        "email": "sofia.marino@oakline.example.com",
+        "phone": "+1 555 0122"
+      }
+    },
+    {
+      "type": "document",
+      "name": "Brand guidelines",
+      "template": "none",
+      "properties": {
+        "document_type": "Reference",
+        "version": "2.0",
+        "document_global": true
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Purpose"
+        },
+        {
+          "type": "paragraph",
+          "text": "One place for the rules of the Brightfield identity, so every designer and every printer produces the same thing."
+        },
+        {
+          "type": "heading_2",
+          "text": "What is inside"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Logo: clear space, minimum size, the three approved versions"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Colour: five brand colours with print and screen values"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Type: one serif for headlines, one sans for text"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Photography: warm light, real hands, no stock smiles"
+        }
+      ]
+    },
+    {
+      "type": "document",
+      "name": "Website proposal",
+      "template": "none",
+      "properties": {
+        "document_type": "Proposal",
+        "version": "1.2"
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Scope"
+        },
+        {
+          "type": "paragraph",
+          "text": "A six-page website with a product catalogue, a story page and a simple order form."
+        },
+        {
+          "type": "heading_2",
+          "text": "Timeline"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Weeks 1 to 3: structure and wireframes"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Weeks 4 to 8: design and copy"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Weeks 9 to 11: build, test and launch"
+        },
+        {
+          "type": "paragraph",
+          "text": "Two review rounds are included in the price."
+        }
+      ]
+    },
+    {
+      "type": "document",
+      "name": "Packaging specification",
+      "template": "none",
+      "properties": {
+        "document_type": "Specification",
+        "version": "0.9"
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Formats"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Bag: 250 g and 1 kg, matte kraft paper"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Box: 12 cup pods, folding carton"
+        },
+        {
+          "type": "heading_2",
+          "text": "Print"
+        },
+        {
+          "type": "paragraph",
+          "text": "Two spot colours plus a varnish on the logo. Proofs are checked on the final stock before any run."
+        }
+      ]
+    },
+    {
+      "type": "document",
+      "name": "Client onboarding checklist",
+      "template": "none",
+      "properties": {
+        "document_type": "Procedure",
+        "version": "1.0"
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Before the kick-off"
+        },
+        {
+          "type": "checkbox",
+          "text": "Send the welcome email and the questionnaire",
+          "checked": true
+        },
+        {
+          "type": "checkbox",
+          "text": "Create the shared folder from the template",
+          "checked": true
+        },
+        {
+          "type": "checkbox",
+          "text": "Book the kick-off meeting",
+          "checked": false
+        },
+        {
+          "type": "heading_2",
+          "text": "During the first week"
+        },
+        {
+          "type": "checkbox",
+          "text": "Collect logins, fonts and existing assets",
+          "checked": false
+        },
+        {
+          "type": "checkbox",
+          "text": "Agree the weekly check-in slot",
+          "checked": false
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Seasonal packaging series",
+      "template": "none",
+      "properties": {
+        "documents": [
+          "object:Packaging specification"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Four limited bag designs, one per season, built on the same grid so the print setup stays cheap."
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Reuse the dielines from the main range"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "One illustrator per season, shown on the bag"
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Monthly open studio afternoon",
+      "template": "none",
+      "properties": {},
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Open the studio one Friday a month for clients and neighbours: coffee, work in progress on the wall, five minutes of honest feedback."
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Template shop for small brands",
+      "template": "none",
+      "properties": {
+        "documents": [
+          "object:Brand guidelines"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Turn the brand guidelines layout into a paid template for very small businesses."
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Needs a lighter version of the document"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Needs a licence the studio can explain in one paragraph"
+        }
+      ]
+    },
+    {
+      "type": "idea",
+      "name": "Design notes newsletter",
+      "template": "none",
+      "properties": {},
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A short monthly note on one design decision made in a real project: what we tried, what we dropped, why."
+        }
+      ]
+    },
+    {
+      "type": "epic",
+      "name": "Brightfield brand refresh",
+      "template": "Default epic",
+      "properties": {
+        "priority": "5",
+        "status": "In progress",
+        "budget_estimated": 52000,
+        "budget_actual": 17800,
+        "effort_estimated": 180,
+        "effort_actual": 61,
+        "done_definition": "Identity, website and packaging are live and the client has signed off all three.",
+        "documents": [
+          "object:Brand guidelines"
+        ]
+      }
+    },
+    {
+      "type": "epic",
+      "name": "Studio operations",
+      "template": "Default epic",
+      "properties": {
+        "priority": "2",
+        "status": "Ready",
+        "budget_estimated": 9000,
+        "budget_actual": 1200,
+        "effort_estimated": 60,
+        "effort_actual": 8,
+        "done_definition": "The studio has a portfolio site and a repeatable way to welcome new clients."
+      }
+    },
+    {
+      "type": "project",
+      "name": "Brand identity system",
+      "template": "Default project",
+      "properties": {
+        "epic": "object:Brightfield brand refresh",
+        "status": "In progress",
+        "priority": "5",
+        "due_date": "2027-02-26",
+        "budget_estimated": 14000,
+        "budget_actual": 9600,
+        "effort_estimated": 50,
+        "effort_actual": 38,
+        "done_definition": "Logo, palette, type and guidelines approved by the client.",
+        "documents": [
+          "object:Brand guidelines"
+        ],
+        "contacts": [
+          "object:Maya Chen",
+          "object:Daniel Okafor"
+        ]
+      }
+    },
+    {
+      "type": "project",
+      "name": "Website relaunch",
+      "template": "Default project",
+      "properties": {
+        "epic": "object:Brightfield brand refresh",
+        "status": "In progress",
+        "priority": "4",
+        "due_date": "2027-04-30",
+        "budget_estimated": 22000,
+        "budget_actual": 6200,
+        "effort_estimated": 85,
+        "effort_actual": 21,
+        "depends_on": [
+          "object:Brand identity system"
+        ],
+        "done_definition": "The new site is live, redirects work and the team can edit the content alone.",
+        "documents": [
+          "object:Website proposal",
+          "object:Brand guidelines"
+        ],
+        "contacts": [
+          "object:Maya Chen"
+        ]
+      }
+    },
+    {
+      "type": "project",
+      "name": "Packaging redesign",
+      "template": "Default project",
+      "properties": {
+        "epic": "object:Brightfield brand refresh",
+        "status": "Ready",
+        "priority": "3",
+        "due_date": "2027-06-18",
+        "budget_estimated": 16000,
+        "budget_actual": 2000,
+        "effort_estimated": 45,
+        "effort_actual": 2,
+        "depends_on": [
+          "object:Brand identity system"
+        ],
+        "done_definition": "Three bag formats and the pod box are printed and in the shop.",
+        "documents": [
+          "object:Packaging specification"
+        ],
+        "contacts": [
+          "object:Priya Raman",
+          "object:Sofia Marino",
+          "object:Daniel Okafor"
+        ]
+      }
+    },
+    {
+      "type": "project",
+      "name": "Studio portfolio site",
+      "template": "Default project",
+      "properties": {
+        "epic": "object:Studio operations",
+        "status": "Paused",
+        "priority": "2",
+        "due_date": "2027-07-30",
+        "budget_estimated": 6000,
+        "budget_actual": 900,
+        "effort_estimated": 40,
+        "effort_actual": 6,
+        "done_definition": "Eight case studies online with photographs and a contact form."
+      }
+    },
+    {
+      "type": "project",
+      "name": "Client onboarding kit",
+      "template": "Default project",
+      "properties": {
+        "epic": "object:Studio operations",
+        "status": "Dormant",
+        "priority": "1",
+        "due_date": "2027-07-15",
+        "budget_estimated": 3000,
+        "budget_actual": 300,
+        "effort_estimated": 20,
+        "effort_actual": 2,
+        "done_definition": "A welcome pack, a questionnaire and a checklist used on the next three clients.",
+        "documents": [
+          "object:Client onboarding checklist"
+        ]
+      }
+    },
+    {
+      "type": "task",
+      "name": "Interview the Brightfield team",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "priority": "4",
+        "task_type": "Research",
+        "due_date": "2026-10-09",
+        "done_definition": "Eight interviews are noted and summarised on one page.",
+        "slot": "Focus",
+        "time_estimated": 6,
+        "time_actual": 7,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Audit the current brand assets",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "priority": "3",
+        "task_type": "Research",
+        "due_date": "2026-10-16",
+        "done_definition": "Every logo, label and template in use is listed with its flaws.",
+        "slot": "Practice",
+        "time_estimated": 4,
+        "time_actual": 5,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Set up the shared workspace for the studio",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Studio portfolio site",
+        "priority": "2",
+        "task_type": "Organize",
+        "due_date": "2026-10-14",
+        "done_definition": "Folders, naming rules and templates are in place.",
+        "time_estimated": 3,
+        "time_actual": 3,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Sketch three logo directions",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "priority": "4",
+        "task_type": "Produce",
+        "due_date": "2026-10-30",
+        "done_definition": "Three directions are on paper and scanned.",
+        "slot": "Passion",
+        "time_estimated": 16,
+        "time_actual": 18,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Present the logo directions to the client",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Maya Chen",
+          "object:Daniel Okafor"
+        ],
+        "priority": "5",
+        "task_type": "Exchange",
+        "due_date": "2026-11-06",
+        "done_definition": "The client has picked one direction in writing.",
+        "time_estimated": 3,
+        "time_actual": 3,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Agree the colour palette and type pairing",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "priority": "3",
+        "task_type": "Manage",
+        "due_date": "2026-11-20",
+        "done_definition": "Palette and fonts are approved by email.",
+        "time_estimated": 2,
+        "time_actual": 3,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Request print quotes for the packaging",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Packaging redesign",
+        "contacts": [
+          "object:Priya Raman"
+        ],
+        "priority": "3",
+        "task_type": "Exchange",
+        "due_date": "2026-11-27",
+        "done_definition": "Two written quotes for each format are received.",
+        "time_estimated": 2,
+        "time_actual": 2,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Check the brand budget against the estimates",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Daniel Okafor"
+        ],
+        "priority": "2",
+        "task_type": "Monitor",
+        "due_date": "2026-12-04",
+        "done_definition": "Spent and remaining budget are shown in one table.",
+        "time_estimated": 2,
+        "time_actual": 2,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Wireframe the homepage",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "documents": [
+          "object:Website proposal"
+        ],
+        "priority": "4",
+        "task_type": "Produce",
+        "due_date": "2026-12-11",
+        "done_definition": "Mobile and desktop wireframes are validated by the client.",
+        "slot": "Focus",
+        "time_estimated": 10,
+        "time_actual": 12,
+        "done": true
+      }
+    },
+    {
+      "type": "task",
+      "name": "Finalise the brand guidelines",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Brand identity system",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "documents": [
+          "object:Brand guidelines"
+        ],
+        "priority": "5",
+        "task_type": "Produce",
+        "due_date": "2027-01-29",
+        "done_definition": "The guidelines document is at version 2.0 and shared as a PDF.",
+        "slot": "Focus",
+        "time_estimated": 12,
+        "time_actual": 4,
+        "status": "In progress",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Update the quarterly planning board",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Client onboarding kit",
+        "priority": "2",
+        "task_type": "Manage",
+        "due_date": "2027-01-15",
+        "done_definition": "Next quarter priorities are ranked and shared with the team.",
+        "time_estimated": 2,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Choose the hosting and the form tool",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "priority": "2",
+        "task_type": "Research",
+        "due_date": "2027-01-22",
+        "done_definition": "Two options are compared and one is chosen with its monthly cost.",
+        "slot": "Practice",
+        "time_estimated": 4,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Approve the packaging budget",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Packaging redesign",
+        "contacts": [
+          "object:Daniel Okafor"
+        ],
+        "priority": "4",
+        "task_type": "Manage",
+        "due_date": "2027-02-05",
+        "done_definition": "The budget is signed by the client.",
+        "time_estimated": 1,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Write the homepage copy",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "documents": [
+          "object:Website proposal"
+        ],
+        "priority": "4",
+        "task_type": "Produce",
+        "due_date": "2027-02-12",
+        "done_definition": "Headline, three sections and a call to action are approved.",
+        "slot": "Focus",
+        "time_estimated": 8,
+        "time_actual": 3,
+        "status": "In progress",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Design the product page template",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "priority": "4",
+        "task_type": "Produce",
+        "due_date": "2027-02-26",
+        "done_definition": "One template handles beans, pods and gift sets.",
+        "slot": "Passion",
+        "time_estimated": 14,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Plan the content migration",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "priority": "3",
+        "task_type": "Organize",
+        "due_date": "2027-03-05",
+        "done_definition": "Every old page is mapped to a new page or retired.",
+        "time_estimated": 5,
+        "status": "Dormant",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Compare paper stocks and finishes",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Packaging redesign",
+        "contacts": [
+          "object:Priya Raman",
+          "object:Sofia Marino"
+        ],
+        "documents": [
+          "object:Packaging specification"
+        ],
+        "priority": "3",
+        "task_type": "Research",
+        "due_date": "2027-03-12",
+        "done_definition": "Three sample sets are received and ranked.",
+        "time_estimated": 6,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Coordinate designers and developers for launch week",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "priority": "3",
+        "task_type": "Orchestrate",
+        "due_date": "2027-04-16",
+        "done_definition": "A day-by-day launch plan with owners is shared.",
+        "time_estimated": 4,
+        "status": "Dormant",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Illustrate the three bag variants",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Packaging redesign",
+        "priority": "4",
+        "task_type": "Produce",
+        "due_date": "2027-04-23",
+        "done_definition": "Three illustrations are ready for print.",
+        "slot": "Passion",
+        "time_estimated": 20,
+        "status": "Ready",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Monitor launch analytics for two weeks",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Website relaunch",
+        "contacts": [
+          "object:Maya Chen"
+        ],
+        "priority": "3",
+        "task_type": "Monitor",
+        "due_date": "2027-05-07",
+        "done_definition": "A one-page report on visits and orders is sent.",
+        "time_estimated": 3,
+        "status": "Dormant",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Photograph ten recent projects",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Studio portfolio site",
+        "priority": "2",
+        "task_type": "Produce",
+        "due_date": "2027-05-28",
+        "done_definition": "Ten edited photographs are in the shared folder.",
+        "slot": "Passion",
+        "time_estimated": 12,
+        "status": "Paused",
+        "done": false
+      }
+    },
+    {
+      "type": "task",
+      "name": "Draft the onboarding checklist",
+      "template": "Default task",
+      "properties": {
+        "projects": "object:Client onboarding kit",
+        "documents": [
+          "object:Client onboarding checklist"
+        ],
+        "priority": "1",
+        "task_type": "Organize",
+        "due_date": "2027-06-04",
+        "done_definition": "The checklist is tested on one real client.",
+        "time_estimated": 4,
+        "status": "Dormant",
+        "done": false
+      }
+    },
+    {
+      "type": "report",
+      "name": "Kick-off meeting, 12 October",
+      "template": "none",
+      "properties": {
+        "tasks": [
+          "object:Interview the Brightfield team",
+          "object:Audit the current brand assets"
+        ],
+        "contacts": [
+          "object:Maya Chen",
+          "object:Daniel Okafor"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Attendees"
+        },
+        {
+          "type": "paragraph",
+          "text": "Maya Chen, Daniel Okafor and the studio team."
+        },
+        {
+          "type": "heading_2",
+          "text": "Decisions"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "The identity comes first, the website and the packaging follow"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Weekly check-in on Thursday morning"
+        },
+        {
+          "type": "heading_2",
+          "text": "Next steps"
+        },
+        {
+          "type": "checkbox",
+          "text": "Interview the team before the end of the week",
+          "checked": true
+        },
+        {
+          "type": "checkbox",
+          "text": "List every brand asset in use",
+          "checked": true
+        }
+      ]
+    },
+    {
+      "type": "report",
+      "name": "Print supplier call, 27 November",
+      "template": "none",
+      "properties": {
+        "tasks": [
+          "object:Request print quotes for the packaging",
+          "object:Compare paper stocks and finishes"
+        ],
+        "contacts": [
+          "object:Priya Raman"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Summary"
+        },
+        {
+          "type": "paragraph",
+          "text": "Priya confirmed the kraft stock is available in both bag sizes and that a varnish on the logo adds two days to a run."
+        },
+        {
+          "type": "heading_2",
+          "text": "Open points"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Minimum run is 2,000 bags per format"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Samples on three stocks arrive in January"
+        },
+        {
+          "type": "checkbox",
+          "text": "Ask for the quote with and without varnish",
+          "checked": true
+        }
+      ]
+    },
+    {
+      "type": "report",
+      "name": "Logo directions review, 6 November",
+      "template": "none",
+      "properties": {
+        "tasks": [
+          "object:Sketch three logo directions",
+          "object:Present the logo directions to the client"
+        ],
+        "contacts": [
+          "object:Maya Chen"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "Feedback"
+        },
+        {
+          "type": "paragraph",
+          "text": "Direction B was picked for its simple shape at small sizes. Maya asked for a warmer letter spacing and a bolder mark."
+        },
+        {
+          "type": "heading_2",
+          "text": "Next steps"
+        },
+        {
+          "type": "checkbox",
+          "text": "Refine direction B and send two variants",
+          "checked": true
+        },
+        {
+          "type": "checkbox",
+          "text": "Test the mark on a bag mock-up",
+          "checked": true
+        }
+      ]
+    },
+    {
+      "type": "report",
+      "name": "Weekly review, week of 7 December",
+      "template": "none",
+      "properties": {
+        "tasks": [
+          "object:Wireframe the homepage",
+          "object:Check the brand budget against the estimates"
+        ]
+      },
+      "blocks": [
+        {
+          "type": "heading_2",
+          "text": "What moved"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Homepage wireframes validated"
+        },
+        {
+          "type": "bulleted_list_item",
+          "text": "Brand budget is on track, 68% spent"
+        },
+        {
+          "type": "heading_2",
+          "text": "What is stuck"
+        },
+        {
+          "type": "paragraph",
+          "text": "The guidelines document waits for the final palette values."
+        },
+        {
+          "type": "heading_2",
+          "text": "Next week"
+        },
+        {
+          "type": "checkbox",
+          "text": "Finish the guidelines draft",
+          "checked": false
+        },
+        {
+          "type": "checkbox",
+          "text": "Start the homepage copy",
+          "checked": false
+        }
+      ]
+    }
+  ],
   "widgets": [
     {
       "target": "type:epic",
