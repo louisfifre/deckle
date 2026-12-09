@@ -88,6 +88,37 @@ public class EnergySegmenterTests
         Assert.Equal(0.65, u.EndSec, 3); // 13 × 50 ms
     }
 
+    // A detector hears the start of a word late (Silero by about one frame),
+    // so the sound just before the first voiced frame is kept with it.
+    [Fact]
+    public void TheSoundJustBeforeTheVoiceIsKeptWithTheUtterance()
+    {
+        var got = new List<Utterance>();
+        var seg = new EnergySegmenter(TestSettings(), VoiceLevel, MinSpeechMs, got.Add);
+
+        PushN(seg, voiced: false, 10);
+        PushN(seg, voiced: true, 10);
+        PushN(seg, voiced: false, 8);
+
+        var u = Assert.Single(got);
+        Assert.Equal(EnergySegmenter.LeadFrames + 10 + 3, FrameCount(u));
+        Assert.Equal((10 - EnergySegmenter.LeadFrames) * 0.05, u.StartSec, 3);
+    }
+
+    // The lead is sound, not voice: it does not lift a blip over the minimum.
+    [Fact]
+    public void TheLeadDoesNotCountAsSpeech()
+    {
+        var got = new List<Utterance>();
+        var seg = new EnergySegmenter(TestSettings(), VoiceLevel, MinSpeechMs, got.Add);
+
+        PushN(seg, voiced: false, 10);
+        PushN(seg, voiced: true, 3);
+        PushN(seg, voiced: false, 8);
+
+        Assert.Empty(got);
+    }
+
     [Fact]
     public void IntraPhrasePauseShorterThanHangoverDoesNotSplit()
     {
@@ -117,7 +148,8 @@ public class EnergySegmenterTests
         Assert.Equal(2, got.Count);
         Assert.Equal(0, got[0].Index);
         Assert.Equal(1, got[1].Index);
-        Assert.Equal(1.40, got[1].StartSec, 3); // 28 × 50 ms
+        // U1's first voiced frame is 28; the lead before it is kept with it.
+        Assert.Equal((28 - EnergySegmenter.LeadFrames) * 0.05, got[1].StartSec, 3);
     }
 
     [Fact]
@@ -249,8 +281,10 @@ public class EnergySegmenterTests
         seg.Push(FrameAtDbfs(between));
         Assert.Equal(0, seg.Snapshot().CurrentUtteranceFrames);
 
+        // The frame between the thresholds opened nothing; it is kept only as
+        // the lead of the utterance the entry frame opens.
         seg.Push(FrameAtDbfs(detector.EntryDbfs));
-        Assert.Equal(1, seg.Snapshot().CurrentUtteranceFrames);
+        Assert.Equal(2, seg.Snapshot().CurrentUtteranceFrames);
     }
 
     // A dip of two silent frames (100 ms) between syllables is not a pause the

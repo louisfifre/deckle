@@ -14,13 +14,24 @@ internal sealed class SegmentedTranscriptionSession<TResult>
     private int _backlog;
     private bool _completed;
 
+    // The voice decided by the level alone.
     public SegmentedTranscriptionSession(
         EnergySegmenterSettings settings,
         double voiceLevelDbfs,
         int minSpeechMs,
         Func<ChannelReader<Utterance>, Func<int>, Task<TResult>> consume)
+        : this(settings, new LevelFrameVoice(voiceLevelDbfs), minSpeechMs, consume)
+    {
+    }
+
+    public SegmentedTranscriptionSession(
+        EnergySegmenterSettings settings,
+        IFrameVoice voice,
+        int minSpeechMs,
+        Func<ChannelReader<Utterance>, Func<int>, Task<TResult>> consume)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(voice);
         ArgumentNullException.ThrowIfNull(consume);
 
         _utterances = Channel.CreateUnbounded<Utterance>(new UnboundedChannelOptions
@@ -30,7 +41,7 @@ internal sealed class SegmentedTranscriptionSession<TResult>
             AllowSynchronousContinuations = false,
         });
 
-        _segmenter = new EnergySegmenter(settings, voiceLevelDbfs, minSpeechMs, utterance =>
+        _segmenter = new EnergySegmenter(settings, voice, minSpeechMs, utterance =>
         {
             Interlocked.Increment(ref _backlog);
             if (!_utterances.Writer.TryWrite(utterance))

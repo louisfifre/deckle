@@ -132,6 +132,12 @@ public sealed class VadService : IDisposable
         OpenIncident("trim_failed", ResolveModelPath(), ex.GetType().Name, ex.Message, inTray: true);
     }
 
+    // The live segmenter hears each frame through its own stream of the loaded
+    // VAD; a failure there sends the take back to the voice level, and is the
+    // same incident as a trim failure, under its own reason.
+    public void ReportListenFailure(Exception ex)
+        => OpenIncident("listen_failed", ResolveModelPath(), ex.GetType().Name, ex.Message, inTray: true);
+
     // Closes whatever incident is open: a trim that ran proves the VAD usable,
     // whatever made it unusable before.
     public void ReportTrimSucceeded() => CloseIncident();

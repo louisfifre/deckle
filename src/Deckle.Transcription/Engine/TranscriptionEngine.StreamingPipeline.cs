@@ -314,7 +314,7 @@ public sealed partial class TranscriptionEngine
 
         return new SegmentedTranscriptionSession<StreamingConsumeResult>(
             segCfg,
-            voiceLevelDbfs,
+            FrameVoiceFor(vad, voiceLevelDbfs),
             minSpeechMs,
             (reader, onDequeue) => Task.Run(() => ConsumeUtterancesAsync(
                 reader,
@@ -324,6 +324,21 @@ public sealed partial class TranscriptionEngine
                 vadOptions,
                 primeTask,
                 policy)));
+    }
+
+    // What says, frame by frame, whether the person speaks: Silero when the
+    // speech detection is on and its model is ready (the same VAD the trim
+    // runs, so the one switch turns Silero on or off as a whole); the voice
+    // level otherwise, and for the rest of the take once Silero fails. A
+    // failure joins the VAD's incident, closed by the next trim that succeeds.
+    // The stream is the take's own: Silero hears each frame on the producer
+    // thread while the consumer trims on its task.
+    private IFrameVoice FrameVoiceFor(SileroVad? vad, double voiceLevelDbfs)
+    {
+        var level = new LevelFrameVoice(voiceLevelDbfs);
+        return vad is null
+            ? level
+            : new SileroFrameVoice(vad.OpenStream(), level, _vadService.ReportListenFailure);
     }
 
     // The Silero trim of one take, shared by the segmented session and the

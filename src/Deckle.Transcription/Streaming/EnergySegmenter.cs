@@ -15,21 +15,17 @@ internal readonly record struct SegmenterSnapshot(
 
 // ── EnergySegmenter ──────────────────────────────────────────────────────────
 //
-// Energy state machine that places utterance boundaries on the capture stream.
-// NOT a model and NOT speech recognition: it reads energy dips to decide where
-// to cut. It consumes CaptureFrames (50 ms sub-windows + their RAW linear RMS)
-// one at a time and emits an Utterance each time a speech span ends. Whether a
-// frame is voiced it does not decide itself: it reads the answer from its own
-// Deckle.Audio.VoiceDetector, built on the user's voice level; the low-audio
-// warning of the capture loop runs its own on the same level and the same RMS
-// sequence. The detector is consulted per state: from Silence through Push
-// (the entry level, which opens an utterance), in Speech through Push (the
-// exit level, since it is voiced), in Hangover through Resume (the exit level
-// again). The entry margin therefore affects the opening only; once an
-// utterance is open, a frame at or above the level is voice, as it was before
-// the detector, and the cut is unchanged. The floor under which a voiced
-// extent is a blip, not speech, also comes from outside: the shared minimum
-// speech (StreamingSettings.MinSpeechMs) Silero applies to each span.
+// State machine that places utterance boundaries on the capture stream. It
+// consumes CaptureFrames (50 ms sub-windows + their RAW linear RMS) one at a
+// time and emits an Utterance each time a speech span ends. Whether a frame is
+// voiced it does not decide itself: it asks an IFrameVoice about every frame,
+// in order. In a dictation that is Silero (SileroFrameVoice), so a noise whose
+// level changes neither opens an utterance nor keeps one open; while Silero is
+// not ready, or after it failed, it is the person's voice level
+// (LevelFrameVoice). The name is older than Silero: the segmenter once read
+// the energy alone. The floor under which a voiced extent is a blip, not
+// speech, also comes from outside: the shared minimum speech
+// (StreamingSettings.MinSpeechMs) Silero applies to each span.
 //
 // Single-threaded by construction: Push and Flush run on the one producer
 // thread, so there is no shared mutable state and no lock.
@@ -44,6 +40,11 @@ internal readonly record struct SegmenterSnapshot(
 //   Margin = CUT POSITION. The emitted span ends MarginMs after the last voiced
 //   frame. The silence between the margin and the hangover expiry is DROPPED.
 //
+//   Lead = the sound kept BEFORE the first voiced frame (LeadFrames). Silero
+//   hears the start of a word a window or two after it begins, so a span that
+//   opened on its first voiced frame lost a soft onset. The lead never counts
+//   as speech: the blip floor and the hangover read the voiced extent alone.
+//
 // All durations resolve to whole 50 ms frames (the capture sub-window size).
 internal sealed class EnergySegmenter
 {
@@ -55,11 +56,14 @@ internal sealed class EnergySegmenter
     // Continuous silent frames (200 ms) before Progress reports a pause.
     internal const int PauseDisplayFrames = 4;
 
+    // Sound kept before the first voiced frame (300 ms): what the phone's
+    // segmenter keeps too. A detector's lag, not a taste, so not a setting.
+    internal const int LeadFrames = 6;
+
     private readonly Action<Utterance> _onUtterance;
 
-    // The voice decision: an utterance opens from the entry level up, and
-    // inside it a frame is voiced down to the exit level (the user's).
-    private readonly VoiceDetector _voice;
+    // The voice decision, asked of every frame.
+    private readonly IFrameVoice _voice;
 
     // Derived from settings once, in frame units.
     private readonly int   _hangoverMaxFrames;  // hangover at utterance start
@@ -76,6 +80,11 @@ internal sealed class EnergySegmenter
     // Frames of the utterance currently being built (each item is one 50 ms
     // sub-window's samples — a fresh array owned by the producer, safe to hold).
     private readonly List<ReadOnlyMemory<float>> _frames = new();
+
+    // The last silent frames before an utterance opens, at most LeadFrames,
+    // none from before the last cut.
+    private readonly Queue<ReadOnlyMemory<float>> _lead = new();
+    private int  _leadCount;          // frames of _frames before the first voiced one
     private int  _lastVoicedIdx = -1; // index in _frames of the last voiced frame
     private int  _hangoverCount;      // consecutive silent frames seen in Hangover
     private long _utteranceStartFrame;// global frame index where the utterance began
@@ -83,16 +92,26 @@ internal sealed class EnergySegmenter
     private long _totalFrames; // monotonic frame counter since construction (for timing)
     private int  _nextIndex;   // emission order counter
 
+    // The voice decided by the level alone.
     public EnergySegmenter(
         EnergySegmenterSettings settings,
         double voiceLevelDbfs,
         int minSpeechMs,
         Action<Utterance> onUtterance,
         double entryMarginDb = VoiceDetector.DefaultEntryMarginDb)
+        : this(settings, new LevelFrameVoice(voiceLevelDbfs, entryMarginDb), minSpeechMs, onUtterance)
+    {
+    }
+
+    public EnergySegmenter(
+        EnergySegmenterSettings settings,
+        IFrameVoice voice,
+        int minSpeechMs,
+        Action<Utterance> onUtterance)
     {
         _onUtterance = onUtterance;
 
-        _voice             = new VoiceDetector(voiceLevelDbfs, entryMarginDb);
+        _voice             = voice;
         _hangoverMaxFrames = FramesFromMs(settings.HangoverMaxMs,       min: 1);
         _hangoverMinFrames = FramesFromMs(settings.HangoverMinMs,       min: 1);
         _rampStartFrames   = FramesFromMs(settings.HangoverRampStartMs, min: 1);
@@ -124,7 +143,7 @@ internal sealed class EnergySegmenter
     // when it began.
     private int RequiredHangoverFrames()
     {
-        int len = _lastVoicedIdx + 1;
+        int len = VoicedExtent();
         if (len <= _rampStartFrames) return _hangoverMaxFrames;
         if (len >= _rampEndFrames)   return _hangoverMinFrames;
 
@@ -134,6 +153,9 @@ internal sealed class EnergySegmenter
         return Math.Clamp(frames, _hangoverMinFrames, _hangoverMaxFrames);
     }
 
+    // From the first voiced frame to the last one: the lead is not speech.
+    private int VoicedExtent() => _lastVoicedIdx + 1 - _leadCount;
+
     public void Push(CaptureFrame frame)
     {
         long frameIndex = _totalFrames;
@@ -142,22 +164,28 @@ internal sealed class EnergySegmenter
         switch (_state)
         {
             case State.Silence:
-                // Entry level: the only place the margin applies.
-                if (_voice.Push(frame.Rms))
+                if (_voice.IsVoiced(frame, inUtterance: false))
                 {
                     _frames.Clear();
+                    _leadCount = _lead.Count;
+                    _frames.AddRange(_lead);
+                    _lead.Clear();
                     _frames.Add(frame.Samples);
-                    _lastVoicedIdx = 0;
+                    _lastVoicedIdx = _leadCount;
                     _hangoverCount = 0;
-                    _utteranceStartFrame = frameIndex;
+                    _utteranceStartFrame = frameIndex - _leadCount;
                     _state = State.Speech;
+                }
+                else
+                {
+                    _lead.Enqueue(frame.Samples);
+                    if (_lead.Count > LeadFrames) _lead.Dequeue();
                 }
                 break;
 
             case State.Speech:
                 _frames.Add(frame.Samples);
-                // The detector is voiced here, so Push tests the exit level.
-                if (_voice.Push(frame.Rms))
+                if (_voice.IsVoiced(frame, inUtterance: true))
                 {
                     _lastVoicedIdx = _frames.Count - 1;
                 }
@@ -171,10 +199,9 @@ internal sealed class EnergySegmenter
 
             case State.Hangover:
                 _frames.Add(frame.Samples);
-                // Resume, not Push: the detector went silent on the frame that
-                // started the pause, and Push would now ask for the entry
-                // level, turning soft speech between the two levels into pause.
-                bool resumed = _voice.Resume(frame.Rms);
+                // Still inside the utterance: for the level, the exit level,
+                // so soft speech between the two levels stays voice.
+                bool resumed = _voice.IsVoiced(frame, inUtterance: true);
                 if (resumed)
                 {
                     // Speech resumed within the hangover — it was an intra-phrase
@@ -210,8 +237,8 @@ internal sealed class EnergySegmenter
 
     private void EmitKept(bool endedOnSilence)
     {
-        int voicedExtent = _lastVoicedIdx + 1;
-        int keptCount    = Math.Min(_frames.Count, voicedExtent + _marginFrames);
+        int voicedExtent = VoicedExtent();
+        int keptCount    = Math.Min(_frames.Count, _lastVoicedIdx + 1 + _marginFrames);
         if (voicedExtent < _minVoicedFrames)
         {
             DeckleWhispSource.Log.SegmenterBlipDropped(
@@ -243,10 +270,8 @@ internal sealed class EnergySegmenter
 
     // Read only on the producer thread, immediately after Push. This shares
     // the exact frame counter and voice decision used by the cutting decision.
-    // The pause gauge reads as it did before the detector: a frame below the
-    // level starts the pause, and a frame at or above the level ends it. The
-    // entry margin plays no part here; it only gates the opening of an
-    // utterance.
+    // The pause gauge reads the same voice decision: a silent frame starts the
+    // pause, and a voiced frame ends it.
     //
     // Display debounce: the pause shows only after PauseDisplayFrames of
     // continuous silence, so a 100 ms dip between two syllables never flashes
@@ -282,13 +307,16 @@ internal sealed class EnergySegmenter
         return result;
     }
 
-    // The detector is reset with the state: an utterance that ended on silence
-    // left it silent already, and a Flush mid-speech must not carry its voiced
-    // state into the next take's first frame.
+    // The voice is reset with the state: an utterance that ended on silence
+    // left the level silent already, and a Flush mid-speech must not carry its
+    // voiced state into the next take's first frame. Silero keeps what it
+    // heard of the stretch (IFrameVoice.Reset).
     private void ResetToSilence()
     {
         _voice.Reset();
         _frames.Clear();
+        _lead.Clear();
+        _leadCount = 0;
         _lastVoicedIdx = -1;
         _hangoverCount = 0;
         _state = State.Silence;

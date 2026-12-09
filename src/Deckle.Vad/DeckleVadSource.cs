@@ -121,7 +121,8 @@ public sealed class DeckleVadSource : DeckleEventSource
     // Opens the "takes run untrimmed" incident, once per cause: a later take that
     // finds the VAD unusable for the same reason adds nothing. reason is one of
     // model_missing, checksum_mismatch, checksum_read_failed, load_failed,
-    // download_failed, trim_failed. ex_type is empty when no
+    // download_failed, trim_failed, listen_failed (the live segmenter's own
+    // stream failed, and the take cuts on the voice level). ex_type is empty when no
     // exception was thrown; ex_message then carries the failure text when there
     // is one. download_failed opens when the one download of the session fails;
     // the next start tries again.
