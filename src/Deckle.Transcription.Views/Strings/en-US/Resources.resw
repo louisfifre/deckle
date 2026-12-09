@@ -411,7 +411,12 @@
     <value>Turn off if you see instability or crashes.</value>
   </data>
   <data name="TranscriptionVadEnabledCard.Header" xml:space="preserve">
-    <value>Trim silence around speech</value>
+    <value>Tell speech from noise with the voice model</value>
+  </data>
+  <!-- The switch turns Silero on as a whole: it decides where each utterance
+       starts and ends, then trims the silence around the speech. -->
+  <data name="TranscriptionVadEnabledCard.Description" xml:space="preserve">
+    <value>Where speech starts and ends, and the silence trimmed around it. Off, the voice level alone decides.</value>
   </data>
   <data name="TranscriptionVadThresholdCard.Header" xml:space="preserve">
     <value>Detector confidence</value>
