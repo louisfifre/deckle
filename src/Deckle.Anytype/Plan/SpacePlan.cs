@@ -11,6 +11,12 @@ namespace Deckle.Anytype;
 //   type:<key>               a type            object:<name>   an object, by name
 //   $self                    the object a view lives in (a filter value)
 //
+// An entry of `objects` is { type, name, template?, icon?, properties?, blocks? }.
+// Objects are made in plan order. In `properties`, « object:<Name> » (alone or in
+// an array) is the id of an object made earlier in `objects`, one the space
+// already held, or a plan page; a property of format `objects` always goes as an
+// array. `blocks` and `icon` are a page's. An existing type|name is left alone.
+//
 // The first three sections (properties, types, sections) are the schema
 // manifest's own grammar and still go through SchemaPlanner. A plan adds, on
 // each type, `panel`, `default_template` and `views`, and the top-level members
