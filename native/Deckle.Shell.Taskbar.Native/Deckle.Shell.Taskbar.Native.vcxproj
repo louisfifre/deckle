@@ -95,8 +95,6 @@
     <ClInclude Include="xamldiag\rules\style_resolver.h" />
     <ClInclude Include="xamldiag\rules\property_override.h" />
     <ClInclude Include="xamldiag\rules\rule_engine.h" />
-    <ClInclude Include="xamldiag\materials\d2d_effect.h" />
-    <ClInclude Include="xamldiag\materials\host_blur_brush.h" />
     <ClInclude Include="xamldiag\behaviors\clock.h" />
     <ClInclude Include="xamldiag\behaviors\start_menu_height.h" />
     <ClInclude Include="xamldiag\behaviors\start_menu_width.h" />
@@ -127,8 +125,6 @@
     <ClCompile Include="xamldiag\rules\style_resolver.cpp" />
     <ClCompile Include="xamldiag\rules\property_override.cpp" />
     <ClCompile Include="xamldiag\rules\rule_engine.cpp" />
-    <ClCompile Include="xamldiag\materials\d2d_effect.cpp" />
-    <ClCompile Include="xamldiag\materials\host_blur_brush.cpp" />
     <ClCompile Include="xamldiag\behaviors\clock.cpp" />
     <ClCompile Include="xamldiag\behaviors\start_menu_height.cpp" />
     <ClCompile Include="xamldiag\behaviors\start_menu_width.cpp" />
