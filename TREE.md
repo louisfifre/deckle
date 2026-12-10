@@ -4317,7 +4317,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── NativeMessageTests.cs
 │   │   │   ├── NativeSelectorLibrary.cs
 │   │   │   ├── NativeSelectorTests.cs
-│   │   │   ├── SettingsAppDiagnosticsBugNotes.md
 │   │   │   ├── SettingsAppDocumentTests.cs
 │   │   │   ├── StartMenuDocumentTests.cs
 │   │   │   ├── TaskbarCustomizerTests.cs
