@@ -49,7 +49,7 @@ internal sealed class HarnessOptions
                         // Any other packaged app by its process name (process:SystemSettings),
                         // reached the way the Start menu host is.
                         var other when other.StartsWith("process:") && named.Length > 8
-                            => new TaskbarTarget(TaskbarTargetKind.StartMenu, named[8..], Packaged: true),
+                            => TaskbarTarget.App(named[8..]),
                         var other => throw new ArgumentException($"unknown target {other} (explorer, startmenu or process:<name>)"),
                     };
                     break;
