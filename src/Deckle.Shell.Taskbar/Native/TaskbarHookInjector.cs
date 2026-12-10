@@ -69,14 +69,12 @@ internal static class TaskbarHookInjector
     // messages posted to it, so the registered message goes by PostThreadMessage
     // and no HWND is needed. `hasConnected` says whether the DLL has reported
     // in; each thread gets `perThreadWait` to do so before the next is tried.
-    // The message carries `elementSource`, which the engine keeps for the life
-    // of the process.
     //
     // Built for the Start menu host, whose window sits in a band EnumWindows
     // does not list. A packaged process also needs the DLL file to grant read
     // and execute to ALL APPLICATION PACKAGES (VersionedNativeCopy.GrantPackagedAccess).
     public static InjectionResult InjectIntoThreads(
-        string dllPath, int processId, Func<bool> hasConnected, TimeSpan perThreadWait, TaskbarElementSource elementSource)
+        string dllPath, int processId, Func<bool> hasConnected, TimeSpan perThreadWait)
     {
         if (!NativeLibrary.TryLoad(dllPath, out nint module))
             return InjectionResult.Failed("load_dll", Marshal.GetLastWin32Error());
@@ -106,7 +104,7 @@ internal static class TaskbarHookInjector
 
                     try
                     {
-                        PostThreadMessage(threadId, message, (nint)elementSource, 0);
+                        PostThreadMessage(threadId, message, 0, 0);
                         var wait = System.Diagnostics.Stopwatch.StartNew();
                         while (wait.Elapsed < perThreadWait && !hasConnected())
                             Thread.Sleep(20);

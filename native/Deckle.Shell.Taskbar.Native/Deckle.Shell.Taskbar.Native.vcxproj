@@ -86,7 +86,6 @@
     <ClInclude Include="residency.h" />
     <ClInclude Include="xamldiag\tap_site.h" />
     <ClInclude Include="xamldiag\visual_tree_watcher.h" />
-    <ClInclude Include="xamldiag\window_roots.h" />
     <ClInclude Include="xamldiag\composition_diag_guard.h" />
     <ClInclude Include="xamldiag\element_properties.h" />
     <ClInclude Include="xamldiag\tap_connection.h" />
@@ -96,8 +95,6 @@
     <ClInclude Include="xamldiag\rules\style_resolver.h" />
     <ClInclude Include="xamldiag\rules\property_override.h" />
     <ClInclude Include="xamldiag\rules\rule_engine.h" />
-    <ClInclude Include="xamldiag\materials\d2d_effect.h" />
-    <ClInclude Include="xamldiag\materials\host_blur_brush.h" />
     <ClInclude Include="xamldiag\behaviors\clock.h" />
     <ClInclude Include="xamldiag\behaviors\start_menu_height.h" />
     <ClInclude Include="xamldiag\behaviors\start_menu_width.h" />
@@ -119,7 +116,6 @@
     <ClCompile Include="hook_entry.cpp" />
     <ClCompile Include="xamldiag\tap_site.cpp" />
     <ClCompile Include="xamldiag\visual_tree_watcher.cpp" />
-    <ClCompile Include="xamldiag\window_roots.cpp" />
     <ClCompile Include="xamldiag\composition_diag_guard.cpp" />
     <ClCompile Include="xamldiag\element_properties.cpp" />
     <ClCompile Include="xamldiag\tap_connection.cpp" />
@@ -129,8 +125,6 @@
     <ClCompile Include="xamldiag\rules\style_resolver.cpp" />
     <ClCompile Include="xamldiag\rules\property_override.cpp" />
     <ClCompile Include="xamldiag\rules\rule_engine.cpp" />
-    <ClCompile Include="xamldiag\materials\d2d_effect.cpp" />
-    <ClCompile Include="xamldiag\materials\host_blur_brush.cpp" />
     <ClCompile Include="xamldiag\behaviors\clock.cpp" />
     <ClCompile Include="xamldiag\behaviors\start_menu_height.cpp" />
     <ClCompile Include="xamldiag\behaviors\start_menu_width.cpp" />

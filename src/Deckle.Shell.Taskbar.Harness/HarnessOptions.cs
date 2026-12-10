@@ -41,16 +41,11 @@ internal sealed class HarnessOptions
                 case "--control": control = Next(); break;
                 case "--visual": visual = true; break;
                 case "--target":
-                    string named = Next();
-                    target = named.ToLowerInvariant() switch
+                    target = Next().ToLowerInvariant() switch
                     {
                         "explorer" => TaskbarTarget.Explorer,
                         "startmenu" => TaskbarTarget.StartMenu,
-                        // Any other packaged app by its process name (process:SystemSettings),
-                        // reached the way the Start menu host is.
-                        var other when other.StartsWith("process:") && named.Length > 8
-                            => TaskbarTarget.App(named[8..]),
-                        var other => throw new ArgumentException($"unknown target {other} (explorer, startmenu or process:<name>)"),
+                        var other => throw new ArgumentException($"unknown target {other} (explorer or startmenu)"),
                     };
                     break;
                 case "--start-menu-full-height":

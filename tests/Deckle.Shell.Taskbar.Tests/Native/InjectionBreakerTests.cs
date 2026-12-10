@@ -43,21 +43,6 @@ public sealed class InjectionBreakerTests
         Assert.True(breaker.IsOpen);
     }
 
-    // An app's process ends each time the person closes its window. The host
-    // counts such an end toward the breaker only when the exit code is that of
-    // a crash: an access violation, a fast fail, a stowed exception. Closing
-    // the Settings app ends it with 1 (seen on Windows build 26100).
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, false)]
-    [InlineData(unchecked((int)0xC0000005), true)]
-    [InlineData(unchecked((int)0xC0000409), true)]
-    [InlineData(unchecked((int)0xC000027B), true)]
-    public void AnAppThatWasClosedIsToldFromOneThatCrashedByItsExitCode(int exitCode, bool crash)
-    {
-        Assert.Equal(crash, TaskbarEngineHost.IsCrashExitCode(exitCode));
-    }
-
     // 2026-11-11, 12:59: explorer crashed three seconds after an injection,
     // and the next injection held. A crash that does not repeat changes nothing.
     [Fact]

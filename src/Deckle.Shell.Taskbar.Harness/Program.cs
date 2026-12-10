@@ -7,7 +7,7 @@ using Deckle.Shell.Taskbar.Harness;
 //   Deckle.Shell.Taskbar.Harness [--dll <path>] [--root <dir>] [--send <json file>]
 //                                [--tree <out file>] [--tree-after <seconds>]
 //                                [--stop-after <seconds>] [--control <file>] [--visual]
-//                                [--target explorer|startmenu|process:<name>]
+//                                [--target explorer|startmenu]
 //                                [--dump <out file>] [--dump-after <seconds>]
 //                                [--doc-out <file> [--bg native|transparent|black] [--bar-thickness <px>] [--tray-pitch <px>]
 //                                    [--tighten-quick-settings] [--clock-date-above-time]
@@ -29,12 +29,8 @@ using Deckle.Shell.Taskbar.Harness;
 // DLL build reaches a target only after that process restarts.
 //
 // --visual     also print the visual_add / visual_remove records (hundreds of lines).
-// --target     explorer (default), startmenu (StartMenuExperienceHost, found again
-//              and injected again whenever Windows relaunches it) or process:<name>,
-//              any other packaged app on the system XAML stack, reached the same way
-//              (process:SystemSettings is the Settings app). An app is read from the
-//              top of its windows, without XAML Diagnostics: --tree and --visual
-//              record nothing there, and --dump shows that top.
+// --target     explorer (default) or startmenu (StartMenuExperienceHost, found again
+//              and injected again whenever Windows relaunches it).
 // --send       sends a JSON document (the "apply" command) each time the DLL connects.
 // --tree       writes the rebuilt visual trees to a file, --tree-after seconds
 //              after the DLL connected (default 6), and once more on stop.

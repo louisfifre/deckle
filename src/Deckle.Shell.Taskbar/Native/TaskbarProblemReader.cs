@@ -18,7 +18,6 @@ internal static class TaskbarProblemReader
         _ when id.StartsWith("thumbnails.", StringComparison.Ordinal) => TaskbarPart.Thumbnails,
         "startMenuHeight" => TaskbarPart.StartMenuHeight,
         "startMenuWidth" => TaskbarPart.StartMenuWidth,
-        _ when id.StartsWith("windowsApps.", StringComparison.Ordinal) => TaskbarPart.WindowsAppBackground,
         _ => null,
     };
 
@@ -43,7 +42,6 @@ internal static class TaskbarProblemReader
         if (wanted.Thumbnails is not null) parts.Add(TaskbarPart.Thumbnails);
         if (wanted.StartMenu is { FullHeight: true }) parts.Add(TaskbarPart.StartMenuHeight);
         if (wanted.StartMenu?.Width is not null) parts.Add(TaskbarPart.StartMenuWidth);
-        if (wanted.WindowsApps is not null) parts.Add(TaskbarPart.WindowsAppBackground);
         return parts;
     }
 
@@ -53,22 +51,18 @@ internal static class TaskbarProblemReader
     /// and no status yet says nothing. The thickness and the thumbnails' size
     /// are no rule, so they have no status line: <paramref name="barThickness"/>
     /// and <paramref name="thumbnails"/> are what the customizer learned of each
-    /// (the function's lookup, the engine's word on the patch). An app that is
-    /// not running has no status and is no problem: its part waits for it.
+    /// (the function's lookup, the engine's word on the patch).
     /// </summary>
     public static IReadOnlyDictionary<TaskbarPart, TaskbarProblem> Read(
         TaskbarCustomization wanted,
         NativeStatus? explorer, bool explorerUnavailable,
         NativeStatus? startMenu, bool startMenuUnavailable,
-        TaskbarProblem? barThickness = null, TaskbarProblem? thumbnails = null,
-        NativeStatus? settingsApp = null, bool settingsAppUnavailable = false)
+        TaskbarProblem? barThickness = null, TaskbarProblem? thumbnails = null)
     {
         var problems = new Dictionary<TaskbarPart, TaskbarProblem>();
         foreach (TaskbarPart part in WantedParts(wanted))
         {
-            bool unavailable = part.IsWindowsApp() ? settingsAppUnavailable
-                : part.IsStartMenu() ? startMenuUnavailable
-                : explorerUnavailable;
+            bool unavailable = part.IsStartMenu() ? startMenuUnavailable : explorerUnavailable;
             if (unavailable) problems[part] = TaskbarProblem.Error;
         }
         if (wanted.BarThickness is not null && barThickness is { } thickness && !problems.ContainsKey(TaskbarPart.BarThickness))
@@ -78,7 +72,6 @@ internal static class TaskbarProblemReader
 
         AddFrom(problems, wanted, explorer);
         AddFrom(problems, wanted, startMenu);
-        AddFrom(problems, wanted, settingsApp);
         return problems;
     }
 
