@@ -171,4 +171,49 @@
   <data name="SettingsModuleNavLabel" xml:space="preserve">
     <value>Taskbar</value>
   </data>
+  <data name="SettingsModuleNavLabel_WindowsApps" xml:space="preserve">
+    <value>Windows apps</value>
+  </data>
+  <data name="WindowsAppsPageHeader.Title" xml:space="preserve">
+    <value>Windows apps</value>
+  </data>
+  <data name="WindowsAppsPageHeader.Description" xml:space="preserve">
+    <value>Changes the look of the apps that come with Windows.</value>
+  </data>
+  <data name="WindowsAppsPage_BackgroundCard.Header" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="WindowsAppsPage_BackgroundCard.Description" xml:space="preserve">
+    <value>Acrylic blurs what is behind the window. Default keeps the app's own background. Applies to Windows Settings.</value>
+  </data>
+  <data name="WindowsAppsPage_BackgroundDefault.Content" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="WindowsAppsPage_BackgroundAcrylic.Content" xml:space="preserve">
+    <value>Acrylic</value>
+  </data>
+  <data name="WindowsAppsPage_InactiveBlurCard.Header" xml:space="preserve">
+    <value>Blur on inactive windows</value>
+  </data>
+  <data name="WindowsAppsPage_InactiveBlurCard.Description" xml:space="preserve">
+    <value>Keep the blur when a window loses focus. Off turns it into a flat colour, as Windows does.</value>
+  </data>
+  <data name="WindowsAppsPage_ProblemNotApplied" xml:space="preserve">
+    <value>Deckle could not find the background of Windows Settings on this version of Windows, so it is not applied.</value>
+  </data>
+  <data name="WindowsAppsPage_ProblemContested" xml:space="preserve">
+    <value>Windows keeps changing this back, so it may not hold.</value>
+  </data>
+  <data name="WindowsAppsPage_ProblemError" xml:space="preserve">
+    <value>Deckle could not apply this.</value>
+  </data>
+  <data name="WindowsAppsPage_TransparencyOff" xml:space="preserve">
+    <value>Transparency effects are off in Windows, so the background is a flat colour. Turn them on in Windows Settings, under Personalisation, Colours.</value>
+  </data>
+  <data name="WindowsAppsPage_UnsupportedWindows" xml:space="preserve">
+    <value>Changing the look of Windows apps needs Windows 11, so this setting is turned off on this PC.</value>
+  </data>
+  <data name="WindowsAppsPage_UnsupportedArchitecture" xml:space="preserve">
+    <value>Changing the look of Windows apps is not available on ARM64 PCs, so this setting is turned off.</value>
+  </data>
 </root>
