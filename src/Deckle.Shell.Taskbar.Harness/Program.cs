@@ -32,9 +32,7 @@ using Deckle.Shell.Taskbar.Harness;
 // --target     explorer (default), startmenu (StartMenuExperienceHost, found again
 //              and injected again whenever Windows relaunches it) or process:<name>,
 //              any other packaged app on the system XAML stack, reached the same way
-//              (process:SystemSettings is the Settings app). An app is read from the
-//              top of its windows, without XAML Diagnostics: --tree and --visual
-//              record nothing there, and --dump shows that top.
+//              (process:SystemSettings is the Settings app).
 // --send       sends a JSON document (the "apply" command) each time the DLL connects.
 // --tree       writes the rebuilt visual trees to a file, --tree-after seconds
 //              after the DLL connected (default 6), and once more on stop.

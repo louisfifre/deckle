@@ -56,20 +56,6 @@ public sealed class SettingsAppDocumentTests
         Assert.False(new TaskbarCustomization { Background = TaskbarBackground.Transparent }.CustomizesWindowsApps);
     }
 
-    // XAML Diagnostics in the Settings app make it fail fast on its Background page
-    // (native xamldiag/window_roots.h), so no app is read through them. The numbers
-    // are what the DLL reads in the inject message (native engine.h, ElementSource).
-    [Fact]
-    public void AnAppIsReadFromItsWindowsAndTheShellThroughTheTreeWatcher()
-    {
-        Assert.Equal(TaskbarElementSource.WindowRoots, TaskbarTarget.SettingsApp.ElementSource);
-        Assert.Equal(TaskbarElementSource.WindowRoots, TaskbarTarget.App("AnyApp").ElementSource);
-        Assert.Equal(TaskbarElementSource.TreeWatcher, TaskbarTarget.Explorer.ElementSource);
-        Assert.Equal(TaskbarElementSource.TreeWatcher, TaskbarTarget.StartMenu.ElementSource);
-        Assert.Equal(0, (int)TaskbarElementSource.TreeWatcher);
-        Assert.Equal(1, (int)TaskbarElementSource.WindowRoots);
-    }
-
     [Fact]
     public void TheSettingsMapOntoTheCustomization()
     {

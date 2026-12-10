@@ -17,7 +17,7 @@ extern "C" LRESULT CALLBACK DeckleTaskbarHookProc(int code, WPARAM wParam, LPARA
         const auto* message = reinterpret_cast<const CWPSTRUCT*>(lParam);
         if (message->message == deckle::engine::InjectMessage())
         {
-            deckle::engine::Start(static_cast<deckle::engine::ElementSource>(message->wParam));
+            deckle::engine::Start();
         }
     }
     return CallNextHookEx(nullptr, code, wParam, lParam);
@@ -35,7 +35,7 @@ extern "C" LRESULT CALLBACK DeckleTaskbarGetMessageProc(int code, WPARAM wParam,
         const auto* message = reinterpret_cast<const MSG*>(lParam);
         if (message->message == deckle::engine::InjectMessage())
         {
-            deckle::engine::Start(static_cast<deckle::engine::ElementSource>(message->wParam));
+            deckle::engine::Start();
         }
     }
     return CallNextHookEx(nullptr, code, wParam, lParam);
