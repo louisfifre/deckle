@@ -193,6 +193,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── start_menu_height.h
 │   │   │   │   ├── start_menu_width.cpp
 │   │   │   │   └── start_menu_width.h
+│   │   │   ├── materials/
+│   │   │   │   ├── d2d_effect.cpp
+│   │   │   │   ├── d2d_effect.h
+│   │   │   │   ├── host_blur_brush.cpp
+│   │   │   │   └── host_blur_brush.h
 │   │   │   ├── rules/
 │   │   │   │   ├── element_matcher.cpp
 │   │   │   │   ├── element_matcher.h

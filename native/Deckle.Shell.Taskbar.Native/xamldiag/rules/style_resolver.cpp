@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "style_resolver.h"
+#include "../materials/host_blur_brush.h"
 
 // Adapted from Windhawk's windows-11-taskbar-styler mod (GetStyleFromXamlSetters,
 // GetStyleFromXamlSettersWithFallbackType), GPL-3.0. See NOTICE.md.
@@ -65,6 +66,17 @@ namespace deckle::rules
 {
     ResolvedSetter ResolveSetter(std::wstring_view type, std::wstring_view property, std::wstring_view value)
     {
+        // A brush of this DLL's own has no XAML type the parser could read: the
+        // parser finds the property, through any brush it knows, and the engine
+        // makes the value.
+        if (materials::IsHostBlur(value))
+        {
+            const materials::HostBlurOptions options = materials::ParseHostBlur(value);
+            ResolvedSetter resolved = ResolveSetter(type, property, L"Transparent");
+            resolved.value = materials::MakeHostBlurBrush(options);
+            return resolved;
+        }
+
         wux::Style style{ nullptr };
         try
         {
