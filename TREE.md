@@ -2767,13 +2767,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │       └── Resources.resw
 │   │   ├── Ui/
 │   │   │   ├── TaskbarPage.xaml
-│   │   │   ├── TaskbarPage.xaml.cs
-│   │   │   ├── WindowsAppsPage.xaml
-│   │   │   └── WindowsAppsPage.xaml.cs
+│   │   │   └── TaskbarPage.xaml.cs
 │   │   ├── ViewModels/
 │   │   │   ├── TaskbarViewModel.cs
-│   │   │   ├── TaskbarViewModel.Settings.cs
-│   │   │   └── WindowsAppsViewModel.cs
+│   │   │   └── TaskbarViewModel.Settings.cs
 │   │   ├── WindowsKey/
 │   │   │   ├── IWindowsKeyInjector.cs
 │   │   │   ├── WindowsKeyAction.cs
@@ -2785,8 +2782,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SettingsSearch.cs
 │   │   ├── TaskbarSettings.cs
 │   │   ├── TaskbarSettingsModule.cs
-│   │   ├── TaskbarSettingsService.cs
-│   │   └── WindowsAppsSettingsModule.cs
+│   │   └── TaskbarSettingsService.cs
 │   ├── Deckle.Shell.Taskbar.Harness/
 │   │   ├── CustomizerCommand.cs
 │   │   ├── Deckle.Shell.Taskbar.Harness.csproj
@@ -4342,8 +4338,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TaskbarViewModelTests.cs
 │   │   ├── TrayIconPromoterTests.cs
 │   │   ├── TrayIconPromotionTests.cs
-│   │   ├── TraySnapshotStoreTests.cs
-│   │   └── WindowsAppsViewModelTests.cs
+│   │   └── TraySnapshotStoreTests.cs
 │   ├── Deckle.Shell.TaskbarCover.Tests/
 │   │   ├── CoverGeometryTests.cs
 │   │   ├── CoverSuppressionTests.cs
