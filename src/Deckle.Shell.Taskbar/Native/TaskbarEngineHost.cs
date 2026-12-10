@@ -221,6 +221,7 @@ internal sealed class TaskbarEngineHost : ITaskbarEngine
         TimeSpan retry = firstRetry;
         int seenProcessId = 0;
         long seenAt = 0;
+        int refusalSaidFor = 0;   // the process whose refusal the log already holds
         try
         {
             while (!cancellation.IsCancellationRequested && !_stopRequested && !_breaker.IsOpen)
@@ -245,11 +246,16 @@ internal sealed class TaskbarEngineHost : ITaskbarEngine
                 if (!_server.IsConnected)
                 {
                     // An app's tries while it starts fail as a matter of course and
-                    // say nothing; past its start, a failure is worth a line.
+                    // say nothing; past its start, a failure is worth a line. One
+                    // line per process: a process that keeps refusing (an app
+                    // Windows holds in the background, with no thread that takes a
+                    // hook) is one incident, tried again in silence.
                     bool starting = app && _time.GetElapsedTime(seenAt) < _appStartSpan;
-                    InjectionResult result = await Task.Run(() => Inject("process_started", quiet: starting), cancellation).ConfigureAwait(false);
+                    bool quiet = starting || refusalSaidFor == process.Id;
+                    InjectionResult result = await Task.Run(() => Inject("process_started", quiet), cancellation).ConfigureAwait(false);
                     if (!result.Succeeded)
                     {
+                        if (!quiet) refusalSaidFor = process.Id;
                         // The host may still be starting (no message queue yet); try again, slower each time.
                         await Task.Delay(retry, cancellation).ConfigureAwait(false);
                         if (!starting) retry = TimeSpan.FromTicks(Math.Min(retry.Ticks * 2, _retryCeiling.Ticks));
