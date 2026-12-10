@@ -32,6 +32,15 @@ internal sealed record TaskbarTarget(TaskbarTargetKind Kind, string ProcessName,
     /// </summary>
     public const string AppFrameProcessName = "ApplicationFrameHost";
 
+    /// <summary>
+    /// Where the engine gets this process's elements. An app is read from its windows:
+    /// XAML Diagnostics, which the taskbar and the Start menu need, make the Settings app
+    /// fail fast on one of its pages (native xamldiag/window_roots.h).
+    /// </summary>
+    public TaskbarElementSource ElementSource => Kind == TaskbarTargetKind.App
+        ? TaskbarElementSource.WindowRoots
+        : TaskbarElementSource.TreeWatcher;
+
     /// <summary>The target as the log spells it: explorer, start_menu, or an app's process name.</summary>
     public string LogName => Kind switch
     {
@@ -52,6 +61,18 @@ internal sealed record TaskbarTarget(TaskbarTargetKind Kind, string ProcessName,
             : $"Deckle.Taskbar.{sessionId}.{ProcessName}";
         return string.IsNullOrEmpty(instance) ? name : $"{name}.{instance}";
     }
+}
+
+// Where the engine gets the elements its rules apply to. The value travels to
+// the DLL as the wParam of the inject message: it must spell native engine.h,
+// ElementSource.
+internal enum TaskbarElementSource
+{
+    /// <summary>XAML Diagnostics report every element of every tree as it is added.</summary>
+    TreeWatcher = 0,
+
+    /// <summary>The engine reads the top of each window from its content; XAML Diagnostics never enter the process.</summary>
+    WindowRoots = 1,
 }
 
 internal enum TaskbarTargetKind
