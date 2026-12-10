@@ -2753,7 +2753,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TaskbarProblem.cs
 │   │   │   ├── TaskbarProblemReader.cs
 │   │   │   ├── TaskbarTarget.cs
-│   │   │   └── VersionedNativeCopy.cs
+│   │   │   ├── VersionedNativeCopy.cs
+│   │   │   └── WindowsAppBackground.cs
 │   │   ├── Registry/
 │   │   │   ├── NotifyIconSettingsKey.cs
 │   │   │   ├── NotifyIconSettingsWatcher.cs
@@ -4310,6 +4311,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── NativeMessageTests.cs
 │   │   │   ├── NativeSelectorLibrary.cs
 │   │   │   ├── NativeSelectorTests.cs
+│   │   │   ├── SettingsAppDocumentTests.cs
 │   │   │   ├── StartMenuDocumentTests.cs
 │   │   │   ├── TaskbarCustomizerTests.cs
 │   │   │   ├── TaskbarDocumentBuilderTests.cs

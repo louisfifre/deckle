@@ -382,7 +382,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineBuildMismatch, target, resident, offered);
     }
 
-    // target: explorer or start_menu. The process died quick_losses times in
+    // target: explorer, start_menu or an app's process name. The process died quick_losses times in
     // a row, each within window_seconds of receiving the engine, so Deckle
     // stops sending it: one more injection would only kill it again. Windows
     // runs its own taskbar until Deckle restarts, and the page marks the

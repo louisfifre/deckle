@@ -201,6 +201,52 @@ internal static class TaskbarDocumentBuilder
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
+    // The page of Windows' Settings app that fills its window. Its own
+    // background is transparent (#00000000 on build 26100): the Mica a person
+    // sees is the window's backdrop, behind it. A brush on this page covers it.
+    private const string SettingsAppRoot = "SystemSettings.View.RootPage";
+    public const string SettingsAppBackgroundId = "windowsApps.settings.background";
+
+    // Acrylic's blur radius, under a tint that keeps the text readable whatever
+    // lies behind: over a white window the dark tint stays darker than #575757,
+    // over a black one the light tint stays lighter than #CECECE. The base
+    // colours are those of Windows' own Acrylic in each theme.
+    private const string AcrylicDarkTint = "#CC2C2C2C";
+    private const string AcrylicLightTint = "#D9F3F3F3";
+    private const int AcrylicBlurRadius = 30;
+
+    /// <summary>
+    /// The settings document of Windows' Settings app, as one line of JSON. Its
+    /// own document, for its own engine. An empty customization gives an empty
+    /// document, which restores everything.
+    /// </summary>
+    public static string BuildSettingsApp(TaskbarCustomization customization)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            WriteRules(writer, SettingsAppRules(customization));
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    public static IReadOnlyList<TaskbarRule> SettingsAppRules(TaskbarCustomization customization)
+    {
+        if (customization.WindowsApps is not { } apps) return [];
+
+        // The engine makes this brush itself (native materials/host_blur_brush.h):
+        // XAML's own AcrylicBrush turns flat on a window without the focus and
+        // offers no way to keep the blur.
+        string unfocused = apps.KeepBlurWhenInactive ? "keep" : "flat";
+        return
+        [
+            new(SettingsAppBackgroundId, SettingsAppRoot, "Background",
+                $"@host-blur tint={AcrylicDarkTint} tint-light={AcrylicLightTint} radius={Number(AcrylicBlurRadius)} unfocused={unfocused}"),
+        ];
+    }
+
     // The bar's thickness is no element of the tree: Explorer asks this function
     // (static, one argument, the TaskbarSize, small regular or large) and sizes
     // the bar's window, its XAML and the work area from the answer. It answers

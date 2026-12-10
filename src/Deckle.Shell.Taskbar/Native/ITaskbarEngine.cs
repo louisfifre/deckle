@@ -27,6 +27,12 @@ internal interface ITaskbarEngine : IAsyncDisposable
     /// <summary>Injects the DLL into the target as it is now.</summary>
     InjectionResult Inject(string trigger);
 
+    /// <summary>
+    /// The target may have just appeared: look for it now rather than at the next poll.
+    /// Nothing happens for a target the host does not watch for, or one already served.
+    /// </summary>
+    void LookNow();
+
     /// <summary>Sends one command line; false when no DLL is connected or the write failed.</summary>
     Task<bool> SendAsync(string json, CancellationToken cancellation = default);
 
