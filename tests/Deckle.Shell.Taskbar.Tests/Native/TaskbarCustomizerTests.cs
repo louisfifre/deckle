@@ -19,6 +19,7 @@ public sealed class TaskbarCustomizerTests
         public bool InjectionSucceeds { get; set; } = true;
         public bool HeldOff { get; set; }
         public List<string> Sent { get; } = [];
+        public int Looks { get; private set; }
 
         public event Action<NativeMessage>? MessageReceived;
         public event Action? Disconnected;
@@ -31,6 +32,8 @@ public sealed class TaskbarCustomizerTests
 
         public InjectionResult Inject(string trigger) =>
             InjectionSucceeds ? InjectionResult.Success : InjectionResult.Failed("find_taskbar_window", 1400);
+
+        public void LookNow() => Looks++;
 
         public Task<bool> SendAsync(string json, CancellationToken cancellation = default)
         {
@@ -314,6 +317,80 @@ public sealed class TaskbarCustomizerTests
 
         FakeEngine startMenu = Assert.Single(_engines);
         Assert.Equal(TaskbarTargetKind.StartMenu, startMenu.Target.Kind);
+    }
+
+    // The Settings app is a process of its own, with its own engine and its own
+    // document: the blur brush on the page that fills its window.
+    [Fact]
+    public async Task TheAppBackgroundStartsTheSettingsAppEngineAloneAndSendsItsRule()
+    {
+        _settings.WindowsAppBackground = WindowsAppBackground.Acrylic;
+        TaskbarCustomizer customizer = Customizer();
+
+        await customizer.ReconcileAsync("startup");
+        FakeEngine app = Assert.Single(_engines);
+        Assert.Equal(TaskbarTarget.SettingsApp, app.Target);
+        Assert.Empty(app.Sent);   // the app is closed: nothing to send to
+
+        app.SayHello();
+        await WaitUntil(() => app.Sent.Count == 1);
+
+        Assert.True(HasRule(app.Sent[0], TaskbarDocumentBuilder.SettingsAppBackgroundId));
+    }
+
+    // The app is closed most of the time. Its engine finding no process is the
+    // usual state, and the page has nothing to say about it.
+    [Fact]
+    public async Task AnAppThatIsNotRunningIsNoProblem()
+    {
+        _settings.WindowsAppBackground = WindowsAppBackground.Acrylic;
+        TaskbarCustomizer customizer = Customizer();
+
+        await customizer.ReconcileAsync("startup");
+        Engine(TaskbarTargetKind.App)!.InjectionSucceeds = false;
+        await customizer.ReconcileAsync("setting");
+
+        Assert.Empty(customizer.Problems);
+    }
+
+    // Windows shows a packaged app in a frame of ApplicationFrameHost: that
+    // frame coming forward is the one sign that an app was opened. Any other
+    // window, or an app the engine already serves, asks for no look.
+    [Fact]
+    public async Task AnAppFrameComingForwardMakesTheWaitingAppEngineLookNow()
+    {
+        TaskbarCustomizer customizer = Customizer();
+        customizer.WindowCameForward("ApplicationFrameHost");   // nothing waits for an app
+
+        _settings.WindowsAppBackground = WindowsAppBackground.Acrylic;
+        await customizer.ReconcileAsync("setting");
+        FakeEngine app = Assert.Single(_engines);
+        customizer.WindowCameForward("explorer");
+        Assert.Equal(0, app.Looks);
+
+        customizer.WindowCameForward("ApplicationFrameHost");
+        Assert.Equal(1, app.Looks);
+
+        app.SayHello();
+        customizer.WindowCameForward("ApplicationFrameHost");
+        Assert.Equal(1, app.Looks);
+    }
+
+    [Fact]
+    public async Task GoingBackToTheAppsOwnBackgroundStopsTheAppEngine()
+    {
+        _settings.WindowsAppBackground = WindowsAppBackground.Acrylic;
+        TaskbarCustomizer customizer = Customizer();
+        await customizer.ReconcileAsync("startup");
+        FakeEngine app = Engine(TaskbarTargetKind.App)!;
+        app.SayHello();
+        await WaitUntil(() => app.Sent.Count == 1);
+
+        _settings.WindowsAppBackground = WindowsAppBackground.Native;
+        await customizer.ReconcileAsync("setting");
+
+        Assert.True(app.Stopped);
+        Assert.True(app.Disposed);
     }
 
     // The DLL knows nothing until it says hello, and the document goes out then.

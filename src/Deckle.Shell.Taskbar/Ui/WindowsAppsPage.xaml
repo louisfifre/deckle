@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Deckle.Shell.Taskbar.WindowsAppsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:catalog="using:Deckle.Catalog">
+
+    <ScrollViewer Padding="32,24,32,24"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid>
+            <StackPanel MaxWidth="1000"
+                        HorizontalAlignment="Stretch"
+                        Spacing="{StaticResource SettingsCardSpacing}">
+                <!-- The shared header block: breadcrumb, one line of description,
+                     Reset all on the trailing edge (active-when-dirty, confirmed
+                     by the block itself). -->
+                <catalog:SettingsPageHeader x:Name="Header"
+                                            x:Uid="WindowsAppsPageHeader"
+                                            ResetAllRequested="ResetAll_Click" />
+
+                <!-- One line, open only on a machine the engine does not support;
+                     the card below is then shown off. -->
+                <InfoBar x:Name="UnsupportedNotice"
+                         Severity="Informational"
+                         IsOpen="False"
+                         IsClosable="False"
+                         catalog:InfoBarLayout.CollapseWhenClosed="True" />
+
+                <!-- No module switch: the background's own Default is the off. -->
+                <catalog:SettingsSection>
+                    <StackPanel x:Name="CardsHost"
+                                Spacing="{StaticResource SettingsCardSpacing}" />
+                </catalog:SettingsSection>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

@@ -227,6 +227,9 @@ public partial class App
         // ParentId, so it registers after its parent and sorts just below it.
         RegisterSettingsModule(Shell.Taskbar.TaskbarSettingsModule.Describe(order: 580), Shell.Taskbar.SettingsSearch.Entries);
         RegisterSettingsModule(Shell.TaskbarCover.TaskbarCoverSettingsModule.Describe(order: 581), Shell.TaskbarCover.SettingsSearch.Entries);
+        // The apps of Windows, restyled by the taskbar module's engine: a node of
+        // its own, right after the taskbar's.
+        RegisterSettingsModule(Shell.Taskbar.WindowsAppsSettingsModule.Describe(order: 590), Shell.Taskbar.SettingsSearch.WindowsAppsEntries);
         // Diagnostics is shell-level observability, not a presence module —
         // always registered.
         RegisterSettingsModule(diagnostics, Diagnostics.Logging.Views.SettingsSearch.Entries);

@@ -193,6 +193,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   │   ├── start_menu_height.h
 │   │   │   │   ├── start_menu_width.cpp
 │   │   │   │   └── start_menu_width.h
+│   │   │   ├── materials/
+│   │   │   │   ├── d2d_effect.cpp
+│   │   │   │   ├── d2d_effect.h
+│   │   │   │   ├── host_blur_brush.cpp
+│   │   │   │   └── host_blur_brush.h
 │   │   │   ├── rules/
 │   │   │   │   ├── element_matcher.cpp
 │   │   │   │   ├── element_matcher.h
@@ -2748,7 +2753,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TaskbarProblem.cs
 │   │   │   ├── TaskbarProblemReader.cs
 │   │   │   ├── TaskbarTarget.cs
-│   │   │   └── VersionedNativeCopy.cs
+│   │   │   ├── VersionedNativeCopy.cs
+│   │   │   └── WindowsAppBackground.cs
 │   │   ├── Registry/
 │   │   │   ├── NotifyIconSettingsKey.cs
 │   │   │   ├── NotifyIconSettingsWatcher.cs
@@ -2761,10 +2767,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │       └── Resources.resw
 │   │   ├── Ui/
 │   │   │   ├── TaskbarPage.xaml
-│   │   │   └── TaskbarPage.xaml.cs
+│   │   │   ├── TaskbarPage.xaml.cs
+│   │   │   ├── WindowsAppsPage.xaml
+│   │   │   └── WindowsAppsPage.xaml.cs
 │   │   ├── ViewModels/
 │   │   │   ├── TaskbarViewModel.cs
-│   │   │   └── TaskbarViewModel.Settings.cs
+│   │   │   ├── TaskbarViewModel.Settings.cs
+│   │   │   └── WindowsAppsViewModel.cs
 │   │   ├── WindowsKey/
 │   │   │   ├── IWindowsKeyInjector.cs
 │   │   │   ├── WindowsKeyAction.cs
@@ -2776,7 +2785,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SettingsSearch.cs
 │   │   ├── TaskbarSettings.cs
 │   │   ├── TaskbarSettingsModule.cs
-│   │   └── TaskbarSettingsService.cs
+│   │   ├── TaskbarSettingsService.cs
+│   │   └── WindowsAppsSettingsModule.cs
 │   ├── Deckle.Shell.Taskbar.Harness/
 │   │   ├── CustomizerCommand.cs
 │   │   ├── Deckle.Shell.Taskbar.Harness.csproj
@@ -4305,6 +4315,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── NativeMessageTests.cs
 │   │   │   ├── NativeSelectorLibrary.cs
 │   │   │   ├── NativeSelectorTests.cs
+│   │   │   ├── SettingsAppDocumentTests.cs
 │   │   │   ├── StartMenuDocumentTests.cs
 │   │   │   ├── TaskbarCustomizerTests.cs
 │   │   │   ├── TaskbarDocumentBuilderTests.cs
@@ -4331,7 +4342,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TaskbarViewModelTests.cs
 │   │   ├── TrayIconPromoterTests.cs
 │   │   ├── TrayIconPromotionTests.cs
-│   │   └── TraySnapshotStoreTests.cs
+│   │   ├── TraySnapshotStoreTests.cs
+│   │   └── WindowsAppsViewModelTests.cs
 │   ├── Deckle.Shell.TaskbarCover.Tests/
 │   │   ├── CoverGeometryTests.cs
 │   │   ├── CoverSuppressionTests.cs

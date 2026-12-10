@@ -357,7 +357,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPartProblemEnded, part);
     }
 
-    // target: explorer or start_menu. The DLL left with the pipe, not with its
+    // target: explorer, start_menu or an app's process name. The DLL left with the pipe, not with its
     // own word, so what it changed may still be in force until the target exits.
     [Event(EvtTaskbarEngineStopUnconfirmed,
            Level = EventLevel.Warning,
@@ -368,7 +368,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarEngineStopUnconfirmed, target);
     }
 
-    // target: explorer or start_menu. resident: the versioned folder of the
+    // target: explorer, start_menu or an app's process name. resident: the versioned folder of the
     // engine that answered, which an earlier Deckle left parked in the target.
     // offered: this Deckle's. The resident build keeps running until the
     // target restarts: XAML Diagnostics are never initialized twice in one
@@ -382,7 +382,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineBuildMismatch, target, resident, offered);
     }
 
-    // target: explorer or start_menu. The process died quick_losses times in
+    // target: explorer, start_menu or an app's process name. The process died quick_losses times in
     // a row, each within window_seconds of receiving the engine, so Deckle
     // stops sending it: one more injection would only kill it again. Windows
     // runs its own taskbar until Deckle restarts, and the page marks the

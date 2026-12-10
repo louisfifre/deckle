@@ -57,4 +57,19 @@ public static class SettingsSearch
             Keywords = ["windows key", "win key", "start", "start menu", "taskbar", "focus", "game", "fullscreen", "shortcut"],
         },
     ];
+
+    // The Windows apps page's cards, registered with that page (WindowsAppsSettingsModule).
+    public static IReadOnlyList<SettingSearchEntry> WindowsAppsEntries { get; } =
+    [
+        new SettingSearchEntry
+        {
+            LabelKey = "WindowsAppsPage_BackgroundCard",
+            Keywords = ["windows", "apps", "settings", "background", "acrylic", "mica", "blur", "transparent", "translucent", "material", "backdrop"],
+        },
+        new SettingSearchEntry
+        {
+            LabelKey = "WindowsAppsPage_InactiveBlurCard",
+            Keywords = ["windows", "apps", "background", "acrylic", "blur", "inactive", "focus", "unfocused", "flat"],
+        },
+    ];
 }

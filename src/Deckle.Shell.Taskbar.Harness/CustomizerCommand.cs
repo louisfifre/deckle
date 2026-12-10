@@ -13,9 +13,10 @@ namespace Deckle.Shell.Taskbar.Harness;
 //   Deckle.Shell.Taskbar.Harness customizer [--control <file>] [--stop-after <seconds>]
 //
 // Control file lines (the file is deleted once read):
-//   set <background|customBarThickness|barThickness|compactTray|trayIconPitch|compactTaskButtons|taskButtonPitch|compactClock|largerThumbnails|thumbnailMaxWidth|thumbnailMaxHeight|startMenuFullHeight|startMenuWidth|startMenuCustomWidth> <value>
+//   set <background|customBarThickness|barThickness|compactTray|trayIconPitch|compactTaskButtons|taskButtonPitch|compactClock|largerThumbnails|thumbnailMaxWidth|thumbnailMaxHeight|startMenuFullHeight|startMenuWidth|startMenuCustomWidth|windowsAppBackground|keepBlurOnInactiveWindows> <value>
+//   forward   says an app's frame came forward, as the app does when a person opens one
 //   status    prints the parts asked for, the problems, and who has the DLL loaded
-//   stop      restores, parks both engines and exits
+//   stop      restores, parks the engines and exits
 internal static class CustomizerCommand
 {
     public static async Task<int> RunAsync(string[] args)
@@ -64,12 +65,13 @@ internal static class CustomizerCommand
             {
                 if (line == "stop") { stop.TrySetResult(); break; }
                 if (line == "status") HarnessCommand.Print("status   " + Describe(customizer) + "  " + LoadedBy());
+                else if (line == "forward") customizer.WindowCameForward(TaskbarTarget.AppFrameProcessName);
                 else if (line.StartsWith("set ")) Set(settings, line[4..]);
                 else HarnessCommand.Print("control  unknown command: " + line);
             }
         }
 
-        HarnessCommand.Print("stop     restoring and parking both engines");
+        HarnessCommand.Print("stop     restoring and parking the engines");
         await customizer.ShutdownAsync();
         HarnessCommand.Print("stop     " + LoadedBy());
         return 0;
@@ -96,6 +98,8 @@ internal static class CustomizerCommand
             case "startMenuFullHeight": current.StartMenuFullHeight = flag; break;
             case "startMenuWidth": current.StartMenuWidth = Enum.Parse<StartMenuWidth>(parts[1], ignoreCase: true); break;
             case "startMenuCustomWidth": current.StartMenuCustomWidth = int.Parse(parts[1], CultureInfo.InvariantCulture); break;
+            case "windowsAppBackground": current.WindowsAppBackground = Enum.Parse<WindowsAppBackground>(parts[1], ignoreCase: true); break;
+            case "keepBlurOnInactiveWindows": current.KeepBlurOnInactiveWindows = flag; break;
             case "showAllTrayIcons": throw new ArgumentException("showAllTrayIcons belongs to the tray promoter, not driven here");
             default: throw new ArgumentException($"unknown setting {parts[0]}");
         }
@@ -108,11 +112,11 @@ internal static class CustomizerCommand
             ? "none"
             : string.Join(", ", customizer.Problems.Select(pair => $"{pair.Key}={pair.Value}"));
 
-    // Which of the two target processes have the DLL's versioned copy loaded.
+    // Which of the target processes have the DLL's versioned copy loaded.
     private static string LoadedBy()
     {
         var holders = new List<string>();
-        foreach (string name in new[] { "explorer", "StartMenuExperienceHost" })
+        foreach (string name in new[] { "explorer", "StartMenuExperienceHost", TaskbarTarget.SettingsApp.ProcessName })
         {
             foreach (Process process in Process.GetProcessesByName(name))
             {

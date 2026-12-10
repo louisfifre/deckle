@@ -30,6 +30,7 @@ public sealed class TaskbarProblemReaderTests
     [InlineData("clock.button.padding", TaskbarPart.CompactClock)]
     [InlineData("clock", TaskbarPart.CompactClock)]
     [InlineData("startMenuHeight", TaskbarPart.StartMenuHeight)]
+    [InlineData("windowsApps.settings.background", TaskbarPart.WindowsAppBackground)]
     public void AnEngineIdBelongsToThePartThatAskedForIt(string id, TaskbarPart part)
     {
         Assert.Equal(part, TaskbarProblemReader.PartOf(id));
@@ -120,6 +121,23 @@ public sealed class TaskbarProblemReaderTests
             null, false, new NativeStatus(1, true, [], [Rule("startMenuHeight", "never_matched")], []), false);
 
         Assert.Equal(TaskbarProblem.NotApplied, problems[TaskbarPart.StartMenuHeight]);
+    }
+
+    // The Settings app is a third process: its status speaks for the apps'
+    // background, and the taskbar's engines being unreachable says nothing of it.
+    [Fact]
+    public void TheSettingsAppStatusIsReadForTheAppsBackground()
+    {
+        var wanted = new TaskbarCustomization { WindowsApps = new WindowsAppCustomization(KeepBlurWhenInactive: true) };
+        NativeStatus status = Status(Rule(TaskbarDocumentBuilder.SettingsAppBackgroundId, "never_matched"));
+
+        var found = TaskbarProblemReader.Read(wanted, null, true, null, true, settingsApp: status);
+        var closed = TaskbarProblemReader.Read(wanted, null, true, null, true);
+        var heldOff = TaskbarProblemReader.Read(wanted, null, false, null, false, settingsAppUnavailable: true);
+
+        Assert.Equal(TaskbarProblem.NotApplied, found[TaskbarPart.WindowsAppBackground]);
+        Assert.Empty(closed);
+        Assert.Equal(TaskbarProblem.Error, heldOff[TaskbarPart.WindowsAppBackground]);
     }
 
     // The height and the width are two cards: a width that fails speaks on the

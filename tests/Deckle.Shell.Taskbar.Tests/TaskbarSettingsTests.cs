@@ -25,6 +25,9 @@ public sealed class TaskbarSettingsTests
             Assert.False(settings.CompactClock);
             Assert.False(settings.StartMenuFullHeight);
             Assert.False(settings.WindowsKeyShowsTaskbar);
+            Assert.Equal(WindowsAppBackground.Native, settings.WindowsAppBackground);
+            // Held on for the day Acrylic is chosen: the blur then stays by default.
+            Assert.True(settings.KeepBlurOnInactiveWindows);
         }
     }
 
@@ -42,6 +45,8 @@ public sealed class TaskbarSettingsTests
             CompactClock = true,
             StartMenuFullHeight = true,
             WindowsKeyShowsTaskbar = true,
+            WindowsAppBackground = WindowsAppBackground.Acrylic,
+            KeepBlurOnInactiveWindows = false,
         }, TaskbarSettingsService.JsonOptions);
 
         TaskbarSettings read = Read(json);
@@ -55,6 +60,9 @@ public sealed class TaskbarSettingsTests
         Assert.True(read.CompactClock);
         Assert.True(read.StartMenuFullHeight);
         Assert.True(read.WindowsKeyShowsTaskbar);
+        Assert.Contains("\"windowsAppBackground\": \"acrylic\"", json);
+        Assert.Equal(WindowsAppBackground.Acrylic, read.WindowsAppBackground);
+        Assert.False(read.KeepBlurOnInactiveWindows);
     }
 
     [Fact]

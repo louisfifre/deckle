@@ -16,7 +16,9 @@ namespace deckle::rules
     //
     // A rule's value is the text a XAML Setter would hold: an attribute value
     // such as Transparent, 24 or #C8C8C8, or, when it starts with '<', element
-    // content such as <SolidColorBrush Color="Red"/>.
+    // content such as <SolidColorBrush Color="Red"/>. A value that starts with
+    // '@' names a value the engine makes itself: @host-blur, the blur behind the
+    // window (materials/host_blur_brush.h).
 
     struct RuleDefinition
     {

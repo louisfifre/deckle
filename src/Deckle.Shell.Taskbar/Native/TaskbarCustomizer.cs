@@ -8,7 +8,8 @@ namespace Deckle.Shell.Taskbar;
 //
 //   - The explorer engine runs only while at least one explorer part is on
 //     (background, compact tray, compact clock); the Start menu engine only
-//     while its toggle is on. Each is a TaskbarEngineHost, created when its
+//     while its toggle is on, the Settings app's engine only while the apps'
+//     background is not Windows' own. Each is a TaskbarEngineHost, created when its
 //     first part turns on and stopped (restore, unadvise, unload) when its last
 //     part turns off.
 //   - A settings change sends the new document to the engines that are
@@ -39,6 +40,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
     private readonly object _stateGate = new();
     private readonly TargetState _explorer = new(TaskbarTarget.Explorer);
     private readonly TargetState _startMenu = new(TaskbarTarget.StartMenu);
+    private readonly TargetState _settingsApp = new(TaskbarTarget.SettingsApp);
 
     private TaskbarCustomization _wanted = new();
     private IReadOnlyDictionary<TaskbarPart, TaskbarProblem> _problems = new Dictionary<TaskbarPart, TaskbarProblem>();
@@ -90,6 +92,18 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
     /// <param name="trigger">startup or setting, as the log spells it.</param>
     public void Reconcile(string trigger) => _ = Task.Run(() => ReconcileAsync(trigger));
 
+    /// <summary>
+    /// A window of <paramref name="processName"/> came forward. When it is the
+    /// frame Windows gives a packaged app, an app may just have been opened:
+    /// the engine that waits for one looks for it now instead of at its next
+    /// poll. Costs nothing for any other window, or when no app is waited for.
+    /// </summary>
+    public void WindowCameForward(string processName)
+    {
+        if (!string.Equals(processName, TaskbarTarget.AppFrameProcessName, StringComparison.OrdinalIgnoreCase)) return;
+        if (_settingsApp.Engine is { IsConnected: false } engine) engine.LookNow();
+    }
+
     internal async Task ReconcileAsync(string trigger)
     {
         await _turn.WaitAsync().ConfigureAwait(false);
@@ -121,6 +135,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
                 TaskbarDocumentBuilder.ThumbnailSizeModule, TaskbarDocumentBuilder.ThumbnailSizeSymbol).ConfigureAwait(false);
             await ApplyAsync(_explorer, wanted.CustomizesExplorer, () => TaskbarDocumentBuilder.Build(wanted, frameSize, thumbnailSize)).ConfigureAwait(false);
             await ApplyAsync(_startMenu, wanted.CustomizesStartMenu, () => TaskbarDocumentBuilder.BuildStartMenu(wanted)).ConfigureAwait(false);
+            await ApplyAsync(_settingsApp, wanted.CustomizesWindowsApps, () => TaskbarDocumentBuilder.BuildSettingsApp(wanted)).ConfigureAwait(false);
             RecomputeProblems();
         }
         catch (Exception exception)
@@ -134,7 +149,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
     }
 
     /// <summary>
-    /// Restores the taskbar and the Start menu and unloads the engines, and
+    /// Restores the taskbar, the Start menu and the apps and unloads the engines, and
     /// takes no further settings change. Quitting Deckle does this.
     /// </summary>
     public async Task ShutdownAsync()
@@ -143,7 +158,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         try
         {
             _stopped = true;
-            await Task.WhenAll(StopAsync(_explorer), StopAsync(_startMenu)).ConfigureAwait(false);
+            await Task.WhenAll(StopAsync(_explorer), StopAsync(_startMenu), StopAsync(_settingsApp)).ConfigureAwait(false);
             lock (_stateGate) _wanted = new TaskbarCustomization();
             RecomputeProblems();
         }
@@ -250,7 +265,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         bool connected = engine.IsConnected;
         bool stopped = await engine.StopEngineAsync().ConfigureAwait(false);
         if (connected && !stopped)
-            DeckleShellTaskbarSource.Log.TaskbarEngineStopUnconfirmed(process.Target.Kind == TaskbarTargetKind.Explorer ? "explorer" : "start_menu");
+            DeckleShellTaskbarSource.Log.TaskbarEngineStopUnconfirmed(process.Target.LogName);
         await engine.DisposeAsync().ConfigureAwait(false);
     }
 
@@ -334,7 +349,8 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         {
             next = TaskbarProblemReader.Read(_wanted,
                 _explorer.Status, _explorer.Unavailable, _startMenu.Status, _startMenu.Unavailable,
-                _thickness.Current, _thumbnails.Current);
+                _thickness.Current, _thumbnails.Current,
+                _settingsApp.Status, _settingsApp.Unavailable);
             previous = _problems;
             if (SameProblems(previous, next)) return;
             _problems = next;

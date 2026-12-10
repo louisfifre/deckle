@@ -16,8 +16,8 @@ public partial class App
     private TrayIconPromoter? _trayPromoter;
     private bool? _trayWanted;
 
-    // Keeps the native engines in explorer and in the Start menu host in line
-    // with the settings. Null in a self-check run, which must never reach into
+    // Keeps the native engines in explorer, in the Start menu host and in
+    // Windows' Settings app in line with the settings. Null in a self-check run, which must never reach into
     // the real explorer or Start menu.
     private TaskbarCustomizer? _taskbarCustomizer;
 
@@ -35,7 +35,15 @@ public partial class App
         TaskbarSettingsService.Instance.Changed += ReconcileTaskbarCustomization;
         ReconcileTaskbarTray(TrayTriggerStartup);
         _taskbarCustomizer.Reconcile(TrayTriggerStartup);
+
+        // An app the person opens comes forward as it starts: the engine that
+        // waits for it then arrives while the app draws its first page, not at
+        // the watch's next poll. Without the watcher the poll still finds it.
+        if (_foregroundWatcher is { } foreground) foreground.Changed += TellTaskbarAWindowCameForward;
     }
+
+    private void TellTaskbarAWindowCameForward(Deckle.Shell.Foreground.ForegroundState state) =>
+        _taskbarCustomizer?.WindowCameForward(state.ProcessName);
 
     // The store raises Changed for any write; the customizer reads the settings
     // as they are and sends nothing when nothing it cares about moved.
@@ -93,10 +101,11 @@ public partial class App
     {
         TaskbarSettingsService.Instance.Changed -= ReconcileTaskbarTraySetting;
         TaskbarSettingsService.Instance.Changed -= ReconcileTaskbarCustomization;
+        if (_foregroundWatcher is { } foreground) foreground.Changed -= TellTaskbarAWindowCameForward;
         TaskbarSettingsService.Instance.Flush();
         _trayPromoter?.Dispose();
 
-        // Quitting gives the taskbar and the Start menu back: the engines restore
+        // Quitting gives the taskbar, the Start menu and the apps back: the engines restore
         // what they hold and unload from the two processes. Bounded, since an
         // unload waits for the process to answer.
         if (_taskbarCustomizer is { } customizer)
