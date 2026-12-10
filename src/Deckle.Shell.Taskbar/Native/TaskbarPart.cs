@@ -14,7 +14,6 @@ public enum TaskbarPart
     Thumbnails,
     StartMenuHeight,
     StartMenuWidth,
-    WindowsAppBackground,
 }
 
 internal static class TaskbarPartProcess
@@ -22,7 +21,4 @@ internal static class TaskbarPartProcess
     /// <summary>Whether the part lives in the Start menu's process rather than in explorer.</summary>
     public static bool IsStartMenu(this TaskbarPart part) =>
         part is TaskbarPart.StartMenuHeight or TaskbarPart.StartMenuWidth;
-
-    /// <summary>Whether the part lives in an app of Windows.</summary>
-    public static bool IsWindowsApp(this TaskbarPart part) => part is TaskbarPart.WindowsAppBackground;
 }

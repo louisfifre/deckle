@@ -66,15 +66,6 @@ internal sealed record TaskbarCustomization
     public bool CustomizesStartMenu => StartMenu is { IsEmpty: false };
 
     /// <summary>
-    /// Windows' own apps; null leaves each its own look. Each app is a process
-    /// of its own, with its own document (TaskbarDocumentBuilder.BuildSettingsApp).
-    /// </summary>
-    public WindowsAppCustomization? WindowsApps { get; init; }
-
-    /// <summary>Whether anything here lives in an app of Windows.</summary>
-    public bool CustomizesWindowsApps => WindowsApps is not null;
-
-    /// <summary>
     /// What the settings ask for on this taskbar. The compact tray, the compact
     /// app buttons and the clock button's tightening are only carried to a
     /// vertical bar: their rules (a row of the pitch, a tightened stack) are
@@ -99,9 +90,6 @@ internal sealed record TaskbarCustomization
         TightenClockButton = settings.CompactClock && verticalBar,
         Thumbnails = settings.LargerThumbnails ? new ThumbnailBox(settings.ThumbnailMaxWidth, settings.ThumbnailMaxHeight) : null,
         StartMenu = StartMenuFrom(settings),
-        WindowsApps = settings.WindowsAppBackground == WindowsAppBackground.Acrylic
-            ? new WindowsAppCustomization(settings.KeepBlurOnInactiveWindows)
-            : null,
     };
 
     // Null when the Start menu is left to Windows. A custom width read from the
@@ -188,16 +176,6 @@ internal sealed record StartMenuCustomization
     /// <summary>Whether this asks nothing of the Start menu.</summary>
     public bool IsEmpty => !FullHeight && Width is null;
 }
-
-/// <summary>
-/// What Deckle wants Windows' own apps to look like: what lies behind each
-/// window, blurred and tinted, in place of the app's own background.
-/// </summary>
-/// <param name="KeepBlurWhenInactive">
-/// The blur stays on a window that lost the focus; false turns it to a flat
-/// colour there, as Windows' own materials do.
-/// </param>
-internal sealed record WindowsAppCustomization(bool KeepBlurWhenInactive);
 
 /// <summary>
 /// A Start menu width: all the screen allows (Fill), or a value in effective

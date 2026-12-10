@@ -2,8 +2,8 @@ namespace Deckle.Shell.Taskbar;
 
 // A process the native engine is injected into. The engine is one DLL, and each
 // target process gets its own copy of it, its own settings document and its own
-// pipe, so the taskbar (explorer), the Start menu (StartMenuExperienceHost) and
-// an app of Windows are customized independently.
+// pipe, so the taskbar (explorer) and the Start menu (StartMenuExperienceHost)
+// are customized independently.
 internal sealed record TaskbarTarget(TaskbarTargetKind Kind, string ProcessName, bool Packaged)
 {
     /// <summary>The taskbar and the tray: explorer.exe, reached through the window hook on Shell_TrayWnd.</summary>
@@ -15,30 +15,6 @@ internal sealed record TaskbarTarget(TaskbarTargetKind Kind, string ProcessName,
     /// file and the pipe opened to ALL APPLICATION PACKAGES.
     /// </summary>
     public static TaskbarTarget StartMenu { get; } = new(TaskbarTargetKind.StartMenu, "StartMenuExperienceHost", Packaged: true);
-
-    /// <summary>
-    /// Windows' Settings app: SystemSettings.exe, a packaged app on the same XAML stack as
-    /// the taskbar. Its process lives only while its window is open (seen on build 26100:
-    /// closing the window ends it within a second).
-    /// </summary>
-    public static TaskbarTarget SettingsApp { get; } = App("SystemSettings");
-
-    /// <summary>A packaged app of Windows, by its process name, reached the way the Start menu host is.</summary>
-    public static TaskbarTarget App(string processName) => new(TaskbarTargetKind.App, processName, Packaged: true);
-
-    /// <summary>
-    /// The process whose window comes forward when a packaged app is opened: Windows frames
-    /// every such app in a window of this host, shown before the app's own process is born.
-    /// </summary>
-    public const string AppFrameProcessName = "ApplicationFrameHost";
-
-    /// <summary>The target as the log spells it: explorer, start_menu, or an app's process name.</summary>
-    public string LogName => Kind switch
-    {
-        TaskbarTargetKind.Explorer => "explorer",
-        TaskbarTargetKind.StartMenu => "start_menu",
-        _ => ProcessName,
-    };
 
     /// <summary>
     /// The pipe's name without the \\.\pipe\ prefix; the DLL computes the same (util.cpp PipeName).
@@ -58,10 +34,4 @@ internal enum TaskbarTargetKind
 {
     Explorer,
     StartMenu,
-
-    /// <summary>
-    /// An app the person opens and closes. Its process is absent most of the time, which is
-    /// no fault, and its end is the person closing a window, not a crash.
-    /// </summary>
-    App,
 }

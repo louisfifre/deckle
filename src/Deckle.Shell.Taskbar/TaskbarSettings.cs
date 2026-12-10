@@ -96,14 +96,4 @@ public sealed class TaskbarSettings
     /// opening Start. Every shortcut that uses the key keeps working.
     /// </summary>
     public bool WindowsKeyShowsTaskbar { get; set; } = false;
-
-    /// <summary>The background of Windows' own apps; Native leaves each app's own.</summary>
-    public WindowsAppBackground WindowsAppBackground { get; set; } = WindowsAppBackground.Native;
-
-    /// <summary>
-    /// While <see cref="WindowsAppBackground"/> is Acrylic, a window that loses
-    /// the focus keeps its blur. Off, it turns to a flat colour there, as
-    /// Windows' own materials do.
-    /// </summary>
-    public bool KeepBlurOnInactiveWindows { get; set; } = true;
 }
