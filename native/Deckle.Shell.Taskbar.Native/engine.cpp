@@ -6,6 +6,7 @@
 #include "residency.h"
 #include "xamldiag/tap_connection.h"
 #include "xamldiag/visual_tree_watcher.h"
+#include "xamldiag/window_roots.h"
 #include "xamldiag/rules/rule_document.h"
 #include "xamldiag/rules/rule_engine.h"
 #include "patches/constant_return.h"
@@ -19,6 +20,7 @@ namespace
 
     HMODULE g_module = nullptr;
     HMODULE g_pin = nullptr;                 // the extra reference that keeps the DLL mapped
+    deckle::engine::ElementSource g_source = deckle::engine::ElementSource::TreeWatcher;   // set by the first Start
     std::atomic<bool> g_started{false};
     std::atomic<bool> g_stopping{false};
     HANDLE g_stopEvent = nullptr;            // manual-reset, signalled by RequestStop, reset at each session
@@ -235,7 +237,11 @@ namespace
         // up to the whole retry budget when the XAML runtime is not up yet.
         // Once per process: a later session finds the watcher still advised.
         std::thread connect;
-        if (!deckle::xamldiag::DiagnosticsAnswered())
+        if (g_source == deckle::engine::ElementSource::WindowRoots)
+        {
+            deckle::windowroots::Start();
+        }
+        else if (!deckle::xamldiag::DiagnosticsAnswered())
         {
             connect = std::thread([]
             {
@@ -257,6 +263,7 @@ namespace
         g_stopping = true;
         SetEvent(g_stopEvent);
         if (connect.joinable()) connect.join();
+        deckle::windowroots::Stop();
         return StopReason(reason);
     }
 
@@ -284,8 +291,10 @@ namespace
 
             // XAML Diagnostics never answered (the session ended before the
             // runtime was up, or there was none): nothing of XAML's holds the
-            // DLL, so it leaves rather than sit in explorer unobserved.
-            if (!deckle::xamldiag::DiagnosticsAnswered())
+            // DLL, so it leaves rather than sit in explorer unobserved. An
+            // engine that reads window roots parks instead: the app's tree may
+            // hold a brush of this DLL for a moment after it was given back.
+            if (g_source == deckle::engine::ElementSource::TreeWatcher && !deckle::xamldiag::DiagnosticsAnswered())
             {
                 g_stopping = true;
                 Shutdown(why);
@@ -346,7 +355,7 @@ namespace deckle::engine
         if (g_stopEvent) SetEvent(g_stopEvent);
     }
 
-    void Start()
+    void Start(ElementSource source)
     {
         if (g_started.exchange(true))
         {
@@ -355,6 +364,10 @@ namespace deckle::engine
             residency::HandOverToSelf(util::PipeName(g_module));
             return;
         }
+
+        // Any value this build does not know reads as the tree watcher, the
+        // only source an older Deckle asks for.
+        g_source = source == ElementSource::WindowRoots ? ElementSource::WindowRoots : ElementSource::TreeWatcher;
 
         // Pin: the hook's own reference ends when the hook is removed.
         const std::wstring path = util::ModulePath(g_module);

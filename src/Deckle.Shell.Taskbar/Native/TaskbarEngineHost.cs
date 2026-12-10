@@ -189,7 +189,8 @@ internal sealed class TaskbarEngineHost : ITaskbarEngine
     {
         using Process? process = FindTargetProcess();
         if (process is null) return InjectionResult.Failed("find_process", 0);
-        return TaskbarHookInjector.InjectIntoThreads(_loadedPath, process.Id, () => _server.IsConnected, _perThreadWait);
+        return TaskbarHookInjector.InjectIntoThreads(
+            _loadedPath, process.Id, () => _server.IsConnected, _perThreadWait, _target.ElementSource);
     }
 
     private Process? FindTargetProcess()

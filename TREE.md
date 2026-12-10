@@ -220,7 +220,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── tap_site.cpp
 │   │   │   ├── tap_site.h
 │   │   │   ├── visual_tree_watcher.cpp
-│   │   │   └── visual_tree_watcher.h
+│   │   │   ├── visual_tree_watcher.h
+│   │   │   ├── window_roots.cpp
+│   │   │   └── window_roots.h
 │   │   ├── channel.cpp
 │   │   ├── channel.h
 │   │   ├── Deckle.Shell.Taskbar.Native.def
