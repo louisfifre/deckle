@@ -5,37 +5,16 @@ using Microsoft.Windows.AppNotifications;
 
 namespace Deckle.Notifications;
 
-// Owns the AppNotificationManager wiring and the correlation between a shown
-// toast and the activation that comes back when the user interacts with it.
-//
-// Two traps:
-//
-//   1. NotificationInvoked MUST be subscribed BEFORE Register(). If Register
-//      runs first, Windows treats the activation as a cold launch and spawns a
-//      fresh process to deliver it, instead of raising the event in this
-//      already-running process.
-//
-//   2. The activation carries only the arguments baked into the toast at build
-//      time. A per-show nonce threads through every AddArgument so the handler
-//      can route the activation back to the exact TaskCompletionSource the
-//      show is awaiting: Windows gives no other correlation token.
-//
-// Registration is wrapped in try/catch: a failure (e.g. unsupported OS state)
-// marks the channel unavailable rather than crashing boot.
 internal sealed class ToastActivation
 {
     private readonly AppNotificationManager _manager = AppNotificationManager.Default;
 
-    // Keyed by the per-show nonce. Each TCS must be created with
-    // RunContinuationsAsynchronously so the awaiting PromptAsync continuation
-    // never runs inline on the AppNotificationManager callback thread.
     private readonly ConcurrentDictionary<string, TaskCompletionSource<NotificationResponse?>> _pending = new();
 
     public bool RegistrationSucceeded { get; private set; }
 
     public ToastActivation()
     {
-        // Handler first — see trap 1.
         _manager.NotificationInvoked += OnNotificationInvoked;
 
         try
@@ -52,23 +31,16 @@ internal sealed class ToastActivation
 
     public AppNotificationManager Manager => _manager;
 
-    // Live platform setting for the channel's IsAvailable gate. Read fresh on
-    // every access — the user can toggle notifications at runtime, so a value
-    // cached at construction would go stale.
     public AppNotificationSetting Setting => _manager.Setting;
 
     public void RegisterPending(string nonce, TaskCompletionSource<NotificationResponse?> tcs)
         => _pending[nonce] = tcs;
 
-    // Drops a pending entry without completing it — used on cancellation.
     public void RemovePending(string nonce)
         => _pending.TryRemove(nonce, out _);
 
     private void OnNotificationInvoked(AppNotificationManager sender, AppNotificationActivatedEventArgs args)
     {
-        // An activation with no nonce (or an unknown one) is an orphan, such as
-        // a cold activation after process exit, which is deliberately not
-        // handled.
         if (!args.Arguments.TryGetValue("nonce", out var nonce) || string.IsNullOrEmpty(nonce))
         {
             return;
@@ -78,9 +50,6 @@ internal sealed class ToastActivation
             return;
         }
 
-        // "action" is the clicked button's Id, or the body sentinel when the
-        // user clicked the toast body. UserInput carries the inline text box
-        // value keyed by the descriptor's TextInput.Id.
         var actionId = args.Arguments.TryGetValue("action", out var a) && !string.IsNullOrEmpty(a)
             ? a
             : NotificationResponse.BodyActionId;
@@ -88,8 +57,6 @@ internal sealed class ToastActivation
         string? textInput = null;
         if (args.UserInput.Count > 0)
         {
-            // A descriptor declares at most one text box: take the first value
-            // rather than threading its key here.
             foreach (var pair in args.UserInput)
             {
                 textInput = pair.Value;
@@ -97,8 +64,6 @@ internal sealed class ToastActivation
             }
         }
 
-        // A button clicked with an empty box yields UserInput[""]; normalize it
-        // to null so callers see "no text", same as a descriptor with no box.
         if (string.IsNullOrEmpty(textInput))
         {
             textInput = null;
