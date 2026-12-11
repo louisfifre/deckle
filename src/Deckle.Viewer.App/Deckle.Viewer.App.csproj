@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Deckle.Viewer.App</RootNamespace>
+    <!-- DeckleViewer.exe. The identity (AppIdentity "viewer") decides the data
+         root, the log folder and the resident mutex, so the viewer and the
+         published Deckle never share a file nor a lock. -->
+    <AssemblyName>DeckleViewer</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Deckle.App\Assets\Icons\deckle--state--rest.ico</ApplicationIcon>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Generates this app's .pri: Loc reads the menu's words through it. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Program.cs owns Main: the picture's decoding starts before XAML does. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <NoWarn>$(NoWarn);IDE1006</NoWarn>
+  </PropertyGroup>
+
+  <!-- The version of a build is the highest vX.Y.Z tag reachable from HEAD, as
+       in Deckle.App.csproj, so the viewer shows the same number as Deckle. -->
+  <Target Name="ReadVersionFromGit" BeforeTargets="GetAssemblyVersion">
+    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)&quot; tag --merged HEAD --list &quot;v[0-9]*&quot; --sort=-v:refname"
+          ConsoleToMSBuild="true" EchoOff="true" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_DeckleVersionTag" />
+      <Output TaskParameter="ExitCode" PropertyName="_DeckleVersionGitExitCode" />
+    </Exec>
+    <Error Condition="'$(_DeckleVersionGitExitCode)' != '0'"
+           Text="git could not list the version tags of the repository (exit code $(_DeckleVersionGitExitCode)): Deckle reads its version from the vX.Y.Z tags, so it builds from a git checkout only." />
+    <PropertyGroup>
+      <_DeckleVersionTags>@(_DeckleVersionTag)</_DeckleVersionTags>
+      <Version Condition="'$(_DeckleVersionTags)' != ''">$(_DeckleVersionTags.Split(';')[0].Substring(1))</Version>
+    </PropertyGroup>
+    <Error Condition="'$(_DeckleVersionTags)' == ''"
+           Text="No version tag vX.Y.Z is reachable from HEAD. Record one with scripts/git/record-version.ps1 -Apply (or fetch the tags: git fetch --tags)." />
+  </Target>
+
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Deckle.Viewer\Deckle.Viewer.csproj" />
+    <ProjectReference Include="..\Deckle.Core\Deckle.Core.csproj" />
+    <ProjectReference Include="..\Deckle.Diagnostics\Deckle.Diagnostics.csproj" />
+    <ProjectReference Include="..\Deckle.Hosting\Deckle.Hosting.csproj" />
+    <ProjectReference Include="..\Deckle.Localization\Deckle.Localization.csproj" />
+  </ItemGroup>
+</Project>

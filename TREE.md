@@ -2996,6 +2996,22 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── WindowFit.cs
 │   │   ├── Deckle.Viewer.csproj
 │   │   └── DeckleViewerSource.cs
+│   ├── Deckle.Viewer.App/
+│   │   ├── Strings/
+│   │   │   └── en-US/
+│   │   │       └── Resources.resw
+│   │   ├── app.manifest
+│   │   ├── App.xaml
+│   │   ├── App.xaml.cs
+│   │   ├── Deckle.Viewer.App.csproj
+│   │   ├── Opening.cs
+│   │   ├── Program.cs
+│   │   ├── ViewerWindow.cs
+│   │   ├── ViewerWindow.Input.cs
+│   │   ├── ViewerWindow.Measure.cs
+│   │   ├── ViewerWindow.Menu.cs
+│   │   ├── ViewerWindow.Sizing.cs
+│   │   └── Win32.cs
 │   └── Deckle.Vision/
 │       ├── Shaders/
 │       │   ├── FrameReduce.cso
