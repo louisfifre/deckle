@@ -701,7 +701,7 @@
     <value>Precision scrolling</value>
   </data>
   <data name="TrayMenu_Rewrite" xml:space="preserve">
-    <value>Rewrite</value>
+    <value>Rewrite dictations</value>
   </data>
   <data name="TrayMenu_Trackpad" xml:space="preserve">
     <value>Trackpad</value>

@@ -175,6 +175,13 @@ public partial class App
             Llm.Rewrite.Views.LlmSettingsModule.ParagraphCorrectionOn = () =>
                 autocorrectPresent
                 && Autocorrect.AutocorrectSettingsService.Instance.Current is { Enabled: true, ParagraphCorrection: true };
+            // "Rewrite typed text" on the Rewriting page is that same
+            // paragraph correction switch; without Autocorrect the page has
+            // no such section.
+            if (autocorrectPresent)
+                Llm.Rewrite.Views.LlmSettingsModule.TypedTextRewrite = new(
+                    () => Autocorrect.AutocorrectSettingsService.Instance.Current.ParagraphCorrection,
+                    Autocorrect.AutocorrectSettingsService.Instance.SetParagraphCorrection);
             RegisterSettingsModule(Llm.Rewrite.Views.LlmSettingsModule.Describe(order: 200), Llm.Rewrite.Views.SettingsSearch.Entries);
         }
         if (context.AutocorrectPresent)

@@ -23,9 +23,22 @@ public static class LlmSettingsNormalizer
     /// settings store, and what a reset runs on fresh defaults.</summary>
     public static bool Apply(LlmSettings s)
     {
+        bool master = FoldMasterSwitch(s);
         bool profiles = RepairProfileReferences(s);
         bool dictation = NormalizeDictation(s);
-        return profiles || dictation;
+        return master || profiles || dictation;
+    }
+
+    // The master switch is gone (LlmSettings.Enabled): a file that had it off
+    // rewrote no dictation, so "Rewrite dictations" goes off with it and the
+    // person finds their dictations as they left them. On, it changed
+    // nothing. Either way it is cleared, so the next write drops it.
+    public static bool FoldMasterSwitch(LlmSettings s)
+    {
+        if (s.Enabled is not { } enabled) return false;
+        if (!enabled && s.Dictation is not null) s.Dictation.Enabled = false;
+        s.Enabled = null;
+        return true;
     }
 
     // A profile about to be removed leaves the steps: a later step that names
