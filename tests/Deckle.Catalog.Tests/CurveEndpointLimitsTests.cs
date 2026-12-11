@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The rule the curve's endpoint handles follow: a drag or a key lands on the
-// anchors' grain, inside their bounds, and keeps the frame drawable. The frame
-// and the limits are the cut curve's defaults: origin (15 s, 5 s), end
-// (120 s, 0.5 s), the anchors' bounds and the grain MagnitudeGrain gives them.
 [Trait("Category", "unit")]
 public class CurveEndpointLimitsTests
 {

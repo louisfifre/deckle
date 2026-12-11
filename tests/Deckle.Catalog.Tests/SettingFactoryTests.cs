@@ -7,15 +7,9 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// Behavior tests on the Setting.* factories, the contract between a manifest
-// author and the composer. They check what a factory produces (kind, args, boxed
-// selectors, default, advisory), not how the composer renders it: descriptors are
-// pure records with no UI.
 [Trait("Category", "unit")]
 public class SettingFactoryTests
 {
-    // ── Toggle: boxed round trip and default ───────────────────────────────────
-
     [Fact]
     public void ToggleRoundTripsThroughBoxedSelectorsAndCarriesItsDefault()
     {
@@ -35,7 +29,6 @@ public class SettingFactoryTests
     [Fact]
     public void AnOmittedDefaultLeavesNoResettableDefault()
     {
-        // With no Default the composer renders no reset.
         var d = Setting.Toggle("k", () => false, _ => { });
         Assert.Null(d.Default);
     }
@@ -62,8 +55,6 @@ public class SettingFactoryTests
         Assert.True(await group.ConfirmOnEnable!(null!));
         Assert.Equal(2, requests);
     }
-
-    // ── Text: default args, supplied args, round trip ──────────────────────────
 
     [Fact]
     public void TextWithoutArgsDefaultsToAPlainSingleLineField()
@@ -95,8 +86,6 @@ public class SettingFactoryTests
         Assert.Equal("typed", d.GetValue());
         Assert.Equal("def", d.Default!());
     }
-
-    // ── Choice vs Radio: same kind, told apart by the Radio flag ───────────────
 
     [Fact]
     public void RadioIsAChoiceWithTheRadioFlagSetAndOptionsMappedInOrder()
@@ -137,8 +126,6 @@ public class SettingFactoryTests
         Assert.Equal("b", d.Default!());
     }
 
-    // ── Section: a valueless fold with no master, holding its children ─────────
-
     [Fact]
     public void SectionIsValuelessAndHoldsItsChildren()
     {
@@ -148,7 +135,6 @@ public class SettingFactoryTests
         Assert.Equal(SettingKind.Section, s.Kind);
         Assert.Equal("G", s.Glyph);
 
-        // The write must not throw: a valueless node ignores it.
         Assert.Null(s.GetValue());
         s.SetValue("anything");
         Assert.Null(s.Default);
@@ -170,8 +156,6 @@ public class SettingFactoryTests
         Assert.True(s.VisibleWhen!());
     }
 
-    // ── Advisory: a live channel, re-evaluated like VisibleWhen ────────────────
-
     [Fact]
     public void AdvisoryIsLiveAndReEvaluatedEachCall()
     {
@@ -182,10 +166,8 @@ public class SettingFactoryTests
         Assert.Null(d.Advisory!());
 
         message = "beware";
-        Assert.Equal("beware", d.Advisory!());   // the state changed, the advisory follows
+        Assert.Equal("beware", d.Advisory!());
     }
-
-    // ── Path: the Editable mode and the deferred default path ──────────────────
 
     [Fact]
     public void PathCarriesTheEditableModeAndItsDeferredDefaultPath()
@@ -199,8 +181,6 @@ public class SettingFactoryTests
         Assert.NotNull(args.DefaultPath);
         Assert.Equal("D:/models", args.DefaultPath!());   // resolved at call time, not captured
     }
-
-    // ── Magnitude: bounds and control shape live in the args ───────────────────
 
     [Fact]
     public void MagnitudeDefaultsToASliderOverAPlainRange()
@@ -227,14 +207,11 @@ public class SettingFactoryTests
         Assert.True(args.Integer);
     }
 
-    // ── Editor: module-owned element, boxed selectors for the reset ────────────
-
     [Fact]
     public void EditorCarriesItsBuilderAndRoundTripsItsValue()
     {
         (int A, int B) value = (0, 0);
-        // Build is never invoked here: constructing a WinUI element needs a XAML
-        // runtime. The factory must only carry it.
+        // Constructing a WinUI element needs a XAML runtime.
         var d = Setting.Editor<(int A, int B)>("k", () => value, v => value = v,
             new EditorArgs(() => throw new InvalidOperationException("not built in tests")),
             defaultValue: () => (1, 2));
@@ -248,8 +225,6 @@ public class SettingFactoryTests
         Assert.Equal((3, 4), d.GetValue());
         Assert.Equal((1, 2), d.Default!());
     }
-
-    // ── Hotkey: a nullable chord through the boxed selectors ───────────────────
 
     [Fact]
     public void HotkeyRoundTripsAChordAndNullThroughTheBoxedSelectors()
@@ -276,8 +251,6 @@ public class SettingFactoryTests
         var d = Setting.Hotkey("k", () => def, _ => { }, new HotkeyArgs(AllowUnbound: false),
             defaultValue: () => new HotkeyChord(HotkeyModifiers.Win, 0x29));
 
-        // The composer's dirty check compares the boxed value with the boxed
-        // default by Equals: an equal chord must read as clean.
         Assert.NotNull(d.Default);
         Assert.Equal(d.GetValue(), d.Default!());
     }
@@ -291,8 +264,6 @@ public class SettingFactoryTests
 
         Assert.Equal(allowUnbound, Assert.IsType<HotkeyArgs>(d.Args).AllowUnbound);
     }
-
-    // ── Group: master and children, the master round-trips ─────────────────────
 
     [Fact]
     public void GroupRoundTripsItsMasterAndHoldsItsChildren()
@@ -312,8 +283,6 @@ public class SettingFactoryTests
         Assert.Single(args.Children);
     }
 
-    // A group speaks for the feature its master turns on, through the same live
-    // channel as a leaf.
     [Fact]
     public void GroupCarriesALiveAdvisory()
     {

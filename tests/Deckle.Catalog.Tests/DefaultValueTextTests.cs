@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The reset tooltip is the one place a card states its default, so the default
-// must read exactly like the control beside it: a magnitude on its display
-// grain with its unit, a choice by its option label, a text as typed. A default
-// with no readable form yields null, which the composer turns into the generic
-// "Reset to default".
 [Trait("Category", "unit")]
 public class DefaultValueTextTests
 {

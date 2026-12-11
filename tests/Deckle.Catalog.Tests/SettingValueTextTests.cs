@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// What the one logging point of the composed settings writes for each kind:
-// the value where the app chose it, "(changed)" where the person may have typed
-// it or where it names a folder.
 [Trait("Category", "observability")]
 public class SettingValueTextTests
 {

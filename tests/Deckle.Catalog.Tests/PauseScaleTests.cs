@@ -3,15 +3,12 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The pause strip's zoom: a burst that holds the minimum-speech bracket, the
-// pause up to the cut, and a ruler that ends on a round label.
 [Trait("Category", "unit")]
 public class PauseScaleTests
 {
     [Fact]
     public void TheDefaultsFitARulerOfOnePointTwoSeconds()
     {
-        // Minimum speech 0.25 s, margin 0.15 s, shortest cut 0.5 s.
         PauseScale scale = PauseScale.For(0.25, 0.15, 0.5);
 
         Assert.Equal(0.5, scale.SpeechEnd);
