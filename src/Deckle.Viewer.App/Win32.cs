@@ -57,6 +57,14 @@ internal static partial class Win32
     [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
     private static partial nint SendMessage(nint hwnd, uint msg, nint wParam, nint lParam);
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetClientRect(nint hwnd, out Rect rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint hwnd, out Rect rect);
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHOpenWithDialog(nint parent, ref OpenAsInfo info);
 
@@ -70,6 +78,23 @@ internal static partial class Win32
         GetMonitorInfoW(monitor, ref info);
         double scale = GetDpiForMonitor(monitor, MdtEffectiveDpi, out uint dpi, out _) == 0 ? dpi / 96.0 : 1.0;
         return (info.Work, scale);
+    }
+
+    // The client area as the window really has it. A window without a title
+    // bar keeps a frame whose height AppWindow.ClientSize does not count right,
+    // so the viewer sizes itself from these two.
+    public static (int Width, int Height) ClientSize(nint hwnd)
+    {
+        GetClientRect(hwnd, out Rect r);
+        return (r.Right - r.Left, r.Bottom - r.Top);
+    }
+
+    // What the window has beyond its client area, on both sides together.
+    public static (int Width, int Height) FrameExtra(nint hwnd)
+    {
+        GetClientRect(hwnd, out Rect c);
+        GetWindowRect(hwnd, out Rect w);
+        return (w.Right - w.Left - (c.Right - c.Left), w.Bottom - w.Top - (c.Bottom - c.Top));
     }
 
     // Hands the press to the system as a press on a title bar, so the window

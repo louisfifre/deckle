@@ -84,12 +84,20 @@ internal sealed partial class ViewerWindow : Window
             if (e.DidSizeChange) LayoutPicture();
         };
         _scroll.ViewChanged += (_, _) => AskWholeWhenZoomed();
+        // The keys reach the window only through a focused element: the view
+        // takes the focus each time the window becomes the active one.
+        Activated += (_, e) =>
+        {
+            if (e.WindowActivationState != WindowActivationState.Deactivated) _scroll.Focus(FocusState.Programmatic);
+        };
         WireInput();
         KeepShapeOnResize();
     }
 
     private void UseFramelessPresenter()
     {
+        // The content covers the whole window, where the title bar would be.
+        ExtendsContentIntoTitleBar = true;
         var presenter = OverlappedPresenter.Create();
         presenter.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
         AppWindow.SetPresenter(presenter);
@@ -115,7 +123,6 @@ internal sealed partial class ViewerWindow : Window
         DoorResult<DoorPicture> result = await _opening.Picture!;
         Present(_opening.Path, result, _opening.DoorMs);
         Activate();
-        _scroll.Focus(FocusState.Programmatic);
         MeasureFirstFrame();
         _ = LoadFolderAsync(_opening.Path);
     }
@@ -222,11 +229,10 @@ internal sealed partial class ViewerWindow : Window
     // Sizes the client area (physical pixels, or DIPs times scaleBy) and centres the window in the work area.
     private void FitWindow(int width, int height, double scaleBy)
     {
-        AppWindow.ResizeClient(new SizeInt32((int)Math.Round(width * scaleBy), (int)Math.Round(height * scaleBy)));
-        DisplayArea area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest);
-        RectInt32 work = area.WorkArea;
-        SizeInt32 outer = AppWindow.Size;
-        AppWindow.Move(new PointInt32(work.X + (work.Width - outer.Width) / 2, work.Y + (work.Height - outer.Height) / 2));
+        (int extraW, int extraH) = Win32.FrameExtra(_hwnd);
+        int w = (int)Math.Round(width * scaleBy) + extraW, h = (int)Math.Round(height * scaleBy) + extraH;
+        RectInt32 work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        AppWindow.MoveAndResize(new RectInt32(work.X + (work.Width - w) / 2, work.Y + (work.Height - h) / 2, w, h));
     }
 
     // The picture's size in the window, in DIPs: the client area in a window
@@ -235,8 +241,8 @@ internal sealed partial class ViewerWindow : Window
     {
         if (_shown is null) return;
         double scale = Scale;
-        SizeInt32 client = AppWindow.ClientSize;
-        double cw = client.Width / scale, ch = client.Height / scale;
+        (int clientW, int clientH) = Win32.ClientSize(_hwnd);
+        double cw = clientW / scale, ch = clientH / scale;
         double f = Math.Min(cw / _shown.FullWidth, ch / _shown.FullHeight);
         _image.Width = Math.Max(1, _shown.FullWidth * f);
         _image.Height = Math.Max(1, _shown.FullHeight * f);

@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using Deckle.Core;
 using Deckle.Viewer.Geometry;
-using Windows.Graphics;
 
 namespace Deckle.Viewer.App;
 
@@ -25,8 +24,7 @@ internal sealed partial class ViewerWindow
         if (msg == WmSizing && _shown is not null && !_fullScreen)
         {
             var r = Marshal.PtrToStructure<Win32.Rect>(lParam);
-            SizeInt32 outer = AppWindow.Size, client = AppWindow.ClientSize;
-            int extraW = outer.Width - client.Width, extraH = outer.Height - client.Height;
+            (int extraW, int extraH) = Win32.FrameExtra(hwnd);
             int edge = (int)wParam;
             SizingEdge sizing = edge switch
             {
