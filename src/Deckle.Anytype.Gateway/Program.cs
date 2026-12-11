@@ -4,9 +4,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype.Gateway;
 
-// Entry point of the Anytype gateway (ADR-0008). One instance per user session,
-// started and supervised by Deckle, outliving it. The exit code tells the
-// supervisor what to do next (GatewayContract.ExitCodes).
 internal static class Program
 {
     private static int Main()
@@ -22,7 +19,6 @@ internal static class Program
             return GatewayContract.ExitCodes.AlreadyRunning;
         }
 
-        // The versions folder is named after the build's fingerprint.
         string fingerprint = Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
         DeckleAnytypeMcpSource.Log.GatewayStarting(Environment.ProcessId, fingerprint, workId);
 
@@ -53,7 +49,6 @@ internal static class Program
         }
         catch (AbandonedMutexException)
         {
-            // A previous gateway died holding it: ownership passed to us.
             return true;
         }
     }

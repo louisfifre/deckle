@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype.Gateway;
 
-// The gateway's own log. It lives beside Deckle's in the diagnostics folder but
-// in its own file: two processes writing one JSONL file would interleave lines
-// and each keep its own rotation count. It keeps what Deckle's log keeps, every
-// Warning and above and every milestone, from every Deckle-* provider the
-// gateway loads (the MCP host, the Anytype gestures, Home).
 internal static class GatewayDiagnostics
 {
     public const string FileName = "gateway.jsonl";
@@ -32,6 +27,5 @@ internal static class GatewayDiagnostics
         _dispatch = dispatch;
     }
 
-    // Every exit crosses this barrier: the sink writes through a bounded queue.
     public static void Flush() => _dispatch?.FlushSinks(TimeSpan.FromSeconds(2));
 }
