@@ -1,9 +1,5 @@
 namespace Deckle.Folders.Views;
 
-// The file tool: the plain view of a folder, a details list with a header row
-// (spec, File list; boards 12.1, 12.18, 12.20). A photo selected in it shows
-// the photo tool's panel, on the photo tool's marks, so it takes the module's
-// data folder and the queue the two tools share (FoldersToolCatalog).
 internal sealed class FilesTool(string moduleDirectory, FileMarkQueue marks, PhotoDescriptions? descriptions) : IFoldersTool
 {
     public string Id => "files";

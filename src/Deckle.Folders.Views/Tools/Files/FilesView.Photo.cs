@@ -3,29 +3,13 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The panel of a photo selected in the file list: the photo tool's own panel
-// (spec, Details panel: "a photo selected in the file list shows its data";
-// 12.15: the same as in the photo tool, without the folder's counters, which
-// sit above the photo tool's gallery and not in its panel). Its mark buttons
-// and its K and X keys work here too, on the photo tool's store, so a mark set
-// in one tool is the mark the other shows. Its properties group and Edit are
-// the ones of every file (PropertiesEditor).
-//
-// The store is the photo tool's: one small file per folder in the module's
-// data folder, read and written through the queue both tools share, so a
-// mark set here and the photo tool's next look at the folder come in order.
-// Each use opens the store afresh, so a mark the other tool set since is read.
 internal sealed partial class FilesView
 {
     private readonly string _moduleDirectory;
     private readonly FileMarkQueue _marks;
 
-    // The app's descriptions, the photo tool's own: the panel shows and asks
-    // for the same description in both tools. Null when the app has no model.
     private readonly PhotoDescriptions? _descriptions;
 
-    // One reading of each photo's capture data per folder visit, as in the
-    // photo tool.
     private readonly Dictionary<string, CaptureReading> _readings = new(FolderPaths.Comparer);
 
     private CancellationTokenSource? _panelLoading;

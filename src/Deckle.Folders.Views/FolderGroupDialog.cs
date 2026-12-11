@@ -3,17 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// The dialog that names a folder group, for a new one and for a rename: a
-// name field, a line that says when the name is taken, and Create or Save,
-// enabled only once the name can be kept. It asks nothing of the store: the
-// window passes the store's own check of the names, and gets the chosen name
-// back, or null when the person cancelled.
 internal static class FolderGroupDialog
 {
-    // "current" is the group's name when renaming and null for a new group.
-    // "isTaken" says whether another group already has a (trimmed) name; the
-    // group being renamed is the window's to leave out of it. "shown" hears the
-    // dialog once it is open; the self-check uses it to type and to close it.
     public static async Task<string?> AskAsync(
         XamlRoot xamlRoot, string? current, Func<string, bool> isTaken, Action<ContentDialog>? shown = null)
     {
@@ -42,9 +33,6 @@ internal static class FolderGroupDialog
             DefaultButton = ContentDialogButton.Primary,
         };
 
-        // Create stays off for an empty name and for a taken one, which the
-        // line under the field says; the person never meets a refusal after
-        // pressing it.
         void Refresh()
         {
             string name = box.Text.Trim();
@@ -55,8 +43,6 @@ internal static class FolderGroupDialog
         box.TextChanged += (_, _) => Refresh();
         Refresh();
 
-        // The field has the keyboard when the dialog opens, its text selected
-        // for a rename, and Enter commits through the default button.
         dialog.Opened += (_, _) =>
         {
             box.Focus(FocusState.Programmatic);

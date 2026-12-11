@@ -3,12 +3,6 @@ using Windows.Foundation;
 
 namespace Deckle.Folders.Views;
 
-// Lays an ItemsRepeater's items one after the other, each at its own width, and
-// starts a line when the next does not fit: the labels of a property side by
-// side, on as few lines as they need (spec, Looking at files 11). Windows App
-// SDK's layouts either stack the items or give them all the width of the widest
-// (UniformGridLayout), which spreads "sample" and "documentary" across cells
-// sized for the longer one.
 internal sealed class WrapLayout : NonVirtualizingLayout
 {
     public double ColumnSpacing { get; set; }
@@ -23,9 +17,6 @@ internal sealed class WrapLayout : NonVirtualizingLayout
             child.Measure(new Size(available.Width, double.PositiveInfinity));
             Size size = child.DesiredSize;
 
-            // An item that does not fit after the others starts a new line,
-            // unless it is the first of its line (one wider than the row
-            // cannot do better).
             if (lineWidth > 0 && lineWidth + ColumnSpacing + size.Width > available.Width)
             {
                 width = Math.Max(width, lineWidth);

@@ -1,7 +1,5 @@
 namespace Deckle.Folders.Views;
 
-// The Segoe Fluent Icons code points Deckle Folders draws, named for what they
-// mean here. Written as escapes so the code reads without the font.
 internal static class FoldersGlyphs
 {
     public const string Back = "";
@@ -22,22 +20,22 @@ internal static class FoldersGlyphs
     public const string MapTool = "";
 
 
-    public const string ShowInFolder = "";  // FolderOpen
-    public const string RecycleBin = "";    // Delete (the bin)
+    public const string ShowInFolder = "";
+    public const string RecycleBin = "";
 
-    public const string More = "";       // More: the three dots of an item's menu
-    public const string OpenItem = "";   // OpenFile
-    public const string RenameItem = "";  // Rename
-    public const string ClearMark = "";  // Clear
+    public const string More = "";
+    public const string OpenItem = "";
+    public const string RenameItem = "";
+    public const string ClearMark = "";
 
-    public const string Edit = "";         // Edit: the pencil of the Details pane
-    public const string RemoveLabel = "";  // Cancel: takes a label off
+    public const string Edit = "";
+    public const string RemoveLabel = "";
 
     public const string DisplayList ="";
     public const string DisplayLargeRows = "";
     public const string DisplayGallery = "";
 
-    public const string Sort = "";    // Sort
-    public const string Filter = "";  // Filter
-    public const string Group = "";   // Library, Windows' word for a group
+    public const string Sort = "";
+    public const string Filter = "";
+    public const string Group = "";
 }

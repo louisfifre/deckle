@@ -3,19 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// How wide a segment's name may be. BreadcrumbBar folds the leftmost segments
-// into its ellipsis when the path is too long, but always shows the last one
-// whole: a single name longer than the bar would run under the tools. Each
-// name gets a ceiling that leaves room, inside the bar, for the folder's icon,
-// the fold button and the segment's chevron; past it the name is cut with an
-// ellipsis (spec, Open 33: "a name too long for its place"), and a cut name
-// says itself whole in a tooltip.
 internal sealed partial class AddressBar
 {
-    // Taken from the bar's width before a name: the frame's padding and the
-    // icon button, then the chevron and the segment's own padding beside the
-    // last name; with more than one segment, the fold button too, where the
-    // leftmost segments go when the path is too long.
     private const double SegmentRoomReserved = 6 + 28 + 2 + 28 + 16;
     private const double FoldButtonWidth = 32;
     private const double SegmentNameMinWidth = 24;
@@ -25,10 +14,8 @@ internal sealed partial class AddressBar
 
     private void OnSegmentsModeSizeChanged(object sender, SizeChangedEventArgs e) => FitSegmentNames();
 
-    // The drive and its separator take room before the first segment.
     private void OnDrivePrefixSizeChanged(object sender, SizeChangedEventArgs e) => FitSegmentNames();
 
-    // Called when the bar's width changes and when it shows another place.
     private void FitSegmentNames()
     {
         double prefix = DrivePrefix.Visibility == Visibility.Visible
@@ -51,7 +38,6 @@ internal sealed partial class AddressBar
     private void OnCrumbNameTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args) =>
         ToolTipService.SetToolTip(sender, sender.IsTextTrimmed ? sender.Text : null);
 
-    // What the self-check reads: whether a segment's name is cut now.
     public bool HasTrimmedSegment => _crumbNames.Any(n => n.IsTextTrimmed);
 
     public bool ShowsLastSegment

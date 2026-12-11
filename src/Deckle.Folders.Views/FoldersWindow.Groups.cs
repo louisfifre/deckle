@@ -6,32 +6,16 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Folders.Views;
 
-// The folder groups in the window: the pane item that holds a group's folders,
-// the "Add…" menu that makes one, the menus that move a folder into one or
-// rename and remove one, and the dialog that names one. The store keeps the
-// groups (AddedFolderStore); the pane and Home read their order from
-// FolderGrouping, and this file only asks the store to change and syncs.
 public sealed partial class FoldersWindow
 {
-    // Segoe Fluent Icons code points of the menus.
-    private const string AddFolderGlyph = "\uE8F4";  // NewFolder, the add item's glyph before
-    private const string GroupGlyph = "\uE8F1";      // Library, Windows' word for a group of folders
-    private const string RenameGroupGlyph = "\uE8AC"; // Rename
+    private const string AddFolderGlyph = "\uE8F4";
+    private const string GroupGlyph = "\uE8F1";
+    private const string RenameGroupGlyph = "\uE8AC";
 
-    // A group the person folded, by id, for the window's life: a pane sync, or
-    // the pane going to the rail and coming back, does not open it again.
-    // Nothing of it is saved.
     private readonly HashSet<string> _collapsedGroups = [];
 
-    // Set while the pane opens or closes: NavigationView folds its groups as it
-    // reduces to the rail, which is not the person folding one.
     private bool _paneTransition;
 
-    // One group's item: its name, the small chevron the rail draws it as, and
-    // the "..." slot at its end. Its folders are the item's MenuItems, so the
-    // opened pane expands and folds it with NavigationView's own chevron at the
-    // right end, and the rail opens them in NavigationView's own flyout.
-    // Invoking it never selects it.
     private GroupItem NewGroupItem()
     {
         var name = new TextBlock
@@ -64,7 +48,6 @@ public sealed partial class FoldersWindow
         return group;
     }
 
-    // The person folds or unfolds a group in the opened pane.
     private void OnGroupExpansionChanged(NavigationViewItemBase? container, bool expanded)
     {
         if (_paneTransition || _settlingExpansion || !Nav.IsPaneOpen) return;
@@ -73,13 +56,6 @@ public sealed partial class FoldersWindow
         else _collapsedGroups.Add(group.Id);
     }
 
-    // ── The menus ────────────────────────────────────────────────────────
-
-    // The menu of the plus button of the title line (the rail's plus item
-    // opens the same):
-    //
-    //   Add a folder…
-    //   Add a folder group…
     private MenuFlyout BuildAddMenu()
     {
         var menu = new MenuFlyout();
@@ -92,7 +68,6 @@ public sealed partial class FoldersWindow
 
     private void OnAddButtonClick(object sender, RoutedEventArgs e) => ShowAddMenu();
 
-    // What the menu opens from: the button of the title line, or the rail's item.
     private FrameworkElement AddAnchor => Nav.IsPaneOpen ? AddButton : AddItem;
 
     private FlyoutShowOptions AddMenuOptions => new()
@@ -100,14 +75,6 @@ public sealed partial class FoldersWindow
         Placement = Nav.IsPaneOpen ? FlyoutPlacementMode.BottomEdgeAlignedRight : FlyoutPlacementMode.RightEdgeAlignedTop,
     };
 
-    // The "Group" submenu of a folder's menu: which group it is in, as a radio
-    // at the right of each choice (labels flush left, no check column), and a
-    // way to make a new group for it.
-    //
-    //   No group      ○
-    //   Work          ●
-    //   ─────────────────
-    //   New group…
     private MenuFlyoutSubItem BuildGroupSubMenu(string folderPath)
     {
         var sub = new MenuFlyoutSubItem
@@ -138,12 +105,6 @@ public sealed partial class FoldersWindow
         return sub;
     }
 
-    // The menu of a group, the same under "..." and at a right click. Removing
-    // asks nothing: its folders stay added, in no group, so nothing is lost.
-    //
-    //   Rename group…
-    //   ─────────
-    //   Remove group    tooltip "Its folders stay in Deckle Folders"
     private MenuFlyout BuildGroupMenu(GroupItem parts)
     {
         string groupId = parts.Group.Id;
@@ -175,16 +136,12 @@ public sealed partial class FoldersWindow
         else menu.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
     }
 
-    // ── What the menus do ────────────────────────────────────────────────
-
     private void MoveFolderToGroup(string folderPath, string? groupId)
     {
         if (_folders.MoveToGroup(folderPath, groupId) is null) return;
         SyncFolderItems();
     }
 
-    // Asks for a name; on Create makes the group, last of the groups, and, for
-    // the "New group…" of a folder's menu, moves that folder into it.
     private async Task NewGroupAsync(string? moveFolderPath)
     {
         if (Content?.XamlRoot is not { } root) return;
@@ -217,12 +174,6 @@ public sealed partial class FoldersWindow
         SyncFolderItems();
     }
 
-    // ── What the self-check drives ───────────────────────────────────────
-
-    // Shortcuts to a state the walk then photographs: what the dialog's
-    // Create does, and what the radio item of a folder's menu does. The
-    // gestures themselves (a click that folds a group, its menu, the "Group"
-    // submenu) are pressed through their controls (FoldersWindow.Gestures).
     public string CreateGroupForReview(string name) => CreateGroup(name, null).Id;
 
     public bool MoveFolderToGroupForReview(string path, string? groupId)
@@ -232,22 +183,16 @@ public sealed partial class FoldersWindow
         return _folders.Find(normalized)?.GroupId == groupId;
     }
 
-    // The group a folder is in, as the store keeps it; null in no group.
     public string? FolderGroupIdForReview(string path) => _folders.Find(FolderPaths.Normalize(path))?.GroupId;
 
     public bool IsGroupExpandedForReview(string groupId) =>
         _groupItems.FirstOrDefault(g => g.Group.Id == groupId)?.Item.IsExpanded == true;
 
-    // What a screen reader and the hover say of a group's item.
     public string? GroupTooltipForReview(string groupId) =>
         _groupItems.FirstOrDefault(g => g.Group.Id == groupId) is { } parts
             ? ToolTipService.GetToolTip(parts.Item) as string
             : null;
 
-    // Null when the items of the pane stand in the order FolderGrouping gives
-    // (each group with its folders, then the folders in no group), the first
-    // difference otherwise. Read off the pane's own lists, not off the window's
-    // bookkeeping.
     public string? PaneOrderMismatchForReview()
     {
         List<string> actual = [];
@@ -272,9 +217,6 @@ public sealed partial class FoldersWindow
         return $"The pane holds [{string.Join(" | ", actual)}], the grouping gives [{string.Join(" | ", expected)}].";
     }
 
-    // Whether the plus button stands on the title line of the added folders,
-    // at its right: drawn in the opened pane, sharing the heading's line, and
-    // beyond the end of its text.
     public bool AddButtonOnTitleLineForReview()
     {
         if (!Nav.IsPaneOpen || !AddButton.IsLoaded || !FoldersHeadingDrawn()) return false;
@@ -286,11 +228,6 @@ public sealed partial class FoldersWindow
         return buttonMiddle >= title.Top && buttonMiddle <= title.Bottom && button.Left >= title.Left + title.Width - 1;
     }
 
-    // Scrolls the pane's list of folders to its end and returns null when the
-    // plus button, drawn in the opened pane, stays where it was, inside the
-    // pane and outside the scrolling list; otherwise what is wrong. A pane
-    // whose folders all fit does not scroll, so the button's place outside the
-    // scrolling list is read too.
     public async Task<string?> CheckAddButtonPinnedForReviewAsync()
     {
         if (!Nav.IsPaneOpen || !AddButton.IsLoaded) return "The plus button is not drawn: the pane is not open.";
@@ -325,12 +262,8 @@ public sealed partial class FoldersWindow
     private bool FoldersHeadingDrawn() =>
         FoldersHeadingLine.Visibility == Visibility.Visible && FoldersHeadingText.ActualWidth > 0 && AddButton.ActualWidth > 0;
 
-    // The colour an added folder wears, as the store holds it; null when no
-    // added folder sits at that path.
     public IconTint? FolderTintForReview(string path) => _folders.Find(FolderPaths.Normalize(path))?.Icon.Tint;
 
-    // The "Add…" menu as a click on the plus button opens it, kept inside the
-    // window with the solid fill the review menus take (ShowFolderMenuForReview).
     public IReadOnlyList<string> ShowAddMenuForReview()
     {
         _reviewMenu?.Hide();
@@ -341,8 +274,6 @@ public sealed partial class FoldersWindow
 
     private ContentDialog? _reviewDialog;
 
-    // The group dialog as "New group…" opens it, with a name typed in its
-    // field. Returns once it is open; true when Create is enabled.
     public async Task<bool> ShowGroupDialogForReviewAsync(string typedName)
     {
         if (Content?.XamlRoot is not { } root) return false;
@@ -350,14 +281,9 @@ public sealed partial class FoldersWindow
         _ = FolderGroupDialog.AskAsync(root, null, n => _folders.IsGroupNameTaken(n), opened.SetResult);
         ContentDialog dialog = await opened.Task;
         var field = (TextBox)((StackPanel)dialog.Content).Children[0];
-        // Opened can come before the field's template is loaded; a text set before
-        // then raises no TextChanged, so the dialog never hears it, which a person
-        // typing in a loaded field does not meet.
         for (int loading = 0; !field.IsLoaded && loading < 2000; loading += 50) await Task.Delay(50);
         field.Text = typedName;
         _reviewDialog = dialog;
-        // The field's change reaches the dialog's button on the dispatcher, a
-        // moment after the text is set.
         for (int waited = 0; !dialog.IsPrimaryButtonEnabled && waited < 2000; waited += 50) await Task.Delay(50);
         return dialog.IsPrimaryButtonEnabled;
     }
@@ -368,14 +294,10 @@ public sealed partial class FoldersWindow
         _reviewDialog = null;
     }
 
-    // One item of the pane for a group. The chevron is what the rail draws of
-    // it; the opened pane has no icon for a group, so the first column folds
-    // away and the name starts where the folders' icons do.
     private sealed class GroupItem(
         NavigationViewItem item, TextBlock name, Grid content, FrameworkElement chevron, Button more)
         : PaneItem(item, more)
     {
-        // The group shown; a spare item keeps its last one.
         public FolderGroup Group { get; set; } = null!;
 
         public void Show(GroupedFolders grouped)

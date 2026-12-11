@@ -3,9 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// The centre of a tool not built yet: its glyph, its name and one line that
-// says so. It shows the folder by doing nothing, and puts nothing in the
-// details panel. A tool's session replaces it with its own view.
 internal sealed class ToolPlaceholderView : IFoldersToolView
 {
     public ToolPlaceholderView(IFoldersTool tool)

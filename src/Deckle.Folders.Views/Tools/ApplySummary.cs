@@ -4,18 +4,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The summary "Apply marks…" opens before anything moves (board
-// 12.6, spec "Marking files to keep or delete" 5): how many files go to the
-// Windows Recycle Bin and what they weigh, that they can be recovered until
-// the bin is emptied, a strip of the first of them, then that the kept and
-// the unmarked files do not change. The same in every tool. Its main
-// button names the act and its count ("Move 37 files to the Recycle Bin");
-// "Cancel" leaves everything as it was.
-//
-// A ContentDialog: the system's own surface for a decision that blocks the
-// window until it is taken, with its smoke layer and its keys (Enter, Esc).
-// The main button is the default one: what it does can be undone from the
-// Recycle Bin, as File Explorer's own "move to the Recycle Bin" is.
 internal static class ApplySummary
 {
     private const int StripCount = 8;
@@ -50,7 +38,6 @@ internal static class ApplySummary
         };
     }
 
-    // An icon column then the sentence, so the three lines align on their text.
     private static Grid Line(string? glyph, string text, bool secondary)
     {
         var line = new Grid { ColumnSpacing = 12 };
@@ -73,8 +60,6 @@ internal static class ApplySummary
         return line;
     }
 
-    // The first photos that go, small, then "+N" for the rest (12.6). Each
-    // shows its placeholder until the icon seam hands back its picture.
     private static StackPanel Strip(MarksPlan plan, XamlRoot root, IFileIconProvider icons)
     {
         var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(28, 0, 0, 0) };

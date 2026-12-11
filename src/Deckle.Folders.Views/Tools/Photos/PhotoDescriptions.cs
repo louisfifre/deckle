@@ -2,19 +2,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// What the photo tool and the file tool share of the descriptions: the one
-// queue every description waits in (PhotoDescriptionQueue), one store per
-// folder, the photos asked alone that are still under way, and the last
-// failure of each, so a panel built again for a photo shows where it stands.
-//
-// It belongs to the app, not to a window (FoldersToolCatalog keeps one for
-// the process): a folder run goes on when the person leaves the folder or
-// closes the window, and the folder shows its progress again when it is
-// opened. A store is kept per folder for the same reason: the run writes into
-// the very store a panel reads, so a description written shows at once.
-//
-// PhotoChanged is raised on whatever thread the change happened on, the
-// queue's most often; a view hops to its own thread.
 internal sealed class PhotoDescriptions
 {
     private readonly PhotoDescriptionQueue _queue;
@@ -35,18 +22,12 @@ internal sealed class PhotoDescriptions
         _openSettings = openSettings;
     }
 
-    // The photo's full path whose state changed.
     public event Action<string>? PhotoChanged;
 
-    // Opens Deckle's settings where the model is chosen; null when the app
-    // has no such page (the rewriting module is not installed).
     public Action? OpenSettings => _openSettings();
 
     public int RunsGoingOn => _queue.Runs.Count;
 
-    // What stops any description before one is asked, without asking a
-    // server: no model chosen, a provider that is not on this machine. Read
-    // off the UI thread: the choice is a small file.
     public Task<PhotoDescriptionFailure?> ReadinessAsync() => Task.Run(_readiness);
 
     public ItemDescriptionStore StoreOf(string folder)
@@ -74,8 +55,6 @@ internal sealed class PhotoDescriptions
         }
     }
 
-    // "Describe this photo", "Describe again", "Try again". A photo
-    // already under way is left as it is.
     public async Task DescribeAsync(PhotoFile photo)
     {
         ItemDescriptionStore store = StoreOf(FolderOf(photo));
@@ -108,7 +87,6 @@ internal sealed class PhotoDescriptions
         PhotoChanged?.Invoke(photo.Path);
     }
 
-    // "Stop" on a photo asked alone: the queue answers Stopped.
     public void Stop(PhotoFile photo)
     {
         lock (_lock)
@@ -122,8 +100,6 @@ internal sealed class PhotoDescriptions
 
     public PhotoDescriptionRun? RunOf(string folder) => _queue.RunOf(folder);
 
-    /// <summary>"Describe the folder". Null, with the reason, when the model
-    /// cannot be used as set up; a folder that has a run going gets it back.</summary>
     public async Task<(PhotoDescriptionRun? Run, PhotoDescriptionFailure? NotReady)> StartFolderAsync(
         string folder, IReadOnlyList<PhotoFile> photos)
     {
@@ -138,7 +114,4 @@ internal sealed class PhotoDescriptions
     private static string FolderOf(PhotoFile photo) => Path.GetDirectoryName(photo.Path) ?? photo.Path;
 }
 
-// Where one photo's description stands, as its panel shows it: written
-// (Description), under way (InProgress), failed or stopped (Failure), or none
-// of these: no description yet.
 internal sealed record PhotoDescriptionState(PhotoDescription? Description, bool InProgress, PhotoDescriptionFailure? Failure);

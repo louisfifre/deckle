@@ -4,21 +4,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// What the details panel holds for the photos selected in the gallery, in the
-// one order of every Details pane (spec, Looking at files 7, 10 to 12): the kind
-// and the weight, the name, then size, date and place; then the group of the
-// properties that have a value, with Edit at the top (PropertiesEditor, the
-// same as for any file: Description, Tags, the person's properties, Mark); then
-// the groups of the type: what the camera recorded, or a video's length, and
-// the model's description with its Describe button. Several photos selected
-// show their count and the properties group alone, which Edit then applies to
-// all of them (Open 33: Explorer's details pane counts a multiple selection).
-//
-// Left out of this wave, so not drawn as dead controls: the people found,
-// which wait for the local model.
-//
-// The panel lives while its selection does: a mark set by key or by pointer
-// in the tool is shown again in the group through Refresh.
 internal sealed class PhotoDetails
 {
     private readonly PropertiesEditor _editor;
@@ -27,10 +12,6 @@ internal sealed class PhotoDetails
                          PhotoDescriptionSection? description = null, PhotoFile? file = null,
                          TimeSpan? videoDuration = null, bool isVideo = false)
     {
-        // Size, date and place first, as for every file (spec, Looking at
-        // files 7); then the properties group; then the type's own groups.
-        // A photo declares no header and has no links. A video has no camera
-        // section: its length is its own row.
         var sheet = new DetailsSheet(kind, title);
         if (file is not null) sheet.Section(
             FoldersText.Get("Details_Section"),
@@ -56,7 +37,6 @@ internal sealed class PhotoDetails
         }
         if (description is not null) sheet.Section(FoldersText.Get("Photos_Section_Description"), description.Element);
 
-        // The keys the tool answers to, said once at the end of the panel.
         ((Microsoft.UI.Xaml.Controls.Panel)sheet.Element).Children.Add(new TextBlock
         {
             Text = FoldersText.Get(large ? "Photos_Mark_KeysLarge" : "Photos_Mark_Keys"),
@@ -71,11 +51,6 @@ internal sealed class PhotoDetails
 
     public UIElement Element { get; }
 
-    // One photo. rank and total are given while the photo is seen large
-    // (12.5: "13 sur 412"). descriptions is null when the app has no model to
-    // ask: the section is then left out rather than drawn dead.
-    // A video has no camera section: its panel holds its date, its size (in
-    // the kind line) and its length, so reading is null for it.
     public static PhotoDetails For(PhotoTile tile, CaptureReading? reading,
                                    bool large, int rank, int total, PhotoDescriptions? descriptions)
     {
@@ -96,14 +71,10 @@ internal sealed class PhotoDetails
             [.. tiles.Select(t => t.Photo.Path)], large: false, reading: null);
     }
 
-    // The properties editor of the panel, the one every Details pane uses.
     internal PropertiesEditor Editor => _editor;
 
-    // A mark set by key or by pointer in the tool, read again into the group
-    // (after the writes the queue still holds, so it shows the new mark).
     public void Refresh() => _ = _editor.RefreshAsync();
 
-    // "Raw" for a camera raw, as 12.4 writes it; else the format's usual name.
     private static string KindOf(PhotoFile photo)
     {
         if (photo.IsRaw) return FoldersText.Get("Photos_Kind_Raw");
@@ -117,8 +88,6 @@ internal sealed class PhotoDetails
         };
     }
 
-    // "Prise de vue" (12.4). A row the file does not hold is left out; a file
-    // that holds none, or cannot be read, says so in one line (Open 33).
     private static void AddCapture(DetailsSheet sheet, CaptureReading reading)
     {
         string title = FoldersText.Get("Photos_Section_Capture");

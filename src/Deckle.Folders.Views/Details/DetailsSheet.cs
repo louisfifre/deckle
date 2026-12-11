@@ -4,12 +4,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The inside of the details panel, as board 12.1 draws it: the kind of item
-// in small secondary text, its name as the panel's title, then sections, each
-// a title above label and value pairs. The section titles stand out from what
-// they hold, by weight and by the room above them (spec, Details panel), and
-// a divider separates the sections. Every tool builds its panel with it, so
-// panels look alike whatever the tool.
 public sealed class DetailsSheet
 {
     private readonly StackPanel _root = new();
@@ -32,8 +26,6 @@ public sealed class DetailsSheet
         });
         ToolTipService.SetToolTip(head.Children[1], title);
 
-        // The head's text takes the width; an action, when a panel has one
-        // (Edit), sits at its end, at the top of the panel.
         _head.Padding = new Thickness(16, 16, 16, 12);
         _head.ColumnSpacing = 8;
         _head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -46,7 +38,6 @@ public sealed class DetailsSheet
 
     public UIElement Element => _root;
 
-    // Puts a control at the end of the head, at the top of the panel.
     public DetailsSheet AddToHead(FrameworkElement action)
     {
         action.VerticalAlignment = VerticalAlignment.Top;
@@ -55,8 +46,6 @@ public sealed class DetailsSheet
         return this;
     }
 
-    // The one object a panel hands to the self-check to drive what it holds
-    // (the properties' editor), carried by the panel's root.
     internal object? Handle
     {
         get => _root.Tag;
@@ -65,12 +54,9 @@ public sealed class DetailsSheet
 
     internal static object? HandleOf(UIElement? panel) => (panel as FrameworkElement)?.Tag;
 
-    // A section with its title and label/value rows; a null value skips its row.
     public DetailsSheet Section(string title, params (string Label, string? Value)[] rows) =>
         Rows(title, [.. rows.Select(r => (r.Label, r.Value is null ? null : ValueText(r.Value)))]);
 
-    // The same, each value with a tooltip of its own when it has one (a short
-    // value whose longer sentence is said on hover).
     public DetailsSheet Section(string title, params (string Label, string? Value, string? ToolTip)[] rows) =>
         Rows(title, [.. rows.Select(r =>
         {
@@ -80,8 +66,6 @@ public sealed class DetailsSheet
             return (r.Label, text);
         })]);
 
-    // The same, for a row whose value is a control (a size still being
-    // measured shows a grey shape); a null value skips its row.
     internal DetailsSheet RowsSection(string title, params (string Label, UIElement? Value)[] rows) => Rows(title, rows);
 
     private static TextBlock ValueText(string value) => new()
@@ -129,16 +113,12 @@ public sealed class DetailsSheet
         return this;
     }
 
-    // A section whose content is not label/value pairs (the photo tool's mark
-    // buttons), framed and titled as the others so the panel reads as one.
     public DetailsSheet Section(string title, UIElement content)
     {
         SectionOf(title, content);
         return this;
     }
 
-    // The same, handing back the section's frame, for a panel that shows or
-    // hides it as what it holds comes and goes.
     internal StackPanel SectionOf(string title, UIElement content)
     {
         var section = new StackPanel
@@ -154,8 +134,6 @@ public sealed class DetailsSheet
         return section;
     }
 
-    // Puts a line under the title of the section added last; false when the
-    // sheet holds none.
     internal bool InsertUnderLastTitle(UIElement line)
     {
         if (_root.Children.Count == 0 || _root.Children[^1] is not StackPanel { Children.Count: > 0 } section) return false;
@@ -163,8 +141,6 @@ public sealed class DetailsSheet
         return true;
     }
 
-    // Whether a panel built with a sheet holds a line of this text, and shows
-    // it; null when it holds none. For the self-check.
     internal static bool? LineShown(UIElement? panel, string text)
     {
         if (panel is TextBlock block) return block.Text == text ? block.Visibility == Visibility.Visible : null;
@@ -174,8 +150,6 @@ public sealed class DetailsSheet
         return null;
     }
 
-    // The titles of the sections of a panel built with a sheet, top to bottom,
-    // for the self-check: the sheet's head (kind and name) is not a section.
     internal static IReadOnlyList<string> SectionTitles(UIElement? panel)
     {
         var titles = new List<string>();
@@ -193,8 +167,6 @@ public sealed class DetailsSheet
         }
     }
 
-    // The value text of the row of that label in a panel built with a sheet,
-    // and the tooltip it carries, for the self-check; null when no row has it.
     internal static (string Text, string? ToolTip)? ValueOf(UIElement? panel, string label)
     {
         if (panel is Grid grid)

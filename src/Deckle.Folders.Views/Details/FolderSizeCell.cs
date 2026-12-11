@@ -5,10 +5,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The value of a folder's Size row in the Details pane: a grey shape, the same
-// placeholder as the Sizes list (Rule 9), until the size is known, then its
-// text. The shape stays when the measure is stopped or fails: not known is
-// not drawn as zero.
 internal sealed class FolderSizeCell
 {
     internal const string AutomationId = "DetailsFolderSize";
@@ -47,14 +43,12 @@ internal sealed class FolderSizeCell
         _placeholder.Visibility = Visibility.Collapsed;
     }
 
-    // The text shown, null while the shape stands in its place.
     internal static string? TextIn(UIElement? panel)
     {
         if (Find(panel) is not Grid { Children: [_, TextBlock text] }) return null;
         return text.Visibility == Visibility.Visible ? text.Text : null;
     }
 
-    // Whether the pane draws a folder's size row at all (shape or text).
     internal static bool Exists(UIElement? panel) => Find(panel) is not null;
 
     private static DependencyObject? Find(DependencyObject? element)

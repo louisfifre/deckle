@@ -4,12 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Opacity="0">
 
-    <!-- The button of three dots at the right of a row or a tile (spec,
-         "Moving among folders" 10): it opens the item's menu, the same as the
-         right click. The control always takes its width, shown or not, so no
-         column moves when it appears. A subtle icon button, as Windows draws
-         the commands of a list row; over a picture it sits on an in-app
-         acrylic frame so it reads on any photo. -->
     <Border x:Name="Frame" CornerRadius="{ThemeResource ControlCornerRadius}">
         <Button x:Name="MoreButton"
                 Style="{StaticResource SubtleButtonStyle}"

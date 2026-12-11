@@ -3,15 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// A name cut by its ellipsis shows its full text in a tooltip, and a name
-// shown whole shows none, as File Explorer and the WinUI Gallery do (spec,
-// Open 33: a name too long for its place). Set on a TextBlock of an item
-// template: TextBlock.IsTextTrimmed says whether the ellipsis is drawn, and
-// changes with the width the column gives the text.
-//
-// A display recycles its containers, so the same TextBlock takes another
-// name while it may stay cut: the tooltip follows the text as well as the
-// ellipsis, or it would show the name the container held before.
 public static class TrimmedNameToolTip
 {
     public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(

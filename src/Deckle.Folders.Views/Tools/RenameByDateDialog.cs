@@ -4,18 +4,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// What "Rename by date taken…" shows before anything moves (spec, "Sorting
-// photos" 10, and the outcome "nothing changes on the disk until seen and
-// confirmed"): for each selected photo its current name and the name it will
-// take, the date first as PhotoRenamer builds it, then the photos left out
-// with the reason. Its main button, "Rename", is the only way to the disk;
-// "Cancel", Esc and a click outside leave everything as it was.
-//
-// A ContentDialog, as the summary of the marks is: the system's own surface
-// for a decision that blocks the window. With nothing to rename the main
-// button is off and the dialog says why.
-//
-// Shared by the file tool and the photo tool, whose menus both offer it.
 internal sealed class RenameByDateDialog
 {
     private const int FailuresShown = 5;
@@ -65,7 +53,6 @@ internal sealed class RenameByDateDialog
             XamlRoot = root,
             Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
             Title = FoldersText.Get("Photos_Rename_Title"),
-            // Long lists scroll inside the dialog rather than grow past the window.
             Content = new ScrollViewer { Content = body, MaxHeight = 360, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
             PrimaryButtonText = FoldersText.Get("Photos_Rename_Confirm"),
             IsPrimaryButtonEnabled = plan.Renames.Count > 0,
@@ -74,11 +61,6 @@ internal sealed class RenameByDateDialog
         };
     }
 
-    // The whole gesture, for both tools: the plan is made off the UI thread,
-    // the dialog shows it, and only its main button hands the plan to execute
-    // (the view's, which runs it on its store queue). Null when the person
-    // cancelled or there was nothing to show: nothing changed. opened is told
-    // when the dialog is on screen, for the self-check to read it.
     public static async Task<IReadOnlyList<RenameResult>?> RunAsync(
         XamlRoot? root, string folder, IReadOnlyList<PhotoFile> photos,
         Action<RenameByDateDialog>? opened, Func<RenamePlan, Task<IReadOnlyList<RenameResult>>> execute)
@@ -96,15 +78,10 @@ internal sealed class RenameByDateDialog
 
     public RenamePlan Plan { get; }
 
-    // The current and the new name of each row as the dialog draws them, for
-    // the self-check to compare with what the rule gives.
     public IReadOnlyList<(string Current, string New)> Lines => _lines;
 
-    // The photos left out with the reason as the dialog says it.
     public IReadOnlyList<(string Name, string Reason)> LeftOut => _leftOut;
 
-    // The bar's title and message once the renaming has run; null when every
-    // photo took its name. One line per photo that did not, with its reason.
     public static (string Title, string Message)? Failures(IReadOnlyList<RenameResult> results)
     {
         RenameResult[] failed = [.. results.Where(r => r.Status != RenameStatus.Renamed)];

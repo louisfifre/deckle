@@ -6,24 +6,11 @@ using Microsoft.UI.Xaml.Input;
 
 namespace Deckle.Folders.Views;
 
-// The menu of a photo's tile, the same as the one of an item in the file tool
-// (ItemMenu): from the right click, the menu key, Shift+F10 and the button of
-// three dots at the tile's corner. Open shows the photo large, as a
-// double-click does; Show in File Explorer and Move to the Recycle Bin act on
-// the tile the menu was asked on, and a mark goes to every photo selected. A
-// tile asked on that is not in the selection is selected alone first.
-//
-// Rename by date taken… acts on every photo selected (PhotosView.Rename).
-//
-// A photo moved to the bin leaves the gallery by the folder being read again,
-// as after the application of the marks, so the counters follow.
 internal sealed partial class PhotosView
 {
     private readonly IRecycleBin _bin;
     private readonly IFileLauncher _launcher;
 
-    // True from the moment "Rename by date taken…" is chosen until the folder
-    // is shown again, so a second choice waits.
     private bool _renaming;
 
     private void OnTileMenuClick(object sender, RoutedEventArgs e)
@@ -31,7 +18,6 @@ internal sealed partial class PhotosView
         if (sender is FrameworkElement { DataContext: PhotoTile tile } anchor) BuildMenu(tile).ShowAt(anchor);
     }
 
-    // The button of three dots of a row (FileRowTemplates asks its owner).
     public void ShowRowMenu(FrameworkElement anchor, FileRow row)
     {
         if (TileOf(row) is { } tile) BuildMenu(tile).ShowAt(anchor);
@@ -82,9 +68,6 @@ internal sealed partial class PhotosView
         }
     }
 
-    // One photo to the Recycle Bin, as the file tool's menu sends one item:
-    // the bin's own outcome says whether it left its folder. A photo Windows
-    // kept stays in the gallery, and the bar says so.
     private async Task RecycleAsync(PhotoTile tile)
     {
         if (_host.ApplyingMarks || _place is null) return;
@@ -101,8 +84,6 @@ internal sealed partial class PhotosView
         if (outcome.LeftItsFolder) await ReadAgainAsync(tile, null);
     }
 
-    // The folder read again without the photo that is gone, the selection kept
-    // on another photo.
     private async Task ReadAgainAsync(PhotoTile gone, string? noticeKey)
     {
         if (_place is not { } place) return;
@@ -111,8 +92,6 @@ internal sealed partial class PhotosView
         await ShowAsync(place, keep, CancellationToken.None);
     }
 
-    // The folder the bar below was last used for: it closes when the view shows
-    // another folder, so it never speaks of files that are not on screen.
     private string? _applyFolder;
 
     private void CloseApplyResultOutsideItsFolder()

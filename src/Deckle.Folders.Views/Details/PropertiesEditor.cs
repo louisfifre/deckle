@@ -6,29 +6,6 @@ using Windows.System;
 
 namespace Deckle.Folders.Views;
 
-// The properties of the item or the items selected, in the Details pane (spec,
-// Looking at files 10 to 12; Giving labels and properties 1 to 3): the first
-// group, which shows the properties that have a value, and, after the button
-// Edit at the top of the pane, every property of it, empty ones included, for
-// the person to fill or change.
-//
-// To read, a property sits after its name: Description as text, Tags and the
-// person's properties as labels side by side in a wrapping ItemsRepeater, Mark
-// as its word. To edit, the name sits above its control: a multi-line TextBox
-// for the description (saved when it loses focus and on Ctrl+Enter), the labels
-// as chips with a button that removes each and an AutoSuggestBox that offers the
-// property's labels and creates a new one (Enter or a choice adds it), Keep and
-// Delete as two toggle buttons for a file, and at the end "Add a property".
-// Edit again, or Esc, leaves it.
-//
-// Several items selected: labels and marks apply to every one. The description
-// edits for one item only. Reads and writes of the store go through the queue
-// the marks' store is used from, in order and off the UI thread, so a mark given
-// in Files or Media and the one read here are the same.
-//
-// The panel is built in two steps because a file's panel is: Attach puts the
-// button at the top at once, PlaceSection adds the group after what the panel
-// already holds, and the group fills when the first read comes back.
 internal sealed partial class PropertiesEditor
 {
     private readonly ItemPropertyStore _store;
@@ -69,14 +46,8 @@ internal sealed partial class PropertiesEditor
 
     public bool DescriptionShownApart { get; set; }
 
-    // Raised once Edit is turned on or off: the groups of the file's type,
-    // which Edit leaves read-only, say so while it is on (CaptionReadOnly).
     public event Action<bool>? EditingChanged;
 
-    // The short caption under the title of a group of the file's type (the
-    // camera, a video's length, a song's tags), shown only in Edit: those
-    // values come from the file and are not edited here (spec, Looking at
-    // files 10, 13). The group keeps its place after the editable ones.
     public void CaptionReadOnly(DetailsSheet sheet)
     {
         var caption = new TextBlock
@@ -90,10 +61,8 @@ internal sealed partial class PropertiesEditor
         EditingChanged += on => caption.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // Completes when the first read has filled the group.
     public Task Ready => _first.Task;
 
-    // Edit at the top of the pane, and Esc anywhere in it leaving Edit.
     public void Attach(DetailsSheet sheet)
     {
         sheet.AddToHead(_edit);
@@ -106,18 +75,14 @@ internal sealed partial class PropertiesEditor
         };
     }
 
-    // Esc leaves Edit, and does nothing when the person is not editing.
     private bool EscapeLeaves(VirtualKey key) => key == VirtualKey.Escape && _editing;
 
-    // The group joins the panel after what it holds now, hidden until it has
-    // a value to show or the person edits.
     public void PlaceSection(DetailsSheet sheet)
     {
         _section = sheet.SectionOf(FoldersText.Get("Properties_Section"), _content);
         _section.Visibility = Visibility.Collapsed;
     }
 
-    // Reads the item or the items again and draws what they hold.
     public async Task LoadAsync()
     {
         await ReadAsync();
@@ -126,9 +91,6 @@ internal sealed partial class PropertiesEditor
         _first.TrySetResult();
     }
 
-    // The group reads the item again when its mark or its labels were set
-    // elsewhere in the tool (a key, a menu); nothing while Edit is on, which
-    // would pull the controls from under the person's hands.
     public async Task RefreshAsync()
     {
         if (!_loaded || _editing) return;
@@ -141,8 +103,6 @@ internal sealed partial class PropertiesEditor
         if (on == _editing) { _edit.IsChecked = on; return; }
         if (!on)
         {
-            // What was typed is saved, and what was written reads back
-            // before the group is drawn again.
             SaveDescription();
             await ReadAsync();
         }
@@ -163,7 +123,6 @@ internal sealed partial class PropertiesEditor
 
     private bool SingleItem => _paths.Count == 1;
 
-    // Writes to every item selected, in the queue, then reads back.
     private async Task WriteAsync(Action<ItemPropertyStore, string> write, bool render)
     {
         string[] paths = [.. _paths];
@@ -190,8 +149,6 @@ internal sealed partial class PropertiesEditor
     private Task RemoveLabelAsync(string propertyId, string label) =>
         WriteAsync((store, path) => store.RemoveLabel(path, propertyId, label), render: true);
 
-    // Keep or Delete as the toggle was pressed; pressing the one that holds
-    // takes the mark off. A folder in a selection takes none.
     private async Task SetMarkAsync(FileMark mark, ToggleButton keep, ToggleButton delete)
     {
         keep.IsChecked = mark == FileMark.Keep;
@@ -199,8 +156,6 @@ internal sealed partial class PropertiesEditor
         await WriteAsync((store, path) => store.SetMark(path, mark), render: false);
     }
 
-    // Writes the description when the text is not the one read: the store
-    // keeps a model's name for a text left as it was.
     private void SaveDescription()
     {
         if (_description is not { } box || !SingleItem) return;

@@ -12,84 +12,38 @@ using Deckle.Shell.WindowChrome;
 
 namespace Deckle.Folders.Views;
 
-// The added folders: the pane that lists them, the ways to add one, the menu
-// of one, and what the window shows of a folder that is no longer there.
 public sealed partial class FoldersWindow
 {
-    // Segoe Fluent Icons code points of the item's menu.
-    private const string MoreGlyph = "";           // More, the "..."
-    private const string ShowInExplorerGlyph = ""; // FolderOpen
-    private const string ChangeIconGlyph = "";     // Edit, the pencil
-    private const string RemoveGlyph = "";         // Remove, the minus
+    private const string MoreGlyph = "";
+    private const string ShowInExplorerGlyph = "";
+    private const string ChangeIconGlyph = "";
+    private const string RemoveGlyph = "";
 
-    // The pane's items before the added folders: "Home", its separator and the
-    // rail's plus item (FoldersWindow.xaml); the title line of the added
-    // folders is the pane's header, pinned above them. One item per group follows them, each holding its
-    // folders, by the name of the group, then the folders in no group.
     private const int PaneLeadingItems = 3;
 
-    // The "..." button's slot at the end of an item, the same on every item,
-    // shown or not, so no name shifts when the button appears.
     private const double MoreSlotWidth = 32;
 
-    // How far a folder item's content reaches past the right edge
-    // NavigationViewItem gives it: its template keeps 4 px of LayoutRoot's
-    // margin, 14 px for the expand chevron and 8 px of the content's own
-    // margin on every item, so on a folder, which has no chevron, the "..."
-    // stood 26 px from the item's edge (Louis, 2026-12-02: "pas vraiment calés
-    // à droite"). The content takes 22 of them back and the button ends 4 px
-    // from the edge; 18, which left out LayoutRoot's margin, ended it at 8
-    // (self-check, 2026-12-04). A group keeps them: its chevron sits there.
     private const double FolderTrailingInset = 22;
 
 
     private readonly AddedFolderStore _folders;
 
-    // Every folder item and group item that is in the pane, in no order: where
-    // each one sits is PaneItem.Host and its place in that list.
     private readonly List<FolderItem> _folderItems = [];
     private readonly List<GroupItem> _groupItems = [];
 
-    // The items of removed folders and groups, kept for the next ones added.
-    // An item is never let go: NavigationView still tells an item taken out of
-    // MenuItems that the pane opens, and once the garbage collector has
-    // taken that item, setting IsPaneOpen throws E_FAIL (FolderPaneBugNotes.md).
-    // That holds for a group item as for a folder item, and for an item that
-    // moves between lists: _folderItems and _groupItems hold it, not the list.
+    // Never release NavigationView items taken out of MenuItems: it still notifies them, and after GC setting IsPaneOpen throws E_FAIL.
     private readonly Stack<FolderItem> _spareItems = new();
     private readonly Stack<GroupItem> _spareGroupItems = new();
 
-    // What the last check said of each added folder, by path: the pane marks
-    // a folder that vanished or cannot be read (spec, Open 33).
     private readonly Dictionary<string, AddedFolderReachability> _reach = new(FolderPaths.Comparer);
     private Task _reachChecked = Task.CompletedTask;
     private int _reachRequest;
     private bool _paneHooked;
 
-    // The added folder whose message the centre shows in place of the tool,
-    // or null.
     private string? _unreachableShown;
 
-    // What the store holds, in the order the pane and Home show it.
     private FolderGrouping Grouping => FolderGrouping.Of(_folders.Folders, _folders.Groups);
 
-    // One item per added folder, after the title line: each group as an item
-    // with its folders under it, by the name of the group, then the folders
-    // in no group, last.
-    // Reduced to the icon, an item says its name and path on hover and to a
-    // screen reader; opened, it shows the icon and the name on one line
-    // (boards 24/11, A2; the path stays in the tooltip), and the "..." button
-    // at its end while the pointer is over it or the keyboard is on it. The
-    // icon is the folder's own, in its colour, drawn by the item's content
-    // (FoldersWindow.FolderIcon.cs).
-    //
-    // The pane is brought to what the store holds without building it
-    // again: an item whose folder is still there is updated where it is, or
-    // moved to where the store puts it (taken out of the list that holds it,
-    // put in the right one at the right index), a folder that has none takes a
-    // spare item or a new one, and an item whose folder went becomes a spare
-    // (_spareItems). Groups go the same way (_spareGroupItems). The pane is
-    // never cleared.
     private void SyncFolderItems()
     {
         HookPaneInputOnce();
@@ -107,8 +61,6 @@ public sealed partial class FoldersWindow
             _spareItems.Push(parts);
         }
 
-        // A group that went lets its folders go first, so none is left under
-        // an item that is no longer in the pane; they are put back below.
         for (int i = _groupItems.Count - 1; i >= 0; i--)
         {
             GroupItem group = _groupItems[i];
@@ -137,15 +89,10 @@ public sealed partial class FoldersWindow
         FitPaneToLabels();
         FitFolderTreeHeightSoon();
         if (Place is { } place) SelectFolderItem(place.Root);
-        // The tiles of Home follow the store as the pane does.
         else if (AtHome) ShowHome();
         _reachChecked = CheckFolderReachAsync();
     }
 
-    // The shared width rule (NavigationPane.FitToLabels), plus what the open
-    // pane sets beside a name: a folder's icon and its "..." slot, each after
-    // the content's column spacing; a group's "..." slot alone, its chevron
-    // column folded away (GroupItem.SetPaneOpen).
     private void FitPaneToLabels() => NavigationPane.FitToLabels(Nav, item => item.Tag switch
     {
         AddedFolder => PaneIconBoxSize + PaneColumnSpacing + PaneColumnSpacing + MoreSlotWidth - FolderTrailingInset,
@@ -153,8 +100,6 @@ public sealed partial class FoldersWindow
         _ => 0,
     });
 
-    // The item that shows this folder: the one it has, else a spare or a new
-    // one. Shown again each time, which updates it where it is.
     private FolderItem FolderItemFor(AddedFolder folder)
     {
         FolderItem? parts = _folderItems.FirstOrDefault(p => FolderPaths.Comparer.Equals(p.Folder.Path, folder.Path));
@@ -169,8 +114,6 @@ public sealed partial class FoldersWindow
         return parts;
     }
 
-    // The item that shows this group; one that is new or comes back from the
-    // spares starts expanded unless the person collapsed this group.
     private GroupItem GroupItemFor(FolderGroup group)
     {
         GroupItem? item = _groupItems.FirstOrDefault(g => g.Group.Id == group.Id);
@@ -185,17 +128,6 @@ public sealed partial class FoldersWindow
         return item;
     }
 
-    // Brings a group item to open or folded as the person left it, once its
-    // folders are in it. NavigationViewItem decides whether to draw its
-    // children when IsExpanded changes, not when they arrive: a group set
-    // expanded while it held none (a new item, a spare, a group made empty
-    // that its first folder then fills) kept IsExpanded true with its folders
-    // not drawn, so the chevron stood down and nothing was open, and the first
-    // click folded it instead of opening it (Louis, 2026-12-02: "le chevron se
-    // baisse, puis il ne se passe rien"). So when the item had no folder
-    // before this sync and has some now, it is folded and opened again, which
-    // makes NavigationView draw the folders it now holds. The two changes are
-    // not the person folding the group.
     private void SettleGroupExpansion(GroupItem group, int heldBefore)
     {
         if (heldBefore != 0 || group.Item.MenuItems.Count == 0) return;
@@ -210,13 +142,8 @@ public sealed partial class FoldersWindow
         finally { _settlingExpansion = wasSettling; }
     }
 
-    // Set while SettleGroupExpansion folds and opens a group again.
     private bool _settlingExpansion;
 
-    // Puts an item at this index of the list that holds its place: the pane's
-    // own, or the group's. An item already there stays; one elsewhere is
-    // taken out of the list that held it first. Everything before the index
-    // is already right, so the index is still the one after the removal.
     private void Put(PaneItem item, GroupItem? host, int index)
     {
         IList<object> list = ListOf(host);
@@ -239,14 +166,8 @@ public sealed partial class FoldersWindow
 
     private IList<object> ListOf(GroupItem? host) => host is null ? Nav.MenuItems : host.Item.MenuItems;
 
-    // One item and what it shows, empty until Show gives it a folder. The
-    // pointer and the focus are heard by the pane for all its items
-    // (HookPaneInputOnce); the item itself carries the button's click and its
-    // context request.
     private FolderItem NewFolderItem()
     {
-        // One line, trimmed: in the 48 px rail a wrapping name breaks at every
-        // letter and stretches the item to the window's height.
         var name = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center,
@@ -281,17 +202,12 @@ public sealed partial class FoldersWindow
         item.ContextRequested += (_, args) =>
         {
             args.Handled = true;
-            // A right click opens the menu where the pointer is, in the rail
-            // as in the opened pane; the menu key and Shift+F10 give no
-            // position, and the menu opens under the item.
             if (args.TryGetPosition(item, out Windows.Foundation.Point at)) ShowFolderMenu(parts, item, at);
             else ShowFolderMenu(parts, item, null);
         };
         return parts;
     }
 
-    // "...": the item's only button, hidden until the pointer or the keyboard
-    // is on the item, as a project card's "..." is.
     private static Button MoreButton()
     {
         var button = new Button
@@ -311,20 +227,6 @@ public sealed partial class FoldersWindow
         return button;
     }
 
-    // The menu of an added folder, the same under "..." and at a right click
-    // (Louis, 2026-11-21: the cross became "...", and the right click works
-    // on the reduced pane too, where "..." has no room). Built each time it
-    // opens, for the folder the item shows then.
-    //
-    //   Open in File Explorer
-    //   Change icon…
-    //   Group                         ▸ No group / each group / New group…
-    //   ─────────
-    //   Remove                        tooltip "The folder stays on the disk"
-    //
-    // There is no "Open": a click on the item does that, as on a project card.
-    // Removing asks nothing: nothing on the disk changes, and adding the
-    // folder again undoes it.
     private MenuFlyout BuildFolderMenu(FolderItem parts)
     {
         string folderPath = parts.Folder.Path;
@@ -363,23 +265,14 @@ public sealed partial class FoldersWindow
         if (at is { } position) menu.ShowAt(anchor, new FlyoutShowOptions { Position = position });
         else
         {
-            // Under the anchor and flush with its right edge, as a project
-            // card's menu opens; the system flips it above when there is no
-            // room below.
             menu.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
         }
     }
 
-    // File Explorer opens on the added folder itself, not on its parent. The
-    // shell blocks, so it runs off the UI thread; a folder found missing
-    // takes its mark in the pane.
     private async Task OpenFolderInExplorerAsync(string folderPath)
     {
         LaunchOutcome outcome = await Task.Run(() => new ShellFileLauncher().Open(folderPath));
         if (outcome.Status == LaunchStatus.Missing) NoteReach(folderPath, AddedFolderReachability.NotFound);
-        // The launcher has logged the failure; the person is told in the
-        // window, in the file tool's own words for the same failure
-        // (FilesView.Actions.cs), since the pane's menu works in any tool.
         else if (outcome.Status == LaunchStatus.Failed)
         {
             string name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folderPath));
@@ -388,8 +281,6 @@ public sealed partial class FoldersWindow
         }
     }
 
-    // The icon picker opened from the menu, beside the item's own icon; the
-    // choice applies at once, as from the address bar.
     private void OpenFolderIconPicker(FolderItem parts)
     {
         string rootPath = parts.Folder.Path;
@@ -399,18 +290,12 @@ public sealed partial class FoldersWindow
         picker.ShowAt(parts.Item);
     }
 
-    // The pane's input, heard once for all its items. The pointer over an
-    // item, or the keyboard on it or on its button, shows the button; the
-    // pane opening shows the slots and closing hides them, after
-    // NavigationView's own change is done. Hooked from the first rebuild,
-    // which the constructor runs once the controls exist.
     private void HookPaneInputOnce()
     {
         if (_paneHooked) return;
         _paneHooked = true;
         FocusManager.GotFocus += OnFocusMoved;
         Closed += (_, _) => FocusManager.GotFocus -= OnFocusMoved;
-        // Handled too: an item handles the pointer it is pressed with.
         Nav.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnPanePointerMoved), true);
         Nav.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler(OnPanePointerLeft), true);
         Nav.PaneOpening += (_, _) => OnPaneTransition();
@@ -427,7 +312,6 @@ public sealed partial class FoldersWindow
         };
     }
 
-    // NavigationView's own change is done once the dispatcher gets to this.
     private void OnPaneTransition()
     {
         _paneTransition = true;
@@ -438,9 +322,6 @@ public sealed partial class FoldersWindow
         });
     }
 
-    // The opened pane adds from the plus button of the title line, the pane's
-    // pinned header; the rail has no room for a title line, so it is hidden
-    // there and the rail's own item stands in.
     private void ShowAddAffordance(bool open)
     {
         AddItem.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
@@ -453,8 +334,6 @@ public sealed partial class FoldersWindow
         UpdateFolderTreeVisibility();
         FitFolderTreeHeightSoon();
         foreach (PaneItem item in PaneItems) item.SetPaneOpen(open);
-        // NavigationView folds the groups as the rail takes the pane; the
-        // opened pane shows each as the person left it.
         if (open)
             foreach (GroupItem group in _groupItems) group.Item.IsExpanded = !_collapsedGroups.Contains(group.Group.Id);
     }
@@ -492,8 +371,6 @@ public sealed partial class FoldersWindow
 
     private void SelectHomeItem() => Nav.SelectedItem = HomeItem;
 
-    // The item of the folder, wherever it sits: at the top of the pane or
-    // under a group. Under a collapsed group NavigationView marks the group.
     private void SelectFolderItem(AddedFolder root)
     {
         FolderItem? parts = _folderItems.FirstOrDefault(p => FolderPaths.Comparer.Equals(p.Folder.Path, root.Path));
@@ -513,7 +390,6 @@ public sealed partial class FoldersWindow
             NavigateHome();
             return;
         }
-        // A folder its remove button just forgot is not opened.
         if (args.InvokedItemContainer is NavigationViewItem { Tag: AddedFolder folder }
             && _folders.Find(folder.Path) is not null)
         {
@@ -533,9 +409,6 @@ public sealed partial class FoldersWindow
         await AddAndOpen(picked.Path);
     }
 
-    // A folder just added appears last in the pane and opens in the file tool,
-    // nothing selected and no panel (12.20): it has no tool yet, so it opens in
-    // Files. Adding a known folder opens it, in the tool it was left in.
     private Task AddAndOpen(string path)
     {
         AddedFolder folder = _folders.Add(path);
@@ -543,11 +416,6 @@ public sealed partial class FoldersWindow
         return NavigateTo(FolderPlace.AtRoot(folder));
     }
 
-    // Forgets the added folder, never touches the disk. Back and Forward lose
-    // every place inside it. Standing in it, the window moves to the folder
-    // that takes its place in the pane, or the one before when it was last;
-    // with none left, it goes Home, which shows the empty window (12.11).
-    // Home is never forgotten.
     private Task RemoveFolderAsync(string path)
     {
         int index = Grouping.InPaneOrder.ToList().FindIndex(f => FolderPaths.Comparer.Equals(f.Path, path));
@@ -560,8 +428,6 @@ public sealed partial class FoldersWindow
         List<AddedFolder> inPaneOrder = [.. Grouping.InPaneOrder];
         if (inPaneOrder.Count == 0)
         {
-            // Standing in the folder, the history has no current place now and
-            // Home takes it; standing at Home, Home shows again, empty.
             _history.Navigate(HomeDestination.Instance);
             _selection = null;
             ShowHome();
@@ -581,8 +447,6 @@ public sealed partial class FoldersWindow
         return Task.CompletedTask;
     }
 
-    // The removed item took the focus with it: the open pane hands it to the
-    // neighbour, as a list does when one of its entries goes.
     private void FocusFolderItem(AddedFolder folder)
     {
         if (!Nav.IsPaneOpen) return;
@@ -590,10 +454,6 @@ public sealed partial class FoldersWindow
             ?.Item.Focus(FocusState.Programmatic);
     }
 
-    // ── A folder that is no longer there ─────────────────────────────────
-
-    // Asks the disk about every added folder, off the UI thread, and marks
-    // the items whose answer changed. A newer rebuild supersedes it.
     private async Task CheckFolderReachAsync()
     {
         int request = ++_reachRequest;
@@ -617,16 +477,12 @@ public sealed partial class FoldersWindow
         return known != reach;
     }
 
-    // Each item takes the mark of what the disk now says of its folder.
     private void MarkFolderItems()
     {
         foreach (FolderItem parts in _folderItems)
             MarkReach(parts, _reach.GetValueOrDefault(parts.Folder.Path, AddedFolderReachability.Reachable));
     }
 
-    // A folder that vanished or cannot be read stays in the pane: Windows'
-    // critical badge sits on it, in the rail as in the opened pane, and its
-    // tooltip says what is wrong. The badge goes when the folder is back.
     private static void MarkReach(FolderItem parts, AddedFolderReachability reach)
     {
         string key = reach switch
@@ -645,10 +501,6 @@ public sealed partial class FoldersWindow
         parts.SetMarked(reach != AddedFolderReachability.Reachable);
     }
 
-    // In place of the tool: one message that names the path and offers to
-    // remove the folder from the app. The top row stays usable (Back,
-    // Forward, Refresh, the address bar, the pane); the tools have nothing
-    // to look at and are disabled, as before any folder is added (12.11).
     private void ShowUnreachable(AddedFolder root, AddedFolderReachability reach)
     {
         _showing?.Cancel();
@@ -708,9 +560,6 @@ public sealed partial class FoldersWindow
         return false;
     }
 
-    // ── Adding by drop ───────────────────────────────────────────────────
-
-    // The message about a drop with no folder lasts until the next drag.
     private void OnDropZoneDragEnter(object sender, DragEventArgs e) => DropFoldersOnly.Visibility = Visibility.Collapsed;
 
     private void OnDropZoneDragOver(object sender, DragEventArgs e)
@@ -728,17 +577,9 @@ public sealed partial class FoldersWindow
             items.Count);
     }
 
-    // What follows the reading of the drop, apart from it so the self-check
-    // (which cannot build a DragEventArgs) runs the same code: the folders
-    // among the dropped items, and how many items were dropped in all.
     private async Task AddDroppedAsync(string[] folders, int itemCount)
     {
-        // A drop answers the one before it: the message of an earlier drop
-        // with no folder is gone as soon as this one is taken.
         DropFoldersOnly.Visibility = Visibility.Collapsed;
-        // Files dropped with folders are left aside without a word; a drop
-        // that holds no folder at all was accepted at DragOver, so it is
-        // answered here rather than ignored.
         if (folders.Length == 0)
         {
             DropFoldersOnly.Visibility = Visibility.Visible;
@@ -748,10 +589,6 @@ public sealed partial class FoldersWindow
         foreach (string path in folders) await AddAndOpen(path);
     }
 
-    // ── What the self-check drives ───────────────────────────────────────
-
-    // The "..." button of this folder's item as the pointer over it shows it;
-    // true when it is shown.
     public bool ShowMoreButtonForReview(string path)
     {
         if (FindFolderItem(path) is not { } parts) return false;
@@ -764,12 +601,6 @@ public sealed partial class FoldersWindow
         foreach (PaneItem item in PaneItems) item.SetPointerOver(false);
     }
 
-    // Opens this folder's menu under its "...", as a click does, kept inside
-    // the window so a capture of the window sees it (a menu a person opens
-    // may leave the window's edge, in a window of its own). Inside the window
-    // the menu's acrylic has nothing to blur, so the review's menu takes the
-    // solid fill acrylic falls back to, as a project card's review menu does.
-    // Answers the menu's labels, separators left out.
     public IReadOnlyList<string> ShowFolderMenuForReview(string path)
     {
         if (FindFolderItem(path) is not { } parts) return [];
@@ -779,7 +610,6 @@ public sealed partial class FoldersWindow
         return MenuLabels(menu);
     }
 
-    // The labels of a menu, separators left out, a submenu by its own label.
     private static IReadOnlyList<string> MenuLabels(MenuFlyout menu) =>
     [
         .. menu.Items.Select(i => i switch
@@ -797,7 +627,6 @@ public sealed partial class FoldersWindow
             "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" TargetType=\"MenuFlyoutPresenter\" "
             + "BasedOn=\"{StaticResource DefaultMenuFlyoutPresenterStyle}\">"
             + "<Setter Property=\"Background\" Value=\"{ThemeResource SolidBackgroundFillColorQuarternaryBrush}\" /></Style>");
-        // The placement is set on the flyout: options given to ShowAt let the menu out of the window.
         if (placement is { } mode) menu.Placement = mode;
         menu.ShowAt(anchor);
         _reviewMenu = menu;
@@ -818,8 +647,6 @@ public sealed partial class FoldersWindow
 
     public bool UnreachableBadgeAtIconCornerForReview(string path) => FindFolderItem(path)?.BadgeAtIconCorner() == true;
 
-    // Waits for the pane's check of the added folders, so an image shows the
-    // marks settled; true when this folder is marked as unreachable.
     public async Task<bool> IsMarkedUnreachableForReviewAsync(string path)
     {
         await _reachChecked;
@@ -829,10 +656,6 @@ public sealed partial class FoldersWindow
     public bool ShowsUnreachableForReview(string path) =>
         _unreachableShown is { } shown && FolderPaths.Comparer.Equals(shown, FolderPaths.Normalize(path));
 
-    // One item of the pane and its "..." button. The button shows while the
-    // pointer is over the item or the keyboard is on it, and only in the
-    // opened pane; hidden, it keeps its slot transparent. A folder and a group
-    // are two kinds of it.
     private abstract class PaneItem(NavigationViewItem item, Button more)
     {
         private bool _pointerOver;
@@ -842,22 +665,15 @@ public sealed partial class FoldersWindow
 
         public NavigationViewItem Item { get; } = item;
 
-        // Where it sits: the group whose list holds it, null at the top of the
-        // pane; Placed says whether a list holds it at all.
         public GroupItem? Host { get; set; }
         public bool Placed { get; set; }
 
-        // What the pointer and the keyboard are tested against: the item's own
-        // row. A group item's bounds take in its folders, which are items of
-        // their own, so the row is the template's presenter.
         public FrameworkElement Region => (_presenter ??= FindPresenter(Item)) ?? Item;
 
         public bool MoreShown => _paneOpen && more.Opacity > 0;
 
-        // The "..." button itself, for the self-check to press it as a click does.
         public Button More => more;
 
-        // Out of the pane: nothing of the pointer or the keyboard stays on it.
         public void Rest()
         {
             _pointerOver = false;
@@ -890,7 +706,6 @@ public sealed partial class FoldersWindow
         }
     }
 
-    // One item of the pane for an added folder.
     private sealed class FolderItem(
         NavigationViewItem item, TextBlock name, IconChoiceView icon, Button more, InfoBadge railBadge) : PaneItem(item, more)
     {
@@ -932,7 +747,6 @@ public sealed partial class FoldersWindow
             railBadge.Visibility = _marked && !_open ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // The folder shown; a spare item keeps its last one until Show.
         public AddedFolder Folder { get; private set; } = null!;
 
         public void Show(AddedFolder folder)

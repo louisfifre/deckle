@@ -3,24 +3,8 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// What the details panel holds for a file or a folder of the list (spec,
-// Looking at files 7 to 9), in one order in every mode: its size, the date it
-// was last changed and where it is (board 12.1); then its header when the file
-// declares one; then the first group, the properties that have a value
-// (PropertiesEditor, which also holds Edit at the top of the panel); then the
-// groups of the type of the file (a song's); then, last, its Links. The kind reads as File Explorer names a type it knows
-// nothing more of ("PDF File"); the names Windows gives each registered type
-// come with the real file icons, behind the same seam.
-//
-// The panel opens at once with its size, date and place, which the listing
-// already holds. The rest is read off the UI thread, up to 64 KB of the file
-// for its header, and joins the panel, in its order, when it is read; a panel
-// the person has already left stays as it was (the token).
 internal static class FileDetails
 {
-    // The panel of a selected file or folder. folder is the folder the tool
-    // shows, the one Map would map; the host holds the inventory Map read of it,
-    // if it did.
     public static UIElement For(FolderEntry entry, string folder, IFoldersToolHost host, CancellationToken cancellation)
     {
         FolderSizeCell? size = entry.IsFolder ? new FolderSizeCell() : null;
@@ -32,8 +16,6 @@ internal static class FileDetails
         return sheet.Element;
     }
 
-    // The first part, for every file and folder: its kind, its name, and its
-    // size, date and place. A folder's size is a grey shape until it is known.
     public static DetailsSheet Sheet(FolderEntry entry, FolderSizeCell? folderSize = null) =>
         new DetailsSheet(Kind(entry), entry.Name)
             .RowsSection(
@@ -50,9 +32,6 @@ internal static class FileDetails
         IsTextSelectionEnabled = true,
     };
 
-    // The folder's size: the one measured already in this session, else
-    // measured in the background (the same analysis as Sizes); the shape
-    // stays while it is not known, and when the pane is left.
     private static async Task ShowFolderSizeAsync(FolderSizeCell cell, string path, CancellationToken cancellation)
     {
         try
@@ -65,7 +44,6 @@ internal static class FileDetails
         }
     }
 
-    // Also the first part of a large row's line (FileRow.Summary).
     public static string Kind(FolderEntry entry)
     {
         if (entry.IsFolder) return FoldersText.Get("Kind_Folder");
@@ -79,7 +57,6 @@ internal static class FileDetails
     {
         string path = entry.Path;
 
-        // A folder has no header, song or links to read: only its properties.
         FileReading reading = FileReading.None;
         if (!entry.IsFolder)
         {
@@ -94,8 +71,6 @@ internal static class FileDetails
         }
         if (cancellation.IsCancellationRequested) return;
 
-        // The inventory is the window's, read on the UI thread, at the moment the
-        // panel is completed: Map may have built it while the file was read.
         MapInventory? map = reading.ListsLinks ? host.RememberedMap(folder) : null;
 
         FileDetailsSections.AddHeader(sheet, reading.Header);

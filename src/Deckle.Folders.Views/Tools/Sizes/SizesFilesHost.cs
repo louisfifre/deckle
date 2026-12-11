@@ -3,12 +3,6 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// The host the file list inside Sizes talks to: the window's, with two
-// differences. What the list selects goes through Sizes first, which adds the
-// folder's total and its heaviest files to the panel whatever is selected
-// (spec, Freeing space 2); and the list is always the list: the bar's View
-// keeps what the person chose, for the other tools, and Sizes does not move it
-// (large rows and the gallery have no room for the size and the share).
 internal sealed class SizesFilesHost(IFoldersToolHost window, Action<string?, UIElement?> select) : IFoldersToolHost
 {
     public void Open(FolderPlace place) => window.Open(place);

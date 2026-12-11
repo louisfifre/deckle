@@ -10,15 +10,8 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The address bar's behaviour. It shows a place and asks the window to go
-// somewhere; the window owns the place and the history.
 internal sealed partial class AddressBar : UserControl
 {
-    // The field's forms (boards 24/11, C1, F1). Full is the rest state, at
-    // every width: the whole path, its leading folders folded into
-    // BreadcrumbBar's own "..." only when the width runs out, as File Explorer's
-    // (Louis, 2026-12-02: the "..." even when there is room "c'est pas bon").
-    // Short is Home's look (the Home glyph and its word); Text is the typed form.
     private enum AddressMode { Short, Full, Text }
 
     private FolderPlace? _place;
@@ -50,18 +43,12 @@ internal sealed partial class AddressBar : UserControl
         nameof(TrailingContent), typeof(UIElement), typeof(AddressBar),
         new PropertyMetadata(null, (d, e) => ((AddressBar)d).TrailingHost.Content = e.NewValue));
 
-    // What sits at the field's right end in every mode: the search button, kept
-    // by the window with its flyout and its handlers.
     public UIElement? TrailingContent
     {
         get => (UIElement?)GetValue(TrailingContentProperty);
         set => SetValue(TrailingContentProperty, value);
     }
 
-    // Home (boards 24/11, A2): the Home glyph in the icon's slot, with
-    // nothing to click, and one segment, "Home", with no chevron and no click.
-    // A click on the bar's empty part, or Ctrl+L, still opens the text field,
-    // empty, to type a path from nowhere.
     public void ShowHome()
     {
         _place = null;
@@ -78,12 +65,8 @@ internal sealed partial class AddressBar : UserControl
         _short = AddressShortForm.Of(place);
         DriveLabel.Text = _short.DriveLabel ?? "";
         ShowIcon(place.Root);
-        // A new place always shows at rest, whatever form the last one was in.
         SetMode(RestMode);
         IReadOnlyList<PathSegment> segments = place.Segments;
-        // The path shows at once, each segment with its chevron; whether each
-        // has folders inside, which takes a chevron away, reads the disk, so
-        // off the UI thread, and the segments are set again with it.
         Crumbs.ItemsSource = segments
             .Select(s => new AddressCrumb(s, new FolderPlace(place.Root, s.Path), true))
             .ToList();
@@ -97,8 +80,6 @@ internal sealed partial class AddressBar : UserControl
         FitSegmentNames();
     }
 
-    // Which parts of the field show in each form. One place decides it, so no
-    // form leaves a part of another behind.
     private void SetMode(AddressMode mode)
     {
         _mode = mode;
@@ -122,13 +103,11 @@ internal sealed partial class AddressBar : UserControl
 
     private static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
-    // Ctrl+L, Alt+D: straight to the text mode, as in File Explorer.
     public void EditAddress()
     {
         if (_place is not null || _atHome) EnterTextMode();
     }
 
-    // The click that opens the full form, as a person makes it.
     public void OpenFull()
     {
         if (_place is null || _mode == AddressMode.Text) return;
@@ -136,12 +115,6 @@ internal sealed partial class AddressBar : UserControl
         Focus(FocusState.Programmatic);
     }
 
-    // What the self-check drives: the list a chevron opens, for the segment at
-    // this index of the path. False when that chevron is not there. The list
-    // is drawn inside the window there, so the off-screen window's capture
-    // sees it, on the solid fill the window's review menus take
-    // (FoldersWindow.ShowReviewMenu): kept inside the window, a menu gets no
-    // acrylic behind it.
     public bool OpenChevronListForReview(int segmentIndex)
     {
         if (_place is null || segmentIndex >= _place.Segments.Count) return false;
@@ -170,17 +143,11 @@ internal sealed partial class AddressBar : UserControl
             NavigateRequested?.Invoke(crumb.Place);
     }
 
-    // The list of folders at that level, the one on the current path marked
-    // (12.12a). A choice goes there at once.
     private void OnChevronClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button button) ShowChevronList(button, forReview: false);
     }
 
-    // A person's list is a menu window of its own, which takes the system's
-    // acrylic behind it, as the pane's menus do. Kept inside the window
-    // (ShouldConstrainToRootBounds), it had no fill of its own and the rows
-    // of the list showed through it (Louis, 2026-12-02).
     private void ShowChevronList(Button button, bool forReview)
     {
         if (button.Tag is not AddressCrumb crumb || _place is null) return;
@@ -210,15 +177,11 @@ internal sealed partial class AddressBar : UserControl
             flyout.Items.Add(item);
         }
         if (flyout.Items.Count == 0) return;
-        // The list takes keyboard focus out of the field, which must not read
-        // as the person leaving it.
         flyout.Closed += (_, _) => _chevronListOpen = false;
         _chevronListOpen = true;
         flyout.ShowAt(button);
     }
 
-    // In the full form (and at Home) only the empty part turns the field into
-    // a text field; a segment or a chevron keeps its own click.
     private void OnSegmentsModeTapped(object sender, TappedRoutedEventArgs e)
     {
         if (_place is null && !_atHome) return;
@@ -234,9 +197,6 @@ internal sealed partial class AddressBar : UserControl
         }
     }
 
-    // What the self-check does as a person typing in the field does: opens its
-    // text form, types, and waits for the completions the field then lists.
-    // Returns them.
     internal async Task<IReadOnlyList<string>> TypeForReviewAsync(string text)
     {
         EnterTextMode();
@@ -245,21 +205,17 @@ internal sealed partial class AddressBar : UserControl
         return PathBox.ItemsSource as IReadOnlyList<string> ?? [];
     }
 
-    // Chooses one of the listed completions as a click on it does.
     internal Task ChooseSuggestionForReviewAsync(string suggestion) => SubmitAsync(suggestion);
 
     private void EnterTextMode()
     {
-        // From Home there is no path to start from.
         PathBox.Text = _place?.Path ?? "";
         PathBox.ItemsSource = null;
         SetMode(AddressMode.Text);
         PathBox.Focus(FocusState.Programmatic);
-        // File Explorer selects the whole path, so typing replaces it.
         DispatcherQueue.TryEnqueue(() => FindDescendant<TextBox>(PathBox)?.SelectAll());
     }
 
-    // Back to rest, from the text field.
     private void LeaveTextMode() => SetMode(_atHome ? AddressMode.Short : RestMode);
 
     private async void OnPathTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
@@ -268,8 +224,6 @@ internal sealed partial class AddressBar : UserControl
         await SuggestAsync(sender.Text);
     }
 
-    // The folders that complete what is typed, offered in the field's list; a
-    // newer request makes an older answer void.
     private async Task SuggestAsync(string text)
     {
         if (Folders is not { } folders) return;
@@ -281,7 +235,6 @@ internal sealed partial class AddressBar : UserControl
     private async void OnPathSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
         await SubmitAsync(args.ChosenSuggestion as string ?? args.QueryText);
 
-    // What typing Enter, or choosing a suggestion, does with the text.
     private async Task SubmitAsync(string text)
     {
         if (Folders is not { } folders) return;
@@ -298,8 +251,6 @@ internal sealed partial class AddressBar : UserControl
             return;
         }
 
-        // File Explorer answers an address it cannot reach with a dialog and
-        // keeps the text, so the person corrects it.
         _dialogOpen = true;
         try
         {
@@ -332,7 +283,6 @@ internal sealed partial class AddressBar : UserControl
     private void OnPathLostFocus(object sender, RoutedEventArgs e)
     {
         if (_dialogOpen) return;
-        // Focus moving into the suggestion list stays inside the box.
         if (FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInside(focused, PathBox)) return;
         LeaveTextMode();
     }

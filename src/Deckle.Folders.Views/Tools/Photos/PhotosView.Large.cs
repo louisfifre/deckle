@@ -9,27 +9,11 @@ using Windows.System;
 
 namespace Deckle.Folders.Views;
 
-// A photo, or a video, seen large inside the window (spec, Photos; board 12.5). It takes
-// the gallery's place and keeps the panel, which then shows the photo's rank
-// ("13 of 412"); the arrow keys and the side buttons move to the neighbours,
-// Escape and the button at the top right go back to the gallery, on the same
-// photo. The picture is the icon seam's, asked for at the frame's size; with
-// none, the frame keeps its placeholder. A video plays in the frame itself, in
-// a MediaPlayerElement with the system's transport controls, and its picture
-// is the poster shown until it plays; it never starts by itself.
-//
-// Above the photo, Keep and Delete show its mark and set it through the code
-// of the keys K and X; beneath it, a strip of the folder's photos, in the
-// gallery's order, follows the photo shown and shows another on a click. The
-// strip holds the gallery's tiles, so the pictures the gallery already
-// loaded are the ones it shows.
 internal sealed partial class PhotosView
 {
     private PhotoTile? _largeTile;
     private CancellationTokenSource? _largeLoading;
 
-    // Set while the strip's selection is moved by the view, so it is not
-    // taken for a click on a thumbnail.
     private bool _stripFollowing;
 
     private void OpenLarge(PhotoTile tile)
@@ -51,8 +35,6 @@ internal sealed partial class PhotosView
         ShowLargeTile();
     }
 
-    // The gallery's selection follows the large photo, so going back lands
-    // on it and the panel shows it.
     private void ShowLargeTile()
     {
         if (_largeTile is not { } tile) return;
@@ -76,7 +58,6 @@ internal sealed partial class PhotosView
         _ = LoadLargeAsync(tile);
     }
 
-    // The strip selects the photo shown and scrolls it into view.
     private void FollowInStrip(PhotoTile tile)
     {
         _stripFollowing = true;
@@ -92,7 +73,6 @@ internal sealed partial class PhotosView
         }
     }
 
-    // A click on a thumbnail shows that photo large.
     private void OnStripSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_stripFollowing || _largeTile is null) return;
@@ -101,9 +81,6 @@ internal sealed partial class PhotosView
         ShowLargeTile();
     }
 
-    // The arrow keys keep to the photo shown, whatever holds the focus: the
-    // strip would otherwise move its own focus and the view's move would
-    // come on top of it.
     private void OnStripPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key is not (VirtualKey.Left or VirtualKey.Right)) return;
@@ -120,9 +97,6 @@ internal sealed partial class PhotosView
         return false;
     }
 
-    // A thumbnail is asked for when its container is realized, at the gallery's
-    // size so the picture serves the gallery's tile too, and let go when the
-    // container is recycled unless the gallery's tile holds it.
     private void OnStripContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         if (args.Item is not PhotoTile tile) return;
@@ -139,7 +113,6 @@ internal sealed partial class PhotosView
         if (tile.Thumbnail is not null && Gallery.ContainerFromItem(tile) is null) tile.ReleaseThumbnail();
     }
 
-    // The mark's buttons and sign show the mark of the photo shown.
     private void ShowLargeMark()
     {
         if (_largeTile is not { } tile) return;
@@ -152,8 +125,6 @@ internal sealed partial class PhotosView
         AutomationProperties.SetName(LargeMarkSign, word);
     }
 
-    // The buttons above the photo call the code of the keys; the toggle then
-    // shows the mark the photo ended with, whatever the click did to it.
     private void OnLargeKeepClick(object sender, RoutedEventArgs e)
     {
         MarkSelection(FileMark.Keep);
@@ -197,8 +168,6 @@ internal sealed partial class PhotosView
         }
     }
 
-    // The video is set on the player, paused. A file the player cannot open
-    // says so itself in its frame, as any player does.
     private void LoadPlayer(PhotoTile tile)
     {
         LargePlayer.PosterSource = null;
@@ -206,8 +175,6 @@ internal sealed partial class PhotosView
         LargePlayer.Visibility = Visibility.Visible;
     }
 
-    // Playing stops with the video shown: going to another, back to the
-    // gallery or to another folder never leaves a sound behind.
     private void StopPlayer()
     {
         if (LargePlayer.MediaPlayer is { } player) player.Pause();
@@ -239,7 +206,6 @@ internal sealed partial class PhotosView
         (ContainerOf(tile) as SelectorItem)?.Focus(FocusState.Programmatic);
     }
 
-    // The placeholder keeps the 3:2 of the tiles, as large as the frame allows.
     private void OnLargeFrameSizeChanged(object sender, SizeChangedEventArgs e)
     {
         double width = Math.Min(e.NewSize.Width, e.NewSize.Height * 3 / 2);

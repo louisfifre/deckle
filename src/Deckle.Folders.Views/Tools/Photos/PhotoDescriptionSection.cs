@@ -7,23 +7,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The description in a photo's panel (spec, Photos; boards 12.4, 12.24, 12.5),
-// the same in the photo tool and the file tool since both build the panel
-// with PhotoDetails:
-// - none yet: says so and offers "Describe this photo" (12.4);
-// - under way: "Describing…" and "Stop" (12.24);
-// - written: the text, that a model on this computer wrote it, and "Describe
-//   again" (12.5);
-// - failed or stopped (Open 33, no board): one plain sentence and the way to
-//   try again, as Explorer says a step that did not happen and offers it
-//   again; a failure of the setup (no model chosen, a server that does not
-//   answer, a model that cannot read a picture, a provider not on this
-//   machine) leads to the setting instead, the same failure before any
-//   request when the setup already shows it.
-//
-// The section follows the photo while it is on screen: a description
-// written by a folder run, or a stop, redraws it in place. It listens only
-// while loaded, so a panel left behind holds nothing.
 internal sealed class PhotoDescriptionSection
 {
     private readonly PhotoDescriptions _descriptions;
@@ -70,8 +53,6 @@ internal sealed class PhotoDescriptionSection
         }
         PhotoDescriptionState state = _descriptions.StateOf(_photo);
 
-        // With nothing written nor asked, the setup is read first, so a panel
-        // never offers a button that can only fail.
         PhotoDescriptionFailure? failure = state.Failure;
         if (state is { Description: null, InProgress: false, Failure: null })
             failure = await _descriptions.ReadinessAsync();
@@ -110,8 +91,6 @@ internal sealed class PhotoDescriptionSection
         }
     }
 
-    // A model describes photos only: a video says so, and the button stays
-    // where it is, disabled, with the reason in its tooltip.
     private void ShowVideo()
     {
         _root.Children.Clear();
@@ -122,8 +101,6 @@ internal sealed class PhotoDescriptionSection
         _root.Children.Add(Buttons(button));
     }
 
-    // A failure of the setup leads to the setting; one that a second try may
-    // mend (a server just started, a photo unlocked, a stop) offers it.
     private Button[] FailureCommands(PhotoDescriptionFailure failure)
     {
         var commands = new List<Button>();
@@ -169,15 +146,11 @@ internal sealed class PhotoDescriptionSection
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
 }
 
-// The sentences of a description that did not happen, shared by the panel
-// and the folder command so both say the same thing for the same cause.
 internal static class PhotoDescriptionText
 {
     public static string Failure(PhotoDescriptionFailure failure) =>
         FoldersText.Get("Photos_DescriptionFailure_" + failure);
 
-    // No model chosen, a provider not on this machine, a model that cannot
-    // read a picture: trying again changes nothing until the setting does.
     public static bool CanRetry(PhotoDescriptionFailure failure) => failure is not (
         PhotoDescriptionFailure.NoModelChosen or
         PhotoDescriptionFailure.EndpointNotLocal or
