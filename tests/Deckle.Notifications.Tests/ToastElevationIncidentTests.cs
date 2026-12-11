@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Notifications.Tests;
 
-// An elevated Deckle loses every toast, which only a relaunch without
-// administrator rights fixes, so the tray shows it beside the log's Warning.
-// The process cannot be elevated in a test: the seam is what the constructor
-// calls once it found the process elevated. Same collection as the classes
-// that listen to Deckle-Notifications, so they do not hear this Warning.
 [Collection(NotificationDispatcherCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class ToastElevationIncidentTests

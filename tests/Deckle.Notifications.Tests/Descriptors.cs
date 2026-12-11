@@ -4,10 +4,6 @@ using Deckle.Notifications;
 
 namespace Deckle.Notifications.Tests;
 
-// Small builder so each test states only the fields it cares about. The .resw
-// keys and category are placeholders — the dispatcher and catalogue never
-// resolve them (that is the channel's job), so a stable dummy keeps the tests
-// about routing and lifecycle, not localization.
 internal static class Descriptors
 {
     public static NotificationDescriptor Make(

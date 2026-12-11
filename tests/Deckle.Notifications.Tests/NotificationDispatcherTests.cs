@@ -7,13 +7,6 @@ using Xunit;
 
 namespace Deckle.Notifications.Tests;
 
-// Unit: the dispatcher validates the descriptor against its catalogue, routes
-// to the channel matching descriptor.Channel, and honours the null-on-drop
-// contract. A fake channel stands in for the platform so the routing decisions
-// are observable without a toast.
-// Serialized with DeckleNotificationsSourceTests (shared collection): every
-// Initialize call here emits on the shared provider the observability suite
-// listens to.
 [Collection(NotificationDispatcherCollection.Name)]
 [Trait("Category", "unit")]
 public class NotificationDispatcherTests
@@ -97,8 +90,6 @@ public class NotificationDispatcherTests
     [Fact]
     public async Task NoChannelForTheDescriptorPreferenceReturnsNull()
     {
-        // No channel is wired, so nothing serves the descriptor's preference
-        // and the prompt drops to null.
         var dispatcher = NotificationDispatcher.Initialize();
         var descriptor = Descriptors.Make("playground.no_channel");
         dispatcher.Catalog.Register(new[] { descriptor });
@@ -112,8 +103,6 @@ public class NotificationDispatcherTests
     [Fact]
     public async Task WhenTwoChannelsClaimTheSameKindTheLastWiredWins()
     {
-        // A distinct canned response per channel makes the winner visible in
-        // the returned value as well as in the recorded calls.
         var first = new FakeNotificationChannel(
             cannedResponse: new NotificationResponse("first", null));
         var second = new FakeNotificationChannel(
@@ -133,9 +122,6 @@ public class NotificationDispatcherTests
     [Fact]
     public async Task AnUnansweredChannelReturnsNullWithoutThrowing()
     {
-        // The channel was shown but settled with no answer (toast expired
-        // unseen). The dispatcher passes that null straight through — same
-        // observable outcome as a drop for the caller, no throw.
         var channel = new FakeNotificationChannel(returnsNull: true);
         var dispatcher = NotificationDispatcher.Initialize(channel);
         var descriptor = Descriptors.Make("playground.unanswered");
@@ -145,7 +131,6 @@ public class NotificationDispatcherTests
             descriptor, ct: TestContext.Current.CancellationToken);
 
         Assert.Null(response);
-        // Unlike a drop, the channel WAS prompted — the null came from it.
         Assert.Single(channel.Calls);
     }
 
@@ -154,7 +139,6 @@ public class NotificationDispatcherTests
     {
         var channel = new FakeNotificationChannel
         {
-            // Park the prompt so the token has a window to fire.
             PendingCompletion = new TaskCompletionSource<NotificationResponse?>(),
         };
         var dispatcher = NotificationDispatcher.Initialize(channel);

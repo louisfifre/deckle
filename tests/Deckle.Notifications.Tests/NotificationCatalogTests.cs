@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Notifications.Tests;
 
-// Unit: the catalogue is a boot-time index keyed by descriptor Id. It is the
-// fail-fast guard that a duplicate Id never silently overwrites another, and
-// the source of truth the dispatcher consults before routing.
-// Registering emits the catalogue audit on the process-wide source, which the
-// source tests count, so this class shares their collection.
 [Collection(NotificationDispatcherCollection.Name)]
 [Trait("Category", "unit")]
 public class NotificationCatalogTests
@@ -63,8 +58,6 @@ public class NotificationCatalogTests
     [Fact]
     public void ABatchCollidingWithAnEarlierIdRegistersNoneOfItsMembers()
     {
-        // Cross-batch collision: the batch validates whole before mutating, so
-        // the otherwise-good member must not slip in alongside the duplicate.
         var catalog = new NotificationCatalog();
         catalog.Register(new[] { Descriptors.Make("playground.existing") });
 
@@ -80,8 +73,6 @@ public class NotificationCatalogTests
     [Fact]
     public void ABatchWithAnInternalDuplicateRegistersNoneOfItsMembers()
     {
-        // Within-batch duplicate: same atomicity guarantee — the leading
-        // good member is rolled back with the rest.
         var catalog = new NotificationCatalog();
 
         Assert.Throws<InvalidOperationException>(() => catalog.Register(new[]
