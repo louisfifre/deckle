@@ -78,6 +78,9 @@ public sealed class ClaudeEngine : IGenerationEngine
 
         var text = new System.Text.StringBuilder();
         string? stopReason = null;
+        // Compared on the SDK's typed value, as before streaming: its text
+        // form is JSON and carries quotes ("\"max_tokens\"").
+        bool refused = false, stoppedForLength = false;
         int promptTokens = 0, evalTokens = 0, cacheWriteTokens = 0, cacheReadTokens = 0;
         try
         {
@@ -103,7 +106,11 @@ public sealed class ClaudeEngine : IGenerationEngine
                     else if (e.TryPickDelta(out var messageDelta))
                     {
                         if (messageDelta.Delta.StopReason is { } reason)
-                            stopReason = $"{reason}";
+                        {
+                            stopReason       = $"{reason}";
+                            refused          = reason == "refusal";
+                            stoppedForLength = reason == "max_tokens";
+                        }
                         evalTokens = (int)messageDelta.Usage.OutputTokens;
                     }
                 }
@@ -123,7 +130,7 @@ public sealed class ClaudeEngine : IGenerationEngine
             throw new HttpRequestException(ex.Message, inner: ex, statusCode: ex.StatusCode);
         }
 
-        if (stopReason == "refusal")
+        if (refused)
             throw new InvalidOperationException(RefusalMessage);
 
         sw.Stop();
@@ -146,7 +153,7 @@ public sealed class ClaudeEngine : IGenerationEngine
             EvalTokens:   evalTokens,
             CacheWriteTokens: cacheWriteTokens,
             CacheReadTokens:  cacheReadTokens,
-            StoppedForLength: stopReason == "max_tokens");
+            StoppedForLength: stoppedForLength);
     }
 
     // The model's own output cap, read once per model id from the Models API.
