@@ -3,15 +3,8 @@ using System.Diagnostics;
 
 namespace Deckle.Movies;
 
-// The films of the added folders and what their files declare, kept while the
-// process runs. A reading is keyed by the film's full path together with its
-// last write time and length, so switching page rereads nothing and a file
-// changed on disk is read again. Nothing is written to disk: the app keeps no
-// state per film, and a restart reads the heads again.
 public sealed class FilmLibrary
 {
-    // Four reads at once: enough to hide the disk's latency on a library of
-    // hundreds of films without starving the window's own work.
     private const int ConcurrentReads = 4;
 
     private readonly ConcurrentDictionary<string, CachedReading> _readings = new(FolderPathsComparer);
@@ -22,8 +15,6 @@ public sealed class FilmLibrary
     public Task<FilmShelf> ListFolderAsync(FilmFolder folder, CancellationToken ct) =>
         Task.Run(() => ListAsync("folder", [folder], ct), ct);
 
-    // Lists every folder and keeps each film once when added folders nest: a
-    // film then belongs to the deepest folder that holds it.
     public Task<FilmShelf> ListAllAsync(IReadOnlyList<FilmFolder> folders, CancellationToken ct) =>
         Task.Run(() => ListAsync("all", folders, ct), ct);
 
@@ -50,8 +41,6 @@ public sealed class FilmLibrary
         }
 
         FilmEntry[] entries = await Task.WhenAll(ownerOf.Select(pair =>
-            // On the pool, so the reads overlap up to the semaphore's count
-            // instead of running one after the other on this thread.
             Task.Run(() => ReadEntryAsync(pair.Key, pair.Value, ct), ct)));
         Array.Sort(entries, (a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(
             FilmSummary.DisplayName(a), FilmSummary.DisplayName(b)));
@@ -78,7 +67,6 @@ public sealed class FilmLibrary
     private FilmReading ReadCached(string path)
     {
         var info = new FileInfo(path);
-        // A file that vanished since the listing is not cached: the reader says why.
         if (!info.Exists) return FilmReader.Read(path);
 
         DateTime written = info.LastWriteTimeUtc;

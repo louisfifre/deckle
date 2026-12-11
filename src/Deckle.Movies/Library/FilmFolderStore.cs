@@ -4,20 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.Movies;
 
-// The folders the person added, kept in one JSON file under the module's own
-// data folder (<data root>\modules\movies\film-folders.json).
-//
-// Why not JsonSettingsStore: that primitive debounces, watches the file and
-// holds a cross-process mutex, which settings edited by hand need. This list
-// changes only on an explicit gesture (add or remove a folder), is written at
-// once, and is read by one window, so a plain atomic write (temp file, then
-// move) is the whole need.
-//
-// The file is written and read with Utf8JsonWriter and JsonDocument rather
-// than a reflection serializer, so it stays safe to trim.
-//
-// A file that cannot be read is copied aside as "<name>.bad" and the store
-// starts empty, so a broken file never blocks the window and nothing is lost.
 public sealed class FilmFolderStore
 {
     public const string FileName = "film-folders.json";
@@ -35,13 +21,10 @@ public sealed class FilmFolderStore
 
     public string FilePath => _path;
 
-    // In the order they were added: a folder just added appears last.
     public IReadOnlyList<FilmFolder> Folders => _folders;
 
     public event Action? Changed;
 
-    // Adds a folder, or returns the one already added at that path. The caller
-    // gets the folder either way, so "add" on a known folder shows it.
     public FilmFolder Add(string path)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -56,16 +39,12 @@ public sealed class FilmFolderStore
         return folder;
     }
 
-    // The added folder at exactly this path, or null.
     public FilmFolder? Find(string path)
     {
         string normalized = FolderPaths.Normalize(path);
         return _folders.FirstOrDefault(f => FolderPaths.Comparer.Equals(f.Path, normalized));
     }
 
-    // Forgets the added folder at this path and saves at once. Only the entry
-    // goes: the folder and its films stay on the disk as they are. Returns
-    // false when no added folder sits at that path.
     public bool Remove(string path)
     {
         string normalized = FolderPaths.Normalize(path);

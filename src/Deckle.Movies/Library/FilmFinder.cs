@@ -1,13 +1,10 @@
 namespace Deckle.Movies;
 
-// Finds the films of a folder: every Matroska file beneath it, subfolders
-// included, by name and not by content, so listing a folder reads no file.
 public static class FilmFinder
 {
     private static readonly EnumerationOptions Options = new()
     {
         RecurseSubdirectories = true,
-        // A subfolder the person cannot open is left out, not an error of the whole folder.
         IgnoreInaccessible = true,
         MatchCasing = MatchCasing.CaseInsensitive,
         AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
@@ -32,11 +29,9 @@ public static class FilmFinder
         }
         catch (DirectoryNotFoundException)
         {
-            // Removed between the check and the walk.
             return new FilmFolderListing(FolderReach.Missing, []);
         }
 
-        // By file name, not by path, so films of different subfolders interleave.
         films.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(Path.GetFileName(a), Path.GetFileName(b)));
         return new FilmFolderListing(FolderReach.Reachable, films);
     }

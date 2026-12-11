@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Movies;
 
-// Deckle Movies' provider. What it writes describes the machine: counts,
-// durations, kinds and error types. The folders, the file names and the titles
-// are the person's own data, so no event carries one.
 [EventSource(Name = "Deckle-Movies")]
 public sealed class DeckleMoviesSource : DeckleEventSource
 {
@@ -13,9 +10,7 @@ public sealed class DeckleMoviesSource : DeckleEventSource
 
     private DeckleMoviesSource() { }
 
-    // ── EventIds ────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest: never reuse one after deleting an
-    // event, a consumer may still need it to decode a dump.
+    // Event ids are public in the ETW manifest: never reuse one, a consumer may need it to decode a dump.
     public const int EvtFilmFoldersLoadFailed = 1;
     public const int EvtFilmFoldersSaveFailed = 2;
     public const int EvtFilmFolderAdded       = 3;
@@ -25,8 +20,6 @@ public sealed class DeckleMoviesSource : DeckleEventSource
     public const int EvtPlaybackCoreMissing   = 7;
     public const int EvtFilmListingFailed     = 8;
 
-    // The file exists and cannot be read: the window opens with no folder,
-    // and the unreadable file is kept aside so nothing is lost.
     [Event(EvtFilmFoldersLoadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -45,7 +38,6 @@ public sealed class DeckleMoviesSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFilmFoldersSaveFailed, ex_type);
     }
 
-    // The count after the change travels in the payload; the sentence shows none.
     [Event(EvtFilmFolderAdded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -64,9 +56,6 @@ public sealed class DeckleMoviesSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFilmFolderRemoved, folder_count);
     }
 
-    // One line per listing, not per film: scope is "folder" or "all".
-    // Unreadable films are those the core refused; unreachable folders are
-    // the added folders that are missing or denied.
     [Event(EvtFilmsListed,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -87,7 +76,6 @@ public sealed class DeckleMoviesSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFilmReadFailed, kind);
     }
 
-    // The DLL is not next to the app, or lacks the door: logged once per process.
     [Event(EvtPlaybackCoreMissing,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -97,8 +85,6 @@ public sealed class DeckleMoviesSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPlaybackCoreMissing, ex_type);
     }
 
-    // A listing threw something other than a cancellation: scope is "folder"
-    // or "all". The page says so and offers F5; the type is all the log keeps.
     [Event(EvtFilmListingFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
