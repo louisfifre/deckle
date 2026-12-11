@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// 2026-11-07: after stopping Ambient in a dark room the lights stayed almost
-// black. The pre-prime dims every area light just before action=start, and
-// the bridge's own post-stream return goes back to the state it saw at
-// start, that near-black. Each test plays a bridge with lights on before
-// streaming and checks what they end on after the output lets go.
 [Trait("Category", "regression")]
 public sealed class HueEntertainmentRestoreRegressionTests
 {
@@ -32,8 +27,6 @@ public sealed class HueEntertainmentRestoreRegressionTests
     [Fact]
     public async Task StoppingOutlastsTheBridgesOwnReturnToThePrePrime()
     {
-        // "Last on-state": a while after action=stop, the bridge writes back
-        // what it saw at start, the pre-prime, over Deckle's first restore.
         var bridge = new FakeBridge(new() { ["42"] = WarmWhite, ["43"] = Teal })
         {
             RevertToStartStateAfterReads = 1,
@@ -98,9 +91,6 @@ public sealed class HueEntertainmentRestoreRegressionTests
             restoreWatchWindow: watch,
             restorePollInterval: TimeSpan.FromMilliseconds(10));
 
-    // Keeps one state per light the way the bridge does: REST colour writes
-    // (the pre-prime) and state writes replace it, and the stream's start
-    // remembers it so a post-stream return can write it back.
     private sealed class FakeBridge(Dictionary<string, HueLightState> initial) : IHueEntertainmentBridgeClient
     {
         private Dictionary<string, HueLightState>? _atStreamStart;

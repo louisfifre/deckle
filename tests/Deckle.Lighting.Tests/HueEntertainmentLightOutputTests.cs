@@ -26,9 +26,6 @@ public sealed class HueEntertainmentLightOutputTests
     [Trait("Category", "regression")]
     public async Task ConnectAsyncStopsStreamingWithALiveTokenWhenCancelledAfterStart()
     {
-        // The caller cancels while the transport connects, after streaming was started
-        // on the bridge. The stop that undoes it must not reuse that cancelled token,
-        // or the bridge keeps streaming with nobody listening.
         using var cts = new CancellationTokenSource();
         var client = new FakeEntertainmentClient();
         var transport = new FakeEntertainmentTransport

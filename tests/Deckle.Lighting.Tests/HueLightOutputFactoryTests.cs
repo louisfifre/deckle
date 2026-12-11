@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// Ambient runs through a Hue Entertainment area only (decided 2026-11-25):
-// the factory builds the stream for the area behind the group, or refuses
-// with the reason the Settings page shows. No case falls back to driving the
-// group another way.
 [Trait("Category", "unit")]
 public sealed class HueLightOutputFactoryTests
 {

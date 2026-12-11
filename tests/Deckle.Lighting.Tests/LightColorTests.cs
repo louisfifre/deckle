@@ -3,13 +3,9 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// LightColor carries 16 bits per channel and keeps a byte face for what
-// counts in bytes (the REST path, the preview swatches, the logs).
 [Trait("Category", "unit")]
 public sealed class LightColorTests
 {
-    // What the Hue Entertainment stream received before the colours had 16
-    // bits: each byte repeated in both halves.
     [Fact]
     public void AColourBuiltFromBytesFillsTheSixteenBits()
     {

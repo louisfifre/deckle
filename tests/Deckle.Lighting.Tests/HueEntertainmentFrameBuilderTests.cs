@@ -36,8 +36,6 @@ public sealed class HueEntertainmentFrameBuilderTests
             frame[52..]);
     }
 
-    // The stream takes 16 bits per channel, most significant byte first: a
-    // colour finer than a byte keeps its low byte on the wire.
     [Fact]
     public void BuildFramesWritesEachChannelOnSixteenBitsHighByteFirst()
     {

@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// The Hue application key and the Entertainment client key are credentials, and
-// a prefix of either is still part of one. No event of this provider may carry a
-// payload named after them, whatever the verbosity. A boolean "_present" flag only
-// says whether a credential exists and carries none of it, so it is allowed.
 [Trait("Category", "regression")]
 public sealed class CredentialPayloadTests
 {

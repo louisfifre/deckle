@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// "Load rooms" on the Settings page used to surface HttpClient's own
-// "request was canceled due to the configured HttpClient.Timeout" text when
-// the stored bridge address went silent, with nothing the person could act
-// on. The listing now names the silence so the page can say which address
-// did not answer and search for the bridge.
 [Trait("Category", "regression")]
 public sealed class HueBridgeClientNoAnswerRegressionTests
 {
@@ -79,7 +74,6 @@ public sealed class HueBridgeClientNoAnswerRegressionTests
         Assert.IsNotType<HueBridgeUnreachableException>(ex);
     }
 
-    // Plays a bridge that accepted the connection and never answers.
     private sealed class SilentHandler : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(
