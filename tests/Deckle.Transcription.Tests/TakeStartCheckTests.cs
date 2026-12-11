@@ -7,28 +7,18 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// Every take opens with a test inference, concurrent with the capture (the
-// prime). A first failure is retried once from a freshly loaded model, without
-// a word; a second failure ends the take, or the file batch, with one message.
-// The conditions of the bug are scripted here: a backend that keeps reporting
-// its model as loaded after a native failure, as a backend can.
-//
-// In the observability collection because the tests listen to the provider
-// process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "regression")]
 public sealed class TakeStartCheckTests
 {
     private const string Provider = "Deckle-Whisp";
 
-    // A throw is the SEHException case; a bad result is the native code case.
     private static string Field(EventWrittenEventArgs e, string name)
         => Convert.ToString(e.Payload![e.PayloadNames!.IndexOf(name)])!;
 
     private static EventWrittenEventArgs[] Named(TestEventListener listener, string name)
         => listener.Events.Where(e => e.EventName == name).ToArray();
 
-    // The messages the person was shown at the HUD's main surface.
     private static EventWrittenEventArgs[] Replacements(TestEventListener listener)
         => Named(listener, nameof(DeckleWhispSource.UserFeedbackEmitted))
             .Where(e => Field(e, "role") == "0")
@@ -59,13 +49,10 @@ public sealed class TakeStartCheckTests
             await finished.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation));
         await ready.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
-        // The model was unloaded through the backend and loaded again, once.
         Assert.Equal(1, backend.UnloadCount);
         Assert.Equal(1, backend.LoadCount);
         Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
 
-        // Silent: the person was told nothing, and the failure is in the log
-        // with the memory at that moment.
         Assert.Empty(Named(listener, nameof(DeckleWhispSource.UserFeedbackEmitted)));
         EventWrittenEventArgs failed = Assert.Single(
             Named(listener, nameof(DeckleWhispSource.WarmupTestFailed)));
@@ -84,10 +71,6 @@ public sealed class TakeStartCheckTests
         Assert.Equal(TakeEndReasons.Delivered, Field(ended, "reason"));
     }
 
-    // 2026-11-02: the prime threw while another process held 38 GB. The
-    // recording went on for five minutes into a channel nobody read, then Stop
-    // reported a crash and dropped everything. Now the second failure ends the
-    // take by itself.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -109,40 +92,33 @@ public sealed class TakeStartCheckTests
         long started = Stopwatch.GetTimestamp();
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
 
-        // No Stop press: the engine ends the take on its own.
         Assert.Equal(
             TranscriptionOutcome.None,
             await finished.Task.WaitAsync(TimeSpan.FromSeconds(4), testCancellation));
         await ready.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
-        // The capture token was cancelled by the engine, long before the
-        // 5 s the scripted microphone would have waited for a manual stop.
         Assert.True(capture.RecordToken.IsCancellationRequested);
         TimeSpan untilCaptureStopped = Stopwatch.GetElapsedTime(started, capture.StopObservedTimestamp);
         Assert.True(
             untilCaptureStopped < TimeSpan.FromSeconds(3),
             $"The capture stopped {untilCaptureStopped.TotalMilliseconds:F0} ms after the start.");
 
-        // Two tests, one unload and one reload between them, nothing delivered.
         Assert.Equal(2, backend.CallCount);
         Assert.Equal(1, backend.UnloadCount);
         Assert.Equal(1, backend.LoadCount);
         Assert.Equal(0, clipboard.WriteCount);
 
-        // One message, on the main surface, as an error.
         EventWrittenEventArgs message = Assert.Single(Replacements(listener));
         Assert.Equal("2", Field(message, "severity"));
         Assert.Equal(Loc.Get("Engine_TranscriptionUnavailable_Title"), Field(message, "title"));
         Assert.Equal(Loc.Get("Engine_TranscriptionUnavailable_Body"), Field(message, "body"));
         Assert.Single(Named(listener, nameof(DeckleWhispSource.UserFeedbackEmitted)));
 
-        // The take ends as a failure with its own reason, not as a crash.
         EventWrittenEventArgs ended = Assert.Single(Named(listener, nameof(DeckleWhispSource.TakeEnded)));
         Assert.Equal(TakeOutcomes.Failed, Field(ended, "outcome"));
         Assert.Equal(TakeEndReasons.TranscriptionUnavailable, Field(ended, "reason"));
         Assert.Empty(Named(listener, nameof(DeckleWhispSource.PipelineCrashed)));
 
-        // Both attempts and the end of the warm-up are in the log.
         EventWrittenEventArgs[] attempts = Named(listener, nameof(DeckleWhispSource.WarmupTestFailed));
         Assert.Equal(["1", "2"], attempts.Select(e => Field(e, "attempt")).ToArray());
         EventWrittenEventArgs warmupFailed = Assert.Single(
@@ -150,8 +126,6 @@ public sealed class TakeStartCheckTests
         Assert.Equal("test_failed", Field(warmupFailed, "reason"));
     }
 
-    // A user Stop that lands before the second test has failed must not turn
-    // the failed take into an empty one that says nothing.
     [Fact]
     public async Task AStopPressedBeforeTheSecondTestFailsStillEndsWithTheMessage()
     {
@@ -184,7 +158,6 @@ public sealed class TakeStartCheckTests
         Assert.Equal(TakeEndReasons.TranscriptionUnavailable, Field(ended, "reason"));
     }
 
-    // The monolithic pipeline waits for the prime only at Stop.
     [Fact]
     public async Task TheMonolithicPipelineEndsWithTheSameMessageAndReason()
     {
@@ -221,8 +194,6 @@ public sealed class TakeStartCheckTests
         Assert.Empty(Named(listener, nameof(DeckleWhispSource.PipelineCrashed)));
     }
 
-    // Before the fix a throwing prime failed the generic catch of every file, one
-    // overlay each, with no retry.
     [Fact]
     public async Task AFileBatchWhoseTestFailsTwiceStopsAfterTheFirstFileWithOneMessage()
     {
@@ -247,7 +218,6 @@ public sealed class TakeStartCheckTests
                 await finished.Task.WaitAsync(TimeSpan.FromSeconds(15), testCancellation));
             await ready.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
-            // One message for the whole batch, however many files were left.
             EventWrittenEventArgs message = Assert.Single(
                 Named(listener, nameof(DeckleWhispSource.UserFeedbackEmitted)));
             Assert.Equal("0", Field(message, "role"));
@@ -261,7 +231,6 @@ public sealed class TakeStartCheckTests
             Assert.Equal("failed", Field(aborted, "outcome"));
             Assert.Empty(Named(listener, nameof(DeckleWhispSource.PipelineCrashed)));
 
-            // No file was ever transcribed: the two tests are all the backend saw.
             Assert.Equal(2, backend.CallCount);
             Assert.False(engine.IsBusy);
             Assert.Empty(Directory.GetFiles(directory, "*.txt"));
@@ -272,11 +241,6 @@ public sealed class TakeStartCheckTests
         }
     }
 
-    // The test inference opens the take a few milliseconds after the hotkey. The
-    // idle timer holds the unload lock for the whole native free while the backend
-    // still reports the model as loaded; a take started inside that window must
-    // wait for the free and load the model again, not decode on a context being
-    // freed. The timer callback has no seam, so the test calls the unload it runs.
     [Fact]
     public async Task ATakeStartedDuringAnIdleUnloadWaitsForTheFreeBeforeItsTest()
     {
@@ -297,7 +261,6 @@ public sealed class TakeStartCheckTests
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
 
-        // Room for a prime that did not wait to reach the backend.
         await Task.Delay(500, testCancellation);
         Assert.False(backend.TranscribedDuringUnload);
         Assert.Equal(0, backend.CallCount);
@@ -323,7 +286,6 @@ public sealed class TakeStartCheckTests
         return finished;
     }
 
-    // Completes on the Ready the worker raises once it has settled.
     private static Task NewReadySignal(TranscriptionEngine engine)
     {
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -334,8 +296,6 @@ public sealed class TakeStartCheckTests
         return ready.Task;
     }
 
-    // One second of a quiet tone, as 16 kHz mono 16-bit PCM: a file Media
-    // Foundation decodes, with audio in it.
     private static string WriteWav(string directory, string name)
     {
         const int rate = 16_000;
@@ -360,8 +320,6 @@ public sealed class TakeStartCheckTests
         return path;
     }
 
-    // Holds its unload open until released, and keeps reporting the model as
-    // loaded meanwhile, as a backend can until its free has returned.
     private sealed class SlowUnloadBackend : IAsrBackend
     {
         private volatile bool _loaded = true;
@@ -411,10 +369,6 @@ public sealed class TakeStartCheckTests
         public void Dispose() { }
     }
 
-    // Fails its first calls the way a backend can under memory
-    // pressure, and keeps reporting the model as loaded afterwards: only an
-    // unload through the backend clears it. The calls after the failing ones are
-    // the passing test, which returns nothing, then one per scripted utterance.
     private sealed class FlakyBackend : IAsrBackend
     {
         private readonly int _failingCalls;
@@ -432,7 +386,6 @@ public sealed class TakeStartCheckTests
             _utterances = utterances;
         }
 
-        // When set, the second failing call waits for it before it fails.
         public ManualResetEventSlim? HoldSecondFailure { get; init; }
 
         public TaskCompletionSource AllUtterancesServed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

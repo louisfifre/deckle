@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The dictation lines a person compares row by row, the heartbeat of a take,
-// its utterances and segments, and the figures of each take, keep their
-// columns in place whatever the values. Each sample pair is the narrowest and
-// the widest value the field takes in practice, read from real traces.
 [Trait("Category", "unit")]
 public sealed class DictationTableTemplateTests
 {

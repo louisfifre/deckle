@@ -5,12 +5,6 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 
 namespace Deckle.Transcription.Tests;
 
-// What the engine does when the host quits while it is working
-// (TranscriptionEngine.Shutdown.cs). The fakes are the ones of the live
-// pipeline tests; the recovery store is a real file in a temporary directory.
-//
-// In the observability collection because the engine writes Whisp events and
-// the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class QuitDuringWorkTests : IDisposable
@@ -68,9 +62,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         Assert.Equal(DrainResult.NothingInFlight, result);
     }
 
-    // The raw copy is the moment the recovery file is allowed to go
-    // (TranscriptionEngine.Recovery.cs). A clipboard that never answers holds
-    // the take before that moment, so the bound passes with the text on disk only.
     [Fact]
     public async Task AQuitPastTheBoundLeavesTheTextInTheRecoveryFile()
     {
@@ -100,7 +91,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         }
         finally
         {
-            // Lets the stuck worker finish, so that the Dispose of `using` joins it.
             clipboard.Release();
         }
     }
@@ -122,7 +112,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         Assert.False(engine.IsBusy);
     }
 
-    // Holds the raw copy until the test releases it.
     private sealed class BlockingClipboardWriter : IClipboardWriter, IDisposable
     {
         private readonly ManualResetEventSlim _gate = new(false);

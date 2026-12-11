@@ -16,7 +16,6 @@ public sealed class LexiconTermsTests
     [Trait("Category", "regression")]
     public void AOneLetterTermIsDropped()
     {
-        // « A » in the list used to recase every French « a » in the dictation.
         string oneLetter = new('A', LexiconTerms.MinTermLength - 1);
 
         Assert.Equal(["Deckle"], LexiconTerms.Merge([oneLetter, "Deckle"]));
@@ -33,7 +32,6 @@ public sealed class LexiconTermsTests
     [Fact]
     public void TheFirstSpellingOfACaseInsensitiveDuplicateWins()
     {
-        // The person's own entries come first, so their spelling beats a learned one.
         IReadOnlyList<string> merged = LexiconTerms.Merge(["WinUI"], ["Winui", "Deckle"]);
 
         Assert.Equal(["WinUI", "Deckle"], merged);

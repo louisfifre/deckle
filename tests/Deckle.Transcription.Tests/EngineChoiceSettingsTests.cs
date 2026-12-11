@@ -4,14 +4,9 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The engine settings as the settings file stores them. Parakeet is the only
-// engine, so the file carries no engine choice; a file written while Whisper was
-// an option still holds that choice and its Whisper-only values, and must load
-// with every other value intact.
 [Trait("Category", "unit")]
 public sealed class EngineChoiceSettingsTests : IDisposable
 {
-    // The options the settings service persists with.
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

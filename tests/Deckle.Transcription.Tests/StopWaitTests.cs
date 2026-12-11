@@ -6,11 +6,6 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// The wait between Stop and the delivered text is written once per dictation,
-// never for a file run. A real engine on a scripted capture, the Whisp
-// provider listened to as the fake sink.
-//
-// In the observability collection because the listener is process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class StopWaitTests : IDisposable
@@ -18,8 +13,6 @@ public sealed class StopWaitTests : IDisposable
     private readonly string _root =
         Path.Combine(AppContext.BaseDirectory, $"stop-wait-{Guid.NewGuid():N}");
 
-    // StopWait is a summary record: admitted only while the Transcription
-    // activity logs at Summary or more.
     public StopWaitTests()
         => OperationalLogAdmission.Configure(
             static activity => activity == OperationalLogActivity.Transcription);
@@ -86,7 +79,6 @@ public sealed class StopWaitTests : IDisposable
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellation);
 
         Assert.DoesNotContain(listener.Events, e => e.EventName == nameof(DeckleWhispSource.StopWait));
-        // The run did reach the end of its pipeline, where StopWait would be written.
         Assert.Contains(listener.Events, e => e.EventName == nameof(DeckleWhispSource.PipelineOutputs));
     }
 

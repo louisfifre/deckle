@@ -8,10 +8,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// What the log says about the model: how each load and each warmup ended and
-// why, and that a model which stays unavailable is one incident, not one line per
-// take. A cold file batch is the seam: the worker primes the backend before it
-// reads a file, so a missing file keeps the test free of audio.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class WhispModelLifecycleTests
@@ -27,7 +23,6 @@ public sealed class WhispModelLifecycleTests
     private static string MissingPath() =>
         Path.Combine(Path.GetTempPath(), $"deckle-model-{Guid.NewGuid():N}.wav");
 
-    // Runs one cold batch to its end and waits for the warmup to say how it ended.
     private static async Task RunColdBatchAsync(
         TranscriptionEngine engine, TestEventListener listener)
     {
@@ -46,7 +41,6 @@ public sealed class WhispModelLifecycleTests
             engine.TranscriptionFinished -= OnFinished;
         }
 
-        // The prime runs beside the batch; its end is written when it returns.
         int warmupEnds = 0;
         DateTime deadline = DateTime.UtcNow.AddSeconds(10);
         int expected = listener.Events.Count(e => e.EventId == DeckleWhispSource.EvtWarmupStart);
@@ -105,7 +99,6 @@ public sealed class WhispModelLifecycleTests
 
         EventWrittenEventArgs[] logged = listener.Events.Where(TravelsInTheLog).ToArray();
 
-        // The first failure: a start and an Error that share an id.
         EventWrittenEventArgs loading = Assert.Single(
             logged, e => e.EventId == DeckleWhispSource.EvtModelLoading);
         EventWrittenEventArgs unavailable = Assert.Single(
@@ -113,18 +106,15 @@ public sealed class WhispModelLifecycleTests
         Assert.Equal(EventLevel.Error, unavailable.Level);
         Assert.Equal(Field(loading, WorkId.FieldName), Field(unavailable, WorkId.FieldName));
         Assert.Equal("file_not_found", Field(unavailable, "reason"));
-        // Which file is missing and what the load asked for, so the line stands alone.
         Assert.EndsWith("vocab.txt", Field(unavailable, "model_path"));
         Assert.Equal("True", Field(unavailable, "use_gpu"));
 
-        // The later attempts are told in the detail, never in the log.
         Assert.Equal(
             2,
             listener.Events.Count(e => e.EventId == DeckleWhispSource.EvtModelLoadRetrying));
         Assert.DoesNotContain(logged, e => e.EventId == DeckleWhispSource.EvtModelLoadRetrying);
         Assert.DoesNotContain(logged, e => e.EventId == DeckleWhispSource.EvtModelLoadRetryFailed);
 
-        // The recovery closes the incident that the Error opened.
         EventWrittenEventArgs recovered = Assert.Single(
             logged, e => e.EventId == DeckleWhispSource.EvtModelRecovered);
         Assert.Equal(Field(unavailable, WorkId.FieldName), Field(recovered, WorkId.FieldName));
@@ -132,9 +122,6 @@ public sealed class WhispModelLifecycleTests
         Assert.DoesNotContain(logged, e => e.EventId == DeckleWhispSource.EvtModelLoaded);
     }
 
-    // The tray dot follows the same incident: open at the first failed load,
-    // closed by the load that succeeds. The collection runs alone, so the
-    // process-wide registry sees only this test.
     [Fact]
     public async Task AModelThatCannotLoadIsAUserIncidentUntilALoadSucceeds()
     {
@@ -197,8 +184,6 @@ public sealed class WhispModelLifecycleTests
         public string ResolveModelsDirectory() => Path.GetTempPath();
     }
 
-    // A backend that is not loaded until a load succeeds, and whose load can be
-    // told to fail the way a missing model file does.
     private sealed class ScriptedBackend(bool loadFails) : IAsrBackend
     {
         private volatile bool _loaded;

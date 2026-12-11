@@ -78,8 +78,6 @@ public sealed class PreparedFileChannelTests
         await producer;
 
         Assert.Equal(["first.wav", "third.wav"], prepared);
-        // The index is the position in the selection, so a skipped file does
-        // not renumber the ones after it ("3 of 3", not "2 of 3").
         Assert.Equal([1, 3], indexes);
         Assert.Equal(["broken.wav"], failures);
     }

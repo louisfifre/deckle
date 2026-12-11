@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The engine runs the loaded VAD itself and reports each trim's outcome to the
-// service; these reports need no model, so the service is driven directly.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class VadServiceIncidentTests : IDisposable
@@ -36,7 +34,6 @@ public sealed class VadServiceIncidentTests : IDisposable
             e => Assert.Equal(DeckleVadSource.EvtSpeechTrimUnavailable, e.EventId),
             e => Assert.Equal(DeckleVadSource.EvtSpeechTrimRecovered, e.EventId));
 
-        // The recovery names the cause the opening reported.
         Assert.Equal(logged[0].Payload![0], logged[1].Payload![0]);
     }
 }

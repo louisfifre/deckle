@@ -10,7 +10,6 @@ public sealed class SegmentedTranscriptionSessionTests
     private const int FrameSamples = 800;
     private static readonly double VoiceLevel = new CaptureSettings().VoiceLevelDbfs;
 
-    // Five voiced frames: exactly the 250 ms floor, so each burst is kept.
     private const int MinSpeechMs = 250;
 
     [Fact]

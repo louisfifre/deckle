@@ -52,8 +52,6 @@ public sealed class TranscriptionObservabilityContractTests : IDisposable
         using var listener = new TestEventListener("Deckle-Whisp");
         const string id = "0123456789abcdef0123456789abcdef";
 
-        // The take's start milestone carries the id the corpus dataset
-        // repeats, at every verbosity.
         DeckleWhispSource.Log.TakeStarted("w1", "dictation", id);
         DeckleWhispSource.Log.CorpusAsrRecorded(
             transcription_id: id,

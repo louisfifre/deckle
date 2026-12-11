@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The take's figures are the summary the always-on log keeps: log.jsonl admits
-// an event only through its tag, so a summary event that loses the tag drops out
-// of the file without any other test noticing.
 [Trait("Category", "observability")]
 public sealed class SummaryTagTests
 {

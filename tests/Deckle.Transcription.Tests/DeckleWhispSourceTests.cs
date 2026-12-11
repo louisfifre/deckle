@@ -65,8 +65,6 @@ public sealed class DeckleWhispSourceTests : IDisposable
             e => Assert.Equal(DeckleWhispSource.EvtModelRecovered, e.EventId));
     }
 
-    // Version 2 passed the code as a uint: no typed WriteEvent overload takes
-    // it, and the listener read its bytes as text ("�￿").
     [Theory]
     [InlineData(0x88890004u, "0x88890004")]
     [InlineData(0xFFFFD8F0u, "-10000")]

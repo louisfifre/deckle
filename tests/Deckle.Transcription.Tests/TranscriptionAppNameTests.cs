@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// An application or process name names the program the person is using, so it
-// stays on Verbose detail events and never on a line the log keeps.
 [Trait("Category", "observability")]
 public sealed class TranscriptionAppNameTests
 {

@@ -43,8 +43,6 @@ public class TranscriptFileWriterTests
     [Fact]
     public void NameAlreadyContainingSuffixIsKeptVerbatimWhenFree()
     {
-        // A base name that already ends in " (2)" gets no special treatment: its
-        // plain ".txt" is free, so it is kept as-is rather than re-parsed.
         var taken = new HashSet<string>();
 
         string target = TranscriptFileWriter.ResolveTargetPath("meeting (2)", Dir, taken.Contains);

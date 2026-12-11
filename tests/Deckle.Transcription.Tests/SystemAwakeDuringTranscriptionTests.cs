@@ -4,15 +4,6 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 
 namespace Deckle.Transcription.Tests;
 
-// The computer does not go to sleep by itself while a dictation runs
-// (specs/dictation/deckle-dictation.md, Speaking 6) or while a recording is
-// transcribed (specs/transcribe-and-rewrite/deckle-transcribe-and-rewrite.md,
-// intended outcome 9): the engine holds the request for the whole run and lets
-// it go however the run ends, and never outside one. The fakes are the ones of
-// the live pipeline tests.
-//
-// In the observability collection because the engine writes Whisp events and
-// the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
@@ -152,8 +143,6 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
         Assert.Equal(1, awake.Holds);
     }
 
-    // The real Windows power request: created, set, then cleared. It holds the
-    // machine awake for the instant of the test only.
     [Fact]
     public void WindowsAcceptsTheRealRequestAndItIsLetGo()
     {

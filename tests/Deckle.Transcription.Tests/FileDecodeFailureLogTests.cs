@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// A dropped audio file's name can say who the person is or what they discuss.
-// The default log keeps the reason and the name stays in a Verbose detail event.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class FileDecodeFailureLogTests : IDisposable

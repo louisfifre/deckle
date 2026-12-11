@@ -8,17 +8,9 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// A live take against the dictation steps (specs/dictation/deckle-dictation.md,
-// Speaking and Stopping). The engine is driven through the seams it already
-// has: a scripted microphone and a scripted backend stand in for the model, so
-// each scripted utterance reaches the engine's UtteranceTranscribed path
-// exactly as a spoken one does, and a rewrite service that tags each answer
-// with its profile shows which step rewrote what.
 [Trait("Category", "integration")]
 public sealed class StreamingStepsRewriteTests
 {
-    // Each utterance is longer than the minimum block size (200) and ends on a
-    // silence, so at that size each one closes a block of its own.
     private static readonly string First = Repeat("Je commence par le premier sujet de cette dictée. ");
     private static readonly string Second = Repeat("Puis je passe au second sujet, qui est différent. ");
     private static readonly string Third = Repeat("Enfin je termine par un dernier sujet, assez court. ");
@@ -28,14 +20,10 @@ public sealed class StreamingStepsRewriteTests
 
     private static readonly string RawTake = First + "\n\n" + Second + "\n\n" + Third;
 
-    // The raw length once the second utterance is in.
     private static readonly int AfterSecond = First.Length + 2 + Second.Length;
 
     private const int Min = DictationRewriteSettings.MinBlockChars;
 
-    // Panel 2: the first step starts at a length the second utterance
-    // reaches; the block closed before it leaves then, while the speaker is
-    // still recording.
     [Fact]
     public async Task ReachingTheFirstStepSendsTheBlocksClosedBeforeIt()
     {
@@ -45,8 +33,6 @@ public sealed class StreamingStepsRewriteTests
         var backend = new SequencedBackend([TestInference, First, Second, Third]);
         using var engine = NewEngine(host, backend, rewrite, out RecordingClipboardWriter clipboard);
 
-        // Without rewriting while speaking nothing is sent before Stop and
-        // this wait times out.
         await RunTakeAsync(engine, backend, rewrite, callsBeforeStop: 2, ct);
 
         Assert.Equal(
@@ -57,8 +43,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.InRange(clipboard.WriteCount, 1, 2);
     }
 
-    // Behaviours 4: a higher step takes over, rewrites the beginning again
-    // from the raw text with its own profile, then goes on alone.
     [Fact]
     public async Task AHigherStepRewritesTheBeginningAgainFromTheRawText()
     {
@@ -68,7 +52,6 @@ public sealed class StreamingStepsRewriteTests
         var backend = new SequencedBackend([TestInference, First, Second, Third]);
         using var engine = NewEngine(host, backend, rewrite, out RecordingClipboardWriter clipboard);
 
-        // tier1 on the first block, then tier2 on all three.
         await RunTakeAsync(engine, backend, rewrite, callsBeforeStop: 4, ct);
 
         Assert.Equal([First], rewrite.Calls.Where(c => c.ProfileId == "tier1").Select(c => c.Input));
@@ -78,10 +61,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal("tier2[" + First + "]\n\ntier2[" + Second + "]\n\ntier2[" + Third + "]", clipboard.Text);
     }
 
-    // Behaviours 4 and 5, Stop 2: a step with larger blocks takes over and
-    // cuts what was already said into its own blocks (here the first two
-    // blocks of the step before, as one); the block it had not finished is
-    // rewritten at Stop.
     [Fact]
     public async Task AStepThatTakesOverCutsWhatWasSaidIntoItsOwnBlocks()
     {
@@ -92,7 +71,6 @@ public sealed class StreamingStepsRewriteTests
         var backend = new SequencedBackend([TestInference, First, Second, Third]);
         using var engine = NewEngine(host, backend, rewrite, out RecordingClipboardWriter clipboard);
 
-        // tier1 on the first two blocks, then tier2 on both as one.
         await RunTakeAsync(engine, backend, rewrite, callsBeforeStop: 3, ct);
 
         Assert.Equal(
@@ -104,8 +82,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal("tier2[" + First + "\n\n" + Second + "]\n\ntier2[" + Third + "]", clipboard.Text);
     }
 
-    // Stop 4 and Panel 4: when the step rewriting fails, each block keeps
-    // what it showed, and that is what stays on the clipboard.
     [Fact]
     public async Task WhenTheStepRewritingFailsEachBlockKeepsWhatItShowed()
     {
@@ -121,9 +97,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal([shown], clipboard.Texts);
     }
 
-    // Stop 3: with "Rewrite while I speak" off, nothing leaves while the
-    // person speaks; the raw text goes to the clipboard, then the highest
-    // step reached rewrites the whole of it and replaces it.
     [Fact]
     public async Task WithRewriteWhileSpeakingOffTheHighestStepRewritesTheWholeTextAtStop()
     {
@@ -139,8 +112,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal([RawTake, "tier2[" + RawTake + "]"], clipboard.Texts);
     }
 
-    // Stop 4: with it off, a failed rewrite leaves the raw text on the
-    // clipboard.
     [Fact]
     public async Task WithRewriteWhileSpeakingOffAFailedRewriteLeavesTheRawText()
     {
@@ -155,8 +126,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal([RawTake], clipboard.Texts);
     }
 
-    // Page 4: below the first step's "Start at", nothing is sent and the take
-    // stays as said.
     [Fact]
     public async Task ATakeThatNeverReachesTheFirstStepStaysAsSaid()
     {
@@ -172,8 +141,6 @@ public sealed class StreamingStepsRewriteTests
         Assert.Equal([RawTake], clipboard.Texts);
     }
 
-    // Steps (profile id, from, block size), the first from 0 to rewrite from\r\n    // the beginning. The profiles are the two the
-    // settings hold, renamed.
     private static StreamingHost StepsHost(
         bool whileSpeaking, params (string ProfileId, int FromChars, int BlockChars)[] steps)
     {
@@ -203,9 +170,6 @@ public sealed class StreamingStepsRewriteTests
             rewrite);
     }
 
-    // Starts a take, waits for the backend to transcribe the three utterances,
-    // for the rewrite service to receive callsBeforeStop requests and, when
-    // given, for the take to read readsBeforeStop, and only then presses Stop.
     private static async Task RunTakeAsync(
         TranscriptionEngine engine, SequencedBackend backend, TaggingRewriteService rewrite,
         int callsBeforeStop, CancellationToken ct, string? readsBeforeStop = null)
@@ -238,9 +202,6 @@ public sealed class StreamingStepsRewriteTests
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
     }
 
-    // Records every request with its profile and answers "<profile>[<text>]",
-    // so the delivered text shows which step rewrote each piece and how the
-    // pieces were joined. A profile named failing answers nothing.
     private sealed class TaggingRewriteService(string? failing = null) : IRewriteService
     {
         private readonly ConcurrentQueue<(string ProfileId, string Input)> _calls = new();

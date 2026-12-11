@@ -6,13 +6,6 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// RecordCorpus used to return without a trace when it had nothing to write, so
-// a corpus that stayed empty could not be explained from the log. Each gate now
-// says its reason through CorpusRecordSkipped, which carries a reason code and
-// never text. These tests run a real engine on a scripted capture and listen to
-// the Whisp provider as the fake sink.
-//
-// In the observability collection because the listener is process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class CorpusRecordSkippedTests : IDisposable
@@ -68,7 +61,6 @@ public sealed class CorpusRecordSkippedTests : IDisposable
         Assert.Equal(["corpus_disabled"], SkipReasons(listener));
     }
 
-    // The ASR line is written; only the rewrite line has no profile to come from.
     [Fact]
     public async Task ATakeWithoutARewriteProfileSaysSoAfterItsAsrLine()
     {

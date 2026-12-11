@@ -5,12 +5,6 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 
 namespace Deckle.Transcription.Tests;
 
-// The launch-time decision about a lost take's audio, over real sealed files in
-// a temporary directory and a scripted transcription. The audio is a synthetic
-// ramp, never speech.
-//
-// In the observability collection because some tests listen to the Whisp
-// provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class TakeAudioRecoveryTests : IDisposable
@@ -41,7 +35,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         return samples;
     }
 
-    // A take that died: audio on disk, and the text of its first utterances.
     private float[] LeaveALostTake(bool withText = true)
     {
         float[] samples = Ramp(20_000);
@@ -81,7 +74,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         TakeAudioRecoveryResult result = await Recovery(audio =>
         {
             received = audio;
-            // The crash protection: while the run goes on, only the marker exists.
             setAsideDuringTheRun = _audio.AttemptedExists && !_audio.Exists;
             return Task.FromResult(new RecoveredTake(RecoveredTakeStatus.Delivered, 42));
         }).TryRecoverAsync();
@@ -139,15 +131,12 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.True(_text.Exists);
     }
 
-    // A previous run set the file aside and never finished: the app probably
-    // died on this audio. It is not run again, and nothing is deleted.
     [Fact]
     [Trait("Category", "regression")]
     public async Task APreviousAttemptThatNeverFinishedIsNotRetried()
     {
         LeaveALostTake();
         Assert.True(_audio.MarkAttempted());
-        // A newer take has since written its own file.
         Assert.True(_audio.TryBegin());
         Assert.True(_audio.TryAppend(Ramp(800)));
         _audio.Close();
@@ -166,10 +155,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.True(_text.Exists);
     }
 
-    // Weakness (a): the marker blocked the recovery for good. A crash left it,
-    // and nothing ever took it away, so every later take's audio was skipped
-    // too. Past a day the marker is dropped (with a warning) and the newer
-    // take's audio runs.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AMarkerOlderThanADayExpiresAndTheNewerTakeIsRecovered()
@@ -177,7 +162,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         LeaveALostTake();
         Assert.True(_audio.MarkAttempted());
         File.SetLastWriteTimeUtc(_audio.AttemptedFilePath, DateTime.UtcNow - TimeSpan.FromHours(25));
-        // A newer take has since written its own file.
         float[] newer = Ramp(800);
         Assert.True(_audio.TryBegin());
         Assert.True(_audio.TryAppend(newer));
@@ -217,9 +201,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.Equal(true, PayloadOf(expired, "deleted"));
     }
 
-    // Weakness (c): a failed audio recovery used to fall through to the text
-    // restore, which ends on the "recovered" success. The result says the audio
-    // failed so the app can lead with the failure.
     [Theory]
     [InlineData(RecoveredTakeStatus.Failed)]
     [InlineData(RecoveredTakeStatus.NotStarted)]
@@ -302,13 +283,9 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.False(_audio.AttemptedExists);
     }
 
-    // The whole chain with a real engine: the audio a take left behind comes out
-    // as text on the clipboard, and both files are gone.
     [Fact]
     public async Task ARealEngineTurnsTheSavedAudioIntoClipboardText()
     {
-        // Same shape as the scripted capture: two utterances, each ended by a
-        // silent frame.
         var audio = new List<float>();
         for (int utterance = 0; utterance < 2; utterance++)
         {
@@ -339,9 +316,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.False(_text.Exists);
     }
 
-    // The launch-time chain with a test inference that fails: not a crash, not
-    // a loss. The audio goes back to .dat for the next launch, the text copy is
-    // untouched (the app restores it), and nothing reached the clipboard.
     [Fact]
     public async Task ARealEngineWhoseTestInferenceFailsKeepsTheAudioAndTheTextCopy()
     {
@@ -387,7 +361,6 @@ public sealed class TakeAudioRecoveryTests : IDisposable
         Assert.Equal(2, PayloadOf(started, "records"));
         Assert.Equal(42, PayloadOf(recovered, "chars"));
 
-        // Sizes, counts and ids only: no samples, no text.
         Assert.All(listener.Events, e =>
             Assert.DoesNotContain(e.Payload!, value => value is Array));
     }

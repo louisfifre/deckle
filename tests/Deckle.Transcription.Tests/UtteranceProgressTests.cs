@@ -6,17 +6,13 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// Contract tests for the live progress signal. They feed the same 50 ms frames
-// the capture loop emits and keep the emitted utterances as the cut oracle.
 [Trait("Category", "unit")]
 public sealed class UtteranceProgressTests
 {
     private const int FrameSamples = 800;
 
-    // 0.1 RMS (−20 dBFS) is clearly above the entry level, 0 below the exit.
     private static readonly double VoiceLevel = new CaptureSettings().VoiceLevelDbfs;
 
-    // The shipped minimum speech: 250 ms = 5 frames of voiced extent.
     private static readonly int MinSpeechMs = new StreamingSettings().MinSpeechMs;
 
     private static CaptureFrame Frame(bool voiced)
@@ -41,7 +37,6 @@ public sealed class UtteranceProgressTests
             segmenter.Push(Frame(voiced));
     }
 
-    // A dictation publishes this before it subscribes to the frames.
     [Fact]
     public void ASegmenterBeforeItsFirstFrameIsActiveWithNoPauseAndNothingCompleted()
     {
@@ -60,7 +55,6 @@ public sealed class UtteranceProgressTests
         var segmenter = new EnergySegmenter(Settings(), VoiceLevel, MinSpeechMs, emitted.Add);
 
         PushN(segmenter, voiced: true, count: 6);
-        // The pause shows after 4 silent frames (200 ms), not before.
         PushN(segmenter, voiced: false, count: 4);
 
         Assert.Empty(emitted);
@@ -96,11 +90,6 @@ public sealed class UtteranceProgressTests
         Assert.Equal(0, segmenter.Progress.CompletedUtterances);
     }
 
-    // The entry margin gates only the opening of an utterance. Once a pause has
-    // started, a frame between the exit and the entry levels ends it, as any
-    // frame at or above the level did before the detector existed. The
-    // segmenter is built with a positive margin so the band exists; the levels
-    // come from a detector with the same margin, so the test follows a re-tune.
     [Fact]
     public void AFrameBetweenExitAndEntryEndsAPauseThatHasStarted()
     {
@@ -154,7 +143,6 @@ public sealed class UtteranceProgressTests
         PushN(segmenter, voiced: true, count: 25);
         segmenter.Push(Frame(voiced: false));
 
-        // Counting has started (the cut below proves it) but the display waits.
         Assert.Empty(emitted);
         Assert.False(segmenter.Progress.IsPausing);
         Assert.Equal(0, segmenter.Progress.SilenceElapsedMs);
@@ -172,7 +160,7 @@ public sealed class UtteranceProgressTests
         var emitted = new List<Utterance>();
         var segmenter = new EnergySegmenter(Settings(hangoverMs: 100), VoiceLevel, MinSpeechMs, emitted.Add);
 
-        PushN(segmenter, voiced: true, count: 3); // 150 ms < 250 ms minimum
+        PushN(segmenter, voiced: true, count: 3);
         PushN(segmenter, voiced: false, count: 2);
 
         Assert.Empty(emitted);
