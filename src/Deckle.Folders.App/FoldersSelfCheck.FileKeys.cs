@@ -3,14 +3,6 @@ using Deckle.Folders.Views;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the keys and the menu entries of the file tool,
-// and of the folder tree of the navigation (spec, "Moving among folders" 1, 2
-// and 10; "Marking files to keep or delete" 1 to 3), called from
-// WalkFoldersFileSelectionAsync in the sample's root, in the list. Each step
-// runs the handler the gesture reaches. Nothing is opened nor sent to the
-// Recycle Bin: the launcher is one that only records, and the Delete key is
-// never pressed. It ends where it began: "notes-2023.zip" selected, the pane
-// as the rail.
 internal static partial class FoldersSelfCheck
 {
     private static async Task WalkFoldersFileKeysAsync(FoldersWindow window)
@@ -18,8 +10,6 @@ internal static partial class FoldersSelfCheck
         const string file = "Tarifs-2026.pdf";
         await window.SelectForReviewAsync(file);
 
-        // K and X mark the file Keep and Delete, the same key again takes the
-        // mark off, and U clears it.
         await FilesReview.PressKeyAsync(window, 'K');
         await FilesReview.RequireMarkWordAsync(window, file, FileMark.Keep);
         await FilesReview.PressKeyAsync(window, 'K');
@@ -31,9 +21,6 @@ internal static partial class FoldersSelfCheck
         await FilesReview.RequireMarkWordAsync(window, file, FileMark.None);
         RequireBar(!window.ApplyButtonForReview().Shown, "\"Apply marks…\" stayed in the bar after U cleared the mark.");
 
-        // The entries of the item menu run as a click on them runs them: Open
-        // and Show in File Explorer ask the launcher for the file, Keep and
-        // Clear mark give and take the mark. Enter on a file opens it too.
         var launcher = new RecordingLauncher();
         FilesReview.UseLauncher(window, launcher);
         string path = Path.Combine(window.CurrentFolderForReview ?? "", file);
@@ -58,7 +45,6 @@ internal static partial class FoldersSelfCheck
         RequireBar(string.Equals(entered.Opened, path, StringComparison.OrdinalIgnoreCase),
             $"Enter on the selected file asked for {entered.Opened ?? "nothing"}, not {path}.");
 
-        // Enter on a folder enters it.
         await window.SelectForReviewAsync("Documents");
         await FilesReview.PressKeyAsync(window, '\r');
         await Task.Delay(500);
@@ -74,13 +60,6 @@ internal static partial class FoldersSelfCheck
         await window.SelectForReviewAsync("notes-2023.zip");
     }
 
-    // The Delete key moves a file to the Recycle Bin with no question, as File
-    // Explorer's does (decided; no dialog). A scratch file is written in the
-    // folder the window stands in (the sample's root), its row is selected,
-    // `press` sends the key through the list's key handler and requires the
-    // row to leave the list; the file must then be gone from the disk. The
-    // step removes nothing else: the key goes to that one row alone, and the
-    // scratch file is its own.
     private static async Task WalkFoldersDeleteKeyAsync(FoldersWindow window, string name, Func<Task> press)
     {
         string folder = window.CurrentFolderForReview ?? throw new InvalidOperationException("The window stands in no folder to write the scratch file in.");
@@ -95,14 +74,10 @@ internal static partial class FoldersSelfCheck
         }
         finally
         {
-            // Only its own scratch file, and only if the key failed to take it.
             if (File.Exists(path)) File.Delete(path);
         }
     }
 
-    // The folder tree of the pane: a node expanded lists its sub-folders, and
-    // a click on a node goes to that folder, which the tree then marks. The tree
-    // shows only while the pane is open, so the pane is opened for it.
     private static async Task WalkFoldersFolderTreeAsync(FoldersWindow window, string sample)
     {
         window.SetPaneOpenForReview(true);

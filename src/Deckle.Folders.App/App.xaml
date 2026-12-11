@@ -9,8 +9,6 @@
                 <ResourceDictionary Source="ms-appx:///Deckle.Catalog.Themes/Icons.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- At App level so Deckle Folders settings pages reach them, as the
-                 Settings pages of the published Deckle do. -->
             <x:Double x:Key="SettingsCardSpacing">4</x:Double>
             <Style x:Key="SettingsSectionHeaderTextBlockStyle"
                    BasedOn="{StaticResource BodyStrongTextBlockStyle}"

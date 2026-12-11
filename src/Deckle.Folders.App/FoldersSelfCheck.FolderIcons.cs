@@ -6,13 +6,6 @@ using Deckle.Vision;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the added folders' icons, called last from
-// WalkFoldersAsync so the states before it keep their one added folder. It
-// photographs the icon picker open under the address bar's icon (12.3), then
-// adds four folders of the sample beside it, gives each an icon and a colour
-// the way a tile of the picker does, and photographs the pane reduced to its
-// icons and opened, then the picker of a folder whose icon sits on its
-// square. Nothing outside the sample folder is added or changed.
 internal static partial class FoldersSelfCheck
 {
     private static readonly (string[] Path, IconChoice Icon)[] SampleFolderIcons =
@@ -82,8 +75,6 @@ internal static partial class FoldersSelfCheck
             await window.AddFolderForReviewAsync(sample);
         });
 
-        // The pane's items just changed and the garbage collector runs right
-        // behind: the pane once refused to open then (FolderPaneBugNotes.md).
         await Capture("folder-icons-pane-open", async () =>
         {
             await window.AddFolderForReviewAsync(sample);
@@ -92,8 +83,6 @@ internal static partial class FoldersSelfCheck
             window.SetPaneOpenForReview(true);
         });
 
-        // Home with the pane open and the five folders added; then a tile
-        // opens a folder, and Back returns to Home with Forward enabled.
         await Capture("folders-home", () =>
         {
             window.NavigateHomeForReview();
@@ -120,10 +109,6 @@ internal static partial class FoldersSelfCheck
         window.CloseIconPickerForReview();
         await Task.Delay(300);
 
-        // Each added folder remembers its tool: the sample goes to Photos, the
-        // Photos folder added inside it still opens in Files, and coming back
-        // to the sample finds Photos. Both are put back to Files afterwards so
-        // the later scenes keep their look.
         await Capture("tool-per-folder", async () =>
         {
             string other = Path.Combine(sample, "Photos");
@@ -143,8 +128,6 @@ internal static partial class FoldersSelfCheck
         await window.ShowToolForReviewAsync("files");
     }
 
-    // What the garbage collector does on its own time, done at a moment the
-    // walk chooses, so a state that depends on it fails every run or none.
     private static void CollectGarbageNow()
     {
         GC.Collect();

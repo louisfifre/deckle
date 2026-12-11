@@ -3,12 +3,6 @@ using Deckle.Folders.Views;
 
 namespace Deckle.Folders.App;
 
-// The self-check's typed path with completion (spec, "Moving among folders" 3:
-// "they can also type a path, and the product completes what they type"): a
-// prefix of a sample folder's path is typed in the address field, the field
-// lists the folder that completes it, choosing that suggestion opens the
-// folder. Nothing is opened outside the app. The window goes back to the
-// folder it was in.
 internal static partial class FoldersSelfCheck
 {
     private static async Task WalkFoldersAddressCompletionAsync(
@@ -18,7 +12,6 @@ internal static partial class FoldersSelfCheck
         string expected = Path.Combine(sample, "Documents");
         await capture("address-completion", async () =>
         {
-            // The start of "Documents", as typed: the path of the sample, then "Doc".
             IReadOnlyList<string> suggestions = await window.TypeAddressForReviewAsync(Path.Combine(sample, "Doc"));
             RequireBar(suggestions.Contains(expected, FolderPaths.Comparer),
                 $"Typing \"Doc\" in the address field lists [{string.Join(" | ", suggestions)}], not {expected}.");

@@ -8,21 +8,8 @@ using Deckle.Vision;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of Deckle Folders window. The run's data root is fresh,
-// so the window first opens at Home with no folder: the empty state of board
-// 12.11.
-// Then a sample folder made under that root (SampleFolder, nothing from the
-// person's disk) is added the way the picker adds one, and the window is
-// photographed in the file tool, with an item selected, with a row's two
-// actions shown, in its large rows and its gallery (each with a row's actions
-// too), in each registered tool, with the pane open, and one folder down.
-// A state that fails to show
-// fails its image, and so the run.
 internal static partial class FoldersSelfCheck
 {
-    // Run by the harness through FoldersContribution (FoldersWalkContext). With a view for target,
-    // the walk is played up to it and ends there (SelfCheckWalkGate): that end
-    // is not a failure.
     internal static async Task RunFoldersWalkAsync(FoldersWalkContext context)
     {
         var gate = new SelfCheckWalkGate(context.TargetView);
@@ -40,15 +27,10 @@ internal static partial class FoldersSelfCheck
         var window = (FoldersWindow)host.Ensure("folders");
         OffscreenWindow.ShowInactive(window);
         bool loaded = await WaitUntilLoadedAsync(window);
-        // The window opens at Home with its pane open; the states below were
-        // drawn in the rail, and the ones that show the pane open it.
         if (loaded) window.SetPaneOpenForReview(false);
 
-        // Every state is reached; the gate says which ones get a picture, and
-        // ends the walk once a targeted state has its own.
         Task Capture(string state, Func<Task>? reach = null) => CaptureState(state, reach, false);
 
-        // A popup the state is about (a chevron's list) stays open in its image.
         async Task CaptureState(string state, Func<Task>? reach, bool keepPopups)
         {
             gate.ThrowIfDone();
@@ -84,16 +66,11 @@ internal static partial class FoldersSelfCheck
             if (!holds) throw new InvalidOperationException(what);
         }
 
-        // A run kept with -KeepData may already hold the sample: the empty
-        // state is then not there to photograph.
         string sample = SampleFolder.Create(Path.Combine(AppPaths.UserDataRoot, "self-check-sample"));
         if (!window.HasAddedFolders)
         {
             await Capture("empty");
 
-            // A drop of a file alone says folders only and adds nothing; a
-            // drop of a folder with a file adds the folder (the file is left
-            // aside). The folder is removed again for the steps that follow.
             string file = Path.Combine(sample, "notes-2023.zip");
             string folder = Path.Combine(sample, "Documents");
             await Capture("empty-drop-file", async () =>
@@ -110,13 +87,6 @@ internal static partial class FoldersSelfCheck
         await Capture("files", () => window.AddFolderForReviewAsync(sample));
         await Capture("files-selected", () => window.SelectForReviewAsync("notes-2023.zip"));
 
-        // The other two displays, with the item still selected and its panel
-        // open, as changing display leaves them; then back to the list, which
-        // the later states photograph.
-        // A row with its two actions, in each display, as the pointer over it
-        // shows them: another row than the selected one, so both are seen.
-        // Nothing presses them: the walk never opens File Explorer nor sends
-        // a file to the Recycle Bin.
         const string hovered = "Tarifs-2026.pdf";
         await Capture("files-row-actions", () => FilesReview.ShowRowActionsAsync(window, hovered));
         if (loaded) FilesReview.HideRowActions(window);
@@ -138,9 +108,6 @@ internal static partial class FoldersSelfCheck
             await Capture(tool, () => window.ShowToolForReviewAsync(tool));
         await WalkFoldersSizesAsync(window, sample, Capture);
 
-        // The mode buttons: Files has its own, exactly one is pressed in a
-        // folder, and a click on the pressed one keeps it pressed and keeps
-        // the tool (a job is left by choosing another).
         await window.ShowToolForReviewAsync("files");
         Check(window.PressedToolsForReview.SequenceEqual(["files"]), "In a folder with Files active, the pressed buttons were not Files alone.");
         Check(window.ClickToolButtonForReview("files"), "A click on the pressed Files button unpressed it.");
@@ -166,10 +133,6 @@ internal static partial class FoldersSelfCheck
         await WalkFoldersContentBarAsync(window);
         if (loaded) await WalkFoldersChromeAsync(window, sample);
 
-        // The field three folders down: at rest, the whole path with no
-        // ellipsis while it fits (Louis, 2026-12-02); with a chevron's list
-        // open (a popup, which this image keeps); then the text form. A
-        // narrow window's short form is in the widths' walk.
         string deep = Path.Combine(sample, "Photos", "2026", "2026-06-14 Mariage");
         await Capture("address-rest", async () =>
         {
@@ -180,8 +143,6 @@ internal static partial class FoldersSelfCheck
         await CaptureState("address-chevron", async () =>
         {
             Check(window.OpenAddressChevronForReview(1), "The chevron after the Photos folder did not open its list.");
-            // Its menu has a fill of its own: nothing shows through it. The
-            // popup lays out over the next frames.
             await Task.Delay(400);
             Check(window.OpenPresentersForReview > 0 && window.OpenMenusHaveFillForReview(),
                 "The address bar's chevron list has no background of its own.");

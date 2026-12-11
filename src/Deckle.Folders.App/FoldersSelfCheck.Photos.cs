@@ -7,14 +7,6 @@ using Deckle.Vision;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the photo tool, on a shoot made from nothing
-// (SamplePhotos) inside the sample folder: the gallery, a photo selected with
-// its panel, marks set with their counters, a photo seen large, and the
-// summary of "Appliquer les marques…", then the file tool on the same shoot,
-// as a gallery and with a photo selected. The summary is photographed open and
-// then closed with "Annuler": the self-check never sends a file to the
-// Recycle Bin. Marks a kept data root may hold are cleared first, so the
-// gallery is photographed without any.
 internal static partial class FoldersSelfCheck
 {
     private static readonly string[] SampleKept =
@@ -77,10 +69,6 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         });
 
-        // Filter by mark through the bar's Filter (spec, Moving among folders
-        // 7): hiding the unmarked and the Delete photos leaves only the kept
-        // ones, the counters say "n of m" and count what is shown, and the
-        // large view goes from one kept photo to the next kept one.
         await Capture("photos-filter-keep", async () =>
         {
             int total = PhotosReview.AllCount(window);
@@ -116,10 +104,6 @@ internal static partial class FoldersSelfCheck
             RequireBar(!PhotosReview.CountersTrimmed(window), $"Media's counters are cut with an ellipsis beside Apply marks: \"{PhotosReview.Counters(window)}\".");
         });
 
-        // The strip beneath the large photo and the buttons above it, on a
-        // photo with no mark: a click on a thumbnail shows that photo; Keep
-        // marks it and pressed again clears it, so the marks the later states
-        // read are the walk's own.
         await Capture("photos-large-strip", async () =>
         {
             string? shown = await PhotosReview.ClickStripAsync(window, "DSC_0205.JPG");
@@ -134,9 +118,6 @@ internal static partial class FoldersSelfCheck
             throw new InvalidOperationException($"Keep pressed again left the mark {cleared}.");
         PhotosReview.LeaveLarge(window);
 
-        // The shoot's video beside its photos (spec, Sorting photos 1): its
-        // tile shows in the gallery with the play sign, and seen large the
-        // strip beneath shows it with the sign too.
         await Capture("photos-video", async () =>
         {
             if (!PhotosReview.ShownNames(window).Contains(SamplePhotos.VideoName, StringComparer.OrdinalIgnoreCase))
@@ -164,19 +145,12 @@ internal static partial class FoldersSelfCheck
         window.CloseApplySummaryForReview();
         await Task.Delay(300);
 
-        // "Rename by date taken…" on two photos, through the menu's handler,
-        // in the photo tool: the dialog lists each photo's current and new
-        // name, date first (spec, Sorting photos 10), and is cancelled, so
-        // the files keep their names.
         gate.ThrowIfDone();
         step("folders/photos-rename-by-date");
         RequireRenameDialog(await PhotosReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
 
         await WalkFoldersPhotoDescriptionsAsync(window, (state, reach) => Capture(state, reach));
 
-        // A marks file that cannot be read: the bar above the gallery. The
-        // marks are set anew afterwards, which writes a good file, so the
-        // states below find the marks the walk set and no bar.
         await Capture("photos-marks-damaged", async () =>
         {
             await window.ShowToolForReviewAsync("photos");
@@ -186,10 +160,6 @@ internal static partial class FoldersSelfCheck
         await PhotosReview.MarkAsync(window, SampleDeleted, FileMark.Delete);
         await PhotosReview.ShowAgainAsync(window);
 
-        // The file tool's gallery on the same shoot: the one folder of the
-        // sample whose files Windows draws a picture of, so the tiles show
-        // their content and not only their type's icon. Back to the list
-        // after, which the later states photograph.
         await Capture("files-gallery-photos", async () =>
         {
             await window.ShowToolForReviewAsync("files");
@@ -197,8 +167,6 @@ internal static partial class FoldersSelfCheck
             await Task.Delay(600);
         });
 
-        // A photo selected in the file list: the photo tool's panel, with the
-        // mark the walk set above, and no counters (12.15).
         await Capture("files-photo-selected", async () =>
         {
             await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
@@ -206,7 +174,6 @@ internal static partial class FoldersSelfCheck
         });
         await FilesReview.ShowDisplayAsync(window, FileListDisplay.List);
 
-        // The same in the file tool, on two photos selected in the list.
         gate.ThrowIfDone();
         step("folders/files-rename-by-date");
         RequireRenameDialog(await FilesReview.RenameByDateAsync(window, "DSC_0201.JPG", "DSC_0202.JPG"), Path.Combine(sample, "Photos", "2026", SamplePhotos.ShootFolder));
@@ -214,15 +181,6 @@ internal static partial class FoldersSelfCheck
         await WalkFoldersMediaClicksAndViewsAsync(window);
     }
 
-    // The click, the selection and the View of Media are the file tool's
-    // (spec, "Moving among folders" 5, 8 and 9). Windows' click mode is forced
-    // to single through the seam the file tool's step uses: one click on a
-    // tile shows the photo large. Two photos selected as Ctrl+click on each
-    // selects them stay selected without the large view opening, and a click on
-    // empty space clears them. Chosen in the bar, List and Large rows show the
-    // same photos as rows, with the headings in the list, and one click on a
-    // row shows the photo large too; Gallery is the tiles again. The walk gives
-    // the bar its first View back and returns to Files.
     private static async Task WalkFoldersMediaClicksAndViewsAsync(FoldersWindow window)
     {
         await window.ShowToolForReviewAsync("photos");
@@ -262,12 +220,6 @@ internal static partial class FoldersSelfCheck
         await window.ShowToolForReviewAsync("files");
     }
 
-    // The bar's sort and grouping in Media (spec, "Moving among folders" 7),
-    // through the handlers their menus call, on the shoot with its marks
-    // (seven Keep, three Delete, the rest unmarked): Name descending reverses
-    // the gallery's order, Size descending leaves no tile heavier than the one
-    // before it, and grouping by Mark makes a section per mark, each header
-    // with its count. The walk puts the order and the grouping back.
     private static async Task WalkFoldersMediaArrangementAsync(FoldersWindow window, string shoot)
     {
         int total = PhotosReview.AllCount(window);
@@ -298,8 +250,6 @@ internal static partial class FoldersSelfCheck
             "Putting Media's sort and grouping back did not restore the gallery's order.");
     }
 
-    // The dialog named each photo's new name as the rule gives it from the
-    // sample's capture data, and nothing moved on the disk.
     private static void RequireRenameDialog(IReadOnlyList<(string Current, string New)> lines, string shoot)
     {
         (string, string)[] expected =
@@ -313,19 +263,8 @@ internal static partial class FoldersSelfCheck
             throw new InvalidOperationException("Cancelling the dialog of Rename by date taken left the photos renamed.");
     }
 
-    // ── Descriptions ──────────────────────────────────────────────────────
-    //
-    // The panel's description in its states and the folder run, with the
-    // model the walk gives the app (ReviewPhotoDescriptionModel): it answers
-    // what each state needs and never reaches a model server. The photos are
-    // the walk's own sample; the descriptions it writes land in the run's
-    // data root, cleared before the window opens (UseReviewPhotoDescriptions).
-
     private static readonly ReviewPhotoDescriptionModel ReviewDescriber = new();
 
-    // Called before Deckle Folders window is built, since the window's tools
-    // take the model when they are made. A kept data root may hold the last
-    // run's descriptions: they go, so "no description yet" is there to see.
     private static void UseReviewPhotoDescriptions()
     {
         FoldersToolCatalog.PhotoDescriptionModel = ReviewDescriber;
@@ -374,8 +313,6 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.WaitForSelectedAsync(window, timeout);
         });
 
-        // The folder run under way: five photos answered, then the model
-        // holds, so the counter, the bar and the way to stop stay on screen.
         await capture("photos-describe-folder", async () =>
         {
             await window.SelectForReviewAsync("DSC_0205.JPG");
@@ -384,9 +321,6 @@ internal static partial class FoldersSelfCheck
             await PhotosReview.WaitForFolderAsync(window, r => r is { Described: >= 6 }, timeout);
         });
 
-        // Stopped, then run again to its end with one photo failing: the
-        // line above the gallery says how many have a description and how
-        // many failed.
         PhotosReview.StopFolder(window);
         await PhotosReview.WaitForFolderAsync(window, r => r is null, timeout);
         await capture("photos-describe-folder-ended", async () =>
@@ -399,10 +333,6 @@ internal static partial class FoldersSelfCheck
         });
     }
 
-    // The walk's model: it answers by the script the walk sets, numbering
-    // the requests from the last change of script; a script that answers
-    // null holds the request until the script changes or the request is
-    // stopped. It reads nothing and sends nothing.
     private sealed class ReviewPhotoDescriptionModel : IPhotoDescriptionModel
     {
         private readonly object _lock = new();
@@ -410,7 +340,6 @@ internal static partial class FoldersSelfCheck
         private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _asked;
 
-        // An invented sentence: no model wrote it.
         public static PhotoDescriptionResult Written() => PhotoDescriptionResult.Of(new PhotoDescription(
             "Deux personnes sous un arbre, en fin d'après-midi ; la lumière vient de la gauche.",
             "self-check", DateTimeOffset.Now));

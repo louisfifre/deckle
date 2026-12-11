@@ -3,17 +3,8 @@ using Deckle.Folders.Views;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the one Details pane (spec, Looking at files 7, 10
-// to 12; Giving labels and properties 1 to 3): every file, a photo or a Map
-// item included, holds Edit and the properties group in the same order, and a
-// folder shows its size once measured. Each step is the handler the click or
-// the selection reaches.
 internal static partial class FoldersSelfCheck
 {
-    // A photo selected in Media: Edit, the tag "sample", Edit left, the tag
-    // shows; the properties group comes before the camera's. The tag is taken
-    // off again so the counts of the labels' walk stay what it expects. Played
-    // in the shoot's folder, in Media.
     private static async Task WalkFoldersDetailsPhotoInMediaAsync(FoldersWindow window)
     {
         static void Require(bool holds, string what)
@@ -35,8 +26,6 @@ internal static partial class FoldersSelfCheck
         Require(properties >= 0 && camera >= 0 && properties < camera,
             $"The photo's pane shows its sections as [{string.Join(", ", sections)}], not the properties group before the camera's.");
 
-        // Edit leaves the camera's group in the pane, read-only, with its
-        // caption; the caption goes with Edit.
         Require(await window.DetailsReadFromFileShownForReviewAsync() == false,
             "The camera's group showed its caption \"Read from the file\" outside Edit, or the pane holds none.");
         await window.SetPropertiesEditForReviewAsync(true);
@@ -55,8 +44,6 @@ internal static partial class FoldersSelfCheck
         return -1;
     }
 
-    // A folder selected in Files shows its size once measured (the shape first
-    // when the measure is not done).
     private static async Task WalkFoldersDetailsFolderSizeAsync(FoldersWindow window)
     {
         await window.ShowToolForReviewAsync("files");
@@ -65,7 +52,6 @@ internal static partial class FoldersSelfCheck
             throw new InvalidOperationException("The pane of a folder selected in Files showed no size after the measure.");
     }
 
-    // A file item of Map selected: its pane holds Edit.
     private static async Task WalkFoldersDetailsMapItemAsync(FoldersWindow window)
     {
         if (!await window.PropertiesEditorPresentForReviewAsync())
