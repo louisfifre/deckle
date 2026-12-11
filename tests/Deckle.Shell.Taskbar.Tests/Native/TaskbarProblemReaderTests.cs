@@ -66,8 +66,6 @@ public sealed class TaskbarProblemReaderTests
         Assert.Equal(TaskbarPart.CompactTray, Assert.Single(problems).Key);
     }
 
-    // The microphone-in-use icon is absent most of the time: its rule finding
-    // nothing is not a fault of the compact tray, but its failing still is.
     [Fact]
     public void AnOptionalRuleThatFindsNothingSaysNothing()
     {
@@ -91,7 +89,6 @@ public sealed class TaskbarProblemReaderTests
         Assert.Equal(TaskbarProblem.Error, problems[TaskbarPart.CompactClock]);
     }
 
-    // A status still on its way from before the person turned a part off.
     [Fact]
     public void APartThatIsNotAskedForIsNeverReported()
     {
@@ -122,8 +119,6 @@ public sealed class TaskbarProblemReaderTests
         Assert.Equal(TaskbarProblem.NotApplied, problems[TaskbarPart.StartMenuHeight]);
     }
 
-    // The height and the width are two cards: a width that fails speaks on the
-    // width card, and an unreachable Start menu process fails both.
     [Fact]
     public void TheStartMenuWidthIsAPartOfItsOwn()
     {

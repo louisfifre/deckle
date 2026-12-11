@@ -16,7 +16,6 @@ public sealed class TrayIconPromotionTests
         Assert.Equal(["absent", "hidden"], TrayIconPromotion.SubkeysToPromote(current));
     }
 
-    // What keeps the watcher from looping on Deckle's own write.
     [Fact]
     public void AKeyAlreadyPromotedPlansNoWrite()
     {
@@ -37,8 +36,6 @@ public sealed class TrayIconPromotionTests
             TrayIconPromotion.PlanRestore(snapshot, current));
     }
 
-    // Brief question D7, answered by Louis: an icon that appeared after enable
-    // goes back to Windows's default, its value deleted.
     [Fact]
     public void RestoreDeletesTheValueOfAnIconTheSnapshotDoesNotKnow()
     {
@@ -57,7 +54,6 @@ public sealed class TrayIconPromotionTests
         Assert.Equal([new TrayIconRestoreStep("kept", 0)], TrayIconPromotion.PlanRestore(snapshot, current));
     }
 
-    // Registry key names are case-insensitive.
     [Fact]
     public void RestoreMatchesSubkeysWhateverTheirCase()
     {

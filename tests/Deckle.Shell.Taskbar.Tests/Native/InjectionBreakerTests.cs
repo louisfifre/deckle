@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// When the host stops sending the engine into a target that keeps dying. The
-// clock is the test's own, so "just after the injection" is a figure, not a wait.
 [Trait("Category", "unit")]
 public sealed class InjectionBreakerTests
 {
@@ -20,7 +18,6 @@ public sealed class InjectionBreakerTests
 
     private readonly ManualTime _time = new();
 
-    // One injection, then the engine lost after `after`.
     private bool InjectThenLose(InjectionBreaker breaker, TimeSpan after)
     {
         breaker.Injected();
@@ -43,8 +40,6 @@ public sealed class InjectionBreakerTests
         Assert.True(breaker.IsOpen);
     }
 
-    // 2026-11-11, 12:59: explorer crashed three seconds after an injection,
-    // and the next injection held. A crash that does not repeat changes nothing.
     [Fact]
     public void ASingleQuickLossLeavesTheBreakerClosed()
     {
@@ -56,7 +51,6 @@ public sealed class InjectionBreakerTests
         Assert.False(breaker.IsOpen);
     }
 
-    // An Explorer restart minutes after the injection is not the engine's doing.
     [Fact]
     public void ATargetThatLivedStartsTheCountAgain()
     {
@@ -70,7 +64,6 @@ public sealed class InjectionBreakerTests
         Assert.False(breaker.IsOpen);
     }
 
-    // Both pipes of a target can close for one death: one injection, one loss.
     [Fact]
     public void ALossIsCountedOncePerInjection()
     {

@@ -68,9 +68,6 @@ public sealed class TaskbarDocumentBuilderTests : IDisposable
         Assert.DoesNotContain(TaskbarDocumentBuilder.Rules(alone), rule => rule.Id.StartsWith("tray.icon.", StringComparison.Ordinal));
     }
 
-    // Measured on the live bar (2026-11-10): the group stood 56 px tall for two
-    // 24 px icons, the 8 px being the stack's Padding; the microphone-in-use
-    // icon beside the tray had a 28 px row.
     [Fact]
     public void TighteningTheQuickSettingsEmptiesTheirPaddingAndPacksTheSystemIcons()
     {
@@ -89,12 +86,9 @@ public sealed class TaskbarDocumentBuilderTests : IDisposable
 
         Assert.Equal(("Height", "24"), (Rule(customization, "taskButtons.app.height").Property, Rule(customization, "taskButtons.app.height").Value));
         Assert.Equal("24", Rule(customization, "taskButtons.experience.height").Value);
-        // 24 - 2 x 2 leaves the 16 px icon its 20 px box, as Task view has natively.
         Assert.Equal("4,2,4,2", Rule(customization, "taskButtons.experience.padding").Value);
     }
 
-    // Across the page's whole range Start's icon keeps its 20 px box, the rest of
-    // the row split above and below it.
     [Theory]
     [InlineData(20, "4,0,4,0")]
     [InlineData(32, "4,6,4,6")]
@@ -139,7 +133,6 @@ public sealed class TaskbarDocumentBuilderTests : IDisposable
         Assert.EndsWith("TextBlock#TimeInnerTextBlock", Rule(customization, "clock.upper.fontSize").Target);
         Assert.EndsWith("TextBlock#DateInnerTextBlock", Rule(customization, "clock.lower.fontSize").Target);
 
-        // Only what the settings give a value to becomes a rule.
         Assert.DoesNotContain(TaskbarDocumentBuilder.Rules(customization), rule => rule.Id is "clock.upper.fontWeight" or "clock.lower.color");
     }
 
@@ -184,7 +177,7 @@ public sealed class TaskbarDocumentBuilderTests : IDisposable
         foreach (TaskbarRule rule in TaskbarDocumentBuilder.Rules(_everything))
         {
             string? parsed = _selectors.Describe(rule.Target);
-            if (parsed is null) return;   // no DLL in this build
+            if (parsed is null) return;
             Assert.False(parsed.StartsWith("error", StringComparison.Ordinal), $"{rule.Id}: {parsed}");
         }
     }

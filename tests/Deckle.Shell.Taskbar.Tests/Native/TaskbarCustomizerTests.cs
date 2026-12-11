@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The customizer against engines that are not in any process: what it starts,
-// what it sends, and when it lets go. The fake stands where TaskbarEngineHost
-// does, and "connects" the way the DLL does, by saying hello.
 [Trait("Category", "unit")]
 public sealed class TaskbarCustomizerTests
 {
@@ -76,7 +73,6 @@ public sealed class TaskbarCustomizerTests
     private bool _vertical = true;
     private bool _dllMissing;
 
-    // Where the thickness function lives; never the network in a test.
     private FunctionLookup _frameSize = new(new ExplorerFunction(
         "Taskbar.View.dll", 0x6AA3487A, 10055680, 0x451F0, new byte[16]), null);
 
@@ -111,8 +107,6 @@ public sealed class TaskbarCustomizerTests
             .Any(rule => rule.GetProperty("id").GetString() == id);
     }
 
-    // The machine is judged by the gate; whatever the machine running this test is,
-    // a refused one never reaches for an engine.
     [Theory]
     [InlineData(TaskbarSupport.WindowsTooOld)]
     [InlineData(TaskbarSupport.UnsupportedArchitecture)]
@@ -144,10 +138,6 @@ public sealed class TaskbarCustomizerTests
         Assert.Empty(customizer.Problems);
     }
 
-    // A host that gave up injecting (its target kept dying just after it
-    // received the engine) leaves the parts unapplied until Deckle restarts:
-    // the page must say so, where an ordinary loss says nothing and waits for
-    // the engine to come back.
     [Fact]
     public async Task AnEngineHeldOffAfterRepeatedLossesPutsItsPartsInError()
     {
@@ -256,8 +246,6 @@ public sealed class TaskbarCustomizerTests
         Assert.Equal(TaskbarProblem.NotApplied, customizer.Problems[TaskbarPart.Thumbnails]);
     }
 
-    // Each patch is told apart by its id: what the engine says of the
-    // thumbnails never lands on the thickness, nor the other way round.
     [Fact]
     public async Task TheEngineLeavingTheThumbnailFunctionAloneIsSaidUntilItAppliesIt()
     {
@@ -316,7 +304,6 @@ public sealed class TaskbarCustomizerTests
         Assert.Equal(TaskbarTargetKind.StartMenu, startMenu.Target.Kind);
     }
 
-    // The DLL knows nothing until it says hello, and the document goes out then.
     [Fact]
     public async Task TheDocumentIsSentWhenTheEngineConnects()
     {
@@ -352,7 +339,6 @@ public sealed class TaskbarCustomizerTests
         Assert.Contains("\"clock\"", explorer.Sent[1]);
     }
 
-    // A restarted Explorer builds a new DLL that has none of it.
     [Fact]
     public async Task AnEngineThatConnectsAgainIsSentTheDocumentAgain()
     {
@@ -393,8 +379,6 @@ public sealed class TaskbarCustomizerTests
         Assert.True(second.Started);
     }
 
-    // The engine for explorer stays while any explorer part is on, and the
-    // document just loses the part that went off.
     [Fact]
     public async Task TurningOnePartOffKeepsTheEngineForTheOthers()
     {
@@ -446,7 +430,6 @@ public sealed class TaskbarCustomizerTests
         Assert.Single(_engines);
     }
 
-    // The bar may have changed edge with the restart that brought a new DLL.
     [Fact]
     public async Task TheBarIsAskedAgainWhenTheEngineConnects()
     {
@@ -515,6 +498,6 @@ public sealed class TaskbarCustomizerTests
 
         _settings.CompactClock = true;
         await customizer.ReconcileAsync("setting");
-        Assert.Equal(2, _engines.Count);   // nothing starts after the shutdown
+        Assert.Equal(2, _engines.Count);
     }
 }

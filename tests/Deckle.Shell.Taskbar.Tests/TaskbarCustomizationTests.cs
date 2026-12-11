@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// How the settings page becomes what the native engine is asked to do.
 [Trait("Category", "unit")]
 public sealed class TaskbarCustomizationTests
 {
@@ -47,8 +46,6 @@ public sealed class TaskbarCustomizationTests
         Assert.True(customization.TightenQuickSettings);
     }
 
-    // The tray rules are written for the column layout: on a row they would
-    // squash the icons the wrong way, so the setting is kept and nothing is sent.
     [Fact]
     public void TheCompactTrayIsLeftOutOnAHorizontalBar()
     {
@@ -69,8 +66,6 @@ public sealed class TaskbarCustomizationTests
         Assert.False(From(settings, vertical: false).CustomizesExplorer);
     }
 
-    // Each card carries its own value: the tray and the app buttons no longer
-    // share one pitch.
     [Fact]
     public void EachCompactCardCarriesItsOwnPitch()
     {
@@ -82,7 +77,6 @@ public sealed class TaskbarCustomizationTests
         Assert.Equal(36, customization.TaskButtonPitch);
     }
 
-    // A pitch only reaches the engine while its switch is on.
     [Fact]
     public void APitchIsNotSentWhileItsSwitchIsOff()
     {
@@ -91,7 +85,6 @@ public sealed class TaskbarCustomizationTests
         Assert.False(From(settings, vertical: true).CustomizesExplorer);
     }
 
-    // A file edited by hand cannot squash an icon to nothing or blow a row up.
     [Theory]
     [InlineData(0, 16, 20)]
     [InlineData(-5, 16, 20)]
@@ -112,8 +105,6 @@ public sealed class TaskbarCustomizationTests
         Assert.Null(From(new TaskbarSettings { StartMenuCustomWidth = 900 }, true).StartMenu);
     }
 
-    // Fill carries no number; a custom width carries its own, and either alone
-    // reaches the Start menu process, with the height left as it is.
     [Fact]
     public void AStartMenuWidthIsCarriedWithOrWithoutTheFullHeight()
     {
@@ -127,8 +118,6 @@ public sealed class TaskbarCustomizationTests
         Assert.True(custom.StartMenu.FullHeight);
     }
 
-    // A width written by hand is held to the page's range; the screen's own
-    // limit is the engine's, which measures it.
     [Theory]
     [InlineData(0, 320)]
     [InlineData(99999, 1920)]
@@ -139,8 +128,6 @@ public sealed class TaskbarCustomizationTests
         Assert.Equal(StartMenuWidthRequest.Of(carried), From(settings, true).StartMenu!.Width);
     }
 
-    // The clock's lines are the same on both bars; only the tightening of its
-    // button is written for the column.
     [Fact]
     public void TheCompactClockTightensItsButtonOnAVerticalBarOnly()
     {

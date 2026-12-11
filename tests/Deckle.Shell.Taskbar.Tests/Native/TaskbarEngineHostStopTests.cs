@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The stop as Deckle's host sees it, with the DLL's side of the pipe played by a
-// NamedPipeClientStream. The DLL no longer unloads once XAML Diagnostics
-// answered in its target: it parks there for the next Deckle (native
-// residency.h), so "parked" is the word that confirms a stop.
 [Trait("Category", "integration")]
 [Collection(TaskbarObservabilityCollection.Name)]
 public sealed class TaskbarEngineHostStopTests : IAsyncDisposable
@@ -40,8 +36,6 @@ public sealed class TaskbarEngineHostStopTests : IAsyncDisposable
         try { Directory.Delete(_root, recursive: true); } catch (DirectoryNotFoundException) { }
     }
 
-    // Connects as the DLL does, says hello, and on the stop command answers
-    // with `lastWords` before it closes the pipe.
     private async Task<Task> PlayDllAsync(params string[] lastWords)
     {
         var client = new NamedPipeClientStream(".", _name, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -82,7 +76,6 @@ public sealed class TaskbarEngineHostStopTests : IAsyncDisposable
         Assert.Equal("parked", DisconnectOutcome(listener));
     }
 
-    // An engine that never reached XAML Diagnostics still leaves its target.
     [Fact]
     public async Task AnEngineThatUnloadsConfirmsTheStopAndDisconnectsAsUnloaded()
     {
@@ -109,7 +102,6 @@ public sealed class TaskbarEngineHostStopTests : IAsyncDisposable
         Assert.Equal("lost", DisconnectOutcome(listener));
     }
 
-    // The build an engine runs is the versioned folder its DLL sits in.
     [Theory]
     [InlineData(@"C:\data\modules\taskbar\native\0.1.0.0-0c94048c\Deckle.Shell.Taskbar.Native.dll", "0.1.0.0-0c94048c")]
     [InlineData("", "")]

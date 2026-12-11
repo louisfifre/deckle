@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The bar's thickness from the setting to the document: the value the page
-// keeps, the entry the engine reads, and what the page says when it fails.
 [Trait("Category", "unit")]
 public sealed class BarThicknessTests
 {

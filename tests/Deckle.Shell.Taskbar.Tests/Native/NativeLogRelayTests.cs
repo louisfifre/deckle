@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// What a record from the DLL becomes in Deckle's log: the event of its level,
-// with the DLL's own event name and its fields in the payload.
 [Trait("Category", "observability")]
 [Collection(TaskbarObservabilityCollection.Name)]
 public sealed class NativeLogRelayTests
@@ -21,7 +19,6 @@ public sealed class NativeLogRelayTests
         return Assert.Single(listener.Events);
     }
 
-    // The DLL's Verbose trace is not relayed: it was low-level noise in the log.
     [Fact]
     public void AVerboseRecordOfTheDllIsNotRelayed()
     {

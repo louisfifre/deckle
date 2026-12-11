@@ -13,7 +13,6 @@ public sealed class NativeCommandTests
         Assert.Equal("""{"t":"ping"}""", NativeCommand.Ping);
     }
 
-    // A document read from a pretty-printed file must still be one line.
     [Fact]
     public void ApplyWrapsAPrettyPrintedDocumentOnOneLine()
     {
@@ -21,7 +20,7 @@ public sealed class NativeCommandTests
 
         Assert.Equal("""{"t":"apply","doc":{"rules":[1,2],"on":true}}""", line);
         Assert.DoesNotContain('\n', line);
-        JsonLineFraming.Frame(line);   // does not throw: it is one line
+        JsonLineFraming.Frame(line);
     }
 
     [Fact]

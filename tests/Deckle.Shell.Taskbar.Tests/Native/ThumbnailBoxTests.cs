@@ -3,12 +3,9 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The larger thumbnails from the setting to the document: the box the page
-// keeps, the entry the engine reads, and what the page says when it fails.
 [Trait("Category", "unit")]
 public sealed class ThumbnailBoxTests
 {
-    // Taskbar.View.dll 2608.26001.200.0 on build 26100, as Microsoft's symbols place it.
     private static readonly ExplorerFunction ThumbnailSize = new(
         "Taskbar.View.dll", TimeDateStamp: 0x6AA3487A, ImageSize: 10055680, Rva: 0x153030,
         Prologue: Convert.FromHexString("4883EC18F30F102DB85E6D00F30F101D"));
@@ -82,8 +79,6 @@ public sealed class ThumbnailBoxTests
         Assert.Empty(TaskbarProblemReader.Read(asked, null, false, null, false, barThickness: TaskbarProblem.Error));
     }
 
-    // Explorer caps the width of a thumbnail's view on its own: without this
-    // rule a thumbnail grown past that cap is cut on the right.
     [Fact]
     public void TheViewsOwnWidthCapIsLiftedOnlyWhileTheThumbnailsGrow()
     {
@@ -98,8 +93,6 @@ public sealed class ThumbnailBoxTests
         Assert.Empty(TaskbarDocumentBuilder.Rules(new TaskbarCustomization()));
     }
 
-    // A thumbnail's view exists only while a thumbnail shows: the rule finding
-    // none says nothing, but its failing is the thumbnails' problem.
     [Fact]
     public void TheWidthRuleFindingNoViewSaysNothingButItsFailingDoes()
     {

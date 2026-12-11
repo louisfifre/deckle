@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The module keeps a handful of values, all off by default. A file written by
-// the older, heavier taskbar module carries more keys; they are ignored, and the
-// one that still means something is honoured. Read and written through the
-// store's own JSON options.
 [Trait("Category", "unit")]
 public sealed class TaskbarSettingsTests
 {
@@ -69,7 +65,6 @@ public sealed class TaskbarSettingsTests
         Assert.Equal(StartMenuWidth.Native, Read("{}").StartMenuWidth);
     }
 
-    // A person editing the file by hand reads the background by its name.
     [Fact]
     public void TheBackgroundIsWrittenAsItsName()
     {
@@ -79,8 +74,6 @@ public sealed class TaskbarSettingsTests
         Assert.Equal(TaskbarBackground.Transparent, Read("""{ "background": "transparent" }""").Background);
     }
 
-    // The black background was removed in v0.157: a file that still holds it
-    // keeps its other settings and gets the transparent background.
     [Fact]
     public void AFileWithTheRemovedBlackBackgroundReadsAsTransparent()
     {
@@ -90,8 +83,6 @@ public sealed class TaskbarSettingsTests
         Assert.True(settings.CompactTray);
     }
 
-    // A file written before the pitches could be set (v0.104) has the switches
-    // and no pitch: the compact cards keep the 24 px they always had.
     [Fact]
     public void AFileFromBeforeThePitchesKeepsTheCompactPitch()
     {

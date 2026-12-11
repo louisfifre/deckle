@@ -2,12 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The rule selector parser lives in the native DLL (xamldiag/rules/selector.cpp)
-// because explorer runs it. These tests load the DLL the module build produced
-// and call its DeckleTaskbarDescribeSelector export, so they run the real parser
-// and no second copy exists to drift from it. A machine that built the C#
-// without the C++ tools has no DLL; the tests then pass without checking
-// anything, and the build already warned (DECKLE001).
 [Trait("Category", "unit")]
 public sealed class NativeSelectorTests : IDisposable
 {

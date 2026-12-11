@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The server's loop is the DLL's only channel and nobody awaits its task before
-// shutdown: an exception that ended it left the engine without a channel, in
-// silence. These pin that it logs, waits and serves again.
 [Trait("Category", "regression")]
 public sealed class TaskbarPipeServerResilienceTests
 {
