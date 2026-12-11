@@ -17,8 +17,8 @@ namespace Deckle.Llm.Rewrite;
 //
 // The axis runs half as far again past the last step's length, so the last
 // step shows a stretch of its own, and ends on a tick. The ticks fall on the
-// 1-2-5 ladder, three intervals or fewer, so their labels fit the indented
-// row of a fold, where the timeline sits.
+// 1-2-5 ladder, three intervals or fewer, so their labels fit the card where
+// the timeline sits.
 public sealed record StepTimelineLayout(
     int AxisChars,
     IReadOnlyList<int> Ticks,
