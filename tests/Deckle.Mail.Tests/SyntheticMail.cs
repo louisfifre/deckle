@@ -1,13 +1,7 @@
 namespace Deckle.Mail.Tests;
 
-/// <summary>
-/// Synthetic mailboxes and mails for the suite. No real mail and no personal
-/// data: addresses use example.com and example.com, and the sentences reuse
-/// the spec's own examples.
-/// </summary>
 internal static class SyntheticMail
 {
-    /// <summary>Tuesday 10 November 2026, 09:00, Paris winter time.</summary>
     public static readonly DateTimeOffset Now = new(2026, 11, 10, 9, 0, 0, TimeSpan.FromHours(1));
 
     public static readonly DateOnly Today = new(2026, 11, 10);
@@ -21,7 +15,6 @@ internal static class SyntheticMail
 
     private static int s_sequence;
 
-    /// <summary>A mail to Perso's main address, received <paramref name="minutesAgo"/> before <see cref="Now"/>.</summary>
     public static Mail To(
         string deliveredTo = "moi@example.com",
         string from = "service@example.com",
@@ -36,7 +29,6 @@ internal static class SyntheticMail
             Now.AddMinutes(-minutesAgo),
             "Subject line");
 
-    /// <summary>Sorts the mails in order, each with its judgment, and returns the final state.</summary>
     public static TriageState Sorted(params (Mail Mail, MailJudgment Judgment)[] mails)
     {
         var state = TriageState.Empty;

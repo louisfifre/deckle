@@ -6,7 +6,6 @@ namespace Deckle.Mail.Tests;
 [Trait("Category", "unit")]
 public class NavigationCountsTests
 {
-    // The spec's example: three subjects wait in Perso, one of them through the alias shop@.
     private static TriageState ThreeWaitingInPerso() => Sorted(
         (To(minutesAgo: 30), MailJudgment.Asks("Facture Infomaniak de novembre disponible")),
         (To(minutesAgo: 20), MailJudgment.Asks("Envoyer l'attestation demandée par l'assureur")),
@@ -32,7 +31,6 @@ public class NavigationCountsTests
     [Fact]
     public void UnfoldedInboxCarriesTheTotalOfTheMailbox()
     {
-        // Two subjects reached the main address and one shop@: Inbox carries all three.
         Assert.Equal(3, NavigationCounts.For(ThreeWaitingInPerso(), Perso, folded: false).Inbox);
     }
 

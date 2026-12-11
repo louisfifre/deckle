@@ -82,7 +82,6 @@ public class UnreachableTargetTests
         var trashed = state.Trash(mail.Id, Now);
         state = trashed.State.Undo(mail.Id, Now.AddSeconds(5)).State;
 
-        // The trash is reported lost after the row was already given back.
         state = state.ReportUndelivered(trashed.Intents[0]).State;
 
         Assert.Empty(state.HeldIntents);
@@ -98,7 +97,6 @@ public class UnreachableTargetTests
         var undone = state.Undo(mail.Id, Now.AddSeconds(5));
         state = undone.State.Trash(mail.Id, Now.AddSeconds(10)).State;
 
-        // The restore of the Undo is reported lost after the second trash went out.
         state = state.ReportUndelivered(Assert.IsType<RestoreFromTrash>(Assert.Single(undone.Intents))).State;
 
         Assert.Empty(state.HeldIntents);

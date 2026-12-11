@@ -34,7 +34,6 @@ public class GestureTests
     [Fact]
     public void TheTaskCarriesTheMailWhoseSentenceTheRowShows()
     {
-        // A reminder that only repeats the request: the row keeps the request's sentence, so the task keeps its mail.
         var request = To(from: "assureur@example.com", minutesAgo: 600);
         var reminder = To(from: "relance@example.com", minutesAgo: 60) with { InReplyTo = request.Id };
         var state = Sorted(
@@ -102,7 +101,6 @@ public class GestureTests
         state = state.Trash(first.Id, Now).State;
         state = state.Trash(second.Id, Now.AddSeconds(1)).State;
 
-        // Ctrl+Z is not a click: it is not held back by the instant after a gesture.
         state = state.UndoLastGesture(Now.AddSeconds(1)).State;
 
         Assert.Null(Rows(state).Single(row => row.SubjectId == second.Id).Result);
@@ -115,7 +113,6 @@ public class GestureTests
         var (state, mail) = OneRow();
         state = state.AddTask(mail.Id, Today, Now).State;
 
-        // The second click of a double click on Add task lands where Undo now stands.
         var change = state.Undo(mail.Id, Now + state.Options.ClickGuard / 2);
 
         Assert.True(change.IsUnchanged);
