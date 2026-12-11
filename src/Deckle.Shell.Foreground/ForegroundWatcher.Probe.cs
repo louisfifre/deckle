@@ -5,9 +5,6 @@ using static Deckle.Shell.Foreground.ForegroundNativeMethods;
 
 namespace Deckle.Shell.Foreground;
 
-// Building a snapshot: identity once per foreground switch, placement and
-// fullscreen stage on every relevant location change. Each probe is a handful
-// of local calls; none sends a message to another process.
 public sealed partial class ForegroundWatcher
 {
     private static ForegroundState ProbeWindow(IntPtr hwnd)
@@ -24,7 +21,6 @@ public sealed partial class ForegroundWatcher
         return ProbePlacement(identity);
     }
 
-    // Monitor and fullscreen stage of the snapshot's window, identity kept.
     private static ForegroundState ProbePlacement(ForegroundState state)
     {
         IntPtr monitor = MonitorFromWindow(state.Hwnd, MONITOR_DEFAULTTONEAREST);
@@ -45,11 +41,6 @@ public sealed partial class ForegroundWatcher
         };
     }
 
-    // Two stages: the shell's notification state first (cheap, catches D3D
-    // exclusive and presentation mode; FullscreenNotificationState says why
-    // QUNS_BUSY is not one of them), then the geometric test — the window
-    // drawn, and its DWM visual bounds covering its whole monitor (catches
-    // borderless fullscreen and F11).
     private static FullscreenStage FullscreenStageOf(IntPtr hwnd, IntPtr monitor, NativeMethods.RECT monitorRect)
     {
         if (SHQueryUserNotificationState(out int quns) == 0
@@ -69,9 +60,7 @@ public sealed partial class ForegroundWatcher
         return FullscreenStage.None;
     }
 
-    // Visible and not cloaked. A failed cloak query counts as not cloaked:
-    // the attribute only exists on DWM-composed windows, and a window DWM
-    // does not compose is drawn as soon as it is visible.
+    // The DWM cloak attribute exists only on DWM-composed windows; a failed query means not cloaked.
     private static bool IsDrawn(IntPtr hwnd)
     {
         if (!IsWindowVisible(hwnd)) return false;
@@ -79,10 +68,6 @@ public sealed partial class ForegroundWatcher
             || cloaked == 0;
     }
 
-    // The desktop covers the whole monitor and would pass the geometry test
-    // the moment the wallpaper is clicked. Excluded by the canonical guard
-    // Windows itself uses (the shell and root desktop windows) plus the
-    // WorkerW host that backs an animated or secondary wallpaper.
     private static bool IsDesktopWindow(IntPtr hwnd)
     {
         if (hwnd == GetShellWindow() || hwnd == GetDesktopWindow()) return true;
@@ -92,10 +77,6 @@ public sealed partial class ForegroundWatcher
             && cls.ToString() == "WorkerW";
     }
 
-    // Executable file name without extension — the spelling
-    // Process.ProcessName uses — or "" when the process cannot be opened
-    // (protected processes) or has exited. Limited query rights avoid
-    // enumerating the process table on the hooking thread.
     private static string ProcessNameOf(uint processId)
     {
         if (processId == 0) return "";
