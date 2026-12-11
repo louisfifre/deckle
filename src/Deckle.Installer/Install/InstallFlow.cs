@@ -6,28 +6,13 @@ using Deckle.Install;
 
 namespace Deckle.Installer;
 
-// The silent stub: resolve the latest GitHub release, download the app payload
-// into a unique temp folder, verify its SHA-256, extract it there, then launch the
-// WinUI first-run wizard from that folder and exit. Nothing is asked and nothing is
-// integrated here — folder choice, module selection, the Start Menu shortcut, the
-// Installed-apps entry, DECKLE_DATA_ROOT and the binary copy all belong to the
-// wizard. This is the web-installer half of a VS Code / Discord style setup.
-//
-// The wizard is handed two things it can't otherwise know: --stub, this running
-// exe's path, which it copies into the install folder as the registered
-// uninstaller; and --cleanup, the temp root, which it deletes once it has read what
-// it needs. The temp folder is therefore deliberately NOT cleaned on success — the
-// wizard owns it. On any failure the temp folder is removed best-effort and the
-// error goes to a message box.
 internal static class InstallFlow
 {
-    // Owns the window and the message loop; the work runs on a background Task that
-    // reports through the window and, when done or cancelled, tears it down.
     public static int Run(CliArgs cli)
     {
         var window = new ProgressWindow("Deckle Setup");
         using var cts = new CancellationTokenSource();
-        window.Cancelled += cts.Cancel; // title-bar X cancels the token
+        window.Cancelled += cts.Cancel;
 
         int exitCode = 0;
         Task worker = Task.Run(async () =>
@@ -37,14 +22,13 @@ internal static class InstallFlow
         });
 
         window.Show();
-        window.RunMessageLoop();           // blocks on the main thread until torn down
-        worker.GetAwaiter().GetResult();   // let cancellation/cleanup finish before exit
+        window.RunMessageLoop();
+        worker.GetAwaiter().GetResult();
         return exitCode;
     }
 
     private static async Task<int> RunCoreAsync(ProgressWindow window, CancellationToken ct)
     {
-        // Before anything is written to disk: refuse a machine Deckle cannot run on.
         MachineRefusal refusal = MachineRequirements.CheckThisMachine();
         if (refusal != MachineRefusal.None)
         {
@@ -53,8 +37,6 @@ internal static class InstallFlow
             return 1;
         }
 
-        // Tracked so every failure path can remove it; left in place only on success,
-        // where the wizard takes ownership.
         string? tempDir = null;
         string step = "resolve_release";
         try
@@ -82,7 +64,7 @@ internal static class InstallFlow
                 downloadedBytes = done;
                 string status = DownloadStatus(version, done, total);
                 if (total is > 0) window.ReportProgress(status, done, total.Value);
-                else window.ReportMarquee(status); // no Content-Length: keep the bar alive
+                else window.ReportMarquee(status);
             }, ct).ConfigureAwait(false);
             InstallLog.Info(
                 $"Download completed | tag={release.Tag} | size_bytes={downloadedBytes} | duration_ms={downloadClock.ElapsedMilliseconds}");
@@ -103,10 +85,8 @@ internal static class InstallFlow
             string payloadDir = Path.Combine(tempDir, "app");
             Directory.CreateDirectory(payloadDir);
             ZipFile.ExtractToDirectory(zipPath, payloadDir, overwriteFiles: true);
-            // Extraction itself is synchronous, but a close request received while
-            // it runs must still stop the hand-off instead of launching the wizard.
             ct.ThrowIfCancellationRequested();
-            TryDelete(zipPath); // dead weight now — the wizard runs from the extracted tree
+            TryDelete(zipPath);
 
             string? appExe = FindDeckleExe(payloadDir);
             if (appExe is null)
@@ -130,18 +110,16 @@ internal static class InstallFlow
             psi.ArgumentList.Add(Environment.ProcessPath ?? string.Empty);
             psi.ArgumentList.Add("--cleanup");
             psi.ArgumentList.Add(tempDir);
-            // With UseShellExecute=false Start either returns the new process or
-            // throws, so the pid is always there to record the hand-off.
             using (Process wizard = Process.Start(psi)!)
                 InstallLog.Info($"Wizard launched | tag={release.Tag} | pid={wizard.Id} | exe={appExe}");
-            return 0; // temp left in place on purpose — the wizard owns it now
+            return 0;
         }
         catch (OperationCanceledException)
         {
             InstallLog.MarkCancelled();
             InstallLog.Info($"Install cancelled | reason=user_closed | step={step}");
             if (tempDir is not null) TryDeleteTree(tempDir);
-            return 1; // user closed the window; no error dialog
+            return 1;
         }
         catch (Exception ex)
         {
@@ -161,8 +139,6 @@ internal static class InstallFlow
             : $"Downloading Deckle {version}…  ({Mb(done):0} MB)";
     }
 
-    // Locates Deckle.exe in the extracted tree — flat at the root, but tolerant
-    // of a wrapping folder by taking the shallowest match.
     private static string? FindDeckleExe(string root)
     {
         string direct = Path.Combine(root, "Deckle.exe");
@@ -173,8 +149,6 @@ internal static class InstallFlow
             .FirstOrDefault();
     }
 
-    // Best-effort: a leftover file in %TEMP% does not change what the user gets,
-    // so a failure is recorded and the flow goes on.
     private static void TryDelete(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); }

@@ -1,18 +1,10 @@
 using System.Diagnostics;
 using Deckle.Installer;
 
-// Entry point. WinExe: no console is allocated, so the stub is silent by design —
-// it speaks only through its native progress window and, on failure, a message box.
-// Routing is minimal: --uninstall reverses an install, anything else installs.
-//
-// Both entry points own the whole window lifecycle: they create the window, drive
-// the work on a background thread, and pump the message loop here on the main
-// thread (a window must be serviced on its creating thread).
+// A window must be serviced on its creating thread, so the message loop runs on the main thread.
 CliArgs cli = CliArgs.Parse(args);
 string mode = cli.Uninstall ? "uninstall" : "install";
 
-// Start and end bracket the whole run so the log always says how it finished,
-// including the crash path, which is logged and then left to crash as before.
 InstallLog.Info(
     $"Installer starting | mode={mode} | assume_yes={cli.AssumeYes} | exe={Environment.ProcessPath}");
 var clock = Stopwatch.StartNew();
