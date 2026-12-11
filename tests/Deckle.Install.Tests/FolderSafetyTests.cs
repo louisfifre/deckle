@@ -22,7 +22,6 @@ public sealed class FolderSafetyTests : IDisposable
         Assert.Equal(expected, FolderSafety.OwnFolderUnder(picked));
     }
 
-    // The bare root has no folder in it, so the expectation is joined from the input rather than written as a second path.
     [Fact]
     [Trait("Category", "regression")]
     public void Picking_a_drive_root_installs_into_its_own_Deckle_folder()

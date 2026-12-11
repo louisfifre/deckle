@@ -27,10 +27,6 @@ public sealed class ReleaseResolverRegressionTests
         Assert.Contains("No published Deckle app release", error.Message, StringComparison.Ordinal);
     }
 
-    // A release that lists the same required asset twice is not the frozen
-    // contract, so the resolver refuses it. The refusal has to name the release
-    // and the asset: the bare LINQ message ("Sequence contains more than one
-    // matching element") says neither.
     [Fact]
     public void A_release_listing_a_required_asset_twice_is_refused_by_naming_it()
     {
@@ -52,10 +48,6 @@ public sealed class ReleaseResolverRegressionTests
         Assert.Contains("Deckle-v0.13.9.zip", error.Message, StringComparison.Ordinal);
     }
 
-    // The listing mixes the app's releases with the native runtime's `native-v*`
-    // ones, newest first, and GitHub serves it by pages. When enough native
-    // releases are newer than the newest app release, that app release sits on a
-    // later page: reading page one alone finds none and the installer refuses.
     [Fact]
     public async Task The_newest_app_release_is_found_on_a_later_page()
     {
@@ -71,8 +63,6 @@ public sealed class ReleaseResolverRegressionTests
         Assert.Equal("v0.13.7", resolved.Tag);
     }
 
-    // The page that holds an app release ends the search: the pages after it are
-    // never asked for.
     [Fact]
     public async Task The_search_stops_at_the_first_page_holding_an_app_release()
     {
@@ -91,8 +81,6 @@ public sealed class ReleaseResolverRegressionTests
         Assert.Equal([1, 2], asked);
     }
 
-    // A listing that holds no app release at all ends on a short page, with the
-    // same refusal as before.
     [Fact]
     public async Task A_listing_without_any_app_release_is_refused_once_it_runs_out()
     {
@@ -111,8 +99,6 @@ public sealed class ReleaseResolverRegressionTests
         Assert.Equal([1, 2], asked);
     }
 
-    // The loop has a ceiling: a listing that only ever returns full pages of
-    // native releases cannot keep the installer asking for ever.
     [Fact]
     public async Task The_search_gives_up_at_the_page_cap()
     {
