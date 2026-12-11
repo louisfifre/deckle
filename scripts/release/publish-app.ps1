@@ -19,44 +19,23 @@
     action: Mail release / publish draft | -App mail -Publish | danger | Uploads a private draft GitHub Release of Deckle Mail.
 #>
 
-# The app payload is the publish folder, not a single file: the rationale sits
-# in the _IsPublishing PropertyGroup of Deckle.App.csproj. The speech model is
-# not shipped: the setup wizard provisions it per user.
-
 [CmdletBinding()]
 param(
-    # Which app of the suite: deckle (the published Deckle, installer and
-    # public release), folders (DeckleFolders.exe) or mail (DeckleMail.exe),
-    # each a portable ZIP for a private draft release. Checked below, not a
-    # [ValidateSet], as in build-run.ps1: the launcher reads an enumerated
-    # parameter as the script's variant.
     [string]$App = 'deckle',
 
-    # Build a specific repo or worktree instead of the one containing this
-    # script. Accepts any path — main repo or any git worktree root.
     [string]$Target,
 
-    # Output directory for the publish folder + produced ZIP. Defaults to a
-    # versioned subfolder under <RepoRoot>\artifacts\ (git-ignored). Never the
-    # system temp dir — build artefacts stay on the repo's volume, off C:.
     [string]$OutDir,
 
-    # Also publish the installer exe + the app ZIP (+ its .sha256 sidecar) as a
-    # GitHub Release tagged v$Version via gh. Requires gh authenticated against
-    # the repo's remote. The version is the vX.Y.Z tag HEAD carries; gh attaches
-    # to the commit only after every artifact has built successfully.
     [switch]$Publish,
 
-    # Optional release-notes file passed to `gh release create --notes-file`.
-    # Without it, the notes are generated from the commit history by
-    # scripts/git/changelog.ps1 (plain git log, no GitHub API).
     [string]$Notes
 )
 
 $ErrorActionPreference = 'Stop'
-$ScriptDir = $PSScriptRoot                                  # scripts/release/
-$ScriptsDir = Split-Path -Parent $ScriptDir                 # scripts/
-$GitDir = Join-Path $ScriptsDir 'git'                       # the versions pack
+$ScriptDir = $PSScriptRoot
+$ScriptsDir = Split-Path -Parent $ScriptDir
+$GitDir = Join-Path $ScriptsDir 'git'
 $LibDir = Join-Path $ScriptsDir 'lib'
 . (Join-Path $LibDir 'action-summary.ps1')
 . (Join-Path $LibDir 'native-console.ps1')
@@ -105,11 +84,6 @@ if ($Target) {
     $RepoRoot = Split-Path -Parent $ScriptsDir
 }
 
-# A standalone app (Folders, Mail) takes its own path and ends here: a portable
-# ZIP and its sha256, and with -Publish a private draft release under its own
-# tag. Nothing on this path builds an installer, marks a
-# release, touches CHANGELOG.md or makes anything public: the Deckle path below
-# keeps those acts.
 if ($App -cne 'deckle') {
     Write-OutputText -Text "Repo: $RepoRoot" -Role Muted
     $Version = Get-RepositoryVersion -Path $RepoRoot
@@ -125,9 +99,6 @@ if ($App -cne 'deckle') {
     $remoteUrl = & git -C $RepoRoot remote get-url origin 2>$null
     if ($LASTEXITCODE -eq 0 -and $remoteUrl -match 'github\.com[:/]([^/]+/[^/.]+)') { $OwnerRepo = $Matches[1] }
 
-    # The draft is checked before minutes of build: clean main, in step with
-    # origin, GitHub reachable, and no release under the app's tag yet. An
-    # existing one is left for the maintainer to look at, never replaced.
     if ($Publish) {
         Write-WorkflowStep -Output $WorkflowOutput -Message 'Fetch and validate release source'
         & git -C $RepoRoot fetch origin main --tags --prune
@@ -158,7 +129,6 @@ if ($App -cne 'deckle') {
     $ZipPath = Join-Path $OutDir $AppRelease.ZipName
     $ShaPath = Join-Path $OutDir $AppRelease.ShaName
 
-    # Through build-locked.ps1, which holds the machine to three builds at once.
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Publish (Release, win-x64, self-contained folder) through build-locked.ps1'
     $buildArguments = @(
         '-NoProfile', '-File', (Join-Path $ScriptsDir 'build-locked.ps1'),
@@ -239,11 +209,6 @@ if ($App -cne 'deckle') {
     return
 }
 
-# Once GitHub holds the public release, the repository records it: the
-# annotated tag release/vX.Y.Z goes on the released commit and is pushed, then
-# CHANGELOG.md is regenerated from the tags and committed, so the two records
-# cannot disagree. Called after the release is public, so a failure here is a
-# repair to make, never a reason to retract the release.
 function Register-PublishedRelease {
     param([Parameter(Mandatory)][string]$ReleaseSha)
 
@@ -262,11 +227,6 @@ function Register-PublishedRelease {
         if ($LASTEXITCODE -ne 0) { throw 'git commit of CHANGELOG.md failed after GitHub publication' }
     }
 
-    # The README pulse and its chart show the numbers of this release. The
-    # release commit carries the version tag and must stay HEAD until the
-    # release is public, so the pulse is committed here, beside the changelog
-    # and under the same push. update-readme-stats.ps1 only commits, never
-    # pushes. A failure here is a warning: the release is already public.
     $pulseScript = Join-Path $ScriptsDir 'update-readme-stats.ps1'
     try {
         & $pulseScript -Target $RepoRoot -Commit
@@ -289,10 +249,6 @@ $ProjectDir = Join-Path $RepoRoot 'src\Deckle.App'
 $Csproj     = Join-Path $ProjectDir 'Deckle.App.csproj'
 if (-not (Test-Path $Csproj)) { throw "csproj not found at $Csproj — is '$RepoRoot' a Deckle repo?" }
 
-# The version is the vX.Y.Z tag on HEAD, recorded by scripts/git/record-version.ps1
-# at the merge into main: a release is cut from the commit that carries it, and
-# the build reads the same tag. The reader throws its own sentence when HEAD
-# carries none.
 $Version = Get-RepositoryVersion -Path $RepoRoot
 Write-WorkflowStep -Output $WorkflowOutput -Message "Deckle v$Version"
 $tag       = "v$Version"
@@ -306,16 +262,11 @@ if ($LASTEXITCODE -eq 0 -and $remoteUrl) {
     if ($remoteUrl -match 'github\.com[:/]([^/]+/[^/.]+)') { $OwnerRepo = $Matches[1] }
 }
 
-# A public release is immutable input to remote machines: prove its source
-# before spending minutes in NativeAOT.
 if ($Publish) {
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Fetch and validate release source'
     & git -C $RepoRoot fetch origin main --tags --prune
     if ($LASTEXITCODE -ne 0) { throw "git fetch origin main --tags failed (code $LASTEXITCODE)" }
 
-    # A public release is marked by an annotated tag release/vX.Y.Z on its
-    # commit; the marks are the only record, read after the fetch so a mark
-    # pushed from another machine counts.
     $publishedTags = @(Get-DeckleReleaseTags -RepoRoot $RepoRoot)
     if (-not $publishedTags.Count) { throw 'No release/vX.Y.Z tag marks a public release' }
     $releaseRecorded = $publishedTags -contains $tag
@@ -339,10 +290,6 @@ if ($Publish) {
     }
     Write-WorkflowMessage -Output $WorkflowOutput -Message "GitHub access verified for $OwnerRepo"
 
-    # Reconcile before building. A previous run may have stopped after upload,
-    # tag publication, GitHub finalization, or local release recording. Remote
-    # artifacts are downloaded and verified so a retry never trusts metadata
-    # alone and never rebuilds or reuploads an existing release.
     $remoteReleaseJson = (& gh release view $tag --repo $OwnerRepo --json isDraft,assets,tagName,targetCommitish 2>$null) -join "`n"
     $remoteRelease = if ($LASTEXITCODE -eq 0) { $remoteReleaseJson | ConvertFrom-Json } else { $null }
     $recoveryPlan = Get-DeckleReleaseRecoveryPlan -Recorded $releaseRecorded -Release $remoteRelease
@@ -433,8 +380,6 @@ $SetupPath       = Join-Path $OutDir $SetupName
 $InstallerCsproj = Join-Path $RepoRoot 'src\Deckle.Installer\Deckle.Installer.csproj'
 $InstallerPubDir = Join-Path $OutDir 'installer'
 
-# Generate or validate the notes before the long builds: a changelog failure
-# is a source failure, found early.
 if ($Publish) {
     if (-not $Notes) {
         $Notes = Join-Path $OutDir 'release-notes.md'
@@ -446,14 +391,7 @@ if ($Publish) {
     }
 }
 
-# win-x64 via RuntimeIdentifierOverride, NOT `-r win-x64`. A plain RID
-# propagates to the ProjectReferences, landing each generated .pri under a
-# per-RID bin subfolder (bin\...\win-x64\). The head project's PRI merge then
-# looks for some of them at the non-RID path and fails with PRI252 — this is
-# WindowsAppSDK issue #3337. RuntimeIdentifierOverride is Microsoft's
-# documented workaround: it sets the RID without the path-splitting
-# propagation. SelfContained is forced (a RID no longer implies it since
-# .NET 6); the app is x64-only (<Platforms>x64</Platforms>).
+# Use RuntimeIdentifierOverride, not -r win-x64: a plain RID breaks the PRI merge with PRI252 (WindowsAppSDK#3337)
 Write-WorkflowStep -Output $WorkflowOutput -Message 'dotnet publish (Release, win-x64, self-contained folder)'
 $publishExitCode = Invoke-CapturedProcess -FilePath 'dotnet' -ArgumentList @(
     'publish', $Csproj,
@@ -467,19 +405,10 @@ $publishExitCode = Invoke-CapturedProcess -FilePath 'dotnet' -ArgumentList @(
 )
 if ($publishExitCode -ne 0) { throw "dotnet publish failed (code $publishExitCode)" }
 
-# A misconfigured publish drops these two files silently.
 $exe = Join-Path $PublishDir 'Deckle.exe'
 $pri = Join-Path $PublishDir 'Deckle.pri'
 if (-not (Test-Path $exe)) { throw "Deckle.exe missing from publish output — $exe" }
-# Deckle.pri carries every compiled XAML resource (.xbf) since WinAppSDK 1.8.
-# Without it the app launches windowless. EnableMsixTooling=true in the csproj
-# is what makes Publish emit it; treat its absence as a hard failure.
 if (-not (Test-Path $pri)) { throw "Deckle.pri missing — windowless app. Check EnableMsixTooling in the csproj." }
-# The Anytype gateway (ADR-0008) ships in Gateway\ beside Deckle.exe. Deckle
-# stages that folder and runs the copy, so the gateway must be self-sufficient:
-# the app's own self-contained runtime carries no ASP.NET Core, and a user
-# machine may have no .NET installed. The development build copies a
-# framework-dependent payload there instead (Deckle.App.csproj).
 Write-WorkflowStep -Output $WorkflowOutput -Message 'dotnet publish Anytype gateway (Release, win-x64, self-contained)'
 $gatewayCsproj = Join-Path (Split-Path (Split-Path $Csproj)) 'Deckle.Anytype.Gateway\Deckle.Anytype.Gateway.csproj'
 $gatewayDir = Join-Path $PublishDir 'Gateway'
@@ -501,19 +430,12 @@ if (-not (Test-Path (Join-Path $gatewayDir 'Deckle.Anytype.Gateway.exe'))) { thr
 $fileCount = (Get-ChildItem $PublishDir -Recurse -File).Count
 Write-WorkflowMessage -Output $WorkflowOutput -Message "publish folder OK — $fileCount files (Deckle.exe + Deckle.pri present)"
 
-# CreateFromDirectory (streaming) rather than Compress-Archive, which is slow
-# and memory-hungry on a publish folder of hundreds of files.
-# includeBaseDirectory:$false puts Deckle.exe at the zip root so the installer
-# extracts straight into the target folder.
 Write-WorkflowStep -Output $WorkflowOutput -Message "Compress to $ZipName"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(
     $PublishDir, $ZipPath,
     [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
-# Re-open the exact archive the installer will consume. This catches truncated
-# zips, missing root payload files, duplicate paths and archive traversal before
-# a checksum blesses the broken artifact.
 Assert-DeckleReleaseArchive -PublishDir $PublishDir -ZipPath $ZipPath
 Write-WorkflowMessage -Output $WorkflowOutput -Message 'release archive reopened and its payload contract verified'
 
@@ -522,15 +444,10 @@ $ZipBytes  = (Get-Item $ZipPath).Length
 $ZipSize   = [math]::Round($ZipBytes / 1MB, 2)
 Write-WorkflowMessage -Output $WorkflowOutput -Message "$ZipName ($ZipSize MB) sha256=$ZipSha256"
 
-# sha256sum -c compatible sidecar, so the installer (or a human) can verify the
-# download independently of the release body.
 Set-Content -Path $ShaPath -Value ('{0} *{1}' -f $ZipSha256, $ZipName) -Encoding ascii
 Write-WorkflowMessage -Output $WorkflowOutput -Message "$ShaName written"
 
-# NativeAOT links the installer stub here at publish: it needs the VC++ linker
-# on the maintainer's machine; a plain `dotnet build` only validates the IL.
-# `-r win-x64` is correct here: the installer has no PRI merge, so none of the
-# WinAppSDK RID quirk the app build dodges with RuntimeIdentifierOverride.
+# NativeAOT publish needs the VC++ linker on the machine; a plain dotnet build only validates the IL
 Write-WorkflowStep -Output $WorkflowOutput -Message 'dotnet publish installer (Release, win-x64, NativeAOT)'
 if (-not (Test-Path $InstallerCsproj)) { throw "Installer csproj not found at $InstallerCsproj" }
 $VsWhere = Add-VsWhereToProcessPath
@@ -545,8 +462,6 @@ $installerExitCode = Invoke-CapturedProcess -FilePath 'dotnet' -ArgumentList @(
 )
 if ($installerExitCode -ne 0) { throw "dotnet publish (installer) failed (code $installerExitCode)" }
 
-# The exe reads its own path at runtime (it copies itself as the uninstaller),
-# so the download name is free to carry the version and the arch.
 $InstallerBuilt = Join-Path $InstallerPubDir 'Deckle-Installer.exe'
 if (-not (Test-Path $InstallerBuilt)) { throw "Installer exe missing from publish output — $InstallerBuilt" }
 Copy-Item $InstallerBuilt $SetupPath -Force
@@ -572,15 +487,12 @@ Write-Host @"
 
 "@ -ForegroundColor Green
 
-# Publishing is the maintainer's act, never triggered by an agent.
 if ($Publish) {
     Write-WorkflowStep -Output $WorkflowOutput -Message "Publish GitHub Release v$Version"
     $tag    = "v$Version"
     $title  = "Deckle $tag"
     $headSha = (& git -C $RepoRoot rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw "git rev-parse HEAD failed (code $LASTEXITCODE)" }
-    # Asset order = upload order = display order on the release page: the
-    # installer exe first (the headline download), then the payload + its sha.
     $ghArgs = @(
         'release', 'create', $tag, $SetupPath, $ZipPath, $ShaPath,
         '--repo', $OwnerRepo,
@@ -601,8 +513,6 @@ if ($Publish) {
         Write-WorkflowMessage -Output $WorkflowOutput -Message "Existing draft release $tag found; validating it for resume"
     }
 
-    # Read the draft back from GitHub before it can become discoverable by the
-    # installer. Its source, names and byte sizes must match the local release.
     $remoteRelease = $remoteReleaseJson | ConvertFrom-Json
     $expectedAssets = @{
         $SetupName = $SetupBytes
@@ -620,11 +530,6 @@ if ($Publish) {
     Write-WorkflowMessage -Output $WorkflowOutput -Message "GitHub tag $tag published at release HEAD"
 
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Make the verified GitHub release public'
-    # A 0.x cut is a release, not a GitHub pre-release: SemVer's 0.x already says
-    # the surface may still move, and the pre-release flag (versioning convention)
-    # is kept for a suffixed build sent out for testing. "Latest" is claimed
-    # explicitly because the repo also carries native-v* tags, whose ordering
-    # against vX.Y.Z under GitHub's automatic rule is not something to rely on.
     & gh release edit $tag --repo $OwnerRepo --draft=false --latest
     if ($LASTEXITCODE -ne 0) {
         throw "GitHub draft finalization failed (code $LASTEXITCODE); the verified draft remains hidden"

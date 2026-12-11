@@ -9,26 +9,16 @@
 
 [CmdletBinding()]
 param(
-    # The version the notes are for, with or without the leading v. Without
-    # it, the version tag HEAD carries.
     [string]$Version,
 
-    # The published version the notes start from. Without it, the latest
-    # release/vX.Y.Z tag, the one publish-app.ps1 and changelog.ps1 read.
     [string]$Since,
 
-    # A sentence of your own for what the history cannot know. Passed to the
-    # model as a fact to put in the notes, in the right group.
     [string]$AlsoSay,
 
-    # The model alias or name passed to the CLI: a small one is enough.
     [string]$Model = 'haiku',
 
-    # Repository/worktree root. Defaults to the repo holding this script.
     [string]$Target,
 
-    # The command that stands for the Claude Code CLI. Tests name a stub here
-    # so that nothing is sent outside.
     [string]$ClaudeCommand = 'claude'
 )
 
@@ -60,8 +50,6 @@ trap {
     throw
 }
 
-# The prompt is the only thing that is ever sent: the lines of the history, the
-# sentence of -AlsoSay and the two versions. The placeholders are filled below.
 $PromptTemplate = @'
 You write the release notes of a desktop app, for the people who use it.
 
@@ -115,7 +103,6 @@ if (-not (Get-Command -Name $ClaudeCommand -ErrorAction SilentlyContinue)) {
     throw "The Claude Code CLI ('$ClaudeCommand') is not on PATH: install it and log in, then run this again."
 }
 
-# The version and the version it follows.
 $versionText = if ($Version) { ConvertTo-VersionText $Version 'Version' } else { Get-RepositoryVersion -Path $RepoRoot }
 $publishedTags = @(Get-DeckleReleaseTags -RepoRoot $RepoRoot)
 $latestPublished = if ($publishedTags.Count -gt 0) { $publishedTags[-1].TrimStart('v') } else { $null }
@@ -129,16 +116,11 @@ $sinceRef = @("refs/tags/v$sinceText", "refs/tags/release/v$sinceText") |
 if (-not $sinceRef) { throw "No tag v$sinceText or release/v$sinceText in this repository." }
 $endRef = if (Test-GitReference -Root $RepoRoot -Reference "refs/tags/v$versionText") { "refs/tags/v$versionText" } else { 'HEAD' }
 
-# The merge messages of main: first-parent merges only, subjects only, so no
-# body (conflict lists, trailers) travels.
 Write-WorkflowStep -Output $WorkflowOutput -Message "Read the merges of main from v$sinceText to $(if ($endRef -eq 'HEAD') { 'HEAD' } else { "v$versionText" })"
 $merges = @(Invoke-Git -Root $RepoRoot -Arguments @('log', '--first-parent', '--merges', '--reverse', '--format=%s', "$sinceRef..$endRef") -Failure 'git could not read the merges.' |
     ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($merges.Count -eq 0) { throw "No merge between v${sinceText} and v${versionText}: there is nothing to draft." }
 
-# The changelog section runs from the latest published version, so it is the
-# right one only when the notes start there too. Its heading carries the
-# repository address and is left out: only the group names and the lines go.
 $changelogLines = @()
 if ($sinceText -eq $latestPublished) {
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Read the changelog section'
@@ -162,10 +144,6 @@ $prompt = $PromptTemplate.
     Replace('{MERGES}', ($merges -join "`n")).
     Replace('{CHANGELOG}', $(if ($changelogLines.Count -gt 0) { $changelogLines -join "`n" } else { '(none)' }))
 
-# Headless, no tool, no session kept, no skill, no MCP server, no project file:
-# the model sees the prompt and nothing else. The prompt goes in by standard
-# input (it can pass the command-line limit), from a folder with nothing in it.
-# No API key: the CLI uses the login it already has.
 Write-WorkflowStep -Output $WorkflowOutput -Message "Ask the model ($Model) for the draft: $($merges.Count) merge line(s), $($changelogLines.Count) changelog line(s)"
 $cliArguments = @(
     '-p'
