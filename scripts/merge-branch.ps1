@@ -31,24 +31,6 @@
     order: 129
 #>
 
-# How it works:
-#   1. The gate tests what lands. The branch must already contain origin's
-#      main; a merge commit of such a branch into main has exactly the
-#      branch's tree, which git merge-tree confirms before main moves.
-#   2. The steps are those of the win-serv verdict (verify-branch-server.ps1),
-#      run here because the self-check needs the maintainer's interactive
-#      session. The first red step ends the run; the steps after it are
-#      "never seen".
-#   3. A flaky test blocks everything until it is fixed, so a red is never
-#      rerun into a green: every run that reached the tests is kept in the
-#      repository's git folder (deckle-merge-gate\history.jsonl, shared by the
-#      worktrees, never committed). A check that failed once and passed once on
-#      the same tree is unstable, and the gate refuses until the tree changes.
-#   4. A self-check whose captures are blank saw nothing (the screen off, the
-#      session locked), and one that fails while the session is locked says
-#      nothing of the code: it is "not measured", stays out of that record,
-#      and still refuses the merge, saying to turn the screen on and unlock.
-
 [CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Branch,
@@ -73,7 +55,6 @@ function Invoke-Git([string]$Repo, [string[]]$Arguments) {
     return $out
 }
 
-# --- Which branch, which worktree, which main ----------------------------
 $here = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
 $worktrees = @{}
 $primary = $null
@@ -104,7 +85,6 @@ if (-not $NoMerge) {
     if (@(& git -C $main status --porcelain --untracked-files=no).Count -gt 0) { Stop-NotRun "$main has uncommitted changes on main." }
 }
 
-# The gate tests what lands only when the branch already holds origin's main.
 & git -C $repo fetch --quiet origin main 2>$null
 $fetched = $LASTEXITCODE -eq 0
 $originMain = "$(Invoke-Git $repo @('rev-parse', 'refs/remotes/origin/main'))".Trim()
@@ -132,7 +112,6 @@ $ran = [System.Collections.Generic.List[string]]::new()
 $failed = [System.Collections.Generic.List[string]]::new()
 $details = [System.Collections.Generic.List[string]]::new()
 $red = $null
-# The self-check that could not see its windows (see Get-GateSelfCheckState).
 $unmeasured = $null
 
 function Add-Row([string]$Check, [string]$Proof, [string]$State) {
@@ -146,7 +125,6 @@ function Invoke-Logged([string]$Log, [string[]]$Arguments) {
 function Get-Seconds([datetime]$From) { [int]((Get-Date) - $From).TotalSeconds }
 $buildLocked = Join-Path $repo 'scripts\build-locked.ps1'
 
-# --- Build ------------------------------------------------------------------
 $stepStart = Get-Date
 Write-Host 'merge gate: building Deckle.Tests.sln...'
 $log = Join-Path $runDir 'build.log'
@@ -162,7 +140,6 @@ else {
     Add-Row 'Build of Deckle.Tests.sln' "build-locked.ps1, $(Get-Seconds $stepStart) s" 'green'
 }
 
-# --- C# tests ---------------------------------------------------------------
 if (-not $red) {
     $stepStart = Get-Date
     $ran.Add('tests')
@@ -171,7 +148,6 @@ if (-not $red) {
     $trxDir = Join-Path $runDir 'trx'
     $code = Invoke-Logged $log @('-File', $buildLocked, '-Test', '-Project', 'Deckle.Tests.sln',
         '--no-build', '--logger', 'trx', '--results-directory', $trxDir)
-    # The TRX files name each failed test with its message, one file per suite.
     $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
     $trx = @(Get-ChildItem -LiteralPath $trxDir -Filter *.trx -ErrorAction SilentlyContinue)
     $total = 0; $passed = 0; $failedCount = 0
@@ -192,7 +168,6 @@ if (-not $red) {
     $proof = "$passed passed, $($total - $passed - $failedCount) skipped, $failedCount failed in $($trx.Count) suites, $(Get-Seconds $stepStart) s"
     if ($code -ne 0 -or $failedCount -gt 0 -or $trx.Count -eq 0) {
         $red = 'tests'
-        # A crashed test host leaves no failed result: it is named by its step.
         if (@($failed | Where-Object { $_ -like 'tests: *' }).Count -eq 0) {
             $failed.Add('tests: the test run')
             Get-Content -LiteralPath $log | Where-Object { $_ -match 'error|crash|aborted|exited' } | Select-Object -Last 5 | ForEach-Object { $details.Add("  $($_.Trim())") }
@@ -205,7 +180,6 @@ if (-not $red) {
 }
 else { Add-Row 'Every C# test (Deckle.Tests.sln)' "not run: $red was red" 'never seen' }
 
-# --- PowerShell tests -------------------------------------------------------
 if (-not $red) {
     $stepStart = Get-Date
     $ran.Add('scripts')
@@ -229,7 +203,6 @@ if (-not $red) {
 }
 else { Add-Row 'Every PowerShell test (scripts/tests)' "not run: $red was red" 'never seen' }
 
-# --- Rust tests of each crate the branch changes ----------------------------
 $base = if ($originMain) { "$(Invoke-Git $repo @('merge-base', $originMain, $sha))".Trim() } else { '' }
 $changed = if ($base) { @(Invoke-Git $repo @('diff', '--name-only', $base, $sha)) } else { @() }
 $crates = @(Get-GateTouchedCrates -RepoRoot $repo -ChangedPaths $changed)
@@ -246,7 +219,6 @@ foreach ($crate in $crates) {
     if ($result.State -eq 'red') { $red = $step }
 }
 
-# --- Self-check of each app the branch changes -----------------------------
 $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths $changed)
 if ($apps.Count -eq 0) { Write-Host 'merge gate: the branch changes no app, so no self-check runs.' }
 foreach ($app in $apps) {
@@ -265,7 +237,6 @@ foreach ($app in $apps) {
     $proof = "self-check.ps1 -App $($app.App), $(Get-Seconds $stepStart) s, captures in $out"
     $state = Get-GateSelfCheckState -ExitCode $code -Log @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue) -DesktopHidden:$locked
     if ($state -eq 'not measured') {
-        # Neither red nor green: it leaves the stability record, as a step never reached.
         [void]$ran.Remove($step)
         $unmeasured = $step
         $why = if ($locked) { 'the session was locked or had no desktop' } else { 'its captures were blank' }
@@ -281,8 +252,6 @@ foreach ($app in $apps) {
     else { Add-Row $check $proof 'green' }
 }
 
-# --- Unstable checks --------------------------------------------------------
-# Only a run that reached the tests is kept: a red build is not a test result.
 $unstable = @()
 if ($ran.Count -gt 0) {
     $gitDir = "$(Invoke-Git $repo @('rev-parse', '--path-format=absolute', '--git-common-dir'))".Trim()
@@ -301,7 +270,6 @@ if ($ran.Count -gt 0) {
     }
 }
 
-# --- Verdict ----------------------------------------------------------------
 $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
 Write-Host ''
 Format-GateTable -Rows $rows | ForEach-Object { Write-Host $_ }
@@ -327,8 +295,6 @@ if ($NoMerge) {
     exit 0
 }
 
-# --- Merge ------------------------------------------------------------------
-# The branch, main and origin's main must be where the gate left them.
 & git -C $main fetch --quiet origin main 2>$null
 if ($LASTEXITCODE -ne 0) { Stop-NotRun 'GREEN, but origin could not be fetched again; nothing was merged.' }
 $mainSha = "$(Invoke-Git $main @('rev-parse', 'main'))".Trim()

@@ -1,36 +1,12 @@
 # verify-branch-server.ps1 - The half of verify-branch.ps1 that runs on the verification machine.
-#
-# verify-branch.ps1 pushes a commit into a repository of its own on the
-# verification machine (win-serv), then extracts this file from that very
-# commit and runs it there, so the machine never keeps a copy to update by
-# hand. This script checks the commit out, builds Deckle.Tests.sln, runs
-# every automatic test (the C# suites through dotnet test, the PowerShell
-# suites under scripts/tests) and prints a short verdict that names the commit.
-#
-# The verdict is the machine's: green only when the build, every C# test and
-# every PowerShell suite pass. The UI self-check is not part of it, because
-# it needs an interactive Windows session that the verification machine does
-# not have; the verdict says so on every run.
-#
-# Keep this file ASCII: the PC extracts it with `git show` through a shell
-# whose console code page is not UTF-8.
-#
-# No Header on purpose: it runs only on the verification machine, called by
-# verify-branch.ps1 with a commit to verify.
-#
-# Exit code: 0 green, 1 red, 2 no verdict (setup error), 3 busy.
 
 [CmdletBinding(PositionalBinding = $false)]
 param(
-    # The full commit hash to verify. It must already be in the repository.
     [Parameter(Mandatory)]
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$Sha,
-    # The branch name, for the messages only: the commit is what is verified.
     [string]$Branch = '(unnamed)',
-    # Where the repository, the run logs and the state file live.
     [string]$Root = (Join-Path $env:LOCALAPPDATA 'deckle-verify'),
-    # How many run folders to keep; older ones are deleted at each run.
     [int]$KeepRuns = 10
 )
 
@@ -44,12 +20,6 @@ function Write-Verdict([string]$Color, [string]$Text) {
     Write-Host $Text -ForegroundColor $Color
 }
 
-# --- One verification at a time --------------------------------------------
-# A full run peaks at about 6.2 GB on a 7.9 GB machine (measured 2026-11-17),
-# so two at once would not fit: a second request is refused, not queued, so
-# its caller learns at once and nothing waits on a dropped SSH connection.
-# A mutex rather than a lock file: a run killed with its SSH session abandons
-# the mutex, and the next request takes it over instead of finding a stale file.
 $lock = [System.Threading.Mutex]::new($false, 'Global\Deckle.Verify')
 $held = $false
 try {
@@ -69,17 +39,9 @@ try {
     [pscustomobject]@{ branch = $Branch; sha = $Sha; started = $started.ToString('yyyy-MM-dd HH:mm:ss'); pid = $PID } |
         ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding utf8
 
-    # Old run folders go, so the disk does not fill up run after run.
     Get-ChildItem -LiteralPath (Join-Path $Root 'runs') -Directory | Sort-Object Name -Descending |
         Select-Object -Skip $KeepRuns | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-    # --- The run's own token ----------------------------------------------
-    # An administrator's SSH token has SeBackupPrivilege and its kin enabled;
-    # .NET opens folders with backup semantics, so Deckle Folders tests that deny
-    # a folder listing read it anyway and fail (measured 2026-11-17). They are
-    # disabled in this process before any child starts: a child inherits a
-    # copy of this token, so dotnet and the test hosts see files as a standard
-    # desktop user does.
     Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 public static class DeckleVerifyPrivileges {
@@ -103,13 +65,12 @@ public static class DeckleVerifyPrivileges {
         if (-not [DeckleVerifyPrivileges]::Disable($name)) { throw "Could not disable $name in the run's token." }
     }
 
-    # English tool output, so the logs read the same on every machine.
     $env:DOTNET_CLI_UI_LANGUAGE = 'en'
     $env:DOTNET_NOLOGO = '1'
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
     $steps = [System.Collections.Generic.List[string]]::new()
-    $red = $null          # the failing step, once one fails
+    $red = $null
     $details = [System.Collections.Generic.List[string]]::new()
     $logPath = $null
 
@@ -119,10 +80,6 @@ public static class DeckleVerifyPrivileges {
     }
     function Get-Seconds { [int]((Get-Date) - $script:stepStart).TotalSeconds }
 
-    # --- Checkout ---------------------------------------------------------
-    # The working tree is forced to the commit and every untracked or ignored
-    # file is removed except artifacts/, the build output: keeping it makes
-    # the next build incremental (about 3 min 50 instead of 5 min 40).
     $script:stepStart = Get-Date
     Push-Location $repo
     try {
@@ -134,7 +91,6 @@ public static class DeckleVerifyPrivileges {
     } finally { Pop-Location }
     $steps.Add("checkout $(Get-Seconds) s")
 
-    # --- Build ------------------------------------------------------------
     $script:stepStart = Get-Date
     $logPath = Join-Path $runDir 'build.log'
     Push-Location $repo
@@ -148,7 +104,6 @@ public static class DeckleVerifyPrivileges {
         if ($errors.Count -eq 0) { Get-Content -LiteralPath $logPath -Tail 5 | ForEach-Object { $details.Add("  $_") } }
     }
 
-    # --- C# tests ---------------------------------------------------------
     $testSummary = ''
     if (-not $red) {
         $script:stepStart = Get-Date
@@ -161,8 +116,6 @@ public static class DeckleVerifyPrivileges {
         } finally { Pop-Location }
         $steps.Add("tests $(Get-Seconds) s")
 
-        # The TRX files are the structured result, one per suite: they name
-        # each failed test with its message, whatever the console printed.
         $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
         $trx = @(Get-ChildItem -LiteralPath $trxDir -Filter *.trx -ErrorAction SilentlyContinue)
         $total = 0; $passed = 0; $failedCount = 0
@@ -172,7 +125,6 @@ public static class DeckleVerifyPrivileges {
             $counters = (Select-Xml -Xml $xml -XPath '//t:ResultSummary/t:Counters' -Namespace $ns).Node
             if ($counters) {
                 $total += [int]$counters.total; $passed += [int]$counters.passed
-                # An error, a timeout or an abort is no pass either.
                 $failedCount += [int]$counters.failed + [int]$counters.error + [int]$counters.timeout + [int]$counters.aborted
             }
             foreach ($node in (Select-Xml -Xml $xml -XPath "//t:UnitTestResult[@outcome='Failed']" -Namespace $ns)) {
@@ -180,8 +132,6 @@ public static class DeckleVerifyPrivileges {
                 $failures.Add([pscustomobject]@{ name = $node.Node.testName; message = "$message" })
             }
         }
-        # Skipped tests are skipped by their own code (a Skip reason or a
-        # condition the test checks); they are counted, not judged.
         $testSummary = "$passed tests passed, $($total - $passed - $failedCount) skipped, $failedCount failed in $($trx.Count) suites"
         if ($code -ne 0 -or $failures.Count -gt 0 -or $trx.Count -eq 0 -or $failedCount -gt 0) {
             $red = 'tests'
@@ -193,8 +143,6 @@ public static class DeckleVerifyPrivileges {
             }
             if ($failures.Count -gt 10) { $details.Add("  ... and $($failures.Count - 10) more failed tests") }
             if ($failures.Count -eq 0) {
-                # A crashed test host or a suite that never started leaves no
-                # failed result: the end of the log is then the only clue.
                 if ($trx.Count -eq 0) { $details.Add('  No test result was written.') }
                 Get-Content -LiteralPath $logPath | Where-Object { $_ -match 'error|crash|aborted|exited' } |
                     Select-Object -Last 5 | ForEach-Object { $details.Add("  $($_.Trim())") }
@@ -202,9 +150,6 @@ public static class DeckleVerifyPrivileges {
         }
     }
 
-    # --- PowerShell tests -------------------------------------------------
-    # The suites under scripts/tests are plain scripts that throw on a broken
-    # assertion; each one runs in its own pwsh and fails on a non-zero exit.
     $scriptSummary = ''
     if (-not $red) {
         $script:stepStart = Get-Date
@@ -233,7 +178,6 @@ public static class DeckleVerifyPrivileges {
         }
     }
 
-    # --- Verdict ----------------------------------------------------------
     $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
     $verdict = [pscustomobject]@{
         verdict   = if ($red) { 'red' } else { 'green' }

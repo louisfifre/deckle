@@ -20,8 +20,6 @@ param()
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
-# The primary checkout holds prod\; a worktree's own folder never does, so the
-# prod copy is found from the common git directory, not from this checkout.
 $commonDir = & git -C $RepoRoot rev-parse --path-format=absolute --git-common-dir 2>$null
 $primaryRoot = if ($LASTEXITCODE -eq 0 -and $commonDir) { Split-Path -Parent ([string]$commonDir).Trim() } else { $RepoRoot }
 $prodRoot = Join-Path $primaryRoot 'prod'
@@ -37,8 +35,6 @@ function Format-Age {
     return '{0}d' -f [int][Math]::Floor($span.TotalDays)
 }
 
-# A path under the prod copy, a worktree or the primary checkout reads better
-# by the folder that names it than as a full path.
 function Get-PlaceName {
     param([string]$Path)
 
@@ -97,7 +93,6 @@ foreach ($process in $processes) {
             }
         }
         'pwsh.exe' {
-            # Only the repository's build entry points: other shells are noise.
             if ($line -match 'scripts[\\/](?<script>build-locked|build-run|self-check|deploy-prod)\.ps1') {
                 $row.What = "$($Matches['script']).ps1 $(Get-ProjectName -CommandLine $line)"
                 $waiting += $row

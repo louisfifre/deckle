@@ -20,14 +20,10 @@
 
 [CmdletBinding()]
 param(
-    # Repository/worktree root. Defaults to the repo holding this script.
     [string]$Target,
 
-    # Override the README path. Mostly useful for tests.
     [string]$ReadmePath,
 
-    # Commit the generated root README and its chart files locally when they
-    # change. Never pushes.
     [switch]$Commit
 )
 
@@ -133,8 +129,6 @@ if ($Commit) {
 
     $readmeDirty = @(Invoke-Git diff --name-only -- README.md).Count -gt 0
     if ($readmeDirty) {
-        # git writes the committed README as UTF-8; decode it as UTF-8 whatever
-        # the console's output encoding is, then put that encoding back.
         $previousEncoding = [Console]::OutputEncoding
         try {
             [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -193,17 +187,6 @@ foreach ($path in (Invoke-Git ls-files)) {
 }
 Write-WorkflowMessage -Output $WorkflowOutput -Message ("{0} tracked text files / {1} current lines" -f (Format-Count $trackedTextFiles), (Format-Count $trackedTextLines))
 
-# One point per day over the last 26 weeks (182 days, the last one being
-# today), drawn as the 7-day rolling mean of commits per day: a smooth line
-# with a soft area under it. The accent is the logo's rest-gradient violet
-# (logo/palettes.md): #6366FF on a light page, #8B5CFF on a dark one. The
-# drawing is an SVG because a README can only show images; it is 100% wide and
-# a fixed height, with only the curve stretching. No script, no style block,
-# no font file: system fonts only.
-#
-# The height is a square-root scale: one very busy stretch would otherwise
-# flatten every other week to a line near the floor. Nothing is capped or
-# hidden; the curve keeps its order and the peak keeps the full height.
 function Get-DailyMeans {
     param([string[]]$CommitDates, [int]$Days, [int]$Window)
 
@@ -232,8 +215,6 @@ function Format-Coordinate {
     return $Value.ToString('0.##', $Culture)
 }
 
-# Catmull-Rom through the points, written as cubic Beziers. Control points
-# stay between the top and the baseline so the curve never leaves the chart.
 function ConvertTo-SmoothPath {
     param([double[]]$X, [double[]]$Y, [double]$Top, [double]$Bottom)
 
@@ -264,17 +245,6 @@ function New-PulseChartSvg {
     $peak = [double]($means | Measure-Object -Maximum).Maximum
     $peakIndex = [array]::IndexOf($means, $peak)
 
-    # The picture holds the curve, its area and the peak marker, nothing that
-    # must keep its shape: it has a viewBox and no width or height, so it fills
-    # the box the README gives it and stretches freely (preserveAspectRatio
-    # none). The strokes keep their thickness (non-scaling-stroke). The README
-    # gives it a height of 40 pixels, so one unit of y is one pixel. Room is
-    # left in the box so that the stroke and the marker are never clipped: the
-    # curve spans y 5 to 37 (the marker, 4 pixels of radius, needs 4 above the
-    # peak) and x 12 to 788 (the same 1.5 percent each side as the labels'
-    # column edge). The marker is a zero-length path with a round cap, so it
-    # stays round whatever the stretch; a circle would become an ellipse. The
-    # background is left transparent. The text lives in the label pictures.
     $boxWidth = 800; $boxHeight = 40
     $left = 12; $right = 788
     $curveTop = 5; $curveBottom = 37
@@ -314,11 +284,6 @@ function New-PulseChartSvg {
     return (($lines -join "`n") + "`n")
 }
 
-# One label of the pulse as a picture of fixed size: the browser scales it
-# uniformly, so the text never gets squeezed. It is as wide as its text needs
-# (the character count times a safe allowance per character, since the fonts
-# differ from one system to the next) and the text is anchored to the side the
-# label is pinned to, so any spare room falls on the side facing the middle.
 function Get-PulseLabelSize {
     param([Parameter(Mandatory)][string]$Text)
     return [pscustomobject]@{ Width = [int][math]::Ceiling($Text.Length * $PulseFontSize * 0.65) + 4; Height = $PulseLabelHeight }
@@ -386,9 +351,6 @@ function Get-PulsePicture {
     ) -join "`n"
 }
 
-# Pictures that must keep their shape are fixed-size images floated to the side
-# they are pinned to; only the curve is 100% wide. No style, no class: only
-# what the README sanitizer keeps.
 function Get-PulseLabelPicture {
     param([string]$Kind, [string]$Align, [string]$Alt)
     $size = Get-PulseLabelSize -Text $labelTexts[$Kind]

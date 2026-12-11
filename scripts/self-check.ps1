@@ -90,11 +90,8 @@
 
 [CmdletBinding()]
 param(
-    # deckle, mail, folders, movies or projects; checked below, not a [ValidateSet]: the script's one
-    # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [string]$Only,
-    # system or render; checked below like App, for the same reason.
     [string]$Capture = 'system',
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
@@ -124,7 +121,6 @@ if ($DataRoot) {
 }
 
 $RepoRoot = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
-# The six executables of the suite: project folder, executable name.
 $apps = @{
     deckle   = @{ Project = 'Deckle.App'; Exe = 'Deckle.exe' }
     mail     = @{ Project = 'Deckle.Mail.App'; Exe = 'DeckleMail.exe' }
@@ -141,21 +137,12 @@ if (-not (Test-Path -LiteralPath $ExePath)) {
     exit 1
 }
 
-# A run folder of its own, so two runs never share a log or a report. The
-# process id tells apart two runs started in the same second, which the queue
-# below makes ordinary.
 $RunName = "$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')_$PID"
 $RunRoot = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-self-check\$RunName"
 if (-not $GivenDataRoot) { $DataRoot = Join-Path $RunRoot 'data' }
 if (-not $OutputFolder) { $OutputFolder = Join-Path $RunRoot 'out' }
 New-Item -ItemType Directory -Force -Path $DataRoot, $OutputFolder | Out-Null
 
-# What the fresh root needs: nothing. The mode never opens the first-run wizard,
-# and with no module choice on disk every module counts as present, so every
-# settings page is registered, which is what the walk must see. The app writes
-# the one setting it needs (Developer mode) in its own root. Nothing is copied
-# from the maintainer's root: Anytype data, telemetry, the personal dictionary
-# and secrets.dat stay where they are.
 if ($LinkModels) {
     $source = Join-Path (Join-Path $env:LOCALAPPDATA 'Deckle') 'models'
     if (Test-Path -LiteralPath $source) {
@@ -167,8 +154,6 @@ function Get-OtherDeckleIds([int]$Except) {
     @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $Except } | ForEach-Object { $_.Id } | Sort-Object)
 }
 
-# DECKLE_DATA_ROOT goes to the child's environment only: this process, and the
-# shell that called it, keep theirs.
 $psi = [System.Diagnostics.ProcessStartInfo]::new($ExePath)
 $psi.UseShellExecute = $false
 $psi.WorkingDirectory = Split-Path -Parent $ExePath
@@ -186,10 +171,6 @@ $psi.Environment['DECKLE_DATA_ROOT'] = $DataRoot
 
 Write-Host "self-check: $ExePath"
 Write-Host "self-check: data root $DataRoot"
-# The guard: the run must never be seen nor take the focus. While the app runs,
-# this script samples every 20 ms which window has the foreground and where the
-# app's visible windows stand. A foreground window owned by the app, or a window
-# rectangle that touches a monitor, is a failure whatever the report says.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System;
@@ -241,16 +222,6 @@ $guardViolations = [System.Collections.Generic.List[string]]::new()
 $foregroundSeen = [System.Collections.Generic.HashSet[long]]::new()
 $windowsSeen = 0
 
-# One self-check at a time on this machine, whatever the session or the
-# worktree. The run compares the other Deckle processes before and after, so
-# that a run which touched the resident app shows: a second self-check starting
-# or ending in between is one more Deckle process, and failed that comparison
-# for a run that had touched nothing (2026-11-12, two sessions checking at
-# once). The runs queue behind one named mutex, as the builds do in
-# build-locked.ps1, and for the same reason a mutex: a killed run abandons it
-# and the next one takes it over. The wait is not counted in -TimeoutSeconds,
-# which times the app alone. A worktree still on an older copy of this script
-# does not queue, and can still fail a run here.
 $queue = [System.Threading.Mutex]::new($false, 'Global\Deckle.SelfCheck')
 $queueHeld = $false
 try {
@@ -269,10 +240,6 @@ try {
     $foregroundBefore = [DeckleSelfCheckGuard]::Foreground()
     [void]$foregroundSeen.Add($foregroundBefore)
 
-    # A screen that turns off during the walk blanks every system capture
-    # (2026-11-30): the run asks the system to keep it on while the app walks,
-    # and lets it go after. It cannot be relied on to turn on a screen that is
-    # already off, so a blank run is still judged void.
     [DeckleSelfCheckGuard]::KeepDisplayOn($true)
     $process = [System.Diagnostics.Process]::Start($psi)
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
@@ -297,10 +264,8 @@ try {
     [void]$foregroundSeen.Add($foregroundAfter)
     $timedOut = -not $process.HasExited
     if ($timedOut) {
-        # The tree: a hung app may have started helpers.
         try { $process.Kill($true) } catch { }
     }
-    # Until the process is gone, so the next run in the queue does not count it.
     $process.WaitForExit(10000) | Out-Null
     $exitCode = if ($timedOut) { $null } else { $process.ExitCode }
     $childId = $process.Id
@@ -312,7 +277,6 @@ try {
     $queue.Dispose()
 }
 
-# Known process-death codes, named so the summary says what happened.
 $crashNames = @{
     'C00000FD' = 'stack overflow'
     'C0000005' = 'access violation'
@@ -362,15 +326,12 @@ else {
     }
 }
 
-# With no resident Deckle both lists are empty, and Compare-Object refuses a
-# null reference set: compare only when there is something to compare.
 $Before = @($Before)
 $After = @($After)
 if ($Before.Count -ne $After.Count -or ($Before.Count -gt 0 -and (Compare-Object $Before $After))) {
     $failures.Add("the other Deckle processes changed during the run: before [$($Before -join ', ')], after [$($After -join ', ')].")
 }
 
-# Summary.
 Write-Host ''
 if ($report -and $report.only) {
     Write-Host "target: $($report.only) only; the other windows and the microphone were not checked"
@@ -394,18 +355,14 @@ foreach ($f in $failures) { Write-Host "FAILED: $f" -ForegroundColor Red }
 Write-Host "report: $ReportPath"
 
 if (-not $KeepData) {
-    # A junction goes first so the removal never follows it into the maintainer's folders.
     foreach ($folder in 'native', 'models') {
         $link = Join-Path $DataRoot $folder
         if (Test-Path -LiteralPath $link) { (Get-Item -LiteralPath $link).Delete() }
     }
-    # Held open for a moment by the app's last writes; a leftover temp folder is harmless.
     try { Remove-Item -LiteralPath $DataRoot -Recurse -Force -ErrorAction Stop } catch { }
 }
 
 if ($failures.Count -gt 0) {
-    # Void is a verdict of the report: the app said it measured a value that
-    # cannot be true. A crash or a timeout is failed whatever the report holds.
     if ($report -and $report.outcome -eq 'void' -and $exitCode -eq 1 -and -not $timedOut) {
         Write-Host 'self-check: VOID' -ForegroundColor Red
         exit 1

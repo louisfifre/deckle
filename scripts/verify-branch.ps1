@@ -17,30 +17,10 @@
     action: Verify branch |
 #>
 
-# How it works:
-#   1. The commit is the branch's tip on this machine; the worktree that holds
-#      the branch must be clean, so what is verified is what is committed.
-#   2. git push sends it over SSH, with the version tags it reaches (a build
-#      refuses to run without one), to refs/heads/verify/<branch> of
-#      %LOCALAPPDATA%\deckle-verify\deckle on the verification machine. That
-#      repository is created on the first run and belongs to this script
-#      alone: the machine's working clone of Deckle is fetched on a schedule
-#      and used by the sessions hosted there.
-#   3. One SSH call extracts scripts/verify-branch-server.ps1 from the pushed
-#      commit and runs it, so the machine keeps no copy to update by hand. It
-#      takes the machine's single verification slot, checks the commit out,
-#      builds, tests and prints the verdict, which this script relays.
-#
-# The verdict names the full commit hash. A later commit needs its own run.
-
 [CmdletBinding(PositionalBinding = $false)]
 param(
-    # The branch to verify. The branch checked out in -Target by default.
     [string]$Branch,
-    # The worktree to read the branch from. The checkout this script lives in
-    # by default.
     [string]$Target,
-    # The SSH host of the verification machine, as ~/.ssh/config names it.
     [string]$Server = 'win-serv'
 )
 
@@ -55,7 +35,6 @@ function Stop-NoVerdict([string]$Message) {
 
 $repo = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { Split-Path -Parent $PSScriptRoot }
 
-# --- Which commit ---------------------------------------------------------
 if (-not $Branch) {
     $Branch = (& git -C $repo symbolic-ref --quiet --short HEAD 2>$null)
     if (-not $Branch) { Stop-NoVerdict "$repo is not on a branch (detached HEAD). Name one with -Branch." }
@@ -64,9 +43,6 @@ $sha = (& git -C $repo rev-parse --verify --quiet "refs/heads/$Branch^{commit}" 
 if (-not $sha) { Stop-NoVerdict "No local branch named '$Branch' in $repo." }
 $sha = $sha.Trim()
 
-# The worktree that holds the branch, if any, must have nothing uncommitted:
-# the machine verifies the commit, and a green verdict must speak of what the
-# person sees in that worktree.
 $holder = $null
 $current = $null
 foreach ($line in (& git -C $repo worktree list --porcelain)) {
@@ -82,11 +58,6 @@ if ($holder) {
 
 Write-Host "Verifying $Branch at $sha on $Server..." -ForegroundColor DarkGray
 
-# --- Send it --------------------------------------------------------------
-# The path is the verification machine's %LOCALAPPDATA%\deckle-verify; the
-# SSH account is the one that owns it. The SSH default shell there is
-# PowerShell 7, so the remote commands below go as -EncodedCommand: nested
-# quoting through ssh does not survive.
 function ConvertTo-RemoteCommand([string]$Script) {
     "pwsh -NoProfile -NonInteractive -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Script)))"
 }
@@ -112,9 +83,6 @@ if ($LASTEXITCODE -ne 0) {
 }
 $sent = [int]((Get-Date) - $started).TotalSeconds
 
-# --- Verify it ------------------------------------------------------------
-# The server script comes from the pushed commit itself, written to a file of
-# its own so two requests never share one. It is deleted once it has run.
 $run = @"
 `$ErrorActionPreference = 'Stop'
 `$root = Join-Path `$env:LOCALAPPDATA 'deckle-verify'
@@ -126,8 +94,6 @@ try {
     exit `$LASTEXITCODE
 } finally { Remove-Item -LiteralPath `$runner -ErrorAction SilentlyContinue }
 "@
-# Keep-alives every 30 s: a run lasts minutes and prints almost nothing until
-# its verdict, and a dropped connection stops the run on the machine with it.
 $output = [System.Collections.Generic.List[string]]::new()
 & ssh -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 $Server (ConvertTo-RemoteCommand $run) |
     ForEach-Object {
@@ -138,9 +104,6 @@ $output = [System.Collections.Generic.List[string]]::new()
     }
 $sshCode = $LASTEXITCODE
 
-# The verdict is read from the output, not from the exit code: the SSH
-# default shell on the machine is a pwsh -c that turns every failure into 1.
-# A verdict counts only when it names the commit this run sent.
 $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
 $verdictLine = $output | Where-Object { $_ -match '^(GREEN|RED|BUSY|NO VERDICT)\s' } | Select-Object -First 1
 $code = switch -Regex ($verdictLine) {

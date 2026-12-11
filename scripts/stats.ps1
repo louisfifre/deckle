@@ -13,34 +13,22 @@
 
 [CmdletBinding()]
 param(
-    # Override the target worktree. Defaults to the repo containing
-    # this script (two levels up: scripts/maintenance -> scripts -> repo root).
     [string]$Target,
 
-    # Files at or above this raw-line count are shown as watch items.
     [int]$WatchThreshold = 500,
 
-    # Files at or above this raw-line count are shown as too large.
     [int]$TooLargeThreshold = 1000,
 
-    # C# files are judged on effective source lines rather than formatting and
-    # comments. Raw lines remain visible alongside this measure.
     [int]$CSharpWatchThreshold = 400,
 
     [int]$CSharpTooLargeThreshold = 600,
 
-    # .resw files at or above this key count are shown as resource inventories.
     [int]$ResourceWatchThreshold = 300,
 
-    # .resw files at or above this key count are considered oversized inventories.
     [int]$ResourceTooLargeThreshold = 500,
 
-    # Write module and file inventory to this JSON path in addition to
-    # the console output.
     [string]$Json,
 
-    # Return the measured summary without rendering the long console report.
-    # Used by the interactive maintenance surface.
     [switch]$PassThru
 )
 
@@ -645,8 +633,6 @@ $tot = [pscustomobject]@{
     ReswKeys = ($rows | Measure-Object -Property ReswKeys -Sum).Sum
 }
 
-# Git defines the file boundary: ignored workspace data stays out, and tracked
-# links are counted without traversal.
 $moduleTypeRows = @(Get-FileTypeRows -Files $moduleFiles)
 $moduleRootPaths = @($csprojs | ForEach-Object { $_.Directory.FullName })
 $repoTypeFiles = @(Get-RepoTypeFiles -ExcludedRoots $moduleRootPaths)

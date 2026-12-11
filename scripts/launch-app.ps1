@@ -23,9 +23,6 @@
 
 [CmdletBinding()]
 param(
-    # Which app of the suite: deckle (the published Deckle), mail, folders, movies or browser.
-    # deckle, mail, folders, movies or browser; checked below, not a [ValidateSet]: the script's one
-    # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
     [ValidateSet('Release','Debug')]
     [string]$Configuration = 'Release',
@@ -58,8 +55,6 @@ trap {
             Executable    = $ExePath
             Error         = $_.Exception.Message
         })
-    # `throw $_`, not a bare `throw`: in a trap a bare throw raises a new error whose
-    # message is "ScriptHalted" and the real one never reaches the caller.
     throw $_
 }
 
@@ -78,7 +73,6 @@ $ProcessName = [System.IO.Path]::GetFileNameWithoutExtension($ExeName)
 $AppArtifactsBin = Join-Path $RepoRoot "artifacts\bin\$AppProject"
 $PivotPrefix     = $Configuration.ToLowerInvariant()
 
-# Resolved before anything is stopped: with nothing to launch, the running app stays.
 Write-WorkflowStep -Output $WorkflowOutput -Message "Resolve built executable ($Configuration)"
 $ExeCandidates = Get-ChildItem -Path $AppArtifactsBin -Recurse -Filter $ExeName -ErrorAction SilentlyContinue |
     Where-Object { $_.Directory.Name -like "$PivotPrefix*" } |

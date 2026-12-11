@@ -24,35 +24,19 @@
 
 [CmdletBinding()]
 param(
-    # Which app of the suite: deckle (the published Deckle), mail (DeckleMail.exe),
-    # folders (DeckleFolders.exe), movies (DeckleMovies.exe), projects (DeckleProjects.exe) or browser (DeckleBrowser.exe).
-    # deckle, mail, folders, movies, projects or browser; checked below, not a [ValidateSet]: the script's one
-    # enumerated parameter is Configuration, which the launcher reads as its variant.
     [string]$App = 'deckle',
-    # Build only. The running Deckle instance is never stopped; when it runs
-    # from this build's output directory the build is refused before compiling,
-    # because the assemblies it holds open cannot be replaced.
     [switch]$NoRun,
     [switch]$Wait,
     [ValidateSet('Release','Debug')]
     [string]$Configuration = 'Release',
-    # Build a specific repo or worktree instead of the one containing this
-    # script. Accepts any path — main repo or any git worktree root.
     [string]$Target,
-    # Skip the --post-build flag passed to Deckle.exe on launch. The flag
-    # triggers a one-shot self-restart at the app side, mitigating the
-    # post-build HUD topmost glitch. Disable here for debug scenarios
-    # where you want a stable PID (attached debugger, log capture, ...).
     [switch]$NoAutoRestart,
-    # Diagnostic branch only: keep this script's build+launch path, but ask
-    # Deckle to relaunch into a bounded HUD z-order self-test instead of
-    # staying resident.
     [switch]$HudZOrderSelfTest
 )
 
 $ErrorActionPreference = 'Stop'
 if ($App -notin 'deckle', 'mail', 'folders', 'movies', 'projects', 'browser') { [Console]::Error.WriteLine("-App is deckle, mail, folders, movies, projects or browser, not '$App'."); exit 1 }
-$ScriptDir  = $PSScriptRoot                                  # scripts/
+$ScriptDir  = $PSScriptRoot
 $LibDir = Join-Path $ScriptDir 'lib'
 . (Join-Path $LibDir 'action-summary.ps1')
 . (Join-Path $LibDir 'deckle-process.ps1')
@@ -78,13 +62,9 @@ trap {
             Launch        = $LaunchMode
             Error         = $_.Exception.Message
         })
-    # `throw $_`, not a bare `throw`: in a trap a bare throw raises a new error whose
-    # message is "ScriptHalted" and the real one never reaches the caller.
     throw $_
 }
 
-# The default is the repo holding this script copy, so VS Code's Run on the
-# open file builds the worktree being edited.
 if ($Target) {
     if (-not (Test-Path $Target)) { throw "Target not found: $Target" }
     $RepoRoot = (Get-Item $Target).FullName
@@ -102,17 +82,9 @@ $Csproj     = Join-Path $ProjectDir "$AppProject.csproj"
 
 if (-not (Test-Path $Csproj)) { throw "csproj not found at $Csproj — is '$RepoRoot' a Deckle repo?" }
 
-# The root Directory.Build.props puts every bin/ under
-# artifacts\bin\<Project>\<pivot>\; the App's pivot is the lowercased
-# configuration (single TFM, and x64 is not a pivot).
 $AppArtifactsBin = Join-Path $RepoRoot "artifacts\bin\$AppProject"
 $PivotPrefix     = $Configuration.ToLowerInvariant()
 
-# Build & run replaces the running instance: Deckle is single-instance (a
-# resident mutex rejects a second process), and a build cannot overwrite the
-# assemblies it holds open. -NoRun never stops it, so it refuses before
-# compiling rather than failing on locked files after a full compile and
-# leaving the output directory half-copied.
 if ($NoRun) {
     $OutputDir = Join-Path $AppArtifactsBin $PivotPrefix
     Write-WorkflowStep -Output $WorkflowOutput -Message 'Check running Deckle instance'
@@ -130,12 +102,7 @@ if ($NoRun) {
     }
 }
 
-# Restore stays implicit (separate evaluation phase before Build), so the
-# WindowsAppSDK targets (CompileXaml etc.) get imported from the regenerated
-# .nuget.g.targets — no CS5001 / CS0103 InitializeComponent surprise in a fresh
-# worktree. /m:4 stays explicit: the .NET CLI applies its default node count
-# (every logical CPU) after Directory.Build.rsp. Four nodes measured as the
-# knee on 2026-10-14: eight gained nothing, one doubled the wall time.
+# The .NET CLI applies its default node count after Directory.Build.rsp, so /m:4 must be passed explicitly
 Write-WorkflowStep -Output $WorkflowOutput -Message "dotnet build ($Configuration x64)"
 $buildExitCode = Invoke-CapturedProcess -FilePath 'dotnet' -ArgumentList @(
     'build', $Csproj, "-c:$Configuration", '-p:Platform=x64', '-v:m', '-nologo',
@@ -161,9 +128,6 @@ if ($NoRun) {
     return
 }
 
-# Prefix match on the pivot (debug, debug_win-x64) rather than an exact folder,
-# so a RID-suffixed pivot cannot strand the launch on a stale exe; the newest
-# write wins when several pivots coexist.
 Write-WorkflowStep -Output $WorkflowOutput -Message 'Resolve built executable'
 $ExeCandidates = Get-ChildItem -Path $AppArtifactsBin -Recurse -Filter $ExeName -ErrorAction SilentlyContinue |
     Where-Object { $_.Directory.Name -like "$PivotPrefix*" } |
@@ -186,15 +150,8 @@ function Start-DeckleViaShell {
     [System.Diagnostics.Process]::Start($psi) | Out-Null
 }
 
-# Real ShellExecute detaches Deckle from PowerShell and gives it the shell path
-# of a user-opened executable; `cmd /c start` goes through a console shell and
-# leaves Deckle under the build script's foreground state, which breaks the HUD
-# topmost. The first launch after a build can still inherit a degraded
-# foreground state, so --post-build lets the app relaunch itself once through
-# the same ShellExecute primitive.
 $launchArgs = @()
 if ($App -ne 'deckle') {
-    # The small apps have no post-build restart nor HUD: nothing to pass.
     $launchArgs = @()
 } elseif ($HudZOrderSelfTest) {
     $launchArgs = @('--post-build-hud-zorder-selftest')
@@ -215,8 +172,6 @@ if ($launchArgs.Count) {
 }
 
 if ($Wait) {
-    # The shell launch keeps no process handle, so poll for the new process;
-    # the 5 s ceiling keeps a failed start from hanging the script.
     $deadline = (Get-Date).AddSeconds(5)
     do {
         Start-Sleep -Milliseconds 100
