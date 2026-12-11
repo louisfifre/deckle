@@ -1,10 +1,3 @@
-# The decisions of the merge gate (scripts/merge-branch.ps1), kept apart from
-# the runs so its tests can feed them plain values: which apps and which Rust
-# crates a change reaches, how a crate's cargo test went, which checks proved
-# unstable on the same tree, whether a self-check measured anything, and the
-# table that ends every gate run.
-
-# The six executables of the suite, as scripts/self-check.ps1 names them.
 $script:GateApps = [ordered]@{
     deckle   = 'Deckle.App'
     folders  = 'Deckle.Folders.App'
@@ -14,8 +7,6 @@ $script:GateApps = [ordered]@{
     browser  = 'Deckle.Browser.App'
 }
 
-# The project names an app compiles in: its own and every project its
-# ProjectReference items reach, followed transitively.
 function Get-GateProjectClosure {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$Project)
 
@@ -34,13 +25,6 @@ function Get-GateProjectClosure {
     return $seen
 }
 
-# Which apps the changed paths reach, each with the first path that reached it.
-# A file under src/<Project>/ reaches every app whose closure holds <Project>;
-# a project no app references reaches the published Deckle, the host that
-# composes the modules. A build file at the root of the repository or of src/
-# reaches all six. A Rust crate of the playback core reaches Movies alone (see
-# below). Anything else (tests, scripts, docs) reaches none: the
-# suites cover it, and no window changes.
 function Get-GateTouchedApps {
     param([Parameter(Mandatory)][string]$RepoRoot, [string[]]$ChangedPaths = @())
 
@@ -56,8 +40,6 @@ function Get-GateTouchedApps {
             $reached = @($script:GateApps.Keys)
         }
         elseif ($path -match '^native/deckle-playback(-ffi)?/') {
-            # Deckle.Movies builds these crates through cargo, not through a
-            # ProjectReference: the closure above cannot see them.
             $reached = @('movies')
         }
         elseif ($path -match '^src/([^/]+)/') {
@@ -74,11 +56,6 @@ function Get-GateTouchedApps {
         })
 }
 
-# Which Rust crates the changed paths reach, each with the first path that
-# reached it. A crate is a folder of native/ that holds a Cargo.toml; a path
-# under it reaches that crate and, through the `path` dependencies the
-# manifests declare, every crate that depends on it, so a change in the core
-# also runs the tests of the C door built on it.
 function Get-GateTouchedCrates {
     param([Parameter(Mandatory)][string]$RepoRoot, [string[]]$ChangedPaths = @())
 
@@ -111,11 +88,6 @@ function Get-GateTouchedCrates {
         })
 }
 
-# Runs `cargo test` on one crate and says how it went: the table row, whether
-# a test result exists (Ran), the tests that failed, and the lines that explain
-# a red. Cargo is passed in, so that its absence is a red the gate states,
-# never a skip; a missing tool is not a test result, so that run counts as
-# neither passed nor failed for the instability record.
 function Invoke-GateCrateTests {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
@@ -146,7 +118,6 @@ function Invoke-GateCrateTests {
         return [pscustomobject]@{ Check = $check; Proof = $proof; State = 'green'; Ran = $true; Failed = @(); Details = @() }
     }
     $details = @($failed | ForEach-Object { "  FAIL $($Crate.Crate): $_" })
-    # A crate that does not compile names no test: it is named by its run.
     if ($failed.Count -eq 0) {
         $failed = @('the test run')
         $details = @($lines | Where-Object { $_ -match '^error' } | Select-Object -First 5 | ForEach-Object { "  $($_.Trim())" })
@@ -154,18 +125,6 @@ function Invoke-GateCrateTests {
     return [pscustomobject]@{ Check = $check; Proof = "$proof, log $Log"; State = 'red'; Ran = $true; Failed = $failed; Details = $details }
 }
 
-# What a self-check run says, from its exit code and its log: green, red, or
-# not measured. self-check.ps1 ends a run whose system captures are one colour
-# with the line "self-check: VOID" (exit 1): the app could not see its windows,
-# as when the screen is off or the session is locked (2026-11-30, 15:43 to
-# 17:16, every capture plain white). Such a run says nothing of the code, so it
-# is neither red nor green: it must not count in the stability record, and it
-# still refuses the merge, since nothing was seen.
-# A locked session can do worse than blank captures: on 2026-12-06 the app
-# crashed with 0xC0000602 before its first capture, with the lock screen up
-# (LogonUI running, no foreground window), and an old build of main crashed the
-# same way. A run that fails while the session is locked is therefore not
-# measured either, whatever its exit code.
 function Get-GateSelfCheckState {
     param([Parameter(Mandatory)][int]$ExitCode, [string[]]$Log = @(), [switch]$DesktopHidden)
 
@@ -176,20 +135,12 @@ function Get-GateSelfCheckState {
     return 'red'
 }
 
-# Whether the app the gate starts cannot show a window a person would see:
-# the session this process runs in shows the lock screen (LogonUI runs in it
-# only while it is locked), or it is session 0, the services' session, which
-# has no desktop at all (an agent started through a service lands there).
 function Test-GateDesktopHidden {
     $session = (Get-Process -Id $PID).SessionId
     if ($session -eq 0) { return $true }
     return @(Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session }).Count -gt 0
 }
 
-# The checks that proved unstable on this tree: a check is unstable when it
-# failed in one run of the tree and passed in another. A run records the steps
-# it reached (Ran) and the checks that failed (Failed, each "<step>: <name>"),
-# so a step a run never reached counts as neither passed nor failed there.
 function Get-GateUnstableChecks {
     param(
         [Parameter(Mandatory)][string]$Tree,
@@ -208,9 +159,6 @@ function Get-GateUnstableChecks {
     return @($unstable)
 }
 
-# The table that ends a gate run, in Markdown so an agent pastes it as is into
-# its report. Each row is a check with its proof and one of three states:
-# green, red, not measured, never seen.
 function Format-GateTable {
     param([Parameter(Mandatory)][object[]]$Rows)
 

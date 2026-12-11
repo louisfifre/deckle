@@ -1,5 +1,3 @@
-# Static, read-only inventory of WinUI resource references and .resw maps.
-
 Set-StrictMode -Version Latest
 
 function Get-ResourceAllowlist {
@@ -116,8 +114,6 @@ function Invoke-ResourceInventory {
     $src = Join-Path $RepoRoot 'src'
     $allowlist = Get-ResourceAllowlist -Path $AllowlistPath
     $csFiles = @(Get-ChildItem -LiteralPath $src -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } | Select-Object -Expand FullName)
-    # Each executable resolves Loc.Get against its own map: the published Deckle
-    # (Deckle.App, whatever is not listed here) and the separate apps beside it.
     $appExecutables = @('Deckle.Mail.App', 'Deckle.Folders.App')
     $sep = [System.IO.Path]::DirectorySeparatorChar
     $rootReferencesOf = @{ 'Deckle.App' = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal) }
@@ -178,10 +174,6 @@ function Invoke-ResourceInventory {
     }
 
     foreach ($project in $projects) {
-        # A <Module>.Views project holds the strings of the module it presents:
-        # the engine beside it compiles no .resw, so what the engine reads
-        # counts as a local use of the Views map. An engine that keeps its own
-        # map is audited on its own.
         $codeRoots = @($project.Root)
         if ($project.Assembly -like '*.Views') {
             $engine = $project.Assembly -replace '\.Views$', ''
