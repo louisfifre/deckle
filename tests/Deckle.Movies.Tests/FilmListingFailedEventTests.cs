@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Movies.Tests;
 
-// The event a failed listing writes: an Error that carries the scope and the
-// exception's type, and nothing of the person's (no path, no message).
 [Trait("Category", "observability")]
 public sealed class FilmListingFailedEventTests
 {

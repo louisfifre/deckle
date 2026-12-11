@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Movies.Tests;
 
-// The native core on files the test writes: the sample films, read through the
-// same door the app uses.
 [Trait("Category", "integration")]
 public sealed class FilmReaderTests : IDisposable
 {

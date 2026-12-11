@@ -1,7 +1,5 @@
 namespace Deckle.Movies.Tests;
 
-// A temporary folder of the test's own, removed when the test ends: the
-// "temporary file system" the integration category stands on.
 internal sealed class ScratchFolder : IDisposable
 {
     public string Path { get; } = Directory.CreateDirectory(
