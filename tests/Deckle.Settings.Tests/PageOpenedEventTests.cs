@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Settings.Tests;
 
-// A page opened reaches log.jsonl, which keeps Informational lines only when
-// they carry the milestone tag, and names the page alone.
 [Trait("Category", "observability")]
 public sealed class PageOpenedEventTests
 {
