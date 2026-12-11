@@ -4,12 +4,6 @@ using System.Linq;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Splits the typed-sentence corpus into surface profiles: one per-application
-// portrait of how typing behaves there, computed from each record's closure and
-// timing. Everything here is measured, never configured: the profiles show where
-// a sentence-level pass would arrive too late (Enter-heavy surfaces) and give the pause
-// pass its gap distribution. Pure over parsed corpus entries; the gesture owns
-// file I/O and report placement.
 public static class SurfaceProfiler
 {
     public static IReadOnlyList<SurfaceProfile> Profile(IEnumerable<CorpusEntry> entries)
@@ -29,11 +23,6 @@ public static class SurfaceProfiler
             .ToList();
     }
 
-    // The pause bar a surface earns from its own measurements. The formula is a
-    // guess awaiting calibration on real closure and timing data, quarantined
-    // here so recalibration touches nothing else. The bar is the p99 of the
-    // surface's own inter-commit gaps: a pause unusual for the way the user
-    // types there. 0 = not qualified; the pause pass stays disarmed there.
     public static int ProvisionalPauseThresholdMs(SurfaceProfile profile)
     {
         const int minTimedSentences = 30;
@@ -41,7 +30,7 @@ public static class SurfaceProfiler
         if (profile.TimedSentences < minTimedSentences || closed == 0)
             return 0;
         if (profile.EnterClosed * 2 < closed)
-            return 0; // Enter does not dominate — the true closure arrives in time
+            return 0;
         return profile.Gaps.P99;
     }
 
@@ -69,15 +58,11 @@ public static class SurfaceProfiler
                 default: _other++; break;
             }
 
-            // Timing is the exact slot count when present ("0,340,1220" = three
-            // slots); the typed side's whitespace split approximates it for
-            // records without the field.
             if (record.Timing.Length > 0)
             {
                 _timedSentences++;
                 string[] gaps = record.Timing.Split(',');
                 _words += gaps.Length;
-                // The first slot's "0" is a placeholder, not a measured gap.
                 for (int i = 1; i < gaps.Length; i++)
                     if (int.TryParse(gaps[i], out int gap))
                         _gaps.Add(gap);
@@ -101,9 +86,6 @@ public static class SurfaceProfiler
     }
 }
 
-// Sentences counts every record whatever its closure; TimedSentences the subset
-// carrying a timing string, the gap stats' population. Gaps are inter-slot
-// (word-commit to word-commit) milliseconds.
 public sealed record SurfaceProfile(
     string Process,
     int Sentences,
@@ -115,8 +97,6 @@ public sealed record SurfaceProfile(
     int TimedSentences,
     GapStats Gaps);
 
-// Nearest-rank percentiles over the collected gaps; Count 0 means the surface
-// never carried a timing string and every cut reads 0.
 public readonly record struct GapStats(int Count, int P50, int P75, int P90, int P99, int Max)
 {
     public static GapStats Cut(List<int> gaps)

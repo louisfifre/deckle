@@ -5,25 +5,9 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// HistoryPresent: absence is not emptiness. A line older than the history field
-// carries NO property, and the alignment must treat it differently from a record
-// that had nothing to correct (property present, value ""). Only the reader can
-// tell the two apart. Day is the envelope timestamp's date (yyyy-MM-dd, "" when
-// absent).
 public readonly record struct CorpusEntry(
     SentenceRecord Record, bool HistoryPresent, string Process = "", string Day = "");
 
-// Reads the typed-text corpus back off disk: one autocorrect.text.jsonl line per
-// completed sentence, the shape the JsonlSink writes —
-//   { "timestamp": …, "kind": "autocorrect_text", "session": …,
-//     "payload": { "process": …, "typed": …, "final": …, "history": …,
-//                  "closure": …, "timing": … } }
-// — into a SentenceRecord, so the offline replay reads what the engine collected.
-//
-// Tolerant by design: a blank line, a truncated tail line from a crash mid-write,
-// or a line missing its payload is skipped rather than fatal; a corpus is an
-// append log that may end mid-flight. Older lines may lack « history »,
-// « closure » and « timing »; closure defaults to "sentence", timing to "".
 public static class CorpusReader
 {
     public static IEnumerable<CorpusEntry> Read(string path)
@@ -57,8 +41,6 @@ public static class CorpusReader
             if (closure.Length == 0)
                 closure = "sentence";
 
-            // ISO 8601 on the wire, so the first ten chars are the day whatever
-            // the offset.
             string stamp = String(doc.RootElement, "timestamp");
             string day = stamp.Length >= 10 ? stamp[..10] : string.Empty;
 

@@ -3,45 +3,19 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// ── RestorationReport ───────────────────────────────────────────────────────
-//
-// The outcome of one offline evaluation pass: how the policy fared at putting
-// accents back on text a QWERTY-US typist would have flattened. Tokens fall
-// into two worlds and five classes:
-//
-//   accented reference (token != typed):
-//     Restored   — output == reference  (the win)
-//     Missed     — output == typed       (left bare; a miss, not a wound)
-//     WrongForm  — output is neither     (corrected to the wrong accented form)
-//   bare reference (token == typed):
-//     Untouched        — output == reference (correctly left alone)
-//     FalseCorrections — output != reference (THE killer: mangled a valid word)
-//
-// The headline is PRECISION, not accuracy. The product objective is asymmetric:
-// a correction that lands on an already-correct word is the cardinal sin, while
-// a miss is tolerable (the user fixes it by hand — the status quo without the
-// tool). So the questions are "when the engine acts, is it right?" (precision,
-// the gate, target ~100%) and "of the accents that were needed, how many did it
-// restore?" (recall, the coverage objective, NOT a ~100% target).
 public sealed class RestorationReport
 {
     public long TotalTokens { get; set; }
 
-    // Accented-reference world.
     public long AccentedRef { get; set; }
     public long Restored { get; set; }
     public long Missed { get; set; }
     public long WrongForm { get; set; }
 
-    // Bare-reference world.
     public long BareRef { get; set; }
     public long Untouched { get; set; }
     public long FalseCorrections { get; set; }
 
-    // Keyed by the reason the policy gave. Without it, Restored and WrongForm
-    // conflate the gate, frequency dominance and the context model, and nothing
-    // tells which path earned a number or whether the context model is a net
-    // gain.
     public IReadOnlyDictionary<CorrectionReason, StageTally> ByStage { get; set; } =
         new Dictionary<CorrectionReason, StageTally>();
 
@@ -56,23 +30,15 @@ public sealed class RestorationReport
 
     public long Corruptions => WrongForm + FalseCorrections;
 
-    // NaN when the engine emitted nothing, not 0%: there is nothing to be right
-    // or wrong about.
     public double Precision =>
         EmittedCorrections == 0 ? double.NaN : (double)Restored / EmittedCorrections;
 
-    // Maximized UNDER the precision and false-correction ceiling, never chased
-    // to 100% on its own.
     public double RestorationRecall =>
         AccentedRef == 0 ? double.NaN : (double)Restored / AccentedRef;
 
-    // The cardinal-sin rate, the one to drive toward zero. NaN when there were
-    // no bare words to wreck: an empty denominator is "not measured", not 0%.
     public double FalseCorrectionRate =>
         BareRef == 0 ? double.NaN : (double)FalseCorrections / BareRef;
 
-    // Demoted diagnostic only. Blends recall and the cardinal sin in one sum, so
-    // a recall gain can mask a false-correction explosion — never the verdict.
     public double WordAccuracy =>
         TotalTokens == 0 ? double.NaN : (double)(Restored + Untouched) / TotalTokens;
 
@@ -136,7 +102,6 @@ public sealed class RestorationReport
     }
 }
 
-// Correct counts Restored; Wrong counts WrongForm and FalseCorrections.
 public sealed class StageTally
 {
     public long Acted { get; set; }

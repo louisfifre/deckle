@@ -9,12 +9,6 @@ namespace Deckle.Autocorrect.Lab;
 
 public static partial class LexiconBuilder
 {
-    // ── English: Norvig count_1w ───────────────────────────────────────────
-    //
-    // `word<TAB>count`. ppm = count / total * 1e6 on the same per-million scale
-    // as Lexique, so the English guard and the French frequencies are
-    // comparable. Only pure a-z words are kept — the guard is about plain
-    // English forms colliding with bare-stripped French.
     private static void BuildEnglish(string sourcePath, string outPath)
     {
         var counts = new Dictionary<string, double>(StringComparer.Ordinal);

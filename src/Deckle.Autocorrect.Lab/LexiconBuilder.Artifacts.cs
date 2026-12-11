@@ -9,12 +9,6 @@ namespace Deckle.Autocorrect.Lab;
 
 public static partial class LexiconBuilder
 {
-    // ── Shared writer ──────────────────────────────────────────────────────
-    //
-    // `form<TAB>freq` lines, freq as "0.####" invariant, sorted ordinally by
-    // form. Ordinal sort + fixed format = a deterministic gzip artifact.
-    // Internal: DomainPackBuilder writes its pack artifacts through the same
-    // writer so every lexicon-shaped file shares one byte-deterministic form.
     internal static void WriteLexicon(string outPath, Dictionary<string, double> map)
     {
         var forms = new List<string>(map.Keys);
@@ -36,8 +30,6 @@ public static partial class LexiconBuilder
         Console.WriteLine($"  French  count           {fr.Count,12:N0}");
         Console.WriteLine($"    freq(français)        {fr.FrequencyOf("français"),12:N4}");
         Console.WriteLine($"    freq(école)           {fr.FrequencyOf("école"),12:N4}");
-        // Conjugations Lexique omits but Morphalou carries — non-zero confirms
-        // the overlay landed (they sit at the epsilon frequency).
         Console.WriteLine($"    freq(captes)          {fr.FrequencyOf("captes"),12:N4}");
         Console.WriteLine($"    freq(renommes)        {fr.FrequencyOf("renommes"),12:N4}");
 
@@ -65,10 +57,6 @@ public static partial class LexiconBuilder
             Console.WriteLine($"  {Path.GetFileName(globishOut),-24}{new FileInfo(globishOut).Length,12:N0} bytes");
     }
 
-    // ── Filters / parsing ──────────────────────────────────────────────────
-
-    // Drops multi-word locutions (spaces) and junk; keeps « aujourd'hui »,
-    // « peut-être ».
     private static bool IsAcceptedForm(string form)
     {
         if (form.Length == 0) return false;

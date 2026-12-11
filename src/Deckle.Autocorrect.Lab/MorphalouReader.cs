@@ -2,17 +2,8 @@ using System.IO;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Reads inflected surface forms from the Morphalou 3.1 "tout en un" CSV
-// (semicolon-separated, UTF-8). The file opens with a free-text preamble, a
-// group line (LEMME;…;FLEXION;…), then a column header carrying TWO "GRAPHIE"
-// columns: the first is the lemma graphie, the second (the FLEXION block) is
-// the inflected surface form we want. We locate that column from the header
-// rather than hard-coding an index, so a preamble of a different length cannot
-// silently misread.
 public static class MorphalouReader
 {
-    // Raw and unfiltered: the caller applies the accepted-form filter and the
-    // merge.
     public static IEnumerable<string> ReadInflectedForms(TextReader reader)
     {
         int formColumn = LocateInflectedFormColumn(reader);

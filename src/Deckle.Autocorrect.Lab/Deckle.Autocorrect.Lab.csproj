@@ -5,7 +5,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Deckle.Autocorrect\Deckle.Autocorrect.csproj" />
-    <!-- DPAPI at-rest encryption for the harvest sink. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
 

@@ -5,26 +5,12 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Mines mistouch families off the typed-sentence corpus: recurrent MECHANICAL
-// keyboard slips (a wrong key hit near the intended one, a dropped space after
-// a comma), as opposed to spelling faults, which stay the corrector's domain.
-// Two evidence lanes feed one signature space: the repaired lane (the errors the
-// user backspaced into and retyped) and the residue lane (non-words still
-// standing in the final text). A family is a signature with its accumulated
-// evidence; distinct days are its recurrence signal. The miner measures and
-// activates nothing: a reviewer approves a family before the engine uses it.
 public static class MistouchMiner
 {
-    // FromIsWord: the faulty form is itself a valid word, a slip the commit
-    // stage's non-word trigger cannot see. Ambiguous: several hypotheses
-    // repaired it.
     public readonly record struct MistouchEvidence(
         string From, string To, string Process, string Day,
         bool Repaired, bool FromIsWord, bool Ambiguous);
 
-    // FromWordCount is the review's word-choice alarm: evidence whose faulty
-    // form is itself a valid word (« le→la ») smells of grammar or rewording,
-    // not of a key slip.
     public sealed record MistouchFamily(
         string Signature,
         string Kind,
@@ -38,8 +24,6 @@ public static class MistouchMiner
         public int Evidence => RepairedCount + ResidueCount;
     }
 
-    // Unclassified keeps the user repairs no signature reads, so the report
-    // shows what mining missed.
     public sealed record MiningResult(
         IReadOnlyList<MistouchFamily> Families,
         IReadOnlyList<MistouchEvidence> Unclassified);
@@ -91,11 +75,6 @@ public static class MistouchMiner
         return new MiningResult(families, unclassified);
     }
 
-    // ── Repaired lane ────────────────────────────────────────────────────
-
-    // Yields (before, retyped) for every « user: » transition in a history
-    // string. Later stage transitions on the same slot (the retype's own commit
-    // repair) are the corrector's work, not evidence.
     internal static IEnumerable<(string From, string To)> UserRepairs(string history)
     {
         if (string.IsNullOrEmpty(history))
@@ -108,7 +87,6 @@ public static class MistouchMiner
                 continue;
 
             string[] steps = slot[(equals + 1)..].Split('»');
-            // steps[0] is the first-typed form; each later step is "stage:form".
             string previous = steps[0];
             for (int i = 1; i < steps.Length; i++)
             {
@@ -123,9 +101,6 @@ public static class MistouchMiner
         }
     }
 
-    // Null for a diacritics fix (the restorer's domain) and for anything wider
-    // than one edit (a rewording). Case is folded: the mechanics live on the
-    // key, not the shift.
     internal static (string Signature, string Kind)? ClassifySingleEdit(string from, string to)
     {
         string a = from.ToLowerInvariant(), b = to.ToLowerInvariant();
@@ -164,12 +139,6 @@ public static class MistouchMiner
         return null;
     }
 
-    // ── Residue lane ─────────────────────────────────────────────────────
-
-    // Errors nobody fixed, still standing in the final text. The boundary
-    // patterns (the « ; »-for-apostrophe elision, the missing space behind a
-    // comma or period) are read off the raw string: the tracker split them
-    // across slots, where no token-level view can see them.
     private static void MineResidue(
         CorpusEntry entry,
         Func<string, bool> isWord,
@@ -219,14 +188,11 @@ public static class MistouchMiner
 
             if (p == ';' && WordBoundaries.IsElisionPrefix(left) && isWord(right))
             {
-                // « qu;il »: ';' is the key left of the apostrophe on QWERTY-US.
                 evidence.Add(("sub ;→'", "substitution",
                     Occurrence($"{left};{right}", $"{left}'{right}", fromIsWord: false, ambiguous: false)));
             }
             else if (p is ',' or '.' && isWord(left) && isWord(right))
             {
-                // Both sides must be words, so a file name such as app.jsonl
-                // never qualifies.
                 evidence.Add(($"dropped space after {p}", "omission",
                     Occurrence($"{left}{p}{right}", $"{left}{p} {right}", fromIsWord: false, ambiguous: false)));
             }
