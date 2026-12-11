@@ -5,11 +5,6 @@ namespace Deckle.FolderMap;
 
 internal sealed record McpDeclaration(string Name, int Line, string? Summary);
 
-// Reads the servers an MCP configuration file declares under its key. VS Code
-// writes these files as JSON with comments, so comments and trailing commas
-// are allowed. The summary is the command that starts a server, or its
-// address without the query; arguments and environment stay out, since they
-// often carry a key.
 internal static class McpDeclarations
 {
     private static readonly JsonDocumentOptions Options = new()
@@ -18,7 +13,6 @@ internal static class McpDeclarations
         AllowTrailingCommas = true,
     };
 
-    // Throws JsonException when the file is not JSON.
     public static IReadOnlyList<McpDeclaration> Read(string text, string serversKey)
     {
         using JsonDocument document = JsonDocument.Parse(text, Options);

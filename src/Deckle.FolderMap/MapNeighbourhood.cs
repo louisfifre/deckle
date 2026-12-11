@@ -2,26 +2,17 @@ using Deckle.Core;
 
 namespace Deckle.FolderMap;
 
-// Which way a link runs, seen from the item at the centre of the panel's graph.
 public enum MapLinkDirection
 {
-    // The centre cites the neighbour.
     Out,
 
-    // The neighbour cites the centre.
     In,
 
-    // Each cites the other: "dans les deux sens" (12.8a).
     Both,
 }
 
 public sealed record MapNeighbour(MapItem Item, MapLinkDirection Direction);
 
-// What the panel's small graph draws around one item (spec, Map: "Beyond a
-// few links it shows +N"; board 12.8a draws four, then "+1"). The neighbours
-// shown come in a fixed order so two selections of the same item draw the
-// same graph: the links both ways first, since they say the most about the
-// item, then what it cites, then what cites it, each by name.
 public sealed record MapNeighbourhood(MapItem Centre, IReadOnlyList<MapNeighbour> Shown, int Hidden)
 {
     public const int MaxShown = 4;

@@ -14,10 +14,6 @@ internal sealed record MapWalkResult(
     MapWalkFailure Failure,
     bool Stopped = false);
 
-// Goes through a folder and its sub-folders, leaving out the folders that
-// MapConventions names and every junction or symbolic link, and stops at
-// MapLimits.MaxEntries. Hidden items are walked: .github and .claude are
-// hidden on some machines and hold what the map looks for.
 internal static class MapFolderWalk
 {
     private static readonly EnumerationOptions Options = new()
@@ -28,9 +24,6 @@ internal static class MapFolderWalk
         ReturnSpecialDirectories = false,
     };
 
-    // With keepOnStop, a cancelled token ends the walk with the files found so
-    // far (Stopped) instead of throwing. progress gets the number of files
-    // found, every ProgressStep files and once at the end.
     public static MapWalkResult Walk(string root, MapLimits limits, CancellationToken cancellation,
         IProgress<int>? progress = null, bool keepOnStop = false)
     {
@@ -102,7 +95,6 @@ internal static class MapFolderWalk
     private const int ProgressStep = 100;
 }
 
-// Paths inside the map: relative to the folder looked at, "/" between segments.
 internal static class MapPaths
 {
     public static string Relative(string root, string fullPath)
@@ -111,8 +103,6 @@ internal static class MapPaths
         return relative == "." ? "" : relative;
     }
 
-    // A path read in a document, resolved against the document's folder (or the
-    // root for a leading "/"). Null when it leaves the folder or cannot be a path.
     public static string? Resolve(string root, string documentFolder, string raw)
     {
         string target = raw.Replace('\\', '/');

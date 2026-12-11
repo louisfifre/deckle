@@ -1,7 +1,5 @@
 namespace Deckle.FolderMap;
 
-// What a recognition rule may ask of one file: where it sits, its name, and,
-// read once and only when a rule needs it, its text and front matter.
 internal sealed class MapFileFacts
 {
     private readonly Func<string, bool> _exists;
@@ -27,7 +25,6 @@ internal sealed class MapFileFacts
 
     public string RelativePath { get; }
 
-    // The folder that holds the file, relative; "" at the root.
     public string Folder { get; }
 
     public string FileName { get; }
@@ -44,16 +41,13 @@ internal sealed class MapFileFacts
 
     public bool Named(string fileName) => string.Equals(FileName, fileName, StringComparison.OrdinalIgnoreCase);
 
-    // Directly or deeper inside the folder at this relative path.
     public bool Under(string folder) => RelativePath.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase);
 
-    // Inside a folder of this name at any depth, the root included.
     public bool UnderAny(string folder) =>
         Under(folder) || RelativePath.Contains("/" + folder + "/", StringComparison.OrdinalIgnoreCase);
 
     public bool Exists(string relativePath) => _exists(relativePath);
 
-    // Null when the file is over the size limit or cannot be read.
     public string? Text
     {
         get
