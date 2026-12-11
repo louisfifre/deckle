@@ -2,28 +2,17 @@ using System.Text.Json;
 
 namespace Deckle.Browser;
 
-/// <summary>A search engine: its name and its search address, in which
-/// <c>%s</c> stands for the words searched. Google is the one built in.</summary>
 public sealed record SearchEngine(string Name, string Address, bool IsBuiltIn = false);
 
-/// <summary>Why an engine was refused when it was added.</summary>
 public enum SearchEngineProblem
 {
-    /// <summary>Nothing: the engine was added.</summary>
     None,
     NameMissing,
     NameTaken,
-    /// <summary>The address has no <c>%s</c> for the words.</summary>
     AddressWithoutWords,
-    /// <summary>The address is not an https address.</summary>
     AddressNotHttps,
 }
 
-// The engines the address field can search with. Plain state, no window: a
-// built-in Google that is the default and cannot be removed, the engines a
-// person added by a name and an address with %s, and which of them is the
-// default. A search is the default engine's address with the words
-// URL-encoded where %s stands. Saved as JSON by SearchEnginesStore.
 public sealed class SearchEngines
 {
     public const string GoogleName = "Google";
@@ -35,20 +24,14 @@ public sealed class SearchEngines
     private readonly List<SearchEngine> _added = [];
     private SearchEngine _default = Google;
 
-    /// <summary>Raised after the list or the default changed.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Google first, then the engines added, in the order they were added.</summary>
     public IReadOnlyList<SearchEngine> All => [Google, .. _added];
 
     public SearchEngine Default => _default;
 
-    /// <summary>True while anything differs from a browser nobody set: an
-    /// engine other than Google is the default.</summary>
     public bool DefaultDiffers => _default != Google;
 
-    /// <summary>Adds an engine, or says why not. The name and the address are
-    /// trimmed; a name already taken (any case) is refused.</summary>
     public SearchEngineProblem Add(string name, string address)
     {
         SearchEngineProblem problem = Check(name, address, out string cleanName, out string cleanAddress);
@@ -58,7 +41,6 @@ public sealed class SearchEngines
         return SearchEngineProblem.None;
     }
 
-    /// <summary>The refusal an engine would meet, without adding it.</summary>
     public SearchEngineProblem Check(string name, string address) => Check(name, address, out _, out _);
 
     private SearchEngineProblem Check(string name, string address, out string cleanName, out string cleanAddress)
@@ -70,15 +52,11 @@ public sealed class SearchEngines
         if (All.Any(e => string.Equals(e.Name, taken, StringComparison.OrdinalIgnoreCase))) return SearchEngineProblem.NameTaken;
         if (!cleanAddress.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return SearchEngineProblem.AddressNotHttps;
         if (!cleanAddress.Contains(WordsPlaceholder, StringComparison.Ordinal)) return SearchEngineProblem.AddressWithoutWords;
-        // The address with its words in place must still be an https address.
         if (!Uri.TryCreate(cleanAddress.Replace(WordsPlaceholder, "x", StringComparison.Ordinal), UriKind.Absolute, out Uri? probe)
             || probe.Scheme != Uri.UriSchemeHttps || probe.Host.Length == 0) return SearchEngineProblem.AddressNotHttps;
         return SearchEngineProblem.None;
     }
 
-    /// <summary>Removes an engine that was added; Google stays. The default
-    /// goes back to Google when it was the one removed. False when nothing
-    /// was removed.</summary>
     public bool Remove(string name)
     {
         SearchEngine? engine = _added.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -89,7 +67,6 @@ public sealed class SearchEngines
         return true;
     }
 
-    /// <summary>Makes the engine of this name the default. False when there is none.</summary>
     public bool SetDefault(string name)
     {
         SearchEngine? engine = All.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -100,17 +77,13 @@ public sealed class SearchEngines
         return true;
     }
 
-    /// <summary>The default is Google again; the engines added stay.</summary>
     public void ResetDefault() => SetDefault(GoogleName);
 
-    /// <summary>The page the default engine searches for these words: its
-    /// address with the words URL-encoded where %s stands.</summary>
     public Uri AddressFor(string words) => AddressFor(_default, words);
 
     public static Uri AddressFor(SearchEngine engine, string words) =>
         new(engine.Address.Replace(WordsPlaceholder, Uri.EscapeDataString(words ?? ""), StringComparison.Ordinal));
 
-    // Used by SearchEnginesStore: an engine as it was saved, refused as Add refuses it.
     internal void Restore(string? name, string? address)
     {
         if (name is null || address is null) return;
@@ -126,10 +99,6 @@ public sealed class SearchEngines
     }
 }
 
-// Saves and loads SearchEngines as JSON in a given file, as SessionStore does:
-// the write goes to a temp file then replaces the target; a missing, damaged
-// or unreadable file is Google alone, never an exception, and an engine in it
-// that Add would refuse is left out.
 public static class SearchEnginesStore
 {
     private sealed record Entry(string? Name, string? Address);
