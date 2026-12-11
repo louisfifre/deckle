@@ -5,15 +5,9 @@ using Deckle.Diagnostics.Telemetry;
 
 namespace Deckle.Diagnostics.Logging.Views;
 
-// Load() pulls from each store; a property change pushes back to the one store
-// that owns it, and _isSyncing prevents re-saving during Load(). The values
-// live where their consumers read them (logging and telemetry stores); this
-// page is their one editor.
 public partial class DiagnosticsViewModel : ObservableObject
 {
     private bool _isSyncing;
-
-    // ── Logs ────────────────────────────────────────────────────────────────
 
     [ObservableProperty] public partial bool DetailedLogs { get; set; }
     [ObservableProperty] public partial bool AmbientDetails { get; set; }
@@ -25,7 +19,6 @@ public partial class DiagnosticsViewModel : ObservableObject
 
     [ObservableProperty] public partial bool ApplicationLogToDisk { get; set; }
 
-    // Empty means AppPaths.TelemetryDirectory.
     [ObservableProperty] public partial string TelemetryStorageDirectory { get; set; }
 
     partial void OnDetailedLogsChanged(bool value) => PushLogging(nameof(LoggingSettings.DetailedLogs), value);
@@ -43,14 +36,8 @@ public partial class DiagnosticsViewModel : ObservableObject
         PushTelemetry();
     }
 
-    // ── Sync with the stores ────────────────────────────────────────────────
-
     public DiagnosticsViewModel()
     {
-        // Guard before any property assignment, or each change handler would
-        // save these placeholders over the stored settings. The placeholders
-        // read the defaults from the classes that own them, the same source
-        // the resets below use. _isSyncing stays true: Load() clears it.
         _isSyncing = true;
         Apply(new LoggingSettings(), new TelemetrySettings());
     }
@@ -104,12 +91,6 @@ public partial class DiagnosticsViewModel : ObservableObject
         TelemetrySettingsService.Instance.Save();
     }
 
-    // ── Reset ───────────────────────────────────────────────────────────────
-
-    // Every value of the page's own sections back to its default, through the
-    // setters, so each store saves once per changed value like a person's
-    // flip. The defaults are off for every opt-in, so a reset never turns on what a
-    // consent dialog guards.
     public void ResetLogsDefaults()
     {
         var l = new LoggingSettings();

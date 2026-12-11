@@ -10,8 +10,6 @@ namespace Deckle.Diagnostics.Logging.Views;
 
 public sealed partial class LogFilterBar : UserControl
 {
-    // The PRI subtree that holds this control's strings: the assembly that
-    // compiles its XAML, not Deckle.Diagnostics.Logging.
     private const string ResourceLibrary = "Deckle.Diagnostics.Logging.Views";
     private readonly ObservableCollection<ActiveLogFilterChip> _activeFilters = [];
     private readonly SortedDictionary<string, string> _modules = new(StringComparer.Ordinal);
@@ -55,8 +53,6 @@ public sealed partial class LogFilterBar : UserControl
 
     public void Detach() => Unsubscribe();
 
-    // A line at the end of the filter row saying what the host keeps out of
-    // view apart from the picked tokens; null or empty hides it.
     public string? Notice
     {
         get => NoticeText.Text;
@@ -69,8 +65,6 @@ public sealed partial class LogFilterBar : UserControl
         }
     }
 
-    // Verbose is not offered: the per-step detail has its own switch
-    // (LogFilterSelection.ShowDetail), so one control governs it.
     private void BuildFixedOptions()
     {
         RebuildOptions(SeverityOptions, LogFilterDimension.Severity,
@@ -217,9 +211,6 @@ public sealed partial class LogFilterBar : UserControl
         _ => token.Value,
     };
 
-    // The label is the word the log column shows, so LogLineFormatter owns the
-    // naming. Only "Dictation" is localized here: the log lines stay invariant
-    // English because they land in trace.jsonl.
     private static string FormatModule(string provider)
         => string.Equals(provider, "Deckle-Whisp", StringComparison.Ordinal)
             ? Localize("LogFilter_Module_Dictation")

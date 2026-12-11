@@ -73,8 +73,6 @@
                     </DropDownButton.Flyout>
                 </DropDownButton>
 
-                <!-- What the host's own switches keep out of view, such as the
-                     log window's hidden detail (Notice). Empty, it collapses. -->
                 <TextBlock x:Name="NoticeText"
                            Grid.Column="3"
                            HorizontalAlignment="Right"
@@ -125,8 +123,6 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Text="{x:Bind Label}"
                                            VerticalAlignment="Center" />
-                                <!-- Width is reserved so revealing the close glyph
-                                     never changes the chip's measure. -->
                                 <FontIcon Glyph="&#xE711;"
                                           FontSize="10"
                                           Width="12"

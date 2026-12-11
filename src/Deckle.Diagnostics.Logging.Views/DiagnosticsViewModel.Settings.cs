@@ -5,23 +5,8 @@ using Deckle.Diagnostics.Telemetry;
 
 namespace Deckle.Diagnostics.Logging.Views;
 
-// The page's settings manifest, kept beside the ViewModel that owns the
-// values. SettingsComposer turns each list into SettingsCards; adding or
-// moving a setting edits this list, never a card in XAML. No glyph on any
-// card: the rail carries the page's icon (2026-10-14).
-//
-// The page has three sections (2026-11-13). Logs: what Deckle writes about
-// itself, normal by default, with one switch for the detail a developer
-// turns on to chase a bug, and the copy kept on disk. Corpus: what the
-// person says or types, kept on purpose, contributed by the modules that own
-// it through DiagnosticsRegistry. Folders: where it all lands.
 public partial class DiagnosticsViewModel
 {
-    // Detailed logs, one fold. Its switch is the one gesture for "give me
-    // everything for this bug", meant for anyone, not only a developer: each
-    // log source under it is on by default, so the switch alone gives every
-    // source's detail, and the list underneath is there for whoever wants to
-    // choose. Those sources write log lines, the kind a person shares.
     public IReadOnlyList<SettingDescriptor> LogsSettings =>
     [
         Setting.Group("LoggingDetailedCard",
@@ -50,10 +35,6 @@ public partial class DiagnosticsViewModel
                     defaultValue: () => new LoggingSettings().WindowingDetails),
             ]),
 
-        // The trace. How much history it keeps is decided, not set
-        // (TraceRetentionPolicy: more in developer mode). The consent gate
-        // holds the OFF→ON write behind its dialog
-        // (TelemetryConsent.RequestApplicationLog).
         Setting.Toggle("GeneralAppLogCard",
             () => ApplicationLogToDisk,
             value => ApplicationLogToDisk = value,
@@ -61,22 +42,6 @@ public partial class DiagnosticsViewModel
             confirmOnEnable: TelemetryConsent.RequestApplicationLog),
     ];
 
-    // The Folders section that closes the page: each place Deckle writes to
-    // sits in one section, after everything that writes there. Both are
-    // folder folds (a standalone Path renders as one), their Location line
-    // inside.
-    //
-    // The storage folder first, configurable. The override reaches only what
-    // reads CorpusPaths (today the dictation audio WAVs); the JSONL sinks write
-    // under AppPaths.TelemetryDirectory
-    // whatever it holds, so the card is named for what it moves. The path's
-    // reset default is the POCO initializer (empty means
-    // AppPaths.TelemetryDirectory).
-    //
-    // Then the diagnostics folder, which the app owns and never moves: OpenOnly,
-    // so the line shows the path and offers Open alone, and the setter is
-    // never called. No defaultValue, so the section reset covers the storage
-    // folder alone.
     public IReadOnlyList<SettingDescriptor> FoldersSettings =>
     [
         Setting.Path("GeneralStorageFolderCard",

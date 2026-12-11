@@ -19,17 +19,6 @@
                                             x:Uid="DiagnosticsPageHeader"
                                             ResetAllRequested="ResetAllDiagnostics_Click" />
 
-                <!-- No module switch card on this page: Diagnostics is not a module
-                     that can be turned off; its opt-ins are the settings themselves.
-                     Three sections and no caption under their titles: the cards
-                     say what they do, and every caption was one more level of
-                     text to read before reaching them. -->
-
-                <!-- ── Logs ────────────────────────────────────────────────────
-                     What Deckle writes about itself: the detail a developer
-                     turns on to chase a bug, and the copy kept on disk with its
-                     retention. This page is their only editor: module pages and
-                     the LogWindow never duplicate them. -->
                 <catalog:SettingsSection x:Name="LogsSection"
                                          x:Uid="DiagnosticsPageLogsSection"
                                          HasReset="True"
@@ -38,10 +27,6 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
-                <!-- ── Corpus ──────────────────────────────────────────────────
-                     What the person says or types, kept on purpose: each module
-                     that owns such a corpus contributes its fold through
-                     DiagnosticsRegistry (dictations, typed text). -->
                 <catalog:SettingsSection x:Name="CorpusSection"
                                          x:Uid="DiagnosticsPageCorpusSection"
                                          HasReset="True"
@@ -50,11 +35,6 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
-                <!-- ── Folders ─────────────────────────────────────────────────
-                     Where what the page records lands, last on the page: the
-                     dictation audio folder (configurable, so the section carries
-                     a reset), then the diagnostics folder (Open only), which
-                     holds the always-on log, the trace and crash dumps. -->
                 <catalog:SettingsSection x:Name="FoldersSection"
                                          x:Uid="DiagnosticsPageFoldersSection"
                                          HasReset="True"
