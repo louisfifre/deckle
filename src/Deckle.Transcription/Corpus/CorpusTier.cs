@@ -1,8 +1,5 @@
 namespace Deckle.Transcription;
 
-// Five length tiers applied to ASR output, indexed on word count. The single
-// definition keeps tier-stratified corpus analyses consistent. Empty text falls
-// into very-short.
 internal static class CorpusTier
 {
     public const int ShortLowerBound    = 30;

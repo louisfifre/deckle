@@ -3,10 +3,6 @@ using Deckle.Audio;
 
 namespace Deckle.Transcription;
 
-// One source-neutral segmented transcription session. A producer pushes the
-// same CaptureFrame contract whether audio comes from the microphone or a
-// decoded file; EnergySegmenter owns the cut decisions and a single consumer
-// drains the ordered utterances. The session owns no engine state or delivery.
 internal sealed class SegmentedTranscriptionSession<TResult>
 {
     private readonly Channel<Utterance> _utterances;

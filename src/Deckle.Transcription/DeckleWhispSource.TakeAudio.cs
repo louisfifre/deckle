@@ -5,19 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Take audio recovery ─────────────────────────────────────────────
-    //
-    // The audio of a dictation take is written sealed to disk while it is
-    // recorded, kept when the take is lost and transcribed once at the next
-    // launch. The audio is personal data: no event here carries samples or
-    // text, only sizes, durations and the exception type with the system's
-    // message, which names at most the file path.
-    //
-    // Writing: a block is written about every second, so a failing disk is one
-    // incident: the first failure warns, repeats stay Verbose, the next
-    // successful block closes it. Recovery: work_id pairs the start with its
-    // end, whichever way it ends.
-
     [Event(EvtTakeAudioWriteFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -46,7 +33,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioWriteRecovered, failures);
     }
 
-    // The caller reports the Unreadable outcome; this keeps why.
     [Event(EvtTakeAudioReadFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -65,9 +51,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioDeleteFailed, ex_type, ex_message);
     }
 
-    // The take ended without delivering its text, so its audio stays for the
-    // next launch. outcome and reason are the take's own end (TakeOutcomes and
-    // TakeEndReasons); audio_sec is what reached the disk, bytes the file size.
     [Event(EvtTakeAudioKept,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -78,8 +61,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioKept, outcome, reason, audio_sec, bytes);
     }
 
-    // records is how many sealed blocks were read, tail_lost whether bytes after
-    // the last whole one were dropped (a crash cuts the last record).
     [Event(EvtTakeAudioRecoveryStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -90,7 +71,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioRecoveryStarted, work_id, audio_sec, records, tail_lost);
     }
 
-    // The text reached the clipboard; chars is its length, never the text.
     [Event(EvtTakeAudioRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -101,11 +81,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioRecovered, work_id, chars, audio_sec, duration_ms);
     }
 
-    // reason: no_text (the audio held no speech), engine_busy, transcription_failed
-    // or exception (ex_type then names it, empty otherwise; the engine's own
-    // failures carry their cause on the take's end). kept=true means the audio
-    // waits for the next launch; the text copy, when there is one, is restored
-    // in its place.
     [Event(EvtTakeAudioRecoveryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -115,12 +90,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioRecoveryFailed, work_id, reason, ex_type, kept, duration_ms);
     }
 
-    // No recovery ran. reason: previous_attempt_crashed (an ".attempted" file
-    // is left by a run that never finished: the audio is kept and the app does
-    // not retry), attempt_marker_failed (the file could not be set aside, so a
-    // crash could not be told apart later), unreadable (the file goes back for
-    // the next launch, since a transient read error looks the same) or empty
-    // (the file is discarded). kept=false means the audio is gone.
     [Event(EvtTakeAudioRecoverySkipped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -130,10 +99,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeAudioRecoverySkipped, reason, kept);
     }
 
-    // A ".attempted" marker older than a day was dropped, so the audio waiting
-    // behind it can run. The marker's audio is gone (deleted=true) unless the
-    // delete was refused, in which case the marker still blocks. age_hours is
-    // the marker's age, never content.
     [Event(EvtTakeAudioAttemptExpired,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,

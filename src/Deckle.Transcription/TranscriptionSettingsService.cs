@@ -3,11 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Transcription;
 
-// ── TranscriptionSettingsService ─────────────────────────────────────────────
-//
-// Module-local persistence for TranscriptionSettings, backed by
-// JsonSettingsStore<T> at <UserDataRoot>/modules/transcription/settings.json so
-// the filesystem layout reflects the module boundary one-to-one.
 public sealed class TranscriptionSettingsService
 {
     private static readonly Lazy<TranscriptionSettingsService> _instance =
@@ -24,10 +19,8 @@ public sealed class TranscriptionSettingsService
 
     public TranscriptionSettings Current => _store.Current;
 
-    /// <summary>The on-disk JSON file backing this service. Diagnostic only.</summary>
     public string Path => _store.Path;
 
-    /// <summary>Raised after a successful disk write or a Reload.</summary>
     public event Action? Changed
     {
         add    => _store.Changed += value;
@@ -44,25 +37,18 @@ public sealed class TranscriptionSettingsService
             path:        path,
             mutexName:   $"{AppPaths.AppFolderName}-Settings-Transcription-Save",
             jsonOptions: _jsonOptions,
-            // Normal initialization/load/save callbacks describe persistence
-            // internals, not a user workflow step. Keep only anomalies.
             logWarning:  DeckleWhispSource.Log.SettingsLoadWarning,
             logError:    DeckleWhispSource.Log.SettingsLoadError);
     }
 
-    /// <summary>Schedule a debounced disk write (300 ms).</summary>
     public void Save() => _store.Save();
 
-    /// <summary>Synchronous flush. Use before process exit / restart.</summary>
     public void Flush() => _store.Flush();
 
     public void Reload() => _store.Reload();
 
-    /// <summary>Replace the in-memory POCO and schedule a debounced save.</summary>
     public void Replace(TranscriptionSettings next) => _store.Replace(next);
 
-    // The user override is resolved here, not in AppPaths, so the resolution
-    // policy stays with the module that owns the setting.
     public string ResolveModelsDirectory()
     {
         string user = Current.ModelsDirectory;

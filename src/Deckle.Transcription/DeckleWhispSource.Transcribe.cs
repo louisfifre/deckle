@@ -5,8 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Hotkey / start gating ───────────────────────────────────────────
-
     [Event(EvtHotkeyToggleIgnored,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -25,17 +23,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtHotkeyStartingCASLost);
     }
 
-    // Opens the microphone incident, once until a capture succeeds. phase
-    // (closed vocabulary): probe | capture. error_code is the code the open
-    // refused with, as MicrophoneCapture.FormatErrorCode writes it: an HRESULT
-    // in hex, a PortAudio error in decimal. The step that refused is on the
-    // Deckle-Audio MicrophoneOpenFailed line just before this one.
-    //
-    // A string, not a number, because only the formatter knows which of the
-    // two kinds a code is. Version 3. Version 2 passed a uint, which no typed
-    // WriteEvent overload takes: the call bound to (string, long) and the
-    // listener decoded those bytes as text. Version 1 carried a Windows
-    // multimedia error code as mmsys_err.
     [Event(EvtMicrophoneUnavailable,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -65,12 +52,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtRecordingLowAudio);
     }
 
-    // ── Worker lifecycle ────────────────────────────────────────────────
-    //
-    // One worker thread per take or file batch. worker (closed vocabulary):
-    // dictation | file | recovery. reached_idle false means Dispose won the race and the
-    // engine did not return to Idle.
-
     [Event(EvtWorkerStarted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -98,11 +79,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtPipelineCrashed, ex_type, ex_message);
     }
 
-    // An exception swallowed during teardown, after the failure that matters
-    // was already reported. site (closed vocabulary): prime_settle |
-    // streaming_capture_teardown | file_decode_producer | recovery_temp_delete
-    // | file_length | take_audio_truncate | take_audio_length | take_audio_close
-    // | take_audio_mark_attempted | take_audio_restore_attempted | take_audio_writer.
     [Event(EvtTeardownExceptionIgnored,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -112,8 +88,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTeardownExceptionIgnored, site, ex_type, ex_message);
     }
 
-    // A take that ends with nothing transcribed for a reason the user only
-    // sees as a status line. reason (closed vocabulary): model_not_loaded.
     [Event(EvtTakeDropped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -123,9 +97,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTakeDropped, reason);
     }
 
-    // The take's text could not be copied to the clipboard, its only way out.
-    // reason (closed vocabulary): raw_copy_failed. recovery_kept says whether
-    // the dictation recovery file holds the take, which is then its only copy.
     [Event(EvtDictationNotDelivered,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,

@@ -3,20 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
-// Whisp module provider. Covers the transcription engine (TranscriptionEngine),
-// the model lifecycle as the engine sees it (lazy load, idle unload), the
-// start-of-take prime, the take and file pipelines, clipboard, and
-// structured end-of-pipeline heartbeats (CorpusAsrRecorded,
-// CorpusRewriteRecorded). The Parakeet backend has its own provider
-// (DeckleParakeetSource).
-//
-// Transcript text never enters an operational event, so never the LogWindow or
-// trace.jsonl. It travels only in the Dataset-tagged corpus events, which those
-// sinks reject and which the corpus consent gates.
-//
-// PipelineTimings and PipelineOutputs are a take's figures, kept by the
-// operational log through their Summary tag; PipelineLlmMetrics is detail, in
-// the trace only. No separate timings dataset exists (2026-11-13).
 [EventSource(Name = "Deckle-Whisp")]
 public sealed partial class DeckleWhispSource : DeckleEventSource
 {
@@ -24,186 +10,83 @@ public sealed partial class DeckleWhispSource : DeckleEventSource
 
     private DeckleWhispSource() { }
 
-    // Per-take detail follows the Transcription verbosity control.
     private bool IsTakeDetailEnabled(EventKeywords keywords)
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Transcription, this, EventLevel.Verbose, keywords);
 
-    // ── EventIds: sequential from 1, never reused ───────────────────────
     public const int EvtWarmupClipMissing                = 1;
     public const int EvtWarmupClipHeaderInvalid          = 2;
     public const int EvtWarmupClipSampleMismatch         = 3;
-    // 4 retired.
     public const int EvtWarmupStart                      = 5;
-    // 6–9: retired IDs, never reused.
     public const int EvtWarmupComplete                   = 10;
-    // 11–16: retired IDs, never reused.
     public const int EvtModelLoading                     = 17;
-    // 18 retired.
-    // 19 retired.
-    // 20 retired.
-    // 21 retired.
     public const int EvtModelLoaded                      = 22;
-    // 23 retired.
     public const int EvtModelOnDemandLoad                = 24;
     public const int EvtModelIdleUnloadSkipped           = 25;
     public const int EvtModelUnloadedMilestone              = 26;
     public const int EvtModelUnloaded                    = 27;
     public const int EvtModelIdleTimerSet                = 28;
-    // 29 retired.
-    // 30 retired.
-    // 31 retired.
-    // 32 retired.
-    // 33 retired.
-    // 34: retired ID, never reused.
     public const int EvtHotkeyToggleIgnored              = 35;
     public const int EvtHotkeyStartingCASLost            = 36;
-    // 37 retired.
-    // 38 retired.
     public const int EvtRecordingLowAudio                = 39;
-    // 40 retired.
-    // 41 retired.
     public const int EvtTranscribeStarted                = 42;
     public const int EvtTranscribeStartDetail            = 43;
     public const int EvtTranscribeParams                 = 44;
-    // 45 retired.
     public const int EvtTranscribeEmpty                  = 46;
-    // 47 retired.
     public const int EvtTranscribeCompleted              = 48;
     public const int EvtTranscribeCompleteDetail         = 49;
-    // 50 retired.
     public const int EvtTranscribeSkipped                = 51;
-    // 52 retired.
-    // 53 retired.
-    // 54 retired: ClipboardGlobalAlloc, folded into ClipboardCopyComplete.
     public const int EvtClipboardAllocFailed             = 55;
-    // 56 retired: ClipboardOpen, folded into ClipboardCopyComplete.
     public const int EvtClipboardOpenFailed              = 57;
     public const int EvtClipboardSetDataFailed           = 58;
     public const int EvtClipboardVerifyMissing           = 59;
     public const int EvtClipboardVerifyMismatch          = 60;
     public const int EvtClipboardCopied                  = 61;
     public const int EvtClipboardCopyComplete            = 62;
-    // 63–71: retired IDs, never reused (the paste events).
-    // 72 retired.
-    // 73 retired.
     public const int EvtPipelineLlmMetrics               = 74;
     public const int EvtPipelineOutputs                  = 75;
-    // 76 retired: LatencyRecorded, the latency.jsonl row (PipelineTimings carries the timings).
-    // 77: retired ID, never reused.
     public const int EvtUserFeedbackEmitted              = 78;
     public const int EvtManualProfileNotFound            = 79;
     public const int EvtDisposeWorkerJoinTimeout         = 80;
     public const int EvtDisposeWorkerJoined              = 81;
     public const int EvtDisposeStart                     = 82;
-    // 83 retired.
-    // 84 retired.
-    // 85 retired.
-    // 86 retired.
-    // 87 retired.
     public const int EvtPageInitStart                    = 88;
     public const int EvtPageInitComplete                 = 89;
-    // 90 retired.
-    // 91 retired.
     public const int EvtPageLoadedStart                  = 92;
     public const int EvtPageReady                        = 93;
     public const int EvtPageLoadedComplete               = 94;
-    // 95 retired.
-    // 96 retired.
     public const int EvtPageDiscardRestartChanges        = 97;
     public const int EvtPageResetAll                     = 98;
     public const int EvtPageStackTrace                   = 99;
-    // 100 retired.
-    // 101–104: retired IDs, never reused.
     public const int EvtCorpusAsrRecorded                = 105;
     public const int EvtCorpusRewriteRecorded            = 106;
     public const int EvtTranscriptionPreprocessed        = 107;
     public const int EvtStreamingDrained                 = 108;
-    // 109 retired.
-    // 110 retired: the post-DSP microphone level dataset (microphone.processed.jsonl).
-    // 111 retired.
-    // 112 retired.
     public const int EvtConsumerUtterance                = 113;
     public const int EvtStreamingPipelineStarted         = 114;
     public const int EvtSegmenterSettingsSnapshot        = 115;
     public const int EvtSegmenterBlipDropped             = 116;
-    // 117–124: retired IDs, never reused.
 
-    // ── Verbose mirrors ─────────────────────────────────────────────────
-    // A *Detail event carries the k=v detail of the milestone it mirrors, so
-    // the milestone message stays a plain sentence. IDs are public in the ETW
-    // manifest; never reuse an id.
     public const int EvtWarmupClipHeaderInvalidDetail    = 125;
     public const int EvtWarmupClipSampleMismatchDetail   = 126;
-    // 127 retired.
-    // 128 retired.
-    // 129 retired.
-    // 130 retired.
-    // 131 retired.
-    // 132 retired.
-    // 133 retired.
-    // 134 retired.
-    // 135 retired.
-    // 136 retired.
-    // 137 retired.
-    // 138 retired.
-    // 139 retired.
-    // 140 retired.
-    // 141 retired.
-    // 142 retired.
-    // 143 retired.
     public const int EvtClipboardAllocFailedDetail       = 144;
     public const int EvtClipboardVerifyMismatchDetail    = 145;
-    // 146 retired.
     public const int EvtPipelineCompletedDetail          = 147;
     public const int EvtManualProfileNotFoundDetail      = 148;
     public const int EvtDisposeWorkerJoinTimeoutDetail   = 149;
-    // 150 retired.
-    // 151 retired.
-    // 152 retired.
-    // 153 retired.
-    // 154 retired.
     public const int EvtPrimeOverlap                     = 155;
     public const int EvtFileTranscriptionStarted         = 156;
-    // 157 retired.
     public const int EvtFileTranscriptionSaved           = 158;
     public const int EvtFileTranscriptionSavedDetail     = 159;
-    // 160 retired.
-    // 161 retired.
-    // 162 retired.
-    // 163 retired.
-    // 164 retired.
-    // 165 retired.
-    // 166 retired.
-    // 167 retired: TranscriptionCorrelation, a line carrying only the
-    // transcription_id that TakeStarted, the milestone after it, carries too.
 
-    // 168 retired.
-    // 169 retired.
     public const int EvtSegmentRecognized                = 170;
-    // 171 retired: DictationPasted.
     public const int EvtDictationCopied                  = 172;
     public const int EvtFileTranscriptionCompleted       = 173;
-    // 174 retired.
-    // 175 retired.
-    // 176 retired.
     public const int EvtMicrophoneRecovered              = 177;
-    // 178 retired.
-    // 179 retired.
     public const int EvtModelRecovered                   = 180;
     public const int EvtFileTranscriptionBatchStarted    = 181;
     public const int EvtFileTranscriptionBatchStartedDetail = 182;
     public const int EvtFileTranscriptionBatchCompleted  = 183;
-    // 184: retired ID, never reused.
-    // 185 retired.
-    // 186 retired.
-    // 187 retired.
-    // 188 retired.
-    // 189 retired.
-    // 190 retired.
-    // 191 retired.
-    // 192 retired.
-    // 193 retired.
     public const int EvtWarmupClipMissingDetail          = 194;
     public const int EvtModelUnavailable                 = 195;
     public const int EvtModelLoadRetryFailed             = 196;
@@ -244,7 +127,6 @@ public sealed partial class DeckleWhispSource : DeckleEventSource
     public const int EvtFileTranscriptionWriteFailed     = 231;
     public const int EvtPageInitFailed                   = 232;
     public const int EvtPageLoadedFailed                 = 233;
-    // 234 retired.
     public const int EvtPipelineTimings                  = 235;
     public const int EvtSettingsLoadWarning              = 236;
     public const int EvtSettingsLoadError                = 237;
@@ -274,9 +156,5 @@ public sealed partial class DeckleWhispSource : DeckleEventSource
     public const int EvtFileTranscriptionEmptyDetail     = 261;
     public const int EvtStopWait                         = 262;
 
-    // ── Per-provider keywords ───────────────────────────────────────────
-    // Bits 0x400+ are provider-local (Deckle.Diagnostics.Keywords). No live
-    // event uses this bit; it stays burned because ETW keyword contracts are
-    // never recycled.
     public const EventKeywords KwTranscript = (EventKeywords)0x400;
 }

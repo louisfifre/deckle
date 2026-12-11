@@ -5,8 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Transcribe ──────────────────────────────────────────────────────
-
     [Event(EvtTranscribeStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -40,10 +38,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtTranscribeParams, params_text);
     }
 
-    // Per call, unlike TranscribeParams (first call only): what this call
-    // really ran with. A backend with no prompt or temperature ladder (Parakeet)
-    // logs zeros for those columns. last_end_s against audio_s shows whether
-    // decoding stopped short of the end of the audio.
     [Event(EvtTranscribeDecodeUsed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -71,13 +65,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtTranscribeEmpty);
     }
 
-    // reason (closed vocabulary): exception (the backend call threw),
-    // native_error (the backend returned result_code != 0), no_context (the
-    // backend had no model loaded when the call came, result_code -1),
-    // incomplete (the consumer could not deliver every utterance). The two
-    // backend reasons come from TranscriptionResult.ErrorReason. result_code
-    // is -1 when no native code applies; ex_type and ex_message are empty
-    // unless it threw.
     [Event(EvtTranscriptionFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
