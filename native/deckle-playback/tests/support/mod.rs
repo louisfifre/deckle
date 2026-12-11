@@ -1,6 +1,3 @@
-//! Writes small Matroska files in memory, so that each test states the exact
-//! bytes it gives the reader.
-
 #![allow(dead_code)]
 
 pub const EBML_HEADER: &[u8] = &[0x1A, 0x45, 0xDF, 0xA3];
@@ -42,10 +39,8 @@ pub const BLOCK: &[u8] = &[0xA1];
 pub const REFERENCE_BLOCK: &[u8] = &[0xFB];
 pub const VOID: &[u8] = &[0xEC];
 
-/// The size "unknown", on one byte.
 pub const UNKNOWN_SIZE: &[u8] = &[0xFF];
 
-/// An element with a known size, written on eight bytes.
 pub fn element(id: &[u8], content: &[u8]) -> Vec<u8> {
     let mut bytes = id.to_vec();
     let size = content.len() as u64;
@@ -56,7 +51,6 @@ pub fn element(id: &[u8], content: &[u8]) -> Vec<u8> {
     bytes
 }
 
-/// An element that holds other elements.
 pub fn parent(id: &[u8], children: &[Vec<u8>]) -> Vec<u8> {
     element(id, &children.concat())
 }
@@ -75,18 +69,14 @@ pub fn text(id: &[u8], value: &str) -> Vec<u8> {
     element(id, value.as_bytes())
 }
 
-/// The header that opens a file of the given type.
 pub fn header(doc_type: &str) -> Vec<u8> {
     parent(EBML_HEADER, &[text(DOC_TYPE, doc_type)])
 }
 
-/// A whole file: the Matroska header, then a Segment holding `children`.
 pub fn matroska_file(children: &[Vec<u8>]) -> Vec<u8> {
     [header("matroska"), parent(SEGMENT, children)].concat()
 }
 
-/// The content of a SimpleBlock or a Block: the track number (below 127, on
-/// one byte), the timestamp relative to the Cluster, the flags, the frame.
 pub fn block_content(track_number: u8, relative_timestamp: i16, flags: u8, frame: &[u8]) -> Vec<u8> {
     let mut bytes = vec![0x80 | track_number];
     bytes.extend_from_slice(&relative_timestamp.to_be_bytes());
@@ -95,7 +85,6 @@ pub fn block_content(track_number: u8, relative_timestamp: i16, flags: u8, frame
     bytes
 }
 
-/// The three elements every track must write.
 pub fn track(number: u64, track_type: u64, codec_id: &str, more: &[Vec<u8>]) -> Vec<u8> {
     let mut children = vec![
         unsigned(TRACK_NUMBER, number),

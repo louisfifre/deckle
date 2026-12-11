@@ -8,37 +8,23 @@ use super::track::{ContentEncoding, TrackKind, read_tracks};
 use crate::ebml::{ElementHeader, ElementReader, announced_length, size_value};
 use crate::{Codec, Error, KeyFrame, Result};
 
-/// The longest block this reader accepts. A UHD key frame takes a few
-/// megabytes; a larger size comes from a damaged file and must not become a
-/// memory request.
 const MAX_BLOCK_LENGTH: u64 = 256 * 1024 * 1024;
 
-/// The bit of a SimpleBlock's flags that marks a key frame.
 const KEY_FRAME_FLAG: u8 = 0x80;
 
-/// The bits of a block's flags that say several frames are packed in it.
 const LACING_FLAGS: u8 = 0x06;
 
-/// The first picture of a film that decodes on its own, and where it sits in
-/// the film.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FirstKeyFrame {
-    /// The number of the video track the frame belongs to.
     pub track_number: u64,
-    /// When the frame is shown, in nanoseconds from the start of the film.
     pub timestamp_ns: i64,
     pub frame: KeyFrame,
 }
 
-/// The first key frame of the video track of the Matroska file at `path`.
 pub fn first_key_frame_file(path: &Path) -> Result<FirstKeyFrame> {
     first_key_frame(BufReader::new(File::open(path)?))
 }
 
-/// The first key frame of the video track of a Matroska file, from its bytes.
-///
-/// The walk goes through the Segment's elements in order and stops at the
-/// first key frame of the video track, so the rest of the film is never read.
 pub fn first_key_frame<R: Read + Seek>(source: R) -> Result<FirstKeyFrame> {
     let mut reader = ElementReader::new(source)?;
     let file_end = reader.length();
@@ -66,14 +52,10 @@ pub fn first_key_frame<R: Read + Seek>(source: R) -> Result<FirstKeyFrame> {
     Err(Error::Malformed { offset: segment.end, reason: "the video track holds no key frame" })
 }
 
-/// The video track of a file, once checked: what the walk needs to find its
-/// frames and to hand them on.
 struct VideoTrack {
     number: u64,
     codec: Codec,
     decoder_config: Vec<u8>,
-    /// The bytes a header stripping removed from the front of each frame;
-    /// empty when the frames are stored whole.
     stripped_header: Vec<u8>,
 }
 
@@ -109,15 +91,12 @@ fn read_video_track<R: Read + Seek>(
     Ok(VideoTrack { number: track.number, codec, decoder_config, stripped_header })
 }
 
-/// Looks for the first key frame of the video track in one Cluster, the
-/// stretch of media that holds a few seconds of blocks.
 fn search_cluster<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     cluster: &ElementHeader,
     video: &VideoTrack,
     timestamp_scale: u64,
 ) -> Result<Option<FirstKeyFrame>> {
-    // The format writes the Cluster Timestamp before the blocks that use it.
     let mut cluster_timestamp = 0;
     while reader.position() < cluster.end {
         let child = reader.read_header(cluster.end)?;
@@ -158,8 +137,6 @@ fn search_cluster<R: Read + Seek>(
     Ok(None)
 }
 
-/// Reads a BlockGroup and answers its Block when it is a key frame: a block
-/// that refers to no other block needs none to be decoded.
 fn read_key_block_of_group<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     group: &ElementHeader,
@@ -183,18 +160,14 @@ fn read_key_block_of_group<R: Read + Seek>(
     Ok(block.filter(|_| !has_reference))
 }
 
-/// A SimpleBlock or a Block, cut into its parts.
 struct Block {
     track_number: u64,
-    /// Counted from the Cluster Timestamp, in the file's unit.
     relative_timestamp: i16,
     flags: u8,
     frame: Vec<u8>,
 }
 
 impl Block {
-    /// A block opens with the track number, written like an element size, then
-    /// the relative timestamp on two bytes, then one byte of flags.
     fn parse(mut content: Vec<u8>, offset: u64) -> Result<Block> {
         let damaged = |reason| Error::Malformed { offset, reason };
         let number_length = content
@@ -214,7 +187,6 @@ impl Block {
         Ok(Block { track_number, relative_timestamp, flags, frame })
     }
 
-    /// Whether the flags of a SimpleBlock mark a key frame.
     fn is_key_flagged(&self) -> bool {
         self.flags & KEY_FRAME_FLAG != 0
     }

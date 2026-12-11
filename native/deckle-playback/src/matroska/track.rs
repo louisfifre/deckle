@@ -4,13 +4,11 @@ use super::ids;
 use crate::ebml::{ElementHeader, ElementReader};
 use crate::{Error, Result};
 
-/// What a track carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrackKind {
     Video,
     Audio,
     Subtitle,
-    /// A kind this crate does not play, kept with the number the file wrote.
     Other(u64),
 }
 
@@ -25,124 +23,73 @@ impl TrackKind {
     }
 }
 
-/// One track of a file, as the file declares it.
-///
-/// Matroska gives a value to several fields when a file leaves them out. A
-/// player must apply that value, and a person correcting a file must know the
-/// file never wrote it. So such a field keeps what the file wrote, `None`
-/// when it wrote nothing, and a method answers the value a player applies.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Track {
-    /// The number the media blocks use to say which track they belong to.
     pub number: u64,
     pub kind: TrackKind,
-    /// The format of the track's content, as a Matroska codec identifier
-    /// (`A_FLAC`, `V_MPEGH/ISO/HEVC`, `S_HDMV/PGS`).
     pub codec_id: String,
-    /// A name a person gave the track ("Commentary").
     pub name: Option<String>,
-    /// The language the file wrote. See [`Track::language`].
     pub written_language: Option<String>,
-    /// The default flag the file wrote. See [`Track::is_default`].
     pub written_default: Option<bool>,
-    /// The forced flag the file wrote. See [`Track::is_forced`].
     pub written_forced: Option<bool>,
     pub video: Option<VideoSettings>,
     pub audio: Option<AudioSettings>,
-    /// What the codec needs before the first frame; for HEVC and AVC, the
-    /// decoder configuration record.
     pub codec_private: Option<Vec<u8>>,
-    /// How the track's frames were changed before being stored, when they
-    /// were. See [`ContentEncoding`].
     pub content_encoding: Option<ContentEncoding>,
 }
 
-/// A change a writer made to every frame of a track before storing it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContentEncoding {
-    /// The bytes every frame of the track opens with are written once, here,
-    /// and removed from each frame to save room ("header stripping"). A
-    /// reader puts them back in front of each frame.
     HeaderStripping(Vec<u8>),
-    /// A real compression (zlib, bzlib, LZO), an encryption, or several
-    /// changes in a row: the frames cannot be handed on as stored.
     Other,
 }
 
-/// The ContentCompAlgo value of a header stripping.
 const HEADER_STRIPPING: u64 = 3;
 
-/// The longest CodecPrivate this reader accepts: a decoder configuration
-/// record takes a few hundred bytes.
 const MAX_CODEC_PRIVATE_LENGTH: u64 = 1024 * 1024;
 
 impl Track {
-    /// The track's language. A file that writes none is read as English:
-    /// that is the format's rule, and the reason so many tracks claim a
-    /// language they do not speak.
     pub fn language(&self) -> &str {
         self.written_language.as_deref().unwrap_or("eng")
     }
 
-    /// Whether a player should pick this track when the person chose none.
-    /// A file that writes nothing marks the track as default.
     pub fn is_default(&self) -> bool {
         self.written_default.unwrap_or(true)
     }
 
-    /// Whether the track must be shown even when the person asked for no
-    /// subtitles: the lines of a foreign language spoken in the film.
     pub fn is_forced(&self) -> bool {
         self.written_forced.unwrap_or(false)
     }
 }
 
-/// The image settings of a video track.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VideoSettings {
-    /// Width of the stored image, in pixels.
     pub pixel_width: u64,
-    /// Height of the stored image, in pixels.
     pub pixel_height: u64,
 }
 
-/// The sound settings of an audio track.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AudioSettings {
-    /// The sampling frequency the file wrote. See
-    /// [`AudioSettings::sampling_frequency`].
     pub written_sampling_frequency: Option<f64>,
-    /// Samples per second once decoded, when that differs from what is
-    /// stored. HE-AAC stores the low half of the spectrum at half the rate
-    /// and rebuilds the high half on decoding, so it plays at twice the rate
-    /// it stores.
     pub output_sampling_frequency: Option<f64>,
-    /// The channel count the file wrote. See [`AudioSettings::channels`].
     pub written_channels: Option<u64>,
-    /// Bits per sample, when the format has a fixed number of them.
     pub bit_depth: Option<u64>,
 }
 
 impl AudioSettings {
-    /// Samples per second, per channel, as the track stores them. A file that
-    /// writes none is read as 8000 Hz: that is the format's rule.
     pub fn sampling_frequency(&self) -> f64 {
         self.written_sampling_frequency.unwrap_or(8000.0)
     }
 
-    /// The number of channels. A file that writes none is read as one
-    /// channel: that is the format's rule.
     pub fn channels(&self) -> u64 {
         self.written_channels.unwrap_or(1)
     }
 
-    /// Samples per second the output receives.
     pub fn played_sampling_frequency(&self) -> f64 {
         self.output_sampling_frequency.unwrap_or(self.sampling_frequency())
     }
 }
 
-/// Reads the track list: one TrackEntry per track.
 pub(super) fn read_tracks<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     tracks: &ElementHeader,
@@ -204,9 +151,6 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
         ),
         codec_id: codec_id.ok_or_else(|| missing("a track does not name its format"))?,
         name,
-        // A file may write the language twice, in the old three-letter form
-        // and in the current one (BCP 47). The format says the current one
-        // wins.
         written_language: bcp47_language.or(legacy_language),
         written_default,
         written_forced,
@@ -217,8 +161,6 @@ fn read_track<R: Read + Seek>(reader: &mut ElementReader<R>, entry: &ElementHead
     })
 }
 
-/// Reads the changes made to a track's frames. Only one change, a header
-/// stripping, is something this crate undoes; anything else is `Other`.
 fn read_content_encodings<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     encodings: &ElementHeader,
@@ -254,12 +196,10 @@ fn read_content_encoding<R: Read + Seek>(
     Ok(stripped.map_or(ContentEncoding::Other, ContentEncoding::HeaderStripping))
 }
 
-/// The bytes a header stripping removed, or `None` for another compression.
 fn read_stripped_header<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     compression: &ElementHeader,
 ) -> Result<Option<Vec<u8>>> {
-    // The format reads a missing algorithm as 0, zlib.
     let mut algorithm = 0;
     let mut settings = Vec::new();
     while reader.position() < compression.end {

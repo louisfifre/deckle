@@ -1,6 +1,3 @@
-//! Reading the primary picture of HEIC photos. No HEIC file is at hand, so
-//! each test writes the bytes of the file it reads.
-
 use deckle_playback::heif::{Colour, primary_picture};
 use deckle_playback::{Codec, Error};
 
@@ -27,8 +24,6 @@ fn ftyp(major: &[u8; 4], compatible: &[&[u8; 4]]) -> Vec<u8> {
     boxed(b"ftyp", &content)
 }
 
-/// A file: ftyp, meta, then an mdat. `meta_children` gets the offset of the
-/// mdat's content, which the item locations need.
 fn file(meta_children: impl Fn(u32) -> Vec<u8>, mdat: &[u8]) -> Vec<u8> {
     let head = ftyp(b"heic", &[b"mif1"]);
     let meta_len = full_box(b"meta", 0, 0, &meta_children(0)).len();
@@ -53,8 +48,6 @@ fn iinf(entries: &[Vec<u8>]) -> Vec<u8> {
     full_box(b"iinf", 0, 0, &content)
 }
 
-/// Items are (id, construction method, offset, length), one extent each,
-/// offsets and lengths on 4 bytes.
 fn iloc(version: u8, items: &[(u32, u16, u32, u32)]) -> Vec<u8> {
     let mut content = vec![0x44, 0x00];
     if version < 2 {
@@ -110,7 +103,6 @@ fn iprp(properties: &[Vec<u8>], ipma: Vec<u8>) -> Vec<u8> {
     boxed(b"iprp", &[ipco, ipma].concat())
 }
 
-/// Associations are (item, property indexes), with 7-bit indexes.
 fn ipma_narrow(entries: &[(u16, Vec<u8>)]) -> Vec<u8> {
     let mut content = (entries.len() as u32).to_be_bytes().to_vec();
     for (id, indexes) in entries {
@@ -197,7 +189,7 @@ fn reads_wide_item_ids_and_wide_associations() {
             let mut ipma = 1u32.to_be_bytes().to_vec();
             ipma.extend_from_slice(&70000u32.to_be_bytes());
             ipma.push(2);
-            ipma.extend_from_slice(&0x8001u16.to_be_bytes()); // essential
+            ipma.extend_from_slice(&0x8001u16.to_be_bytes());
             ipma.extend_from_slice(&2u16.to_be_bytes());
             [
                 full_box(b"pitm", 1, 0, &70000u32.to_be_bytes()),
@@ -228,7 +220,6 @@ fn refuses_a_file_that_is_not_heif() {
 #[test]
 fn a_truncated_file_is_malformed() {
     let bytes = single_picture();
-    // The picture is cut inside its extent, then cut everywhere else too.
     assert!(matches!(
         primary_picture(&bytes[..bytes.len() - 5]),
         Err(Error::Malformed { .. })

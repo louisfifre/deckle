@@ -3,19 +3,12 @@ use std::io::{self, Read, Seek, SeekFrom};
 use super::vint;
 use crate::{Error, Result};
 
-/// The longest text this reader accepts in one element. A title or a codec
-/// name takes a few dozen bytes; a size far beyond that comes from a damaged
-/// file, and must not become a memory request.
 const MAX_TEXT_LENGTH: u64 = 64 * 1024;
 
-/// Where an element sits in the file: what it is, and where its content
-/// starts and ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ElementHeader {
     pub id: u32,
-    /// Offset of the first byte of the content.
     pub start: u64,
-    /// Offset just past the last byte of the content.
     pub end: u64,
 }
 
@@ -25,10 +18,6 @@ impl ElementHeader {
     }
 }
 
-/// Walks the elements of an EBML file, one header at a time.
-///
-/// The reader keeps its own offset in the file, so that every error can say
-/// where the file went wrong and no element can be read past its end.
 pub struct ElementReader<R> {
     source: R,
     position: u64,
@@ -42,19 +31,14 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(Self { source, position: 0, length })
     }
 
-    /// Offset of the next byte to read.
     pub fn position(&self) -> u64 {
         self.position
     }
 
-    /// Length of the whole file.
     pub fn length(&self) -> u64 {
         self.length
     }
 
-    /// Reads the identifier and the size of the element at the current
-    /// offset. `parent_end` is where the enclosing element stops; an element
-    /// of unknown size runs to that point.
     pub fn read_header(&mut self, parent_end: u64) -> Result<ElementHeader> {
         let header_offset = self.position;
 
@@ -79,18 +63,14 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(ElementHeader { id, start, end })
     }
 
-    /// Steps over what remains of an element, without reading it.
     pub fn skip(&mut self, header: &ElementHeader) -> Result<()> {
         debug_assert!(self.position <= header.end);
         let remaining = header.end - self.position;
-        // An element ends inside the file, so the distance fits an i64.
         self.source.seek_relative(remaining as i64)?;
         self.position = header.end;
         Ok(())
     }
 
-    /// Reads the content of an element as an unsigned integer: one to eight
-    /// bytes, most significant first. No byte at all means zero.
     pub fn read_unsigned(&mut self, header: &ElementHeader) -> Result<u64> {
         let length = header.content_length();
         if length > 8 {
@@ -102,8 +82,6 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(bytes.iter().fold(0, |value, &byte| (value << 8) | u64::from(byte)))
     }
 
-    /// Reads the content of an element as a floating-point number, written on
-    /// four or eight bytes. No byte at all means zero.
     pub fn read_float(&mut self, header: &ElementHeader) -> Result<f64> {
         match header.content_length() {
             0 => Ok(0.0),
@@ -121,8 +99,6 @@ impl<R: Read + Seek> ElementReader<R> {
         }
     }
 
-    /// Reads the content of an element as text. A writer may pad a text with
-    /// zero bytes to keep room for a later edit; the text stops at the first.
     pub fn read_text(&mut self, header: &ElementHeader) -> Result<String> {
         let length = header.content_length();
         if length > MAX_TEXT_LENGTH {
@@ -134,9 +110,6 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(String::from_utf8_lossy(&bytes[..text_end]).into_owned())
     }
 
-    /// Reads the content of an element as it is. An element longer than
-    /// `max_length` is refused: a size far beyond what the caller expects comes
-    /// from a damaged file, and must not become a memory request.
     pub fn read_bytes(&mut self, header: &ElementHeader, max_length: u64) -> Result<Vec<u8>> {
         let length = header.content_length();
         if length > max_length {
@@ -149,8 +122,6 @@ impl<R: Read + Seek> ElementReader<R> {
         Ok(bytes)
     }
 
-    /// Reads one variable-size integer into `buffer` and answers its length.
-    /// The buffer's size is the longest length the caller accepts.
     fn read_vint(&mut self, buffer: &mut [u8], too_long: &'static str) -> Result<usize> {
         let offset = self.position;
         self.read_exact(&mut buffer[..1])?;
