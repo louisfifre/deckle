@@ -10,20 +10,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// Regression test for the `_emittingMarshal` guard in `TryEnqueueObserved`.
-// `TryEnqueueObserved` emits `MarshalQueued` synchronously, and EventListener
-// delivery is synchronous too, so a listener that marshals through
-// `TryEnqueueObserved` again re-enters on the same thread and recurses until
-// the stack overflows. With the guard, the re-entrant call takes the cold
-// `TryEnqueueOrLog` path and the chain stops at two levels.
-//
-// The listener re-calls only on `MarshalQueued`, never on `MarshalCompleted`
-// (emitted later on the queue thread), so the test does not depend on when the
-// enqueued callback runs.
-//
-// The marshal detail also answers to the Windowing admission policy, which
-// fails closed until configured: each test opens it, so the instrumented path
-// the guard lives on is the one exercised.
 [Collection(ShellObservabilityCollection.Name)]
 public class DispatcherQueueExtensionsTests : IDisposable
 {
@@ -48,14 +34,12 @@ public class DispatcherQueueExtensionsTests : IDisposable
             bool ok = queue.TryEnqueueObserved(
                 operation: "test",
                 caller: "test-caller",
-                callback: () => { /* no-op: tested property lives caller-side. */ },
+                callback: () => { },
                 rejectSource: "TEST",
                 rejectWhat: "test enqueue");
 
             Assert.True(ok);
 
-            // The guard short-circuits the re-entrant emission. Without it the
-            // stack overflows or MarshalQueuedCount reaches maxReentry.
             Assert.Equal(1, listener.MarshalQueuedCount);
             Assert.False(listener.HitMaxReentry);
         }
@@ -65,11 +49,6 @@ public class DispatcherQueueExtensionsTests : IDisposable
         }
     }
 
-    // The `priority` parameter must reach `DispatcherQueue.TryEnqueue`. The
-    // API hides which priority a callback was enqueued with, so the test
-    // observes execution order: four callbacks queued Low, Low, Normal, High
-    // behind a gate must run High → Normal → Low (FIFO within a level). An
-    // ignored priority would keep arrival order.
     [Fact]
     [Trait("Category", "integration")]
     public async Task TryEnqueueObservedHonorsPriorityParameter()
@@ -83,10 +62,6 @@ public class DispatcherQueueExtensionsTests : IDisposable
             using var gate = new ManualResetEventSlim(false);
             var testCt = TestContext.Current.CancellationToken;
 
-            // Blocks the UI thread before enqueuing the 4 callbacks under
-            // test. Without this, the first enqueued callback could execute
-            // before the next ones are in the queue, and the dispatcher would
-            // never have to arbitrate between priority levels.
             queue.TryEnqueue(() => gate.Wait(TimeSpan.FromSeconds(5), testCt));
 
             queue.TryEnqueueObserved(
@@ -125,9 +100,6 @@ public class DispatcherQueueExtensionsTests : IDisposable
         }
     }
 
-    // Same property for TryEnqueueOrLog: TryEnqueueObserved's cold path
-    // delegates to it, so losing priority there would break the Settings
-    // pages' Low-priority coordination whenever Verbose is off.
     [Fact]
     [Trait("Category", "integration")]
     public async Task TryEnqueueOrLogHonorsPriorityParameter()
@@ -166,12 +138,6 @@ public class DispatcherQueueExtensionsTests : IDisposable
         }
     }
 
-    // Calls `TryEnqueueObserved` again on each `MarshalQueued`.
-    // `MarshalQueuedCount` counts the `MarshalQueued` events seen on the
-    // caller's thread: the value the guard must bound to 1. EventListener
-    // delivery is synchronous on the writing thread, so events written from
-    // any other thread (another test, a runtime worker) are not the caller's
-    // and are ignored.
     private sealed class ReentrantThreadingListener : EventListener
     {
         private const string ProviderName = "Deckle-Threading";
@@ -188,9 +154,6 @@ public class DispatcherQueueExtensionsTests : IDisposable
             _queue = queue;
             _maxReentry = maxReentry;
 
-            // Catch up sources already created before listener instantiation
-            // (OnEventSourceCreated ran during base() with fields still
-            // unassigned).
             foreach (var source in EventSource.GetSources())
             {
                 if (source.Name == ProviderName)
@@ -222,7 +185,7 @@ public class DispatcherQueueExtensionsTests : IDisposable
             _queue.TryEnqueueObserved(
                 operation: "reentrant",
                 caller: "reentrant-listener",
-                callback: () => { /* no-op */ },
+                callback: () => { },
                 rejectSource: "TEST",
                 rejectWhat: "reentrant enqueue");
         }

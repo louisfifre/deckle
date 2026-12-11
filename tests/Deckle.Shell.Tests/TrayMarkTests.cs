@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// Which mark the tray shows for what the app is doing.
 public sealed class TrayMarkTests
 {
     [Theory]

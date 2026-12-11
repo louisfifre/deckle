@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// Contract: the hotkeys follow the screen saver's desktop only, and never
-// past a lock — neither the secure screen saver nor the Winlogon desktop.
 [Trait("Category", "unit")]
 public sealed class HotkeyDesktopPolicyTests
 {

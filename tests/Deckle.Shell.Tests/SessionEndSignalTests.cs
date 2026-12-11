@@ -10,9 +10,9 @@ public sealed class SessionEndSignalTests
     private const long CloseApp = 0x00000001;
 
     [Theory]
-    [InlineData(0x0000u)]  // WM_NULL
-    [InlineData(0x0010u)]  // WM_CLOSE
-    [InlineData(0x0113u)]  // WM_TIMER
+    [InlineData(0x0000u)]
+    [InlineData(0x0010u)]
+    [InlineData(0x0113u)]
     public void Another_message_is_not_a_session_end(uint message)
     {
         Assert.Equal(SessionEndStep.None, SessionEndSignal.Read(message, 1, 0).Step);
@@ -33,8 +33,6 @@ public sealed class SessionEndSignalTests
         Assert.Equal(SessionEndStep.Cancelled, SessionEndSignal.Read(SessionEndSignal.WM_ENDSESSION, 0, 0).Step);
     }
 
-    // The logoff bit is the sign bit of a 32-bit value: it must read as set
-    // whether nint is 32 or 64 bits wide, and whichever way the value was cast.
     [Theory]
     [InlineData(Logoff, "logoff", false)]
     [InlineData(Logoff | Critical, "logoff", true)]

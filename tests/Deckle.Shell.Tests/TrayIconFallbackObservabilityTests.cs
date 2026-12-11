@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// The tray icon falls back to the generic application icon when Deckle's own is
-// not next to the exe. The test project's output has no Assets/Icons folder,
-// which is exactly that case, so the real loader runs without a window.
 [Trait("Category", "observability")]
 public sealed class TrayIconFallbackObservabilityTests
 {
