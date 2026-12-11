@@ -3,14 +3,10 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the signal path of a take: stereo at 48 kHz in, exactly the delivered
-// length at 16 kHz out, 50 ms frames and RMS log entries, and one level pulse
-// per packet.
 public class CapturePipelineTests
 {
     private const int Rate = 48000;
 
-    // Left 0.5, right 0.1: the mono mean is 0.3.
     private static float[] StereoPacket(int frames)
     {
         var packet = new float[frames * 2];

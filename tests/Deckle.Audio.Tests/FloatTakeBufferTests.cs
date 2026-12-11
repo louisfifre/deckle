@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the take's accumulator: a retaining buffer returns every sample in
-// order, a non-retaining one keeps only the count.
 public class FloatTakeBufferTests
 {
     [Fact]

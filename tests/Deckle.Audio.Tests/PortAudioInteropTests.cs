@@ -4,9 +4,7 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the managed mirrors of the PortAudio C structs (x64, pinned commit):
-// one byte of drift from the DLL and PortAudio refuses the open or reads
-// garbage, so sizes and field offsets are asserted against the C headers.
+// Managed PortAudio structs must match the C layout (x64) byte for byte, or PortAudio refuses the open or reads garbage.
 public unsafe class PortAudioInteropTests
 {
     private static int Offset<T>(string field) => (int)Marshal.OffsetOf<T>(field);

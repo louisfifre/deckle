@@ -95,8 +95,6 @@ public sealed class DeckleAudioSourceTests : IDisposable
         Assert.Equal(150, PayloadOf(line, "behind_ms"));
     }
 
-    // One play per user action: the device it opened and the outcome it ended with
-    // both reach the log, so a playback that never sounds is readable from the file.
     [Fact]
     public void APlaybackTravelsInTheLogFromItsDeviceToItsOutcome()
     {
@@ -120,8 +118,6 @@ public sealed class DeckleAudioSourceTests : IDisposable
             });
     }
 
-    // A missing portaudio.dll and a refusing device end as the same PortAudio
-    // code; only the stage tells them apart, so a refused probe must log it.
     [Fact]
     public void ARefusedProbeLogsTheStageThatRefused()
     {

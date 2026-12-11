@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// A host written before a member existed keeps its behaviour: the members
-// added with a default are the ones a dictation host never declares.
 public sealed class AudioRecordingHostDefaultsTests
 {
     [Fact]

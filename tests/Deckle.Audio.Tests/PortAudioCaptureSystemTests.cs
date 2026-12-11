@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// The capture against the real portaudio.dll and the machine's real audio
-// stack: the DLL loads, the struct mirrors match it, the list holds
-// microphones and no loopback capture, and a take on the default microphone
-// returns 16 kHz audio of the length it ran. Opt-in, because it depends on the
-// machine's devices: set DECKLE_AUDIO_RUN_SYSTEM=1. The take is skipped when
-// the machine has no microphone.
 [Trait("Category", "system")]
 public sealed class PortAudioCaptureSystemTests
 {
@@ -23,8 +17,6 @@ public sealed class PortAudioCaptureSystemTests
 
         IReadOnlyList<PortAudioInputDevice> inputs = PortAudioHost.Invoke(PortAudioHost.ListInputs);
 
-        // A capture endpoint id starts with {0.0.1.; a render one, which a
-        // loopback capture carries, with {0.0.0.
         Assert.All(inputs, input => Assert.StartsWith("{0.0.1.", input.EndpointId, StringComparison.Ordinal));
         Assert.True(inputs.Count(input => input.IsDefault) <= 1);
     }
@@ -58,7 +50,6 @@ public sealed class PortAudioCaptureSystemTests
 
         Assert.Equal(CaptureOutcome.Completed, result.Outcome);
         Assert.NotNull(source);
-        // 1.5 s at 16 kHz, give or take the scheduling of the stop.
         Assert.InRange(result.Pcm.Length, 16_000, 32_000);
         Assert.Equal(result.Pcm.Length / 800, frames);
     }

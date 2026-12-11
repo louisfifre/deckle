@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins what MicrophoneCapture does with an endpoint provider: a refused open
-// becomes a MicError carrying the provider's code, Probe reads that code, and a
-// successful take raises its events in order and none after it returns.
 public class MicrophoneCaptureTests
 {
     private static readonly CaptureDeviceIdentity Device = new("{0.0.1.00000000}.{test}", "Test microphone", IsDefault: true);
@@ -46,9 +43,6 @@ public class MicrophoneCaptureTests
         Assert.Equal(code, result.ErrorCode);
     }
 
-    // portaudio.dll beside the wrong folder reached the user as a bare -10000,
-    // the same code a device refusal can carry. The stage is what tells a
-    // library that did not load from a device that did not answer.
     [Theory]
     [InlineData("load")]
     [InlineData("resolve")]
@@ -119,7 +113,6 @@ public class MicrophoneCaptureTests
         using var capture = new MicrophoneCapture(Serving(endpoint), _ => cts.Cancel());
         capture.Opened += s => source = s;
 
-        // The host asks for the opposite of what the endpoint gives: the report is the endpoint's.
         capture.Record(new FakeRecordingHost { ExclusiveMode = !exclusive }, cts.Token);
 
         Assert.NotNull(source);

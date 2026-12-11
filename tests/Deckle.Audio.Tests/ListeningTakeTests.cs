@@ -4,15 +4,11 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Asserted against TranscriptionPreprocessor itself rather than fixed numbers,
-// so the tests follow any re-tune of the DSP.
 [Trait("Category", "unit")]
 public class ListeningTakeTests
 {
     private const double SampleRate = TranscriptionPreprocessor.SampleRate;
 
-    // A quiet -35 dBFS RMS sine, so makeup gain, compressor and high-pass make
-    // the processed signal clearly differ from the raw one.
     private static float[] QuietSine()
     {
         double amp = Math.Sqrt(2.0) * Math.Pow(10.0, -35.0 / 20.0);
@@ -65,7 +61,6 @@ public class ListeningTakeTests
 
         float[] rendered = take.Render(0.25, Chain());
 
-        // Guard: the chain must actually change the signal for the blend to mean something.
         Assert.NotEqual(raw, processed);
         for (int i = 0; i < raw.Length; i++)
         {

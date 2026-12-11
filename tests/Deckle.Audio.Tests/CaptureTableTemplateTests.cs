@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// The capture figures of each take are table rows: takes compare with each
-// other column by column whatever the values.
 [Trait("Category", "unit")]
 public sealed class CaptureTableTemplateTests
 {
@@ -19,8 +17,6 @@ public sealed class CaptureTableTemplateTests
         },
         {
             nameof(DeckleAudioSource.CaptureDrainDetail),
-            // tail_ms is bounded by the shared device buffer (200 ms), so four
-            // digits hold it with room; tail_reads is a handful of reads.
             [0L, 0, 0],
             [99999L, 9999, 99]
         },

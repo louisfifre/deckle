@@ -2,15 +2,6 @@ using Deckle.Audio.Internal;
 
 namespace Deckle.Audio.Tests;
 
-// Test doubles shared by the capture-loop and microphone-capture tests: a
-// scripted device behind ICaptureEndpoint, a provider that hands it out, and a
-// recording host with settable values.
-//
-// The script is a queue of integers read by Available():
-//   n > 0  n frames are ready; Read consumes them (a read may take part of them).
-//   0      Available reports "nothing ready" once.
-//   n < 0  Available reports that error code once (device lost).
-// An exhausted script reports 0 forever, so a test ends the take with a token.
 internal sealed class ScriptedCaptureEndpoint : ICaptureEndpoint
 {
     private readonly List<int> _script;
@@ -33,13 +24,11 @@ internal sealed class ScriptedCaptureEndpoint : ICaptureEndpoint
 
     public CaptureEndpointInfo Info { get; }
 
-    // Every Start, Read, Stop and Dispose, in call order.
     public List<string> Calls { get; } = [];
 
     public int StartCode { get; set; }
     public int StopCode { get; set; }
 
-    // Runs after each successful Read, with the count of reads so far.
     public Action<int>? AfterRead { get; set; }
 
     public int ReadCount { get; private set; }
@@ -75,7 +64,6 @@ internal sealed class ScriptedCaptureEndpoint : ICaptureEndpoint
         Calls.Add("Read");
         int ready = _script[0];
         if (frames > ready) throw new InvalidOperationException($"Read {frames} frames, {ready} were ready.");
-        // A packet bigger than one read is consumed over several reads.
         if (frames == ready) _script.RemoveAt(0); else _script[0] = ready - frames;
 
         int channels = Info.Format.Channels;

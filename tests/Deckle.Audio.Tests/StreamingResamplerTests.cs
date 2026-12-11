@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the sample-rate conversion to 16 kHz: exact output length, independence
-// from how the input is chunked, unit gain in the passband, strong rejection
-// above the output's Nyquist, and a bypass when the rates are equal.
 public class StreamingResamplerTests
 {
     private static float[] Run(int inputRate, int outputRate, float[] input, params int[] chunks)
