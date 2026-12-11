@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// What the timeline of the dictation steps draws
-// (specs/dictation/deckle-dictation.md), with example settings: Affinage
-// from 1,000 in blocks of 600, Lissage from
-// 4,000 in blocks of 2,000, Arrangement from 12,000 in blocks of 6,000.
 [Trait("Category", "unit")]
 public sealed class StepTimelineLayoutTests
 {
@@ -29,8 +25,6 @@ public sealed class StepTimelineLayoutTests
         _ => null,
     };
 
-    // Page 9: the same rows in both modes, the name in each, and a scale
-    // that runs past the last step on round lengths.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -44,7 +38,6 @@ public sealed class StepTimelineLayoutTests
         Assert.Equal(whileSpeaking, layout.WhileSpeaking);
     }
 
-    // Page 10: off, each row is the range of lengths its step takes.
     [Fact]
     public void OffEachRowShowsTheRangeItsStepTakes()
     {
@@ -55,8 +48,6 @@ public sealed class StepTimelineLayoutTests
             layout.Rows.Select(row => row.Spans.ToArray()));
     }
 
-    // Page 11: on, each row is its step's blocks from the beginning to where
-    // the next step takes over; those before the step's length are pale.
     [Fact]
     public void OnEachRowShowsItsBlocksAndTheOnesBeforeItsLengthArePale()
     {
@@ -77,7 +68,6 @@ public sealed class StepTimelineLayoutTests
         Assert.Equal(new TimelineSpan(3600, 4000, false), layout.Rows[0].Spans[^1]);
     }
 
-    // Page 7: switching the mode moves no length.
     [Fact]
     public void SwitchingTheModeMovesNoLength()
     {
@@ -96,7 +86,6 @@ public sealed class StepTimelineLayoutTests
         Assert.DoesNotContain(layout.Rows[0].Spans, span => span.Pale);
     }
 
-    // Page 3: without streaming transcription, every step rewrites at Stop.
     [Fact]
     public void WithoutStreamingTranscriptionEveryRowShowsItsRange()
     {

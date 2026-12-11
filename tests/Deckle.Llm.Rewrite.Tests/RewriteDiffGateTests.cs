@@ -3,15 +3,9 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Unit tests of the diff gate's contract: three rules under strictly
-// monotone order, all-or-nothing. The framing examples are pinned as-is
-// ("samarreter" passes, "voiture" → "véhicule" blocks): they are the
-// contract, not an illustration of it.
 [Trait("Category", "unit")]
 public class RewriteDiffGateTests
 {
-    // ── Identity and pure form repairs ──────────────────────────────────
-
     [Fact]
     public void IdenticalTextIsAcceptedIdentity()
     {
@@ -26,8 +20,6 @@ public class RewriteDiffGateTests
     [Fact]
     public void SentenceBoundariesAndAccentsAreAccepted()
     {
-        // The retaille's core job: create the missing sentence frontier,
-        // restore accents and capitalization — form only, every word kept.
         var verdict = RewriteDiffGate.Evaluate(
             "je pense que ca marche pas mal la suite arrive demain",
             "Je pense que ça marche pas mal. La suite arrive demain.");
@@ -49,16 +41,12 @@ public class RewriteDiffGateTests
     [Fact]
     public void PhoneticResegmentationIsAccepted()
     {
-        // The framing example: "samarreter" ≈ "sans m'arrêter" — one typed
-        // glob split into the words it was, within the form bound.
         var verdict = RewriteDiffGate.Evaluate(
             "je bosse samarreter depuis ce matin",
             "je bosse sans m'arrêter depuis ce matin");
 
         Assert.True(verdict.Accepted);
     }
-
-    // ── Deletions: duplicates and crutches only ─────────────────────────
 
     [Fact]
     public void AdjacentDuplicateDeletionIsAccepted()
@@ -109,8 +97,6 @@ public class RewriteDiffGateTests
         Assert.False(verdict.Accepted);
     }
 
-    // ── Insertions: closed classes only ─────────────────────────────────
-
     [Fact]
     public void FunctionWordInsertionIsAccepted()
     {
@@ -132,13 +118,9 @@ public class RewriteDiffGateTests
         Assert.Contains(verdict.Edits, e => e.Ruling == DiffEditRuling.RejectedInsertion);
     }
 
-    // ── Replacements: bounded form distance ─────────────────────────────
-
     [Fact]
     public void VocabularySubstitutionIsRejected()
     {
-        // The framing counter-example: same meaning, different word — the
-        // exact edit the gate exists to block.
         var verdict = RewriteDiffGate.Evaluate(
             "ma voiture est rouge",
             "ma véhicule est rouge");
@@ -150,8 +132,6 @@ public class RewriteDiffGateTests
     [Fact]
     public void FrancizationOfATechnicalTermIsRejected()
     {
-        // "gate" → "gâteau" is a vocabulary corruption, not a form repair; a
-        // 34 % bound would let it through.
         var verdict = RewriteDiffGate.Evaluate(
             "le gate rejette tout",
             "le gâteau rejette tout");
@@ -162,9 +142,6 @@ public class RewriteDiffGateTests
     [Fact]
     public void GroupDilutionCannotHideASubstitution()
     {
-        // Grouped as one 2→2 replacement, the identical "lisible" would dilute
-        // the concatenated form distance and let "pas" → "peu" through. A
-        // word that survives verbatim must be matched, never grouped.
         var verdict = RewriteDiffGate.Evaluate(
             "cest pas lisible",
             "c'est peu lisible");
@@ -175,8 +152,6 @@ public class RewriteDiffGateTests
     [Fact]
     public void MarkdownFormattingInsertionIsRejected()
     {
-        // Models decorate offers with markdown bold; formatting characters
-        // are not punctuation to this gate.
         var verdict = RewriteDiffGate.Evaluate(
             "le total fait 54",
             "le total fait **54**");
@@ -194,13 +169,9 @@ public class RewriteDiffGateTests
         Assert.False(verdict.Accepted);
     }
 
-    // ── Order and all-or-nothing ────────────────────────────────────────
-
     [Fact]
     public void ReorderedWordsAreRejected()
     {
-        // Monotone strict: the same words in another order are not "your
-        // words" any more.
         var verdict = RewriteDiffGate.Evaluate(
             "le chat noir dort",
             "le noir chat dort");
@@ -211,9 +182,6 @@ public class RewriteDiffGateTests
     [Fact]
     public void OneViolationRejectsTheWholeParagraph()
     {
-        // Every other edit is impeccable — filler dropped, capitalization,
-        // final period. The single substitution still kills the offer:
-        // all-or-nothing, no per-edit filtering.
         var verdict = RewriteDiffGate.Evaluate(
             "euh je pense que ma voiture est rouge",
             "Je pense que ma véhicule est rouge.");
@@ -230,8 +198,6 @@ public class RewriteDiffGateTests
             "jai dit que ca marche",
             "J'ai dit que ça marche.");
 
-        // Script covers both sides entirely: concatenating the original
-        // column of every edit gives back the original words.
         string rebuiltOriginal = string.Join(" ",
             verdict.Edits
                 .Where(e => e.Original.Length > 0)

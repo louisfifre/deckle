@@ -5,12 +5,9 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// What starts a profile, the dictation steps and a profile's shortcut,
-// survives the settings file.
 [Trait("Category", "unit")]
 public sealed class RewriteProfileTriggerTests
 {
-    // The options LlmSettingsService writes the file with.
     private static readonly JsonSerializerOptions FileOptions = new()
     {
         WriteIndented = true,
@@ -43,8 +40,6 @@ public sealed class RewriteProfileTriggerTests
         Assert.False(read.Profiles[1].HasActiveHotkey);
     }
 
-    // A length typed in the field is any value on its grain, not one of a
-    // few presets: the next load keeps it as it is.
     [Fact]
     public void ATypedLengthSurvivesTheNextLoad()
     {
@@ -62,8 +57,6 @@ public sealed class RewriteProfileTriggerTests
         Assert.Equal([1000, 2400, 17500], settings.Dictation.Steps.Select(step => step.FromChars));
     }
 
-    // The grain grows with the length: fine on a short dictation, coarse on
-    // a long one, where a hundred characters change nothing.
     [Theory]
     [InlineData(2345, 2300)]
     [InlineData(3960, 4000)]
@@ -78,9 +71,6 @@ public sealed class RewriteProfileTriggerTests
         Assert.Equal(expected, DictationRewriteSettings.Snap(typed));
     }
 
-    // A snapped length snaps to itself, across the band edges too, and its
-    // neighbours on either side are snapped lengths as well: what the field
-    // shows is what the next load reads.
     [Fact]
     public void SnappingIsStableAcrossTheWholeRange()
     {
@@ -95,8 +85,6 @@ public sealed class RewriteProfileTriggerTests
         }
     }
 
-    // Two later steps on one value: the second moves just above the first
-    // instead of losing its step.
     [Fact]
     public void TwoStepsOnOneValueBothKeepAStep()
     {

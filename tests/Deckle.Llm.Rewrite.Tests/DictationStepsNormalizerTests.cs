@@ -34,7 +34,6 @@ public sealed class DictationStepsNormalizerTests
         Assert.False(LlmSettingsNormalizer.Apply(settings));
     }
 
-    // The first step stays first; the later ones sort.
     [Fact]
     public void TheLaterStepsSortAndTheFirstStaysFirst()
     {
@@ -46,8 +45,6 @@ public sealed class DictationStepsNormalizerTests
         Assert.Equal([600, 600, 2000], settings.Dictation.Steps.Select(step => step.BlockChars));
     }
 
-    // A later step at or below the first moves just above it rather than
-    // being dropped.
     [Fact]
     public void ALaterStepBelowTheFirstMovesJustAboveIt()
     {
@@ -68,9 +65,6 @@ public sealed class DictationStepsNormalizerTests
         Assert.Equal([0, 1200, 30000], settings.Dictation.Steps.Select(step => step.FromChars));
     }
 
-    // Page 8: a block of 6,000 is accepted as typed; below the minimum or
-    // above the maximum a size comes back within the bounds, and a step
-    // without one takes the default.
     [Fact]
     public void ABlockSizeIsKeptWithinItsBoundsAndSixThousandIsAccepted()
     {

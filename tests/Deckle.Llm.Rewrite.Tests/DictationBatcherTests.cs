@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Threshold 20 throughout unless stated, so the hard cap is 40.
 [Trait("Category", "unit")]
 public sealed class DictationBatcherTests
 {

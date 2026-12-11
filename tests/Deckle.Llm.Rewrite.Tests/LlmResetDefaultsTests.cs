@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// The Rewriting page's "Reset all" restores values and never flips "Rewrite
-// dictations": on or off is the person's choice, not a tuning value
-// (2026-11-07).
 [Trait("Category", "unit")]
 public sealed class LlmResetDefaultsTests
 {
@@ -43,8 +40,6 @@ public sealed class LlmResetDefaultsTests
         Assert.Equal(defaults.Providers.Count, fresh.Providers.Count);
     }
 
-    // The profiles are the person's own prompts and Deckle ships none, so a
-    // reset that replaced them would wipe them (2026-11-21).
     [Fact]
     public void ResetKeepsThePersonsProfiles()
     {

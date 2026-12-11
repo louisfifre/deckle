@@ -4,13 +4,11 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Threshold 20 throughout, so the hard cap is 40.
 [Trait("Category", "unit")]
 public sealed class DictationBatchRewriterTests
 {
     static readonly RewriteProfile Profile = new() { Id = "test", Name = "Test" };
 
-    // A rewriter whose streaming step is reached from the start.
     static DictationBatchRewriter Streaming(IRewriteService service)
     {
         var rewriter = new DictationBatchRewriter(service, 20);
@@ -23,9 +21,9 @@ public sealed class DictationBatchRewriterTests
     {
         var rewriter = Streaming(new FakeRewriteService(text => $"  {text.ToUpperInvariant()}  "));
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);                         // closes on the pause
-        rewriter.Push("Deuxième phrase assez longue pour le cap.", endedOnSilence: false);   // closes on the cap
-        rewriter.Push("Fin.", endedOnSilence: true);                                         // flushed
+        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Deuxième phrase assez longue pour le cap.", endedOnSilence: false);
+        rewriter.Push("Fin.", endedOnSilence: true);
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal(
@@ -89,17 +87,15 @@ public sealed class DictationBatchRewriterTests
         var returned = new ManualResetEventSlim();
         rewriter.BatchReturned += returned.Set;
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);   // closes on the pause
-        rewriter.Push("Suite ouverte", endedOnSilence: false);          // stays open
+        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Suite ouverte", endedOnSilence: false);
 
-        // The rewrite is still running: the closed batch reads raw.
         Assert.Equal("Première phrase ici.\n\nSuite ouverte", rewriter.Snapshot());
 
         gate.Set();
         Assert.True(returned.Wait(TimeSpan.FromSeconds(5)));
         Assert.Equal("PREMIÈRE PHRASE ICI.\n\nSuite ouverte", rewriter.Snapshot());
 
-        // The final assembly is the last snapshot.
         Assert.Equal("PREMIÈRE PHRASE ICI.\n\nSUITE OUVERTE", rewriter.Assemble().Text);
     }
 
@@ -114,7 +110,6 @@ public sealed class DictationBatchRewriterTests
         rewriter.Assemble();
 
         Assert.Equal("Brut texte qui reste.", rewriter.Snapshot());
-        // Nothing changed in what the take reads, so no surface is told.
         Assert.Equal(0, Volatile.Read(ref returned));
     }
 
@@ -145,8 +140,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(1, result.BatchCount);
     }
 
-    // ── The provider's prompt cache ─────────────────────────────────────────
-
     [Fact]
     public void ATakeOfOneBatchIsSentWithoutThePromptCache()
     {
@@ -166,8 +159,8 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService();
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);   // closes on the pause
-        rewriter.Push("Fin.", endedOnSilence: true);                    // flushed
+        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Fin.", endedOnSilence: true);
         rewriter.Assemble();
 
         Assert.Equal(["Fin.", "Première phrase ici."], service.Cached.Order());
@@ -186,7 +179,6 @@ public sealed class DictationBatchRewriterTests
         rewriter.Push("Troisième phrase là.", endedOnSilence: true);
 
         Assert.True(SpinWait.SpinUntil(() => service.Started == 1, TimeSpan.FromSeconds(5)));
-        // Long enough for a batch that did not wait to have reached the service.
         Thread.Sleep(150);
         Assert.Equal(1, service.Started);
 
@@ -211,7 +203,6 @@ public sealed class DictationBatchRewriterTests
 
         rewriter.Complete();
 
-        // The first batch has not answered, and the last one is out already.
         Assert.True(SpinWait.SpinUntil(() => service.Started == 2, TimeSpan.FromSeconds(5)));
 
         firstAnswer.Set();
@@ -231,8 +222,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal("Première phrase ici.\n\nDEUXIÈME PHRASE ICI.", result.Text);
         Assert.Equal(1, result.FallbackCount);
     }
-
-    // ── Generations: a higher streaming step rewrites the beginning again ───
 
     static readonly RewriteProfile Light = new() { Id = "light", Name = "Light" };
     static readonly RewriteProfile Strong = new() { Id = "strong", Name = "Strong" };
@@ -284,8 +273,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(0, result.FallbackCount);
     }
 
-    // Panel 3: a passage keeps its earlier reading until its new one arrives,
-    // and never goes back to the raw text.
     [Fact]
     public void APassageKeepsItsEarlierReadingUntilTheNewOneArrives()
     {
@@ -305,8 +292,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal("Strong(Première phrase ici.)", rewriter.Assemble().Text);
     }
 
-    // An answer of an earlier profile that comes back after the later one is
-    // dropped: the passage only moves forward.
     [Fact]
     public void AnAnswerOfAnEarlierProfileArrivingLateIsIgnored()
     {
@@ -325,7 +310,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal("Strong(Première phrase ici.)", rewriter.Snapshot());
     }
 
-    // A failure of the later profile leaves the reading the passage had.
     [Fact]
     public void AFailedRewriteAtAHigherStepKeepsTheEarlierReading()
     {
@@ -343,8 +327,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(1, result.FallbackCount);
     }
 
-    // The burst that rewrites the beginning again lets one request leave
-    // first, for the prompt cache, and the others after its answer.
     [Fact]
     public void TheBurstOfAHigherStepLetsOneRequestLeaveFirst()
     {
@@ -379,11 +361,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Single(service.Calls);
     }
 
-    // ── Blocks per step: a step that takes over cuts in its own size ────────
-
-    // Behaviours 4: the step that takes over cuts what was said into its own
-    // blocks, whole blocks of the step before joined until they reach its
-    // size, the rest as a last, shorter block.
     [Fact]
     public void AStepWithLargerBlocksJoinsTheClosedBlocksIntoItsOwn()
     {
@@ -406,9 +383,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(0, result.FallbackCount);
     }
 
-    // Panel 3: a block a later step joined into a larger one keeps the
-    // reading it had until the new one of its group arrives, and never goes
-    // back to the raw text.
     [Fact]
     public void JoinedBlocksKeepTheirEarlierReadingsUntilTheirGroupsArrives()
     {
@@ -429,7 +403,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal("Strong(Première phrase ici.\n\nDeuxième phrase ici.)", rewriter.Assemble().Text);
     }
 
-    // Panel 4: a group whose rewrite fails shows its blocks' earlier readings.
     [Fact]
     public void AJoinedBlockWhoseRewriteFailsKeepsItsBlocksReadings()
     {
@@ -447,8 +420,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(1, result.FallbackCount);
     }
 
-    // Behaviours 5: once a step takes over, the open block closes at its
-    // size, not at the size of the step before.
     [Fact]
     public void AfterATakeOverTheOpenBlockClosesAtTheNewSize()
     {
@@ -463,7 +434,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(1, rewriter.BatchCount);
     }
 
-    // The same profile at another size is another step: it cuts again.
     [Fact]
     public void TheSameProfileAtAnotherBlockSizeSendsAgain()
     {
@@ -472,8 +442,6 @@ public sealed class DictationBatchRewriterTests
         rewriter.Use(Light);
         rewriter.Push("Première phrase ici.", endedOnSilence: true);
         rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
-        // Assemble waits for the current cut only: the two blocks' own calls
-        // are let finish first, so the count does not race them.
         Assert.True(SpinWait.SpinUntil(() => service.Answered == 2, TimeSpan.FromSeconds(5)));
 
         rewriter.Use(Light, blockChars: 40);
@@ -481,8 +449,6 @@ public sealed class DictationBatchRewriterTests
 
         Assert.Equal(3, service.Calls.Length);
     }
-
-    // ── The wait at Stop ────────────────────────────────────────────────────
 
     [Fact]
     public void TheStopWaitsOnlyForTheBlockLeftOpen()
@@ -502,8 +468,6 @@ public sealed class DictationBatchRewriterTests
         rewriter.Push(tail, endedOnSilence: false);
 
         Task<DictationBatchResult> assembling = Task.Run(rewriter.Assemble);
-        // The tail is held: Assemble has taken its figures by the time the
-        // wait has gone on a while.
         Assert.False(assembling.Wait(200));
         gate.Set();
         DictationBatchResult result = assembling.GetAwaiter().GetResult();
@@ -533,8 +497,6 @@ public sealed class DictationBatchRewriterTests
         Assert.True(result.ResentRequests > 0, $"ResentRequests = {result.ResentRequests}");
         Assert.Equal(result.BatchCount, result.ResentRequests);
         Assert.Equal(result.ResentRequests, result.WaitedRequests);
-        // The first request of the new step writes the prompt cache; the
-        // others wait for its answer, so they had not left at Stop.
         Assert.Equal(result.ResentRequests - 1, result.QueuedRequests);
         Assert.Equal(0, result.TailChars);
     }
@@ -547,7 +509,6 @@ public sealed class DictationBatchRewriterTests
         rewriter.Push(closed, endedOnSilence: true);
         Assert.True(SpinWait.SpinUntil(
             () => rewriter.Snapshot() == closed.ToUpperInvariant(), TimeSpan.FromSeconds(5)));
-        // The request has answered; give its task the moment it needs to end.
         Assert.True(SpinWait.SpinUntil(() => rewriter.Assemble().WaitedRequests == 0, TimeSpan.FromSeconds(5)));
 
         DictationBatchResult result = rewriter.Assemble();
@@ -558,8 +519,6 @@ public sealed class DictationBatchRewriterTests
         Assert.Equal(0, result.TailChars);
     }
 
-    // Answers "<profile name>(<text>)", records each call, and can hold or
-    // fail the calls of a profile.
     private sealed class ProfileRewriteService(
         Func<RewriteProfile, ManualResetEventSlim?>? hold = null,
         Func<RewriteProfile, bool>? fail = null,
@@ -598,8 +557,6 @@ public sealed class DictationBatchRewriterTests
             => default;
     }
 
-    // Tells the two ways a batch can be sent apart, and can hold or fail the
-    // first call so a test decides when the cache writer answers.
     private sealed class CacheAwareRewriteService(
         ManualResetEventSlim? holdFirstCallUntil = null, bool failFirstCall = false) : IRewriteService
     {

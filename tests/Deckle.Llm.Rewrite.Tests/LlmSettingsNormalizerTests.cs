@@ -19,9 +19,6 @@ public sealed class LlmSettingsNormalizerTests
         Assert.False(LlmSettingsNormalizer.RepairProfileReferences(settings));
     }
 
-    // A file from before the master switch went: "off" rewrote no dictation,
-    // so the dictations stay as said; the old switch is then cleared, so the
-    // next write drops it.
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]

@@ -8,8 +8,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// The overlay card is whatever UserFeedbackEmitted carries on Deckle-Llm, so
-// the test reads it there, the same place HudFeedbackSink does.
 [Collection(LlmRewriteObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class RewriteServiceFeedbackTests
@@ -76,8 +74,6 @@ public sealed class RewriteServiceFeedbackTests
 
         Assert.Equal("Bonjour, la fin manque", result.Text);
         Assert.True(result.StoppedForLength);
-        // The strings live in the Views assembly, which a test does not load:
-        // the card is checked by its severity (1 = Warning) and its count.
         Assert.Equal(1, Assert.Single(listener.Events, e => e.EventId == DeckleLlmSource.EvtUserFeedbackEmitted)
             .Payload![0]);
         Assert.Single(listener.Events, e => e.EventId == DeckleLlmSource.EvtRewriteStoppedForLength);

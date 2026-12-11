@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// LlmSettings through the real store and the real normalizer hook, from a file
-// on disk: the load, the save and the reload a person's settings.json goes
-// through. The options mirror LlmSettingsService's.
 public sealed class LlmSettingsFileTests : IDisposable
 {
     private const string CustomEndpoint = "http://gpu-box:11434/api/generate";
@@ -48,8 +45,6 @@ public sealed class LlmSettingsFileTests : IDisposable
         return RetiredKeys.Where(k => doc.RootElement.TryGetProperty(k, out _)).ToArray();
     }
 
-    // The settings are read as they are: a key the model no longer has is
-    // ignored, and the next save does not write it back.
     [Fact]
     [Trait("Category", "integration")]
     public void AKeyTheModelNoLongerHasIsIgnoredAndNotWrittenBack()
