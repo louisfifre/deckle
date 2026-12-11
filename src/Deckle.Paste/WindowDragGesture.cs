@@ -1,14 +1,5 @@
 namespace Deckle.Paste;
 
-// One press on the Paste to folder window, and where the window goes while
-// the pointer travels with the button held. A press that stays within the
-// system's drag threshold is a click and moves nothing; once the pointer has
-// left it, the window follows the pointer until the press ends, so the point
-// that was pressed stays under the cursor.
-//
-// Positions are screen pixels. The window applies them itself
-// (PasteWindow.Drag.cs): this class holds only the arithmetic, so a test can
-// play a gesture without a window.
 public sealed class WindowDragGesture
 {
     private bool _pressed;
@@ -17,7 +8,6 @@ public sealed class WindowDragGesture
     private int _windowX;
     private int _windowY;
 
-    // True once the pointer has left the threshold, until the press ends.
     public bool IsMoving { get; private set; }
 
     public void Press(int cursorX, int cursorY, int windowX, int windowY)
@@ -30,8 +20,6 @@ public sealed class WindowDragGesture
         _windowY = windowY;
     }
 
-    // Where the window's top-left corner goes for this pointer position, or
-    // false while the press is still a click, or when nothing is pressed.
     public bool TryMove(int cursorX, int cursorY, int thresholdX, int thresholdY, out int windowX, out int windowY)
     {
         windowX = _windowX;

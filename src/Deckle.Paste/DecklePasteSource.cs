@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Paste;
 
-// Paste to folder's provider. What it writes describes the machine: what kind
-// of paste it was, counts, sizes, durations, reasons and error types. What
-// the person pasted is theirs, and so is the folder they chose: no event
-// carries a text, a byte of an image, a file name or a path.
 [EventSource(Name = "Deckle-Paste")]
 public sealed class DecklePasteSource : DeckleEventSource
 {
@@ -14,11 +10,7 @@ public sealed class DecklePasteSource : DeckleEventSource
 
     private DecklePasteSource() { }
 
-    // ── EventIds ────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest: never reuse one after deleting an
-    // event, a consumer may still need it to decode a dump. Two [Event]
-    // methods sharing an id silence the whole provider
-    // (tests/Deckle.Folders.Tests/FoldersEventIdBugNotes.md).
+    // Event ids are public in the ETW manifest: never reuse one; two [Event] methods sharing an id silence the provider.
     public const int EvtPasteSaved          = 1;
     public const int EvtPasteSavedDetail    = 2;
     public const int EvtPasteSaveFailed     = 3;
@@ -29,8 +21,6 @@ public sealed class DecklePasteSource : DeckleEventSource
     public const int EvtFolderPickerFailed  = 8;
     public const int EvtThumbnailFailed     = 9;
 
-    // A paste written to the folder: the outcome the person acted for, so the
-    // always-on log keeps it.
     [Event(EvtPasteSaved,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -41,8 +31,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPasteSaved, kind);
     }
 
-    // bytes counts what was written for a text or an image, and the copied
-    // files' sizes for files (a copied folder counts as 0).
     [Event(EvtPasteSavedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -52,9 +40,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPasteSavedDetail, kind, items, bytes, elapsed_ms);
     }
 
-    // The paste stopped: the window shows Failed with the reason, and the
-    // person can try again. saved counts the files copied before it stopped,
-    // which stay in the folder.
     [Event(EvtPasteSaveFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -73,8 +58,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFolderChosen);
     }
 
-    // The file exists and cannot be read: the window opens with no folder,
-    // and the unreadable file is kept aside so nothing is lost.
     [Event(EvtFolderLoadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -93,10 +76,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFolderSaveFailed, ex_type);
     }
 
-    // The paste stopped in the window, before the saver: the clipboard could
-    // not be read (another process holds it open, an image does not decode)
-    // or held nothing a paste saves. ex_type and hresult are empty and 0 for
-    // a clipboard that held nothing.
     [Event(EvtPasteReadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -106,8 +85,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPasteReadFailed, reason, ex_type, hresult);
     }
 
-    // The folder picker did not open: the folder stays as it was, and the
-    // window shows the choice failed.
     [Event(EvtFolderPickerFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -117,8 +94,6 @@ public sealed class DecklePasteSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFolderPickerFailed, ex_type, hresult);
     }
 
-    // A pasted image whose small preview for the window's list could not be
-    // drawn: the paste itself goes on, and its row shows an image icon.
     [Event(EvtThumbnailFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
