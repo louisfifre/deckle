@@ -11,16 +11,8 @@ using Deckle.Shell;
 
 namespace Deckle.Hud;
 
-// HudWindow — fade-in animation on the Hidden → visible transition.
 public sealed partial class HudWindow : Window
 {
-    // ── Fade-in: Hidden → visible transition ──────────────────────────────────
-    //
-    // Proximity is suspended for the duration so a cursor move mid-fade cannot
-    // snap alpha to a smoothstep value while the fade-in is still ramping up.
-
-    // True between FadeInStarted and its FadeInEnded, so every exit path
-    // closes the fade it interrupts exactly once.
     private bool _fadeInPending;
 
     private void StartFadeIn(byte target, bool activateProximityOnComplete)
@@ -40,8 +32,6 @@ public sealed partial class HudWindow : Window
         _fadeInTimer.Tick += OnFadeInTick;
         _fadeInTimer.Start();
 
-        // fromAlpha is captured before the reset to 0 to trace a fade that
-        // starts from an in-progress proximity alpha.
         DeckleHudSource.Log.FadeInStarted("hud", FADE_IN_MS, fromAlpha, target);
         _fadeInPending = true;
     }

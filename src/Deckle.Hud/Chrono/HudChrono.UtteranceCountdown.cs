@@ -8,8 +8,6 @@ namespace Deckle.Hud;
 
 public sealed partial class HudChrono
 {
-    // Capture only writes this immutable mailbox. All visual work stays on the
-    // UI rendering loop, including resource disposal.
     private sealed record CountdownSample(bool Active, float Progress, int Completed);
     private CountdownSample? _latestCountdown;
     private CountdownSample? _consumedCountdown;
@@ -19,7 +17,6 @@ public sealed partial class HudChrono
     private float _renderedCountdownValue = -1f;
     private long _countdownStarted;
 
-    // The gauge's own knobs, the compiled defaults like the outline's.
     private static readonly UtteranceCountdownConfig CountdownConfig = new();
 
     public void UpdateUtteranceProgress(bool active, float progress, int completed)
@@ -69,20 +66,11 @@ public sealed partial class HudChrono
     {
         DetachCountdownVisual();
         if (!_countdownListening || Volatile.Read(ref _latestCountdown) is not { Active: true }) return;
-        // Wait for actual layout: this also avoids rebuilding a fallback-size
-        // visual when the window is first shown.
         float width = (float)CountdownSurfaceHost.ActualWidth;
         float height = (float)CountdownSurfaceHost.ActualHeight;
         if (width <= 0 || height <= 0) return;
         var size = new Vector2(width, height);
         var compositor = ElementCompositionPreview.GetElementVisual(CountdownSurfaceHost).Compositor;
-        // The outline's config, so the gauge extends the outline on screen.
-        // The gauge's surface is its host, so a host the size of the card cut
-        // the outer half of a negative-inset contour while the outline, a
-        // visual, overflowed the card untouched. Oversizing the host by that
-        // overflow and pulling the container back by it draws the whole
-        // contour at the outline's place: the HUD window's HWND crops both
-        // alike.
         float overflow = MathF.Max(0f, -StrokeConfig.InsetDip);
         var hostSize = new Vector2(width + 2f * overflow, height + 2f * overflow);
         _countdownVisual = HudComposition.CreateUtteranceCountdownVisual(

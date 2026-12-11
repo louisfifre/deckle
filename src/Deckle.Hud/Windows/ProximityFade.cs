@@ -2,15 +2,8 @@ using System;
 
 namespace Deckle.Hud;
 
-// The proximity fade curve shared by the HUD surfaces: cursor distance to a
-// window rect mapped to a layered-window alpha through smoothstep. Kept pure
-// so every surface fades with the same curve and the curve is testable
-// without a window. The endpoint alphas are parameters so each surface sets
-// its own floor and ceiling.
 internal static class ProximityFade
 {
-    // Euclidean distance from the cursor to the nearest point of the rect,
-    // 0 when the cursor is inside it. Edges count as inside.
     public static double DistanceToRectPx(int cursorX, int cursorY, int left, int top, int right, int bottom)
     {
         int dx = cursorX < left ? left - cursorX : cursorX > right ? cursorX - right : 0;
@@ -18,9 +11,6 @@ internal static class ProximityFade
         return Math.Sqrt((double)dx * dx + (double)dy * dy);
     }
 
-    // nearAlpha at or below the near radius, farAlpha at or beyond the far
-    // radius, smoothstep in between. Radii are in dips and scaled to px so the
-    // fade feels the same on every display.
     public static byte Alpha(double distancePx, double dpiScale, double nearDip, double farDip, byte nearAlpha, byte farAlpha)
     {
         double nearPx = nearDip * dpiScale;

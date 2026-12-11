@@ -5,15 +5,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Hud;
 
-// Mica that stays Mica on a window that is never active.
-//
-// MicaBackdrop follows the window's activation: an inactive window falls back
-// to a flat colour. The HUD, its overlay cards and the transcript panel are
-// no-activate windows, so they are never active and MicaBackdrop would show
-// that flat colour all the time. This backdrop drives a MicaController with
-// its own configuration, whose IsInputActive stays true; the theme and high
-// contrast are still copied from the window's default configuration, so the
-// material follows light, dark and contrast like every other Deckle window.
 public sealed class ActiveMicaBackdrop : SystemBackdrop
 {
     private MicaController? _controller;
@@ -36,8 +27,6 @@ public sealed class ActiveMicaBackdrop : SystemBackdrop
         _controller = null;
     }
 
-    // Raised when the window's theme, contrast or activation changes: take the
-    // theme and contrast, never the activation.
     protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
         => CopyTheme(target, xamlRoot);
 

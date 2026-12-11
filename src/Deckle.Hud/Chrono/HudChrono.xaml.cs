@@ -6,15 +6,6 @@ using Deckle.Settings;
 
 namespace Deckle.Hud;
 
-// Chrono card — container + clock + processing stroke attach.
-//
-// The permanent frame is the DWM border on the rounded HWND
-// (DWMWA_BORDER_COLOR = DWMWA_COLOR_DEFAULT in HudWindow); the Composition
-// processing stroke composites on top of it for Recording, Transcribing and
-// Rewriting.
-//
-// The vsync rendering hook (CompositionTarget.Rendering) drives the clock:
-// no DispatcherTimer, so no jitter when the UI thread is busy.
 public sealed partial class HudChrono : UserControl
 {
     private bool _renderingHooked;
@@ -27,9 +18,6 @@ public sealed partial class HudChrono : UserControl
     {
         InitializeComponent();
 
-        // Build the digit arrays now: ClearDigitHeat (called by ApplyCharging
-        // on cold boot) early-returns while they are null and leaves the face
-        // blank instead of 00.00.00.
         EnsureRevealInfrastructure();
 
         CountdownSurfaceHost.SizeChanged += (_, _) => RebuildCountdownVisual();
@@ -38,17 +26,9 @@ public sealed partial class HudChrono : UserControl
 
         ChronoRoot.ActualThemeChanged += (_, _) =>
         {
-            // The face's background tone is mutated onto Foreground in code
-            // (ApplyRestTone), which drops the {ThemeResource} binding — so a
-            // live theme switch must re-push the current phase's tone. The
-            // accent twins keep their XAML accent brush and need no refresh.
             ReapplyRestToneForState();
             RebuildCountdownVisual();
 
-            // The grey material has one lightness per theme, and any state
-            // may show it, so every state re-applies its variant; on the
-            // colour material the blend lands on the values already shown.
-            // Under _strokeSync: the audio pump may be writing to the stroke.
             lock (_strokeSync)
             {
                 if (_processingStroke != null && _currentVariant is { } v)
@@ -94,11 +74,6 @@ public sealed partial class HudChrono : UserControl
         _animationsEnabled = enabled;
         RebuildCountdownVisual();
 
-        // Transcribing and Rewriting show their material only while Deckle
-        // animates (ProcessingStroke.ShowsMaterial): re-entering the state
-        // adds or removes the outline and the digit reveal at once. The
-        // reveal lives in these two states only, so no other state has one
-        // to refresh.
         if (_state is HudState.Transcribing or HudState.Rewriting)
         {
             ApplyState(_state);
@@ -147,9 +122,6 @@ public sealed partial class HudChrono : UserControl
         UnhookRendering();
         StopReveal();
 
-        // Parked look: nothing has been recorded yet, so digits and dots alike
-        // sit at the faintest step of the scale. Charging only paints the tone;
-        // the clock value belongs to the clock lifecycle.
         ApplyRestTone(ToneCharging);
 
         DetachProcessingVisual();
@@ -161,9 +133,6 @@ public sealed partial class HudChrono : UserControl
 
         AttachProcessingVisual(ProcessingVariant.Recording);
 
-        // Digits that advance flip to Accent on top (WriteDigit); the ones that
-        // never move stay Secondary, as do the dots. The host calls StartClock
-        // right after this.
         ApplyRestTone(ToneRecording);
     }
 
@@ -171,19 +140,12 @@ public sealed partial class HudChrono : UserControl
 
     private void ApplyRewriting() => ApplyProcessing(ProcessingVariant.Rewriting);
 
-    // The host freezes the clock with StopClock; the processing material
-    // shows on the outline and in all six digits over the Stopped tone.
     private void ApplyProcessing(ProcessingVariant variant)
     {
         ApplyRestTone(ToneStopped);
 
         if (!HudComposition.ProcessingStroke.ShowsMaterial(variant, _animationsEnabled))
         {
-            // Animations reduced: no outline, no reveal, only the frozen
-            // clock. StopClock writes the final value itself, so the vsync
-            // hook left over from Recording has nothing more to drive.
-            // ClearDigitHeat drops the accent the last Recording ticks left
-            // on their digits, which the reveal covers otherwise.
             UnhookRendering();
             StopReveal();
             ClearDigitHeat();
@@ -194,8 +156,6 @@ public sealed partial class HudChrono : UserControl
         AttachProcessingVisual(variant);
         HookRendering();
         StartReveal();
-        // Rendering retries reveal construction until XAML has produced the
-        // glyph masks; the clock is stopped, so UpdateClock is a no-op.
     }
 
     private void ApplyHidden()
@@ -204,23 +164,13 @@ public sealed partial class HudChrono : UserControl
         StopReveal();
 
         DetachProcessingVisual();
-        // The clock is left as-is (stopped after a take); the next session's
-        // ResetClock zeroes it. Rendering is unhooked, so nothing reads a
-        // residual value while hidden — it stays invisible and harmless.
     }
 
-    // ── Background tone — the resting colour of the whole face per phase ──────
-    //
-    // The chrono face never uses Primary: every phase overrides it with one of
-    // these three system tones. The accent/reveal layer (Recording flash, Stop
-    // material) sits above this background, never replaces it.
-    private const string ToneCharging  = "TextFillColorDisabledBrush";   // before any take
-    private const string ToneRecording = "TextFillColorSecondaryBrush";  // clock running
-    private const string ToneStopped   = "TextFillColorTertiaryBrush";   // frozen, reveal shown
+    private const string ToneCharging  = "TextFillColorDisabledBrush";
+    private const string ToneRecording = "TextFillColorSecondaryBrush";
+    private const string ToneStopped   = "TextFillColorTertiaryBrush";
 
-    // The accent twins are left alone: their Opacity is reveal-driven.
-    // Mutating Foreground in code drops the XAML {ThemeResource} binding, so a
-    // live theme switch is re-pushed by ReapplyRestToneForState.
+    // Setting Foreground in code drops its XAML {ThemeResource} binding, so a theme switch must be re-pushed.
     private void ApplyRestTone(string brushKey)
     {
         if (Application.Current.Resources[brushKey] is not Brush tone) return;
@@ -238,7 +188,6 @@ public sealed partial class HudChrono : UserControl
             case HudState.Recording:    ApplyRestTone(ToneRecording); break;
             case HudState.Transcribing:
             case HudState.Rewriting:    ApplyRestTone(ToneStopped);   break;
-            // Hidden / Message: face not shown, nothing to refresh.
         }
     }
 
@@ -256,8 +205,6 @@ public sealed partial class HudChrono : UserControl
         _renderingHooked = false;
     }
 
-    // Single vsync dispatcher for the clock, the countdown and reveal-build
-    // retries.
     private void OnRendering(object? sender, object e)
     {
         UpdateClock();

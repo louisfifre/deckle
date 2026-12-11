@@ -2,19 +2,8 @@
     x:Class="Deckle.Hud.TranscriptPanelWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Live transcript panel: the dictated text as it arrives, beside the HUD.
-         Reuses the HUD's visual grammar as is.
-
-         The ScrollViewer is never scrolled by the user: the HWND is
-         WS_EX_TRANSPARENT so no input reaches it, and IsHitTestVisible="False"
-         says the same in XAML. The code-behind keeps the view at its end so
-         the newest line sits at the bottom and older lines leave through the
-         top. The bars are Hidden, not Disabled: Disabled would constrain the
-         TextBlock to the viewport height and leave nothing to scroll. -->
+    <!-- ScrollViewer bars must be Hidden, not Disabled: Disabled constrains the TextBlock to the viewport height, leaving nothing to scroll. -->
     <Grid x:Name="RootGrid">
-        <!-- Start of the "more above" fade: the primary text colour with zero
-             alpha, so the gradient only ramps alpha and never shifts hue
-             mid-way. High Contrast keeps the text solid: no fade there. -->
         <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>
@@ -40,34 +29,7 @@
                           VerticalScrollBarVisibility="Hidden"
                           HorizontalScrollBarVisibility="Disabled"
                           ZoomMode="Disabled">
-                <!-- "There is more above": the oldest visible line fades out
-                     through the text's own alpha, not under a veil painted in
-                     the card's colour. The card is a translucent layer, so no
-                     single colour matches what it renders in both themes; a
-                     fade of the text itself reads the same on any background.
-
-                     XAML maps a gradient Foreground onto each text line, not
-                     onto the TextBlock: both mapping modes take the line box
-                     as the bounding box, so a ramp on one line of a block
-                     lands on every line of it (seen 2026-10-20 in a probe app:
-                     Absolute ramp y 80..100 left all text transparent, Relative
-                     0.4..0.5 cut the top of every line). So the fade is a
-                     second copy of the text that carries the per-line ramp,
-                     and the code clips the two copies to complementary bands
-                     in TextBlock coordinates (ScrollToEnd): the solid copy
-                     from the second visible line down, the faded copy to the
-                     first visible line alone.
-
-                     TranscriptContent carries the opacity of both copies: a
-                     revision (a rewrite landing where raw text was) dips it
-                     and brings it back, so the swap is seen without a motion
-                     of its own. The window alpha belongs to the proximity
-                     fade and stays out of it. -->
                 <Grid x:Name="TranscriptContent">
-                    <!-- Foreground is set, not left to the style: the fade copy's
-                         ramp is built from this brush as a SolidColorBrush
-                         (ApplyFadeBrush), and a RichTextBlock's default is not
-                         promised to be one. -->
                     <RichTextBlock x:Name="TranscriptText"
                                    Style="{StaticResource BodyRichTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
@@ -84,12 +46,6 @@
                             </LinearGradientBrush>
                         </RichTextBlock.Foreground>
                     </RichTextBlock>
-                    <!-- Carries the secondary text brush for the subject
-                         separator's dots: a Run's Foreground is set in code,
-                         where a ThemeResource cannot be written, and an
-                         Application-level lookup follows the application
-                         theme, not the one this window's root wears. Read in
-                         ApplyBlocks; never shown. -->
                     <TextBlock x:Name="SeparatorBrushSource"
                                Visibility="Collapsed"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

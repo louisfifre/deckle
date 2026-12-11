@@ -4,8 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Deckle.Hud"
     xmlns:chrono="using:Deckle.Hud">
-    <!-- No fill: the controls draw straight on the window's Mica
-         (ActiveMicaBackdrop). -->
     <Grid x:Name="RootGrid">
         <chrono:HudChrono    x:Name="Chrono"  Visibility="Visible" />
         <controls:HudMessage x:Name="Message" Visibility="Collapsed" />

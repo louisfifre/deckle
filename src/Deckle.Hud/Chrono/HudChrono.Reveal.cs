@@ -3,12 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Hud;
 
-// HudChrono — static digit reveal for Transcribing and Rewriting.
-//
-// Each of the six glyphs is fully open onto one shared clone of the
-// processing material for the whole state. The reveal exists only while
-// Deckle animates (ProcessingStroke.ShowsMaterial), and its material turns;
-// its opacity never interpolates.
 public sealed partial class HudChrono
 {
     private const int DigitCount = 6;
@@ -45,8 +39,6 @@ public sealed partial class HudChrono
     {
         if (!_revealsActive) return;
 
-        // A take that leaves the reveal before any outcome (a short state, a
-        // stroke that never built) still closes its build loop in the log.
         if (!_revealBuildEnded)
         {
             _revealBuildEnded = true;
@@ -75,16 +67,12 @@ public sealed partial class HudChrono
             }
             else
             {
-                // Flat accent is the permanent fallback if glyph-mask
-                // construction fails; it carries the same complete state.
                 _digitAccent[i].Opacity = 1;
             }
 
             _digitPrimary[i].Opacity = 1;
         }
 
-        // Once every mask exists (or the retry window definitively failed),
-        // the stopped chrono needs no managed vsync work.
         if (!RevealsPending() || _revealsFailed)
             UnhookRendering();
     }

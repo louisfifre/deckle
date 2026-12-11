@@ -8,25 +8,6 @@ using Deckle.Shell;
 
 namespace Deckle.Hud;
 
-// Owns the stack of transient overlay cards displayed alongside the main
-// HudWindow. Each Enqueue creates one HudOverlayWindow, placed at the next
-// free slot away from the main HUD. Per-card timers expire by severity
-// (HudWindow.FeedbackDuration).
-//
-// ─── Invariant — no gap ──────────────────────────────────────────────────────
-// Slot indices span 0..N-1 contiguously, with 0 adjacent to the main HUD and
-// N-1 farthest from it. After any mutation (enqueue, expiry, main HUD show /
-// hide) Recompact() reassigns slot indices from 0 in list order — oldest
-// closest to HUD, newest farthest — and slides each card whose slot changed.
-// A single primitive covers expiry-at-bottom, expiry-at-top, expiry-in-middle,
-// and HUD visibility flips — no branching per case.
-//
-// ─── Position direction ──────────────────────────────────────────────────────
-// Read from Settings.Overlay.Position:
-//   Bottom*  → stack grows upward from main HUD (away into empty screen).
-//   Top*     → stack grows downward.
-// When the main HUD hides, slot 0 takes over its exact position; all other
-// slots shift one stride toward the HUD's old location.
 public sealed class HudOverlayManager : IDisposable
 {
     private const int GapDip = 12;
@@ -49,8 +30,6 @@ public sealed class HudOverlayManager : IDisposable
         AnimationPreference.Instance.Changed += OnAnimationPreferenceChanged;
     }
 
-    // Severity convention 0=Info, 1=Warning, 2+=Error, aligned with the
-    // `UserFeedbackEmitted(severity, ...)` EventSource event.
     public void Enqueue(int severity, string title, string body)
     {
         if (_disposed) return;
@@ -64,8 +43,6 @@ public sealed class HudOverlayManager : IDisposable
             return;
         }
 
-        // Symmetric with HudWindow.SetState: Overlay disabled in Settings → no-op,
-        // except for a warning or an error.
         if (severity < 1 && !SettingsService.Instance.Current.Overlay.Enabled)
         {
             DeckleHudSource.Log.HudDisplaySuppressed(
@@ -76,17 +53,12 @@ public sealed class HudOverlayManager : IDisposable
         var window = new HudOverlayWindow(_cursorSignal);
         var hwnd = window.Hwnd;
 
-        // The new card takes the top of the stack (slot N-1 once added,
-        // farthest from the main HUD).
         int newSlot = _entries.Count;
         var (xPx, yPx) = ComputeSlotPositionPx(newSlot);
 
         window.ApplyPayload(severity, title, body);
         window.ShowAt(xPx, yPx);
 
-        // The slot is known only here, so the manager emits the overlay
-        // specialization after ShowAt's common trunk; Recompact emits it again
-        // on each slot change.
         WindowingProbe.EmitOverlaySlotAssigned(hwnd, newSlot);
 
         var slide = new WindowSlideAnimator(
@@ -103,17 +75,12 @@ public sealed class HudOverlayManager : IDisposable
         var entry = new OverlayEntry(window, slide, lifeTimer, newSlot, severity);
         lifeTimer.Tick += (_, _) => OnLifeTimerTick(entry);
 
-        // Window owns its fade animator so proximity updates and fade-in /
-        // fade-out share a single alpha source of truth.
         window.FadeIn();
         lifeTimer.Start();
 
         _entries.Add(entry);
         DeckleHudSource.Log.OverlayCardChanged("shown", newSlot, severity, _entries.Count);
 
-        // No-op in the common append case (only the new entry changed slots,
-        // and it's already at the right position). Still called for uniformity
-        // — every mutation ends with Recompact.
         Recompact();
     }
 
@@ -171,8 +138,6 @@ public sealed class HudOverlayManager : IDisposable
         });
     }
 
-    // A card the window already closed throws here; teardown goes on either
-    // way, but the throw stays visible in the detail log.
     private static void CloseCard(OverlayEntry entry, string what)
     {
         try { entry.Window.ForceClose(); }
@@ -200,8 +165,6 @@ public sealed class HudOverlayManager : IDisposable
                 entry.SlotIndex = newSlot;
                 entry.Slide.SlideTo(xPx, yPx);
 
-                // The probe captures the pre-slide rect: the trace means "slot N
-                // assigned", not "animation completed".
                 if (slotChanged)
                 {
                     WindowingProbe.EmitOverlaySlotAssigned(entry.Window.Hwnd, newSlot);
@@ -257,8 +220,6 @@ public sealed class HudOverlayManager : IDisposable
         public int                  SlotIndex { get; set; }
         public bool                 IsExpiring { get; set; }
 
-        // Kept for the card's closing trace only; the payload text is never
-        // retained.
         public int                  Severity  { get; }
 
         public OverlayEntry(

@@ -1,17 +1,9 @@
 namespace Deckle.Hud;
 
-// Why: the Arrangement rewrite profile marks a change of subject with a line
-// that holds only `---` (specs/dictation, "Changing subject": the text keeps
-// each subject apart). The live transcript panel shows that line as three
-// subdued dots; the copied text keeps `---`. This splitter is the pure part of
-// that: it cuts the text into text blocks and break blocks without losing a
-// line, so the panel's line arithmetic is unchanged.
 public readonly record struct TranscriptBlock(bool IsBreak, IReadOnlyList<string> Lines);
 
 public static class TranscriptSubjectBreaks
 {
-    // True when the line, spaces and tabs trimmed (and a trailing '\r'
-    // removed), is three or more '-' and nothing else.
     public static bool IsBreakLine(string line)
     {
         ReadOnlySpan<char> s = line.AsSpan().TrimEnd('\r').Trim(" \t");

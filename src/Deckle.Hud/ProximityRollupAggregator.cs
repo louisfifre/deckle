@@ -1,12 +1,5 @@
 namespace Deckle.Hud;
 
-// Aggregator for the HUD proximity session. Folds min/max alpha
-// incrementally (no alpha buffer) and keeps a bounded distance ring buffer
-// for percentile computation flushed at the end of the session.
-//
-// A ring rather than a truncated buffer: on a session longer than Capacity
-// samples, percentiles reflect the latest samples instead of freezing the
-// first ones.
 internal sealed class ProximityRollupAggregator
 {
     internal const int Capacity = 2048;
@@ -40,9 +33,6 @@ internal sealed class ProximityRollupAggregator
         if (alpha > _maxAlpha) _maxAlpha = alpha;
     }
 
-    // (p50, p95) in dips over the min(TotalSamples, Capacity) latest samples.
-    // Called once per HUD show, so the copy and sort allocation is fine.
-    // Throws when no sample was added; gate on TotalSamples > 0 first.
     public (int P50, int P95) ComputePercentiles()
     {
         if (_totalSamples == 0)

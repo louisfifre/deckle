@@ -5,18 +5,6 @@ using Deckle.Settings;
 
 namespace Deckle.Hud;
 
-// Window-level slide and fade animators for the HUD's satellite windows. Either
-// can be cancelled mid-flight; re-calling while an animation is in progress
-// restarts from the current interpolated value so transitions collapse instead
-// of queueing.
-//
-// Both follow AnimationPreference, the process's single source: Deckle's
-// Animations setting, which defers to Windows by default (ADR-0009).
-
-// Slides an HWND from its tracked position to a target via SetWindowPos.
-// The animator owns the canonical position — callers should never bypass it
-// with a direct SetWindowPos, or the next SlideTo will interpolate from a
-// stale starting point.
 internal sealed class WindowSlideAnimator
 {
     private const int FrameIntervalMs = 16;
