@@ -9,60 +9,12 @@ using Deckle.Localization;
 
 namespace Deckle.Audio.Views;
 
-// ── VoiceLevelMeter ───────────────────────────────────────────────────────────
-//
-// The instrument inside the Voice level card on the Microphone page: a live
-// meter of the microphone on a fixed dB track, with the voice level (the voice
-// detector's exit) marked, and the entry level above it when the detector's
-// entry margin is positive (with the default 0 they coincide), so the user sets the
-// level by eye against their own voice and room. The meter shows and never
-// writes: nothing is recorded, and Listen is page state, not a setting.
-//
-// Under the track, a slider on the meter's own scale writes the voice level,
-// the same value as the field in the card's header row (2026-11-07 review,
-// change 4): the thumb is the mark, so dragging it shows what passes over the
-// level. While the thumb is dragged the marks and the meter's detector follow
-// it; the value is written once, at the release (GestureHold, the composer's
-// gesture rule), and a keyboard step writes at once.
-//
-// The bar follows each device packet (CaptureLevel, about 10 ms), with a fast
-// rise and a slow fall (VoiceLevelMeterScale.Ballistic), so it moves with the
-// voice as it is spoken. The fill takes the accent while the meter's own
-// VoiceDetector says voiced, fed the same 50 ms RMS sequence the segmenter
-// would be fed, so the colour is the exact decision a dictation would take;
-// the peak tick and the Loudest readout read those same 50 ms values, the
-// quantity the voice level is compared with. The Signal readout says what
-// Windows granted: the raw signal, or its default processing. The marks follow the field as it is
-// edited (the ViewModel's VoiceLevelDbfs); the capture is not restarted for it.
-// A change of microphone while listening does restart it, on the new device.
-//
-// Listen does not stay on behind the person's back: it turns itself off after
-// ListenTimeout, when the window is hidden or minimized, when the page is left,
-// and when the page's microphone check or listening test needs the device.
-//
-// Threading. The capture thread (MicrophoneLevelFeed) delivers each packet's
-// level to OnPulse (the bar) and each 50 ms frame's RMS to OnLevel (the
-// detector and the peak), both under _levelLock; the UI thread replaces the
-// detector under the same lock when the level changes. The paint runs on
-// CompositionTarget.Rendering, once per frame the compositor draws, only while
-// listening: it reads the latest values under the lock, so the bar is at most
-// one display frame behind the packet. The readouts' text changes at
-// ReadoutInterval, slow enough to be read. A failure, and the source once the
-// device is open, arrive on the capture thread and are marshalled to the UI
-// thread, where a run number drops what belongs to a run already stopped.
 public sealed partial class VoiceLevelMeter : UserControl
 {
-    // How often the readouts' figures change: a number rewritten at the display
-    // rate cannot be read.
     private const double ReadoutInterval = 0.1;
 
-    // A meter is looked at, not left on: past this, Listen turns itself off and
-    // says so, so a microphone opened to set a level does not stay open for
-    // the rest of the session. The RecordingVoiceMeter_TimedOut string names
-    // the same duration.
     internal static readonly TimeSpan ListenTimeout = TimeSpan.FromMinutes(2);
 
-    // Space between a mark and its caption.
     private const double CaptionGap = 4;
 
     private bool _painting;
@@ -70,24 +22,17 @@ public sealed partial class VoiceLevelMeter : UserControl
     private readonly DispatcherTimer _listenTimer = new() { Interval = ListenTimeout };
     private readonly MicrophoneLevelFeed _feed;
 
-    // Captured on the UI thread when the feed is built: the failure sink runs
-    // on the capture thread, where the control's own DispatcherQueue property
-    // must not be read, and may run after the control is torn down.
     private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcher;
 
-    // The host of the next run, built by StartListening and read by the feed's
-    // Start on the same thread.
     private VoiceLevelMeterHost? _nextHost;
     private XamlRoot? _xamlRoot;
 
-    // Shared with the capture thread, guarded by _levelLock.
     private readonly object _levelLock = new();
     private VoiceDetector _detector = new(new CaptureSettings().VoiceLevelDbfs);
     private double? _barDbfs;
     private bool _voiced;
     private double _framePeakDbfs = double.NegativeInfinity;
 
-    // UI thread only.
     private readonly Queue<(double AtSeconds, double Dbfs)> _recent = new();
     private RecordingViewModel? _viewModel;
     private int _run;
@@ -97,8 +42,6 @@ public sealed partial class VoiceLevelMeter : UserControl
     private double _peakHeldSince;
     private double _canvasWidth;
 
-    // The slider's gesture and the guard that keeps a programmatic Value set
-    // (the model moving it, or the coercion of a bound change) from writing.
     private readonly GestureHold _sliderHold = new();
     private bool _syncingSlider;
 
@@ -128,8 +71,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         RebuildDetector();
     }
 
-    // ── Slider ────────────────────────────────────────────────────────────────
-
     private void ConfigureSlider()
     {
         _syncingSlider = true;
@@ -143,9 +84,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
         finally { _syncingSlider = false; }
 
-        // The Thumb takes the press and captures the pointer, so the slider sees
-        // these only with handledEventsToo. Release, capture loss and cancel all
-        // end the gesture, so the hold cannot stay armed once the pointer is gone.
         LevelSlider.AddHandler(PointerPressedEvent,
             new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => _sliderHold.Begin()), handledEventsToo: true);
         var endGesture = new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) =>
@@ -157,18 +95,11 @@ public sealed partial class VoiceLevelMeter : UserControl
         LevelSlider.AddHandler(PointerCanceledEvent, endGesture, handledEventsToo: true);
     }
 
-    // The thumb's centre travels from half a thumb inside the slider's left edge
-    // to half a thumb inside its right edge; the scale row, the track and the
-    // captions take the same inset, so a value sits at one x on all of them.
-    // The width is the theme's own (SliderHorizontalThumbWidth), read rather
-    // than copied; 18, its WinUI value, only if the resource is missing.
     private void ApplyThumbInset()
     {
         double thumb = 18.0;
         try
         {
-            // The indexer searches the merged XamlControlsResources, where the
-            // theme's slider metrics live; a missing key throws.
             if (Application.Current.Resources["SliderHorizontalThumbWidth"] is double width) thumb = width;
         }
         catch (Exception) { }
@@ -181,8 +112,6 @@ public sealed partial class VoiceLevelMeter : UserControl
     private void LevelSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (_syncingSlider) return;
-        // The marks and the meter's own detector follow the thumb at once; the
-        // model waits for the gesture's end.
         ShowLevel(e.NewValue);
         if (_sliderHold.Offer(e.NewValue)) WriteVoiceLevel(e.NewValue);
     }
@@ -193,8 +122,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         _viewModel.VoiceLevelDbfs = dbfs;
     }
 
-    // The thumb follows the model, clamped to the scale by the slider itself;
-    // the guard keeps the coerced value from writing back.
     private void SyncSlider(double dbfs)
     {
         _syncingSlider = true;
@@ -205,9 +132,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         finally { _syncingSlider = false; }
     }
 
-    // The page's ViewModel: the voice level the marks follow and the microphone
-    // the meter opens. A plain property, set once by the page after
-    // InitializeComponent; the two live and die with the cached page.
     public RecordingViewModel? ViewModel
     {
         get => _viewModel;
@@ -220,12 +144,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
     }
 
-    // Closes the microphone and clears the meter. Called on Unloaded, by the
-    // page when it is navigated away from or needs the microphone, when the
-    // window is hidden, on the idle timeout, and when the capture ends.
-    // The feed is stopped before the run moves on: a failure sink, which runs
-    // under the feed's lock, then either read the old run number (and is
-    // dropped on the UI thread) or never runs.
     public void Stop()
     {
         _feed.Stop();
@@ -275,7 +193,6 @@ public sealed partial class VoiceLevelMeter : UserControl
 
     private void OnRendering(object? sender, object e) => Refresh();
 
-    // Capture thread, under the feed's lock, once the device is open.
     private void OnFeedSource(CaptureSource source)
     {
         int run = Volatile.Read(ref _run);
@@ -292,8 +209,6 @@ public sealed partial class VoiceLevelMeter : UserControl
             rejectSource: "SETTINGS", rejectWhat: "voice meter source");
     }
 
-    // Capture thread, under the feed's lock: the run number read here is the
-    // failed run's, since Stop moves it only once the feed is stopped.
     private void OnFeedFailed(MicrophoneLevelFeedFailure failure)
     {
         int run = Volatile.Read(ref _run);
@@ -323,20 +238,12 @@ public sealed partial class VoiceLevelMeter : UserControl
         ShowNote(InfoBarSeverity.Informational, "RecordingVoiceMeter_TimedOut");
     }
 
-    // Why the microphone closed when the person did not close it.
     private void ShowNote(InfoBarSeverity severity, string key)
     {
         FailureBar.Severity = severity;
         FailureBar.Title = Loc.Get(key);
         FailureBar.IsOpen = true;
     }
-
-    // ── Window visibility ─────────────────────────────────────────────────────
-    //
-    // A hidden or minimized window shows no meter, so Listen stops: the
-    // XamlRoot's IsHostVisible follows the window, and its Changed event fires
-    // when it flips. Watched while the control is loaded only. Coming back
-    // does not reopen the microphone; the person turns Listen on again.
 
     private void WatchHostVisibility()
     {
@@ -370,9 +277,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
     }
 
-    // ── Capture thread ────────────────────────────────────────────────────────
-
-    // Each 50 ms frame: the decision and the peak, on the segmenter's quantity.
     private void OnLevel(float rms)
     {
         double dbfs = VoiceLevelMeterScale.RmsToDbfs(rms);
@@ -383,7 +287,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
     }
 
-    // Each device packet: the bar.
     private void OnPulse(CaptureLevel level)
     {
         double dbfs = VoiceLevelMeterScale.RmsToDbfs(level.Rms);
@@ -393,12 +296,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
     }
 
-    // ── Detector and marks ────────────────────────────────────────────────────
-
-    // A detector on the current voice level, its two levels for the marks, and
-    // the thumb on the same value. The new detector starts silent, like a
-    // dictation's; the next frame decides. A cleared field (NaN) keeps the
-    // marks where they were.
     private void RebuildDetector()
     {
         double level = _viewModel?.VoiceLevelDbfs ?? CaptureSettingsService.Instance.Current.VoiceLevelDbfs;
@@ -408,8 +305,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         ShowLevel(level);
     }
 
-    // The marks and the meter's detector on a level, the model's or the one
-    // under a thumb being dragged.
     private void ShowLevel(double level)
     {
         var detector = new VoiceDetector(level);
@@ -423,9 +318,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         EntryCaption.Text = Loc.Format("RecordingVoiceMeter_EntryCaption_Format",
             (int)Math.Round(detector.EntryDbfs - detector.ExitDbfs));
 
-        // With the default margin of 0 the entry is the voice level itself: a
-        // second mark on top of the first, captioned "+0 dB", would only say
-        // there is a band where there is none.
         var entryVisibility = detector.EntryDbfs == detector.ExitDbfs
             ? Visibility.Collapsed
             : Visibility.Visible;
@@ -479,8 +371,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         Canvas.SetLeft(EntryCaption, Math.Clamp(xEntry + CaptionGap, 0, Math.Max(0, w - entryWidth)));
     }
 
-    // ── Painting ──────────────────────────────────────────────────────────────
-
     private void Refresh()
     {
         double? bar;
@@ -494,7 +384,6 @@ public sealed partial class VoiceLevelMeter : UserControl
             _framePeakDbfs = double.NegativeInfinity;
         }
 
-        // Nothing yet from the microphone: the meter stays empty.
         if (bar is not { } level) return;
 
         double now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -537,8 +426,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         PeakRect.Visibility = Visibility.Visible;
     }
 
-    // Nothing stale between two runs: the smoothing, the detector's state, the
-    // peak, the window and the readouts start over.
     private void ClearLive()
     {
         lock (_levelLock)
@@ -567,7 +454,6 @@ public sealed partial class VoiceLevelMeter : UserControl
         SignalReadout.Status = ReadoutStatus.None;
     }
 
-    // Rounded to the dB, as integers so a level just under zero never reads -0.
     private static string FormatDbfs(double dbfs)
         => Loc.Format("RecordingVoiceMeter_Dbfs_Format", (int)Math.Round(dbfs));
 }

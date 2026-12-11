@@ -10,8 +10,6 @@
     xmlns:catalog="using:Deckle.Catalog">
 
     <Page.Resources>
-        <!-- Listening-test strengths, passed as CommandParameter: typed doubles
-             so RelayCommand<double> receives a boxed double, not a string. -->
         <x:Double x:Key="ListeningStrengthOff">0</x:Double>
         <x:Double x:Key="ListeningStrengthQuarter">0.25</x:Double>
         <x:Double x:Key="ListeningStrengthThreeQuarters">0.75</x:Double>
@@ -30,16 +28,6 @@
                                             x:Uid="RecordingPageHeader"
                                             ResetAllRequested="ResetAll_Click" />
 
-                <!-- No module switch card on this page: recording is the core
-                     capture pipeline, not a module that can be turned off. -->
-
-                <!-- The microphone stands first, under no title: it is the base
-                     setting of the page, and a block about the device earns no
-                     heading, the same form as the General page's top block
-                     (maintainer, 2026-10-15). Bespoke: runtime enumeration of
-                     the capture endpoints, not a composed value, so it has no
-                     card reset of its own; the header's "Reset all" returns it
-                     to the system default. -->
                 <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
                     <controls:SettingsCard x:Name="AudioInputCard"
                                            x:Uid="GeneralMicrophoneCard"
@@ -49,12 +37,6 @@
                                   SelectionChanged="AudioInputCombo_SelectionChanged" />
                     </controls:SettingsCard>
 
-                    <!-- A command, not a setting: opens the selected
-                         microphone's page in Windows Settings, where its input
-                         volume is set. Windows applies that volume before any
-                         processing, the raw signal included, so it is where the
-                         gain is set just under clipping. Clickable card with the
-                         external-launch glyph, as Windows Settings links out. -->
                     <controls:SettingsCard x:Name="MicrophonePropertiesCard"
                                            x:Uid="RecordingMicrophonePropertiesCard"
                                            Tag="RecordingMicrophonePropertiesCard"
@@ -62,32 +44,14 @@
                                            ActionIcon="{ui:FontIcon Glyph={StaticResource Icon.OpenExternal}}"
                                            Click="MicrophoneProperties_Click" />
 
-                    <!-- Exclusive access, composed: how the device is opened,
-                         so it stands with the device. -->
                     <StackPanel x:Name="ExclusiveModeHost"
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </StackPanel>
 
-                <!-- ── Voice ───────────────────────────────────────────────── -->
-                <!-- What Deckle hears: the voice level and its meter, one card
-                     (2026-11-07 review, change 4), then the microphone level
-                     check, then the pre-processing with its listening test.
-                     Its reset spans the voice level and the pre-processing;
-                     the meter, the check and the listening test keep no
-                     value. -->
                 <catalog:SettingsSection x:Name="VoiceSection"
                                          x:Uid="RecordingPageVoiceSection"
                                          HasReset="True"
                                          ResetRequested="ResetVoice_Click">
-                    <!-- One card: the composed voice-level row on top (header,
-                         sentence, field and reset), the compact meter under it
-                         with the slider that writes the same value. A
-                         SettingsCard has no slot under its row, so the frame is
-                         a Border in the card's own theme materials and the
-                         composed card inside it is made frameless by the
-                         code-behind, which also gives the meter the card's
-                         padding (FrameVoiceLevelCard). The alternative, a fold
-                         kept open, would let the instrument be folded away. -->
                     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
                     <Border x:Name="VoiceLevelFrame"
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -95,23 +59,12 @@
                             BorderThickness="1"
                             CornerRadius="{ThemeResource ControlCornerRadius}">
                         <StackPanel>
-                            <!-- Voice level, composed: the level the segmenter,
-                                 the low-audio warning and the HUD outline read. -->
                             <StackPanel x:Name="VoiceLevelHost" />
 
-                            <!-- Its instrument: the live meter with the voice
-                                 level marked, and the slider on its scale. -->
                             <local:VoiceLevelMeter x:Name="VoiceMeter" />
                         </StackPanel>
                     </Border>
 
-                    <!-- Microphone level check, a command with its verdict: it
-                         measures the voice against the voice level above and
-                         advises whether the pre-processing toggle is worth
-                         turning on; the user decides, nothing is switched on
-                         for them. It stands here, with the voice level it is
-                         read against, not in the pre-processing fold
-                         (maintainer, 2026-11-07). No value, no reset. -->
                     <controls:SettingsCard x:Name="MicCheckCard"
                                            x:Uid="RecordingPageMicCheckCard"
                                            Tag="RecordingPageMicCheckCard">
@@ -156,32 +109,12 @@
                         </StackPanel>
                     </controls:SettingsCard>
 
-                    <!-- Transcription pre-processing, composed as the master
-                         of a fold (RecordingViewModel.PreprocessingSettings).
-                         It has its own host so composed and hand-authored
-                         cards can interleave in the same StackPanel. -->
                     <StackPanel x:Name="PreprocessingHost"
                                 Spacing="{StaticResource SettingsCardSpacing}" />
 
-                    <!-- The listening test, which serves the pre-processing
-                         (the level check stands just above it).
-                         Declared here for its x:Bind, then moved by the
-                         code-behind into the composed fold's items, which
-                         accept SettingsCards only: each InfoBar sits in a
-                         frameless card shown only while it has something to
-                         say, so a closed note leaves no empty row. The
-                         composer gates only its own children on the master,
-                         so these stay visible with the toggle off, when they
-                         matter most. Commands and readouts, no value: no
-                         reset of their own. Collapsed: emptied at
-                         construction, it would still pay the panel's
-                         spacing if it stayed visible. -->
                     <StackPanel x:Name="PreprocessingChecks"
                                 Visibility="Collapsed">
 
-                        <!-- Listening test: one take played back on the default
-                             output device in four pre-processing strengths.
-                             Nothing saved, nothing transcribed. -->
                         <controls:SettingsCard x:Name="ListeningTestCard"
                                                x:Uid="RecordingPageListeningTestCard"
                                                Tag="RecordingPageListeningTestCard">
@@ -238,10 +171,6 @@
 
                     </StackPanel>
                 </catalog:SettingsSection>
-
-                <!-- The microphone-telemetry opt-in lives on Settings > Diagnostics,
-                     the one editor of what Deckle records
-                     (Detailed logs > Microphone level, 2026-11-13). -->
 
             </StackPanel>
         </Grid>
