@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The names a paste is written under: its moment for a text or an image, and
-// the Explorer copy numbering for a name already taken.
 [Trait("Category", "unit")]
 public sealed class PasteNamesTests
 {
