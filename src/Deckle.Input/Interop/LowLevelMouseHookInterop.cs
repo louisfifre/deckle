@@ -3,11 +3,7 @@ using Deckle.Core;
 
 namespace Deckle.Input;
 
-// Low-level mouse hook plumbing for OS mouse-wheel messages. Raw Input sees
-// physical mouse TLC reports, but Precision Touchpad two-finger scroll can
-// arrive only as WM_MOUSEWHEEL / WM_MOUSEHWHEEL in the normal mouse message
-// stream. WH_MOUSE_LL gives the input host one global observation point for
-// those messages without injecting into other processes.
+// Precision Touchpad two-finger scroll can arrive only as WM_MOUSEWHEEL / WM_MOUSEHWHEEL, not through Raw Input.
 public static class LowLevelMouseHookInterop
 {
     public const int WH_MOUSE_LL = 14;

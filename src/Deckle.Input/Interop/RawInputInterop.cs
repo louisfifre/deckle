@@ -2,73 +2,39 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// Raw Input plumbing local to Deckle.Input. Deckle.Core carries the shared
-// registration primitives (RegisterRawInputDevices, RAWINPUTDEVICE, WM_INPUT,
-// RIDEV_INPUTSINK) and the message-only window primitives; this file adds
-// what only this module consumes — device enumeration, the WM_INPUT data
-// read, device-change notifications, and the message pump for the
-// dedicated input thread.
 public static class RawInputInterop
 {
-    // ── HID usages — Windows Precision Touchpad collection ───────────────
-    // learn.microsoft.com/windows-hardware/design/component-guidelines/
-    //   touchpad-windows-precision-touchpad-collection
-
     public const ushort UsagePageDigitizer = 0x0D;
     public const ushort UsageTouchpad      = 0x05;
 
-    // ── HID usages — Generic Desktop keyboard and mouse ──────────────────
     public const ushort UsagePageGeneric = 0x01;
     public const ushort UsageKeyboard    = 0x06;
     public const ushort UsageMouse       = 0x02;
 
-    // ── Registration flags ────────────────────────────────────────────────
-
-    // Receive WM_INPUT_DEVICE_CHANGE (GIDC_ARRIVAL / GIDC_REMOVAL) for the
-    // registered usage — how the module sees the Bluetooth trackpad come
-    // and go. Only safe with the standard WM_INPUT read (WndProc +
-    // GetRawInputData), never with the buffered GetRawInputBuffer loop:
-    // device-change messages ride the raw input queue and a range-filtered
-    // PeekMessage loop would never drain them.
+    // WM_INPUT_DEVICE_CHANGE needs the standard WM_INPUT read: a range-filtered PeekMessage loop (GetRawInputBuffer) never drains it.
     public const uint RIDEV_DEVNOTIFY = 0x00002000;
-    // Stop receiving input for the usage; hwndTarget must be null.
     public const uint RIDEV_REMOVE    = 0x00000001;
 
     public const uint WM_INPUT_DEVICE_CHANGE = 0x00FE;
     public const int  GIDC_ARRIVAL = 1;
     public const int  GIDC_REMOVAL = 2;
 
-    // ── Device enumeration ────────────────────────────────────────────────
-
     public const uint RIM_TYPEMOUSE    = 0;
     public const uint RIM_TYPEKEYBOARD = 1;
     public const uint RIM_TYPEHID      = 2;
 
-    // ── RAWKEYBOARD layout and flags ──────────────────────────────────────
-    // learn.microsoft.com/windows/win32/api/winuser/ns-winuser-rawkeyboard
-    // Read by pointer arithmetic off the RAWINPUT buffer, right after the
-    // header: MakeCode (USHORT) @ +0, Flags (USHORT) @ +2, Reserved @ +4,
-    // VKey (USHORT) @ +6, Message (UINT) @ +8, ExtraInformation (ULONG)
-    // @ +12 — the dwExtraInfo a sender stamped via SendInput, surfaced
-    // back on the receive side. Offsets are relative to RAWKEYBOARD start.
+    // RAWKEYBOARD offsets: MakeCode +0, Flags +2, VKey +6, Message +8, ExtraInformation +12, from the struct start.
     public const int KeyboardMakeCodeOffset  = 0;
     public const int KeyboardFlagsOffset     = 2;
     public const int KeyboardVKeyOffset      = 6;
     public const int KeyboardExtraInfoOffset = 12;
 
-    // RAWKEYBOARD.Flags bits. RI_KEY_MAKE (0) is key-down by absence of
-    // RI_KEY_BREAK. RI_KEY_E0 marks the E0-prefixed (extended) scan code.
     public const ushort RI_KEY_BREAK = 1;
     public const ushort RI_KEY_E0    = 2;
 
-    // KEYBOARD_OVERRUN_MAKE_CODE companion: VKey for a fake/overrun key.
     public const ushort VKEY_OVERRUN = 0xFF;
 
-    // ── RAWMOUSE layout and button-down flags ─────────────────────────────
-    // learn.microsoft.com/windows/win32/api/winuser/ns-winuser-rawmouse
-    // RAWMOUSE = usFlags (USHORT) @ +0, then a ULONG-aligned union whose
-    // usButtonFlags (USHORT) member lands @ +4 (2 bytes of padding after
-    // usFlags). usButtonData @ +6. Offset is relative to RAWMOUSE start.
+    // RAWMOUSE offsets: usFlags +0, usButtonFlags +4 (2 bytes of padding), usButtonData +6, from the struct start.
     public const int MouseButtonFlagsOffset = 4;
     public const int MouseButtonDataOffset  = 6;
 
@@ -96,8 +62,6 @@ public static class RawInputInterop
         ref uint puiNumDevices,
         uint cbSize);
 
-    // ── Device info ───────────────────────────────────────────────────────
-
     public const uint RIDI_PREPARSEDDATA = 0x20000005;
     public const uint RIDI_DEVICENAME    = 0x20000007;
     public const uint RIDI_DEVICEINFO    = 0x2000000B;
@@ -121,10 +85,7 @@ public static class RawInputInterop
     {
         public uint cbSize;
         public uint dwType;
-        public RID_DEVICE_INFO_HID hid; // native union sized by the keyboard member
-                                        // (24 bytes); hid is the member we read (16),
-                                        // padding below keeps Marshal.SizeOf at the
-                                        // native 32 bytes (8 header + 24 union).
+        public RID_DEVICE_INFO_HID hid;
         public uint _pad0;
         public uint _pad1;
     }
@@ -139,8 +100,6 @@ public static class RawInputInterop
         public ushort usUsage;
     }
 
-    // ── WM_INPUT data read ────────────────────────────────────────────────
-
     public const uint RID_INPUT = 0x10000003;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -152,10 +111,6 @@ public static class RawInputInterop
         public IntPtr wParam;
     }
 
-    // Variable-length payload: bRawData is dwCount HID reports of dwSizeHid
-    // bytes each, laid out back-to-back right after the two uints. Read via
-    // pointer arithmetic on the full RAWINPUT buffer, never via this struct
-    // alone.
     [StructLayout(LayoutKind.Sequential)]
     public struct RAWHID
     {
@@ -170,8 +125,6 @@ public static class RawInputInterop
         IntPtr pData,
         ref uint pcbSize,
         uint cbSizeHeader);
-
-    // ── Message pump (dedicated input thread) ─────────────────────────────
 
     public const uint WM_QUIT = 0x0012;
     public const uint WM_TIMER = 0x0113;

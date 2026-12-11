@@ -1,8 +1,5 @@
 namespace Deckle.Input;
 
-// Fixed handoff from the low-level hook to the input pump. The hook writes one
-// value and posts one message; correlation and subscriber delivery happen only
-// after the callback has returned to Windows.
 internal sealed class WheelEventQueue
 {
     private const int Capacity = 256;

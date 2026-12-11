@@ -6,21 +6,7 @@ using Deckle.Input;
 
 namespace Deckle.Input;
 
-// Dedicated Raw Input thread for the touchpad: its own message-only
-// window (HWND_MESSAGE parent), its own GetMessage pump, registration
-// for the Precision Touchpad usage (0x0D:0x05) with RIDEV_INPUTSINK
-// (frames regardless of focus) and RIDEV_DEVNOTIFY (Bluetooth arrivals
-// and removals as WM_INPUT_DEVICE_CHANGE).
-//
-// Why not Deckle.Shell's MessageOnlyHost on the UI thread: hotkeys are
-// rare events, contact frames arrive at report cadence and feed an
-// injection path whose perceived quality is latency — a busy UI frame
-// must not stutter a drag. Frames are read in the standard WndProc, not
-// the buffered read, which is incompatible with RIDEV_DEVNOTIFY.
-//
-// Events are raised on the input thread. Consumers (recognizer, frame
-// recorder) do microseconds of work per frame; anything heavier must
-// marshal itself off the thread.
+// The buffered raw input read is incompatible with RIDEV_DEVNOTIFY, so read frames in the standard WndProc.
 public sealed class RawInputHost : IDisposable
 {
     private const string ClassName = "DeckleInputHost";
@@ -37,7 +23,7 @@ public sealed class RawInputHost : IDisposable
     private IntPtr _hwnd;
     private ushort _classAtom;
     private IntPtr _hInstance;
-    private NativeMethods.WndProc? _wndProcDelegate; // rooted for the GC, same rule as MessageOnlyHost
+    private NativeMethods.WndProc? _wndProcDelegate;
 
     private IntPtr _rawBuffer;
     private int _rawBufferSize;
@@ -45,34 +31,22 @@ public sealed class RawInputHost : IDisposable
 
     private volatile bool _running;
 
-    // Why the pump ended on its own (get_message_failed, exception), empty for
-    // a requested quit. Written on the input thread, read by Stop after Join.
     private string _pumpFailure = "";
 
     private volatile TouchpadCapabilities? _touchpad;
 
-    /// <summary>Raised on the input thread for every assembled contact frame.</summary>
     public event Action<ContactFrame>? FrameAssembled;
 
-    /// <summary>Raised on the input thread when a touchpad becomes available (boot probe or arrival).</summary>
     public event Action<TouchpadCapabilities>? TouchpadConnected;
 
-    /// <summary>Raised on the input thread when the last touchpad goes away.</summary>
     public event Action? TouchpadDisconnected;
 
-    /// <summary>Capabilities of the current touchpad, null when none is present.</summary>
     public TouchpadCapabilities? Touchpad => _touchpad;
 
     public bool IsRunning => _running;
 
-    /// <summary>Current time on the host clock frames are stamped with, in milliseconds.</summary>
     public static double NowMs => s_clock.ElapsedTicks * 1000.0 / Stopwatch.Frequency;
 
-    /// <summary>
-    /// Spawns the input thread, creates the window and registers for
-    /// touchpad raw input. Returns false (and logs) when the native
-    /// setup failed; the app keeps running without touchpad input.
-    /// </summary>
     public bool Start()
     {
         lock (_stateLock)
@@ -138,14 +112,11 @@ public sealed class RawInputHost : IDisposable
         RawInputInterop.PostThreadMessage(_threadId, RawInputInterop.WM_QUIT, IntPtr.Zero, IntPtr.Zero);
         if (!thread.Join(StopTimeoutMs))
         {
-            // The thread still owns the window and the registration; the host
-            // is reported stopped because nothing more will be read from it.
             DeckleInputSource.Log.HostStopTimedOut(DeckleInputSource.TouchpadHost, StopTimeoutMs);
             DeckleInputSource.Log.HostStopped("failed", "stop_timed_out");
             return;
         }
 
-        // Join orders the input thread's last write of _pumpFailure before this read.
         string failure = _pumpFailure;
         _pumpFailure = "";
         DeckleInputSource.Log.HostStopped(failure.Length == 0 ? "completed" : "failed", failure);
@@ -153,14 +124,10 @@ public sealed class RawInputHost : IDisposable
 
     public void Dispose() => Stop();
 
-    // ── Input thread ─────────────────────────────────────────────────────
-
     private void SetupWindow()
     {
         _threadId = RawInputInterop.GetCurrentThreadId();
 
-        // Setup failures throw Win32Exception so Start can log the native code
-        // as its own field instead of burying it in the message.
         _hInstance = NativeMethods.GetModuleHandle(null);
         if (_hInstance == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "GetModuleHandle failed");
@@ -231,7 +198,6 @@ public sealed class RawInputHost : IDisposable
                 RawInputInterop.DispatchMessage(ref msg);
             }
 
-            // -1 is GetMessage's error return; 0 is the WM_QUIT Stop posted.
             if (result < 0)
             {
                 int err = Marshal.GetLastWin32Error();
@@ -249,10 +215,6 @@ public sealed class RawInputHost : IDisposable
         TearDownPump();
     }
 
-    // A fault inside the pump is still fatal, as before; logging it here first
-    // names the host that died, which the process-wide crash handler cannot.
-    // The flag keeps a fault seen in WndProc from being logged again when it
-    // unwinds through RunPump.
     private void LogPumpException(Exception ex)
     {
         if (_pumpFailure.Length != 0) return;
@@ -321,23 +283,16 @@ public sealed class RawInputHost : IDisposable
         }
         catch (Exception ex)
         {
-            // Whether an exception survives the native DispatchMessage frame
-            // back to RunPump depends on the runtime (it can fail fast), so the
-            // host context is captured before it leaves managed code.
             LogPumpException(ex);
             throw;
         }
         return NativeMethods.DefWindowProc(hWnd, msg, wParam, lParam);
     }
 
-    // ── Device presence ──────────────────────────────────────────────────
-
     private void ProbeExistingTouchpads()
     {
         uint count = 0;
         uint listEntrySize = (uint)Marshal.SizeOf<RawInputInterop.RAWINPUTDEVICELIST>();
-        // A failed call is not an empty machine: it gets its own Warning, so
-        // "no touchpad" in the log always means the list was read and held none.
         if (RawInputInterop.GetRawInputDeviceList(null, ref count, listEntrySize) != 0)
         {
             DeckleInputSource.Log.TouchpadEnumerationFailed("count", Marshal.GetLastWin32Error());
@@ -373,10 +328,6 @@ public sealed class RawInputHost : IDisposable
         var parser = TouchpadParser.TryCreate(hDevice, out string? failure);
         if (parser is null)
         {
-            // The enumeration sees every HID device; non-touchpad
-            // collections fail here by design and stay silent. Only an
-            // actual touchpad page that could not be parsed is worth a
-            // warning — TryCreate distinguishes via the failure word.
             if (failure is not null && failure != TouchpadParser.NotTouchpadCollection)
                 DeckleInputSource.Log.ParserCreateFailed(failure);
             _failedDevices.Add(hDevice);
@@ -421,8 +372,6 @@ public sealed class RawInputHost : IDisposable
         }
     }
 
-    // ── WM_INPUT → contact frames ────────────────────────────────────────
-
     private void HandleInput(IntPtr lParam)
     {
         uint size = 0;
@@ -451,8 +400,6 @@ public sealed class RawInputHost : IDisposable
             device = _devices[header.hDevice];
         }
 
-        // RAWHID sits right after the header: dwSizeHid, dwCount, then the
-        // dwCount × dwSizeHid report bytes.
         int hidOffset = (int)headerSize;
         int sizeHid = Marshal.ReadInt32(_rawBuffer, hidOffset);
         int reportCount = Marshal.ReadInt32(_rawBuffer, hidOffset + 4);

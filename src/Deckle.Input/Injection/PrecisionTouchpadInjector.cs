@@ -4,9 +4,6 @@ namespace Deckle.Input;
 
 public readonly record struct TouchpadPosition(int X, int Y);
 
-// Owns one gesture-only synthetic Precision Touchpad and submits complete
-// two-contact frames. Coordinates are device-relative himetric units
-// (1/100 mm), matching CreateSyntheticPointerDevice2's physical-size contract.
 public sealed unsafe class PrecisionTouchpadInjector : IDisposable
 {
     public const int DeviceWidth = 10_000;

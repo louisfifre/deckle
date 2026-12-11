@@ -3,30 +3,10 @@ using Deckle.Input;
 
 namespace Deckle.Input;
 
-// Decodes the RAWHID payload of a WM_INPUT into TouchpadReports through
-// the hid.dll preparsed-data parser. One parser instance per device,
-// created once and cached by the host: the preparsed data blob and the
-// caps discovery (which link collections carry which usages) are paid at
-// construction, never per frame at report cadence.
-//
-// Parsing approach follows emoacht/RawInput.Touchpad (MIT), extended
-// with what the references leave out and the recognizer depends on:
-//   • tip switch (0x0D/0x42) and confidence (0x0D/0x47) read per contact
-//     via HidP_GetUsages — they are HID buttons, invisible to the
-//     value-caps path the references use;
-//   • the device button (0x09 page, link collection 0 — the trackpad's
-//     mechanical click);
-//   • every report of a multi-report WM_INPUT decoded separately
-//     (dwCount > 1), each against its own dwSizeHid-byte window.
-//
-// Confined to the input thread — scratch buffers are reused across calls
-// without locking.
+// Parsing follows emoacht/RawInput.Touchpad (MIT), extended with tip switch, confidence and device button.
+// Tip switch (0x0D/0x42) and confidence (0x0D/0x47) are HID buttons: read with HidP_GetUsages, not value caps.
 public sealed class TouchpadParser : IDisposable
 {
-    // Failure reasons are snake_case words because they land verbatim in the
-    // ParserCreateFailed payload. This one is the expected outcome for every
-    // non-touchpad HID collection the host enumerates, so the host tests it
-    // by equality to stay silent.
     internal const string NotTouchpadCollection = "not_touchpad_collection";
 
     private IntPtr _preparsed;
@@ -49,17 +29,10 @@ public sealed class TouchpadParser : IDisposable
         _hasButton = hasButton;
     }
 
-    /// <summary>
-    /// Builds a parser for the given raw input device. Returns null when
-    /// the device is not a usable Precision Touchpad collection — the
-    /// failure reason lands in <paramref name="failure"/> for the caller
-    /// to log.
-    /// </summary>
     public static TouchpadParser? TryCreate(IntPtr hDevice, out string? failure)
     {
         failure = null;
 
-        // Preparsed data — owned copy, freed in Dispose.
         uint preparsedSize = 0;
         if (RawInputInterop.GetRawInputDeviceInfo(
                 hDevice, RawInputInterop.RIDI_PREPARSEDDATA, IntPtr.Zero, ref preparsedSize) != 0
@@ -92,9 +65,6 @@ public sealed class TouchpadParser : IDisposable
                 return Fail(ref preparsed);
             }
 
-            // Value caps → which link collections carry a Contact ID, and
-            // the X/Y logical ranges (identical across contact collections
-            // per the PTP spec; the first seen wins).
             ushort valueCapsLength = caps.NumberInputValueCaps;
             var valueCaps = new HidInterop.HIDP_VALUE_CAPS[valueCapsLength];
             if (HidInterop.HidP_GetValueCaps(
@@ -116,13 +86,13 @@ public sealed class TouchpadParser : IDisposable
 
                 switch (cap.UsagePage, cap.Usage)
                 {
-                    case (0x0D, 0x51): // Contact ID
+                    case (0x0D, 0x51):
                         contactCollections.Add(cap.LinkCollection);
                         break;
-                    case (0x01, 0x30) when !sawX: // X (Generic Desktop)
+                    case (0x01, 0x30) when !sawX:
                         xMin = cap.LogicalMin; xMax = cap.LogicalMax; sawX = true;
                         break;
-                    case (0x01, 0x31) when !sawY: // Y
+                    case (0x01, 0x31) when !sawY:
                         yMin = cap.LogicalMin; yMax = cap.LogicalMax; sawY = true;
                         break;
                 }
@@ -134,7 +104,6 @@ public sealed class TouchpadParser : IDisposable
                 return Fail(ref preparsed);
             }
 
-            // Button caps → mechanical click on the report-level collection.
             bool hasButton = false;
             ushort buttonCapsLength = caps.NumberInputButtonCaps;
             if (buttonCapsLength > 0)
@@ -160,7 +129,7 @@ public sealed class TouchpadParser : IDisposable
 
             var parser = new TouchpadParser(
                 preparsed, capabilities, contactCollections.ToArray(), hasButton);
-            preparsed = IntPtr.Zero; // ownership transferred
+            preparsed = IntPtr.Zero;
             return parser;
         }
         finally
@@ -176,15 +145,6 @@ public sealed class TouchpadParser : IDisposable
         }
     }
 
-    /// <summary>
-    /// Decodes the HID payload of one WM_INPUT — <paramref name="count"/>
-    /// reports of <paramref name="sizeHid"/> bytes, back to back in
-    /// <paramref name="data"/> starting at <paramref name="offset"/>.
-    /// Returns one TouchpadReport per decoded report, in device order. The
-    /// returned view is valid only until the next Parse call on this parser;
-    /// consumers must process it synchronously. Contact arrays remain owned by
-    /// each report and may safely survive through a completed ContactFrame.
-    /// </summary>
     public unsafe ReadOnlySpan<TouchpadReport> Parse(byte[] data, int offset, int sizeHid, int count)
     {
         if (_reportScratch.Length < count)
@@ -204,7 +164,6 @@ public sealed class TouchpadParser : IDisposable
 
     private TouchpadReport ParseSingle(IntPtr report, uint reportLength)
     {
-        // Report-level usages (link collection 0).
         uint scanTime = 0, contactCount = 0;
         HidInterop.HidP_GetUsageValue(
             HidInterop.HIDP_REPORT_TYPE.HidP_Input, 0x0D, 0, 0x56,

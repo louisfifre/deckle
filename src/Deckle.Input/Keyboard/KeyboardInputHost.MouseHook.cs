@@ -22,19 +22,13 @@ public sealed partial class KeyboardInputHost
                     ? Marshal.PtrToStructure<LowLevelMouseHookInterop.MSLLHOOKSTRUCT>(lParam)
                     : default;
 
-                // A low-level hook must return promptly or Windows can silently remove
-                // it. Button consumers may persist a typing span, so their signal is
-                // queued by the router. The wheel path only classifies and offers the
-                // value to its bounded interceptor; observations are handed to the
-                // pump for correlation with Raw Input after the callback returns.
+                // A low-level hook must return promptly or Windows can silently remove it.
                 bool intercepted = _mouseInteractions.ObserveHookMessage(
                     message, hook);
                 if (intercepted) return new IntPtr(1);
             }
             catch (Exception ex)
             {
-                // The callback is entered from native code; the host context is
-                // captured before the fault leaves managed code.
                 LogPumpException(ex);
                 throw;
             }

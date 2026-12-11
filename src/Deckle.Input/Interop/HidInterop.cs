@@ -2,12 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// hid.dll preparsed-data parsing — the user-mode HID parser that turns a
-// raw input report into per-usage values without hand-decoding the report
-// descriptor. Signatures follow emoacht/RawInput.Touchpad (MIT), the
-// reference implementation for Precision Touchpad parsing in C#; the
-// button-caps / GetUsages surface (tip switch, confidence) is added on
-// top — the references never read it, Deckle's recognizer depends on it.
+// Signatures follow emoacht/RawInput.Touchpad (MIT); the button-caps and GetUsages surface is added on top.
 public static class HidInterop
 {
     public const uint HIDP_STATUS_SUCCESS = 0x00110000;
@@ -82,8 +77,6 @@ public static class HidInterop
         public int  PhysicalMin;
         public int  PhysicalMax;
 
-        // Range / NotRange union: for a NotRange cap the single Usage sits
-        // in UsageMin (same layout trick as the reference implementation).
         public ushort UsageMin;
         public ushort UsageMax;
         public ushort StringMin;
@@ -167,9 +160,6 @@ public static class HidInterop
         IntPtr Report,
         uint ReportLength);
 
-    // Returns the list of button usages currently SET (pressed / on) for
-    // the given usage page and link collection. UsageLength is in/out:
-    // capacity in, count of set usages out.
     [DllImport("hid.dll")]
     public static extern uint HidP_GetUsages(
         HIDP_REPORT_TYPE ReportType,
