@@ -1,17 +1,3 @@
-//! The C door to Deckle's playback core.
-//!
-//! The core forbids unsafe code, because it reads untrusted files. A C door
-//! cannot be written without some: it takes a raw pointer and hands one back.
-//! So the door lives apart, and holds nothing but that conversion; the reading
-//! itself stays in the core.
-//!
-//! One text crosses the door, in JSON. Nothing else is shared (no struct
-//! layout, no allocator, no enum numbering), so there is nothing to keep in
-//! step on both sides but the text's shape.
-//!
-//! The caller owns the text it receives until it gives it back with
-//! [`deckle_playback_free_text`]. Freeing it any other way is undefined.
-
 #![deny(unsafe_code)]
 
 mod json;
@@ -25,31 +11,21 @@ use deckle_playback::matroska::{
 };
 use deckle_playback::Error;
 
-/// Reads the Matroska file at `path` and answers what it declares, as JSON.
-///
-/// `path` is a NUL-terminated UTF-8 path. The answer is never null and never
-/// unwinds; the caller gives it back to [`deckle_playback_free_text`].
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn deckle_playback_describe_file(path: *const c_char) -> *mut c_char {
     let text = catch_unwind(AssertUnwindSafe(|| describe_path(path)))
         .unwrap_or_else(|_| error_json("panic", "the reader failed unexpectedly"));
-    // The JSON writer escapes every control character, NUL included, so the
-    // conversion cannot fail; the fallback keeps the door total anyway.
     let text = CString::new(text).unwrap_or_default();
     text.into_raw()
 }
 
-/// Takes back a text answered by [`deckle_playback_describe_file`]. Null is
-/// ignored.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn deckle_playback_free_text(text: *mut c_char) {
     if text.is_null() {
         return;
     }
-    // SAFETY: the caller promises `text` came from `deckle_playback_describe_file`,
-    // which made it with `CString::into_raw`, and gives it back only once.
     drop(unsafe { CString::from_raw(text) });
 }
 
@@ -68,8 +44,6 @@ fn read_path(path: *const c_char) -> Option<PathBuf> {
     if path.is_null() {
         return None;
     }
-    // SAFETY: `path` is not null, and the caller promises it points to a
-    // NUL-terminated string that stays valid for the duration of the call.
     let bytes = unsafe { CStr::from_ptr(path) };
     bytes.to_str().ok().map(PathBuf::from)
 }

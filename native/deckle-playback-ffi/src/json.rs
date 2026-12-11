@@ -1,8 +1,3 @@
-//! Writes the few JSON values the door answers with. Safe code, no
-//! dependency: the shapes are fixed, so a full serializer would only hide
-//! what crosses the door.
-
-/// A JSON string literal, quotes included.
 pub fn string(value: &str) -> String {
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
@@ -13,8 +8,6 @@ pub fn string(value: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            // The other control characters have no short form. A raw one
-            // would also let a NUL into a text that ends on NUL.
             control if (control as u32) < 0x20 => {
                 out.push_str(&format!("\\u{:04X}", control as u32));
             }
@@ -25,12 +18,10 @@ pub fn string(value: &str) -> String {
     out
 }
 
-/// A JSON number. JSON has no infinity and no NaN, so those become null.
 pub fn float(value: f64) -> String {
     if value.is_finite() { format!("{value}") } else { "null".to_string() }
 }
 
-/// `None` is null, anything else is written by `write`.
 pub fn option<T>(value: Option<T>, write: impl FnOnce(T) -> String) -> String {
     value.map_or_else(|| "null".to_string(), write)
 }
