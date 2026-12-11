@@ -5,9 +5,6 @@ using Deckle.Core;
 
 namespace Deckle.Diagnostics.Telemetry;
 
-// Module-local persistence for TelemetrySettings. The on-disk path
-// (<UserDataRoot>/modules/telemetry/settings.json) is where existing user
-// settings live; changing it loses them.
 public sealed class TelemetrySettingsService
 {
     private static readonly Lazy<TelemetrySettingsService> _instance =
