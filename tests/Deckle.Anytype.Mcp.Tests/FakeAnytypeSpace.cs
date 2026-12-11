@@ -7,13 +7,6 @@ using Deckle.TestSupport;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// A small Anytype space behind a loopback HTTP listener, for tests that call a
-// tool of the real catalog the way an agent does and then look at what the
-// space holds. It keeps objects (type, name, properties, markdown) and answers
-// the few routes the tools reach, in the shape the live API was measured to
-// use: v2 object reads and block appends, v2 create and search, v1 property
-// writes. A route it does not know answers 404, so a tool reaching somewhere
-// unexpected fails loudly instead of hanging.
 internal sealed class FakeAnytypeSpace : IDisposable
 {
     public const string Space = "test-space";
@@ -24,8 +17,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
         public string Type { get; } = type;
         public string Name { get; set; } = name;
 
-        // Property key to its value as v2 reads it back: an array of ids or
-        // option names, a bool, a number, a date or a string.
         public Dictionary<string, JsonNode?> Properties { get; } = new(StringComparer.Ordinal);
 
         public string Markdown { get; set; } = "";
@@ -144,7 +135,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
             return (200, new JsonObject { ["object"] = V1Object(written) }.ToJsonString());
         }
 
-        // The space carries no optional property such as the slot.
         if (r.Method == "GET" && r.Path == $"/v1/spaces/{Space}/properties")
             return (200, """{"data":[],"pagination":{"has_more":false}}""");
 
@@ -160,7 +150,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
         foreach ((string key, JsonNode? value) in stored.Properties)
             properties[key] = value?.DeepClone();
 
-        // The outline holds one block per paragraph, the first heading apart.
         var outline = new JsonArray();
         foreach (string paragraph in stored.Markdown.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
             outline.Add(new JsonObject
@@ -187,8 +176,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
         ["properties"] = new JsonArray(),
     };
 
-    // A v1 property write is {key, <format>: value}: the value is the field
-    // that is not the key.
     static void ApplyV1Patch(Stored stored, JsonObject patch)
     {
         if (patch["name"] is JsonValue name) stored.Name = name.GetValue<string>();
@@ -203,7 +190,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
 
     JsonObject Create(JsonObject body)
     {
-        // An id has the shape of a real one: base32 letters, no digit 0 or 1.
         string id = ("bafyreinew" + (char)('a' + Interlocked.Increment(ref _created))).PadRight(52, 'z');
         var stored = new Stored(id, body["type"]!.GetValue<string>(), body["name"]?.GetValue<string>() ?? "")
         {
@@ -215,8 +201,6 @@ internal sealed class FakeAnytypeSpace : IDisposable
         return new JsonObject { ["id"] = id };
     }
 
-    // The searches the tools send: a type and, at most, one `in` filter on a
-    // relation. The filter is applied the way the server applies it.
     JsonObject Search(JsonObject body)
     {
         string? type = body["type"]?.GetValue<string>();

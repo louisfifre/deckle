@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// MaterializeEnvironmentVariables stays untested on purpose: it writes real User
-// environment variables and broadcasts WM_SETTINGCHANGE to every top-level window,
-// so exercising it would mutate the developer's machine.
 [Trait("Category", "unit")]
 public class McpClientTokensTests
 {
@@ -34,7 +31,6 @@ public class McpClientTokensTests
     {
         var (tokens, vault) = Minted();
 
-        // A boot that finds the tokens present must not rotate them.
         var before = McpClients.All.ToDictionary(
             c => c.TokenSecretName,
             c => { vault.TryGet(c.TokenSecretName, out string? t); return t; });
@@ -56,8 +52,6 @@ public class McpClientTokensTests
         foreach (var client in McpClients.All)
         {
             vault.TryGet(client.TokenSecretName, out string? token);
-            // base64url swaps + / for - _ and drops = padding, so the token rides an
-            // Authorization header and a shell env var without escaping.
             Assert.DoesNotContain('+', token!);
             Assert.DoesNotContain('/', token!);
             Assert.DoesNotContain('=', token!);
@@ -84,7 +78,6 @@ public class McpClientTokensTests
     {
         var (tokens, vault) = Minted();
 
-        // The token is the identity: a bearer must never authenticate as another client.
         vault.TryGet(McpClients.Claude.TokenSecretName, out string? claudeToken);
         vault.TryGet(McpClients.SchemaAdmin.TokenSecretName, out string? schemaToken);
 
@@ -123,8 +116,6 @@ public class McpClientTokensTests
 
         tokens.EnsureMinted();
 
-        // An entry that exists but holds nothing authenticates nobody, so leaving it
-        // would lock the client out for good while every boot reported success.
         foreach (var client in McpClients.All)
         {
             Assert.True(vault.TryGet(client.TokenSecretName, out string? token));

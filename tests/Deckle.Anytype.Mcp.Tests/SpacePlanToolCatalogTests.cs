@@ -63,7 +63,6 @@ public class SpacePlanToolCatalogTests
             new string('a', 64), "dev",
             [new SchemaPreviewAction("type_panel_add", "ticket:state", "featured"), new SchemaPreviewAction("views", "type:ticket", "")],
             [], ["conflict"], ["skipped"], "rendered");
-        // A refused plan carries no preview id.
         var refused = new SpacePlanPreview(string.Empty, "dev", [], ["a view on a property nobody declared"], [], [], "rendered");
 
         Assert.True(contract.Accepts(SpacePlanToolCatalog.PreviewContent(planned)));

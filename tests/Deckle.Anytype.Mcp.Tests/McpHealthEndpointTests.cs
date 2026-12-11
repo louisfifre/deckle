@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// The health path tells a supervisor which key the gateway holds, as a digest:
-// the key itself must never be on the wire.
 [Trait("Category", "integration")]
 public sealed class McpHealthEndpointTests
 {

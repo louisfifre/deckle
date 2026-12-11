@@ -11,9 +11,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// Public transport contracts over a real loopback Kestrel listener. Protocol
-// behavior is driven through the official SDK client; raw HTTP is reserved for
-// Deckle's own boundary (path, method, Origin, bearer and body limit).
 [Trait("Category", "integration")]
 public class McpHttpHostTests
 {
@@ -167,9 +164,6 @@ public class McpHttpHostTests
             var api = new AnytypeApiClient(new AnytypeCredentials(
                 "http://127.0.0.1:1", "2025-11-08", "dummy-key", "dummy-space"));
 
-            // A random draw in the ephemeral range, retried on a failed bind: a
-            // fixed range collides with a running Deckle (which owns the
-            // production port) and with test processes running in parallel.
             for (int attempt = 0; attempt < MaxBindAttempts; attempt++)
             {
                 int port = Random.Shared.Next(FirstEphemeralPort, FirstEphemeralPort + EphemeralPortCount);
@@ -282,8 +276,6 @@ public class McpHttpHostTests
         Assert.NotEqual(HttpStatusCode.Unauthorized, absent.StatusCode);
     }
 
-    // A browser page can send any Origin to a loopback listener, so the check must
-    // read the parsed host, not look for the word "localhost" in the string.
     [Theory]
     [InlineData("null")]
     [InlineData("http://localhost.evil.example")]
@@ -342,13 +334,6 @@ public class McpHttpHostTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // The host refuses on the announced Content-Length, before reading a byte
-    // of the body, and Kestrel then closes the connection. A client that
-    // streamed the body anyway got a reset in place of the 413 about one time
-    // in eight under load (McpHostBugNotes.md). A client awaiting 100-continue
-    // never sends the refused body, so it always reads the 413. The timeout is
-    // infinite: a finite one would send the body under load and bring the
-    // race back.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AClientAwaitingContinueLearnsItsBodyIsPastTheHostLimitWithoutSendingIt()
@@ -397,7 +382,6 @@ public class McpHttpHostTests
         string[] customTools = (await custom.ListToolsAsync(cancellationToken: Ct))
             .Select(tool => tool.Name).ToArray();
 
-        // Both mount project management; only Claude's profile adds management.
         Assert.Contains("create_task", claudeTools);
         Assert.Contains("delete", claudeTools);
         Assert.Contains("create_task", customTools);
@@ -572,9 +556,6 @@ public class McpHttpHostTests
         Assert.NotEqual(HttpStatusCode.TooManyRequests, independent.StatusCode);
     }
 
-    // Several agents share one client token. A burst above the budget used to be
-    // refused at once with 429, which a client only reports as « Error POSTing
-    // to endpoint »; within the queue it must wait for its turn and succeed.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ABurstAboveTheBudgetWaitsForItsTurnInsteadOfBeingRefused()
@@ -600,9 +581,6 @@ public class McpHttpHostTests
         }
     }
 
-    // The case of 24 November: ten agents of one session share one client
-    // token and call together, well past the burst. Each must finish every
-    // call without a failure, by waiting for its turn.
     [Fact]
     [Trait("Category", "regression")]
     public async Task TenAgentsOfOneSessionCallingTogetherAllFinishWithoutAFailure()
@@ -633,8 +611,6 @@ public class McpHttpHostTests
             Assert.NotEqual(true, result.IsError));
     }
 
-    // The wait is bounded: past the queue a runaway client is still refused, at
-    // once, with a delay to retry after and a body that says why.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ARequestThatFindsTheQueueFullIsRefusedWithARetryDelay()
@@ -650,9 +626,6 @@ public class McpHttpHostTests
             Assert.NotEqual(HttpStatusCode.TooManyRequests, first.StatusCode);
         }
 
-        // Both arrive over budget: one takes the single queue place and waits
-        // for an hour, the other finds the queue full. Which is which is a race,
-        // so the test reads whichever answers first.
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         Task<HttpResponseMessage>[] overBudget =
         [

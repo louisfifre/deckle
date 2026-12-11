@@ -9,8 +9,6 @@ public class McpToolsetTests
 {
     static AnytypeApiClient DummyClient()
     {
-        // No request is ever made: the constructor only sets HttpClient state and
-        // Build materializes descriptors without I/O.
         var credentials = new AnytypeCredentials(
             "http://localhost:31009", "2025-11-08", "dummy-key", "dummy-space");
         return new AnytypeApiClient(credentials);
@@ -31,7 +29,6 @@ public class McpToolsetTests
         Assert.Contains("create_document", names);
         Assert.Contains("delete", names);
 
-        // The fragment is the delete contract the model reads, so match the constant.
         Assert.Contains(ManagementToolCatalog.Instructions, descriptor.Instructions);
     }
 
@@ -95,8 +92,6 @@ public class McpToolsetTests
     [Fact]
     public void EachBuildYieldsFreshDescriptorInstances()
     {
-        // The gesture graph is request-scoped, so every Build must rebuild it: two
-        // calls must not share descriptor instances or mutable gesture state.
         var client = DummyClient();
         var (first, _) = McpToolset.Build(client, ToolProfile.ProjectManagement, management: false);
         var (second, _) = McpToolset.Build(client, ToolProfile.ProjectManagement, management: false);
