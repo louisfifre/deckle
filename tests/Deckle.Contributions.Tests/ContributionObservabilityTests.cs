@@ -7,8 +7,6 @@ using static Deckle.Contributions.DeckleContributionsSource;
 
 namespace Deckle.Contributions.Tests;
 
-// What the log says when the host refuses a composition, an open, or a
-// contribution's hooks: the line names the rule or the reason, never a path.
 [Trait("Category", "observability")]
 public sealed class ContributionObservabilityTests
 {

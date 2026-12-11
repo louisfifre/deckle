@@ -5,9 +5,6 @@ using static Deckle.Contributions.Tests.Fakes.FakeContribution;
 
 namespace Deckle.Contributions.Tests;
 
-// The rules a composition must satisfy before the host builds anything from
-// it. Each test hands the host a composition and asserts what it refuses, by
-// the reason it names.
 [Trait("Category", "unit")]
 public sealed class ContributionRegistrationTests
 {

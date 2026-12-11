@@ -4,8 +4,6 @@ using static Deckle.Contributions.Tests.Fakes.FakeContribution;
 
 namespace Deckle.Contributions.Tests;
 
-// The developer tray lines of a composition: which ones show, in what order,
-// and that a click goes through the same gates as any other open.
 [Trait("Category", "unit")]
 public sealed class ContributionTrayTests
 {
