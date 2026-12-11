@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Home.Tests;
 
-// A write never lands on an object that was only guessed: a name given in full, a
-// code or an id resolves, a part of a name is refused with the nearest objects by
-// id. A read keeps taking the one object a part of a name points to.
 [Trait("Category", "integration")]
 public sealed class HomeNameMatchTests
 {

@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Home.Tests;
 
-// The Home gestures read whole listings. These tests serve them through a
-// server that caps a page below the limit the caller asks for, the way a
-// listing may answer, so a caller that advances by the limit instead of by the
-// rows it received skips rows and fails here.
 [Trait("Category", "regression")]
 public class HomePagingTests
 {
@@ -27,8 +23,6 @@ public class HomePagingTests
     public async Task DeleteSeesAReferenceHeldBeyondTheFirstPageOfTheInventory()
     {
         using var server = new FakeHomeAnytypeServer { PageCap = PageCap };
-        // The referencing control sits at index 150: past the first page, and
-        // inside the range a stride of 1000 would skip.
         var objects = new List<JsonObject>
         {
             FakeHomeAnytypeServer.Room("bafyreiroomzzaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ZZ", "Pièce fictive"),
@@ -71,8 +65,6 @@ public class HomePagingTests
         using var server = new FakeHomeAnytypeServer { PageCap = PageCap };
         server.SetObjects([.. Plants(0, Fillers)]);
 
-        // A create against a clean inventory reads it whole; the number of
-        // listing requests shows the loop advanced one served page at a time.
         await Gestures(server).CreateAsync(
             HomeSchema.Types.Circuit, [new HomeCreateItem("B1.8", null, null)], Ct);
 
@@ -105,8 +97,6 @@ public class HomePagingTests
     {
         using var server = new FakeHomeAnytypeServer { StuckTemplates = true };
 
-        // Without a guard on the empty page the loop never returns; the
-        // timeout turns that hang into a failure instead of a stuck run.
         InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Gestures(server).CreateAsync(
                 HomeSchema.Types.Device,
