@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// D8.6, "a refresh that fails keeps the old list": a fetch that fails leaves the
-// kept list as it was, leaves no temporary file, and names the source to the
-// log's callback.
 [Trait("Category", "unit")]
 public sealed class FilterDownloadFailureTests : IDisposable
 {

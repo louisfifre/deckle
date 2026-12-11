@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The two readers of uBlock Origin's release data.
 [Trait("Category", "unit")]
 public sealed class UboReleaseParsingTests
 {
@@ -53,7 +52,6 @@ public sealed class UboReleaseParsingTests
         Assert.Empty(UboRelease.RelativeImports("import a from '../../x.js';", "js/a.js"));
 }
 
-// The refresh over a Filters folder, with a fake server.
 [Trait("Category", "integration")]
 public sealed class UboReleaseRefreshTests : IDisposable
 {

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// A top-level http navigation becomes https, except for local hosts and hosts
-// the person allowed.
 [Trait("Category", "unit")]
 public sealed class HttpsFirstTests
 {
@@ -38,7 +36,6 @@ public sealed class HttpsFirstTests
         Assert.Null(new HttpsFirst().Upgrade(new Uri(address)));
     }
 
-    // The private IPv4 ranges, written as octets so no address literal sits in the source.
     [Theory]
     [InlineData(10, 0, 0, 5)]
     [InlineData(172, 16, 4, 1)]

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// D7.5, "for one site": a grant of the five kinds holds for the origin it was
-// given to, not for another scheme, port, subdomain or host of the same name.
 [Trait("Category", "unit")]
 public sealed class SitePermissionsGateTests
 {

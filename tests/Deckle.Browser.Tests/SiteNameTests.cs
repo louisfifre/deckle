@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// What the address field shows for a page when it is not being edited.
 [Trait("Category", "unit")]
 public sealed class SiteNameTests
 {
@@ -29,7 +28,6 @@ public sealed class SiteNameTests
     [Fact]
     public void ALookAlikeInAnotherAlphabetIsNeverShownAsTheHostItImitates()
     {
-        // Cyrillic "a" in place of the Latin one.
         string shown = SiteName.Display(new Uri("https://аpple.com/"));
         Assert.StartsWith("xn--", shown);
     }

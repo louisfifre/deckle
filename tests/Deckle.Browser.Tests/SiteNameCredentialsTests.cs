@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// D7.1, the clause "never shows a user name or a password": what the address
-// field shows of a page (SiteName.Display, and the "not secure" words' test)
-// holds the registrable domain alone, whatever the address carries before the host.
-// The credentials are the commit guard's standard example form, user:password.
 [Trait("Category", "unit")]
 public sealed class SiteNameCredentialsTests
 {

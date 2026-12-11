@@ -11,7 +11,6 @@ public sealed class ShortcutsTests
         var byGesture = Shortcuts.All.GroupBy(s => s.Gesture).ToList();
 
         Assert.All(byGesture, g => Assert.Single(g.Select(s => s.Command).Distinct()));
-        // A gesture listed twice would be a copy-paste: each appears once.
         Assert.All(byGesture, g => Assert.Single(g));
     }
 
@@ -72,7 +71,6 @@ public sealed class ShortcutsTests
         Assert.Null(Shortcuts.Find(new KeyGesture("W", Ctrl: true, Shift: true)));
     }
 
-    // Ctrl+Q must never close the browser.
     [Fact]
     public void CtrlQIsBoundToNothing() =>
         Assert.Null(Shortcuts.Find(new KeyGesture("Q", Ctrl: true)));
@@ -113,23 +111,22 @@ public sealed class ShortcutsTests
 public sealed class ZoomKeysTests
 {
     [Theory]
-    [InlineData(0xBB, true, false, true)]   // Ctrl+= (Ctrl+Plus on the main row)
-    [InlineData(0xBD, true, false, true)]   // Ctrl+-
-    [InlineData(0x30, true, false, true)]   // Ctrl+0
-    [InlineData(0x6B, true, false, true)]   // Ctrl+keypad +
-    [InlineData(0x6D, true, false, true)]   // Ctrl+keypad -
-    [InlineData(0x60, true, false, true)]   // Ctrl+keypad 0
-    [InlineData(0xBB, false, false, false)] // = alone types in the page
-    [InlineData(0xBB, true, true, false)]   // Ctrl+Alt+= is AltGr+=, a character
-    [InlineData(0x53, true, false, false)]  // Ctrl+S stays the page's
-    [InlineData(0x31, true, false, false)]  // Ctrl+1 is the window's
+    [InlineData(0xBB, true, false, true)]
+    [InlineData(0xBD, true, false, true)]
+    [InlineData(0x30, true, false, true)]
+    [InlineData(0x6B, true, false, true)]
+    [InlineData(0x6D, true, false, true)]
+    [InlineData(0x60, true, false, true)]
+    [InlineData(0xBB, false, false, false)]
+    [InlineData(0xBB, true, true, false)]
+    [InlineData(0x53, true, false, false)]
+    [InlineData(0x31, true, false, false)]
     public void OnlyCtrlWithAZoomKeyIsAZoomChord(int virtualKey, bool ctrl, bool alt, bool zoom) =>
         Assert.Equal(zoom, ZoomKeys.IsZoomChord(virtualKey, ctrl, alt));
 
     [Fact]
     public void NoZoomKeyIsAWindowShortcut()
     {
-        // The names the window's table uses for the same virtual keys.
         var names = new Dictionary<int, string>
         {
             [0xBB] = "187", [0xBD] = "189", [0x30] = "Number0", [0x6B] = "Add", [0x6D] = "Subtract", [0x60] = "NumberPad0",
@@ -149,19 +146,19 @@ public sealed class TypeToFindTests
     [InlineData('7', true)]
     [InlineData('é', true)]
     [InlineData('?', true)]
-    [InlineData(' ', false)]    // space scrolls the page
-    [InlineData('\r', false)]   // Enter follows a link
-    [InlineData('\t', false)]   // Tab moves the focus
-    [InlineData('\b', false)]   // Backspace
-    [InlineData('\u001b', false)] // Escape
+    [InlineData(' ', false)]
+    [InlineData('\r', false)]
+    [InlineData('\t', false)]
+    [InlineData('\b', false)]
+    [InlineData('\u001b', false)]
     public void OnlyAPrintedCharacterStartsASearch(char c, bool starts) =>
         Assert.Equal(starts, TypeToFind.CanStart(c));
 
     [Theory]
-    [InlineData(false, false, true)]  // a plain key
-    [InlineData(true, true, true)]    // AltGr, which Windows sends as Ctrl and Alt: @ on a French keyboard
-    [InlineData(true, false, false)]  // a Ctrl shortcut
-    [InlineData(false, true, false)]  // an Alt shortcut
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
     public void AltGrTypesAsAPlainKeyDoes(bool ctrl, bool alt, bool typing) =>
         Assert.Equal(typing, TypeToFind.IsTyping(ctrl, alt));
 }

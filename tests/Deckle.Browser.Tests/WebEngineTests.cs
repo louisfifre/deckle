@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// Whether the web engine is older than the minimum.
 [Trait("Category", "unit")]
 public sealed class WebEngineTests
 {

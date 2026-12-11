@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// What the address field does with what the user typed.
 [Trait("Category", "unit")]
 public sealed class AddressInputTests
 {

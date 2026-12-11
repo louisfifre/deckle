@@ -114,7 +114,6 @@ public sealed class WebAppsTests
         Assert.False(Shortcuts.WorksInApp(ShortcutCommand.PrivateWindow));
     }
 
-    // The header of a PNG: its signature and an IHDR chunk with the size.
     private static byte[] Png(int width, int height)
     {
         var png = new byte[33];
@@ -124,7 +123,6 @@ public sealed class WebAppsTests
         return png;
     }
 
-    // What Windows gives a process for a command line: quoted parts are one argument.
     private static string[] SplitLikeWindows(string arguments)
     {
         var parts = new List<string>();

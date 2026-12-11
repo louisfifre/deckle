@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// uBlock Origin's resources win over Brave's when a name or an alias collides.
 [Trait("Category", "unit")]
 public sealed class ResourceMergeTests
 {

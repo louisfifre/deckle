@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// D8.6, "the lists refresh at most every 24 hours": the product's interval
-// (FilterLists.MaxAge, four days) is not shorter than 24 hours, and a list
-// written less than 24 hours ago is never stale.
 [Trait("Category", "unit")]
 public sealed class FilterRefreshIntervalTests
 {

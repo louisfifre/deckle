@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The engines the address field searches with: Google built in, the ones a
-// person adds by a name and an address with %s, the default among them.
 [Trait("Category", "unit")]
 public sealed class SearchEnginesTests : IDisposable
 {
