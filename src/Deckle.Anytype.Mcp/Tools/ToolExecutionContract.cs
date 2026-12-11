@@ -1,8 +1,5 @@
 namespace Deckle.Anytype.Mcp;
 
-// Model-facing execution semantics owned by the tool catalog. The MCP
-// transport may project the generic flags into protocol annotations, but never
-// branches on a domain tool name.
 public enum ToolEffect
 {
     ReadOnly,
@@ -10,9 +7,6 @@ public enum ToolEffect
     Destructive,
 }
 
-// The standard MCP destructive hint distinguishes additive writes from every
-// write that may replace or remove existing state. That distinction is
-// intentionally separate from Deckle's broader effect classification above.
 public enum ToolChangeKind
 {
     None,

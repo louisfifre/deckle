@@ -1,21 +1,11 @@
 namespace Deckle.Anytype.Mcp;
 
-// The callers the resident HTTP host serves, and the surface each one gets.
-// A profile is the whole identity of a client: which tool profile it sees, whether
-// the destructive management catalog is mounted for it, the vault name its bearer
-// lives under, and the environment variable that hands that bearer to the external
-// process. Reusable Anytype clients live below; custom clients live with their
-// own MCP adapter and are supplied to McpClientTokens by the composition root.
 public sealed record McpClientProfile(
     string Id,
     McpSurface Surface,
     string TokenSecretName,
     string TokenEnvVar);
 
-// Schema administration is its own surface so the claude contract
-// stays unchanged. Custom clients are declared by their own MCP adapter and
-// composed by Deckle.App. Environment-variable names are wire contracts because
-// external clients read them directly.
 public static class McpClients
 {
     private static readonly McpSurface ProjectManagementSurface = new(

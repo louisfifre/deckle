@@ -2,10 +2,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// A surface is the unit the resident host mounts for one authenticated client.
-// The host owns transport and identity; the surface opens a fresh tool graph for
-// every stateless request and owns its model-facing descriptor. Domain adapters
-// can declare surfaces from their own assemblies without being referenced here.
 public sealed record McpSurface(
     string Id,
     Func<AnytypeApiClient, McpSurfaceBinding> Open);

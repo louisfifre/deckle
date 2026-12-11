@@ -8,10 +8,6 @@ using ModelContextProtocol.Server;
 
 namespace Deckle.Anytype.Mcp;
 
-// Bridges Deckle's catalog-owned descriptors to the official MCP protocol
-// handlers. A fresh instance of the Deckle surface has already been opened for
-// the authenticated HTTP request, so no identity or mutable transport session
-// leaks into this adapter.
 internal static class McpSurfaceProtocolAdapter
 {
     private const string ServerVersion = "0.1.0";
@@ -100,8 +96,6 @@ internal static class McpSurfaceProtocolAdapter
         string workId = WorkId.Next();
         string? name = request.Params?.Name;
         PreparedTool? tool = null;
-        // An unknown name is caller-supplied text, so it is logged as
-        // "unknown", never echoed; a known name is a catalog constant.
         string toolName = name is null
             ? ""
             : tools.TryGetValue(name, out tool) ? tool.Descriptor.Name : "unknown";
@@ -153,13 +147,8 @@ internal static class McpSurfaceProtocolAdapter
             }
             catch (Exception ex)
             {
-                // Catalog validation and execution errors are model-correctable tool
-                // results. Only a missing or unknown tool name is a JSON-RPC
-                // InvalidParams error.
                 outcome = "failed";
                 exType = ex.GetType().Name;
-                // The message goes to the client in the tool result; the log gets
-                // the type and, for an API refusal, the status and machine code.
                 if (ex is AnytypeV2Exception refusal)
                 {
                     statusCode = refusal.Status;
@@ -170,7 +159,6 @@ internal static class McpSurfaceProtocolAdapter
         }
         catch (Exception ex) when (outcome == "failed")
         {
-            // Anything thrown before the handler ran (argument conversion).
             exType = ex.GetType().Name;
             throw;
         }
@@ -201,11 +189,6 @@ internal static class McpSurfaceProtocolAdapter
         return result;
     }
 
-    // The text goes out whole, on purpose. A former 8 000-character cap kept
-    // the head and dropped the tail, so a report journal lost its newest
-    // entries, the very ones a resumed session needs. Context cost is the
-    // caller's choice of read (a whole object or a part of it), never a
-    // silent cut here.
     private static CallToolResult ToolResult(ToolOutput output, bool isError) => new()
     {
         Content = [new TextContentBlock { Text = output.Text }],

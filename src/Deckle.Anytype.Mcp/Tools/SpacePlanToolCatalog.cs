@@ -4,9 +4,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// The space plan surface: build a whole Anytype space from one plan file, check
-// one against a plan, and read one back into a plan. It sits on the schema-admin
-// surface beside schema_preview / schema_apply, which stay as they are.
 public static class SpacePlanToolCatalog
 {
     private static readonly JsonSerializerOptions Indented = new()
@@ -55,9 +52,6 @@ public static class SpacePlanToolCatalog
                 async (args, ct) =>
                     await plans.ApplyAsync(
                         Str(args, "space"), Str(args, "preview_id"), Plan(args), Stages(args), Bool(args, "confirm"), ct),
-                // A plan also rewrites views, templates and a type's property list to match
-                // itself, and deletes a type's default view: not the additive write that
-                // schema_apply's create-only manifest is.
                 ToolExecutionContract.OverwritingVerifiableWithStableTarget),
 
             new(
@@ -202,7 +196,6 @@ public static class SpacePlanToolCatalog
             ["description"] = "A terms file, to build the plan in its language: `types` {key: {name, plural}}, `properties` {key: name} and `options` {property: {option key: name}} name the schema by key, `texts` {English text: translation} the free text (a key `<text>|type:<key>` or `<text>|collection` wins in that context). A word it does not name stays as the plan writes it. The same terms must accompany the apply.",
         });
 
-    // The plan as the space will hold it: in the terms' language when terms are given.
     private static JsonObject Plan(JsonObject? args) =>
         SpacePlanGestures.InLanguage(
             Obj(args, "plan"),
@@ -215,9 +208,6 @@ public static class SpacePlanToolCatalog
             "A space plan: the schema manifest's `properties`, `types` (each may add `panel` {featured, hidden}, `display` {header: list|inline, width: 0 automatic to 1}, `default_template` and `views`) and `sections`, plus `templates`, `collections`, `queries`, `pages`, `widgets` and `objects`. Keys are snake_case ASCII; nothing holds an Anytype id; references are `type:<key>`, `object:<name>`, and `$self` for the object a view lives in (a filter value). A select option is its name, and may carry a `key`. An `objects` entry is {type, name, template?, icon?, properties?, blocks?}, made in plan order: `object:<name>` in its `properties` (alone or in an array) is an object declared earlier in `objects`, or a page.",
     };
 
-    // The same shape schema_preview returns (kind, key, name per action; conflicts;
-    // skipped_conflicts), plus `problems`: the reasons a plan is refused before any
-    // read of the space. The preview id is empty when there are problems.
     internal static JsonObject PreviewContent(SpacePlanPreview preview)
     {
         var actions = new JsonArray();
@@ -234,8 +224,6 @@ public static class SpacePlanToolCatalog
         };
     }
 
-    // An action kind is open here: the structure stage adds its own (views, page_create,
-    // type_panel_add, ...) to the schema stage's, and the list grows with the engine.
     internal static JsonObject PreviewOutputSchema()
     {
         JsonObject Strings() => new() { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } };
