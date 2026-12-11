@@ -8,22 +8,12 @@ using static Deckle.Hosting.SelfCheck.SelfCheckProcess;
 
 namespace Deckle.Mail.App;
 
-// ── Self-check: the app opened for real, beside the resident one ──────────────
-//
-// `DeckleMail.exe --self-check <output-folder> [--only <target>]` is the same
-// separate mode as the published Deckle's (src/Deckle.App/App.SelfCheck.cs),
-// on the same harness (Deckle.Hosting.SelfCheck): it refuses to run unless
-// DECKLE_DATA_ROOT names a root of its own, opens the Mail window off screen,
-// walks its drawn states (MailSelfCheck), writes report.json and exits 0 when
-// all is well, 1 otherwise, 2 when refused. `--only mail/<view>` keeps the run
-// to one view. scripts/self-check.ps1 reads the same report.
 public partial class App
 {
     internal const string SelfCheckFlag = "--self-check";
 
     internal static bool IsSelfCheckMode(string[] args) => Array.IndexOf(args, SelfCheckFlag) >= 0;
 
-    // The windows a target may name: the composition's.
     private static readonly SelfCheckWindows Catalog = new(
         Windows: [.. Composition.Walks.Select(w => w.WindowName)],
         WithViews: [.. Composition.Walks.Where(w => w.HasViews).Select(w => w.WindowName)]);
@@ -42,23 +32,15 @@ public partial class App
             "This app has none of them: the Mail window reaches nothing outside itself."),
     ];
 
-    // OnLaunched cannot await a mode, so the whole run sits in one net: whatever
-    // escapes becomes the report's Fatal and the exit code, and the process ends.
     private async Task RunSelfCheckModeAsync(string[] args)
     {
         int flag = Array.IndexOf(args, SelfCheckFlag);
         string? outputFolder = flag + 1 < args.Length ? args[flag + 1] : null;
 
-        // Before AppPaths is touched: its static constructor creates folders in
-        // whatever root it resolves, which on a refused run would be the
-        // maintainer's.
         SelfCheckGateResult gate = SelfCheckDataRootGate.Evaluate(
             Environment.GetEnvironmentVariable(AppPaths.DataRootEnvVar), DefaultDataRoot.Resolve());
 
-        // A target that names nothing refuses the run here, before a window
-        // opens: walking nothing must never read as a pass.
         string? only = SelfCheckTarget.ReadArgument(args);
-        // ` --capture render`: the walk's images are the framework's render, no system-composed pixel is read.
         SelfCheckCapture.UseArguments(args);
         string targetReason = "";
         SelfCheckTarget? target = only is null ? null : SelfCheckTarget.Parse(only, Catalog, out targetReason);
@@ -98,7 +80,6 @@ public partial class App
         }
         finally
         {
-            // The sinks write off the emitting thread: drain before reading.
             DiagnosticsHost.Flush(FlushDeadline);
             try
             {
@@ -129,7 +110,6 @@ public partial class App
         StartDiagnostics();
         ContributionHost host = EnsureHost();
 
-        // Images go beside the report: the data root is temporary.
         string captures = Path.Combine(outputFolder, "captures");
         InterfaceCaptureRun run = InterfaceCaptureRun.Begin(DateTimeOffset.Now, captures);
 

@@ -5,14 +5,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Mail.App;
 
-// The Mail window at rest, for D3.3 of the Deckle Browser quality rubric (the memory of the Browser's
-// own process against Deckle Mail's window at rest). Instrument only: nothing here is Mail's product.
-//
-// `--only mail/rest`: the window opens off screen on its built-in sample, the walk waits 20 s for it
-// to settle, writes rest-started.jsonl (the UTC start of the hold), holds 60 s doing nothing on the
-// interface thread, then writes rest.jsonl (start and end). The harness (scripts/bench/browser-line.ps1,
-// step rest) reads the process's private working set from outside, three times during the hold, by the
-// process whose command line names the output folder.
 internal static class MailRestWalk
 {
     public const string Slug = "rest";
