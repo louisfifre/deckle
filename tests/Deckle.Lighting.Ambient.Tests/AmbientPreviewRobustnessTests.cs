@@ -2,18 +2,12 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// Louis, 2026-11-07 (v0.87.15): the Settings preview drew bands for lights he
-// does not have, the room picker lost his choice, and after the scan the next
-// Ambient Light start hung with no message. One regression test per cause.
 [Trait("Category", "regression")]
 public sealed class AmbientPreviewRobustnessTests
 {
-    // ── Zones: only the bands a light follows ────────────────────────────
-
     [Fact]
     public void OnlyTheZonesSomeLightFollowsAreDrawn()
     {
-        // Louis's setup: one light on top, three on the sides, none below.
         var assignments = new Dictionary<string, LightZone>
         {
             ["3"] = LightZone.Top,
@@ -45,15 +39,13 @@ public sealed class AmbientPreviewRobustnessTests
         var assignments = new Dictionary<string, LightZone>
         {
             ["3"] = LightZone.Top,
-            ["9"] = LightZone.Bottom, // left over from another room
+            ["9"] = LightZone.Bottom,
         };
 
         var used = AmbientPreviewZones.Used(assignments, runLightIds: ["3"]);
 
         Assert.Equal([LightZone.Top], used);
     }
-
-    // ── Room picker: the stored choice is never replaced ─────────────────
 
     [Fact]
     public void TheStoredRoomIsTheOneSelected()
@@ -67,12 +59,8 @@ public sealed class AmbientPreviewRobustnessTests
     [InlineData("99")]
     public void NoStoredRoomOrOneTheBridgeDoesNotListSelectsNothing(string? stored)
     {
-        // It used to select the first room, and the change handler saved it
-        // over the stored id.
         Assert.Equal(-1, HueGroupSelection.IndexOf(["1", "4", "7"], stored));
     }
-
-    // ── Scan release: a stuck release must not close the gate for good ───
 
     [Fact]
     public async Task AReleaseThatNeverEndsIsAbandonedAfterTheLimit()
@@ -97,8 +85,6 @@ public sealed class AmbientPreviewRobustnessTests
         Assert.True(completed);
         Assert.Same(boom, failure);
     }
-
-    // ── Problem bar: a grey stage must say why ───────────────────────────
 
     [Fact]
     public void ACaptureWithNoFrameForThreeSecondsIsReported()

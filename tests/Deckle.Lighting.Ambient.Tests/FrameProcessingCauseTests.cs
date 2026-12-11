@@ -7,10 +7,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The frame-processing incident is what a reader finds when the lamps freeze on a
-// failing capture. The capture and the sampler keep the cause of the last dropped
-// frame; the line that opens the incident has to carry it, or it says a frame
-// failed and never why.
 [Trait("Category", "observability")]
 public sealed class FrameProcessingCauseTests
 {
@@ -26,8 +22,6 @@ public sealed class FrameProcessingCauseTests
     private static string Field(EventWrittenEventArgs e, string name)
         => Convert.ToString(e.Payload![e.PayloadNames!.IndexOf(name)])!;
 
-    // Enough failures, a quarter of a second apart, to cross the one-second
-    // threshold that opens the incident.
     private static void FailUntilTheIncidentOpens(AmbientEngine engine, string reason, FrameFailure? cause)
     {
         long quarterSecond = Stopwatch.Frequency / 4;

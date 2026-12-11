@@ -25,9 +25,6 @@ public sealed class AmbientPushGateTests
         Assert.Equal(AmbientPushDecision.HoldPrevious, decision);
     }
 
-    // The change threshold acts before the smoothing (AmbientColorSmoother):
-    // the smallest change the colours can carry goes out, far under one byte
-    // step, so a fade reaches the lamps on every tick.
     [Theory]
     [Trait("Category", "regression")]
     [InlineData(false)]

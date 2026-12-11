@@ -4,14 +4,9 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// Near-black behaviour of the colour path : the black gate, and what the
-// output does on dark sequences once tuning, smoothing and the single
-// quantisation run together.
 [Trait("Category", "unit")]
 public sealed class AmbientNearBlackTests
 {
-    // The capture runs at 60 Hz and the push loop at Hue Entertainment's
-    // 50 Hz ; each push reads the latest captured frame.
     private const int CaptureRateHz = 60;
     private const int PushRateHz = 50;
     private const int SimulatedSeconds = 4;
@@ -49,9 +44,6 @@ public sealed class AmbientNearBlackTests
         Assert.Equal(new LightColor(floor, floor, floor), tuned.Quantize());
     }
 
-    // The levels near black are counted in byte steps, the ones the lamps
-    // were tuned on, although the colours carry 16 bits: a lit lamp keeps
-    // its brightest channel at one byte step at least.
     [Fact]
     public void ALitLampNeverGoesUnderOneByteStep()
     {
@@ -65,8 +57,6 @@ public sealed class AmbientNearBlackTests
         Assert.Equal(0, dim.B16);
     }
 
-    // Above that step the output is finer than bytes: two levels a third of
-    // a byte step apart reach the lamp as two colours.
     [Fact]
     public void LevelsCloserThanAByteStepReachTheLampAsDifferentColours()
     {
@@ -123,13 +113,6 @@ public sealed class AmbientNearBlackTests
         Assert.InRange(CountBlackToggles(output.Skip(SettlingTicks).ToList()), 0, 1);
     }
 
-    // Under the gamma-like curve (0.42, 0, 1, 1), 6/255 maps to ~0.26/255 and
-    // 10/255 to ~0.71/255 : one on each side of the half step (0.5/255), the
-    // single level at which a lamp without the latch goes black. A grey
-    // sequence that switches between them every half second makes the
-    // smoothed value cross that level again and again, while the whole swing
-    // stays inside the latch's band (enter black below 0.25/255, leave above
-    // 0.75/255), so the latch has no reason to toggle.
     private const byte BelowHalfStepLevel = 6;
     private const byte AboveHalfStepLevel = 10;
     private const int SwitchEveryFrames = CaptureRateHz / 2;
@@ -147,26 +130,18 @@ public sealed class AmbientNearBlackTests
         var latched = Simulate(LevelAtFrame, ambientCurve: false, ambientAlpha, new AmbientBlackLatch().Quantize);
         var singleLevel = Simulate(LevelAtFrame, ambientCurve: false, ambientAlpha, BlackUnderHalfAStep);
 
-        // The sequence is faulty for a single black level : without the
-        // latch the lamp goes on and off with the smoothed value.
         Assert.True(
             CountBlackToggles(singleLevel.Skip(SettlingTicks).ToList()) >= 2,
             "a single black level was expected to toggle at the boundary");
         Assert.InRange(CountBlackToggles(latched.Skip(SettlingTicks).ToList()), 0, 1);
     }
 
-    // What rounding to bytes did before the latch: black under half a byte
-    // step, lit above it, with nothing between the two.
     private static LightColor BlackUnderHalfAStep(string key, SrgbColor smoothed)
         => smoothed.Max < 0.5f / 255f ? LightColor.Black : smoothed.Quantize();
 
     private static List<LightColor> Simulate(Func<int, byte> encodedLevelAtFrame, bool ambientCurve, bool ambientAlpha)
         => Simulate(encodedLevelAtFrame, ambientCurve, ambientAlpha, new AmbientBlackLatch().Quantize);
 
-    // Feeds a 60 Hz sequence of grey frames (encoded byte level per frame)
-    // through the push-side path at 50 Hz, floor off : black gate,
-    // tuning, smoothing over the tick interval, then the given quantiser
-    // (called with the key "group" and the smoothed colour).
     private static List<LightColor> Simulate(
         Func<int, byte> encodedLevelAtFrame,
         bool ambientCurve,
@@ -216,10 +191,6 @@ public sealed class AmbientNearBlackTests
             minBrightnessEnabled: false,
             minBrightness: 0);
 
-    // The two tunings the sequences run under. True : the shipping defaults
-    // (the shadow-lifting curve, the slow alpha). False : the gamma-like
-    // curve (0.42, 0, 1, 1) with alpha 0.30, the reference tuning the
-    // rounding-boundary sequence is built for.
     private static AmbientSettings SettingsFor(bool ambientPreset)
     {
         var settings = new AmbientSettings();
@@ -234,7 +205,6 @@ public sealed class AmbientNearBlackTests
         return settings;
     }
 
-    // The identity curve : control points on the diagonal.
     private static AmbientSettings IdentityCurve() => new()
     {
         BrightnessCurveX1 = 1.0 / 3.0,

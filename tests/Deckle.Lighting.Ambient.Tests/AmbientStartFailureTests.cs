@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// A start that fails because the bridge cannot stream says why on the
-// Settings page (decided 2026-11-25: Ambient runs through an Entertainment
-// area only, and when it cannot start it says the reason). The page reads
-// AmbientEngine.LastStartFailure, which these mappings fill.
 [Trait("Category", "unit")]
 public sealed class AmbientStartFailureTests
 {
