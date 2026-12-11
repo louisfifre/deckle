@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// A sentence shown where it wraps keeps an hour with its unit and a range of
-// hours whole; nothing else of the sentence changes.
 [Trait("Category", "unit")]
 public sealed class TypesetTests
 {

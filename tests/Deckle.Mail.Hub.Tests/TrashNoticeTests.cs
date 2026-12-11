@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// The first mail the person sends to the trash asks first where treated mail
-// goes (spec, The trash). Nothing reaches the source until the notice is
-// accepted; once accepted it is not asked again in this window.
 [Trait("Category", "unit")]
 public sealed class TrashNoticeTests
 {
