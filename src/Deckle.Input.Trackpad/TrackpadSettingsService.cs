@@ -3,8 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Input.Trackpad;
 
-// Store logging callbacks stay null: the persistence layer takes no
-// EventSource dependency.
 public sealed class TrackpadSettingsService
 {
     private static readonly Lazy<TrackpadSettingsService> _instance =

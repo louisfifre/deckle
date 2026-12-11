@@ -3,15 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Input.Trackpad;
 
-// Trackpad module provider. Covers the three-finger drag engine
-// lifecycle, per-gesture outcomes (drag spans, ignored taps, withheld
-// presses), injection
-// failures, and the one-click acts (Windows gesture neutralization,
-// connection repair).
-//
-// Per-gesture events are Verbose: a drag is a human-rate operation but
-// still far too frequent for the Activity view; the Info milestones are
-// the engine start/stop and the acts.
 [EventSource(Name = "Deckle-Trackpad")]
 public sealed class DeckleTrackpadSource : DeckleEventSource
 {
@@ -23,43 +14,24 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Input, Log, level, keywords);
 
-    // 1 retired.
-    // 2 retired.
-    // 3 retired.
     public const int EvtDragStarted              = 4;
     public const int EvtDragEnded                = 5;
     public const int EvtTapIgnored               = 6;
-    // 7 retired.
     public const int EvtGesturesNeutralized      = 8;
     public const int EvtGesturesNeutralizedDetail = 9;
     public const int EvtGesturesRestored         = 10;
-    // 11 retired.
-    // 12 retired.
-    // 13 retired.
-    // 14 retired.
-    // 15 retired.
-    // 16 retired.
-    // 17 retired.
     public const int EvtEngineStarted            = 18;
     public const int EvtEngineStopped            = 19;
     public const int EvtInjectionFailed          = 20;
     public const int EvtInjectionIncidentEnded   = 21;
     public const int EvtGestureWriteFailed       = 22;
     public const int EvtGestureStateUnreadable   = 23;
-    // 24 retired.
-    // 25 retired.
-    // 26 retired.
     public const int EvtActFailed                = 27;
-    // 28 retired.
     public const int EvtPrimaryReleaseFailed     = 29;
     public const int EvtSettingsLoadWarning = 30;
     public const int EvtSettingsLoadError = 31;
     public const int EvtPressWithheld            = 32;
 
-    // ── Engine lifecycle ─────────────────────────────────────────────────
-
-    // touchpad=false means the engine is armed but no Precision Touchpad was
-    // known at start: drags will only begin once one connects.
     [Event(EvtEngineStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -80,8 +52,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtEngineStopped, outcome, drags);
     }
 
-    // ── Gestures ─────────────────────────────────────────────────────────
-
     [Event(EvtDragStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -93,8 +63,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
             WriteEvent(EvtDragStarted);
     }
 
-    // reason=fourth-finger-withdrawn is a four-finger gesture whose fourth
-    // finger came after the press: the release went back to the press point.
     [Event(EvtDragEnded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -117,8 +85,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
             WriteEvent(EvtTapIgnored);
     }
 
-    // A drag began moving the cursor but ended before its deferred press:
-    // reason=fourth-finger is a four-finger gesture spared a stray click.
     [Event(EvtPressWithheld,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -130,9 +96,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
             WriteEvent(EvtPressWithheld, reason, elapsed_ms);
     }
 
-    // Opens the injection incident; later failures stay quiet until
-    // InjectionIncidentEnded. win32_error 5 against an elevated foreground
-    // window is UIPI refusing SendInput.
     [Event(EvtInjectionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -142,10 +105,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtInjectionFailed, action, win32_error);
     }
 
-    // The synthetic primary button could not be released, so Windows may still
-    // see it held. Written for each such drag end, also while the injection
-    // incident is open: the incident's opener names the first failing action,
-    // and a release is the one whose failure outlasts the drag.
     [Event(EvtPrimaryReleaseFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -155,9 +114,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPrimaryReleaseFailed, win32_error);
     }
 
-    // reason: injection_succeeded (the path recovered) or engine_stopped (the
-    // engine ended the incident, not a recovery). The log keeps the
-    // Warning, so it keeps its end too.
     [Event(EvtInjectionIncidentEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -167,8 +123,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtInjectionIncidentEnded, reason);
     }
-
-    // ── Acts ─────────────────────────────────────────────────────────────
 
     [Event(EvtGesturesNeutralized,
            Level = EventLevel.Informational,
@@ -199,8 +153,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtGesturesRestored);
     }
 
-    // operation: neutralize | restore. reason: key_unavailable,
-    // backup_malformed, or write_threw (ex_type/ex_message then say why).
     [Event(EvtGestureWriteFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -210,8 +162,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtGestureWriteFailed, operation, reason, ex_type, ex_message);
     }
 
-    // query: are_neutralized | has_backup. The page then shows the safe "off"
-    // reading, which may not match what Windows actually has.
     [Event(EvtGestureStateUnreadable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -221,8 +171,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtGestureStateUnreadable, query, ex_type, ex_message);
     }
 
-    // act: gestures. The page swallowed the exception; the act did
-    // not run, so what the user sees did not change.
     [Event(EvtActFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -232,7 +180,6 @@ public sealed class DeckleTrackpadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtActFailed, act, ex_type, ex_message);
     }
 
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
