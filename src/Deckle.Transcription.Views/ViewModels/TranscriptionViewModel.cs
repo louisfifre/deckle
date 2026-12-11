@@ -3,15 +3,6 @@ using Deckle.Settings;
 
 namespace Deckle.Transcription.Views;
 
-// ViewModel for TranscriptionPage. Load() pulls from the settings POCOs, property
-// changes push back via PushToSettings(); _isSyncing prevents re-saving during
-// Load().
-//
-// NumberBox-bound properties are double (NumberBox.Value type). The NaN guards
-// in the change handlers and PushToSettings prevent saving when the user clears
-// a field.
-//
-// Partial properties (not fields) for WinRT/AOT compatibility (MVVMTK0045).
 public partial class TranscriptionViewModel : ObservableObject
 {
     private bool _isSyncing;
@@ -29,15 +20,11 @@ public partial class TranscriptionViewModel : ObservableObject
         StreamingEnabled = false;
         MaxRecordingDurationSeconds = new Deckle.Audio.CaptureSettings().MaxRecordingDurationSeconds;
 
-        // Speech-trim seeds read from the POCO initializers (their single
-        // source), overwritten by Load().
         var speechTrim = new SpeechTrimSettings();
         VadThreshold = speechTrim.Threshold;
         VadMinSilenceDurationMs = speechTrim.MinSilenceDurationMs;
         VadSpeechPadMs = speechTrim.SpeechPadMs;
 
-        // Segmenter seeds read from the segmenter POCO initializers (their single
-        // source), overwritten by Load().
         var segmenter = new EnergySegmenterSettings();
         SegHangoverMaxMs = segmenter.HangoverMaxMs;
         SegHangoverMinMs = segmenter.HangoverMinMs;
@@ -51,18 +38,11 @@ public partial class TranscriptionViewModel : ObservableObject
         MinSpeechMs = new StreamingSettings().MinSpeechMs;
         SeedLexicon();
 
-        // Dictation-experience seeds from the shell POCO initializers (the single
-        // source the shell's SettingsService persists), overwritten by Load().
         var overlay = new OverlaySettings();
         OverlayEnabled = overlay.Enabled;
         OverlayFadeOnProximity = overlay.FadeOnProximity;
         OverlayPosition = overlay.Position;
         TranscriptPanelSide = NormalizeTranscriptPanelSide(overlay.TranscriptPanelSide);
-
-        // The dataset consents (latency, corpus) live in TranscriptionTelemetryViewModel,
-        // composed on the Diagnostics page.
-
-        // _isSyncing stays true until Load(), so no setter saves the seeds.
     }
 
     public void Load()
@@ -93,10 +73,8 @@ public partial class TranscriptionViewModel : ObservableObject
             MinSpeechMs = s.Streaming.MinSpeechMs;
             LoadLexicon(s);
 
-            // The recording cap lives in the capture settings, not here.
             MaxRecordingDurationSeconds = Deckle.Audio.CaptureSettingsService.Instance.Current.MaxRecordingDurationSeconds;
 
-            // The shell's SettingsService persists these, not TranscriptionSettings.
             var shell = SettingsService.Instance.Current;
             OverlayEnabled = shell.Overlay.Enabled;
             OverlayFadeOnProximity = shell.Overlay.FadeOnProximity;

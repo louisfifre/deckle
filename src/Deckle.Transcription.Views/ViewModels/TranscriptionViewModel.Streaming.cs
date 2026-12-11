@@ -4,7 +4,6 @@ namespace Deckle.Transcription.Views;
 
 public partial class TranscriptionViewModel
 {
-    // The Vad* values drive the Silero ONNX trim (Streaming.SpeechTrim).
     [ObservableProperty]
     public partial bool VadEnabled { get; set; }
 
@@ -41,9 +40,6 @@ public partial class TranscriptionViewModel
         PushToSettings();
     }
 
-    // The Seg* values tune the energy segmenter, which cuts every recording:
-    // streaming dictation, files and recovered takes.
-
     [ObservableProperty]
     public partial bool StreamingEnabled { get; set; }
 
@@ -59,7 +55,6 @@ public partial class TranscriptionViewModel
     [ObservableProperty]
     public partial double SegHangoverRampEndMs { get; set; }
 
-    // Control points of the hangover decay curve, each in [0, 1].
     [ObservableProperty]
     public partial double SegCurveX1 { get; set; }
 
@@ -75,8 +70,6 @@ public partial class TranscriptionViewModel
     [ObservableProperty]
     public partial double SegMarginMs { get; set; }
 
-    // The shared minimum speech (Streaming.MinSpeechMs): the segmenter's floor
-    // on an utterance's voiced extent and Silero's on each span inside it.
     [ObservableProperty]
     public partial double MinSpeechMs { get; set; }
 

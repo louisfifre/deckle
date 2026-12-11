@@ -5,10 +5,6 @@ namespace Deckle.Transcription.Views;
 
 public partial class TranscriptionViewModel
 {
-    // These persist in the shell's Overlay section, read at runtime by the HUD;
-    // this view model only surfaces them, and saves them through the shell's
-    // SettingsService, not TranscriptionSettings.
-
     [ObservableProperty]
     public partial bool OverlayEnabled { get; set; }
 
@@ -30,7 +26,6 @@ public partial class TranscriptionViewModel
         PushBehaviourToSettings();
     }
 
-    // "Left" or "Right" of the primary display; the panel reads it once per show.
     [ObservableProperty]
     public partial string TranscriptPanelSide { get; set; }
 
@@ -46,8 +41,6 @@ public partial class TranscriptionViewModel
         PushBehaviourToSettings();
     }
 
-    // Folds a hand-edited or unknown persisted value onto a real picker option,
-    // so the Choice always shows a selection: anything but "Left" is "Right".
     private static string NormalizeTranscriptPanelSide(string? side) =>
         side == "Left" ? "Left" : "Right";
 
