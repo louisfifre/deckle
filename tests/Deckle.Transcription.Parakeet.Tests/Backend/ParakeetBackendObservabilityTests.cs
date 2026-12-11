@@ -38,10 +38,10 @@ public sealed class ParakeetBackendObservabilityTests
 
         await backend.LoadModelAsync(Ct);
         backend.UnloadModel();
-        await backend.LoadModelAsync(Ct);   // still falling back: no second warning
+        await backend.LoadModelAsync(Ct);
         backend.UnloadModel();
         fallback = null;
-        await backend.LoadModelAsync(Ct);   // the device answers again: the incident closes
+        await backend.LoadModelAsync(Ct);
 
         EventWrittenEventArgs warning = Assert.Single(listener.Events, e => e.EventId == DeckleParakeetSource.EvtModelGpuUnavailable);
         Assert.Equal(EventLevel.Warning, warning.Level);

@@ -19,8 +19,6 @@ public sealed class ParakeetBackendTests
         return backend;
     }
 
-    // ── GPU failing during a take ────────────────────────────────────
-
     [Fact]
     [Trait("Category", "regression")]
     public async Task ADirectMlFailureDuringATakeRestartsTheChunkOnTheCpuOnce()
@@ -46,7 +44,6 @@ public sealed class ParakeetBackendTests
         Assert.False(loader.LastUseGpu);
         Assert.Equal("CPU", backend.DetectedAccelerator);
 
-        // The next take stays on the CPU without loading again.
         TranscriptionResult next = await backend.TranscribeAsync(Audio(1), null, Ct);
         Assert.Equal(0, next.ResultCode);
         Assert.Equal(2, loader.Loads);
@@ -68,7 +65,6 @@ public sealed class ParakeetBackendTests
         Assert.Equal(1, encoder.Calls);
     }
 
-    // ── Loading ──────────────────────────────────────────────────────
     [Fact]
     public async Task LoadReportsTheAcceleratorAndIsIdempotent()
     {
@@ -157,7 +153,6 @@ public sealed class ParakeetBackendTests
         inEncoder.Wait(Ct);
         Task unload = Task.Run(backend.UnloadModel, Ct);
 
-        // The sessions are in use: freeing them now would crash the process.
         Assert.NotSame(unload, await Task.WhenAny(unload, Task.Delay(150, Ct)));
         release.Set();
         TranscriptionResult result = await running;
@@ -167,8 +162,6 @@ public sealed class ParakeetBackendTests
         Assert.NotEmpty(result.Segments);
         Assert.False(backend.IsModelLoaded);
     }
-
-    // ── Transcription ────────────────────────────────────────────────
 
     [Fact]
     public async Task TranscribeWithoutAModelReportsNoContext()
@@ -210,7 +203,7 @@ public sealed class ParakeetBackendTests
         TranscriptionSegment segment = Assert.Single(result.Segments);
         Assert.Equal("hello world.", segment.Text);
         Assert.Equal(0, segment.T0Cs);
-        Assert.Equal(24, segment.T1Cs); // last token on frame 2, so the segment ends with frame 3 at 8 cs a frame
+        Assert.Equal(24, segment.T1Cs);
         Assert.Equal("hello world.", result.FullText);
         Assert.Equal(result.Segments, sunk);
     }
@@ -250,7 +243,6 @@ public sealed class ParakeetBackendTests
 
         Assert.True(chunks.Count >= 3);
         Assert.Equal(chunks.Count, encoder.Calls);
-        // Each chunk starts the same script, so every segment must start at its chunk's offset.
         Assert.Equal(
             chunks.Select(c => (long)c.Offset * 100 / 16_000),
             result.Segments.Select(s => s.T0Cs));
@@ -265,7 +257,6 @@ public sealed class ParakeetBackendTests
         TranscriptionResult result = await backend.TranscribeAsync(
             Audio(1), null, Ct, new TranscriptionContext(null, TimelineOffsetSec: 42));
 
-        // The contract: segment times are relative to the call; the offset only dresses the log.
         Assert.Equal(0, Assert.Single(result.Segments).T0Cs);
     }
 
@@ -281,8 +272,6 @@ public sealed class ParakeetBackendTests
         Assert.Equal(plain.FullText, primed.FullText);
     }
 
-    // ── Cancellation and failure ─────────────────────────────────────
-
     [Fact]
     public async Task CancellationBetweenChunksAbortsAndKeepsTheFinishedOnes()
     {
@@ -295,7 +284,6 @@ public sealed class ParakeetBackendTests
         Assert.True(result.Aborted);
         Assert.Equal(0, result.ResultCode);
         Assert.Null(result.ErrorReason);
-        // The second chunk was cancelled while encoding: only the first chunk's segment remains.
         Assert.Single(result.Segments);
         Assert.Equal(2, encoder.Calls);
     }

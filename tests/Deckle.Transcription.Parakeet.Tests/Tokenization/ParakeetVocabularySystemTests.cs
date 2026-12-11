@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Tokenization;
 
-// Reads the real vocab.txt from the maintainer's model folder. It is a system test because it
-// depends on a machine-local download; it skips when the folder is absent, and nothing of the
-// file is copied into the repository.
 [Trait("Category", "system")]
 public sealed class ParakeetVocabularySystemTests
 {
@@ -21,6 +18,6 @@ public sealed class ParakeetVocabularySystemTests
 
         Assert.Equal(vocabulary.Count - 1, vocabulary.BlankId);
         Assert.True(vocabulary.IsSilent(vocabulary.BlankId));
-        Assert.True(vocabulary.IsSilent(0)); // <unk>
+        Assert.True(vocabulary.IsSilent(0));
     }
 }

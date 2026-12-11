@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Setup;
 
-// What the install downloads: the pinned file set. None of these tests reaches
-// the network or the real model.
 [Trait("Category", "unit")]
 public sealed class ParakeetModelCatalogTests
 {
@@ -64,7 +62,6 @@ public sealed class ParakeetModelCatalogTests
 
         Assert.Equal(paths.Count, paths.Distinct().Count());
         Assert.DoesNotContain(ParakeetModelCatalog.Fp16Encoder.Path, paths);
-        // Deckle ships its own mel graph, and a 4-bit or 8-bit speech model is never a shipping candidate.
         Assert.DoesNotContain(paths, path => path.Contains("nemo128", StringComparison.Ordinal));
         Assert.DoesNotContain(paths, path => path.StartsWith("int8/", StringComparison.Ordinal) || path.StartsWith("w4a8/", StringComparison.Ordinal));
         Assert.DoesNotContain(paths, path => path.EndsWith(".zst", StringComparison.Ordinal) || path.EndsWith(".nemo", StringComparison.Ordinal));
@@ -85,9 +82,6 @@ public sealed class ParakeetModelCatalogTests
     }
 }
 
-// What counts as installed: the pinned files at their sizes in the folder Deckle provisions,
-// the files the loader opens in a folder the person configured. Sparse stand-ins give the files
-// their real sizes without writing gigabytes.
 [Trait("Category", "integration")]
 public sealed class ParakeetModelPresenceTests : IDisposable
 {
@@ -163,7 +157,6 @@ public sealed class ParakeetModelPresenceTests : IDisposable
         Assert.True(ParakeetModelCatalog.IsPresent("", _root, ParakeetEncoderPrecision.Fp32));
     }
 }
-// The provisioning sequence on a temporary folder, with a stand-in for the HTTP download.
 [Trait("Category", "integration")]
 public sealed class ParakeetModelProvisioningTests : IDisposable
 {
@@ -280,7 +273,6 @@ public sealed class ParakeetModelProvisioningTests : IDisposable
 
         Assert.All(progress.Reports, report => Assert.Equal(130, report.TotalBytes));
         Assert.Equal(130, progress.Reports[^1].BytesDownloaded);
-        // Second file, halfway: the first file's 10 bytes plus half of 100.
         Assert.Contains(progress.Reports, report => report.BytesDownloaded == 60);
         Assert.Equal(
             progress.Reports.Select(r => r.BytesDownloaded).Order(),

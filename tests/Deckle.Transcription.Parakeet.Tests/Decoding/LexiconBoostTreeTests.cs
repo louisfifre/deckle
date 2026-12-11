@@ -5,7 +5,6 @@ namespace Deckle.Transcription.Parakeet.Decoding;
 [Trait("Category", "unit")]
 public sealed class LexiconBoostTreeTests
 {
-    // A small cased vocabulary in the detokenizer's form: a leading space opens a word.
     private static readonly string[] Texts = ["", " de", " De", "ck", "le", " dé", "s", " la", " Ada", " Love", "lace", " "];
     private const int De = 1, DeUpper = 2, Ck = 3, Le = 4, DeAccent = 5, S = 6, La = 7, Ada = 8, Love = 9, Lace = 10, Space = 11;
     private const float Strength = 2f;
@@ -34,7 +33,6 @@ public sealed class LexiconBoostTreeTests
 
         Assert.Equal(0f, tree.BonusOf(LexiconBoostTree.Root, La));
         Assert.Equal(0f, tree.BonusOf(LexiconBoostTree.Root, DeAccent));
-        // A piece that does not open a word cannot start a term.
         Assert.Equal(0f, tree.BonusOf(LexiconBoostTree.Root, Ck));
     }
 
@@ -98,7 +96,6 @@ public sealed class LexiconBoostTreeTests
     [Fact]
     public void ACommonFirstPieceGetsLessThanTheWholeStrength()
     {
-        // " de" is a frequent French word: starting "Deckle" with it must stay a small push.
         var tree = Tree("Deckle");
 
         Assert.True(tree.BonusOf(LexiconBoostTree.Root, De) < Strength / 2);

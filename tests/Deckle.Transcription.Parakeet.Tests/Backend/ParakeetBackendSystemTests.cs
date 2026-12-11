@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Backend;
 
-// Loads the real model (about 2.4 GB of FP32 weights) and transcribes the repository's reference
-// speech. It is a system test because it depends on the maintainer's local download; it skips when
-// the model folder is absent, and nothing of the model or the audio is copied into the repository.
 [Collection(ParakeetBackendCollection.Name)]
 [Trait("Category", "system")]
 public sealed class ParakeetBackendSystemTests
@@ -27,13 +24,9 @@ public sealed class ParakeetBackendSystemTests
         Assert.Equal(0, result.ResultCode);
         Assert.NotEmpty(result.Segments);
         Assert.False(string.IsNullOrWhiteSpace(result.FullText));
-        // Verified on the spike with every configuration: the reference clip says "Welcome to
-        // Transcription World." (English, although the brief called it French).
         Assert.Contains("transcription", result.FullText, StringComparison.OrdinalIgnoreCase);
     }
 
-    // The FP16 encoder is a separate file with its own weights: it can load and still transcribe
-    // badly, so it gets the same check as the FP32 one rather than a load-only test.
     [Fact]
     public async Task InstalledParakeetFp16EncoderTranscribesTheReferenceSpeech()
     {
@@ -51,10 +44,6 @@ public sealed class ParakeetBackendSystemTests
         Assert.Contains("transcription", result.FullText, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Audio up to the encoder cap (LongAudioChunker.MaxChunkSamples, 120 s) goes through the encoder in
-    // one pass, and longer audio is cut at a pause. The signal is the reference speech repeated with
-    // 1.5 s of silence between copies, so every cut can land in a gap; one copy is allowed to be lost
-    // in case a cut still lands badly.
     [Fact]
     public Task InstalledParakeetTranscribesAudioBelowTheCapInOnePass() =>
         TranscribeRepeatedSpeechAsync(targetSeconds: 60, expectedChunks: 1);
@@ -119,8 +108,6 @@ public sealed class ParakeetBackendSystemTests
 
     private static float[] ReadReferenceSpeech() =>
         ReadPcm16MonoWav(Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", "speech.wav"));
-    // The reference clip is PCM16 mono 16 kHz, so no conversion is needed; anything else is a
-    // different clip and the test says so rather than feeding the model the wrong rate.
     private static float[] ReadPcm16MonoWav(string path)
     {
         byte[] bytes = File.ReadAllBytes(path);
@@ -134,8 +121,8 @@ public sealed class ParakeetBackendSystemTests
             int body = position + 8;
             if (id == "fmt ")
             {
-                Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(body)));      // PCM
-                Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(body + 2)));  // mono
+                Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(body)));
+                Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(body + 2)));
                 Assert.Equal(16_000, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(body + 4)));
                 Assert.Equal(16, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(body + 14)));
             }

@@ -5,11 +5,9 @@ namespace Deckle.Transcription.Parakeet.Decoding;
 [Trait("Category", "unit")]
 public sealed class TdtGreedyDecoderBoostTests
 {
-    // Ids 0..3 are text, 4 is the blank.
     private static readonly string[] Texts = [" la", " de", "ck", "le", ""];
     private const int La = 0, De = 1, Ck = 2, Le = 3, Blank = 4;
 
-    /// <summary>Plays one logits vector per call, each with a one-frame jump, then blanks.</summary>
     private sealed class ScriptedLogitsJoint(params float[][] steps) : ITdtJoint
     {
         private int _call;
@@ -32,7 +30,6 @@ public sealed class TdtGreedyDecoderBoostTests
     [Fact]
     public void ACloseCallTipsTowardTheTerm()
     {
-        // The model hesitates between " la ck le" and " de ck le" and slightly prefers " la".
         var joint = new ScriptedLogitsJoint(
             [3.0f, 2.8f, 0, 0, 0],
             [0, 0, 3f, 0, 0],
@@ -60,7 +57,6 @@ public sealed class TdtGreedyDecoderBoostTests
     [Fact]
     public void TheBoostNeverSpeaksOverABlank()
     {
-        // The blank wins by a hair: even a strong boost must not insert the term into a silence.
         var joint = new ScriptedLogitsJoint([0, 2.9f, 0, 0, 3f]);
         var decoder = new TdtGreedyDecoder(joint, Blank, boost: Deckle(strength: 5f));
 

@@ -24,7 +24,6 @@ public sealed class ParakeetModelFilesTests : IDisposable
     private const ParakeetEncoderPrecision Fp32 = ParakeetEncoderPrecision.Fp32;
     private const ParakeetEncoderPrecision Fp16 = ParakeetEncoderPrecision.Fp16;
 
-    // What the loader opens at FP32: the external weight files are ONNX Runtime's business.
     private static readonly string[] Fp32Files =
     [
         "vocab.txt",
@@ -102,7 +101,6 @@ public sealed class ParakeetModelFilesTests : IDisposable
     {
         Assert.Equal(Path.Combine(AppContext.BaseDirectory, "parakeet-nemo128.onnx"), ParakeetModelFiles.BundledPreprocessor);
         Assert.True(File.Exists(ParakeetModelFiles.BundledPreprocessor), "The build must copy the bundled mel graph beside the assembly.");
-        // The shipped graph is onnx-asr 0.12.0's, not the model repository's: its hash is recorded in NOTICE.md.
         Assert.Equal(
             "5B4A84C52EEAA615DC46D781CC7E4598F9B432184831D57493C48ADCD01371A9",
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(ParakeetModelFiles.BundledPreprocessor))));

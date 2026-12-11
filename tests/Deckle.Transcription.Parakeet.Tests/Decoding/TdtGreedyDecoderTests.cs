@@ -8,7 +8,6 @@ public sealed class TdtGreedyDecoderTests
     private const int Blank = 4;
     private const int Vocab = 5;
 
-    /// <summary>Joint whose answer depends only on (frame index, call number on that frame); frames carry their index.</summary>
     private sealed class ScriptedJoint : ITdtJoint
     {
         private readonly Func<int, int, (int Token, int Duration)> _script;
@@ -32,7 +31,6 @@ public sealed class TdtGreedyDecoderTests
             tokenLogits[token] = 5f;
             var durationLogits = new float[5];
             durationLogits[duration] = 1f;
-            // The new state is stamped with the call number so tests can tell which one was committed.
             return new TdtJointOutput(tokenLogits, durationLogits, new([Calls.Count], [Calls.Count]));
         }
     }
@@ -65,7 +63,6 @@ public sealed class TdtGreedyDecoderTests
     [Fact]
     public void SeveralTokensOnOneFrameStayOnThatFrameUntilBlank()
     {
-        // Frame 0: tokens 1 then 2 (duration 0), then blank moves on.
         var joint = new ScriptedJoint((f, n) => f == 0 ? (n switch { 0 => 1, 1 => 2, _ => Blank }, 0) : (Blank, 0));
 
         var tokens = Decoder(joint).Decode(Frames(2), TestContext.Current.CancellationToken);
@@ -88,7 +85,6 @@ public sealed class TdtGreedyDecoderTests
     [Fact]
     public void StateIsCommittedOnlyOnNonBlank()
     {
-        // Call 1 emits a token (state stamp 1), call 2 is blank (stamp 2, discarded), call 3 must still receive stamp 1.
         var script = new Queue<int>([1, Blank, Blank]);
         var seq = new ScriptedJoint((_, _) => (script.Dequeue(), 0));
 
@@ -102,7 +98,6 @@ public sealed class TdtGreedyDecoderTests
     [Fact]
     public void DurationJumpSkipsFramesAndRecordsTheEmissionFrame()
     {
-        // Frame 0: token with duration 3 -> next call lands on frame 3. Frame 3: blank.
         var joint = new ScriptedJoint((f, _) => f == 0 ? (2, 3) : (Blank, 0));
 
         var tokens = Decoder(joint).Decode(Frames(6), TestContext.Current.CancellationToken);
@@ -136,7 +131,6 @@ public sealed class TdtGreedyDecoderTests
     [Fact]
     public void MaxTokensPerStepForcesAdvanceToNextFrame()
     {
-        // Always a token with duration 0: the cap (3) must move to the next frame.
         var joint = new ScriptedJoint((_, _) => (0, 0));
 
         var tokens = Decoder(joint, max: 3).Decode(Frames(2), TestContext.Current.CancellationToken);
@@ -158,7 +152,6 @@ public sealed class TdtGreedyDecoderTests
     [Fact]
     public void PositiveDurationResetsTheTokensPerStepCount()
     {
-        // 2 tokens on frame 0 (cap 3), then a token with a jump of 1 (the third, not capped), then frame 1 gets a fresh count.
         var joint = new ScriptedJoint((f, n) => f == 0 ? (0, n == 2 ? 1 : 0) : (Blank, 0));
 
         var tokens = Decoder(joint, max: 3).Decode(Frames(2), TestContext.Current.CancellationToken);
@@ -209,7 +202,6 @@ public sealed class TdtGreedyDecoderTests
         Assert.Empty(joint.Calls);
     }
 
-    /// <summary>Always answers the same token logits with a duration of 1 frame.</summary>
     private sealed class FixedLogitsJoint(float[] logits) : ITdtJoint
     {
         public TdtDecoderState CreateInitialState() => new([0], [0]);
