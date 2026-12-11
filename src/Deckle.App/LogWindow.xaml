@@ -304,9 +304,16 @@
                     <StaticResource x:Key="ScrollBarTrackFillDisabled" ResourceKey="LayerFillColorDefaultBrush" />
                     <StaticResource x:Key="ScrollViewerScrollBarSeparatorBackground" ResourceKey="LayerFillColorDefaultBrush" />
                 </ListView.Resources>
-                <!-- Empty on purpose: the default item transitions flash on
-                     row insertion. Do not remove. -->
-                <ListView.ItemContainerTransitions />
+                <!-- No transitions: a new row must not move the others. Once the
+                     log holds MaxEntries, each new row removes the first one,
+                     and the default transitions slide every row. The collection
+                     must be written out: an empty property element adds nothing
+                     to the style's default transitions and so keeps them, which
+                     showed only once Windows animations were turned back on
+                     (Louis, 2026-12-11). Do not remove. -->
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
                 <ListView.KeyboardAccelerators>
                     <KeyboardAccelerator Key="C"
                                          Modifiers="Control"
