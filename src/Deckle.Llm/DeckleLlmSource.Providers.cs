@@ -5,11 +5,6 @@ namespace Deckle.Llm;
 
 public sealed partial class DeckleLlmSource
 {
-    // ── ProviderModelCatalog ────────────────────────────────────────────
-    //
-    // provider is the name the person gave it in Settings, which is what they
-    // will look for; the cause rides in the same line.
-
     [Event(EvtProviderListModelsFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -19,8 +14,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtProviderListModelsFailed, provider, ex_type, ex_message);
     }
 
-    // The vault refused to read a provider's API key; the listing goes on
-    // without one. The key itself never enters the payload.
     [Event(EvtProviderKeyReadFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

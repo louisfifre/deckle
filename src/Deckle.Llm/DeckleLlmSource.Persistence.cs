@@ -5,13 +5,6 @@ namespace Deckle.Llm;
 
 public sealed partial class DeckleLlmSource
 {
-    // ── Settings persistence ────────────────────────────────────────────
-    // Deliberate generic Message="{0}" channel: the JsonSettingsStore<T>
-    // delegates in Deckle.Core are Action<string> and call these four methods
-    // with a pre-formatted message, so the call site cannot distinguish
-    // operations. Typed by level and keyword, not by operation, identical to
-    // the DeckleAudioSource twin.
-
     [Event(EvtSettingsLoaded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

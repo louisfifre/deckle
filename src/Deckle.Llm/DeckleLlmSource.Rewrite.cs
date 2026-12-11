@@ -5,16 +5,6 @@ namespace Deckle.Llm;
 
 public sealed partial class DeckleLlmSource
 {
-    // ── Rewrite ─────────────────────────────────────────────────────────
-    //
-    // caller is the kind of rewrite (transcript, paragraph, sentence),
-    // provider the provider id the profile names, engine the protocol behind
-    // it: a provider added in Settings carries a generated id that says
-    // nothing on its own. Signatures with mixed parameter types pass an
-    // explicit object[]: they match no typed WriteEvent overload, and an
-    // explicit array keeps a near-match overload from ever being picked by
-    // implicit conversion.
-
     [Event(EvtRewriteSkippedNoModel,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -33,9 +23,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteSkippedNoModelDetail, profile);
     }
 
-    // reason: no_provider (the profile names none), provider_missing (its id
-    // is no longer in the list), provider_disabled, unresolved (anything
-    // else the resolver refused).
     [Event(EvtRewriteSkippedNoProvider,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -54,10 +41,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteSkippedNoProviderDetail, profile, provider);
     }
 
-    // The start and the end of one transcript rewrite: lasting work, so both
-    // are in the log and share a work_id. A rewrite that fails or times out
-    // ends with RewriteUnavailable or RewriteTimeout instead, which carry the
-    // same work_id (and are Warnings, so the log keeps them anyway).
     [Event(EvtTranscriptRewriteStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -78,9 +61,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtTranscriptRewriteCompleted, provider, elapsed_ms, work_id);
     }
 
-    // The three lines below belong to the interactive rewrites (paragraph,
-    // sentence): detail, not log. They fire on every pause in typing and
-    // none of them is lasting work worth a pair in the file.
     [Event(EvtRewriteStarted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -90,8 +70,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteStarted, new object[] { caller, provider, engine, model });
     }
 
-    // What the engine is about to send, emitted by the engine for any caller
-    // of the generation seam.
     [Event(EvtGenerationStartedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -101,26 +79,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtGenerationStartedDetail, chars, model, profile, family, options);
     }
 
-    // What the engine received back, emitted by the engine for any caller of
-    // the generation seam (a rewrite closes its own milestone after it).
-    // stop_reason is the provider's own word (stop, length, end_turn,
-    // max_tokens), empty when it reports none: a
-    // truncated answer shows here first. prompt_tokens is the input billed
-    // at the plain price; a provider that caches prompts reports apart what
-    // it stored this call (cache_write_tokens) and what it read back
-    // (cache_read_tokens), and the whole prompt is the three together. A
-    // batch that reads nothing while the one before it wrote is the sign of
-    // a cache that does not serve.
-    //
-    // It is the one line per call that carries what the call cost, the
-    // counts each provider's response already holds (Ollama's
-    // prompt_eval_count and eval_count, the OpenAI-compatible usage, the
-    // Messages API usage with its cache split), never a price. It is the LLM
-    // activity's detail: off by default, admitted by Settings > Diagnostics >
-    // Detailed logs > Language model calls. The template reads from the general to the
-    // particular, so the fields a reader compares across calls line up: the
-    // profile, the tokens, why it stopped, then the timings and the sizes.
-    // The payload keeps its order.
     [Event(EvtGenerationResponseDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -151,11 +109,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteCompleted, new object[] { caller, provider, elapsed_ms });
     }
 
-    // An interactive rewrite whose caller withdrew it: a keystroke made the
-    // paragraph stale.
-    // Expected, so not a Warning, and Verbose like the Started it closes: a
-    // cancellation is a normal end, and this one happens on every keystroke
-    // that outruns a model.
     [Event(EvtRewriteCancelled,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -174,8 +127,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteTimeout, new object[] { caller, provider, model, elapsed_ms, cap_s, work_id });
     }
 
-    // The provider stopped the reply at its length cap: the text is kept, its
-    // end is missing. Written whenever the source is enabled, like the timeout.
     [Event(EvtRewriteStoppedForLength,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -185,11 +136,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteStoppedForLength, new object[] { caller, provider, model, out_chars, work_id });
     }
 
-    // reason is the failure class RewriteFailureMessage.ReasonOf derives,
-    // the same reading the overlay card words for the user. status is the
-    // HTTP status when the server answered, 0 when it never did. work_id pairs
-    // the line with the TranscriptRewriteStarted it ends; an interactive
-    // rewrite has no such start and passes an empty string.
     [Event(EvtRewriteUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -205,10 +151,6 @@ public sealed partial class DeckleLlmSource
             });
     }
 
-    // A raw interactive failure while its incident is already open: the
-    // RewriteUnavailable that opened it is the visible line, the repeats
-    // stay here so one unreachable server is one incident, not one Warning
-    // per paragraph.
     [Event(EvtRewriteAttemptFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -233,12 +175,6 @@ public sealed partial class DeckleLlmSource
     {
         if (IsEnabled()) WriteEvent(EvtRewriteRecovered, new object[] { caller, provider, failures });
     }
-
-    // ── Paragraph offer ─────────────────────────────────────────────────
-    //
-    // One settled line per paragraph request, whatever became of it.
-    // outcome: offered, cancelled, no_result, gate_rejected, identity,
-    // stale, failed. Edit counts only, never the paragraph or its rewrite.
 
     [Event(EvtParagraphOfferSettled,
            Level = EventLevel.Verbose,

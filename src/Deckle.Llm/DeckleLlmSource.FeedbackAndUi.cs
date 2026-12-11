@@ -5,11 +5,6 @@ namespace Deckle.Llm;
 
 public sealed partial class DeckleLlmSource
 {
-    // ── UserFeedback (HUD bridge) ───────────────────────────────────────
-    // Canonical event consumed by HudFeedbackSink (filter on
-    // event name). severity 0/1/2 = Info/Warning/Error,
-    // role 0/1 = Replacement/Overlay.
-
     [Event(EvtUserFeedbackEmitted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -18,11 +13,6 @@ public sealed partial class DeckleLlmSource
     {
         if (IsEnabled()) WriteEvent(EvtUserFeedbackEmitted, severity, title, body, role);
     }
-
-    // ── LlmPage UI failures ─────────────────────────────────────────────
-    //
-    // Each line carries its exception in its own payload: these fire rarely
-    // and a log that keeps only Warnings and Errors must still say why.
 
     [Event(EvtPageNavigatedToFailed,
            Level = EventLevel.Error,
