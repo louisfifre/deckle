@@ -4,18 +4,14 @@ using Deckle.Mail.Sorting.Reading;
 
 namespace Deckle.Mail.Sorting.Extraction;
 
-/// <summary>What sorting one mail gave: the judgment for the core, and what led to it.</summary>
-/// <param name="Failure">Why the model's answer could not be used, or null.</param>
 public sealed record SortOutcome(MailJudgment Judgment, MailFacts? Facts, GenerationResult? Generation, string? Failure);
 
-/// <summary>One model call per mail returns typed facts; rules turn them into the core's judgment.</summary>
 public sealed class MailSorter(IGenerationEngine engine, string model, Masker masker)
 {
     public SortOutcome Sort(ReadMail mail, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mail);
 
-        // Nothing to read, so nothing to ask: no call, and the call is saved.
         if (mail.Unreadable is { } unreadable)
         {
             return new SortOutcome(MailJudgment.CouldNotRead(unreadable), null, null, null);
@@ -66,21 +62,15 @@ public sealed class MailSorter(IGenerationEngine engine, string model, Masker ma
             title = fallbackTitle;
         }
 
-        // A deadline only when the text states one: a quote the text does not
-        // hold means the date is the model's invention. An empty quote proves nothing.
         var deadline = facts.Deadline is { } stated && Quoted(stated.Quote, maskedText, maskedSubject)
             ? new Deadline(stated.Date, stated.Time)
             : null;
 
-        // A matter number joins mails into one subject: a wrong one would merge
-        // two affairs, so only numbers written in the mail are kept.
         var numbers = facts.MatterNumbers
             .Where(number => Contains(maskedText, number) || Contains(maskedSubject, number))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // Doubt keeps a mail out of the set-aside: with a reason it is set aside
-        // doubtful (the core sends it to Triage); without one, it simply asks.
         var judgment = facts.Asks switch
         {
             Asking.Yes => MailJudgment.Asks(title, deadline),
@@ -93,7 +83,6 @@ public sealed class MailSorter(IGenerationEngine engine, string model, Masker ma
         return new SortOutcome(judgment with { MatterNumbers = numbers }, facts, generation, null);
     }
 
-    // A mail the sort could not judge waits with the requests, never set aside.
     private static SortOutcome Failed(string title, GenerationResult? generation, string failure) =>
         new(MailJudgment.Asks(title), null, generation, failure);
 

@@ -4,16 +4,10 @@ using MimeKit.Text;
 
 namespace Deckle.Mail.Sorting.Reading;
 
-/// <summary>
-/// Turns the HTML of a mail into the text a person sees. Nothing a mail points to is
-/// fetched: images and links are only dropped or read as written.
-/// </summary>
 internal static partial class HtmlText
 {
-    // Content a person never reads in the page itself.
     private static readonly HashSet<HtmlTagId> DroppedTags = [HtmlTagId.Head, HtmlTagId.Script, HtmlTagId.Style, HtmlTagId.Title];
 
-    // These end the line, so two blocks never run into one word.
     private static readonly HashSet<HtmlTagId> LineBreakTags =
     [
         HtmlTagId.Br, HtmlTagId.P, HtmlTagId.Div, HtmlTagId.TR, HtmlTagId.LI,
@@ -21,20 +15,17 @@ internal static partial class HtmlText
         HtmlTagId.Table, HtmlTagId.BlockQuote,
     ];
 
-    // Cells of a row stay on one line, apart.
     private static readonly HashSet<HtmlTagId> SpaceTags = [HtmlTagId.TD, HtmlTagId.TH];
 
-    // Styles that hide text from a person while the model would still read it.
     private static readonly string[] HiddenStyles = ["display:none", "visibility:hidden", "font-size:0"];
 
     public static string Convert(string html)
     {
         var text = new StringBuilder();
-        var skipping = new Stack<string>(); // names of the open elements whose content is dropped, innermost last
-        var depth = 0; // how many elements of the same name are open inside the dropped one
+        var skipping = new Stack<string>();
+        var depth = 0;
 
         using var reader = new StringReader(html);
-        // Decoding here turns &amp; and &eacute; into the characters a person reads.
         var tokenizer = new HtmlTokenizer(reader) { DecodeCharacterReferences = true };
 
         while (tokenizer.ReadNextToken(out var token))
@@ -43,7 +34,6 @@ internal static partial class HtmlText
             {
                 if (skipping.Count > 0)
                 {
-                    // Count only the dropped element's own name, to know where it closes.
                     if (string.Equals(tag.Name, skipping.Peek(), StringComparison.OrdinalIgnoreCase) && !tag.IsEmptyElement)
                     {
                         depth += tag.IsEndTag ? -1 : 1;
@@ -74,7 +64,6 @@ internal static partial class HtmlText
             }
             else if (token is HtmlDataToken data && skipping.Count == 0)
             {
-                // Source line breaks and non-breaking spaces are only spaces; the tags above make the line breaks.
                 text.Append(AnyWhitespace().Replace(data.Data, " "));
             }
         }
@@ -94,7 +83,6 @@ internal static partial class HtmlText
                 continue;
             }
 
-            // Spaces ignored: "display: none" hides as much as "display:none".
             var style = new string(attribute.Value.Where(c => !char.IsWhiteSpace(c)).ToArray());
             if (HiddenStyles.Any(hidden => style.Contains(hidden, StringComparison.OrdinalIgnoreCase)))
             {

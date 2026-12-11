@@ -6,44 +6,31 @@ using MimeKit.Utils;
 
 namespace Deckle.Mail.Sorting.Reading;
 
-/// <summary>
-/// Reads one raw MIME message into the facts the core takes as given, plus the plain
-/// text a model will read. Reads nothing else: no network, no image, no link.
-/// </summary>
 public static partial class MailReader
 {
-    // Below this many non-blank characters, a mail has no text a person could read.
     private const int MinimumReadableCharacters = 20;
 
-    // Outlook's signature pictures are small; a bigger "image001.png" is a real photo.
     private const int SignatureImageLimitBytes = 100 * 1024;
 
     static MailReader()
     {
-        // .NET knows only Unicode and Latin-1 on its own; windows-1252 and the other legacy
-        // charsets of real mail (the euro sign is 0x80 there) need the code pages provider.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    /// <summary>Reads a raw message, as an IMAP server returns it.</summary>
     public static ReadMail Read(Stream mime, string mailboxId)
     {
         ArgumentNullException.ThrowIfNull(mime);
         return Read(MimeMessage.Load(mime), mailboxId);
     }
 
-    /// <summary>Reads an already parsed message.</summary>
     public static ReadMail Read(MimeMessage message, string mailboxId)
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        // Nothing inside an encrypted part is readable or inspected.
         var encrypted = IsEncrypted(message);
         var parts = encrypted ? [] : LeafParts(message.Body);
 
         var html = encrypted ? null : message.HtmlBody;
-        // An invitation sent as a lone text/calendar part has no other body: its
-        // event (summary, start, place) is the text a model must read.
         var text = encrypted ? "" : message.TextBody ?? (html is null ? CalendarBody(parts) ?? "" : HtmlText.Convert(html));
 
         var unreadable = encrypted ? UnreadableReason.Encrypted
@@ -58,9 +45,8 @@ public static partial class MailReader
             MailboxId: mailboxId,
             DeliveredTo: DeliveredTo(message),
             From: Sender(message),
-            // The IMAP reader will pass the server's internal date instead; the Date header is what a raw file has.
             ReceivedAt: message.Date,
-            // Subject is already decoded (RFC 2047) by MimeKit; a missing one is an empty sentence.
+            // MimeKit already decodes the subject (RFC 2047); a missing subject is an empty sentence.
             SubjectLine: message.Subject ?? "")
         {
             InReplyTo = message.InReplyTo is { Length: > 0 } reply ? Bracket(reply) : null,
@@ -72,16 +58,13 @@ public static partial class MailReader
         return new ReadMail(envelope, text)
         {
             Unreadable = unreadable,
-            // List-Unsubscribe is what a bulk sender must carry, whatever its content.
             BulkHeaders = message.Headers.Contains("List-Unsubscribe"),
-            // Auto-Submitted: no means a person sent it; any other value is a machine's.
             AutoReply = message.Headers["Auto-Submitted"] is { } auto && !auto.Trim().Equals("no", StringComparison.OrdinalIgnoreCase),
             To = message.To.Mailboxes.Select(m => m.ToString()).ToList(),
             Cc = message.Cc.Mailboxes.Select(m => m.ToString()).ToList(),
         };
     }
 
-    // The calendar part that stands for the body: one not sent as a file.
     private static string? CalendarBody(List<(MimeEntity Part, Multipart? Parent)> parts) =>
         parts.Select(leaf => leaf.Part).OfType<TextPart>()
             .FirstOrDefault(part => part.ContentType.IsMimeType("text", "calendar") && !IsSentAsFile(part))?.Text;
@@ -89,7 +72,6 @@ public static partial class MailReader
     private static bool IsSentAsFile(MimePart part) =>
         part.ContentDisposition?.Disposition == ContentDisposition.Attachment || !string.IsNullOrEmpty(part.FileName);
 
-    // MimeKit strips the angle brackets of message ids; the core's ids keep them.
     private static string Bracket(string id) => $"<{id.Trim('<', '>')}>";
 
     private static string MessageId(MimeMessage message)
@@ -99,14 +81,12 @@ public static partial class MailReader
             return Bracket(message.MessageId);
         }
 
-        // No Message-ID: the same raw headers must give the same id, so a mail read twice stays one mail.
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(message.Headers.ToString() ?? ""));
         return $"<{Convert.ToHexStringLower(hash)}@deckle.invalid>";
     }
 
     private static string DeliveredTo(MimeMessage message)
     {
-        // The address it reached, even through an alias: Delivered-To, else X-Original-To, else the first recipient.
         var header = message.Headers["Delivered-To"] ?? message.Headers["X-Original-To"];
         var address = !string.IsNullOrWhiteSpace(header)
             ? (MailboxAddress.TryParse(header.Trim(), out var parsed) ? parsed.Address : header.Trim().Trim('<', '>'))
@@ -119,10 +99,7 @@ public static partial class MailReader
         var from = message.From.Mailboxes.FirstOrDefault();
         if (from?.Address is not { } address || !address.Contains('@'))
         {
-            // Some mailers encode the whole From, name and address, as one RFC 2047
-            // word, which MimeKit takes for a bare local part. Decoded, the raw header
-            // holds it; failing that, the envelope sender does. The core needs an
-            // address: corrections are kept per sender.
+            // Some mailers encode the whole From as one RFC 2047 word, which MimeKit takes for a bare local part.
             foreach (var header in new[] { "From", "Return-Path" })
             {
                 if (message.Headers[header] is { } raw
@@ -142,12 +119,9 @@ public static partial class MailReader
     private static bool IsEncrypted(MimeMessage message) =>
         message.Body is { } body
         && (body.ContentType.IsMimeType("multipart", "encrypted")
-            // Enveloped data is encrypted; a signed pkcs7-mime is only signed.
             || (body.ContentType.IsMimeType("application", "pkcs7-mime")
                 && !(body.ContentType.Parameters["smime-type"] is "signed-data" or "certs-only")));
 
-    // Every leaf of the MIME tree with its parent, like MimeMessage.BodyParts, which does not say the
-    // parent. A multipart/encrypted is never opened: what is inside is not ours to inspect.
     private static List<(MimeEntity Part, Multipart? Parent)> LeafParts(MimeEntity? entity, Multipart? parent = null)
     {
         var leaves = new List<(MimeEntity, Multipart?)>();
@@ -174,21 +148,13 @@ public static partial class MailReader
 
     private static bool IsSenderVerified(MimeMessage message)
     {
-        // Only the topmost header counts: the receiving server adds it last, so
-        // it sits first, while any header below it may have been written by the
-        // sender itself. Which server's headers to trust (its authserv-id) is the
-        // IMAP reader's to pin once the provider's headers are seen.
         var results = message.Headers.FirstOrDefault(h => h.Id == HeaderId.AuthenticationResults)?.Value;
 
-        // No header at all means the server checked nothing: unknown is not a
-        // failure, or every mail of a server that does not write it would be
-        // marked unverified and could only be dropped.
         if (results is null)
         {
             return true;
         }
 
-        // A DMARC verdict decides alone; without one, SPF or DKIM must have passed.
         var dmarc = Verdict("dmarc").Match(results);
         if (dmarc.Success)
         {
@@ -207,17 +173,13 @@ public static partial class MailReader
     [GeneratedRegex(@"cid:([^""'\s>)]+)", RegexOptions.IgnoreCase)]
     private static partial Regex CidValue();
 
-    // A real file, as opposed to the body, its pictures and the machinery of signatures.
     private static bool IsFile(MimeEntity part, Multipart? parent, HashSet<string> contentIds)
     {
-        // The parts of a delivery report (its status, the returned mail or its
-        // headers) are the report itself, written by a server, not a file someone sent.
         if (parent?.ContentType.IsMimeType("multipart", "report") == true)
         {
             return false;
         }
 
-        // A forwarded mail attached whole is a file.
         if (part is MessagePart)
         {
             return part.ContentType.IsMimeType("message", "rfc822");
@@ -231,14 +193,11 @@ public static partial class MailReader
         var type = mime.ContentType;
         var attached = mime.ContentDisposition?.Disposition == ContentDisposition.Attachment;
 
-        // The body itself, in either form, is not a file unless explicitly sent as one.
         if (!attached && (type.IsMimeType("text", "plain") || type.IsMimeType("text", "html")))
         {
             return false;
         }
 
-        // Signatures prove the mail; a calendar alternative only repeats the
-        // invitation in the body, and a calendar part not sent as a file is the body.
         if (type.IsMimeType("application", "pkcs7-signature") || type.IsMimeType("application", "pgp-signature")
             || type.IsMimeType("application", "x-pkcs7-signature")
             || (type.IsMimeType("text", "calendar") && (parent?.ContentType.IsMimeType("multipart", "alternative") == true || !IsSentAsFile(mime))))
@@ -248,7 +207,6 @@ public static partial class MailReader
 
         if (type.IsMimeType("image", "*"))
         {
-            // Pictures of the body: referenced by the HTML, marked inline, or an Outlook signature icon.
             if (!string.IsNullOrEmpty(mime.ContentId) && contentIds.Contains(mime.ContentId))
             {
                 return false;
