@@ -14,7 +14,6 @@ public sealed class CapturePacerTests
         int frames = (int)(desktopHz * seconds);
         for (int k = 0; k < frames; k++)
         {
-            // Alternate early/late arrivals around each refresh boundary.
             double jitter = (k % 2 == 0 ? -1 : 1) * jitterSeconds;
             long now = (long)((k / desktopHz + jitter) * TicksPerSecond) + TicksPerSecond;
             if (pacer.TryAdmit(now)) delivered++;
@@ -60,7 +59,6 @@ public sealed class CapturePacerTests
         var pacer = new CapturePacer(60, TicksPerSecond);
         Assert.True(pacer.TryAdmit(0));
 
-        // One second without desktop updates, then a 144 Hz burst.
         Assert.True(pacer.TryAdmit(TicksPerSecond));
         Assert.False(pacer.TryAdmit(TicksPerSecond + TicksPerSecond / 144));
     }

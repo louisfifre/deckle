@@ -6,15 +6,10 @@ using Xunit;
 
 namespace Deckle.Vision.Tests;
 
-// Shares Deckle-Vision with the other class that listens to it: a listener sees every
-// emission of the process-wide provider, so the two classes never run side by side.
 [Collection(VisionObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public class DeckleVisionSourceTests
 {
-    // The loop ends on its own (device lost, crash) before any Stop() asks: its end,
-    // with the outcome and the frames it produced, must reach the log beside the
-    // session start it closes.
     [Fact]
     public void TheCaptureLoopEndTravelsInTheLogWithItsOutcome()
     {
@@ -71,7 +66,6 @@ public class DeckleVisionSourceTests
     {
         using var listener = new TestEventListener("Deckle-Vision");
 
-        // DXGI_ERROR_INVALID_CALL
         const int invalidCall = unchecked((int)0x887A0001);
         DeckleVisionSource.Log.FrameOwnershipRecoveryAbandoned(10, 10, invalidCall);
 

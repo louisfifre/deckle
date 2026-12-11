@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Vision.Tests;
 
-// The Ambient preview draws the sampling grid from the display's size alone,
-// before any capture runs. These pin the grid FrameSampler.GridFor promises,
-// which is the one its constructor builds from the same halving.
 [Trait("Category", "unit")]
 public sealed class SamplingGridTests
 {
