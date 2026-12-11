@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.TaskbarCover.Tests;
 
-// The rule under test (Louis, 2026-11-26): the taskbar itself fades away from
-// the cursor and comes back whole as the cursor reaches it, and it never fades
-// so far that a click on it goes through to the desktop.
 [Trait("Category", "unit")]
 public class TaskbarFadeTests
 {
@@ -37,8 +34,6 @@ public class TaskbarFadeTests
             Assert.True(TaskbarFade.AlphaFor((byte)level) <= TaskbarFade.AlphaFor((byte)(level - 1)));
     }
 
-    // Explorer re-creates its taskbar on a restart at the same rect. The new
-    // window has never been faded, so the band must read it as a new placement.
     [Fact]
     public void ARecreatedTaskbarAtTheSameRectIsANewPlacement()
     {

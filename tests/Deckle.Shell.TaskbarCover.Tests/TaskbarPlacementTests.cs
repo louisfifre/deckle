@@ -4,18 +4,12 @@ using Xunit;
 
 namespace Deckle.Shell.TaskbarCover.Tests;
 
-// The rule under test (Louis, 2026-10-15): a taskbar's edge is read from its
-// own rect against its own monitor, for the primary and every secondary
-// alike, and the secondaries line up in desktop order so a band keeps its
-// taskbar from one layout to the next.
 [Trait("Category", "unit")]
 public class TaskbarPlacementTests
 {
     private static NativeMethods.RECT Rect(int left, int top, int right, int bottom) =>
         new() { left = left, top = top, right = right, bottom = bottom };
 
-    // A 2560×1440 monitor at the desktop origin and a 44 or 48 px taskbar
-    // on each of its edges, the same shapes CoverGeometryTests uses.
     private static readonly NativeMethods.RECT Monitor = Rect(0, 0, 2560, 1440);
 
     private static NativeMethods.RECT Taskbar(TaskbarEdge edge) => edge switch
@@ -28,8 +22,6 @@ public class TaskbarPlacementTests
 
     private static TaskbarPlacement At(int left, int top) =>
         new(IntPtr.Zero, Rect(left, top, left + 48, top + 48), TaskbarEdge.Left, IntPtr.Zero, 1.0);
-
-    // ── The edge ─────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(TaskbarEdge.Left)]
@@ -44,11 +36,6 @@ public class TaskbarPlacementTests
     [Fact]
     public void EdgeOfASecondaryTaskbarIsReadAgainstItsOwnMonitor()
     {
-        // The shape of Louis's desk: a 4K primary at 150 % with a 72 px
-        // vertical taskbar on the left, and a smaller monitor below it that
-        // shows its own taskbar, on its own left edge. Read against the
-        // primary's monitor the secondary's rect would hug nothing; read
-        // against its own it is a left taskbar like the primary's.
         var secondaryMonitor = Rect(226, 2160, 2206, 3480);
         var secondaryTaskbar = Rect(226, 2160, 298, 3480);
 
@@ -59,8 +46,6 @@ public class TaskbarPlacementTests
     [Fact]
     public void EdgeOfAnAutoHiddenTaskbarIsTheSideItSlidOff()
     {
-        // Auto-hide parks the window almost entirely past the monitor edge,
-        // a sliver of it still on screen: the nearer side still names it.
         Assert.Equal(TaskbarEdge.Bottom, CoverGeometry.EdgeOf(Rect(0, 1438, 2560, 1486), Monitor));
         Assert.Equal(TaskbarEdge.Left,   CoverGeometry.EdgeOf(Rect(-42, 0, 2, 1440), Monitor));
         Assert.Equal(TaskbarEdge.Top,    CoverGeometry.EdgeOf(Rect(0, -46, 2560, 2), Monitor));
@@ -73,8 +58,6 @@ public class TaskbarPlacementTests
         Assert.Equal(TaskbarEdge.Bottom, CoverGeometry.EdgeOf(Rect(0, 1391, 2560, 1439), Monitor));
         Assert.Equal(TaskbarEdge.Left,   CoverGeometry.EdgeOf(Rect(1, 0, 45, 1440), Monitor));
     }
-
-    // ── Desktop order ────────────────────────────────────────────────────────
 
     [Fact]
     public void DesktopOrderRunsTopToBottomThenLeftToRight()

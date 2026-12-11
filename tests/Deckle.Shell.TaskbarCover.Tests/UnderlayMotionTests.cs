@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.TaskbarCover.Tests;
 
-// The rule under test (Louis, 2026-11-26): every change of the strip under
-// the faded taskbar dissolves, quickly, its blur rising and falling with its
-// opacity; a slide was tried and dropped.
 [Trait("Category", "unit")]
 public class UnderlayMotionTests
 {
@@ -34,8 +31,6 @@ public class UnderlayMotionTests
         Assert.Equal(255, UnderlayMotion.FadeAlpha(halfway, 255, UnderlayMotion.FadeMs));
     }
 
-    // Windows' Fast Out, Slow In, cubic-bezier(0, 0, 0, 1): at x = 0.125 the
-    // curve's parameter is 0.5, where its y is exactly 0.5.
     [Fact]
     public void TheCurveIsWindowsFastOutSlowIn()
     {
@@ -67,8 +62,6 @@ public class UnderlayMotionTests
     }
 }
 
-// The strip's single path (Louis, 2026-11-27): every change, appearing,
-// leaving or a new colour, is the same fade from what is shown.
 [Trait("Category", "unit")]
 public class UnderlayFadeTests
 {
