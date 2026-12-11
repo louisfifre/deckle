@@ -5,17 +5,11 @@ using Xunit;
 
 namespace Deckle.Orchestration.Tests;
 
-// What the log says when a subscriber or an exit handler keeps throwing, and
-// that the session and rule milestones name the entry they are about. The
-// incident tests pick their events by the pid they raise, since other test
-// classes of this project emit on the same provider in parallel.
 [Trait("Category", "observability")]
 public sealed class OrchestrationIncidentTests
 {
     private const string Provider = "Deckle-Orchestration";
 
-    // A pid no running process has; OpenProcess answers ERROR_INVALID_PARAMETER,
-    // so ProcessExitWatch reports the exit at once, inline.
     private const int GonePid = 0x7FFFF0F0;
 
     private static string Field(EventWrittenEventArgs e, string name)
@@ -48,7 +42,6 @@ public sealed class OrchestrationIncidentTests
         Assert.All(details, e => Assert.Equal(EventLevel.Verbose, e.Level));
         Assert.All(details, e => Assert.False(TravelsInTheLog(e)));
 
-        // A later failure after a recovery opens a new incident.
         Assert.True(incident.Close());
         Assert.False(incident.Close());
         WatcherForegroundMonitor.LogDeliveryFailed(incident, pid: 7104, boom);
@@ -88,10 +81,6 @@ public sealed class OrchestrationIncidentTests
     [Trait("Category", "regression")]
     public void EveryPayloadOfTheProviderAppearsInItsMessageTemplate()
     {
-        // A payload missing from the template is dropped from the line the log
-        // keeps, which is how the session handler's entry id went unread. An
-        // Informational template is a sentence alone by doctrine: its values
-        // travel in the payload of the JSONL line, so it is not checked here.
         foreach (var declared in ProviderManifest.EventsOf(typeof(DeckleOrchestrationSource)))
         {
             System.Reflection.MethodInfo method = typeof(DeckleOrchestrationSource).GetMethod(declared.Name)!;
@@ -139,10 +128,6 @@ public sealed class OrchestrationIncidentTests
     [Trait("Category", "regression")]
     public void AnEntrysStoryInTheLogSkipsAMilestoneThatCarriesNoPayload()
     {
-        // Other classes of this assembly write on the provider in parallel, and
-        // some milestones carry no payload at all. This class is the one that
-        // writes ExitWatchCallbackRecovered, so writing it here races with no
-        // count of it.
         using var listener = new TestEventListener(Provider);
         var entry = new AppEntry { DisplayName = "Lantern", ProcessName = "Lantern" };
 

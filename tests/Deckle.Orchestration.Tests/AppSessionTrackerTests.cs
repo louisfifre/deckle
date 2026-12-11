@@ -160,9 +160,6 @@ public sealed class AppSessionTrackerTests
         Assert.Empty(_tracker.Sessions);
     }
 
-    // A handler that reports the exit while the start is being delivered (the
-    // exit watch finding the process already gone) sees the end only after
-    // its start handler has returned, never nested inside it.
     [Fact]
     public void ExitReportedDuringStartIsDeliveredAfterTheStart()
     {
@@ -182,10 +179,6 @@ public sealed class AppSessionTrackerTests
         Assert.Equal(["start-begin", "start-end", "end"], order);
     }
 
-    // Delivery used to rethrow a handler's exception: the session start queued
-    // behind the failing ProcessTracked waited for an unrelated later caller,
-    // and the exception escaped onto the WMI or thread-pool thread that
-    // reported the process, which ends the resident app.
     [Fact]
     [Trait("Category", "regression")]
     public void AThrowingHandlerDoesNotHoldBackTheEventsQueuedBehindIt()

@@ -93,8 +93,6 @@ public sealed class DeckleOrchestrationSourceTests
             });
     }
 
-    // The refusal is a Warning the first time, then only its Verbose detail:
-    // one incident per process lifetime, not one Warning per reconcile.
     [Fact]
     public void ProcessTraceRefusalIsOneWarningThenDetailsOnly()
     {
@@ -108,8 +106,6 @@ public sealed class DeckleOrchestrationSourceTests
             Only(listener, DeckleOrchestrationSource.EvtProcessTraceUnavailable, DeckleOrchestrationSource.EvtProcessTraceUnavailableDetail),
             e =>
             {
-                // The Warning carries its own cause: a log without Verbose
-                // must still say why start events are missing.
                 Assert.Equal(DeckleOrchestrationSource.EvtProcessTraceUnavailable, e.EventId);
                 Assert.Equal(EventLevel.Warning, e.Level);
                 Assert.Equal(nameof(UnauthorizedAccessException), e.Payload![1]);
@@ -216,8 +212,6 @@ public sealed class DeckleOrchestrationSourceTests
             e => Equals(e.Payload?[0], entry.Id));
     }
 
-    // Events from other tests share the provider and the event ids; the milestone
-    // and its detail both name the entry they are about, so each is kept by it.
     private static IReadOnlyList<EventWrittenEventArgs> ForEntry(
         TestEventListener listener, AppEntry entry, int milestoneId, int detailId) =>
         listener.Events
@@ -228,8 +222,6 @@ public sealed class DeckleOrchestrationSourceTests
     private static bool TravelsInTheLog(EventWrittenEventArgs e) =>
         e.Level <= EventLevel.Warning || (e.Tags & ObservationTags.Milestone) != 0;
 
-    // Other test classes of this project run in parallel and emit on the same
-    // provider; each test asserts only on the events it is about.
     private static IReadOnlyList<EventWrittenEventArgs> Only(TestEventListener listener, params int[] ids) =>
         listener.Events.Where(e => ids.Contains(e.EventId)).ToList();
 }

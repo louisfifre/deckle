@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Orchestration.Tests;
 
-// The scan over a real directory tree built in the temp folder: a fake Steam
-// install whose library holds Spacewar, and a "Games" folder with one game in
-// a subfolder and one loose app. The settings file is never touched: the merge
-// rule is exercised through AppMatcher.SelectNew, which the service uses.
 [Trait("Category", "integration")]
 public sealed class ScanOnDiskTests
 {
@@ -43,7 +39,6 @@ public sealed class ScanOnDiskTests
             Assert.Equal(Path.Combine(spacewar, "Spacewar.exe"), steamEntry.ExecutablePath);
             Assert.Equal("Spacewar", steamEntry.ProcessName);
 
-            // Chosen folder: one game per subfolder with an exe, one app per loose exe
             var folderEntries = FolderScanner.Scan(games);
             Assert.Collection(
                 folderEntries,
@@ -63,7 +58,6 @@ public sealed class ScanOnDiskTests
                     Assert.Equal("tool", app.ProcessName);
                 });
 
-            // A missing chosen folder is skipped, not fatal
             Assert.Equal(2, RegistryScan.CollectFolders([games, Path.Combine(root, "Gone")]).Count);
 
             var first = AppMatcher.SelectNew([], [.. RegistryScan.CollectSteam(steam), .. RegistryScan.CollectFolders([games])]);

@@ -3,11 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Orchestration.Tests;
 
-// Points the whole test process at an empty data root before anything reads
-// AppPaths, through the override the app itself honours (DECKLE_DATA_ROOT), so
-// the registry the runtime tests fill is a fresh one in a temporary folder and
-// never the maintainer's real modules/orchestration/settings.json. The
-// variable is set on this process only; the folder is deleted at exit.
 internal static class IsolatedDataRoot
 {
     public static string Path { get; } = System.IO.Path.Combine(

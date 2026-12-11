@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Orchestration.Tests;
 
-// The skip rules of SteamLibrary.ScanLibraries and the root ordering of
-// LibraryRootsOf, over a throwaway Steam tree in the temp folder. The happy path
-// is ScanOnDiskTests; this is every reason a manifest or a library is left out.
 [Trait("Category", "integration")]
 public sealed class SteamLibraryScanEdgeCaseTests : IDisposable
 {
@@ -14,7 +11,7 @@ public sealed class SteamLibraryScanEdgeCaseTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_root, recursive: true); }
-        catch (IOException) { /* temp folder: the OS cleans it eventually */ }
+        catch (IOException) { }
     }
 
     [Fact]
@@ -78,8 +75,6 @@ public sealed class SteamLibraryScanEdgeCaseTests : IDisposable
 
         var ids = SteamLibrary.ScanLibraries([first, second]).Select(manifest => manifest.AppId);
 
-        // Within a library the manifests are read in file-name order (appmanifest_10
-        // before appmanifest_20), libraries in the order given.
         Assert.Equal(["10", "20", "30"], ids);
     }
 
@@ -127,6 +122,5 @@ public sealed class SteamLibraryScanEdgeCaseTests : IDisposable
             Directory.CreateDirectory(Path.Combine(library, "steamapps", "common", installDir));
     }
 
-    // VDF strings escape the backslash, as Steam writes them.
     private static string Escape(string path) => path.Replace(@"\", @"\\");
 }
