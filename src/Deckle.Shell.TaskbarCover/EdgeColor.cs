@@ -1,19 +1,9 @@
 namespace Deckle.Shell.TaskbarCover;
 
-// The colour the underlay takes: the dominant colour of the maximized app's
-// edge that touches the taskbar (WindowEdgeReader reads it), so the faded taskbar's place continues
-// the app. Pure: no Win32 call, no state.
 public static class EdgeColor
 {
-    // Pixels come as 0xAARRGGBB (BGRA bytes read as uint); the answer is a
-    // GDI COLORREF, 0x00BBGGRR. The pixels are grouped by their 4 high bits
-    // per channel, and the largest group gives its mean: a plain edge gives
-    // its own colour, and a blurred or noisy one (an acrylic panel) gives the
-    // colour most of its length shows rather than a muddy mean of everything.
     public static uint Dominant(ReadOnlySpan<uint> pixels) => Dominant(pixels, out _);
 
-    // share: the part of the line the dominant group covers, 0 to 1. A line
-    // that is nearly all one group is plain to the eye, a blur of it too.
     public static uint Dominant(ReadOnlySpan<uint> pixels, out double share)
     {
         share = 0;
@@ -40,8 +30,6 @@ public static class EdgeColor
         return (uint)(r / n) | (uint)(g / n) << 8 | (uint)(b / n) << 16;
     }
 
-    // Below this share the edge shows more than one colour: a see-through
-    // backdrop over the wallpaper, or the app's own content.
     public const double PlainShare = 0.9;
 
     private static int Bucket(uint p)
