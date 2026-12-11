@@ -4,12 +4,7 @@ namespace Deckle.Vision;
 
 internal static partial class ScreenCaptureInterop
 {
-    // ── DXGI Output Duplication ──────────────────────────────────────────────
-    //
-    // DuplicateOutput1 (IDXGIOutput5, DXGI 1.5) is the HDR-capable entry
-    // point. The D3D11 device passed to it must be created on the adapter
-    // that drives the output, or the call fails with E_INVALIDARG; on a
-    // multi-GPU laptop the default adapter is often not that one.
+    // DuplicateOutput1's D3D11 device must be on the adapter driving the output, or it fails with E_INVALIDARG.
 
     public const int DXGI_ERROR_ACCESS_LOST           = unchecked((int)0x887A0026);
     public const int DXGI_ERROR_WAIT_TIMEOUT          = unchecked((int)0x887A0027);
@@ -35,17 +30,17 @@ internal static partial class ScreenCaptureInterop
         public uint          Width;
         public uint          Height;
         public DXGI_RATIONAL RefreshRate;
-        public uint          Format;            // DXGI_FORMAT
-        public uint          ScanlineOrdering;  // DXGI_MODE_SCANLINE_ORDER
-        public uint          Scaling;           // DXGI_MODE_SCALING
+        public uint          Format;
+        public uint          ScanlineOrdering;
+        public uint          Scaling;
     }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct DXGI_OUTDUPL_DESC
     {
         public DXGI_MODE_DESC ModeDesc;
-        public uint           Rotation;                    // DXGI_MODE_ROTATION
-        public int            DesktopImageInSystemMemory;  // BOOL
+        public uint           Rotation;
+        public int            DesktopImageInSystemMemory;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -53,7 +48,7 @@ internal static partial class ScreenCaptureInterop
     {
         public int X;
         public int Y;
-        public int Visible; // BOOL
+        public int Visible;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -62,25 +57,18 @@ internal static partial class ScreenCaptureInterop
         public long                          LastPresentTime;
         public long                          LastMouseUpdateTime;
         public uint                          AccumulatedFrames;
-        public int                           RectsCoalesced;            // BOOL
-        public int                           ProtectedContentMaskedOut; // BOOL
+        public int                           RectsCoalesced;
+        public int                           ProtectedContentMaskedOut;
         public DXGI_OUTDUPL_POINTER_POSITION PointerPosition;
         public uint                          TotalMetadataBufferSize;
         public uint                          PointerShapeBufferSize;
     }
 
-    /// <summary>Both pointers are AddRef'd; the caller releases
-    /// them.</summary>
     public readonly record struct DxgiOutputMatch(
         nint     AdapterPtr,
         nint     Output5Ptr,
         HdrState Hdr);
 
-    /// <summary>
-    /// Throws <see cref="InvalidOperationException"/> when no output
-    /// reports the HMONITOR (display disconnected mid-startup, headless
-    /// adapter).
-    /// </summary>
     public static DxgiOutputMatch FindDxgiOutputForMonitor(nint hmon)
     {
         nint factoryPtr = 0;
@@ -114,7 +102,6 @@ internal static partial class ScreenCaptureInterop
                             bool keepOutput = false;
                             try
                             {
-                                // Vtable slots as explained in DetectHdrState.
                                 Guid iidOutput6 = IID_IDXGIOutput6;
                                 hr = Marshal.QueryInterface(outputPtr, in iidOutput6, out nint output6Ptr);
                                 if (hr != 0) continue;
@@ -185,15 +172,12 @@ internal static partial class ScreenCaptureInterop
         public int   AdapterLuidHighPart;
     }
 
-    // For the log only: a failure reads "unknown" and never fails the
-    // capture start.
     public static string GetAdapterDescription(nint adapterPtr)
     {
         if (adapterPtr == 0) return "unknown";
         unsafe
         {
-            // IDXGIAdapter::GetDesc is at vtable slot 8 (3 IUnknown + 4
-            // IDXGIObject + EnumOutputs at 7).
+            // IDXGIAdapter::GetDesc is at vtable slot 8 (3 IUnknown + 4 IDXGIObject, EnumOutputs at 7).
             var vtbl = *(nint**)adapterPtr;
             var getDesc = (delegate* unmanaged<nint, DXGI_ADAPTER_DESC*, int>)vtbl[8];
             DXGI_ADAPTER_DESC desc;
@@ -204,12 +188,7 @@ internal static partial class ScreenCaptureInterop
         }
     }
 
-    /// <summary>
-    /// DXGI delivers the desktop in one of <paramref name="supportedFormats"/>,
-    /// converting when the current format is not listed; read the result
-    /// back with <see cref="GetDuplicationDesc"/>. The returned pointer is
-    /// AddRef'd; the caller releases it.
-    /// </summary>
+    // DXGI converts the desktop to a listed format if the current one is not; the returned pointer is AddRef'd.
     public static nint DuplicateOutput1(nint output5Ptr, nint d3dDevicePtr, uint[] supportedFormats)
     {
         if (supportedFormats is null || supportedFormats.Length == 0)
@@ -225,7 +204,7 @@ internal static partial class ScreenCaptureInterop
                 int hr = duplicate(
                     output5Ptr,
                     d3dDevicePtr,
-                    /* Flags */ 0,
+                     0,
                     (uint)supportedFormats.Length,
                     fmtPtr,
                     &duplicationPtr);
@@ -247,13 +226,7 @@ internal static partial class ScreenCaptureInterop
         }
     }
 
-    /// <summary>
-    /// Returns the HRESULT instead of throwing:
-    /// <see cref="DXGI_ERROR_WAIT_TIMEOUT"/> (no update in the interval) is
-    /// routine and <see cref="DXGI_ERROR_ACCESS_LOST"/> means the
-    /// duplication must be recreated. On success the resource is AddRef'd:
-    /// release it, then call <see cref="ReleaseFrame"/>.
-    /// </summary>
+    // AcquireNextFrame: WAIT_TIMEOUT is routine, ACCESS_LOST means recreate; on success release the resource, then ReleaseFrame.
     public static int AcquireNextFrame(
         nint duplicationPtr,
         uint timeoutMs,
@@ -273,10 +246,7 @@ internal static partial class ScreenCaptureInterop
         }
     }
 
-    /// <summary>
-    /// Call once per successful AcquireNextFrame; a second call returns
-    /// DXGI_ERROR_INVALID_CALL.
-    /// </summary>
+    // Call ReleaseFrame once per successful AcquireNextFrame; a second call returns DXGI_ERROR_INVALID_CALL.
     public static int ReleaseFrame(nint duplicationPtr)
     {
         unsafe
@@ -287,9 +257,6 @@ internal static partial class ScreenCaptureInterop
         }
     }
 
-    /// <summary>
-    /// Returns an AddRef'd ID3D11Texture2D; the caller releases it.
-    /// </summary>
     public static nint QueryD3D11Texture(nint dxgiResourcePtr)
     {
         Guid iid = IID_ID3D11Texture2D;

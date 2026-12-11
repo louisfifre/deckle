@@ -4,25 +4,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Vision;
 
-// ── InterfaceCaptureRun ───────────────────────────────────────────────────────
-//
-// One interface capture of the developer mode: a dated folder under
-// <UserDataRoot>\diagnostics\interface-captures\, one PNG per window or
-// settings page (WindowSnapshot, InterfaceCaptureNames), and an index.json
-// that says what each file shows (InterfaceCaptureIndex).
-//
-// The run knows nothing of Deckle's windows: the App hands it each window
-// handle with a name, and the Settings window walks its own pages between two
-// calls. That keeps the capture here, in the module that owns the Direct3D
-// device, and the knowledge of the windows where the windows are.
-//
-// One window that fails does not stop the run: the failure is logged, listed
-// in the index, and the next window is captured. Begin, then the captures,
-// then Complete, all on the UI thread.
-//
-// The images show whatever the windows show, the Log window's lines and a
-// transcript included. They stay on this machine like the logs beside them;
-// handing them to a remote reviewer is the person's decision.
 public sealed class InterfaceCaptureRun
 {
     public static string CapturesDirectory
@@ -43,17 +24,11 @@ public sealed class InterfaceCaptureRun
     public int Captured => _index.Captures.Count;
     public int Failed => _index.Failures.Count;
 
-    // The file the last CaptureAsync wrote, relative to Directory; null when it
-    // failed. Lets a caller that reports per image name the file.
     public string? LastFile { get; private set; }
 
-    // Throws when the folder cannot be made, after logging the run's start,
-    // its stop and its end.
     public static InterfaceCaptureRun Begin(DateTimeOffset startedAt)
         => Begin(startedAt, Path.Combine(CapturesDirectory, InterfaceCaptureNames.FolderName(startedAt)));
 
-    // The same run in a folder the caller names, for a run whose images must
-    // outlive the data root (the self-check writes them beside its report).
     public static InterfaceCaptureRun Begin(DateTimeOffset startedAt, string directory)
     {
         var run = new InterfaceCaptureRun(directory, startedAt);
@@ -70,9 +45,6 @@ public sealed class InterfaceCaptureRun
         return run;
     }
 
-    // The run broke on a step of its own, not on one window: logs the cause,
-    // then ends the run with the step as its outcome, the index written with
-    // what was captured so far.
     public void Stop(string step, Exception ex) => Stop(step, ex, writeIndex: true);
 
     private void Stop(string step, Exception ex, bool writeIndex)
@@ -83,9 +55,6 @@ public sealed class InterfaceCaptureRun
             _workId, step, Captured, Failed, _clock.ElapsedMilliseconds);
     }
 
-    // Captures one window. window is its stable name ("log", "settings"); page
-    // and pageLabel name one page of a paged window, the slug for the file and
-    // the rail label for the index. Returns whether an image was written.
     public async Task<bool> CaptureAsync(nint hwnd, string window, string? page = null, string? pageLabel = null)
     {
         string name = InterfaceCaptureNames.Unique(InterfaceCaptureNames.BaseName(window, page), _taken);
@@ -113,8 +82,6 @@ public sealed class InterfaceCaptureRun
         }
     }
 
-    // Writes index.json and closes the run in the log. outcome overrides the
-    // computed one when the caller stopped the run on an error of its own.
     public void Complete(string? outcome = null)
     {
         try
@@ -133,7 +100,6 @@ public sealed class InterfaceCaptureRun
             _workId, outcome, Captured, Failed, _clock.ElapsedMilliseconds);
     }
 
-    // Every visible top-level window of this process, for the App to name.
     public static IReadOnlyList<nint> VisibleWindows() => WindowSnapshotInterop.VisibleWindowsOfThisProcess();
 
     public static string TitleOf(nint hwnd) => WindowSnapshotInterop.GetTitle(hwnd);

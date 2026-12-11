@@ -7,9 +7,6 @@ namespace Deckle.Vision;
 
 public sealed partial class ScreenCaptureService
 {
-    // Runs as an unobserved Task.Run: an exception escaping here would fault
-    // the task with IsRunning still true and Stopped never raised, so the
-    // body is caught whole and every exit passes through the finally.
     private void CaptureLoop(CancellationToken ct)
     {
         var pacer = new CapturePacer(_targetFrameRateHz, Stopwatch.Frequency);
@@ -18,15 +15,8 @@ public sealed partial class ScreenCaptureService
         bool failed = false;
         string exitReason = CaptureStopReasons.Requested;
 
-        // The incidents this loop can leave open: generic AcquireNextFrame
-        // failures, a duplication that keeps being lost, a recreate that keeps
-        // failing. Each opens one Warning, ends on one log line, and the
-        // finally below closes whatever the exit finds still open.
         var incidents = new CaptureIncidents(AcquireFailureIncidentThreshold, Stopwatch.Frequency);
 
-        // Heartbeat accumulators, allocated lazily and filled only while the
-        // Verbose|Heartbeat gate is open, so a session with no listener
-        // allocates nothing. 320 covers a 5 s window at 60 Hz with margin.
         long heartbeatWindowStartTicks = Stopwatch.GetTimestamp();
         int hbAcquired = 0;
         int hbDropped = 0;
@@ -43,10 +33,6 @@ public sealed partial class ScreenCaptureService
         {
             while (!ct.IsCancellationRequested)
             {
-                // 0 after a recovery branch released the duplication.
-                // TryRecreateDuplication retries with backoff and returns
-                // false only on cancellation or an abandoned recreate, which
-                // it has already reported.
                 if (_duplicationPtr == 0)
                 {
                     bool recreated = TryRecreateDuplication(ct, incidents, out string abandonReason);
@@ -82,9 +68,6 @@ public sealed partial class ScreenCaptureService
                     gatesRead = true;
                 }
 
-                // Checked on every iteration, timeouts and recoveries
-                // included, so a static screen reports acquired=0 instead of
-                // a silence that reads like a stalled loop.
                 if (heartbeatGateOpen)
                 {
                     EmitHeartbeatIfDue(
@@ -94,8 +77,6 @@ public sealed partial class ScreenCaptureService
                 }
                 else
                 {
-                    // Gate closed: drop any partial window so a reopened
-                    // gate does not emit a stale fragment.
                     hbAcquired = 0;
                     hbDropped = 0;
                     hbAcquireDurationsUs?.Clear();
@@ -113,8 +94,6 @@ public sealed partial class ScreenCaptureService
 
                 if (hr == ScreenCaptureInterop.DXGI_ERROR_WAIT_TIMEOUT)
                 {
-                    // Static screen: normal, not an error, and proof the
-                    // duplication answers again.
                     long timeoutTicks = Stopwatch.GetTimestamp();
                     incidents.AcquireReadable(timeoutTicks);
                     incidents.Healthy(timeoutTicks);
@@ -138,8 +117,6 @@ public sealed partial class ScreenCaptureService
                 if (hr == ScreenCaptureInterop.DXGI_ERROR_ACCESS_LOST)
                 {
                     invalidCallRecoveryAttempts = 0;
-                    // Desktop switch, mode change, DWM on/off, fullscreen
-                    // exclusive swap.
                     DeckleVisionSource.Log.AccessLostRecovering();
                     incidents.AccessLost(CaptureLossCauses.AccessLost, Stopwatch.GetTimestamp());
                     ReleaseDuplicationForRecreate();
@@ -150,9 +127,6 @@ public sealed partial class ScreenCaptureService
                     hr == ScreenCaptureInterop.DXGI_ERROR_SESSION_DISCONNECTED)
                 {
                     invalidCallRecoveryAttempts = 0;
-                    // Secure desktop (UAC, Win+L, password screensaver) or
-                    // session disconnect (RDP, "switch user"): transient, the
-                    // recreate succeeds once the interactive desktop is back.
                     DeckleVisionSource.Log.SecureDesktopRecovering(hr);
                     incidents.AccessLost(CaptureLossCauses.SecureDesktop, Stopwatch.GetTimestamp());
                     ReleaseDuplicationForRecreate();
@@ -162,12 +136,7 @@ public sealed partial class ScreenCaptureService
                 if (hr == ScreenCaptureInterop.DXGI_ERROR_INVALID_CALL)
                 {
                     invalidCallRecoveryAttempts++;
-                    // AcquireNextFrame returns INVALID_CALL while the previous
-                    // frame is still owned, and left alone it repeats forever
-                    // with no frame reaching the sampler. Release the leaked
-                    // frame; if DXGI says there was none, the duplication is
-                    // internally inconsistent, so recreate it. No backoff on
-                    // this branch: backoff_ms 0.
+                    // AcquireNextFrame returns INVALID_CALL while the previous frame is owned; release it, or recreate the duplication if none.
                     DeckleVisionSource.Log.AcquireFrameFailed(hr, 0);
                     if (invalidCallRecoveryAttempts >= MaxInvalidCallRecoveryAttempts)
                     {
@@ -196,8 +165,6 @@ public sealed partial class ScreenCaptureService
                 if (hr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_REMOVED ||
                     hr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_HUNG)
                 {
-                    // Fatal: the GPU is gone or hung. Stop and raise Stopped;
-                    // rebuilding the device is the consumer's call.
                     DeckleVisionSource.Log.DeviceLost(hr);
                     failed = true;
                     exitReason = CaptureStopReasons.DeviceLost;
@@ -207,7 +174,6 @@ public sealed partial class ScreenCaptureService
                 if (hr != 0)
                 {
                     invalidCallRecoveryAttempts = 0;
-                    // Any other error is treated as transient: back off, retry.
                     DeckleVisionSource.Log.AcquireFrameFailed(hr, ErrorBackoffMs);
                     incidents.AcquireFailed(hr, Stopwatch.GetTimestamp());
                     if (desktopResourcePtr != 0) Marshal.Release(desktopResourcePtr);
@@ -228,8 +194,6 @@ public sealed partial class ScreenCaptureService
                 incidents.AcquireReadable(readableTicks);
                 incidents.Healthy(readableTicks);
 
-                // The heartbeat counts every acquired frame; delivered marks
-                // the ones the consumer processed without throwing.
                 invalidCallRecoveryAttempts = 0;
                 bool delivered = false;
                 long sampleDurationUs = 0;
@@ -238,14 +202,9 @@ public sealed partial class ScreenCaptureService
                     long now = Stopwatch.GetTimestamp();
                     if (!pacer.TryAdmit(now))
                     {
-                        // The finally releases the frame uncopied; the
-                        // heartbeat counts it as dropped.
                         continue;
                     }
 
-                    // The duplication contract says the resource backs a
-                    // texture; a QI failure drops the frame instead of
-                    // killing the loop.
                     nint texturePtr = 0;
                     try
                     {
@@ -351,8 +310,6 @@ public sealed partial class ScreenCaptureService
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Cooperative cancellation surfacing from a wait: a requested
-            // stop, reported by the finally.
         }
         catch (Exception ex)
         {
@@ -371,9 +328,6 @@ public sealed partial class ScreenCaptureService
                 Interlocked.Read(ref _frameCount),
                 (Stopwatch.GetTimestamp() - loopStartTicks) * 1000L / Stopwatch.Frequency);
 
-            // Raise Stopped only when the loop ended on its own; Stop()
-            // cancels the token first. It carries the reason logged above,
-            // so the consumer's own milestone names the same cause.
             if (!ct.IsCancellationRequested)
             {
                 IsRunning = false;
@@ -398,14 +352,11 @@ public sealed partial class ScreenCaptureService
         }
         catch (Exception ex)
         {
-            // Per frame: the handler's failure stays Verbose and governed.
             DeckleVisionSource.Log.FrameConsumerThrewDetail(
                 ex.GetType().Name, ex.Message);
         }
     }
 
-    // Sorts the duration buffers in place for the percentiles; one sort per
-    // window stays negligible.
     private static void EmitHeartbeatIfDue(
         ref long windowStartTicks,
         ref int acquired,

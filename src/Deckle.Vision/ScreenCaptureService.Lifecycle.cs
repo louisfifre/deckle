@@ -15,8 +15,6 @@ public sealed partial class ScreenCaptureService
 
             DeckleVisionSource.Log.ScreenCaptureStarting();
 
-            // Names the step a start failure stopped at, so the failure line
-            // tells a missing monitor from a driver refusing duplication.
             string stage = "resolve_monitor";
             try
             {
@@ -34,8 +32,7 @@ public sealed partial class ScreenCaptureService
                 _isHdrSession  = match.Hdr.IsHdr;
                 _peakLuminance = match.Hdr.PeakLuminance;
 
-                // The device must live on the adapter that drives this
-                // monitor, or DuplicateOutput1 fails with E_INVALIDARG.
+                // The device must live on the adapter driving the monitor, or DuplicateOutput1 fails with E_INVALIDARG.
                 stage = "create_device";
                 _device = ScreenCaptureInterop.CreateDirect3DDevice(_adapterPtr, out int featureLevel);
                 _d3dDevicePtr = ScreenCaptureInterop.GetD3D11Device(_device);
@@ -54,8 +51,6 @@ public sealed partial class ScreenCaptureService
                 _activeDxgiFormat = desc.ModeDesc.Format;
                 _activeFormat = MapDxgiFormat(_activeDxgiFormat);
 
-                // size_bytes 0: the duplication is a handle, not a
-                // measurable allocation.
                 bool resourceDetailOpen = OperationalLogAdmission.IsScopedDetailEnabled(
                     OperationalLogActivity.Ambient,
                     DeckleResourceSource.Log,
@@ -145,17 +140,12 @@ public sealed partial class ScreenCaptureService
             loopTask = _captureLoopTask;
             cts = _cts;
 
-            // Flip the state first so a concurrent FrameArrived
-            // consumer sees IsRunning=false even before the loop
-            // actually wraps up.
             IsRunning = false;
             _sessionStarted = false;
             _captureLoopTask = null;
             _cts = null;
         }
 
-        // Cancel the loop outside the lock — Wait might re-enter
-        // via Stopped event subscribers.
         try { cts?.Cancel(); }
         catch (Exception ex)
         {
@@ -173,8 +163,6 @@ public sealed partial class ScreenCaptureService
         }
         catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OperationCanceledException))
         {
-            // Expected cooperative cancellation; age_ms spans the whole
-            // capture session.
             if (OperationalLogAdmission.IsScopedDetailEnabled(
                     OperationalLogActivity.Ambient,
                     DeckleCancellationSource.Log,
@@ -213,8 +201,6 @@ public sealed partial class ScreenCaptureService
 
             if (sessionStarted)
             {
-                // A loop that never ran (cancelled before its first
-                // iteration) wrote no reason: the stop was requested.
                 DeckleVisionSource.Log.ScreenCaptureStopped(
                     _loopExitReason ?? CaptureStopReasons.Requested, durationMs);
 

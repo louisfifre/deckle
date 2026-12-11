@@ -1,45 +1,26 @@
 namespace Deckle.Vision;
 
-// Closed vocabulary of the incidents a capture loop can leave open. It spells the
-// `incident` field of CaptureIncidentAbandoned the same way wherever it is read.
 public static class CaptureIncidentKinds
 {
-    // AcquireNextFrame kept failing (AcquireFrameIncident).
     public const string AcquireFailures = "acquire_failures";
 
-    // The duplication could not be reopened yet (DuplicationRecreateAttemptFailed).
     public const string Recreate = "recreate";
 
-    // The duplication kept being lost and reopened (CaptureAccessIncident).
     public const string AccessLoss = "access_loss";
 }
 
-// Closed vocabulary of why the duplication was lost, the `cause` field of
-// CaptureAccessIncident.
 public static class CaptureLossCauses
 {
-    // DXGI_ERROR_ACCESS_LOST: a mode change, a DWM switch, a fullscreen swap.
     public const string AccessLost = "access_lost";
 
-    // Access denied or session disconnected: the secure desktop or an RDP switch.
     public const string SecureDesktop = "secure_desktop";
 }
 
-// The incidents of one capture loop. Each is a degradation that repeats, so it
-// writes one Warning when it opens and one log line when it ends, and the
-// loop's exit closes whatever is still open: an incident that nothing declared
-// over reads as abandoned. Time comes in as a tick count so the rules can be
-// exercised without waiting.
-//
-// Only the capture loop's worker thread calls it, so it holds no lock.
 internal sealed class CaptureIncidents
 {
-    // A display that is lost this many times inside the window is flapping, not
-    // changing mode once.
     internal const int AccessLossThreshold = 4;
     internal const int AccessLossWindowMs = 30_000;
 
-    // The flapping ends once the display has stayed up this long.
     internal const int AccessQuietMs = 10_000;
 
     private readonly int _acquireThreshold;
@@ -65,10 +46,6 @@ internal sealed class CaptureIncidents
         _ticksPerSecond = ticksPerSecond;
     }
 
-    // ── Generic AcquireNextFrame failures ────────────────────────────────
-
-    // The raw attempts stay Verbose in the loop; the threshold opens one Warning
-    // with the last hr.
     internal void AcquireFailed(int hr, long nowTicks)
     {
         if (_acquireFailures == 0) _acquireStartTicks = nowTicks;
@@ -80,7 +57,6 @@ internal sealed class CaptureIncidents
         }
     }
 
-    // A readable frame, or a timeout on a static screen: the duplication answers.
     internal void AcquireReadable(long nowTicks)
     {
         if (_acquireFailures == 0) return;
@@ -92,10 +68,6 @@ internal sealed class CaptureIncidents
         ResetAcquire();
     }
 
-    // ── A duplication that keeps being lost ──────────────────────────────
-
-    // Each loss recreates the duplication and the loop goes on, so a display that
-    // flaps shows nothing but Verbose lines unless the losses are counted.
     internal void AccessLost(string cause, long nowTicks)
     {
         if (!_lossOpen
@@ -116,8 +88,6 @@ internal sealed class CaptureIncidents
         }
     }
 
-    // Called with every frame and every timeout: the incident ends once the
-    // display has stayed up for AccessQuietMs.
     internal void Healthy(long nowTicks)
     {
         if (!_lossOpen) return;
@@ -128,12 +98,8 @@ internal sealed class CaptureIncidents
         ResetLoss();
     }
 
-    // ── Duplication recreate ─────────────────────────────────────────────
-
     internal bool RecreateOpen => _recreateOpen;
 
-    // The clock starts at the first failed attempt, whether or not the incident
-    // opens, so the line that ends it always has a duration.
     internal void RecreateFailed(int attempt, long nowTicks)
     {
         if (!_recreateStarted)
@@ -145,14 +111,11 @@ internal sealed class CaptureIncidents
         _recreateAttempts = attempt;
     }
 
-    // The caller has just written the Warning that opens the incident.
     internal void RecreateOpened() => _recreateOpen = true;
 
     internal long RecreateElapsedMs(long nowTicks)
         => _recreateStarted ? ElapsedMs(_recreateStartTicks, nowTicks) : 0;
 
-    // The caller has just written the line that ends it, a recovery or a terminal
-    // Error, so the loop's exit has nothing left to close.
     internal void RecreateEnded()
     {
         _recreateAttempts = 0;
@@ -161,10 +124,6 @@ internal sealed class CaptureIncidents
         _recreateOpen = false;
     }
 
-    // ── Exit ─────────────────────────────────────────────────────────────
-
-    // The loop is over (a stop, a device lost, a crash): every incident still open
-    // gets its closing line, once.
     internal void AbandonOpen(long nowTicks)
     {
         if (_acquireOpen)

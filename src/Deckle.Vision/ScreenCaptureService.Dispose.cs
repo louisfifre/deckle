@@ -7,15 +7,10 @@ namespace Deckle.Vision;
 
 public sealed partial class ScreenCaptureService
 {
-    // Every release is best effort so one failure does not leak the rest;
-    // a failure stays a Verbose detail because the session is ending
-    // anyway and the user gets nothing different.
     private void DisposeInternals()
     {
         if (_duplicationPtr != 0)
         {
-            // Emitted before Release so the event is not lost if Release
-            // throws.
             bool resourceDetailOpen = _duplicationAcquiredTicks != 0
                 && OperationalLogAdmission.IsScopedDetailEnabled(
                     OperationalLogActivity.Ambient,
@@ -55,8 +50,6 @@ public sealed partial class ScreenCaptureService
         }
         if (_device is not null)
         {
-            // The CsWinRT projection maps IClosable to IDisposable; disposing
-            // frees the D3D11 device now instead of at finalization.
             try { (_device as IDisposable)?.Dispose(); }
             catch (Exception ex) { ReportCleanupFailure("dispose_device", ex); }
             _device = null;

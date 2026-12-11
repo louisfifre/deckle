@@ -3,26 +3,15 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Vision;
 
-/// <summary>How <see cref="FrameSampler"/> reduces the desktop frame to its
-/// grid.</summary>
 internal enum FrameSamplerPath
 {
-    /// <summary>A compute shader averages the desktop texture straight into
-    /// the grid; the full frame is never copied.</summary>
     GpuReduction,
 
-    /// <summary>The full frame is copied into a texture with a mip chain,
-    /// GenerateMips builds the pyramid, and one level is read back. Kept
-    /// until the shader path has been seen on screen.</summary>
     Legacy,
 }
 
 public sealed partial class FrameSampler
 {
-    // The path a sampler takes when its constructor is not told: the shader
-    // path, unless DECKLE_AMBIENT_SAMPLER_PATH is "legacy" in the process
-    // environment. The variable is the maintainer's way to compare both on
-    // screen without a rebuild; delete it with the legacy path.
     internal const string PathVariable = "DECKLE_AMBIENT_SAMPLER_PATH";
 
     internal static FrameSamplerPath DefaultPath { get; set; } = ResolveDefaultPath();
@@ -38,7 +27,6 @@ public sealed partial class FrameSampler
 
     private const string ShaderResourceName = "Deckle.Vision.FrameReduce.cso";
 
-    // Mirrors the cbuffer in FrameReduce.hlsl: eight uints, 32 bytes.
     [StructLayout(LayoutKind.Sequential)]
     private struct ReduceParams
     {
@@ -56,9 +44,6 @@ public sealed partial class FrameSampler
     private nint _reduceParams;
     private nint _reduceOutput;
     private nint _reduceOutputUav;
-    // Ring of staging buffers: the grid is copied into the next slot and
-    // read from the newest slot the GPU has finished, so the capture thread
-    // never waits for the frame it just submitted.
     private const int RingSize = 3;
     private readonly nint[] _ring = new nint[RingSize];
     private readonly long[] _ringTicks = new long[RingSize];
@@ -67,8 +52,6 @@ public sealed partial class FrameSampler
     private int _ringHead;
     private long _submitted;
 
-    // Set while some slot holds a frame not yet published, so a reader with
-    // nothing to finish skips the lock.
     private int _hasPending;
 
     private int BytesPerCell => _isHdr ? 8 : 4;
@@ -105,7 +88,6 @@ public sealed partial class FrameSampler
                     ScreenCaptureInterop.D3D11_SUBRESOURCE_DATA*, nint*, int>)
                 deviceVtbl[ScreenCaptureInterop.D3D11Vtbl.Device_CreateBuffer];
 
-            // The parameters never change for a sampler: immutable.
             var parameters = new ReduceParams
             {
                 SrcWidth = (uint)_sourceWidth,
@@ -125,9 +107,6 @@ public sealed partial class FrameSampler
             Marshal.ThrowExceptionForHR(createBuffer(_d3dDevice, &paramsDesc, &paramsData, &paramsBuffer));
             _reduceParams = paramsBuffer;
 
-            // Raw (byte-addressable) so the shader writes BGRA bytes or
-            // halves exactly as the readers expect them, whatever typed-UAV
-            // formats the device supports.
             var outputDesc = new ScreenCaptureInterop.D3D11_BUFFER_DESC
             {
                 ByteWidth = (uint)GridBytes,
@@ -168,9 +147,6 @@ public sealed partial class FrameSampler
         }
     }
 
-    // The buffers are a few tens of kilobytes and the closed vocabulary of
-    // the resource trace has no buffer kind, so they are not traced; the
-    // textures of the legacy path, which weigh megabytes, still are.
     private void ReleaseReductionResources()
     {
         for (int slot = 0; slot < RingSize; slot++) ReleaseAndClear(ref _ring[slot]);
@@ -189,9 +165,6 @@ public sealed partial class FrameSampler
 
     private enum ReduceOutcome { Sampled, Failed, Unsupported }
 
-    // Dispatches the reduction for one desktop texture and reads the result
-    // back. Unsupported (not Failed) when the desktop texture cannot be bound
-    // as a shader input: the caller then runs the legacy path from here on.
     private ReduceOutcome ProcessReduced(CapturedFrame frame, nint capturedTex)
     {
         unsafe
@@ -199,19 +172,12 @@ public sealed partial class FrameSampler
             var deviceVtbl = *(nint**)_d3dDevice;
             var ctxVtbl = *(nint**)_d3dContext;
 
-            // Null desc: the view takes the texture's own format. The
-            // duplication texture is not guaranteed to allow shader reads;
-            // a refusal here is the signal to fall back.
             var createSrv = (delegate* unmanaged<nint, nint, void*, nint*, int>)
                 deviceVtbl[ScreenCaptureInterop.D3D11Vtbl.Device_CreateShaderResourceView];
             nint srv;
             int srvHr = createSrv(_d3dDevice, capturedTex, null, &srv);
             if (srvHr != 0)
             {
-                // A lost device refuses every call, so its refusal says
-                // nothing of the texture: falling back on it left the legacy
-                // path without its textures. The capture loop stops on the
-                // lost device at its next acquire.
                 if (srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_REMOVED
                     || srvHr == ScreenCaptureInterop.DXGI_ERROR_DEVICE_HUNG)
                 {
@@ -247,9 +213,6 @@ public sealed partial class FrameSampler
                 setUavs(_d3dContext, 0, 1, &uav, &keepCounts);
                 dispatch(_d3dContext, (uint)_gridCols, (uint)_gridRows, 1);
 
-                // The device and its context belong to the capture service:
-                // leave nothing bound, least of all the desktop texture the
-                // duplication must be free to reuse.
                 nint none = 0;
                 setUavs(_d3dContext, 0, 1, &none, &keepCounts);
                 setResources(_d3dContext, 0, 1, &none);
@@ -271,33 +234,16 @@ public sealed partial class FrameSampler
             _ringPending[slot] = true;
             Volatile.Write(ref _hasPending, 1);
 
-            // The very first frame is waited for, as the legacy path did: a
-            // still screen delivers no second frame to read it late. Every
-            // later frame is read if the GPU is done and left for the next
-            // call if not.
             return DrainRing(wait: _latestSample is null);
         }
     }
 
-    // Publishes the newest finished frame in the ring and drops the older
-    // ones it supersedes. A slot the GPU has not finished answers
-    // WAS_STILL_DRAWING at once (DO_NOT_WAIT) and stays pending for a later
-    // call; with `wait`, the newest slot is mapped without the flag and
-    // blocks.
-    //
-    // One frame of latency is the price: the frame submitted a moment ago is
-    // usually still in flight, so the sample published is the one before it,
-    // about one capture interval old. Lamps are fed at 50 Hz, one colour per
-    // 20 ms, so a frame of lateness at 60 Hz or more is below what they show.
-    // Caller holds _lock.
     private unsafe ReduceOutcome DrainRing(bool wait)
     {
         var ctxVtbl = *(nint**)_d3dContext;
         var map = (delegate* unmanaged<nint, nint, uint, uint, uint, ScreenCaptureInterop.D3D11_MAPPED_SUBRESOURCE*, int>)
             ctxVtbl[ScreenCaptureInterop.D3D11Vtbl.Context_Map];
 
-        // Walk the pending slots from the newest down: `below` is the
-        // sequence of the last slot found unfinished.
         long below = long.MaxValue;
         bool newest = true;
         while (true)
@@ -325,8 +271,6 @@ public sealed partial class FrameSampler
             }
             if (hr != 0)
             {
-                // Drop the slot so a persistent error is not retried by
-                // every reader.
                 _ringPending[slot] = false;
                 Volatile.Write(ref _hasPending, AnyPending() ? 1 : 0);
                 Volatile.Write(ref _lastFailure, new FrameFailure("sampler_map", hr, "", ""));
@@ -346,7 +290,6 @@ public sealed partial class FrameSampler
                 unmap(_d3dContext, _ring[slot], 0);
             }
 
-            // Everything older than the frame just published is stale.
             long published = _ringSequence[slot];
             for (int i = 0; i < RingSize; i++)
             {
@@ -363,12 +306,7 @@ public sealed partial class FrameSampler
         return false;
     }
 
-    /// <summary>Finishes a frame whose read was left for later, so the last
-    /// frame before the screen goes still is not stranded in the ring: DXGI
-    /// delivers nothing more until something changes, so no later Process
-    /// would pick it up. Call it on the capture loop's thread only, as
-    /// <see cref="ScreenCaptureService.FrameWaitTimedOut"/> is raised; it
-    /// never waits for the GPU.</summary>
+    // DXGI delivers no frame until the screen changes, so finish a deferred frame on FrameWaitTimedOut or it is stranded.
     public void CompletePending()
     {
         if (Volatile.Read(ref _hasPending) == 0) return;
@@ -387,7 +325,6 @@ public sealed partial class FrameSampler
         }
     }
 
-    // Turns a mapped grid into the published sample; shared by both paths.
     private void PublishMapped(long timestampTicks, in ScreenCaptureInterop.D3D11_MAPPED_SUBRESOURCE mapped)
     {
         double elapsedSeconds = _lastProcessedTicks == 0
@@ -403,8 +340,6 @@ public sealed partial class FrameSampler
 
     private void LogPathSelected()
     {
-        // Written when the path changes, not at each sampler build (a
-        // resize or a format change rebuilds the sampler).
         int path = (int)_path;
         if (Interlocked.Exchange(ref _lastLoggedPath, path) == path) return;
 

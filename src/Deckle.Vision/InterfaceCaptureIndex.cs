@@ -3,28 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Vision;
 
-// ── InterfaceCaptureIndex ─────────────────────────────────────────────────────
-//
-// The index.json beside the images of one interface capture: what each file
-// shows, so a reader that never saw the screen knows which window and which
-// page it looks at, and at what size. A capture that failed is listed too,
-// with the step that failed, so a missing file reads as a failure and not as
-// a window that was never open.
-//
-//   {
-//     "capturedAt": "2026-11-07T22:10:03+01:00",
-//     "technique": "Windows.Graphics.Capture",
-//     "captures": [
-//       { "file": "settings-recording.png", "window": "settings",
-//         "page": "Recording", "title": "Deckle Settings",
-//         "width": 1920, "height": 2880 }
-//     ],
-//     "failures": [ { "name": "hud", "step": "first_frame", "error": "TimeoutException" } ]
-//   }
-//
-// Width and height are physical pixels, the size of the image. Written by
-// hand with Utf8JsonWriter: the shape is the contract, and a writer keeps it
-// visible here rather than in serializer attributes.
 public sealed class InterfaceCaptureIndex
 {
     public const string Technique = "Windows.Graphics.Capture";
@@ -47,8 +25,6 @@ public sealed class InterfaceCaptureIndex
         using (var json = new Utf8JsonWriter(buffer, new JsonWriterOptions
         {
             Indented = true,
-            // Window titles and page labels are French as often as not: keep
-            // their letters readable instead of \u escapes.
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         }))
         {
@@ -87,11 +63,7 @@ public sealed class InterfaceCaptureIndex
     }
 }
 
-// One image. Page is the rail label of a settings page, null for a window
-// captured whole.
 public sealed record InterfaceCaptureEntry(
     string File, string Window, string? Page, string Title, int Width, int Height);
 
-// One capture that produced no image: the file name it would have had, the
-// step that failed and the exception type.
 public sealed record InterfaceCaptureFailure(string Name, string Step, string Error);

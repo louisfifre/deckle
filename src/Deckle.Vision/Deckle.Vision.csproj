@@ -4,15 +4,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Not a WinUI XAML library: UseWinUI stays off because
-         Deckle.Vision uses headless WinRT APIs only. -->
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Precompiled by fxc from FrameReduce.hlsl and embedded: no shader
-         compiler is needed at build or run time. -->
     <EmbeddedResource Include="Shaders\FrameReduce.cso" LogicalName="Deckle.Vision.FrameReduce.cso" />
   </ItemGroup>
 
@@ -27,9 +23,6 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- EventSource [Event] parameters use snake_case so the ETW
-         payload keys land directly in the JSONL output and must
-         match the ETW manifest. -->
     <NoWarn>$(NoWarn);IDE1006</NoWarn>
   </PropertyGroup>
 </Project>

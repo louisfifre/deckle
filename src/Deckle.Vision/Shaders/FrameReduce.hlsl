@@ -1,26 +1,3 @@
-// FrameReduce.hlsl — averages the desktop texture straight into the sampling
-// grid, one thread group per grid cell, so the full-size frame is read once
-// and never copied.
-//
-// The mean is plain arithmetic on the stored values, in whatever space the
-// texture holds them: gamma-encoded bytes for BGRA8, linear scRGB for FP16.
-// That is what the mip chain it replaces did (GenerateMips on a UNORM,
-// non-sRGB format averages 2x2 blocks of raw values), so the grid keeps its
-// meaning and AmbientZoneSampler needs no change.
-//
-// Cell (cx, cy) covers source columns [cx*W/cols, (cx+1)*W/cols) and rows
-// [cy*H/rows, (cy+1)*H/rows): the grid is stretched over the whole frame, as
-// the mip chain's normalised sampling stretched it.
-//
-// Output is a raw byte buffer laid out like the staging texture the readers
-// expect, row-major: 4 bytes per cell (B, G, R, A) in SDR, 8 bytes (four
-// halves R, G, B, A) in HDR.
-//
-// Compiled bytecode is committed beside this file as FrameReduce.cso and
-// embedded in Deckle.Vision. After any edit, rebuild it from this folder:
-//
-//   fxc /nologo /T cs_5_0 /E main /O3 /Fo FrameReduce.cso FrameReduce.hlsl
-
 cbuffer Params : register(b0)
 {
     uint SrcWidth;
@@ -76,7 +53,6 @@ void main(uint3 cell : SV_GroupID, uint3 lane : SV_GroupThreadID, uint index : S
 
     if (IsHdr != 0)
     {
-        // Halves keep the sign and the range above 1.0 that scRGB carries.
         uint r = f32tof16(mean.r);
         uint g = f32tof16(mean.g);
         uint b = f32tof16(mean.b);

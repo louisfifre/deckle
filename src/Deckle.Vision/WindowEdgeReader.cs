@@ -7,35 +7,10 @@ using static Deckle.Vision.ScreenCaptureInterop;
 
 namespace Deckle.Vision;
 
-// ── WindowEdgeReader ──────────────────────────────────────────────────────────
-//
-// The pixels of one edge of one window, each time the window draws: the strip
-// under the faded taskbar continues the edge of the maximized app beside it.
-//
-// Why the window's own frame, not the screen. The screen along the edge shows
-// whatever lies there: during Windows' maximize animation the wallpaper or the
-// window below, and a flyout sliding over the edge. Reading it meant waiting
-// out animations and comparing colours (the strip's former holds). The
-// capture of the window hands over what the window itself draws, whatever is
-// in front of it and wherever DWM is animating it, so every frame read is the
-// app's own colour. Windows.Graphics.Capture is the API Microsoft ships for
-// it; WindowSnapshot already uses it for one image (its header weighs the
-// other techniques).
-//
-// Cost: one GPU copy of a one-pixel line per frame the window presents, and a
-// map of that line. Every frame is read: Windows sends one only when the
-// window draws, and a frame dropped to save a read can be the last one, the
-// edge then left at a colour it no longer shows (seen in the trial: the black
-// of a window just maximized, before it painted its new area). The caller
-// spaces out what it does with them.
-//
-// The callback runs on the capture's own thread, never the caller's.
 public sealed class WindowEdgeReader : IDisposable
 {
     public enum Side { Bottom, Top, Left, Right }
 
-    // One device and one immediate context for every reader: the context is
-    // not thread-safe, and each reader's frames arrive on its own thread.
     private static readonly object DeviceGate = new();
     private static IDirect3DDevice? _device;
     private static nint _nativeDevice;
@@ -50,7 +25,6 @@ public sealed class WindowEdgeReader : IDisposable
     private uint _stagingLength;
     private bool _disposed;
 
-    // Windows let the capture run without its yellow border round the app.
     public bool Borderless { get; }
 
     private WindowEdgeReader(GraphicsCaptureItem item, Side side, Action<uint[]> onEdge)
@@ -64,15 +38,11 @@ public sealed class WindowEdgeReader : IDisposable
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041)) _session.IsCursorCaptureEnabled = false;
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
         {
-            // Without it Windows draws a yellow border round the app while the
-            // capture runs. WindowSnapshot asks for the right once a process.
             try { _session.IsBorderRequired = false; Borderless = true; } catch (Exception) { }
         }
         _session.StartCapture();
     }
 
-    // Starts reading hwnd's side. Throws when Windows refuses the capture
-    // (a window that is gone, no Direct3D device).
     public static WindowEdgeReader Start(nint hwnd, Side side, Action<uint[]> onEdge)
     {
         lock (DeviceGate)
@@ -93,8 +63,6 @@ public sealed class WindowEdgeReader : IDisposable
         return new WindowEdgeReader(WindowSnapshotInterop.CreateItemForWindow(hwnd), side, onEdge);
     }
 
-    // Asks once a process for the right to capture without the yellow
-    // border. An unpackaged app is granted it on Windows 11 without a prompt.
     public static Task RequestBorderlessAsync() => WindowSnapshot.RequestBorderlessOnceAsync();
 
     private void OnFrameArrived(Direct3D11CaptureFramePool pool, object args)
@@ -108,7 +76,6 @@ public sealed class WindowEdgeReader : IDisposable
             SizeInt32 size = frame.ContentSize;
             if (size.Width != _poolSize.Width || size.Height != _poolSize.Height)
             {
-                // The window changed size: the next frames come at the new one.
                 _poolSize = size;
                 _pool.Recreate(_device!, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, size);
             }
@@ -118,8 +85,6 @@ public sealed class WindowEdgeReader : IDisposable
         if (line is not null) _onEdge(line);
     }
 
-    // Copies the edge line of the frame into a staging texture and maps it.
-    // Under DeviceGate.
     private unsafe uint[]? ReadLine(IDirect3DSurface surface, uint width, uint height)
     {
         bool horizontal = _side is Side.Bottom or Side.Top;
@@ -169,7 +134,6 @@ public sealed class WindowEdgeReader : IDisposable
             {
                 var pixels = new uint[length];
                 byte* row = (byte*)mapped.pData;
-                // A horizontal line is one row; a vertical one is a pixel per row.
                 for (uint i = 0; i < length; i++)
                     pixels[i] = (horizontal ? ((uint*)row)[i] : *(uint*)(row + i * mapped.RowPitch)) & 0x00FFFFFF;
                 return pixels;

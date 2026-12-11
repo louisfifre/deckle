@@ -4,16 +4,8 @@ using WinRT;
 
 namespace Deckle.Vision;
 
-// Raw interop for the capture pipeline: monitor resolution, the D3D11
-// device and its WinRT wrapper, DXGI adapter / output walks, HDR detection
-// and Output Duplication.
-//
-// PreserveSig=false P/Invokes throw COMException with the HRESULT kept;
-// ScreenCaptureService catches and logs.
 internal static partial class ScreenCaptureInterop
 {
-    // ── HMONITOR ─────────────────────────────────────────────────────────────
-
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
     {
@@ -30,8 +22,6 @@ internal static partial class ScreenCaptureInterop
         public int Bottom;
     }
 
-    // CbSize must hold the struct size before the call: GetMonitorInfoW
-    // reads it to tell MONITORINFOEXW from MONITORINFO.
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private unsafe struct MONITORINFOEXW
     {
@@ -39,7 +29,7 @@ internal static partial class ScreenCaptureInterop
         public RECT  RcMonitor;
         public RECT  RcWork;
         public uint  DwFlags;
-        public fixed char SzDevice[32]; // CCHDEVICENAME = 32
+        public fixed char SzDevice[32];
     }
 
     private const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
@@ -60,16 +50,9 @@ internal static partial class ScreenCaptureInterop
 
     public static nint GetPrimaryMonitor()
     {
-        // The primary monitor's origin is always (0,0) on the virtual
-        // desktop, whatever the layout.
         return MonitorFromPoint(new POINT { X = 0, Y = 0 }, MONITOR_DEFAULTTOPRIMARY);
     }
 
-    /// <param name="DeviceName">Win32 device name, e.g. "\\\\.\\DISPLAY1". Stable
-    /// across reboots for a given physical port + GPU, which is why it is the
-    /// persisted key.</param>
-    /// <param name="X">Virtual-desktop x-origin in pixels.</param>
-    /// <param name="Y">Virtual-desktop y-origin in pixels.</param>
     public sealed record MonitorInfo(
         nint    Handle,
         string  DeviceName,
@@ -79,10 +62,6 @@ internal static partial class ScreenCaptureInterop
         int     Width,
         int     Height);
 
-    /// <summary>
-    /// A snapshot in the order Windows reports the monitors; call again
-    /// after a display configuration change.
-    /// </summary>
     public static IReadOnlyList<MonitorInfo> EnumerateMonitors()
     {
         var monitors = new List<MonitorInfo>(4);
@@ -106,14 +85,13 @@ internal static partial class ScreenCaptureInterop
                 Y:          info.RcMonitor.Top,
                 Width:      info.RcMonitor.Right - info.RcMonitor.Left,
                 Height:     info.RcMonitor.Bottom - info.RcMonitor.Top));
-            return true; // keep enumerating
+            return true;
         }
 
         EnumDisplayMonitors(0, 0, Callback, 0);
         return monitors;
     }
 
-    // For the log only: "unknown" when Windows no longer knows the handle.
     public static string GetMonitorDeviceName(nint hMonitor)
     {
         var info = new MONITORINFOEXW { CbSize = Marshal.SizeOf<MONITORINFOEXW>() };
@@ -121,10 +99,6 @@ internal static partial class ScreenCaptureInterop
         unsafe { return new string(info.SzDevice); }
     }
 
-    /// <summary>
-    /// Returns 0 when no attached monitor has that device name; the caller
-    /// falls back to <see cref="GetPrimaryMonitor"/>.
-    /// </summary>
     public static nint FindMonitorByDeviceName(string deviceName)
     {
         foreach (var m in EnumerateMonitors())
