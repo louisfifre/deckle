@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Hosting.Tests;
 
-// An app of the suite hands off at its start only when it runs from the
-// current\ folder of an installed copy whose next\ holds a complete build of
-// the same app: a false positive would make a checkout's build exit at every
-// start, and a build of another app in next\ must never be swapped in.
 [Trait("Category", "integration")]
 public sealed class StagedUpdateTests : IDisposable
 {

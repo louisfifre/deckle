@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Hosting.Tests;
 
-// The system's capture of the self-check's off-screen window came back white
-// save the caption buttons on 28 November. These pin what is told void and what
-// is not, on synthetic pixels.
 public class CaptureFlatnessTests
 {
     private const int Width = 2400;
@@ -37,7 +34,6 @@ public class CaptureFlatnessTests
     public void Measure_TellsVoidAWhiteFrameWithASmallBlockWhereTheCaptionButtonsAre()
     {
         byte[] frame = Frame(Width, Height, 255, 255, 255);
-        // About 356 pixels at the top right, as the caption buttons were.
         for (int y = 20; y < 24; y++)
             for (int x = Width - 110; x < Width - 21; x++)
                 Set(frame, Width, x, y, 0x80, 0x80, 0x80);
@@ -69,7 +65,6 @@ public class CaptureFlatnessTests
     public void Measure_DoesNotTellVoidAFrameWithOnePercentOfScatteredOtherPixels()
     {
         byte[] frame = Frame(Width, Height, 255, 255, 255);
-        // Every hundredth pixel of the interior is another colour.
         for (int n = 0; n < Width * Height; n += 100)
         {
             int x = n % Width, y = n / Width;
@@ -88,7 +83,6 @@ public class CaptureFlatnessTests
     public void Measure_LeavesTheBorderOut()
     {
         byte[] frame = Frame(200, 100, 10, 20, 30);
-        // A ring of another colour in the border (4 pixels at this size).
         for (int x = 0; x < 200; x++)
             for (int y = 0; y < 4; y++)
                 Set(frame, 200, x, y, 255, 0, 0);

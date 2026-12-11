@@ -3,13 +3,8 @@ using Xunit;
 
 namespace Deckle.Hosting.Tests;
 
-// Pins the rules of the self-check that decide whether the maintainer's data is
-// safe and whether a run passes: the data-root gate, the verdict of the report,
-// the reading of the run's log and the microphone classification. The mode that
-// opens real windows is run by scripts/self-check.ps1, not here.
 public class SelfCheckTests
 {
-    // The windows of the composition the tests stand for: the published Deckle's.
     private static readonly SelfCheckWindows Catalog = new(
         ["settings", "log", "transcribe-rewrite", "paste-to-folder", "mail", "folders", "projects"],
         ["settings", "transcribe-rewrite", "paste-to-folder", "mail", "folders", "projects"]);
@@ -18,8 +13,6 @@ public class SelfCheckTests
         => new(outcome, stage, "E_NOTFOUND", "0x80070490");
 
     private const string DefaultRoot = @"C:\Users\someone\AppData\Local\Deckle";
-
-    // ── The data-root gate ───────────────────────────────────────────────────
 
     [Theory]
     [InlineData(null)]
@@ -60,15 +53,12 @@ public class SelfCheckTests
 
     [Theory]
     [InlineData(@"C:\Temp\deckle-self-check\run1\data")]
-    // A sibling whose name starts like the default root is not inside it.
     [InlineData(@"C:\Users\someone\AppData\Local\Deckle-self-check")]
     [Trait("Category", "unit")]
     public void Gate_AllowsARootOfItsOwn(string variable)
     {
         Assert.True(SelfCheckDataRootGate.Evaluate(variable, DefaultRoot).Allowed);
     }
-
-    // ── The verdict ──────────────────────────────────────────────────────────
 
     private static SelfCheckReport PassingReport()
     {
@@ -129,10 +119,6 @@ public class SelfCheckTests
         Assert.Equal("failed", report.Outcome);
     }
 
-    // ── The bench's figures ──────────────────────────────────────────────────
-
-    // A machine without the runtime or a model is a fact about it: the take the
-    // bench asked for is reported skipped, and the run still passes.
     [Fact]
     [Trait("Category", "unit")]
     public void Verdict_WarnsWhenTheBenchDictationWasSkipped()
@@ -165,7 +151,6 @@ public class SelfCheckTests
         Assert.Contains(report.Failures, f => f.StartsWith("dictation"));
     }
 
-    // The bench reads these names from the file: renaming one breaks every saved pass.
     [Fact]
     [Trait("Category", "unit")]
     public void Report_WritesTheBenchFiguresUnderTheirContractNames()
@@ -197,8 +182,6 @@ public class SelfCheckTests
         Assert.True(footprint.Handles > 0);
     }
 
-    // The overflow of 0.87.14 killed the process on one page: what is left on
-    // disk is a report that did not complete, with the page it was opening.
     [Fact]
     [Trait("Category", "regression")]
     public void Verdict_FailsAndNamesThePageWhenTheRunDidNotComplete()
@@ -213,8 +196,6 @@ public class SelfCheckTests
         Assert.Contains(report.Failures, f => f.Contains("settings/diagnostics"));
     }
 
-    // The taskbar showed the generic icon on every window (ExeIconBugNotes.md):
-    // an icon the run could not find is a failure, never an empty image.
     [Fact]
     [Trait("Category", "regression")]
     public void Verdict_FailsAndNamesTheSourceWhenATaskbarIconIsMissing()
@@ -242,9 +223,6 @@ public class SelfCheckTests
         Assert.Contains(report.Failures, f => f.StartsWith("settings/ambient"));
     }
 
-    // Projects' P1 threw "The page does not show the highest tag as the
-    // version." and the report called it a navigation that did not complete
-    // (2026-11-24): a step that threw is named by what it threw.
     [Fact]
     [Trait("Category", "regression")]
     public void Verdict_NamesWhatAFailedStepThrewRatherThanANavigationTimeout()
@@ -273,7 +251,6 @@ public class SelfCheckTests
         Assert.Equal("failed", report.Outcome);
     }
 
-    // The Autocorrect group's flyout stayed open over the Diagnostics image.
     [Fact]
     [Trait("Category", "regression")]
     public void Verdict_FailsWhenAnImageWasTakenWithAPopupOpen()
@@ -319,7 +296,6 @@ public class SelfCheckTests
         Assert.Contains(report.Failures, f => f.StartsWith(window));
     }
 
-    // portaudio.dll beside the wrong folder: the library did not load.
     [Fact]
     [Trait("Category", "regression")]
     public void Verdict_FailsWhenTheNativeMicrophoneLibraryDidNotLoad()
@@ -351,9 +327,6 @@ public class SelfCheckTests
         Assert.Single(report.Warnings);
     }
 
-    // deploy-prod of v0.129.0 and v0.130.0 failed on a machine with no
-    // microphone: the probe's own MicrophoneOpenFailed line failed the run that
-    // the verdict had only warned about.
     [Theory]
     [InlineData("resolve", SelfCheckMicrophone.DeviceMissing)]
     [InlineData("open", SelfCheckMicrophone.DeviceBusy)]
@@ -438,8 +411,6 @@ public class SelfCheckTests
         Assert.Equal("settings/home", read.Current);
     }
 
-    // ── The target (--only) ──────────────────────────────────────────────────
-
     [Theory]
     [InlineData("mail", "mail", null)]
     [InlineData("settings", "settings", null)]
@@ -461,7 +432,6 @@ public class SelfCheckTests
         Assert.Equal(view, target.View);
     }
 
-    // A mistyped target must refuse the run, and say what it could have been.
     [Theory]
     [InlineData("")]
     [InlineData("setings")]
@@ -485,9 +455,6 @@ public class SelfCheckTests
         Assert.Contains("<window>/<view>", reason);
     }
 
-    // A walk whose states build on each other: a full walk photographs them
-    // all; a targeted one reaches the states before its target without a
-    // picture, photographs the target, and is then done.
     [Fact]
     [Trait("Category", "unit")]
     public void WalkGate_PhotographsEveryStateOfAFullWalkAndNeverEndsIt()
@@ -533,7 +500,6 @@ public class SelfCheckTests
     {
         Assert.Null(SelfCheckTarget.ReadArgument(["Deckle.exe", "--self-check", @"C:\out"]));
         Assert.Equal("mail", SelfCheckTarget.ReadArgument(["Deckle.exe", "--self-check", @"C:\out", "--only", "mail"]));
-        // The flag with nothing after it is a target that names nothing, not a full run.
         Assert.Equal("", SelfCheckTarget.ReadArgument(["Deckle.exe", "--self-check", @"C:\out", "--only"]));
     }
 
@@ -590,10 +556,6 @@ public class SelfCheckTests
         Assert.Contains(report.Failures, f => f.StartsWith("mail"));
     }
 
-    // ── The images ───────────────────────────────────────────────────────────
-
-    // RenderTargetBitmap hands over premultiplied BGRA with a transparent page
-    // background: the image must come out opaque, on the surface's colour.
     [Fact]
     [Trait("Category", "unit")]
     public void Flatten_PutsTransparentPixelsOnTheSurfaceAndKeepsOpaqueOnes()
@@ -601,8 +563,8 @@ public class SelfCheckTests
         var surface = Windows.UI.Color.FromArgb(255, 0xF9, 0xF9, 0xF9);
         byte[] bgra =
         [
-            0, 0, 0, 0,          // transparent
-            10, 20, 30, 255,     // opaque, kept
+            0, 0, 0, 0,
+            10, 20, 30, 255,
         ];
 
         ElementImage.FlattenOnto(bgra, surface);
@@ -610,20 +572,15 @@ public class SelfCheckTests
         Assert.Equal(new byte[] { 0xF9, 0xF9, 0xF9, 255, 10, 20, 30, 255 }, bgra);
     }
 
-    // A page is rendered at its own bounds, its title against the image's
-    // edge: the margin gives it the room it has in the window.
     [Fact]
     [Trait("Category", "unit")]
     public void Pad_SurroundsTheImageWithTheSurfaceAndKeepsItsPixelsInPlace()
     {
         var surface = Windows.UI.Color.FromArgb(255, 3, 2, 1);
-        // Two pixels side by side.
         byte[] bgra = [10, 20, 30, 255, 40, 50, 60, 255];
 
         byte[] padded = ElementImage.Pad(bgra, width: 2, height: 1, margin: 1, surface);
 
-        // 4 wide, 3 high: a row of surface, the image between two surface
-        // pixels, a row of surface.
         byte[] s = [1, 2, 3, 255];
         Assert.Equal(
             [.. s, .. s, .. s, .. s,
@@ -637,7 +594,6 @@ public class SelfCheckTests
     public void Flatten_AddsTheSurfaceInProportionToWhatTheAlphaLetsThrough()
     {
         var surface = Windows.UI.Color.FromArgb(255, 200, 200, 200);
-        // Premultiplied half-covered black: colour 0, alpha 128.
         byte[] bgra = [0, 0, 0, 128];
 
         ElementImage.FlattenOnto(bgra, surface);
@@ -658,8 +614,6 @@ public class SelfCheckTests
         Assert.Equal("failed", report.Outcome);
         Assert.Contains(report.Failures, f => f.Contains("empty"));
     }
-
-    // ── The run's log ────────────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
