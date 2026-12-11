@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Taskbar;
 
-// Taskbar module provider. Two pieces write here: the tray icon promoter (and
-// its registry watcher) and the native engine host. Counts and codes
-// only: an icon's name, path or publisher never reaches a line, since they
-// tell what the person runs.
 [EventSource(Name = "Deckle-Taskbar")]
 public sealed class DeckleShellTaskbarSource : DeckleEventSource
 {
@@ -14,9 +10,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
 
     private DeckleShellTaskbarSource() { }
 
-    // ── Event IDs ─────────────────────────────────────────────────────────────
-    // Sequential from 1. IDs are public in the ETW manifest; do not reuse an
-    // ID after deleting an event.
     public const int EvtTrayPromotionStarted         = 1;
     public const int EvtTrayPromotionStartedDetail   = 2;
     public const int EvtTrayPromotionStopped         = 3;
@@ -27,7 +20,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     public const int EvtTrayWatcherStateChanged      = 8;
     public const int EvtTrayWatcherFailed            = 9;
     public const int EvtTraySnapshotUnreadable       = 10;
-    // 11 to 14 belonged to the Recommended section policy, removed; not reused.
     public const int EvtSettingsLoadWarning          = 15;
     public const int EvtSettingsLoadError            = 16;
     public const int EvtExplorerRestartReapplyFailed = 17;
@@ -36,7 +28,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     public const int EvtNativeEngineDisconnected     = 20;
     public const int EvtNativeEngineUnavailable      = 21;
     public const int EvtNativeEngineNote             = 22;
-    // 23 retired: NativeEngineDetail (the DLL's Verbose trace, 2026-11-21).
     public const int EvtNativeEngineWarning          = 24;
     public const int EvtNativeEngineError            = 25;
     public const int EvtTaskbarPartsChanged          = 26;
@@ -60,13 +51,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     public const int EvtTaskbarPipeLineFailed        = 44;
     public const int EvtTaskbarEngineUnsupported     = 45;
 
-    // ── Tray icon promotion ───────────────────────────────────────────────────
-    //
-    // Started and Stopped bracket the time the promoter holds the icons on the
-    // bar: Started when the first Apply of a run takes hold, Stopped when a
-    // Restore gives the icons back. Quitting Deckle restores nothing, so a log
-    // that ends on Started and then the shutdown milestone is the normal case.
-
     [Event(EvtTrayPromotionStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -77,9 +61,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayPromotionStarted);
     }
 
-    // trigger: setting (the page turned it on), startup or explorer_restart.
-    // snapshot: taken (this run recorded what the icons held) or kept (an
-    // earlier run's record is still the one to give back).
     [Event(EvtTrayPromotionStartedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -110,9 +91,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         WriteEvent(EvtTrayPromotionStoppedDetail, written, icons);
     }
 
-    // A pass that wrote something after the first one (the watcher's, or an
-    // Apply on a running promoter). A pass that writes nothing logs nothing, so
-    // an idle key, Deckle's own write included, leaves no trace.
     [Event(EvtTrayIconsPromotedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -123,10 +101,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         WriteEvent(EvtTrayIconsPromotedDetail, trigger, promoted, icons);
     }
 
-    // One Warning per incident: a run of failed passes opens it, the first
-    // pass that goes through closes it (TrayPassRecovered). trigger: setting,
-    // startup, explorer_restart, watcher or restore. error is an exception type,
-    // key-missing or watcher-stopped.
     [Event(EvtTrayPassFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -146,7 +120,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayPassRecovered);
     }
 
-    // state: started, stopped, restarting or callback_failed:<exception type>.
     [Event(EvtTrayWatcherStateChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -157,9 +130,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         WriteEvent(EvtTrayWatcherStateChanged, state);
     }
 
-    // step: open (error key-missing), arm (the Win32 error code) or watch (an
-    // exception type). Written once per loss: the promoter restarts a lost
-    // watcher once, and a restart that fails again ends the chain.
     [Event(EvtTrayWatcherFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -169,8 +139,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayWatcherFailed, step, error);
     }
 
-    // backup: kept (the unreadable file was copied to .bak) or an exception
-    // type when even the copy failed.
     [Event(EvtTraySnapshotUnreadable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -180,8 +148,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTraySnapshotUnreadable, ex_type, backup);
     }
 
-    // The App relays an Explorer restart to the promoter inside the tray
-    // window's message handler, where an exception must never escape.
     [Event(EvtExplorerRestartReapplyFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -191,9 +157,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtExplorerRestartReapplyFailed, ex_type, ex_message);
     }
 
-    // ── Settings store ────────────────────────────────────────────────────────
-
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -212,14 +175,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);
     }
 
-    // ── Native engine (the DLL inside explorer) ───────────────────────────────
-    //
-    // The DLL cannot write to Deckle's log: it sends its records over the pipe
-    // and NativeLogRelay re-emits them here, at the level the DLL gave them.
-    // Injected and Disconnected bracket one DLL's stay in explorer, Connected
-    // sits between them; the explorer process id pairs a stay in the file alone.
-
-    // trigger: startup, explorer_restart or retry.
     [Event(EvtNativeEngineInjected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -240,11 +195,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineConnected, explorer_pid, protocol);
     }
 
-    // outcome: parked (the DLL restored everything and stays in its target,
-    // idle, for the next Deckle), unloaded (it left its target, which happens
-    // only when XAML Diagnostics never answered there) or lost (the pipe closed
-    // with no word, as when explorer exits or a copy is refused because another
-    // engine serves its target).
     [Event(EvtNativeEngineDisconnected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -255,7 +205,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineDisconnected, outcome);
     }
 
-    // step: the injection step that failed. error: its Win32 error code.
     [Event(EvtNativeEngineUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -292,14 +241,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineError, name, text, fields);
     }
 
-    // ── Customization (what the settings ask of the engine) ───────────────────
-    //
-    // The stay of the engine in a process is bracketed by Injected and
-    // Disconnected above. These say what the person asked for while it stays.
-    // Parts are spelled background, compact_tray, compact_clock and start_menu.
-
-    // parts: the parts now asked for, comma separated, or none. One line per
-    // change of the set, so a log read later shows what was on and since when.
     [Event(EvtTaskbarPartsChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -310,9 +251,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPartsChanged, parts);
     }
 
-    // The machine cannot host the engine, so Deckle never starts it and the page
-    // shows its controls off. reason: windows_before_11 or arm64. Said once per
-    // run, on the first turn.
     [Event(EvtTaskbarEngineUnsupported,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -323,8 +261,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarEngineUnsupported, reason);
     }
 
-    // A part that is on but asks nothing of the engine. reason: taskbar_horizontal
-    // (the compact tray is written for a vertical bar).
     [Event(EvtTaskbarPartSkipped,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -335,9 +271,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPartSkipped, part, reason);
     }
 
-    // One Warning per incident: a part the engine cannot hold opens it, the
-    // first status without the problem closes it (TaskbarPartProblemEnded).
-    // problem: not_applied, contested or error.
     [Event(EvtTaskbarPartNotInEffect,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -357,8 +290,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPartProblemEnded, part);
     }
 
-    // target: explorer or start_menu. The DLL left with the pipe, not with its
-    // own word, so what it changed may still be in force until the target exits.
     [Event(EvtTaskbarEngineStopUnconfirmed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -368,11 +299,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarEngineStopUnconfirmed, target);
     }
 
-    // target: explorer or start_menu. resident: the versioned folder of the
-    // engine that answered, which an earlier Deckle left parked in the target.
-    // offered: this Deckle's. The resident build keeps running until the
-    // target restarts: XAML Diagnostics are never initialized twice in one
-    // process, so a newer copy cannot take its place.
+    // XAML Diagnostics are never initialized twice in one process, so a newer engine cannot replace the resident one.
     [Event(EvtNativeEngineBuildMismatch,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -382,11 +309,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineBuildMismatch, target, resident, offered);
     }
 
-    // target: explorer or start_menu. The process died quick_losses times in
-    // a row, each within window_seconds of receiving the engine, so Deckle
-    // stops sending it: one more injection would only kill it again. Windows
-    // runs its own taskbar until Deckle restarts, and the page marks the
-    // parts that are no longer applied.
     [Event(EvtNativeEngineHeldOff,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -396,11 +318,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtNativeEngineHeldOff, target, quick_losses, window_seconds);
     }
 
-    // One Warning per incident: the pipe the engine connects to could not be
-    // created or served, so the engine has no channel until the server tries
-    // again. ex_type: the exception's type. retry_seconds: the wait before the
-    // next try, which doubles while the failure repeats. Closed by
-    // TaskbarPipeServerRecovered.
     [Event(EvtTaskbarPipeServerFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -420,9 +337,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPipeServerRecovered);
     }
 
-    // One Warning per run of lines: a line from the engine made its handler
-    // throw, so that line was dropped and the connection kept. The first line
-    // handled afterwards ends the run, with no line of its own.
     [Event(EvtTaskbarPipeLineFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -432,8 +346,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarPipeLineFailed, ex_type);
     }
 
-    // A pass over the settings threw. trigger: startup, setting or
-    // engine_connected.
     [Event(EvtTaskbarCustomizerFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -442,13 +354,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtTaskbarCustomizerFailed, trigger, ex_type);
     }
-
-    // ── Symbols ───────────────────────────────────────────────────────────────
-    //
-    // The bar's thickness needs the offset of one function of explorer, read
-    // from Microsoft's public symbols once per build of the module. These two
-    // lines say when Deckle went to the network for it, and why it came back
-    // empty. module: the file name (Taskbar.View.dll).
 
     [Event(EvtSymbolsDownloaded,
            Level = EventLevel.Informational,
@@ -460,9 +365,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSymbolsDownloaded, module, megabytes, seconds);
     }
 
-    // reason: download_failed (offline, the server did not answer),
-    // no_symbols_published, pdb_unreadable or dbghelp_failed. The lookup is
-    // tried again ten minutes later at the earliest.
     [Event(EvtSymbolLookupFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -471,12 +373,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtSymbolLookupFailed, module, reason);
     }
-
-    // ── Windows key ───────────────────────────────────────────────────────────
-    //
-    // Armed and Disarmed bracket the time the setting is in effect: the Windows
-    // key pressed on its own brings the taskbar forward instead of opening Start.
-    // The keys themselves never reach a line, only that a lone press was handled.
 
     [Event(EvtWindowsKeyFocusArmed,
            Level = EventLevel.Informational,
@@ -498,8 +394,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWindowsKeyFocusDisarmed);
     }
 
-    // Work that does not happen, with its reason. reason: host_start_failed (the
-    // shared keyboard host could not start).
     [Event(EvtWindowsKeyFocusUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -509,8 +403,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWindowsKeyFocusUnavailable, reason);
     }
 
-    // One per Windows key pressed on its own. sent: whether Windows accepted the
-    // Windows + T that brings the taskbar forward.
     [Event(EvtWindowsKeyTapHandledDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -521,10 +413,6 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
         WriteEvent(EvtWindowsKeyTapHandledDetail, sent);
     }
 
-    // One Warning per incident: a send Windows refused opens it, the first send
-    // it accepts closes it (WindowsKeyInjectionRecovered). step: suppress_start or
-    // focus_taskbar. error is the Win32 error code, 0 when Windows gave none (a
-    // window of a higher integrity level, which Windows shields from our input).
     [Event(EvtWindowsKeyInjectionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

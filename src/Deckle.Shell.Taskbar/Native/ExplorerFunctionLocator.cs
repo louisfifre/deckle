@@ -6,40 +6,18 @@ using static Deckle.Shell.Taskbar.TaskbarNativeMethods;
 
 namespace Deckle.Shell.Taskbar;
 
-/// <summary>
-/// A function of a module explorer has loaded, as the engine needs it to patch
-/// it: the module's identity (so the engine checks it patches that very file),
-/// the function's offset in it, and its first 16 bytes as the file holds them.
-/// </summary>
 internal sealed record ExplorerFunction(string Module, uint TimeDateStamp, uint ImageSize, uint Rva, byte[] Prologue);
 
-/// <summary>What a lookup gave: the function, or the reason there is none (snake_case, for the log).</summary>
 internal readonly record struct FunctionLookup(ExplorerFunction? Function, string? Failure)
 {
-    /// <summary>Microsoft's symbols for this build of the module do not name the function.</summary>
     public bool FunctionGone => Failure == SymbolMissing;
 
-    /// <summary>The symbols could not be fetched (offline, proxy, server down): connecting and trying again can fix it.</summary>
     public bool DownloadFailed => Failure == DownloadFailure;
 
     public const string SymbolMissing = "symbol_missing";
     public const string DownloadFailure = "download_failed";
 }
 
-// Finds where a function of explorer lives, from Microsoft's public symbols.
-//
-// A Windows module does not export its internal functions, so their address is
-// in its PDB, which Microsoft publishes for every build at an address made of
-// the PDB's name and identity (GUID and age, both written in the module's debug
-// directory). The first lookup for a build downloads that PDB once, reads the
-// one offset Deckle needs with the dbghelp of System32, deletes the PDB and
-// keeps the offset in symbols.json. Every later lookup for that build is a read
-// of the cache: the network is needed again only after a Windows update changes
-// the module. Nothing else is ever sent.
-//
-// The module's file is read from disk, never from explorer's memory: the bytes
-// and the identity come from the file explorer loaded, which is what the engine
-// checks against before it writes anything.
 internal sealed class ExplorerFunctionLocator
 {
     private const string SymbolServer = "https://msdl.microsoft.com/download/symbols";
@@ -104,19 +82,16 @@ internal sealed class ExplorerFunctionLocator
     internal static string CacheKey(string module, ModuleIdentity identity, string symbol) =>
         $"{module}|{identity.TimeDateStamp:X8}{identity.ImageSize:X}|{symbol}";
 
-    // The PDB once, its one offset, then the file goes: it weighs tens of megabytes.
     private async Task<(uint? Rva, string? Failure)> ResolveFromServerAsync(
         string module, ModuleIdentity identity, string symbol, CancellationToken cancellation)
     {
         Directory.CreateDirectory(_directory);
-        // dbghelp tells a PDB from an image by its extension.
         string pdb = Path.Combine(_directory, $"{identity.PdbKey}.{identity.PdbName}");
         var watch = Stopwatch.StartNew();
         try
         {
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
             {
-                // The symbol server answers a client that names itself the way the debuggers do.
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("Microsoft-Symbol-Server/10.0.0.0");
                 string url = $"{SymbolServer}/{identity.PdbName}/{identity.PdbKey}/{identity.PdbName}";
                 using HttpResponseMessage response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
@@ -139,8 +114,6 @@ internal sealed class ExplorerFunctionLocator
         }
     }
 
-    // Any base will do: what comes back is an offset from it. A name the PDB
-    // does not hold is an answer too (null), kept so the PDB is not fetched again.
     private static (uint? Rva, string? Failure) ReadOffset(string pdb, uint imageSize, string symbol)
     {
         const ulong Base = 0x10000000;
@@ -168,8 +141,6 @@ internal sealed class ExplorerFunctionLocator
         }
     }
 
-    // The file explorer loaded, read from explorer's module list: the taskbar's
-    // modules live in a SystemApps package folder whose name a build may change.
     private static string? LoadedModulePath(string module)
     {
         nint taskbar = FindWindow("Shell_TrayWnd", null);
@@ -199,7 +170,7 @@ internal sealed class ExplorerFunctionLocator
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
         {
-            return new();   // an unreadable cache costs one download
+            return new();
         }
     }
 
@@ -216,10 +187,6 @@ internal sealed class ExplorerFunctionLocator
     }
 }
 
-/// <summary>
-/// What a module's file says about itself: the identity the engine checks in
-/// memory (TimeDateStamp, SizeOfImage) and the one its PDB is published under.
-/// </summary>
 internal sealed record ModuleIdentity(uint TimeDateStamp, uint ImageSize, string? PdbName, string? PdbKey)
 {
     public static ModuleIdentity Read(string path)
@@ -234,14 +201,12 @@ internal sealed record ModuleIdentity(uint TimeDateStamp, uint ImageSize, string
         {
             if (entry.Type != DebugDirectoryEntryType.CodeView) continue;
             CodeViewDebugDirectoryData codeView = reader.ReadCodeViewDebugDirectoryData(entry);
-            // The server spells the key as the GUID's 32 hex digits, then the age in hex.
             string key = codeView.Guid.ToString("N").ToUpperInvariant() + codeView.Age.ToString("X");
             return new(timestamp, size, Path.GetFileName(codeView.Path), key);
         }
         return new(timestamp, size, null, null);
     }
 
-    /// <summary>The bytes at an offset of the loaded image, as the file holds them; null outside every section.</summary>
     public static byte[]? ReadBytes(string path, uint rva, int count)
     {
         using var stream = File.OpenRead(path);

@@ -1,13 +1,7 @@
 namespace Deckle.Shell.Taskbar;
 
-// Turns the engine's status into the few things the page says. The engine
-// reports each rule and behavior by id (see TaskbarDocumentBuilder) with a
-// state (see NativeRuleState); the ids map to the part of the page that asked
-// for them, the worst state of a part wins, and a state that is only a
-// passing one (pending) or a quiet one (applied, idle) says nothing.
 internal static class TaskbarProblemReader
 {
-    /// <summary>The part an engine id belongs to, or null for an id Deckle does not know.</summary>
     public static TaskbarPart? PartOf(string id) => id switch
     {
         _ when id.StartsWith("background.", StringComparison.Ordinal) => TaskbarPart.Background,
@@ -21,7 +15,6 @@ internal static class TaskbarProblemReader
         _ => null,
     };
 
-    /// <summary>The problem a rule state stands for; null when it is not one.</summary>
     public static TaskbarProblem? ProblemOf(string state) => state switch
     {
         "never_matched" => TaskbarProblem.NotApplied,
@@ -30,7 +23,6 @@ internal static class TaskbarProblemReader
         _ => null,
     };
 
-    /// <summary>The parts the customization asks for.</summary>
     public static IReadOnlyList<TaskbarPart> WantedParts(TaskbarCustomization wanted)
     {
         var parts = new List<TaskbarPart>();
@@ -45,14 +37,6 @@ internal static class TaskbarProblemReader
         return parts;
     }
 
-    /// <summary>
-    /// What is wrong with the parts asked for. An unavailable process (no
-    /// engine to ask) puts its parts in error; otherwise the status decides,
-    /// and no status yet says nothing. The thickness and the thumbnails' size
-    /// are no rule, so they have no status line: <paramref name="barThickness"/>
-    /// and <paramref name="thumbnails"/> are what the customizer learned of each
-    /// (the function's lookup, the engine's word on the patch).
-    /// </summary>
     public static IReadOnlyDictionary<TaskbarPart, TaskbarProblem> Read(
         TaskbarCustomization wanted,
         NativeStatus? explorer, bool explorerUnavailable,
@@ -86,7 +70,6 @@ internal static class TaskbarProblemReader
         {
             if (PartOf(state.Id) is not { } part || !asked.Contains(part)) continue;
             if (ProblemOf(state.State) is not { } problem) continue;
-            // An element that is only there now and then may well be absent.
             if (problem == TaskbarProblem.NotApplied && optional.Contains(state.Id)) continue;
             if (!problems.TryGetValue(part, out TaskbarProblem known) || problem > known) problems[part] = problem;
         }

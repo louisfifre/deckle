@@ -3,14 +3,6 @@ using static Deckle.Shell.Taskbar.TaskbarNativeMethods;
 
 namespace Deckle.Shell.Taskbar;
 
-// Calls back each time explorer builds its taskbar: at sign-in, and again after
-// every explorer restart. Windows broadcasts the registered message
-// "TaskbarCreated" to top-level windows only, so a message-only window would
-// never hear it. This listener owns an invisible top-level window and the
-// thread that pumps it.
-//
-// The callback runs on the listener's thread. The taskbar may exist before its
-// XAML does, so the caller's injection retries on its own side.
 internal sealed class TaskbarCreatedListener : IDisposable
 {
     private readonly Action _created;
@@ -18,7 +10,7 @@ internal sealed class TaskbarCreatedListener : IDisposable
     private readonly string _className = "Deckle.Taskbar.Listener." + Guid.NewGuid().ToString("N");
     private readonly ManualResetEventSlim _ready = new(false);
     private readonly Thread _thread;
-    private readonly WindowProc _procedure;   // held so the delegate outlives the window
+    private readonly WindowProc _procedure;
     private nint _hwnd;
 
     public TaskbarCreatedListener(Action created)
@@ -38,7 +30,7 @@ internal sealed class TaskbarCreatedListener : IDisposable
         if (message == _taskbarCreated)
         {
             try { _created(); }
-            catch (Exception) { /* a callback must not end the pump */ }
+            catch (Exception) { }
             return 0;
         }
         if (message == WM_DESTROY)
@@ -64,8 +56,6 @@ internal sealed class TaskbarCreatedListener : IDisposable
             };
             if (RegisterClassEx(windowClass) == 0) return;
 
-            // A plain overlapped window that is never shown: top-level, so the
-            // broadcast reaches it.
             _hwnd = CreateWindowEx(0, _className, "Deckle taskbar listener", 0, 0, 0, 0, 0, 0, 0, instance, 0);
             _ready.Set();
             if (_hwnd == 0) return;

@@ -1,6 +1,5 @@
 namespace Deckle.Shell.Taskbar;
 
-// The names a part goes by in the log: snake_case, one spelling everywhere.
 internal static class TaskbarPartNames
 {
     public static string ForLog(this TaskbarPart part) => part switch
