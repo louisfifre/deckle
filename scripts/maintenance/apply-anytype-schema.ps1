@@ -62,40 +62,22 @@
 
 [CmdletBinding()]
 param(
-    # The space alias, as spaces.json names it.
     [Parameter(Mandatory)]
     [string]$Space,
-    # Path of the schema manifest, a JSON file.
     [string]$Manifest,
-    # Path of a space plan, a JSON file: the manifest's grammar plus panels, views,
-    # templates, collections, queries, pages, widgets and objects.
     [string]$Plan,
-    # With -Plan: a terms file that puts the plan's words in its language, for
-    # example src/Deckle.Anytype/Terms/pm.fr.json. Without it, the plan is built
-    # as written, in English.
     [string]$Terms,
-    # With -Plan: which parts a run covers. Default: schema and structure.
     [ValidateSet('schema', 'structure', 'objects', 'widgets', 'prune')]
     [string[]]$Stages = @('schema', 'structure'),
-    # With -Plan: read only. Exit 0 when the space is the plan, 3 when it is not.
     [switch]$Check,
-    # With -Plan: after a write, wait this long and check again. 0 skips it.
     [ValidateRange(0, 120)]
     [int]$RecheckAfterMinutes = 10,
-    # Reads the space into a plan file instead of writing anything.
     [string]$ReadTo,
-    # With -ReadTo: names of the pages to read with their body.
     [string[]]$Pages = @(),
-    # An invite link of the space, copied from the Anytype app. When given, the
-    # bot asks to join and the alias is pointed at that space.
     [string]$InviteLink,
-    # With -InviteLink: also make it the space of the piloting commands.
     [switch]$Pilot,
-    # How long to wait for a person to accept the bot.
     [ValidateRange(1, 120)]
     [int]$AcceptTimeoutMinutes = 15,
-    # The data root holding modules\anytype; defaults to DECKLE_DATA_ROOT, else
-    # the app's default under LOCALAPPDATA.
     [string]$DataRoot
 )
 
@@ -111,8 +93,6 @@ function Stop-With([int]$Code, [string]$Text) {
     exit $Code
 }
 
-# One tool call on the schema-admin surface. The surface answers a JSON-RPC
-# result as server-sent events; the last data line carries it.
 function Invoke-SchemaTool([string]$Name, [hashtable]$Arguments) {
     $body = @{
         jsonrpc = '2.0'; id = 1; method = 'tools/call'
@@ -148,7 +128,6 @@ function Get-Preview {
 function Show-Preview($Preview) {
     $Preview.actions | Group-Object kind | Sort-Object Count -Descending |
         ForEach-Object { Write-Host ('  {0,4}  {1}' -f $_.Count, $_.Name) }
-    # The actions a reader wants by name: what is created, renamed or detached.
     $Preview.actions |
         Where-Object { $_.kind -in 'create_type', 'rename', 'detach_property', 'create_section' } |
         ForEach-Object { Write-Host "        $($_.kind) · $($_.key) · $($_.name)" -ForegroundColor DarkGray }
@@ -160,8 +139,6 @@ function Show-Skipped($Preview) {
     $Preview.skipped_conflicts | ForEach-Object { Write-Host "  - $_" }
 }
 
-# Replaces one JSON string value in a Deckle settings file, after copying the
-# file beside itself. The text is edited in place so nothing else moves.
 function Set-JsonValue([string]$Path, [string]$Property, [string]$Value) {
     $text = [IO.File]::ReadAllText($Path)
     $pattern = '("' + [regex]::Escape($Property) + '"\s*:\s*")[^"]*(")'
@@ -173,8 +150,6 @@ function Set-JsonValue([string]$Path, [string]$Property, [string]$Value) {
     Write-Host "  $(Split-Path $Path -Leaf): $Property -> $Value (copy: $(Split-Path $backup -Leaf))"
     return $true
 }
-
-# ── Inputs ───────────────────────────────────────────────────────────────────
 
 $script:Token = [Environment]::GetEnvironmentVariable($TokenVariable, 'User')
 if (-not $script:Token) { Stop-With 1 "The user variable $TokenVariable is empty: Deckle mints it when its gateway starts." }
@@ -190,8 +165,6 @@ if (-not $DataRoot) {
     $DataRoot = if ($env:DECKLE_DATA_ROOT) { $env:DECKLE_DATA_ROOT } else { Join-Path $env:LOCALAPPDATA 'Deckle' }
 }
 $moduleFolder = Join-Path $DataRoot 'modules\anytype'
-
-# ── Join, when an invite link is given ───────────────────────────────────────
 
 if ($InviteLink) {
     Write-Step 'Join the space'
@@ -231,25 +204,18 @@ if ($InviteLink) {
     }
 }
 
-# ── Read a space into a plan ─────────────────────────────────────────────────
-
 if ($ReadTo) {
     Write-Step "Read '$Space' into a plan"
     $read = Invoke-SchemaTool 'space_plan_read' @{ space = $Space; pages = @($Pages) }
     if ($read.IsError) { Stop-With 1 "space_plan_read failed:`n$($read.Text)" }
     [IO.File]::WriteAllText($ReadTo, $read.Text, [Text.UTF8Encoding]::new($false))
-    # Not $plan: variable names ignore case, so that would write into the
-    # [string] parameter $Plan and turn the parsed plan back into text.
     $readPlan = $read.Text | ConvertFrom-Json -Depth 64
     Write-Host ("  {0} properties, {1} types, {2} templates, {3} collections, {4} queries -> {5}" -f `
         @($readPlan.properties).Count, @($readPlan.types).Count, @($readPlan.templates).Count, @($readPlan.collections).Count, @($readPlan.queries).Count, $ReadTo)
-    # @($null) holds one element: Where-Object drops an absent section.
     foreach ($note in @($readPlan.reader_notes | Where-Object { $_ })) { Write-Host "  note: $note" -ForegroundColor Yellow }
     Write-Host 'The file holds a real space''s structure: keep it out of the repository.' -ForegroundColor Yellow
     exit 0
 }
-
-# ── Build, check or re-check a space from a plan ─────────────────────────────
 
 if ($Plan) {
     $planPath = (Resolve-Path -LiteralPath $Plan).Path
@@ -309,7 +275,6 @@ if ($Plan) {
     Write-Host 'The space matches the plan right after the write.' -ForegroundColor Green
 
     if ($RecheckAfterMinutes -gt 0) {
-        # Why wait: id-less sorts and filters collapse when the object is loaded again.
         Write-Step "Check again in $RecheckAfterMinutes minute(s)"
         Start-Sleep -Seconds ($RecheckAfterMinutes * 60)
         $later = Get-PlanPreview
@@ -321,8 +286,6 @@ if ($Plan) {
     }
     exit 0
 }
-
-# ── Preview, confirm, apply, verify ──────────────────────────────────────────
 
 Write-Step "Preview '$Space' against $(Split-Path $manifestPath -Leaf)"
 $preview = Get-Preview

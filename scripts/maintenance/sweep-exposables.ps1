@@ -53,8 +53,6 @@ function Get-ExposableModuleName {
 }
 
 function Get-ExposableKind {
-    # The kind says where the value lives and how it survives a restart, not
-    # what it tunes: persistence is what arbitration needs to know first.
     param(
         [Parameter(Mandatory)][string]$Module,
         [Parameter(Mandatory)][AllowEmptyString()][string]$DeclaringType,
@@ -96,8 +94,6 @@ function Read-ExposableSourceFile {
             if (-not $match.Success) { continue }
             $declaration = 'field'
             $qualifiers = $match.Groups['qualifiers'].Value
-            # A bare local (`var x = …`, `int total = 0;`) is not an exposable:
-            # keep fields that are declared members or compile-time constants.
             if ($match.Groups['modifier'].Value -eq '' -and $qualifiers -notmatch 'const|static') { continue }
             if ($match.Groups['type'].Value -in @('var', 'return', 'new')) { continue }
             if ($match.Groups['name'].Value.ToLowerInvariant() -in $script:IgnoredFieldNames) { continue }
@@ -105,14 +101,10 @@ function Read-ExposableSourceFile {
 
         $value = if ($match.Groups['value'].Success) { $match.Groups['value'].Value } else { '' }
         $qualifiers = if ($declaration -eq 'field') { $match.Groups['qualifiers'].Value.Trim() } else { $match.Groups['static'].Value }
-        # A constant whose value is a computed expression is machinery, not a
-        # knob — only literals and enum members read as something to act on.
         if ($declaration -eq 'field' -and $qualifiers -match 'const|static' -and $value -notmatch $script:LiteralValuePattern) { continue }
 
         $name = $match.Groups['name'].Value
         $kind = Get-ExposableKind -Module $module -DeclaringType $declaringType -Declaration $declaration -Qualifiers $qualifiers
-        # Mutable instance state, injected collaborators and ETW event ids
-        # carry no value anyone would act on — they only bury the real knobs.
         if ($name.StartsWith('_')) { continue }
         if ($value -eq '' -and $kind -ne 'persisted-setting') { continue }
         if ($declaringType -match 'Source$' -and $name -match '^(Evt|Task|Keyword)[A-Z]') { continue }
@@ -137,8 +129,6 @@ function Read-ExposableJsonFile {
         [Parameter(Mandatory)][string]$RelativePath
     )
 
-    # JSON defaults shipped with the source tree read one leaf per line; the
-    # sweep stays textual so a line number survives for every entry.
     $module = Get-ExposableModuleName -RelativePath $RelativePath
     $lines = @([System.IO.File]::ReadAllLines((Join-Path $RepoRoot $RelativePath)))
     for ($index = 0; $index -lt $lines.Count; $index++) {
