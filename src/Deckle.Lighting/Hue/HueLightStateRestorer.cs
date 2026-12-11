@@ -2,19 +2,6 @@ using System.Diagnostics;
 
 namespace Deckle.Lighting;
 
-// Reads the state of a set of Hue lights before Ambient touches them and
-// writes it back when Ambient lets go. Shared by every Hue output, so the
-// Entertainment stream and the REST fallback hand the lights back the same
-// way (2026-11-07: after Ambient stopped, the lights stayed almost black).
-//
-// The watch window exists for the Entertainment bridge, which writes its
-// own post-stream state some time after action=stop and would otherwise
-// undo the restore. With "Last on-state" (the Hue app's default) that write
-// lands about 1.7 s after the stop in Glowcast's measurements, 0.3 to 0.6 s
-// after a client restore in LumaSync's. Three seconds covers both with
-// margin, and no signal says when it lands, so the window is fixed rather
-// than ended early. The REST path has no such write and uses a zero window:
-// one write, no polling.
 internal sealed class HueLightStateRestorer
 {
     internal static readonly TimeSpan DefaultWatchWindow = TimeSpan.FromSeconds(3);
@@ -22,9 +9,6 @@ internal sealed class HueLightStateRestorer
 
     private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(3);
 
-    // A light the person changes in the Hue app during the window would
-    // read as drift too; two rewrites per light bound how long Deckle can
-    // fight such a change.
     private const int MaxRewritesPerLight = 2;
 
     private readonly IHueLightStateClient _client;
@@ -38,14 +22,6 @@ internal sealed class HueLightStateRestorer
         _pollInterval = pollInterval;
     }
 
-    // Best effort: null when the bridge cannot be read, so the output still
-    // starts and the lights end on whatever the bridge leaves them, as they
-    // did before this restore existed. Cancellation still propagates.
-    //
-    // Keeping the last streamed colour, or a fixed warm white, was rejected:
-    // the first hands the person black after a dark scene, the very case that
-    // went wrong; the second ignores a room that was off, or on a scene the
-    // person chose, before Ambient started.
     public async Task<IReadOnlyDictionary<string, HueLightState>?> CaptureAsync(
         string scopeId,
         IReadOnlyCollection<string> lightIds,
@@ -76,9 +52,6 @@ internal sealed class HueLightStateRestorer
         }
     }
 
-    // Writes every saved state once, then watches the lights for the window
-    // and writes again any the bridge's own post-stream write moved away.
-    // Never throws: a light that cannot be restored is reported and skipped.
     public async Task RestoreBestEffortAsync(IReadOnlyDictionary<string, HueLightState>? saved)
     {
         if (saved is null || saved.Count == 0) return;
@@ -116,8 +89,6 @@ internal sealed class HueLightStateRestorer
         }
         catch (Exception ex)
         {
-            // The first write already went out; losing the watch only means
-            // a late post-stream write from the bridge is not corrected.
             DeckleLightingSource.Log.HueStepFailedDetail("restore_watch", ex.GetType().Name, ex.Message);
         }
 
@@ -154,7 +125,6 @@ internal sealed class HueLightStateRestorer
     }
 }
 
-// What the restorer needs from a bridge: read every light, write one back.
 internal interface IHueLightStateClient
 {
     Task<IReadOnlyDictionary<string, HueLightState>> GetLightStatesAsync(CancellationToken ct = default);

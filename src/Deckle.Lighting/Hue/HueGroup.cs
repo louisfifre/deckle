@@ -1,11 +1,6 @@
 namespace Deckle.Lighting;
 
-// Hue "group" — the unit of control for the REST API. Maps to a
-// Room (e.g. "Salon"), a Zone, or an Entertainment area in the user's
-// Hue app. CLIP v1 doesn't distinguish at the API surface — they're
-// all addressable by group_id and accept the same `/action` payload.
-// Type is the bridge's own classification ("Room", "Zone",
-// "Entertainment", "LightGroup", …), passed through verbatim.
+// CLIP v1 does not tell Room, Zone and Entertainment groups apart: all use group_id and the same /action payload.
 public sealed record HueGroup(string Id, string Name, string Type, int LightsCount)
 {
     public string DisplayLabel => LightsCount switch

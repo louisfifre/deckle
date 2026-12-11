@@ -2,23 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Deckle.Lighting;
 
-// Builds the one output Ambient drives: a Hue Entertainment stream over the
-// area that backs the selected group. There is no other path. A bridge with
-// no client key (paired before Entertainment existed) or a group no
-// Entertainment area describes cannot stream, and the factory says so with a
-// HueEntertainmentUnavailableException naming the reason, so the start fails
-// with a cause the Settings page can show instead of driving the lights
-// another, slower way in silence (decided 2026-11-25).
 public static class HueLightOutputFactory
 {
     private const string EntertainmentOutputName = "hue_entertainment";
 
-    /// <summary>Builds the Entertainment output for the group, without
-    /// connecting it, and returns it with the area it streams to, whose light
-    /// placements give each light its suggested screen edge. Throws
-    /// <see cref="HueEntertainmentUnavailableException"/> when the bridge has
-    /// no client key or no Entertainment area describes the group; a failed
-    /// catalog request propagates as it came.</summary>
     public static Task<(ILightOutput Output, HueEntertainmentArea Area)> CreateAsync(
         HueBridgeClient client,
         string groupId,
@@ -52,9 +39,6 @@ public static class HueLightOutputFactory
         return (bridge.CreateEntertainmentOutput(area, clientKey), area);
     }
 
-    /// <summary>Connects an output <see cref="CreateAsync(HueBridgeClient, string, CancellationToken)"/>
-    /// built. On failure the output is disposed, which hands the lights back,
-    /// and the failure propagates.</summary>
     public static async Task ConnectAsync(ILightOutput output, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(output);
@@ -71,10 +55,6 @@ public static class HueLightOutputFactory
         }
     }
 
-    /// <summary>The Entertainment area that describes the group: the one
-    /// whose name equals the group's (case-insensitive), which is how the
-    /// bridge names the CLIP v1 group of an Entertainment area; otherwise the
-    /// one sharing the most lights with the group; otherwise null.</summary>
     public static Task<HueEntertainmentArea?> ResolveEntertainmentAreaAsync(
         HueBridgeClient client,
         string groupId,
@@ -120,9 +100,6 @@ public static class HueLightOutputFactory
         }
         catch (Exception ex)
         {
-            // Some Hue Entertainment groups do not expose useful CLIP v1
-            // light membership. Name matching above is the primary path
-            // for those; overlap is best-effort only.
             DeckleLightingSource.Log.HueStepFailedDetail("group_lights_lookup", ex.GetType().Name, ex.Message);
         }
 
@@ -199,21 +176,13 @@ internal interface IHueOutputFactoryBridge
     ILightOutput CreateEntertainmentOutput(HueEntertainmentArea area, string clientKey);
 }
 
-/// <summary>Why the bridge cannot stream to the selected group.</summary>
 public enum HueEntertainmentUnavailableReason
 {
-    /// <summary>The bridge was paired without the Entertainment client key,
-    /// which only a new pairing obtains.</summary>
     NoClientKey,
 
-    /// <summary>No Entertainment area with lights describes the selected
-    /// group: the area was deleted or emptied, or the group is an ordinary
-    /// room or zone chosen before Ambient ran through Entertainment only.</summary>
     NoEntertainmentArea,
 }
 
-/// <summary>Ambient cannot start because the bridge cannot stream to the
-/// selected group; <see cref="Reason"/> says why.</summary>
 public sealed class HueEntertainmentUnavailableException : InvalidOperationException
 {
     public HueEntertainmentUnavailableException(HueEntertainmentUnavailableReason reason, string message)

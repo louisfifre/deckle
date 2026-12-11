@@ -40,13 +40,8 @@ public sealed partial class HueBridgeClient
         [JsonPropertyName("type")]   public string?   Type   { get; set; }
     }
 
-    // Body schema for PUT /groups/{id}/action and PUT /lights/{id}/state.
-    // CLIP v1 accepts the exact same field set on both endpoints, so we
-    // share a single DTO.
     private sealed class HueStateRequest
     {
-        // Nullable on purpose: only the fields we set get serialised,
-        // thanks to JsonIgnoreCondition.WhenWritingNull in _jsonOptions.
         [JsonPropertyName("on")]             public bool?     On             { get; set; }
         [JsonPropertyName("bri")]            public byte?     Brightness     { get; set; }
         [JsonPropertyName("xy")]             public double[]? Xy             { get; set; }
@@ -77,12 +72,9 @@ public sealed partial class HueBridgeClient
 
     private sealed class HueAlertRequest
     {
-        // CLIP v1 alert values: "none" (clear), "select" (one breathe
-        // cycle), "lselect" (loop for about 15 s, then auto-revert).
         [JsonPropertyName("alert")] public string Alert { get; set; } = "lselect";
     }
 
-    // CLIP v2 wraps every collection response in {"data":[...], "errors":[...]}.
     private interface IHueV2Response
     {
         List<HueV2ErrorDto>? Errors { get; }
@@ -106,8 +98,6 @@ public sealed partial class HueBridgeClient
         [JsonPropertyName("metadata")] public HueV2Metadata? Metadata { get; set; }
     }
 
-    // /clip/v2/resource/entertainment exposes the streaming endpoint
-    // attached to each colour-capable Hue light.
     private sealed class HueV2EntertainmentServiceDto
     {
         [JsonPropertyName("id")]    public string? Id   { get; set; }

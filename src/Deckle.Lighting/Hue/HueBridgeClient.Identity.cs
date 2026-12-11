@@ -4,11 +4,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class HueBridgeClient
 {
-    /// <summary>
-    /// Reads the bridge's canonical hardware identity from the unauthenticated
-    /// CLIP configuration endpoint. This verifies that a cached LAN address
-    /// still belongs to a Hue bridge before stored credentials are used.
-    /// </summary>
     public async Task<string> GetBridgeIdAsync(CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

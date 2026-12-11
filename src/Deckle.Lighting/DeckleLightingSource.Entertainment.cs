@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Entertainment ───────────────────────────────────────────────────
-
     [Event(EvtListingEntertainmentConfigs,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -66,8 +64,6 @@ public sealed partial class DeckleLightingSource
         WriteEvent(EvtPlacementListed, ent_id, light_id, name, x, y, z);
     }
 
-    // status=200 with a description is a CLIP v2 error carried in the body
-    // of a successful HTTP response.
     [Event(EvtClipV2RequestFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -143,8 +139,6 @@ public sealed partial class DeckleLightingSource
         if (IsEnabled()) WriteEvent(EvtEntertainmentTransportConnecting);
     }
 
-    // The session's start milestone: the DTLS handshake succeeded and the
-    // first frame went out. EntertainmentSessionClosed is its end.
     [Event(EvtEntertainmentTransportConnected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),
@@ -165,7 +159,6 @@ public sealed partial class DeckleLightingSource
         if (IsEnabled()) WriteEvent(EvtEntertainmentConnectFailed, stage, ex_type, ex_message, elapsed_ms);
     }
 
-    // A cancelled opening is a normal end, logged like its failed sibling.
     [Event(EvtEntertainmentConnectCancelled,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),
@@ -186,10 +179,6 @@ public sealed partial class DeckleLightingSource
         if (IsEnabled()) WriteEvent(EvtEntertainmentSessionClosed, outcome, duration_ms, frames_sent, send_failures);
     }
 
-    // A missed action=stop leaves the area in streaming mode on the bridge
-    // until its own timeout, so the Hue app shows it busy meanwhile.
-    // lights = states read for the area's lights; expected = the area's
-    // distinct lights. A gap means the bridge listed a light without state.
     [Event(EvtEntertainmentLightStatesCapturedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -209,9 +198,6 @@ public sealed partial class DeckleLightingSource
         if (IsEnabled()) WriteEvent(EvtEntertainmentLightStatesCaptureFailed, ex_type, ex_message);
     }
 
-    // lights = lights written back; corrections = rewrites after the bridge's
-    // own post-stream write moved a light again; failures = lights that
-    // could not be written, each reported by EntertainmentLightRestoreFailed.
     [Event(EvtEntertainmentLightStatesRestored,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,

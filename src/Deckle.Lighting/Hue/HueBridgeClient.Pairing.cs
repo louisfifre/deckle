@@ -4,11 +4,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class HueBridgeClient
 {
-    /// <summary>
-    /// Polls until the user presses the link button on the bridge.
-    /// Throws <see cref="TimeoutException"/> when no press comes within
-    /// <paramref name="overallTimeout"/>.
-    /// </summary>
     public async Task<HueCredentials> PairAsync(
         TimeSpan overallTimeout,
         TimeSpan? pollInterval = null,
@@ -80,7 +75,6 @@ public sealed partial class HueBridgeClient
                 $"Bridge at {_bridge.InternalIpAddress} is unreachable.", ex);
         }
 
-        // The bridge returns 200 even for "link button not pressed"; the JSON body carries the real result.
         if (!response.IsSuccessStatusCode)
         {
             DeckleLightingSource.Log.PairingHttpError((int)response.StatusCode);

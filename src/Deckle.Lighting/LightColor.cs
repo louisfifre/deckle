@@ -1,20 +1,7 @@
 namespace Deckle.Lighting;
 
-// Generic sRGB colour used as the in-app currency between the
-// ambient-lighting pipeline and the light-output drivers. Kept deliberately
-// thin : no alpha, no colour-space metadata, no gamma flag. Perceptual work
-// happens upstream; each driver converts sRGB to its native representation
-// (CIE xy + brightness for Hue REST, 16-bit RGB for Hue Entertainment).
-//
-// 16 bits per channel since 2026-12-06. The Hue Entertainment stream takes
-// 16 bits, and at 8 a dark scene had so few levels that a slow fade reached
-// the lamps as steps (Louis, at the lamps). The 8-bit face stays for what
-// counts in bytes: a colour built from bytes fills the 16 bits the way the
-// stream always did (0xAB becomes 0xABAB), and R, G and B read the nearest
-// byte back. Two colours are equal when their 16-bit channels are.
 public readonly record struct LightColor
 {
-    // 0xFF × 257 = 0xFFFF : a byte repeated in both halves of the 16 bits.
     private const int BytesToDeep = 257;
 
     public LightColor(byte r, byte g, byte b)

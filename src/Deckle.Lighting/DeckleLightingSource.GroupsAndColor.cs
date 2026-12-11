@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Groups ──────────────────────────────────────────────────────────
-
     [Event(EvtListingGroups,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -45,10 +43,6 @@ public sealed partial class DeckleLightingSource
         WriteEvent(EvtGroupListed, id, name, type, lights);
     }
 
-    // ── Color push ──────────────────────────────────────────────────────
-
-    // Per push, so Verbose: the Ambient push-health episode owns the
-    // Warning for repeated failures.
     [Event(EvtSetColorFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,

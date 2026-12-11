@@ -2,8 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Lighting;
 
-// Native shapes and allocation helpers for the Windows DNS-SD API. Kept away
-// from discovery orchestration so the asynchronous lifetime rules remain readable.
 internal static partial class HueLocalDiscovery
 {
     private const int DnsFreeRecordList = 1;

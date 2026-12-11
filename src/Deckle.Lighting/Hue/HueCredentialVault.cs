@@ -2,10 +2,6 @@ using Deckle.Security;
 
 namespace Deckle.Lighting;
 
-// Stores Hue secrets owned by Deckle in the shared DPAPI-backed vault.
-// AmbientSettings keeps only the non-secret coordinates (bridge IP/id,
-// CLIP username, selected target); the Entertainment client key is a
-// DTLS PSK and belongs in the secret store.
 internal sealed class HueCredentialVault
 {
     private const string ClientKeyPrefix = "hue.clientkey";
