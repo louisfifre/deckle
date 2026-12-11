@@ -2,28 +2,6 @@ using System.Diagnostics.Tracing;
 
 namespace Deckle.Diagnostics;
 
-// Cross-cutting sub-provider: machine network state transitions. Capturing
-// connectivity (presence / absence, link medium, NIC counts) allows correlating
-// HTTP failures in any module (Hue REST, Ollama, Anytype) with an OS-level
-// outage or profile switch instead of looking for the cause in the business
-// provider.
-//
-// Deckle.App's NetworkStatusEmitter is the single emitter: the Windows Runtime
-// event already broadcasts to the whole process, so a second subscription
-// would only duplicate events.
-//
-// Two layers. `NetworkConnectivityChanged` is the log line a person reads
-// ("the machine went offline at 14:02"), emitted only on a real connectivity
-// flip through NetworkConnectivityTracker. `NetworkStatusChanged` stays the
-// Verbose snapshot of every OS broadcast, counters included.
-//
-// Closed `state` vocabulary, from Windows' NetworkConnectivityLevel on the
-// internet connection profile (NetworkConnectivityTracker.StateFromLevel):
-//   "none"                        — no internet profile, or level None
-//   "local_access"                — LAN only
-//   "constrained_internet_access" — captive portal or limited internet
-//   "internet_access"             — full internet
-//   "unknown"                     — before the first observation
 [EventSource(Name = "Deckle-Network")]
 public sealed class DeckleNetworkSource : DeckleEventSource
 {
@@ -31,22 +9,12 @@ public sealed class DeckleNetworkSource : DeckleEventSource
 
     private DeckleNetworkSource() { }
 
-    // ── EventIds ────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest; never reuse an id after deleting an event.
+    // Event ids are public in the ETW manifest; never reuse an id after deleting an event
     public const int EvtNetworkStatusChanged      = 1;
     public const int EvtNetworkConnectivityChanged = 2;
     public const int EvtNetworkQueryFailed        = 3;
     public const int EvtNetworkQueryRecovered     = 4;
 
-    // Emitted once at boot to capture the initial state, then on each
-    // NetworkStatusChanged broadcast by Windows.
-    //   - connected : true if profile.ConnectivityLevel >= InternetAccess.
-    //   - medium    : the kind of link carrying the internet route, from the
-    //                 closed NetworkMedium vocabulary. The profile name stays
-    //                 out: a Wi-Fi name identifies a place.
-    //   - ipv4_count / ipv6_count : number of IP hostnames in each family
-    //                 (across all interfaces), useful to spot a VPN switch or
-    //                 NIC loss; -1 when the enumeration failed.
     [Event(EvtNetworkStatusChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
@@ -57,11 +25,6 @@ public sealed class DeckleNetworkSource : DeckleEventSource
         WriteEvent(EvtNetworkStatusChanged, connected, medium, ipv4_count, ipv6_count);
     }
 
-    // One line per connectivity flip, plus the boot state (previous_state=
-    // "unknown", reason="startup"), so a log read on another machine says
-    // whether the machine was offline when a call failed. `reason` is what
-    // the OS report shows changed, see NetworkConnectivityTracker. The
-    // profile name stays out: a Wi-Fi name can identify a place.
     [Event(EvtNetworkConnectivityChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)(Keywords.Network | Keywords.Lifecycle),
@@ -73,12 +36,6 @@ public sealed class DeckleNetworkSource : DeckleEventSource
         WriteEvent(EvtNetworkConnectivityChanged, previous_state, state, reason);
     }
 
-    // A WinRT network query threw, so the machine's connectivity could not be
-    // read: a degradation, not an offline state. The emitter then leaves the
-    // last known connectivity untouched, and the log says here why it saw
-    // nothing. `stage` is the query: "connection_profile", "connectivity_level",
-    // "medium", "host_names". One incident per stage, through
-    // NetworkQueryIncidents, closed by NetworkQueryRecovered.
     [Event(EvtNetworkQueryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Network,
@@ -89,7 +46,6 @@ public sealed class DeckleNetworkSource : DeckleEventSource
         WriteEvent(EvtNetworkQueryFailed, stage, ex_type, hr, ex_message);
     }
 
-    // The query that failed answers again.
     [Event(EvtNetworkQueryRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Network,
@@ -102,10 +58,6 @@ public sealed class DeckleNetworkSource : DeckleEventSource
     }
 }
 
-// The closed `medium` vocabulary of the status snapshot, from the IANA
-// interface type of the adapter that carries the internet route
-// (NetworkAdapter.IanaInterfaceType). Types outside the three named families
-// (a VPN tunnel, a virtual switch, a loopback) read as "other".
 public static class NetworkMedium
 {
     public const string Ethernet = "ethernet";
@@ -115,8 +67,6 @@ public static class NetworkMedium
     public const string None     = "none";
     public const string Unknown  = "unknown";
 
-    // IANAifType-MIB: 6 ethernetCsmacd, 71 ieee80211, 243 and 244 the two
-    // wireless WAN (mobile broadband) types.
     public static string FromInterfaceType(uint ianaInterfaceType) => ianaInterfaceType switch
     {
         6          => Ethernet,
@@ -126,9 +76,6 @@ public static class NetworkMedium
     };
 }
 
-// Reports a failing network query once and its recovery once. The OS broadcasts
-// a change many times, and a query that keeps throwing would otherwise write a
-// Warning for each of them.
 public sealed class NetworkQueryIncidents
 {
     public static readonly NetworkQueryIncidents Shared = new();
@@ -136,8 +83,6 @@ public sealed class NetworkQueryIncidents
     private readonly object _gate = new();
     private readonly HashSet<string> _failing = new(StringComparer.Ordinal);
 
-    // Emitted under the lock so a failure and the recovery that follows it
-    // reach the log in the order they happened.
     public void Failed(string stage, Exception ex)
     {
         ArgumentNullException.ThrowIfNull(ex);
@@ -158,22 +103,6 @@ public sealed class NetworkQueryIncidents
     }
 }
 
-// Turns the OS broadcasts into connectivity flips. Windows raises
-// NetworkStatusChanged for many reasons that leave connectivity unchanged
-// (an address renewal, a second adapter, a cost change), so the log line
-// fires only when the state differs from the last observation.
-//
-// `reason` vocabulary, derived from what changed in the OS report (the
-// foreground WinRT event carries no reason of its own):
-//   "startup"          — first observation of the process
-//   "profile_lost"     — the internet profile disappeared (adapter down,
-//                        cable out, Wi-Fi dropped)
-//   "profile_appeared" — an internet profile appeared where there was none
-//   "profile_changed"  — another profile now carries the internet route
-//   "level_changed"    — same profile, Windows re-rated its connectivity
-//
-// A profile switch that keeps the same state is not a flip: it stays in the
-// Verbose NetworkStatusChanged snapshot.
 public sealed class NetworkConnectivityTracker
 {
     public static readonly NetworkConnectivityTracker Shared = new();
@@ -184,8 +113,6 @@ public sealed class NetworkConnectivityTracker
     public const string StateConstrainedInternetAccess = "constrained_internet_access";
     public const string StateInternetAccess = "internet_access";
 
-    // Takes the integer value of Windows.Networking.Connectivity
-    // .NetworkConnectivityLevel so this module stays free of WinRT types.
     public static string StateFromLevel(int level) => level switch
     {
         0 => StateNone,
@@ -199,12 +126,8 @@ public sealed class NetworkConnectivityTracker
     private string? _state;
     private string? _profile;
 
-    // `profileName` is null when no internet profile exists; it is compared,
-    // never logged. Returns true when the observation was a flip.
     public bool Observe(string state, string? profileName)
     {
-        // Emitted under the lock: two broadcasts handled on two pool threads
-        // must reach the log in the order the state changed.
         lock (_gate)
         {
             string previous = _state ?? StateUnknown;

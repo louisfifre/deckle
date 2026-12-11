@@ -2,28 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Diagnostics;
 
-// Persists one selected event stream to a fixed JSONL destination. Write only
-// performs a bounded in-memory hand-off; one worker serializes and appends
-// entries in acceptance order. When the queue reaches its fixed cap (the disk
-// no longer writes), the new line is dropped instead of making the emitter
-// wait, and memory does not grow: the next line that lands is followed by one
-// LinesLost event saying how many were refused. Flush is the explicit
-// clean-shutdown boundary.
-//
-// The worker keeps the active stream open. Each line is flushed to the OS
-// before the next item, so a process crash keeps every written line, and the
-// EventSource emitter never performs disk I/O.
-//
-// A destination that stops accepting writes (disk full, file locked, folder
-// gone) is reported once as a sink incident on Deckle-Diagnostics, named by
-// its file, and closed by the next line that lands; the other sinks carry the
-// report. The queue's own comment says why those reports leave the worker.
-//
-// Rotation, pruning and line counting never stop the writes: a failure leaves
-// the file growing or the archive unpruned. That is a second incident of the
-// same shape (RotationFailed once, the attempts counted, RotationRecovered when
-// a roll and its prune go through), so the log says that a file stopped
-// rolling instead of leaving a disk to fill up unexplained.
 public sealed class JsonlSink : IFlushableLogSink
 {
     private const int DefaultQueueCapacity = 1024;
@@ -37,18 +15,11 @@ public sealed class JsonlSink : IFlushableLogSink
     private readonly JsonlLineSerializer _serializer = new();
     private readonly BoundedWriteQueue<EventEntry> _queue;
 
-    // Worker-thread-owned state.
     private FileStream? _stream;
     private long _linesWritten;
 
-    // After a roll that failed, the line count at which the next attempt is made.
-    // Without it every line past the cap would try the roll again, and each try
-    // that fails recounts the whole file: a file held by a reader that forbids the
-    // move would be read in full once per row. Zero while no roll is failing.
     private long _nextRollAttemptAt;
 
-    // Failed maintenance attempts of the open incident. Owned by the constructor
-    // until the queue exists, by the worker after.
     private int _maintenanceFailures;
 
     public JsonlSink(
@@ -74,8 +45,6 @@ public sealed class JsonlSink : IFlushableLogSink
 
         if (_rotation is not null)
         {
-            // An archive left oversized by an earlier run (or by a cap lowered
-            // since) is trimmed at start, not only at the next roll.
             PruneArchives(onWorker: false);
             _linesWritten = CountLines(_filePath, out Exception? countError);
             if (countError is not null)
@@ -117,8 +86,6 @@ public sealed class JsonlSink : IFlushableLogSink
                 RollFiles();
 
             FileStream stream = EnsureStream();
-            // One write for the row and its newline: two writes could be torn
-            // between them, leaving an unterminated row.
             ReadOnlyMemory<byte> line = _serializer.Serialize(entry, _kindLabel, _schema);
             await stream.WriteAsync(line).ConfigureAwait(false);
             await stream.FlushAsync().ConfigureAwait(false);
@@ -169,18 +136,12 @@ public sealed class JsonlSink : IFlushableLogSink
         }
         catch (Exception ex)
         {
-            // The file is where it was, so its count is what the next attempt
-            // needs. A count that fails too belongs to the same incident.
             _linesWritten = CountLines(_filePath, out _);
-            // The next attempt waits for a twentieth of the cap in lines (at
-            // least one) past the row about to be written, so a roll that cannot
-            // happen costs one recount per that many rows instead of one per row.
             _nextRollAttemptAt = _linesWritten + 1 + Math.Max(1, rotation.MaxLines / 20);
             ReportMaintenanceFailure("roll", ex, onWorker: true);
             return;
         }
 
-        // Only after a roll that worked: a failed move must not delete history.
         if (PruneArchives(onWorker: true))
             ReportMaintenanceRecovered(onWorker: true);
     }
@@ -208,10 +169,6 @@ public sealed class JsonlSink : IFlushableLogSink
     private string ArchiveDirectory() =>
         Path.Combine(Path.GetDirectoryName(_filePath) ?? string.Empty, "archive");
 
-    // Deletes the oldest generations beyond MaxArchives. Never throws: a log
-    // that cannot trim itself must still keep writing, so a failure leaves the
-    // remaining files alone and opens the maintenance incident. Returns whether
-    // the pruning went through, which is what closes that incident.
     private bool PruneArchives(bool onWorker)
     {
         int? cap = _rotation?.MaxArchives;
@@ -226,8 +183,6 @@ public sealed class JsonlSink : IFlushableLogSink
             List<(int Number, string Path)> generations =
                 [.. EnumerateGenerations(archiveDirectory, fileName)];
 
-            // The numeric suffix is the age: lowest is oldest. File dates move
-            // when a file is copied or restored, so they are never consulted.
             generations.Sort(static (a, b) => a.Number.CompareTo(b.Number));
 
             int excess = generations.Count - cap.Value;
@@ -244,8 +199,6 @@ public sealed class JsonlSink : IFlushableLogSink
                 }
                 catch (Exception ex)
                 {
-                    // Stop at the first failure so the survivors stay the
-                    // newest contiguous run; the next roll tries again.
                     deleteError = ex;
                     break;
                 }
@@ -268,10 +221,6 @@ public sealed class JsonlSink : IFlushableLogSink
         }
     }
 
-    // A listing that fails is not read as "no generation yet": the next number
-    // would restart at 1 and the move, which overwrites, would erase the oldest
-    // archive. The failure goes up to the roll, which reports it and leaves
-    // the active file where it is.
     private static int NextGeneration(string archiveDirectory, string fileName)
     {
         int max = 0;
@@ -283,11 +232,6 @@ public sealed class JsonlSink : IFlushableLogSink
         return max + 1;
     }
 
-    // Archive files named `<fileName>.<digits>`, or `<fileName>.<digits>.gz` once an
-    // archive has been compressed; anything else in the folder is not ours and is
-    // neither counted nor deleted. A compressed generation keeps its number, so
-    // it still counts toward the cap, is pruned oldest first, and never lets
-    // the next roll reuse its number.
     private static IEnumerable<(int Number, string Path)> EnumerateGenerations(
         string archiveDirectory,
         string fileName)
@@ -309,9 +253,6 @@ public sealed class JsonlSink : IFlushableLogSink
         }
     }
 
-    // A file that cannot be read counts as empty, so the sink goes on writing;
-    // the error is handed back for the caller to report, because an unreadable
-    // file taken for an empty one would never roll.
     private static long CountLines(string path, out Exception? error)
     {
         error = null;

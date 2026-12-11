@@ -3,29 +3,6 @@ using System.Threading.Channels;
 
 namespace Deckle.Diagnostics;
 
-// One bounded, ordered hand-off from EventSource emitter threads to a sink's
-// asynchronous writer. If producers outrun disk, Enqueue by default applies
-// backpressure instead of dropping a row or growing without bound: every
-// producer waits for room. That is the dataset behaviour, and a dataset sink
-// keeps it. A queue built with dropWhenFull is for a log: a full queue then
-// refuses the new line at once, the caller never waits on the disk, and the
-// refused lines are counted. The first write that lands after drops calls
-// onDropped with the count, once, so the log says how many lines it lost. A
-// flush marker is ordered with data, making Flush deterministic.
-//
-// Each sink owns a lightweight pending Task, not a dedicated OS thread. Actual
-// file writes use asynchronous I/O, so several dormant JSONL destinations do
-// not reserve a thread apiece.
-//
-// Write failures. A write that throws on the worker is remembered as the last
-// error, which Flush and Dispose rethrow, and the item is lost. That alone
-// hides a dead destination until exit, so the queue also keeps one incident:
-// the first failed write after successes calls onFault, the first successful
-// write after failures calls onRecovered with the count and forgets the error
-// (a destination that came back has nothing left to rethrow). Both callbacks run
-// on a thread-pool thread, never on the worker: a callback that emits an
-// event dispatches back into this very sink, and a worker that enqueues into
-// its own full channel waits on itself forever.
 internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
 {
     private readonly Channel<WorkItem> _items;
@@ -43,11 +20,8 @@ internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
     private bool _accepting = true;
     private bool _disposed;
 
-    // Worker-owned incident state.
     private int _consecutiveFailures;
 
-    // Lines refused by a full queue since the last report. Written by any
-    // producer, drained by the worker.
     private int _dropped;
 
     public BoundedWriteQueue(
@@ -83,10 +57,6 @@ internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        // The lock makes completion atomic with the last accepted write. It is
-        // uncontended and non-blocking while capacity remains; only sustained
-        // disk pressure deliberately propagates back to producers, and not at
-        // all in a queue that drops when full.
         lock (_lifetimeLock)
         {
             if (!_accepting) return;
@@ -107,12 +77,6 @@ internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
         TryFlush(Timeout.InfiniteTimeSpan);
     }
 
-    // False when the deadline passed before the marker was reached: the
-    // entries stay queued and the worker keeps draining them. The deadline
-    // covers the whole call, in three places where a stuck disk would
-    // otherwise hold the caller: taking the lifetime lock (a producer blocked
-    // on a full channel holds it while it waits for room), enqueuing the
-    // marker, and waiting for the worker to reach it.
     public bool TryFlush(TimeSpan timeout)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -219,9 +183,6 @@ internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
         {
             int failures = _consecutiveFailures;
             _consecutiveFailures = 0;
-            // The incident is closed and counted in SinkRecovered; keeping its
-            // error would make a later Flush or Dispose report a fault the
-            // log already says is over.
             Interlocked.Exchange(ref _lastError, null);
             if (_onRecovered is not null)
             {
@@ -231,8 +192,6 @@ internal sealed class BoundedWriteQueue<T> : IDisposable where T : class
         }
     }
 
-    // The disk accepted a line again: say once how many were refused while it
-    // did not. Off the worker, for the reason in the header comment.
     private void ReportDropped()
     {
         if (_onDropped is null) return;

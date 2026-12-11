@@ -4,17 +4,10 @@ using System.Text;
 
 namespace Deckle.Diagnostics;
 
-// Canonical log-line rendering shared by the LogWindow and the
-// trace.jsonl writer, so the window and the file never diverge.
 public static class LogLineFormatter
 {
     private const string ProviderPrefix = "Deckle-";
 
-    // Only the providers whose suffix does not read as a name once split at
-    // its case changes. Every other Deckle provider takes the fallback, so a
-    // new module reads acceptably before it earns an entry here. The labels
-    // match the LogWindow module filter, so a person filters on the word the
-    // column shows.
     private static readonly FrozenDictionary<string, string> DisplayNames =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -25,8 +18,6 @@ public static class LogLineFormatter
             ["Deckle-Vad"] = "VAD",
             ["Deckle-AnytypeMcp"] = "Anytype MCP",
             ["Deckle-SettingsUx"] = "Settings UX",
-            // "Hot Loop" named an implementation detail; the rows say a busy
-            // loop stopped ticking or started again.
             ["Deckle-HotLoop"] = "Loops",
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
@@ -39,14 +30,6 @@ public static class LogLineFormatter
             WithValues(entry, Normalize(entry.FormattedMessage ?? entry.EventName)));
     }
 
-    // An Informational template is a sentence with no value in it (ADR-0007),
-    // so the values the event carries are shown here, on the same line:
-    // "A Settings page was opened | page=DiagnosticsPage". The pairs take the
-    // name=value form and the " | " separator a Verbose row already uses.
-    // A template that writes its values itself (a listed breach) is left as
-    // it is, so no value is shown twice. A value can hold a line break (an
-    // exception message); it is flattened to a space so the row stays one line
-    // and never reads as a Warning's sentence-then-pairs layout.
     private static string WithValues(EventEntry entry, string message)
     {
         if (entry.Level != System.Diagnostics.Tracing.EventLevel.Informational
@@ -64,17 +47,11 @@ public static class LogLineFormatter
         return builder.ToString();
     }
 
-    // A Warning or an Error reads as a sentence, a line break, then its pairs
-    // (TemplateDoctrine). The break is "\n" whatever produced it, so the
-    // window, the copied text and the "line" field of trace.jsonl split the
-    // row at the same place.
     private static string Normalize(string message)
         => message.Contains('\r') ? message.ReplaceLineEndings("\n") : message;
 
     public static string Format(EventEntry entry) => GetParts(entry).Text;
 
-    // The name a person reads in the module column and the text line. It is
-    // invariant English on purpose: the same line lands in trace.jsonl.
     public static string DisplayName(string providerName)
     {
         ArgumentNullException.ThrowIfNull(providerName);
@@ -82,14 +59,10 @@ public static class LogLineFormatter
         if (DisplayNames.TryGetValue(providerName, out string? name))
             return name;
 
-        // A provider outside Deckle keeps its own name: rewriting it would
-        // hide what emitted the line.
         if (!providerName.StartsWith(ProviderPrefix, StringComparison.Ordinal)
             || providerName.Length == ProviderPrefix.Length)
             return providerName;
 
-        // "PrecisionScroll" reads "Precision Scroll", "Lighting.Ambient"
-        // reads "Lighting Ambient".
         ReadOnlySpan<char> suffix = providerName.AsSpan(ProviderPrefix.Length);
         var builder = new StringBuilder(suffix.Length + 4);
         for (int i = 0; i < suffix.Length; i++)
@@ -107,9 +80,6 @@ public static class LogLineFormatter
         return builder.ToString().TrimEnd();
     }
 
-    // The stable machine token of the trace.jsonl "source" field. It stays
-    // apart from DisplayName so a reader parsing that field keeps the
-    // vocabulary it already greps for.
     public static string MapSource(string providerName)
     {
         if (string.Equals(providerName, "Deckle", StringComparison.Ordinal))
@@ -132,9 +102,6 @@ public readonly record struct LogLineParts(
     string Source,
     string Message)
 {
-    // Every line after the first is indented to where the message starts, so
-    // in a copied or saved log the pairs of a two-line row sit under its
-    // sentence and the timestamp column stays readable.
     public string Text
     {
         get
