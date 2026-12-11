@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Projects.App.Tests;
 
-// What keeps Deckle Projects apart from the published Deckle: its identity
-// decides the data root, the log folder and the resident mutex, and its
-// composition carries Projects alone.
 [Trait("Category", "unit")]
 public sealed class ProjectsAppIdentityTests
 {
@@ -44,9 +41,6 @@ public sealed class ProjectsAppIdentityTests
         Assert.Empty(host.Descriptors);
     }
 
-    // The window's self-check walk left the published Deckle with the window:
-    // this app's self-check names it "projects", with several states, so
-    // `--only projects/p1` reaches it as it did in Deckle.exe.
     [Fact]
     public void TheSelfCheckWalksTheProjectsWindowWithItsStates()
     {
@@ -62,7 +56,6 @@ public sealed class ProjectsAppIdentityTests
         Assert.Equal(0, new ProjectsContribution().RunsGoingOn);
     }
 
-    // The host builds no window until one is asked for, so none of these runs.
     private sealed class NoWindowServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create) => throw new NotSupportedException();

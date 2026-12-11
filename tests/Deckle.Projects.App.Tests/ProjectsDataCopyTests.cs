@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.App.Tests;
 
-// The one-time copy of the Projects data the published Deckle kept. Each test
-// builds a suite root in a temp folder and reads what the copy left.
 [Trait("Category", "unit")]
 public sealed class ProjectsDataCopyTests : IDisposable
 {
@@ -47,7 +45,6 @@ public sealed class ProjectsDataCopyTests : IDisposable
         Assert.Equal(2, result.Files);
         Assert.Equal("projects", File.ReadAllText(New("projects.json")));
         Assert.Equal("terminal", File.ReadAllText(New("terminal.json")));
-        // The running published Deckle still reads them.
         Assert.Equal("projects", File.ReadAllText(Old("projects.json")));
         Assert.False(Directory.Exists(New() + ".copying"));
     }
