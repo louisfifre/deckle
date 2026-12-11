@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Whole-flow keyboard scenarios built from phrases and fault classes observed in
-// real correction telemetry. They drive physical keys through the real
-// decoder/tracker/policy chain and assert the resulting text surface, so a test
-// fails on a wrong decision as well as on a malformed injection tail.
 [Trait("Category", "integration")]
 public sealed class AutocorrectTypingScenarioTests
 {
@@ -129,9 +125,6 @@ public sealed class AutocorrectTypingScenarioTests
             Assert.Equal(1, dictionary.RemovedOnLoad);
             Assert.False(dictionary.IsAdopted("prepare"));
             Assert.True(dictionary.IsAdopted("telemetry"));
-            // The purge is the point: the adopted bare form no longer shields itself.
-            // Subject-verb accent morphology (je prepare -> je prépare) left the product,
-            // so the ambiguous literal now stays as typed.
             Assert.Equal("Je prepare le terrain.", h.VisibleText);
             Assert.Empty(h.Applied);
         }

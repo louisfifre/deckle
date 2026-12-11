@@ -4,15 +4,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The decision ledger threaded through the synchronous chain — the observable
-// surface of the per-word telemetry. These assert what a stage RECORDS (outcome,
-// decisive reason, candidate pool, the per-stage trail), not how the chain
-// computes it. Reasons are asserted against the closed vocabulary constants the
-// code itself emits, so a re-tune of a threshold never breaks them.
 [Trait("Category", "unit")]
 public class CorrectionTraceTests
 {
-    // étant/êtant: the synthetic dominance pair (100 vs 1 clears the 20× ratio).
     private const string FrenchTsv =
         "français\t400\nétant\t100\nêtant\t1\nmarche\t85\nmarché\t90\n";
 
@@ -58,8 +52,6 @@ public class CorrectionTraceTests
 
         Assert.Equal(CorrectionTrace.Reasons.FrequencyDominance, trace.PrimaryReason);
         string gauges = trace.RenderGauges();
-        // The magnitude and its threshold both appear, so the margin reads off the
-        // line — names, not values, are the contract.
         Assert.Contains("dominance", gauges);
         Assert.Contains("dominance_min", gauges);
         Assert.Contains("top_freq", gauges);

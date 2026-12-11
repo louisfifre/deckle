@@ -5,14 +5,8 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The typo corrector acts only on NON-words, and only when a common French word
-// sits one edit away (two in the far tier) and clearly dominates. Edits
-// modelled: deletion, transposition, keyboard-adjacent substitution, insertion.
 public class ConservativeTypoCorrectorTests
 {
-    // Frequencies per million, Lexique scale. ballet/billet are the synthetic
-    // ambiguity pair (both one insertion from "bllet", equal frequency); monde
-    // pairs with the English "mode" for the bilingual guard.
     private const string FrenchTsv =
         "bonjour\t300\nballet\t100\nbillet\t100\nobscur\t2\nchat\t90\nmonde\t100\n";
 
@@ -26,8 +20,6 @@ public class ConservativeTypoCorrectorTests
         var french = FrequencyLexicon.LoadTsv(new StringReader(frenchTsv ?? FrenchTsv));
         return new ConservativeTypoCorrector(french, english, personal);
     }
-
-    // ── Corrections that earned it ──────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
@@ -80,7 +72,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void PreservesSentenceInitialCase()
     {
-        // No left context means sentence-initial, so the capital is not a name.
         var d = Corrector().Evaluate("Bonjuor", []);
 
         Assert.Equal("Bonjour", d!.Replacement);
@@ -90,14 +81,11 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void DominantNeighbourWins()
     {
-        // ballet 2000 vs billet 100: ratio 20 clears the 5× near bar.
         var d = Corrector("ballet\t2000\nbillet\t100\n").Evaluate("bllet", []);
 
         Assert.Equal("ballet", d!.Replacement);
         Assert.Equal(CorrectionReason.TypoCorrection, d.Reason);
     }
-
-    // ── Conservativity: the cases left alone ────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
@@ -110,9 +98,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void NonAdjacentSubstitutionOnAShortWordIsNotAPlausibleSlip()
     {
-        // "zhat" → "chat" needs z→c, but z and c do not touch on QWERTY, so it is
-        // no near candidate; and at four letters the word is below the far tier's
-        // length floor, so the two-edit path cannot rescue it either.
         Assert.Null(Corrector().Evaluate("zhat", []));
     }
 
@@ -120,8 +105,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void AmbiguousNeighboursAreLeftAlone()
     {
-        // "bllet" is one insertion from both ballet (100) and billet (100):
-        // ratio 1, under the 5× near bar.
         Assert.Null(Corrector().Evaluate("bllet", []));
     }
 
@@ -129,8 +112,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void RareNeighbourBelowFloorIsLeftAlone()
     {
-        // "obscru" → obscur, but obscur (1.5) sits under the 2/million floor:
-        // not common enough to be the obvious intent.
         Assert.Null(Corrector("obscur\t1.5\n").Evaluate("obscru", []));
     }
 
@@ -138,8 +119,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void ShortWordIsLeftAlone()
     {
-        // "ch" is below MinWordLength, too little signal, even though "chat" is
-        // two edits away.
         Assert.Null(Corrector().Evaluate("ch", []));
     }
 
@@ -147,7 +126,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void ProperNounMidSentenceIsLeftAlone()
     {
-        // A capitalised token mid-utterance is a name, not a typo to fix.
         Assert.Null(Corrector().Evaluate("Bonjuor", ["salut"]));
     }
 
@@ -166,7 +144,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void ValidEnglishWordIsNotFrenchified()
     {
-        // The bilingual guard works by membership, whatever the English frequency.
         var english = FrequencyLexicon.LoadTsv(new StringReader(EnglishTsv));
         Assert.Null(Corrector(english: english).Evaluate("mode", []));
     }
@@ -215,8 +192,6 @@ public class ConservativeTypoCorrectorTests
         Assert.Null(Corrector().Evaluate("zzzzz", []));
     }
 
-    // ── The far tier: two edits, stricter bar ───────────────────────────────
-
     [Fact]
     [Trait("Category", "unit")]
     public void CorrectsTwoEditFault()
@@ -231,8 +206,6 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void TwoEditFaultOnShortWordIsLeftAlone()
     {
-        // "xonde" is two edits from "monde" (delete x, insert m), but at five
-        // letters it is below the far tier's length floor — left untouched.
         Assert.Null(Corrector().Evaluate("xonde", []));
     }
 
@@ -240,14 +213,11 @@ public class ConservativeTypoCorrectorTests
     [Trait("Category", "unit")]
     public void RelaxedDominanceResolvesAModerateRatio()
     {
-        // ballet 600 vs billet 100: ratio 6 clears the 5× near bar.
         var d = Corrector("ballet\t600\nbillet\t100\n").Evaluate("bllet", []);
 
         Assert.Equal("ballet", d!.Replacement);
         Assert.Equal(CorrectionReason.TypoCorrection, d.Reason);
     }
-
-    // ── Stub ────────────────────────────────────────────────────────────────
 
     private sealed class StubPersonal : IPersonalLexicon
     {

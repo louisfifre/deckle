@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The surface profiler — the corpus ventilation behind the pause pass. These pin
-// what the profiles must get right: ventilation by process, the closure mix, the
-// slot count read off the timing string (whitespace approximation only for legacy
-// records), and gap percentiles cut from inter-slot gaps with the first slot's
-// placeholder "0" excluded.
 [Trait("Category", "unit")]
 public class SurfaceProfilerTests
 {
@@ -79,7 +74,6 @@ public class SurfaceProfilerTests
     [Fact]
     public void CutsNearestRankPercentiles()
     {
-        // 100 gaps of 1..100 ms: the ranks land exactly on their values.
         var timing = "0," + string.Join(',', Enumerable.Range(1, 100));
         var stats = SurfaceProfiler.Profile(new[] { Entry("x", timing: timing) }).Single().Gaps;
 

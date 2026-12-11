@@ -5,14 +5,8 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The offline pair-model trainer: it must find the ambiguous slots (a/à), count
-// the chosen variant per previous word, keep prev inside the sentence, prune
-// the thin tail, and round-trip through gz TSV without loss.
 public class PairModelTrainerTests
 {
-    // Minimal lexicon: only the a/à slot is ambiguous (à carries the diacritic,
-    // bare "a" is a valid French word). Everything else folds to itself and is
-    // a plain literal the gate owns — never an ambiguous slot.
     private const string FrenchTsv = "a\t10000\nà\t9000\n";
 
     private const string Corpus = "il a un chat. elle va à paris. il a faim. on va à lyon. ";
@@ -63,8 +57,6 @@ public class PairModelTrainerTests
     {
         var model = Train(new TrainerOptions { MinPairCount = 1 });
 
-        // "a" never follows "chat" or "paris": the period reset left context, so
-        // no cross-sentence bigram is invented.
         Assert.Equal(0L, model.Bigram("a", "a", "chat"));
         Assert.Equal(0L, model.Bigram("a", "à", "paris"));
     }
@@ -82,8 +74,6 @@ public class PairModelTrainerTests
     [Trait("Category", "unit")]
     public void MinPairCountPrunesThinBigramsButKeepsUnigram()
     {
-        // The shipped default floor must sit above the fabricated count-2 bigrams,
-        // so they are pruned while the unigram totals survive.
         Assert.True(new TrainerOptions().MinPairCount > 2);
         var model = Train();
 
@@ -99,9 +89,7 @@ public class PairModelTrainerTests
     {
         var model = Train(new TrainerOptions { MinPairCount = 1 });
 
-        // Four sentences split on the periods (the trailing blank is not one).
         Assert.Equal(4L, model.Report.Sentences);
-        // 15 word tokens: il a un chat / elle va à paris / il a faim / on va à lyon.
         Assert.Equal(15L, model.Report.Tokens);
         Assert.Equal(4L, model.Report.AmbiguousSlotOccurrences);
     }
@@ -131,8 +119,6 @@ public class PairModelTrainerTests
     [Trait("Category", "unit")]
     public void MaxPrevPerSlotKeepsTheHeaviestPrevs()
     {
-        // Three distinct prevs for "à", with counts 5 / 4 / 3 (all clear the
-        // pair floor). Cap at 2 keeps the two heaviest and drops "low".
         const string corpus = "x à. x à. x à. x à. x à. y à. y à. y à. y à. z à. z à. z à.";
         var (french, index) = Lexicon();
         var model = PairModelTrainer.Train(
@@ -142,15 +128,13 @@ public class PairModelTrainerTests
         Assert.Equal(5L, model.Bigram("a", "à", "x"));
         Assert.Equal(4L, model.Bigram("a", "à", "y"));
         Assert.Equal(0L, model.Bigram("a", "à", "z"));
-        Assert.Equal(12L, model.Unigram("a", "à"));      // the total is intact.
+        Assert.Equal(12L, model.Unigram("a", "à"));
     }
 
     [Fact]
     [Trait("Category", "unit")]
     public void CountsTrigramContextWithoutDisturbingLowerOrders()
     {
-        // "à" follows "va", itself preceded by "ne", in two sentences → the
-        // trigram key is "ne va". The bigram and unigram rows are untouched.
         const string corpus = "il ne va à paris. il ne va à lyon.";
         var (french, index) = Lexicon();
         var model = PairModelTrainer.Train(

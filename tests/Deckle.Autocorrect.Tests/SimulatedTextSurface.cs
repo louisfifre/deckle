@@ -2,11 +2,6 @@ using System.Text;
 
 namespace Deckle.Autocorrect.Tests;
 
-// End-of-field text surface for engine integration tests. Physical character
-// keys update it before Raw Input reaches the engine, matching the correction
-// contract that the committed boundary is already visible when injection runs.
-// An injected replacement succeeds only when its declared current tail really is
-// on screen, so a wrong backspace/tail reconstruction becomes a failed behavior.
 internal sealed class SimulatedTextSurface
 {
     private readonly object _lock = new();
@@ -47,9 +42,6 @@ internal sealed class SimulatedTextSurface
         }
     }
 
-    // Mirrors production SendInput: the injector cannot inspect the field, it
-    // only executes the minimal backspace/text plan it computed. Tests that
-    // exercise stale surface models use this path so corruption stays visible.
     public void ApplyBlindReplacement(string current, string target)
     {
         InjectionPlan plan = InjectionPlan.Compute(current, target);

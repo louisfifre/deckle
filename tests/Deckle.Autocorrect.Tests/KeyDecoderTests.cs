@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// KeyDecoder turns the raw keyboard stream into Keystrokes. Two things are
-// exercised: modifier state tracked from the stream (the host thread is not the
-// focus thread, so GetKeyboardState would lie) and the classification of a
-// pressed key. ToUnicodeEx is injected: a fake that reads the Shift/AltGr state
-// proves the wiring without depending on a live layout.
 [Trait("Category", "unit")]
 public class KeyDecoderTests
 {
@@ -18,7 +13,7 @@ public class KeyDecoderTests
     private const ushort VkShift = 0x10;
     private const ushort VkLShift = 0xA0;
     private const ushort VkControl = 0x11;
-    private const ushort VkMenu = 0x12;    // Alt
+    private const ushort VkMenu = 0x12;
     private const ushort VkLWin = 0x5B;
     private const ushort VkCapital = 0x14;
     private const ushort VkBack = 0x08;
@@ -41,7 +36,7 @@ public class KeyDecoderTests
             buf.Clear();
             if (vk == VkA)
             {
-                bool upper = shift ^ caps; // Caps inverts Shift's effect on a letter
+                bool upper = shift ^ caps;
                 buf.Append(upper ? 'A' : 'a');
                 return 1;
             }
@@ -87,7 +82,7 @@ public class KeyDecoderTests
     {
         var d = DecoderWithFakeLayout();
 
-        d.Decode(Key(VkLShift, down: true)); // sided shift down
+        d.Decode(Key(VkLShift, down: true));
         var upper = d.Decode(Key(VkA, down: true));
         Assert.Equal("A", upper!.Value.Text);
 
@@ -99,7 +94,6 @@ public class KeyDecoderTests
     [Fact]
     public void CapsLockTogglesOnDownAndSeedsFromConstruction()
     {
-        // At runtime the constructor seeds Caps from GetKeyState.
         var d = DecoderWithFakeLayout(capsToggled: true);
         Assert.True(d.CapsToggled);
         Assert.Equal("A", d.Decode(Key(VkA, down: true))!.Value.Text);
@@ -125,7 +119,7 @@ public class KeyDecoderTests
     {
         var d = DecoderWithFakeLayout();
         d.Decode(Key(VkControl, down: true));
-        d.Decode(Key(VkMenu, down: true)); // Ctrl+Alt = AltGr
+        d.Decode(Key(VkMenu, down: true));
         var k = d.Decode(Key(VkE, down: true));
         Assert.Equal(KeystrokeKind.Text, k!.Value.Kind);
         Assert.Equal("€", k.Value.Text);
@@ -178,13 +172,11 @@ public class KeyDecoderTests
     [Fact]
     public void CtrlChordedEditingKeysAreShortcuts()
     {
-        // Ctrl+Backspace deletes a whole word on screen: modelling it as a plain
-        // Backspace (one character) would desynchronise tracker and screen.
         var d = DecoderWithFakeLayout();
         d.Decode(Key(VkControl, down: true));
         Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(VkBack, down: true))!.Value.Kind);
-        Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(0x2E, down: true))!.Value.Kind); // Ctrl+Delete
-        Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(0x0D, down: true))!.Value.Kind); // Ctrl+Enter
+        Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(0x2E, down: true))!.Value.Kind);
+        Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(0x0D, down: true))!.Value.Kind);
         Assert.Equal(KeystrokeKind.Shortcut, d.Decode(Key(VkLeft, down: true))!.Value.Kind);
 
         d.Decode(Key(VkControl, down: false));

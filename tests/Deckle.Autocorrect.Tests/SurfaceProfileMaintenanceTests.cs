@@ -6,12 +6,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The ventilation gesture: fold the collected typed-sentence corpus into
-// per-surface profiles, write the markdown report next to it, and refresh the
-// live artifact the pause pass consumes (surface-profiles.json under the module
-// root — qualified surfaces only, measured, never edited by hand). Read-only
-// over the corpus, no model — a silent skip when no corpus is collected yet
-// (CI, a fresh clone).
 [Trait("Category", "maintenance")]
 public sealed class SurfaceProfileMaintenanceTests
 {
@@ -19,8 +13,6 @@ public sealed class SurfaceProfileMaintenanceTests
 
     public SurfaceProfileMaintenanceTests(ITestOutputHelper output) => _out = output;
 
-    // The corpus lands either directly under telemetry/ or in its validation
-    // subfolder, depending on the sink's configuration — take whichever exists.
     private static string? FindCorpus() => new[]
     {
         Path.Combine(AppPaths.TelemetryDirectory, "validation", "autocorrect.text.jsonl"),
@@ -43,9 +35,6 @@ public sealed class SurfaceProfileMaintenanceTests
             Path.GetDirectoryName(corpusPath!)!, "autocorrect.surface-profiles.md");
         File.WriteAllText(reportPath, SurfaceProfileReport.Render(overall, profiles));
 
-        // The live artifact: the engine arms the pause pass off this file at
-        // the next start. Rewritten whole on every ventilation — measured,
-        // qualified surfaces only, possibly empty (an empty set disarms).
         string livePath = Path.Combine(
             AppPaths.GetModuleDirectory("autocorrect"), SurfaceProfileStore.FileName);
         File.WriteAllText(livePath, SurfaceProfileReport.RenderLiveJson(profiles));

@@ -3,16 +3,13 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// WordBoundaries is the canonical French tokenization, shared by the live tracker
-// and the offline tools. The cases pin the parity guarantee: a word splits the
-// same way everywhere.
 [Trait("Category", "unit")]
 public class WordBoundariesTests
 {
     [Theory]
     [InlineData('a', true)]
     [InlineData('é', true)]
-    [InlineData('ß', true)]   // a letter beyond ASCII, handled by char.IsLetter
+    [InlineData('ß', true)]
     [InlineData('7', true)]
     [InlineData('-', true)]
     [InlineData(' ', false)]
@@ -22,30 +19,27 @@ public class WordBoundariesTests
         Assert.Equal(expected, WordBoundaries.IsWordChar(c));
 
     [Theory]
-    [InlineData('\'', true)]  // U+0027
-    [InlineData('’', true)]   // U+2019
+    [InlineData('\'', true)]
+    [InlineData('’', true)]
     [InlineData('`', false)]
     public void IsApostropheCoversBothGlyphs(char c, bool expected) =>
         Assert.Equal(expected, WordBoundaries.IsApostrophe(c));
 
     [Theory]
     [InlineData("l", true)]
-    [InlineData("L", true)]      // case-insensitive
+    [InlineData("L", true)]
     [InlineData("qu", true)]
     [InlineData("jusqu", true)]
     [InlineData("lorsqu", true)]
-    [InlineData("é", false)]     // a lone accented letter is not a prefix
+    [InlineData("é", false)]
     [InlineData("le", false)]
     [InlineData("xyz", false)]
     public void IsElisionPrefixMatchesTheClosedSet(string token, bool expected) =>
         Assert.Equal(expected, WordBoundaries.IsElisionPrefix(token));
 
-    // The single rule for rebuilding the screen from (word, boundary) pairs. Both
-    // apostrophe glyphs render empty (the elision is already attached to the
-    // word); any other boundary renders as is.
     [Theory]
-    [InlineData('\'', "")]  // U+0027
-    [InlineData('’', "")]   // U+2019
+    [InlineData('\'', "")]
+    [InlineData('’', "")]
     [InlineData(' ', " ")]
     [InlineData('.', ".")]
     [InlineData(',', ",")]

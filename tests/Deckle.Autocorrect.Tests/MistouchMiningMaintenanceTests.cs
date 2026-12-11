@@ -7,12 +7,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The mining gesture: mine mistouch families off the collected typed-sentence
-// corpus and write the review artifacts next to it — the markdown a reviewer
-// reads and the mined JSON. The live engine reads only the approved families of
-// MistouchFamilyStore, never these artifacts. Wires the REAL lexicons like the
-// replay gesture; read-only over the corpus, no model. A silent skip when corpus
-// or lexicon is absent.
 [Trait("Category", "maintenance")]
 public sealed class MistouchMiningMaintenanceTests
 {

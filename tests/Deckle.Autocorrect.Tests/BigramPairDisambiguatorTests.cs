@@ -3,15 +3,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The context model: a guarded argmax over per-candidate scores, backing off
-// trigram → bigram → unigram, with add-one smoothing, a literal-bias defense on
-// the bare form, an evidence gate, and a margin. Null — leave the literal — is
-// the expected outcome whenever evidence is thin or the race close.
 [Trait("Category", "unit")]
 public class BigramPairDisambiguatorTests
 {
-    // The a/à slot: both fold to "a". The Form is all Choose reads; frequency
-    // is carried but unused, so the values are illustrative.
     private static readonly AccentVariant Bare = new("a", 10000);
     private static readonly AccentVariant Grave = new("à", 9000);
     private static readonly IReadOnlyList<AccentVariant> Candidates = new[] { Bare, Grave };
@@ -23,8 +17,6 @@ public class BigramPairDisambiguatorTests
     [Fact]
     public void ChoosesAccentedFormAfterFavoringContext()
     {
-        // Margin pinned at 3× so the verdict reflects the counts, not the
-        // calibration default.
         var d = FromRows(new[]
         {
             ("a", "à", "va", 20L),
@@ -74,8 +66,6 @@ public class BigramPairDisambiguatorTests
     [Fact]
     public void ReturnsNullWhenMarginNotMet()
     {
-        // Smoothed and with the default literal bias, the race after "x" is
-        // 14 vs 7, below the 3× margin.
         var d = FromRows(new[]
         {
             ("a", "a", "x", 6L),
@@ -90,8 +80,6 @@ public class BigramPairDisambiguatorTests
     [Fact]
     public void ReturnsNullWhenEvidenceBelowMinimum()
     {
-        // One short of the real minimum, all evidence on one form: only the evidence
-        // gate can refuse — if it stopped firing, the lopsided margin would clear.
         var min = new DisambiguatorOptions().MinEvidence;
         var d = FromRows(new[]
         {
@@ -113,8 +101,6 @@ public class BigramPairDisambiguatorTests
     [Fact]
     public void LiteralBiasFlipsABorderlineCaseTowardTheBareForm()
     {
-        // After "z": "a" leads "à" 12 to 4 — enough that the literal bias pushes
-        // the legal bare form over the margin, not enough on its own.
         var rows = new[]
         {
             ("a", "a", "z", 12L),
@@ -123,19 +109,13 @@ public class BigramPairDisambiguatorTests
             ("a", "à", "", 4L),
         };
 
-        // No bias (1.0): smoothed 13 vs 5, below the 3× margin.
         var noBias = FromRows(rows, new DisambiguatorOptions { MarginRatio = 3.0, LiteralBias = 1.0 });
         Assert.Null(noBias.Choose(["z"], Candidates));
 
-        // Bias 2.0: the bare form's score doubles to 26 vs 5.
         var biased = FromRows(rows, new DisambiguatorOptions { MarginRatio = 3.0, LiteralBias = 2.0 });
         Assert.Equal("a", biased.Choose(["z"], Candidates));
     }
 
-    // ── Trigram backoff ─────────────────────────────────────────────────────
-
-    // The two orders disagree: the bigram "la" favors "à", the trigram "de la"
-    // favors the bare "a".
     private static readonly (string, string, string, long)[] OrderDisagreeRows = new[]
     {
         ("a", "a", "", 5L),

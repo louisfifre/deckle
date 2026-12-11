@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The reverse map: folded key → accented variants, frequency-ranked. Only
-// diacritic-bearing forms enter; a literal equal to its own fold does not.
 [Trait("Category", "unit")]
 public class AccentIndexTests
 {
@@ -36,7 +34,6 @@ public class AccentIndexTests
     [Fact]
     public void PlainFormsWithoutDiacriticsAreExcluded()
     {
-        // "marche" folds to itself — the gate owns it, the index must not.
         var index = Build("marche\t85\nmarché\t90\n");
 
         var marche = index.VariantsOf("marche");

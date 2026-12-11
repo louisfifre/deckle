@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The first-run defaults depend on the Windows languages, passed in so the
-// tests never read the machine's.
 [Trait("Category", "unit")]
 public sealed class AutocorrectSettingsDefaultTests : IDisposable
 {

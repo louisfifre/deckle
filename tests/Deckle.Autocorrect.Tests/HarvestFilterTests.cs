@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// What the harvest keeps and what it drops. Signal-only: alphabetic French-shaped
-// tokens pass; single characters, digit-bearing tokens, and equal "pairs" are
-// noise or sensitive and never reach disk. Unknown-word classification rides on
-// the lexicon's own key space (lowercased + NFC), so case never leaks a known
-// word through as unknown.
 [Trait("Category", "unit")]
 public sealed class HarvestFilterTests
 {
@@ -18,14 +13,14 @@ public sealed class HarvestFilterTests
 
     [Theory]
     [InlineData("ça", true)]
-    [InlineData("aujourd'hui", true)]                 // interior apostrophe
-    [InlineData("peut-être", true)]                   // interior hyphen
+    [InlineData("aujourd'hui", true)]
+    [InlineData("peut-être", true)]
     [InlineData("a", false)]
     [InlineData("ab12", false)]
     [InlineData("12", false)]
     [InlineData("c#", false)]
-    [InlineData("l'", false)]                       // trailing-apostrophe elision marker
-    [InlineData("-mot", false)]                       // leading connector
+    [InlineData("l'", false)]
+    [InlineData("-mot", false)]
     public void IsHarvestableTokenKeepsOnlyAlphabeticFrenchShapedTokens(string word, bool expected) =>
         Assert.Equal(expected, HarvestFilter.IsHarvestableToken(word));
 

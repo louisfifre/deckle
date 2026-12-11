@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The per-app decision model.
 [Trait("Category", "unit")]
 public sealed class AutocorrectSettingsTests
 {
@@ -21,6 +20,6 @@ public sealed class AutocorrectSettingsTests
 
         Assert.True(s.Apps["Claude"]);
         Assert.False(s.Apps["SIGNAL"]);
-        Assert.False(s.Apps.ContainsKey("chrome")); // absent = undecided
+        Assert.False(s.Apps.ContainsKey("chrome"));
     }
 }

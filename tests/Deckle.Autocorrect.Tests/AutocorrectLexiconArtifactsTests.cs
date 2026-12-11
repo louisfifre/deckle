@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The live engine must never treat the historical full English list as the
-// protected-literal tier. Only the restricted globish seed artifact activates
-// the global-English guard.
 [Trait("Category", "integration")]
 public sealed class AutocorrectLexiconArtifactsTests : IDisposable
 {

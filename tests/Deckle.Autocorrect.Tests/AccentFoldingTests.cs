@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The canonical key: folding must collapse case, diacritics and the two French
-// ligatures so every variant of a word lands under one lookup key. These pin
-// the contract the gate and the index both rely on.
 [Trait("Category", "unit")]
 public class AccentFoldingTests
 {
@@ -34,7 +31,6 @@ public class AccentFoldingTests
     [Fact]
     public void StripDiacriticsPreservesCase()
     {
-        // The eval's QWERTY-US typist keeps the capital: É → E, not e.
         Assert.Equal("Eleve", AccentFolding.StripDiacritics("Élève"));
         Assert.Equal("FRANCAIS", AccentFolding.StripDiacritics("FRANÇAIS"));
         Assert.Equal("Oeuvre", AccentFolding.StripDiacritics("Œuvre"));
