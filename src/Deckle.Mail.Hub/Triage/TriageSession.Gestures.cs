@@ -1,29 +1,16 @@
 namespace Deckle.Mail.Hub;
 
-// The gestures of Triage, in memory. Each one changes the row in place (it
-// greys where it is, with Undo and its result), writes or removes its line of
-// Activity, and hands the gesture to the source. A gesture that cannot apply
-// (a row already treated, a task without Anytype) returns false and changes
-// nothing.
 public enum TrashOutcome
 {
-    // The person refused the first-trash notice: nothing happened.
     Declined,
-    // The person went on but the gesture could not apply (row gone or treated).
     NotApplied,
     Applied,
 }
 
 public sealed partial class TriageSession
 {
-    // Rows treated in this window, last gesture last: Ctrl+Z undoes the top.
     private readonly List<string> _undoable = [];
 
-    // The first time a gesture of the person would send a mail to the trash,
-    // a notice says where treated mail goes and what the provider does with
-    // it; the gesture happens only if the person accepts (spec, The trash).
-    // Kept for the life of the window: the sample has no store to remember it
-    // across openings.
     public bool IsTrashNoticeAccepted { get; private set; }
 
     public void AcceptTrashNotice() => IsTrashNoticeAccepted = true;
@@ -39,9 +26,6 @@ public sealed partial class TriageSession
         return true;
     }
 
-    // The gesture of the person: the first time, the notice is asked and the
-    // mail goes to the trash only if it is accepted. The views hand the
-    // session the way to ask; the decision is the session's.
     public async Task<TrashOutcome> MoveToTrashAsync(string subjectId, Func<Task<bool>> askNotice)
     {
         if (!IsTrashNoticeAccepted)
@@ -62,9 +46,6 @@ public sealed partial class TriageSession
         return true;
     }
 
-    // Undo on the row itself: the gesture is taken back as if it had not been
-    // made, so its Activity line goes too. Undo from an Activity line keeps
-    // the line (TriageSession.Activity.cs).
     public bool Undo(string subjectId)
     {
         TriageRow? row = FindRow(subjectId);
@@ -81,7 +62,6 @@ public sealed partial class TriageSession
         return true;
     }
 
-    // Ctrl+Z: the last gesture whose row is still treated and on the page.
     public bool UndoLast()
     {
         for (int i = _undoable.Count - 1; i >= 0; i--)
@@ -93,7 +73,6 @@ public sealed partial class TriageSession
         return false;
     }
 
-    // The cross of a treated row: the line leaves the list.
     public bool RemoveTreatedRow(string subjectId)
     {
         TriageRow? row = FindRow(subjectId);
@@ -105,12 +84,9 @@ public sealed partial class TriageSession
         return true;
     }
 
-    // False in the instant after a gesture changed the row: the click that
-    // follows is dropped.
     public bool AcceptsClick(string subjectId)
         => FindRow(subjectId) is not { } row || Now - row.ChangedAt >= ClickGuard;
 
-    // A dismissed line is treated: its mail goes to the trash as for a subject.
     public bool DismissInfo(string infoId)
     {
         int removed = _infos.RemoveAll(i => string.Equals(i.Id, infoId, StringComparison.Ordinal));
@@ -120,10 +96,6 @@ public sealed partial class TriageSession
         return true;
     }
 
-    // Dismiss all clears everything under the rows: every line, and the line
-    // that counts the mails set aside. Those mails are not dismissed: nothing
-    // is handed to the source for them, and they go to the trash when the day
-    // ends, as before. Returns the number of lines dismissed.
     public int DismissAllInfo(MailFilter filter)
     {
         List<InfoLine> lines = [.. InfoLinesIn(filter)];
@@ -138,9 +110,6 @@ public sealed partial class TriageSession
         return lines.Count;
     }
 
-    // Done for today: the treated rows leave, every secondary information line
-    // is dismissed, and the mails the sorting set aside go to the trash now,
-    // not before (spec, The trash; Open 1 leans on this reading).
     public void EndDay()
     {
         _rows.RemoveAll(r => r.IsTreated);

@@ -5,13 +5,6 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Mail.Hub;
 
-// ── Triage, and Triage kept to a mailbox or an alias ──────────────────────────
-//
-// One page for the three, since an Inbox or alias page is Triage filtered:
-// its rows, then its secondary information, under a breadcrumb (spec, An
-// Inbox page). The row views live as long as the page and follow the session
-// in place: a gesture greys its row where it is, nothing reorders, and the
-// focus stays on the row the person is working on.
 public sealed partial class TriagePage : Page
 {
     private readonly ObservableCollection<SubjectRowView> _rows = [];
@@ -31,7 +24,6 @@ public sealed partial class TriagePage : Page
 
     private MailFilter Filter => _destination?.Filter ?? MailFilter.All;
 
-    // For the self-check: the view of one row, to open its menu of days.
     public SubjectRowView? RowView(string subjectId) => _rows.FirstOrDefault(r => r.Row.Id == subjectId);
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -39,8 +31,6 @@ public sealed partial class TriagePage : Page
         base.OnNavigatedTo(e);
         if (e.Parameter is not MailPageArgs args) return;
 
-        // The page is cached: coming back to the same list keeps it as it was
-        // left; another list, or another session, rebuilds it.
         bool same = ReferenceEquals(args.Shell.Session, _session) && args.Destination == _destination;
         if (!ReferenceEquals(args.Shell.Session, _session))
         {
@@ -68,8 +58,6 @@ public sealed partial class TriagePage : Page
         if ((change & SessionChange.Mailboxes) != 0) BuildHeader();
         Refresh();
     }
-
-    // ── Header ───────────────────────────────────────────────────────────────
 
     private void BuildHeader()
     {
@@ -101,22 +89,18 @@ public sealed partial class TriagePage : Page
 
         if (mailbox.IsGroup)
         {
-            // Inbox stands for the main address and is not renamed.
             Header.SetTrail([toMailbox, new HeaderCrumb(MailText.Get("Nav_Inbox"), null)]);
             Header.SetDescription(mailbox.Address);
             Header.DisableRename();
             return;
         }
 
-        // A mailbox without aliases is a single item: its name is its title.
         Header.SetTitle(mailboxLabel);
         Header.SetDescription(mailboxLabel == mailbox.Address ? null : mailbox.Address);
         Header.EnableRename(mailboxLabel, mailbox.Address, name => _session.RenameMailbox(mailbox.Id, name));
     }
 
     private void OnCrumbClicked(MailDestination target) => _shell?.Go(target);
-
-    // ── Rows, lines and the commands under them ──────────────────────────────
 
     private void Refresh()
     {
@@ -141,10 +125,8 @@ public sealed partial class TriagePage : Page
         int setAside = _session.SetAsideCount(filter);
         SetAsideLink.Visibility = setAside > 0 ? Visibility.Visible : Visibility.Collapsed;
         SetAsideText.Text = MailText.Format("Triage_SetAside_Format", setAside);
-        // Under the rows when there is no line, after the lines otherwise.
         SetAsideLink.Margin = _infos.Count > 0 ? new Thickness(5, 4, 0, 0) : new Thickness(5, 20, 0, 0);
 
-        // Done for today ends the whole day, so it stands on Triage alone.
         bool showDone = _destination.Page == MailPage.Triage && (_rows.Count > 0 || _infos.Count > 0);
         DoneRow.Visibility = showDone ? Visibility.Visible : Visibility.Collapsed;
         DoneButton.Style = (Style)Application.Current.Resources[
@@ -183,8 +165,6 @@ public sealed partial class TriagePage : Page
     private void OnRowClick(object sender, ItemClickEventArgs e)
     {
         if (_session is null || e.ClickedItem is not SubjectRowView { Row: var row }) return;
-        // A treated row opens nothing, and a click in the instant after a
-        // gesture does nothing.
         if (row.IsTreated || !_session.AcceptsClick(row.Id)) return;
         _shell?.Go(MailDestination.Subject(row.Id));
     }

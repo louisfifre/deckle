@@ -1,14 +1,9 @@
 namespace Deckle.Mail.Hub;
 
-// The mail server of an address, when its provider is known: Add mailbox
-// fills the server settings by itself and says « Found for Infomaniak »; an
-// unknown provider leaves them for the person (frame 1.4). A small table on
-// purpose: the engine brings the real discovery.
 public static class MailProviders
 {
     private static readonly Dictionary<string, MailServer> ByDomain = new(StringComparer.OrdinalIgnoreCase)
     {
-        // The spec's examples live on example.com, an Infomaniak mailbox.
         ["example.com"] = new MailServer("Infomaniak", "mail.infomaniak.com", 993, TrashDays: 30),
         ["ik.me"] = new MailServer("Infomaniak", "mail.infomaniak.com", 993, TrashDays: 30),
         ["etik.com"] = new MailServer("Infomaniak", "mail.infomaniak.com", 993, TrashDays: 30),
@@ -24,7 +19,6 @@ public static class MailProviders
         return ByDomain.TryGetValue(address[(at + 1)..].Trim(), out MailServer? server) ? server : null;
     }
 
-    // Enough of an address to try it: something, an @, a domain with a dot.
     public static bool LooksLikeAddress(string address)
     {
         string a = address.Trim();

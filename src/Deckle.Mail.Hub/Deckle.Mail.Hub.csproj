@@ -3,16 +3,12 @@
     <RootNamespace>Deckle.Mail.Hub</RootNamespace>
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Generates the lib's own .pri so x:Uid lookups resolve against
-         Deckle.Mail.Hub/Strings. -->
     <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
-    <!-- SettingsCard and SettingsExpander for the window's Settings pages, as
-         Deckle.Settings draws its own. -->
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
   </ItemGroup>
 

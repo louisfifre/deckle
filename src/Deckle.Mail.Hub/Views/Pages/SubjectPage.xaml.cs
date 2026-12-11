@@ -5,28 +5,8 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Mail.Hub;
 
-// ── A subject opened ──────────────────────────────────────────────────────────
-//
-// Reached from a row, an Activity line or the search; left by the back button
-// of the title bar, Alt+Left or the mouse back button. Shows the latest mail
-// whole and, beside it, every mail of the subject; clicking another shows
-// that one in its place and the list stays.
-//
-// The two gestures of the row stand beside the title (Open 4 leans on 18K;
-// the « Reply in webmail » link 18K adds is left out: the sample has no
-// webmail to open). After a gesture, Undo and the result stand in the task
-// column and the end column is empty: the page has no line to remove.
 public sealed partial class SubjectPage : Page
 {
-    // Under this width of the window the list of mails goes under the text
-    // (spec, A narrow window): the 860 the page's text column of sixty
-    // characters and its 288 px list need side by side, plus the open
-    // navigation at its widest (296, MailWindow.Rail.cs).
-    //
-    // The window's width decides, not the page's: the navigation folds to its
-    // rail in a narrower window and hands the page its room back, so a page
-    // measured on its own width put the list beside the text again in a
-    // window narrower than the one that had just stacked it.
     private const double StackBelowWindow = 860 + NavigationAtItsWidest;
     private const double NavigationAtItsWidest = 296;
 
@@ -90,9 +70,6 @@ public sealed partial class SubjectPage : Page
         RefreshCommands();
     }
 
-    // The two columns follow the subject's row: Add task and the trash while
-    // it waits; Undo and the result once treated; nothing where the subject
-    // is not in Triage at all (treated before, or set aside).
     private void RefreshCommands()
     {
         if (_subject is null || _session is null) return;
@@ -131,8 +108,6 @@ public sealed partial class SubjectPage : Page
         bool unverified = _subject.Mark == SubjectMark.SenderNotVerified && !mail.IsFromYou;
         if (unverified)
         {
-            // The address alone: the name a sender gives itself is what an
-            // unverified sender can fake.
             FromText.Text = mail.SenderAddress;
             WhenText.Text = MailText.Format("Subject_AfterMark_Format", when);
         }
@@ -149,7 +124,6 @@ public sealed partial class SubjectPage : Page
         BodyPanel.Children.Clear();
         if (mail.Body.Count == 0)
         {
-            // A mail with no text says so where the text would be.
             BodyPanel.Children.Add(new InfoBar
             {
                 IsOpen = true,
@@ -169,8 +143,6 @@ public sealed partial class SubjectPage : Page
             });
         }
 
-        // The files really attached to that mail, each a tile with its name,
-        // kind and size. An image of the body is never listed here.
         FilesPanel.Children.Clear();
         foreach (MailAttachment file in mail.Attachments)
             FilesPanel.Children.Add(new FileTile(file));
@@ -184,7 +156,6 @@ public sealed partial class SubjectPage : Page
 
     private void OnShowLatestClick(object sender, RoutedEventArgs e) => MailsList.SelectedIndex = 0;
 
-    // Shows a mail of the list as a click on it would; for the self-check.
     public void ShowMailAt(int index)
     {
         if (index >= 0 && index < MailsList.Items.Count) MailsList.SelectedIndex = index;
@@ -215,9 +186,6 @@ public sealed partial class SubjectPage : Page
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        // The page's size changes with the window and with the navigation;
-        // only the window's width is read. Before the page is in a window it
-        // has its own width to go by.
         double window = XamlRoot?.Size.Width ?? e.NewSize.Width + NavigationAtItsWidest;
         _stacked = window < StackBelowWindow;
         ApplyLayout();
@@ -225,22 +193,14 @@ public sealed partial class SubjectPage : Page
 
     private bool _stacked;
 
-    // One width of the window decides both: under it the list of mails goes under the text,
-    // and the two commands go under the grey line, at the title's left edge.
     private void ApplyLayout()
     {
         Grid.SetColumn(ListPanel, _stacked ? 0 : 1);
         Grid.SetRow(ListPanel, _stacked ? 1 : 0);
         ListColumn.Width = _stacked ? new GridLength(0) : new GridLength(288);
         MailGrid.ColumnSpacing = _stacked ? 0 : 56;
-        // The grey line is one line in a wide window. A horizontal panel
-        // gives its text no width to wrap in, so a narrow window cut the
-        // address mid-word; stacked, the line wraps and its mark and link
-        // stand under it.
         FromPanel.Orientation = _stacked ? Orientation.Vertical : Orientation.Horizontal;
 
-        // No gesture left on this subject (treated before, or set aside): the
-        // block leaves and the title takes its width.
         bool commands = !Task.IsEmpty || TrashButton.Visibility == Visibility.Visible;
         Commands.Visibility = commands ? Visibility.Visible : Visibility.Collapsed;
         bool beside = commands && !_stacked;
@@ -249,8 +209,6 @@ public sealed partial class SubjectPage : Page
         Grid.SetColumn(Commands, beside ? 1 : 0);
         Grid.SetRow(Commands, beside ? 0 : 2);
         Commands.HorizontalAlignment = beside ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        // Under the grey line the button's own padding (11 px) is taken back,
-        // so its words start where the title starts.
         Commands.Margin = beside ? new Thickness(0, 2, 0, 0) : new Thickness(-11, 12, 0, 0);
     }
 }

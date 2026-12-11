@@ -7,16 +7,8 @@
     xmlns:catalog="using:Deckle.Catalog"
     NavigationCacheMode="Required">
 
-    <!-- The Settings of the Mail window: one card per mailbox, which opens
-         its page; Add mailbox under them, a page of its own; and whether
-         Anytype is connected. No Reset all: nothing here has a default to go
-         back to (spec, Settings). -->
     <ScrollViewer>
         <Grid>
-            <!-- The column of the page, at most 1000 wide inside its 32 px margins and
-                 held at the left as the frames hold it. A capped Grid column, not
-                 MaxWidth on a stretched panel: WinUI centres such a panel from its
-                 desired width, which drifted a narrow page to the middle. -->
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1064" /></Grid.ColumnDefinitions>
             <StackPanel
                     HorizontalAlignment="Stretch"
@@ -37,8 +29,6 @@
             </catalog:SettingsSection>
 
             <catalog:SettingsSection x:Uid="MailSettingsTasks">
-                <!-- The Anytype logo the spec asks for is not in the
-                     repository; its words carry the state alone for now. -->
                 <controls:SettingsCard x:Uid="MailSettingsAnytype">
                     <local:ConnectionStatus x:Name="AnytypeStatus" />
                 </controls:SettingsCard>

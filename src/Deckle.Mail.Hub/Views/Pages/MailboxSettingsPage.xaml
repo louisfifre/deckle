@@ -7,17 +7,8 @@
     xmlns:catalog="using:Deckle.Catalog"
     NavigationCacheMode="Required">
 
-    <!-- The page of a mailbox holds all its options: its name, its
-         connection, the sorting by alias with the options of its aliases,
-         and its removal (spec, Settings). Nothing here connects: a typed
-         app password lives in its PasswordBox only, and the page keeps only
-         whether one is saved. -->
     <ScrollViewer>
         <Grid>
-            <!-- The column of the page, at most 1000 wide inside its 32 px margins and
-                 held at the left as the frames hold it. A capped Grid column, not
-                 MaxWidth on a stretched panel: WinUI centres such a panel from its
-                 desired width, which drifted a narrow page to the middle. -->
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1064" /></Grid.ColumnDefinitions>
             <StackPanel
                     HorizontalAlignment="Stretch"
@@ -40,10 +31,6 @@
                         <local:ConnectionStatus x:Name="Status" />
                     </controls:SettingsCard>
 
-                    <!-- One command to save the password and one to forget it.
-                         A saved password is never shown again: the line under
-                         the field says only whether one is saved; with none
-                         saved, Forget is hidden, not greyed. -->
                     <controls:SettingsCard x:Uid="MailboxPasswordCard" ContentAlignment="Vertical">
                         <StackPanel Spacing="6" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -65,9 +52,6 @@
                         </StackPanel>
                     </controls:SettingsCard>
 
-                    <!-- Shown, not edited: this version keeps no server
-                         setting, so a field would take a change and drop it.
-                         Selectable text, so the values can still be copied. -->
                     <controls:SettingsExpander x:Name="ServerExpander" x:Uid="MailboxServerExpander">
                         <controls:SettingsExpander.Items>
                             <controls:SettingsCard x:Uid="MailboxServerHost">
@@ -83,9 +67,6 @@
 
             <catalog:SettingsSection x:Uid="MailboxSectionAliases">
                 <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
-                    <!-- On as soon as the mailbox has aliases; off makes it a
-                         single item in the navigation. The options of the
-                         aliases unfold under it. -->
                     <controls:SettingsExpander x:Name="AliasesExpander" x:Uid="MailboxSortByAlias">
                         <ToggleSwitch x:Name="SortByAliasToggle" x:Uid="MailboxSortByAliasToggle" Toggled="OnSortByAliasToggled" />
                         <controls:SettingsExpander.Items>
@@ -97,15 +78,6 @@
                 </StackPanel>
             </catalog:SettingsSection>
 
-            <!-- Remove mailbox: a standard button at rest that turns red under
-                 the pointer, as the Close button of the Windows 11 title bar
-                 does (spec, Settings, decided 10 November). Deckle has no
-                 destructive style (App.xaml says why); this one is scoped to
-                 this button alone, in lightweight styling, and the red is the
-                 theme's critical fill in Dark and Light. A contrast theme
-                 keeps the system's own colours: its dictionary repeats the
-                 Button values of WinUI generic.xaml, so no red is forced on
-                 it. -->
             <controls:SettingsCard x:Uid="MailboxRemoveCard" Margin="0,28,0,0">
                 <Button x:Name="RemoveButton" x:Uid="MailboxRemoveButton" Click="OnRemoveClick">
                     <Button.Resources>

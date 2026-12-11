@@ -7,11 +7,6 @@
     GotFocus="OnFocusChanged"
     LostFocus="OnFocusChanged">
 
-    <!-- A secondary information: one thin line without a frame of its own,
-         its sentence and the sender in grey right after it, not set against
-         the right edge nor in a column. Its cross shows under the pointer or
-         the keyboard focus, in the column of the trash; Dismiss all above the
-         lines is its double, always visible (spec, Triage). -->
     <Grid MinHeight="36" ColumnSpacing="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />

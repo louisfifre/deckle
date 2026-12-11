@@ -2,13 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Mail.Hub;
 
-// The search of the title bar: the senders, the sentences and the text of the
-// mails of every mailbox, whatever became of their subject. It answers in a
-// menu under the field; no page lists results (spec, The window).
-//
-// A line gives the sentence, where the subject stands and its date (Open 26
-// leaves what a line shows open; this is the form frame 5.4 draws).
-// Matching ignores case and accents, so « echeance » finds « échéance ».
 public static class MailSearch
 {
     public const int MaxHits = 6;
@@ -59,8 +52,6 @@ public static class MailSearch
     }
 }
 
-// Gesture set: treated that way. Reason set: set aside for it. Both null: it
-// waits in Triage.
 public sealed record MailSearchPlace(GestureResult? Gesture, SetAsideReason? Reason)
 {
     public bool IsWaiting => Gesture is null && Reason is null;

@@ -4,12 +4,6 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Mail.Hub;
 
-// ── Activity ──────────────────────────────────────────────────────────────────
-//
-// Newest first, grouped by day: in the person's part what they did, in the
-// sorting's part each mail it set aside, one line each even several from one
-// sender. Undo on a line brings its subject back to Triage; a line opens its
-// subject. The page holds no search field: the title bar's searches all.
 public sealed partial class ActivityPage : Page
 {
     private IMailShell? _shell;
@@ -39,7 +33,6 @@ public sealed partial class ActivityPage : Page
         ShowPart(args.Destination.Part);
     }
 
-    // Shows a part as if its tab were clicked; for the self-check too.
     public void ShowPart(ActivityPart part)
     {
         _part = part;
@@ -50,9 +43,6 @@ public sealed partial class ActivityPage : Page
         Build();
     }
 
-    // Chooses a part through its tab's own selection pattern, the path a click
-    // and Narrator both take; for the self-check, which must see what a
-    // person's choice does and not what ShowPart sets.
     public void ChoosePart(ActivityPart part)
     {
         SelectorBarItem tab = part == ActivityPart.ByYou ? ByYouItem : ByDeckleItem;
@@ -86,8 +76,6 @@ public sealed partial class ActivityPage : Page
         bool first = true;
         foreach (ActivityDay day in days)
         {
-            // A day is a section title: semibold, in the main ink, at the
-            // edge of its list.
             DaysPanel.Children.Add(new TextBlock
             {
                 Text = MailText.Heading(day.Day, _session.Today),

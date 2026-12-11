@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Mail.Hub;
 
-// A line of the problems list. A mailbox that cannot connect is a caution,
-// the same severity wherever it is named, since its mail is still shown and
-// nothing is lost (spec, Settings); Anytype not connected is information.
 public sealed partial class ProblemLineView : UserControl
 {
     private readonly Action _command;
@@ -22,8 +19,6 @@ public sealed partial class ProblemLineView : UserControl
         {
             Badge.Style = BadgeStyle("CautionIconInfoBadgeStyle");
             TitleText.Text = MailText.Format("Problem_CannotConnect_Format", MailNames.Mailbox(mailbox));
-            // Whole sentences in the resources, so a translation orders them
-            // as its language does.
             string time = MailDates.Time(mailbox.ShownAsOf);
             MessageText.Text = problem.WaitingGestures switch
             {
