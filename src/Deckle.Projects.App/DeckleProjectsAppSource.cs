@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Projects.App;
 
-// The Deckle Projects app's own story: its start, its end, the exception that
-// ends it and the ones it survives. What the window does is the Projects provider's
-// (Deckle-Projects), and a window's creation and load are Deckle-Windowing's.
-// A second copy turned away has no sink (the first holds the log open): it
-// leaves a note file instead, as the published Deckle's does.
 [EventSource(Name = "Deckle-ProjectsApp")]
 public sealed class DeckleProjectsAppSource : DeckleEventSource
 {
@@ -15,8 +10,7 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
 
     private DeckleProjectsAppSource() { }
 
-    // IDs are public in the ETW manifest; never reuse an id after deleting an
-    // event.
+    // Event ids are public in the ETW manifest: never reuse one after deleting an event.
     public const int EvtAppStarting = 1;
     public const int EvtAppEnded = 2;
     public const int EvtUnhandledException = 3;
@@ -28,9 +22,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
     public const int EvtDataCopyFailed = 8;
     public const int EvtRunsOutliveApp = 9;
 
-    // The one-time copy of the published Deckle's Projects data
-    // (ProjectsDataCopy). Folders are named from the suite root, never as full
-    // paths.
     [Event(EvtDataCopied,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -41,8 +32,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDataCopied, from_folder, to_folder, files);
     }
 
-    // The app starts on an empty list: the projects are still in the old
-    // folder, and the next start tries again.
     [Event(EvtDataCopyFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -53,9 +42,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDataCopyFailed, old_folder, new_folder, ex_type, ex_message);
     }
 
-    // The window closed, so the app ends, while actions run: each goes on in
-    // its terminal, and nothing follows it any more (its result is not shown
-    // when the app opens again).
     [Event(EvtRunsOutliveApp,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -65,7 +51,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRunsOutliveApp, runs);
     }
 
-    // Which Deckle Projects this is, in the payload: the message stays a sentence.
     [Event(EvtAppStarting,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -76,8 +61,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAppStarting, version, build, session, pid);
     }
 
-    // Paired with AppStarting by the session and the pid; an AppStarting
-    // without it reads as a run that was killed.
     [Event(EvtAppEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -88,7 +71,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAppEnded, session, pid);
     }
 
-    // The exception ends the app (the AppDomain net).
     [Event(EvtUnhandledException,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -99,10 +81,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtUnhandledException, origin, ex_type, ex_message);
     }
 
-    // An exception the UI framework's net caught and marked handled: the app
-    // goes on, degraded, so it is a Warning, and the first occurrence per
-    // exception type and site opens the incident with its cause on one line
-    // (SurvivedExceptionLedger). The stack goes in SurvivedStack beside it.
     [Event(EvtSurvivedException,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -112,8 +90,6 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSurvivedException, origin, ex_type, site, ex_message);
     }
 
-    // The same incident again: the log already has the opening line, and a
-    // fault that fires on every frame must not fill it.
     [Event(EvtSurvivedExceptionRepeated,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

@@ -7,8 +7,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Deckle.Catalog.Themes/Icons.xaml" />
-                <!-- The window's sizes and gaps, at App level as in the
-                     published Deckle the window came from. -->
                 <ResourceDictionary Source="ms-appx:///Deckle.Projects.Views/ProjectsMetrics.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
