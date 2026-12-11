@@ -5,10 +5,6 @@
     xmlns:llm="using:Deckle.Llm.Rewrite.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <Page.Resources>
-        <llm:BoolToVisibilityConverter x:Key="BoolToVisibility" />
-    </Page.Resources>
-
     <Grid Background="Transparent"
           Tapped="OnBackgroundTapped">
     <ScrollViewer Padding="32,24,32,24"
@@ -47,21 +43,19 @@
                          Margin="0,0,0,8"
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-                <llm:LlmGeneralSection x:Name="GeneralSection" />
-
-                <!-- Mask-not-grey: the dependent sections collapse out of layout
-                     when rewriting is off, driven by the module switch. The
-                     switch itself (in GeneralSection) stays always visible.
-                     Order: the steps a dictation goes through, then the
-                     profiles they pick from, then the providers they send to,
-                     then the Ollama models (shown by code, only while an
-                     Ollama provider is on). -->
-                <llm:LlmDictationSection x:Name="DictationSection"
-                                         Visibility="{x:Bind GeneralSection.IsRewritingEnabled, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                <llm:LlmProfilesSection x:Name="ProfilesSection"
-                                        Visibility="{x:Bind GeneralSection.IsRewritingEnabled, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                <llm:LlmProvidersSection x:Name="ProvidersSection"
-                                         Visibility="{x:Bind GeneralSection.IsRewritingEnabled, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                <!-- No master switch (2026-12-11): each kind of text has its
+                     own, at the head of its section. Order: Dictation first,
+                     with "Rewrite dictations" and its steps; Autocorrect, with
+                     "Rewrite typed text" (shown by code, only with the
+                     Autocorrect module); then what both use, the profiles the
+                     steps pick from and the providers they send to; then the
+                     Ollama models (shown by code, only while an Ollama
+                     provider answers). -->
+                <llm:LlmDictationSection x:Name="DictationSection" />
+                <llm:LlmTypedTextSection x:Name="TypedTextSection"
+                                         Visibility="Collapsed" />
+                <llm:LlmProfilesSection x:Name="ProfilesSection" />
+                <llm:LlmProvidersSection x:Name="ProvidersSection" />
                 <llm:LlmModelsSection x:Name="ModelsSection"
                                       Visibility="Collapsed" />
 

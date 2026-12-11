@@ -22,6 +22,12 @@ public static class LlmSettingsModule
     // the Ollama provider's card says nothing of it.
     public static Func<bool>? ParagraphCorrectionOn { get; set; }
 
+    // "Rewrite typed text": Autocorrect's paragraph correction, read and
+    // written through the host, since its setting lives in the Autocorrect
+    // module, which this one does not reference. Unset when that module is
+    // not installed, and the page then has no Autocorrect section.
+    public static TypedTextRewriteSetting? TypedTextRewrite { get; set; }
+
     // The model that describes Deckle Folders' photos, read and written through
     // the host (PhotoDescriptionModelSetting's header); unset when Deckle Folders
     // is not installed, and the page then has no photo section.

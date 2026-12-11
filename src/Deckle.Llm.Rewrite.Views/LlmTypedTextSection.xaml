@@ -1,0 +1,21 @@
+<UserControl
+    x:Class="Deckle.Llm.Rewrite.Views.LlmTypedTextSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:catalog="using:Deckle.Catalog">
+
+    <!-- Autocorrect's own rewrite, the paragraph a person types: one switch,
+         the same setting as on the Autocorrect page. It uses no profile and
+         no step: the Ollama provider and one pinned model, which the
+         description names. Tag is the search index's scroll-to handle. -->
+    <catalog:SettingsSection x:Uid="LlmTypedTextBlock"
+                             Tag="LlmTypedTextSection">
+        <controls:SettingsCard x:Name="EnableCard"
+                               x:Uid="LlmTypedTextEnableCard"
+                               Tag="LlmTypedTextEnableCard">
+            <ToggleSwitch x:Name="EnableToggle"
+                          Toggled="EnableToggle_Toggled" />
+        </controls:SettingsCard>
+    </catalog:SettingsSection>
+</UserControl>

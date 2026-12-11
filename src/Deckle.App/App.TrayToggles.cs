@@ -78,17 +78,18 @@ public partial class App
 
         if (context.RewritePresent)
         {
-            // LlmSettings.Enabled is the master switch of the Rewriting page.
+            // "Rewrite dictations", the first switch of the Rewriting page:
+            // the page has no master switch any more (2026-12-11).
             toggles.Add(new(
                 "rewrite",
                 Loc.Get("TrayMenu_Rewrite"),
-                () => LlmSettingsService.Instance.Current.Enabled,
+                () => LlmSettingsService.Instance.Current.Dictation.Enabled,
                 () =>
                 {
-                    var s = LlmSettingsService.Instance.Current;
-                    s.Enabled = !s.Enabled;
+                    var d = LlmSettingsService.Instance.Current.Dictation;
+                    d.Enabled = !d.Enabled;
                     LlmSettingsService.Instance.Save();
-                    DeckleAppSource.Log.TrayToggleChanged("rewrite", s.Enabled);
+                    DeckleAppSource.Log.TrayToggleChanged("rewrite", d.Enabled);
                 }));
         }
 

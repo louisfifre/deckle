@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml;
@@ -12,11 +11,11 @@ namespace Deckle.Llm.Rewrite.Views;
 
 // ─── Dictation section of LlmPage: the dictation steps ─────────────────────
 //
-// specs/dictation/deckle-dictation.md. "Rewrite dictations" alone;
-// while it is on, one fold whose header holds "Rewrite while I speak" (one
-// switch for every step, on streaming transcription only) and whose rows are
-// the timeline (RewriteStepTimeline, which shows and never writes), one row
-// per step (LlmSettings.Dictation.Steps), then "Add a step". A step row holds
+// specs/dictation/deckle-dictation.md. "Rewrite dictations" alone; while
+// it is on, "Rewrite while I speak" (one switch for every step, on streaming
+// transcription only), then, whatever that switch says, the timeline
+// (RewriteStepTimeline, which shows and never writes), one card per step
+// (LlmSettings.Dictation.Steps), then "Add a step". A step card holds
 // its profile, its length and, while rewriting as the person speaks, its
 // block size. Every row reads "From" and a length, the first one too (0: from
 // the beginning).
@@ -62,21 +61,9 @@ public sealed partial class LlmDictationSection : UserControl
     // rewrite as the person speaks, hidden and kept otherwise (Page 6).
     private readonly List<FrameworkElement> _blockFields = new();
 
-    // The fold's header as its x:Uid gives it, "Rewrite while I speak": put
-    // back when transcription streams again.
-    private readonly object _whileSpeakingHeader;
-
-    // The fold's rows. Its Items list tells the fold nothing when it changes,
-    // so a removed or added step would not show: the rows go through an
-    // ItemsSource that does, starting from the two rows the XAML declares.
-    private readonly ObservableCollection<object> _rows;
-
     public LlmDictationSection()
     {
         InitializeComponent();
-        _whileSpeakingHeader = StepsExpander.Header;
-        _rows = new ObservableCollection<object>(StepsExpander.Items);
-        StepsExpander.ItemsSource = _rows;
     }
 
     private static LlmSettings Settings => LlmSettingsService.Instance.Current;
@@ -161,17 +148,15 @@ public sealed partial class LlmDictationSection : UserControl
         return widest;
     }
 
-    // The fold's rows: the timeline first, then the steps, then "Add a step".
+    // One card per step, between the timeline and "Add a step".
     private void RebuildSteps()
     {
-        _rows.Clear();
+        StepRows.Children.Clear();
         _lengthBoxes.Clear();
         _blockFields.Clear();
-        _rows.Add(TimelineRow);
         List<RewriteStep> steps = Dictation.Steps;
         for (int i = 0; i < steps.Count; i++)
-            _rows.Add(BuildStepCard(i));
-        _rows.Add(AddStepRow);
+            StepRows.Children.Add(BuildStepCard(i));
 
         UpdateLengthBounds();
         ApplyState();
@@ -179,11 +164,10 @@ public sealed partial class LlmDictationSection : UserControl
 
     private void ApplyState()
     {
-        StepsExpander.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        StepsPanel.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
         // Page 3: without streaming transcription the switch does not apply
-        // and is hidden; the fold stays, named for the steps it holds.
-        WhileSpeakingToggle.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
-        StepsExpander.Header = TranscriptionStreams ? _whileSpeakingHeader : Loc.GetFrom(Module, "LlmTimeline_Name");
+        // and is hidden; the timeline and the steps stay.
+        WhileSpeakingCard.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
         Visibility blocks = RewritesWhileSpeaking ? Visibility.Visible : Visibility.Collapsed;
         foreach (FrameworkElement field in _blockFields) field.Visibility = blocks;
         AddStepButton.IsEnabled = NextStep() is not null;
@@ -286,8 +270,8 @@ public sealed partial class LlmDictationSection : UserControl
             RebuildSteps();
         };
         // The fields sit where a card's header goes and the remove button
-        // where its content goes, against the right edge: the row of a fold
-        // is indented, and the button stays in view however narrow it is.
+        // where its content goes, against the right edge, so the button
+        // stays in view however narrow the card is.
         // The profile takes a fixed width and the other columns size to
         // their content, the same on every row, so the columns line up.
         var fields = new Grid { ColumnSpacing = 12 };
