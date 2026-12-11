@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// props get, set-text, add-label, remove-label, create on a temporary data root.
 [Trait("Category", "integration")]
 public sealed class PropsCommandTests
 {
