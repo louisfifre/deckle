@@ -15,12 +15,8 @@
 
 [CmdletBinding()]
 param(
-    # Override of the target UserDataRoot. Highest priority, ahead of
-    # DECKLE_DATA_ROOT and %LOCALAPPDATA%\Deckle\.
     [string]$DataRoot,
 
-    # Re-download even if the destination already carries the pinned
-    # SHA-256.
     [switch]$Force
 )
 
@@ -32,13 +28,11 @@ Import-Module (Join-Path $LibDir 'download-integrity.psm1') -Force
 
 $Repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-# Same order as AppPaths.ResolveUserDataRoot, after the -DataRoot override.
 if ($DataRoot)                 { $TargetRoot = $DataRoot }
 elseif ($env:DECKLE_DATA_ROOT) { $TargetRoot = $env:DECKLE_DATA_ROOT }
 else                           { $TargetRoot = Join-Path $env:LOCALAPPDATA 'Deckle' }
 
 $TargetModels = Join-Path $TargetRoot 'models'
-# ParakeetModelFiles.DefaultFolderName.
 $TargetParakeet = Join-Path $TargetModels 'parakeet-tdt-0.6b-v3-ultra'
 
 $WorkflowOutput = New-WorkflowOutput -Category 'setup'
@@ -59,18 +53,11 @@ trap {
     throw
 }
 
-# The file list and the SHA-256 of every download are read where the app's setup
-# wizard reads them, so the two cannot drift apart.
 $ParakeetCatalogSource = Join-Path $Repo 'src\Deckle.Transcription.Parakeet\Setup\ParakeetModelCatalog.cs'
 $SileroVadSource = Join-Path $Repo 'src\Deckle.Vad\SileroVadModel.cs'
 $ParakeetFiles = Get-DeckleParakeetModelFiles -SourcePath $ParakeetCatalogSource
 $SileroSha256 = Get-DeckleSileroVadHash -SourcePath $SileroVadSource
 
-# curl.exe ships with Windows and beats Invoke-WebRequest on large files.
-# The file lands under a .part name and takes its place only once its SHA-256
-# equals $expectedSha256: a wrong download is deleted and never replaces a good
-# file. A file already at the destination counts as present only by that same
-# hash, never by its size.
 function Download($url, $dst, $expectedSha256) {
     $name = Split-Path $dst -Leaf
     if (-not $Force -and (Test-Path $dst)) {

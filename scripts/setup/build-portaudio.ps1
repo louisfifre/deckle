@@ -14,27 +14,16 @@
 
 [CmdletBinding()]
 param(
-    # Working folder for the clone and the build tree. Defaults to a folder
-    # under the system temp directory, removed at the end.
     [string]$WorkDir
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# The pinned upstream commit. PortAudio's last release, v19.7.0, dates from
-# 2021; master carries five years of WASAPI fixes since. The commit is pinned
-# rather than followed because PaWasapiStreamInfo changed size after v19.7.0
-# (56 bytes there, 72 here): the C# mirror in PortAudioInterop must match the
-# DLL it calls, byte for byte, or every open fails.
 $Repository = 'https://github.com/PortAudio/portaudio.git'
 $Commit     = '1ca0eeedb678c3cca80f3306c474d69a7a4b5278'
 
-# WASAPI only. ASIO stays out until its license is settled (a product
-# decision); WMME, DirectSound and WDM-KS are host APIs Deckle does not use.
-# The static C runtime keeps the DLL free of the Visual C++ Redistributable.
-# PA_WASAPI_MAX_CONST_DEVICE_COUNT enables PaWasapi_UpdateDeviceList, the one
-# way to see a microphone plugged in after Pa_Initialize without terminating.
+# PA_WASAPI_MAX_CONST_DEVICE_COUNT enables PaWasapi_UpdateDeviceList, needed to see a mic plugged in after Pa_Initialize
 $CMakeOptions = @(
     '-DPA_USE_WASAPI=ON'
     '-DPA_USE_ASIO=OFF'

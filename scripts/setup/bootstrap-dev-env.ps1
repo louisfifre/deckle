@@ -12,30 +12,16 @@
     action: Dev environment / bootstrap | -Yes | danger | Installs tools on this machine with winget and scoop.
 #>
 
-# Left out on purpose: pulling Ollama models (the model is a per-deployment
-# choice). With -Full the script prints the commands instead.
-
 [CmdletBinding()]
 param(
-    # Probe + report only. No install, no env var change, no asset download.
     [switch]$DryRun,
 
-    # Include the native toolchain (CMake for the PortAudio rebuild, MinGW for
-    # the Anytype backend's cgo build) and Ollama. Required to rebuild those
-    # native pieces or to use the local LLM rewrite path. Off by default to
-    # keep first setup lean.
     [switch]$Full,
 
-    # Also invoke scripts/setup/setup-assets.ps1 after environment bootstrap.
-    # Kept for explicit dev-machine provisioning; the app's setup wizard is
-    # the normal runtime-assets path.
     [switch]$IncludeAssets,
 
-    # Deprecated. Runtime assets are skipped unless -IncludeAssets; this switch
-    # only cancels -IncludeAssets.
     [switch]$SkipAssets,
 
-    # Skip the confirmation prompt before installing.
     [switch]$Yes
 )
 
@@ -75,8 +61,6 @@ function Write-Miss($msg)  { Write-Host "  [MISSING] $msg" -ForegroundColor Yell
 function Write-Skip($msg)  { Write-Host "  [SKIP]    $msg" -ForegroundColor DarkGray }
 function Write-Fail($msg)  { Write-Host "  [FAIL]    $msg" -ForegroundColor Red }
 
-# $args is an automatic variable: a parameter of that name silently breaks
-# splatting, hence the fixed --version flag, which every probed tool accepts.
 function Test-Command([string]$exe) {
     if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { return $null }
     try {
@@ -94,10 +78,6 @@ function Get-VsInfo {
     return $json | ConvertFrom-Json | Select-Object -First 1
 }
 
-# One list feeds both the fresh install (winget --override) and the check of
-# an existing install (setup.exe modify --add). VC.Tools.x86.x64 is needed
-# even for pure-C# projects: the WinUI XAML compiler's GetLatestMSVCVersion
-# task enumerates VC\Tools\MSVC\, and without it the build fails with MSB4018.
 $RequiredVsComponents = @(
     'Microsoft.VisualStudio.Workload.ManagedDesktop',
     'Microsoft.VisualStudio.ComponentGroup.WindowsAppSDK.Cs',
@@ -161,9 +141,6 @@ foreach ($k in $state.Keys) {
     if ($v) { Write-Good "$k : $v" } else { Write-Miss $k }
 }
 
-# winget and git both missing is almost always a session PATH problem, not an
-# install gap: the PowerShell extension's Integrated Console in VS Code /
-# VSCodium starts a host without WindowsApps in PATH, which hides winget.
 if (-not $state.Winget -and -not $state.Git) {
     Write-Host ""
     Write-Host "Both winget and git report missing — this is almost certainly a session" -ForegroundColor Yellow
@@ -198,9 +175,6 @@ if (-not $state.Gh) {
 }
 
 if (-not $state.Dotnet) {
-    # .NET 10 SDK is required both for MSBuild to resolve Microsoft.NET.Sdk
-    # and for `dotnet` CLI diagnostics. The VS ManagedDesktop workload does
-    # NOT reliably bundle it — install explicitly.
     Add-Plan '.NET 10 SDK' '.NET SDK resolution for MSBuild + dotnet CLI' {
         winget install --id Microsoft.DotNet.SDK.10 -e `
             --accept-source-agreements --accept-package-agreements
@@ -208,12 +182,8 @@ if (-not $state.Dotnet) {
 }
 
 if (-not (Get-VsInfo)) {
-    # This winget ID carries no year suffix, unlike the IDs of earlier
-    # Visual Studio releases.
     Add-Plan 'Visual Studio 2026 Community + WinUI components' `
         'Windows SDK + .NET desktop + WinAppSDK + MSVC tools (needed by the WinUI 3 templates and native module work; build itself runs through dotnet build)' {
-        # Only a workload accepts ;includeRecommended; component groups and
-        # individual components don't.
         $overrideParts = @('--quiet', '--wait', '--norestart')
         foreach ($c in $script:RequiredVsComponents) {
             if ($c -match '\.Workload\.') {
@@ -228,8 +198,6 @@ if (-not (Get-VsInfo)) {
             --override $override
     }
 } else {
-    # winget refuses to modify an installed VS ("already up to date"), so
-    # missing components go through setup.exe modify.
     Add-Plan 'VS WinUI components verification' `
         'Probe vswhere for required workloads/components and add missing ones via setup.exe modify' {
         Ensure-VsComponents
@@ -287,16 +255,12 @@ if ($DryRun) {
 
 if ($plan.Count -gt 0 -and -not $Yes) {
     Write-Host ""
-    # Both the VS winget install and setup.exe modify need elevation; a UAC
-    # prompt nobody answers stalls the install.
     $needsUac = $plan | Where-Object { $_.Name -match 'Visual Studio|VS WinUI components' }
     if ($needsUac) {
         Write-Host "Heads-up: any Visual Studio install or modify triggers a UAC prompt." -ForegroundColor Yellow
         Write-Host "Stay at the keyboard to click 'Yes' when it appears." -ForegroundColor Yellow
         Write-Host ""
     }
-    # The menu confirms a danger action before running it and passes -Yes; this
-    # prompt serves a terminal run without the menu.
     $answer = Read-Host 'Proceed with environment bootstrap? [y/N]'
     if ($answer -notmatch '^(y|yes)$') {
         Write-Host "Aborted." -ForegroundColor Yellow
@@ -351,8 +315,6 @@ if ($IncludeAssets -and -not $SkipAssets) {
     $RuntimeAssetsStatus = 'Skipped: handled by first-run wizard'
 }
 
-# A tool installed above may stay off this session's PATH until a new
-# terminal opens, so "missing" here does not prove a failed install.
 $finalState = [ordered]@{
     Gh        = Test-Command 'gh'
     Dotnet    = Test-Command 'dotnet'
