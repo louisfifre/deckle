@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// The Informational line that says which release of uBlock Origin's scriptlets is
-// in force and what the check came to: two fixed-shape strings, no address.
 [Trait("Category", "observability")]
 public sealed class UboReleaseCheckedEventTests
 {
@@ -17,8 +15,6 @@ public sealed class UboReleaseCheckedEventTests
 
         DeckleBrowserViewsSource.Log.UboReleaseChecked("1.78.0", "refreshed");
 
-        // The provider is the process's: other tests write to it while this one
-        // reads, so the events are copied under the listener's lock first.
         EventWrittenEventArgs written = Assert.Single(
             listener.Snapshot(), e => e.EventId == DeckleBrowserViewsSource.EvtUboReleaseChecked);
         Assert.Equal("UboReleaseChecked", written.EventName);

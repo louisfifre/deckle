@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// Nothing a person visits reaches the log: no address, no page title, no host,
-// no domain. A provider's event parameters are named after what they carry, so
-// a name that says url, uri, title, host or domain is a line that would carry
-// a visited page. This reads every EventSource of the browser assemblies.
 [Trait("Category", "observability")]
 public sealed class BrowserLoggingGuardTests
 {
@@ -41,10 +37,6 @@ public sealed class BrowserLoggingGuardTests
         Assert.Empty(offenders);
     }
 
-    // The events of a gesture, a navigation and the periodic summary carry what
-    // a machine can say of them and nothing a person typed or visited: the
-    // pairing id, a kind or an outcome, the engine's error status name, and
-    // numbers. A string parameter outside that list is a new thing to justify.
     [Fact]
     public void TheGestureNavigationAndSummaryEventsCarryKindsAndNumbersOnly()
     {
@@ -63,7 +55,6 @@ public sealed class BrowserLoggingGuardTests
         ];
         Assert.Empty(strangers);
 
-        // Every start and end of lasting work pairs by the same id; every end has its duration.
         foreach (string name in new[] { "GestureStarted", "GestureEnded", "NavigationStarted", "NavigationEnded" })
             Assert.Contains(events.Single(m => m.Name == name).GetParameters(), p => p.Name == "work_id");
         foreach (string name in new[] { "GestureEnded", "NavigationEnded" })
