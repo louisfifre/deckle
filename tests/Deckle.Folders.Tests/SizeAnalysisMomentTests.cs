@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// When the last analysis ran, as Refresh's tooltip words it: the time today,
-// the date any other day.
 [Trait("Category", "unit")]
 public sealed class SizeAnalysisMomentTests
 {

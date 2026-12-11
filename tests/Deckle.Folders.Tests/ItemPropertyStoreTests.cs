@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The properties of files and folders: the person's own, the labels offered
-// again across items, the mark that takes one of two, the description that
-// stays where it was, and the file that survives a restart or a corruption.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ItemPropertyStoreTests

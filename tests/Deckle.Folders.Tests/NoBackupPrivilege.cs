@@ -5,11 +5,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Folders.Tests;
 
-// Several tests deny listing a folder to the current user and check that Deckle
-// reports it. A process whose token has the backup privilege enabled, as an
-// administrator's OpenSSH session on Windows has, reads past every deny rule,
-// so those tests would fail for a reason that is not the code's. Turning the
-// privilege off for the test process makes the refusal real on every machine.
 internal static partial class NoBackupPrivilege
 {
     private const uint TokenAdjustPrivileges = 0x0020;

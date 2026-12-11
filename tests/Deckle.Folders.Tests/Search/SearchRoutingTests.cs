@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// What a click on the search button offers, behind a probe the test answers
-// for: Command Palette present, absent, or a package list that cannot be
-// read.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class SearchRoutingTests
@@ -55,8 +52,6 @@ public sealed class SearchRoutingTests
         Assert.Equal(["UnauthorizedAccessException"], failed.Payload);
     }
 
-    // The Store's product-page link, built from PowerToys' Store id; nothing
-    // here opens it.
     [Fact]
     public void TheStoreLinkIsPowerToysProductPage()
     {

@@ -3,11 +3,6 @@ using System.Text;
 
 namespace Deckle.Folders.Tests;
 
-// Writes, in code, the capture data a camera would: a TIFF structure with an
-// IFD0 (make, model), an EXIF IFD (date, exposure, lens) and a GPS IFD. As a
-// JPEG it sits in an APP1 "Exif" segment; as a TIFF-based raw (NEF, DNG, ARW,
-// CR2 are TIFF files) it is the file itself. No real photo is ever read: the
-// tests stand on these bytes alone.
 internal sealed record ExifSample
 {
     public string? Make { get; init; } = "KESTREL";
@@ -20,7 +15,6 @@ internal sealed record ExifSample
     public (uint Num, uint Den)? FocalLength { get; init; } = (35, 1);
     public string? LensMake { get; init; }
     public string? LensModel { get; init; } = "35 mm f/1.8";
-    // Decimal degrees, south and west negative.
     public (double Lat, double Lon)? Place { get; init; } = (45.7640, 4.8357);
 
     public static readonly ExifSample Blank = new()
@@ -33,13 +27,13 @@ internal sealed record ExifSample
     {
         byte[] tiff = Tiff();
         using var s = new MemoryStream();
-        s.Write([0xFF, 0xD8]);                         // SOI
-        s.Write([0xFF, 0xE1]);                         // APP1
+        s.Write([0xFF, 0xD8]);
+        s.Write([0xFF, 0xE1]);
         int length = 2 + 6 + tiff.Length;
         s.Write([(byte)(length >> 8), (byte)length]);
         s.Write("Exif\0\0"u8);
         s.Write(tiff);
-        s.Write([0xFF, 0xD9]);                         // EOI
+        s.Write([0xFF, 0xD9]);
         return s.ToArray();
     }
 
@@ -54,8 +48,6 @@ internal sealed record ExifSample
         File.WriteAllBytes(path, Tiff());
         return path;
     }
-
-    // ── TIFF layout, little-endian ("II") ─────────────────────────────────
 
     private const ushort Ascii = 2, Short = 3, Long = 4, Rational = 5;
 
@@ -87,8 +79,6 @@ internal sealed record ExifSample
             gps.Add(new Entry(0x0004, Rational, 3, Degrees(Math.Abs(p.Lon))));
         }
 
-        // Pointers are placeholders of the right size, filled once offsets
-        // are known.
         if (exif.Count > 0) ifd0.Add(new Entry(0x8769, Long, 1, new byte[4]));
         if (gps.Count > 0) ifd0.Add(new Entry(0x8825, Long, 1, new byte[4]));
         ifd0.Sort((a, b) => a.Tag.CompareTo(b.Tag));
@@ -135,7 +125,7 @@ internal sealed record ExifSample
                 if (e.Value.Length % 2 == 1) tail.WriteByte(0);
             }
         }
-        s.Write(U32(0)); // no next IFD
+        s.Write(U32(0));
         s.Write(tail.ToArray());
     }
 
@@ -158,7 +148,6 @@ internal sealed record ExifSample
         entries.Add(new Entry(tag, Rational, 1, [.. U32(v.Num), .. U32(v.Den)]));
     }
 
-    // Degrees, minutes, seconds as three rationals; seconds to 1/10000.
     private static byte[] Degrees(double value)
     {
         uint d = (uint)value;

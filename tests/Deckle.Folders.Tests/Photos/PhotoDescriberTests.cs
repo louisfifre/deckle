@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The describer hands the model a reduced picture and the one prompt, and
-// answers each failure as a type a view can word.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PhotoDescriberTests

@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// A PDF's first page drawn by Windows' own renderer, Windows.Data.Pdf, which
-// every Windows 10 and 11 ships: the sample's PDF comes back at the size
-// asked, on white, with its coloured blocks; a file Windows cannot read
-// answers null and is told once, with no name or path.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PdfFirstPageReaderTests
@@ -22,11 +18,9 @@ public sealed class PdfFirstPageReaderTests
         ShellImage? page = await PdfFirstPageReader.ReadAsync(pdf, 160, TestContext.Current.CancellationToken);
 
         Assert.NotNull(page);
-        Assert.Equal(160, page.Height); // A4 portrait: the height is the longer side
+        Assert.Equal(160, page.Height);
         Assert.Equal(113, page.Width);
         Assert.Equal(page.Width * page.Height * 4, page.Bgra.Length);
-        // The top left corner is the page's white; the middle of the lower
-        // blue block is blue. B, G, R, A.
         Assert.True(page.Bgra[0] > 240 && page.Bgra[1] > 240 && page.Bgra[2] > 240);
         int x = page.Width / 2, y = (int)(page.Height * (842 - 325) / 842.0);
         int at = (y * page.Width + x) * 4;

@@ -4,7 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The content bar's sort and filters on the items of the map's list.
 [Trait("Category", "unit")]
 public sealed class MapItemArrangementTests
 {
@@ -42,7 +41,6 @@ public sealed class MapItemArrangementTests
     [InlineData(FileSortKey.Size, true, new[] { "b.png", "c.cs", "a.md", "server" })]
     [InlineData(FileSortKey.Modified, false, new[] { "c.cs", "b.png", "a.md", "server" })]
     [InlineData(FileSortKey.Modified, true, new[] { "server", "a.md", "b.png", "c.cs" })]
-    // Documents, Code, Images, then Other for a name with no extension.
     [InlineData(FileSortKey.Type, false, new[] { "a.md", "c.cs", "b.png", "server" })]
     [InlineData(FileSortKey.Type, true, new[] { "server", "b.png", "c.cs", "a.md" })]
     public void SortOrdersTheItemsByTheKeyAndTheDirection(FileSortKey sort, bool descending, string[] expected)
@@ -101,8 +99,6 @@ public sealed class MapItemArrangementTests
         MapSection scripts = sections.Single(s => s.Kind == MapItemKind.Script);
         Assert.Equal(["b.png", "c.cs"], Names(scripts.Items));
     }
-
-    // ── Grouping by a Labels property (spec, "Giving labels and properties" 4) ──
 
     private static ItemLabels Labelled(params (string Name, string[] Labels)[] given) =>
         new(["tags"], (path, property) =>

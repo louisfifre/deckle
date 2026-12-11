@@ -3,8 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Tests;
 
-// Marking a photo changes nothing on the disk next to it, and the marks come
-// back when the folder is opened again.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class FileMarkStoreTests
@@ -158,7 +156,6 @@ public sealed class FileMarkStoreTests
     {
         using var scratch = new ScratchFolder();
         string data = scratch.Folder("data");
-        // A file where the store's directory should be: the save cannot create it.
         string blocker = Path.Combine(data, FileMarkStore.DirectoryName);
         File.WriteAllText(blocker, "in the way");
         var store = new FileMarkStore(data, scratch.Folder("Shoot"));

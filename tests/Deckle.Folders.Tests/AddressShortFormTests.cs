@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The drive and the current name the address field shows.
 [Trait("Category", "unit")]
 public sealed class AddressShortFormTests
 {

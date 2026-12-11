@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// What the camera recorded reaches the details panel, from a JPEG and from a
-// TIFF-based raw, and a file that holds nothing or is not a photo never
-// throws.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class CaptureDataReaderTests
@@ -33,9 +30,6 @@ public sealed class CaptureDataReaderTests
         Assert.Equal(4.8357, d.Place!.Value.Longitude, 4);
     }
 
-    // NEF, DNG, ARW and CR2 are TIFF files: the same structure under a raw
-    // extension reads the same. Formats that are not TIFF-based (CR3, RAF,
-    // ORF's and RW2's own headers) cannot be produced here without a real file.
     [Theory]
     [InlineData("DSC_0217.NEF")]
     [InlineData("IMG_0001.DNG")]
@@ -116,7 +110,6 @@ public sealed class CaptureDataReaderTests
     }
 }
 
-// The panel's rows read as the boards write them (12.4).
 [Trait("Category", "unit")]
 public sealed class CaptureDataFormatTests
 {

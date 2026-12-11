@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// Pictures stay within their budget, the least recently used leaving first.
 [Trait("Category", "unit")]
 public sealed class MemoryBoundedCacheTests
 {
@@ -34,7 +33,7 @@ public sealed class MemoryBoundedCacheTests
         cache.Add("a", "A", 10);
         cache.Add("b", "B", 10);
         cache.Add("c", "C", 10);
-        Assert.True(cache.TryGet("a", out _)); // a is now the most recent
+        Assert.True(cache.TryGet("a", out _));
 
         cache.Add("d", "D", 10);
 

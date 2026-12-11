@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The provider says what happened to the added folders and the listings
-// without ever carrying a path. Each test subscribes its own listener; the
-// listing and the store emit on the same singleton, so the suites that call
-// them share this collection.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class DeckleFoldersSourceTests

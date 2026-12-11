@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// What the pane and Home show, in order: each group by name, then the ungrouped folders.
 [Trait("Category", "unit")]
 public sealed class FolderGroupingTests
 {

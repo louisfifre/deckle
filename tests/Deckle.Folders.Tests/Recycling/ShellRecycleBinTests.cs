@@ -2,13 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The real Recycle Bin, through the shell, on files and folders the test
-// writes in the temporary folder (a drive that has a bin). Each recycled item is removed
-// from the bin afterwards, its $R data file and its $I record, so the run
-// leaves nothing in the person's bin.
-//
-// Not covered: a drive without a bin or a file too large for it, where the
-// guard must refuse; no such drive can be made from a test.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ShellRecycleBinTests
@@ -97,9 +90,6 @@ public sealed class ShellRecycleBinTests
         Assert.True(File.Exists(photo));
     }
 
-    // The bin keeps "$R<id>.<ext>" (the data) next to "$I<id>.<ext>" (where it
-    // came from and when); a recycled folder's data is a folder. Only the
-    // test's own item is touched, by the exact path the shell returned.
     private static void PurgeFromBin(string? recycled)
     {
         if (recycled is null) return;

@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The added folders persist under the module's data folder and survive a
-// broken file.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class AddedFolderStoreTests
@@ -173,8 +171,6 @@ public sealed class AddedFolderStoreTests
         Assert.Equal(new IconChoice(IconSymbol.Folder, IconTint.Green, true), read.Icon);
     }
 
-    // The globe took the insect's place in the picker (2026-12-02): a folder
-    // saved with the old "Bug" wears the globe, not the default folder.
     [Fact]
     public void AFolderSavedWithTheBugIconWearsTheGlobe()
     {
@@ -334,7 +330,6 @@ public sealed class AddedFolderStoreTests
 
         Assert.Equal(AddedFolderReachability.Reachable, AddedFolderReach.Check(present));
         Assert.Equal(AddedFolderReachability.NotFound, AddedFolderReach.Check(gone));
-        // A file where the folder was is not the folder.
         Assert.Equal(AddedFolderReachability.NotFound, AddedFolderReach.Check(scratch.File("x", "Gone")));
     }
 
@@ -466,7 +461,6 @@ public sealed class AddedFolderStoreTests
         Assert.Throws<ArgumentException>(() => store.RenameGroup(family.Id, "WORK"));
         Assert.Throws<ArgumentException>(() => store.AddGroup("   "));
         Assert.Equal(["Work", "Family"], store.Groups.Select(g => g.Name));
-        // Another case of its own name is a rename, not a clash.
         Assert.Equal("WORK", store.RenameGroup(work.Id, "WORK")?.Name);
         Assert.Null(store.RenameGroup("nope", "Anything"));
     }

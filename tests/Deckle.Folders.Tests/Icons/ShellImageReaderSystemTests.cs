@@ -2,11 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The reader against this machine's real shell: the icons of a folder and of
-// a few types come back at the size asked, distinct from one another, and a
-// file the shell cannot reach answers null. Opt-in, because what the shell
-// draws depends on the machine's installed handlers: set
-// DECKLE_FOLDERS_RUN_SYSTEM=1.
 [Trait("Category", "system")]
 public sealed class ShellImageReaderSystemTests
 {
@@ -63,12 +58,10 @@ public sealed class ShellImageReaderSystemTests
 
         Assert.NotNull(thumbnail);
         Assert.True(thumbnail.Width >= 48 || thumbnail.Height >= 48);
-        // The centre pixel is the image's red, not an icon's: B, G, R, A.
         int centre = ((thumbnail.Height / 2) * thumbnail.Width + thumbnail.Width / 2) * 4;
         Assert.True(thumbnail.Bgra[centre + 2] > 200 && thumbnail.Bgra[centre + 1] < 50 && thumbnail.Bgra[centre] < 50);
     }
 
-    // A size x size, 24-bit, bottom-up BMP filled with pure red.
     private static byte[] RedBitmap(int size)
     {
         int row = (size * 3 + 3) & ~3;
