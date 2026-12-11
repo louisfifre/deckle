@@ -6,11 +6,6 @@ namespace Deckle.Core;
 
 public static partial class NativeMethods
 {
-    // The microphone is captured through WASAPI (Deckle.Audio's WasapiInterop),
-    // so only the waveOut render side is declared here.
-
-    // ── waveOut (render audio PCM) ──────────────────────────────────────────
-
     [DllImport("winmm.dll")]
     public static extern uint waveOutOpen(
         out IntPtr phwo, uint uDeviceID,
@@ -31,8 +26,6 @@ public static partial class NativeMethods
 
     [DllImport("winmm.dll")]
     public static extern uint waveOutClose(IntPtr hwo);
-
-    // ── kernel32 (event, handle) ─────────────────────────────────────────────
 
     [DllImport("kernel32.dll")]
     public static extern IntPtr CreateEvent(

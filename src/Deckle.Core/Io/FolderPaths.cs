@@ -1,9 +1,5 @@
 namespace Deckle.Core;
 
-// The few path rules every part of Deckle Folders must agree on. Windows paths
-// compare without case, a folder is written without a trailing separator
-// except a drive root ("D:\"), and "inside" means a whole segment matches:
-// D:\Photos2 is not inside D:\Photos.
 public static class FolderPaths
 {
     public static StringComparer Comparer => StringComparer.OrdinalIgnoreCase;
@@ -17,7 +13,6 @@ public static class FolderPaths
     public static bool AreSame(string a, string b) =>
         string.Equals(Normalize(a), Normalize(b), StringComparison.OrdinalIgnoreCase);
 
-    // True when path is root itself or sits beneath it.
     public static bool IsInside(string root, string path)
     {
         string r = Normalize(root);
@@ -27,7 +22,6 @@ public static class FolderPaths
         return p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 
-    // The folder's own name; a drive root has none, so it shows as "D:".
     public static string DisplayName(string path)
     {
         string n = Normalize(path);

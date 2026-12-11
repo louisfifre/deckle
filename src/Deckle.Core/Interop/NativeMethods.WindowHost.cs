@@ -6,12 +6,6 @@ namespace Deckle.Core;
 
 public static partial class NativeMethods
 {
-    // ── Message-only window ──────────────────────────────────────────────────
-    //
-    // A message-only window has HWND_MESSAGE as its parent. It is invisible,
-    // has no z-order, cannot be enumerated, receives no broadcast messages,
-    // and simply dispatches messages sent to it.
-
     public static readonly IntPtr HWND_MESSAGE = new(-3);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi, CharSet = CharSet.Unicode)]
@@ -45,32 +39,17 @@ public static partial class NativeMethods
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern IntPtr GetModuleHandle(string? lpModuleName);
 
-    // ── Hidden top-level window ──────────────────────────────────────────────
-    //
-    // A top-level window that is never shown dispatches messages like a
-    // message-only one and, unlike it, receives the broadcasts the shell
-    // sends to every top-level window (TaskbarCreated among them).
-    // WS_EX_TOOLWINDOW keeps it out of Alt+Tab and the taskbar if it is ever
-    // shown by mistake.
+    // A never-shown top-level window gets shell broadcasts (TaskbarCreated), unlike a message-only one; TOOLWINDOW hides it from Alt+Tab.
 
     public const uint WS_POPUP = 0x80000000;
 
-    // A message registered by name gets one id per session, the same for
-    // every process that asks for that name: this is how Explorer's
-    // broadcasts reach windows it has never met.
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegisterWindowMessageW")]
     public static extern uint RegisterWindowMessage(string lpString);
 
-    // ── Window timer ─────────────────────────────────────────────────────────
-    //
-    // WM_TIMER lands in the window's own pump: a retry scheduled with
-    // SetTimer runs on the thread that owns the window, without blocking it.
-    // Calling SetTimer again with the same id restarts that timer.
+    // WM_TIMER is delivered to the owning window's thread; calling SetTimer again with the same id restarts that timer.
 
     public const uint WM_TIMER = 0x0113;
 
-    // Broadcast to every top-level window when a system-wide setting changes;
-    // lParam points to the name of what changed.
     public const uint WM_SETTINGCHANGE = 0x001A;
 
     [DllImport("user32.dll", SetLastError = true)]

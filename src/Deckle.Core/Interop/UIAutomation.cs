@@ -2,35 +2,17 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Core;
 
-// ── UI Automation — focused-element probes ───────────────────────────────────
-//
-// Every probe reads the system-focused element and returns false when UIA
-// cannot answer (UIA refuses, COM exception, protected process). The
-// autocorrect gate treats that "can't tell" as not safe.
-//
-// COM interop via classic ComImport (no AOT in this project). Only the vtable
-// slots actually needed are declared; earlier slots are placeholders with
-// opaque IntPtr types to preserve ordering.
-
 public static partial class UIAutomation
 {
-    // https://learn.microsoft.com/windows/win32/winauto/uiauto-automation-element-propids
     private const int UIA_ControlTypePropertyId = 30003;
     private const int UIA_BoundingRectanglePropertyId = 30001;
     private const int UIA_ProcessIdPropertyId   = 30002;
     private const int UIA_IsPasswordPropertyId  = 30019;
 
-    // https://learn.microsoft.com/windows/win32/winauto/uiauto-controltype-ids
     private const int UIA_EditControlTypeId     = 50004;
     private const int UIA_DocumentControlTypeId = 50030;
 
-    // Control-pattern availability + Value read-only state, used to recognise
-    // editable surfaces a bare ControlType misses (a Chromium/Electron
-    // contenteditable reports a non-Edit ControlType yet exposes the Text
-    // pattern). ValueIsReadOnly defaults to TRUE when the Value pattern is
-    // absent, so it is only meaningful alongside IsValuePatternAvailable.
-    // https://learn.microsoft.com/windows/win32/winauto/uiauto-control-pattern-availability-propids
-    // https://learn.microsoft.com/windows/win32/winauto/uiauto-control-pattern-propids
+    // UIA ValueIsReadOnly is TRUE when the Value pattern is absent; Chromium contenteditable reports a non-Edit ControlType
     private const int UIA_IsTextPatternAvailablePropertyId     = 30040;
     private const int UIA_IsValuePatternAvailablePropertyId    = 30043;
     private const int UIA_ValueIsReadOnlyPropertyId            = 30046;
@@ -39,26 +21,9 @@ public static partial class UIAutomation
     private static readonly Guid CLSID_CUIAutomation =
         new("FF48DBA4-60EF-4201-AA87-54103EEF594E");
 
-    // The UIAutomation client object is thread-safe and meant to be reused
-    // across the life of the process.
     private static IUIAutomation? _instance;
     private static readonly object _lock = new();
 
-    // Describes the system-focused element for the autocorrect surface gate:
-    // IsPassword (UIA's own flag — required before the surface is trusted),
-    // text-editability, and the owning process. `diagnostic` carries the raw
-    // editability signature (ControlType + pattern availability) so the gate's
-    // verdict is auditable in the logs. Returns false when UIA cannot answer at
-    // all — the caller treats that as an unknown surface (observe, never correct).
-    //
-    // Editability is wider than the strict Edit/Document ControlType: a
-    // contenteditable surface in Chromium/Electron apps reports a non-Edit
-    // ControlType yet exposes the Text pattern, so the strict test would
-    // withhold every correction there. Any editable-text signal counts: the
-    // TextEdit pattern, a writable Value, or a Text provider. The bare
-    // Text-provider clause is deliberately broad (a read-only document also
-    // exposes it) and stays safe because corrections are gated by explicit
-    // per-app enrollment.
     public static bool TryDescribeFocusedElement(
         out bool isPassword, out bool isTextEditable, out int processId, out string diagnostic)
     {
@@ -113,8 +78,6 @@ public static partial class UIAutomation
         }
     }
 
-    /// <summary>Returns the focused element's physical screen rectangle. UIA
-    /// exposes the value as four doubles (left, top, width, height).</summary>
     public static bool TryGetFocusedElementBounds(out ScreenRect bounds)
     {
         bounds = default;
@@ -140,9 +103,7 @@ public static partial class UIAutomation
         }
     }
 
-    // True only when UIA returns a VT_BOOL TRUE for the property. A "not
-    // supported" sentinel (a COM object, not a bool) or any failure reads as
-    // false — the conservative default for a pattern-availability flag.
+    // UIA returns a non-bool COM sentinel for an unsupported property; only VT_BOOL TRUE means true
     private static bool GetBool(IUIAutomationElement el, int propertyId)
         => el.GetCurrentPropertyValue(propertyId, out var v) == 0 && v is bool b && b;
 
@@ -158,8 +119,7 @@ public static partial class UIAutomation
         }
     }
 
-    // Declared up to GetFocusedElement (vtable slot 5); earlier slots are
-    // opaque placeholders because we never call them.
+    // Declared up to GetFocusedElement (vtable slot 5); earlier slots are opaque placeholders.
     [ComImport]
     [Guid("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

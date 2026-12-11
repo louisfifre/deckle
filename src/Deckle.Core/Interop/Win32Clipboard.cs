@@ -2,38 +2,18 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Core;
 
-// ─── Win32 clipboard write ────────────────────────────────────────────────────
-//
-// Deliberately the raw Win32 path (GlobalAlloc + SetClipboardData) rather than
-// the WinRT Windows.ApplicationModel.DataTransfer.Clipboard / DataPackage API.
-// A concrete global memory handle hands the bytes to the OS clipboard the moment
-// SetClipboardData returns — no delayed rendering. The WinRT SetContent path, by
-// contrast, keeps the data source-owned and served lazily until Clipboard.Flush
-// is called, which is unreliable for large payloads and fails silently. Routing
-// this through the WinRT API must be justified against that.
-//
-// TryCopyText is pure: it performs the write and an immediate length read-back,
-// and returns a structured result. It logs nothing and shows nothing — each
-// caller maps the result to its own observability and user feedback.
+// WinRT Clipboard.SetContent renders lazily until Flush, unreliable for large payloads; use GlobalAlloc + SetClipboardData
 
 public enum ClipboardWriteStatus
 {
-    // The bytes reached the OS clipboard; the read-back matched or could not
-    // reopen the clipboard.
     Success,
-    // GlobalAlloc/GlobalLock returned no usable handle — the text was never written.
     AllocFailed,
-    // OpenClipboard was refused (another process holds the clipboard).
     OpenFailed,
-    // SetClipboardData returned a null handle — the OS refused the payload.
     SetDataFailed,
-    // The write succeeded but the read-back found no CF_UNICODETEXT data.
     VerifyMissing,
-    // The write succeeded but the read-back length differs from what we wrote.
     VerifyLengthMismatch,
 }
 
-// ActualChars is -1 when the read-back could not run or found nothing.
 public readonly record struct ClipboardWriteResult(
     ClipboardWriteStatus Status,
     int ExpectedChars,
@@ -41,18 +21,11 @@ public readonly record struct ClipboardWriteResult(
     int ByteCount,
     long Handle)
 {
-    // True when the bytes reached the OS clipboard — Success or either Verify
-    // outcome. The Verify* states are advisory: the copy landed, but a
-    // third-party clipboard watcher may have re-encoded or trimmed it between
-    // the write and our read-back. Only the three hard failures return false.
     public bool Landed => Status is not (ClipboardWriteStatus.AllocFailed
                                       or ClipboardWriteStatus.OpenFailed
                                       or ClipboardWriteStatus.SetDataFailed);
 }
 
-// Clipboard delivery port. The engine consumes the capability rather than the
-// Win32 mechanism, so pipeline tests can verify delivered text without mutating
-// the interactive user's clipboard.
 public interface IClipboardWriter
 {
     ClipboardWriteResult TryWriteText(string text);
@@ -93,7 +66,7 @@ public static class Win32Clipboard
     public static ClipboardWriteResult TryCopyText(string text)
     {
         int expected  = text.Length;
-        int byteCount = (expected + 1) * 2; // UTF-16 + null terminator.
+        int byteCount = (expected + 1) * 2;
 
         IntPtr hMem = GlobalAlloc(GMEM_MOVEABLE, (UIntPtr)byteCount);
         if (hMem == IntPtr.Zero)
@@ -101,8 +74,6 @@ public static class Win32Clipboard
 
         IntPtr ptr = GlobalLock(hMem);
         if (ptr == IntPtr.Zero)
-            // The handle exists but can't be locked — treat as a memory failure.
-            // The handle leaks here, consistent with the other failure paths.
             return new ClipboardWriteResult(ClipboardWriteStatus.AllocFailed, expected, -1, byteCount, (long)hMem);
 
         Marshal.Copy(text.ToCharArray(), 0, ptr, expected);
@@ -118,8 +89,6 @@ public static class Win32Clipboard
         if (setHandle == IntPtr.Zero)
             return new ClipboardWriteResult(ClipboardWriteStatus.SetDataFailed, expected, -1, byteCount, (long)hMem);
 
-        // Best-effort read-back: if the clipboard can't be reopened the write
-        // stays Success, since the bytes were set.
         ClipboardWriteStatus status = ClipboardWriteStatus.Success;
         int actual = -1;
         if (OpenClipboard(IntPtr.Zero))

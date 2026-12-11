@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Core;
 
-// ── POINT ─────────────────────────────────────────────────────────────────────
 [StructLayout(LayoutKind.Sequential)]
 public struct POINT
 {
@@ -10,9 +9,6 @@ public struct POINT
     public int Y;
 }
 
-// ── RAWINPUTDEVICE ────────────────────────────────────────────────────────────
-// For the mouse: usUsagePage=0x01 (Generic Desktop), usUsage=0x02 (Mouse).
-// dwFlags=RIDEV_INPUTSINK requires a hwndTarget.
 [StructLayout(LayoutKind.Sequential)]
 public struct RAWINPUTDEVICE
 {
@@ -22,10 +18,6 @@ public struct RAWINPUTDEVICE
     public IntPtr hwndTarget;
 }
 
-// ── NOTIFYICONDATA ────────────────────────────────────────────────────────────
-//
-// CharSet.Unicode: szTip/szInfo fields are WCHAR[].
-// cbSize must be set to Marshal.SizeOf<NOTIFYICONDATA>() before any call.
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public struct NOTIFYICONDATA
 {
@@ -49,11 +41,6 @@ public struct NOTIFYICONDATA
     public IntPtr hBalloonIcon;
 }
 
-// ── NOTIFYICONIDENTIFIER ──────────────────────────────────────────────────────
-//
-// cbSize must be Marshal.SizeOf<NOTIFYICONIDENTIFIER>() before any call. An
-// icon is addressed either by (hWnd, uID) or by guidItem; Deckle uses the
-// (hWnd, uID) pair as in NOTIFYICONDATA.
 [StructLayout(LayoutKind.Sequential)]
 public struct NOTIFYICONIDENTIFIER
 {
@@ -63,12 +50,6 @@ public struct NOTIFYICONIDENTIFIER
     public Guid guidItem;
 }
 
-// ── WNDCLASSEX ────────────────────────────────────────────────────────────────
-//
-// Window class descriptor passed to RegisterClassEx. cbSize must be set to
-// Marshal.SizeOf<WNDCLASSEX>() before the call. lpfnWndProc is an IntPtr to a
-// function pointer obtained via Marshal.GetFunctionPointerForDelegate — the
-// delegate itself must be rooted in a managed field to keep it alive.
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public struct WNDCLASSEX
 {
@@ -86,11 +67,6 @@ public struct WNDCLASSEX
     public IntPtr hIconSm;
 }
 
-// Flattened INPUT: represents a keyboard event for SendInput.
-//
-// The native union is sized by MOUSEINPUT, its largest member, so INPUT is
-// 40 bytes on 64-bit Windows. The _pad field at offset 32 forces
-// Marshal.SizeOf to return 40.
 [StructLayout(LayoutKind.Explicit)]
 public struct INPUT
 {
@@ -100,7 +76,7 @@ public struct INPUT
     [FieldOffset(12)] public uint   ki_dwFlags;
     [FieldOffset(16)] public uint   ki_time;
     [FieldOffset(24)] public IntPtr ki_dwExtraInfo;
-    [FieldOffset(32)] public long   _pad;            // padding to reach 40 bytes
+    [FieldOffset(32)] public long   _pad;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -118,13 +94,13 @@ public struct WAVEFORMATEX
 [StructLayout(LayoutKind.Sequential)]
 public struct WAVEHDR
 {
-    public IntPtr lpData;           // pointer to audio data buffer
-    public uint   dwBufferLength;   // total buffer size (bytes)
-    public uint   dwBytesRecorded;  // bytes actually written by the driver
-    public IntPtr dwUser;           // free user data (not used here)
-    public uint   dwFlags;          // flags: WHDR_DONE = buffer filled by driver
-    public uint   dwLoops;          // loop count (playback only)
-    public IntPtr lpNext;           // internal driver use
-    public IntPtr reserved;         // internal driver use
+    public IntPtr lpData;
+    public uint   dwBufferLength;
+    public uint   dwBytesRecorded;
+    public IntPtr dwUser;
+    public uint   dwFlags;
+    public uint   dwLoops;
+    public IntPtr lpNext;
+    public IntPtr reserved;
 }
 
