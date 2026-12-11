@@ -50,10 +50,6 @@ try {
     $all = [Windows.Automation.Condition]::TrueCondition
     $descendants = [Windows.Automation.TreeScope]::Descendants
     $documentType = [Windows.Automation.ControlType]::Document
-    # A screen reader listens: the engine builds a page's tree for a process that
-    # has a UI Automation event handler registered (UiaClientsAreListening), so one
-    # is registered here, as a reader's is, and removed at the end. It reads events
-    # only; it sends nothing to the window.
     Add-Type -ReferencedAssemblies UIAutomationClient, UIAutomationTypes -TypeDefinition @"
 using System;
 using System.Collections.Generic;
@@ -98,7 +94,6 @@ public static class UiaListener
 
     while ($true) {
         $result.reads++
-        # The page's part of the tree: the render widget's element, or a document.
         $roots = New-Object System.Collections.ArrayList
         foreach ($e in $window.FindAll($descendants, $all)) {
             if ($e.Current.ClassName -eq 'Chrome_RenderWidgetHostHWND' -or $e.Current.ControlType.Id -eq $documentType.Id) {

@@ -30,8 +30,6 @@ if (Test-Path -LiteralPath $appFolder) {
 $excludedNames = @('WalkChecks.cs', 'WalkMeasures.cs', 'WindowRender.cs', 'App.SelfCheck.cs')
 $excluded = @($walkFiles | ForEach-Object { $_.FullName }) + @($excludedNames | ForEach-Object { Join-Path $appFolder $_ })
 
-# String literals of a C# file: raw, verbatim, then regular (interpolated ones
-# start with $ outside the quotes). A quote written as a char is taken out first.
 $literal = [regex]'"""[\s\S]*?"""|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\.)*"'
 $placeholder = [string][char]1
 $hostRegex = [regex]('(?<![A-Za-z0-9._-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+test)(?![A-Za-z0-9_-])')
@@ -47,8 +45,6 @@ $titleTemplates = [Collections.Generic.SortedSet[string]]::new([StringComparer]:
 foreach ($file in $walkFiles) {
     $text = [IO.File]::ReadAllText($file.FullName)
     $clean = $text.Replace("'`"'", "' '").Replace("'\`"'", "' '")
-    # A // comment ends the line, unless the // sits inside a string (an even
-    # number of quotes before it means it does not).
     $clean = [regex]::Replace($clean, '(?m)^((?:[^"\r\n/]|/(?!/)|"(?:[^"\\\r\n]|\\.)*")*)//[^\r\n]*', '$1')
     foreach ($m in $literal.Matches($clean)) {
         $body = [regex]::Replace(([regex]::Replace($m.Value, '\\[nrt]', ' ')), '\{[^{}\r\n]*\}', $placeholder)
@@ -63,8 +59,6 @@ foreach ($file in $walkFiles) {
         }
     }
     foreach ($t in $titleRegex.Matches($text)) {
-        # A title built from a value ({title}, Page {n}) is a template: the
-        # walk's own values are not in the file, so it is reported and not searched.
         $value = $t.Groups[1].Value.Trim()
         if ($value -match '\{') { [void]$titleTemplates.Add("$($file.Name): $value") }
         elseif ($value.Length -ge 3) { [void]$titles.Add($value) }
@@ -74,7 +68,6 @@ foreach ($file in $walkFiles) {
 $internalFound = @($hosts | Where-Object { $internalHosts -contains $_ })
 foreach ($i in $internalFound) { [void]$hosts.Remove($i) }
 
-# What is searched: literal names, and the patterns turned into regular expressions.
 $searched = [Collections.Generic.List[object]]::new()
 foreach ($n in @($hosts) + @($files) + @($titles)) {
     $kind = if ($hosts.Contains($n)) { 'host' } elseif ($files.Contains($n)) { 'file' } else { 'title' }
@@ -86,10 +79,6 @@ foreach ($p in $patterns) {
 
 $hits = [Collections.Generic.List[object]]::new()
 $scanned = 0
-# A host or a file name is searched in the whole text of a product file, as a
-# whole word. A title is a common word, so it is searched as it is spelled
-# (the case counts) and only inside a string literal of the code (the whole
-# text of a XAML file): a page title the product wrote would be one.
 function New-Search($Items, [bool]$IgnoreCase) {
     if (@($Items).Count -eq 0) { return $null }
     $options = if ($IgnoreCase) { 'IgnoreCase' } else { 'None' }
@@ -99,16 +88,11 @@ function New-Search($Items, [bool]$IgnoreCase) {
     }
 }
 $textSearch = New-Search @($searched | Where-Object { $_.kind -ne 'title' }) $true
-# Titles are kept in the names (the log scan of D7.12 reads them) but not
-# searched in the code: point 17 is about the test pages and hosts, and the
-# walks' titles are common words ("generic", "asking") the product holds for
-# other reasons (28 November: 13 such hits, none a test page).
 $titleSearch = $null
 if ($searched.Count -gt 0) {
     $src = Join-Path $Root 'src'
     $product = @()
     if (Test-Path -LiteralPath $src) {
-        # The product is the browser: its own projects, not the suite's other apps.
         $product = @(Get-ChildItem -LiteralPath $src -Recurse -File -Include '*.cs', '*.xaml' |
                 Where-Object { $_.FullName -notmatch '[\\/](obj|bin)[\\/]' -and $excluded -notcontains $_.FullName -and
                     $_.FullName.Substring($src.Length).TrimStart('\', '/') -like 'Deckle.Browser*' })

@@ -25,7 +25,6 @@ $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
-# ── The product's files, as code (comments and string contents blanked) ──────
 $excludedName = '(Walk|Review)\.cs$|^(BrowserSelfCheck|AdblockProbe|WalkChecks|WalkMeasures|WindowRender|App\.SelfCheck|UiStallProbe|RenderedClock|WalkClipboard|LaunchWalk)\.cs$'
 $tokens = [regex]'"""[\s\S]*?"""|@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\.)*"|//[^\r\n]*|/\*[\s\S]*?\*/'
 function Get-Code([string]$Text) {
@@ -41,13 +40,10 @@ function Get-Code([string]$Text) {
         })
 }
 
-# A member's declaration: modifiers, an optional return type, a name, its parameters, then { or =>.
-# A constructor has no return type; the keywords below are statements, not members.
 $declRegex = [regex]'(?m)^[ \t]+(?:(?:public|private|internal|protected|static|async|override|sealed|virtual|unsafe|partial|new)\s+)*(?:[\w<>\[\],\.\?]+\s+)?(\w+)\s*\(([^;{}]*?)\)\s*(?::\s*(?:base|this)\([^)]*\)\s*)?(\{|=>)'
 $notMember = 'if|for|foreach|while|switch|lock|using|catch|when|return|else|do|fixed|nameof|typeof|await|throw|new'
 
 function Get-Span([string]$Text, [int]$Open, [string]$Kind) {
-    # { ... } to its closing brace, or => ... to its ; (outside brackets).
     $depth = 0
     for ($i = $Open; $i -lt $Text.Length; $i++) {
         $c = $Text[$i]
@@ -97,14 +93,12 @@ function Get-Line($File, [int]$Index) {
     $p + 1
 }
 function Get-Enclosing($File, [int]$Index) {
-    # The innermost member whose span holds the index.
     $File.methods | Where-Object { $_.start -le $Index -and $Index -le $_.end } | Sort-Object { $_.end - $_.start } | Select-Object -First 1
 }
 function New-Finding($File, [int]$Index, [string]$What, $Value) {
     [pscustomobject]@{ file = $File.rel; line = (Get-Line $File $Index); what = $What; value = $Value }
 }
 function Get-Ms([string]$Expr, $File) {
-    # TimeSpan.FromMilliseconds(100), FromSeconds(2), FromMinutes(1), a number of ms, or a const of the file.
     $Expr = $Expr.Trim()
     $m = [regex]::Match($Expr, '^(?:System\.)?TimeSpan\.From(Milliseconds|Seconds|Minutes|Hours)\(\s*([\w\.]+)\s*\)$')
     $unit = 1.0
@@ -121,16 +115,8 @@ function Get-Ms([string]$Expr, $File) {
     return $null
 }
 
-# ── D3.9: the timers ─────────────────────────────────────────────────────────
-# Reading of the code (28 November): the browser's one repeating timer under a
-# second is BrowserActivity's 100 ms tick; it is started by BrowserActivity.Start,
-# called from BrowserWindow's constructor, so it is reached at launch. The 1 s
-# media timer is started by UpdateMediaCard only while a card shows. The two
-# save timers are not repeating. A "once" guard (if (_tick is not null) return)
-# is not a condition of the kind the rule means: it runs the same at every launch.
 $loadLike = '^(OnLoaded|Loaded|OnActivated|Activated|OnLaunched|OnNavigatedTo|OnStartup|Main)\w*$'
 function Test-LaunchReach($File, $Method, [int]$Depth) {
-    # True when the method is a constructor or a load/activation/launch handler, or one of its callers is (one level).
     if (-not $Method) { return $null }
     if ($Method.isCtor -or $Method.name -match $loadLike) { return $Method.name }
     if ($Depth -lt 1) { return $null }
@@ -168,7 +154,6 @@ function Add-Timer($File, [int]$Index, [string]$Kind, [string]$Var, $IntervalMs,
 }
 foreach ($file in $product) {
     $code = $file.code
-    # DispatcherQueueTimer / DispatcherTimer / System.Timers.Timer used through a variable.
     foreach ($m in [regex]::Matches($code, '(\w+)\s*=\s*(?:[\w\.]+\.)?CreateTimer\(\)|(\w+)\s*=\s*new\s+(?:Microsoft\.UI\.Xaml\.)?(DispatcherTimer|System\.Timers\.Timer|Timer)\s*\(')) {
         $var = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }
         $kind = if ($m.Groups[3].Success) { $m.Groups[3].Value } else { 'DispatcherQueueTimer' }
@@ -181,7 +166,6 @@ foreach ($file in $product) {
         $starts = @([regex]::Matches($code, "\b$v\??\.Start\(\)") | ForEach-Object { $_.Index })
         Add-Timer $file $m.Index $kind $var $ms $rep $starts
     }
-    # System.Threading.Timer(callback, state, due, period) and PeriodicTimer(period).
     foreach ($m in [regex]::Matches($code, 'new\s+(?:System\.Threading\.)?Timer\s*\(([^;]*?),\s*([^,;]+),\s*([^,;]+),\s*([^,;]+)\)\s*;')) {
         $ms = Get-Ms $m.Groups[4].Value $file
         Add-Timer $file $m.Index 'System.Threading.Timer' '' $ms ($ms -ne 0 -and $ms -ne -1) @($m.Index)
@@ -189,15 +173,14 @@ foreach ($file in $product) {
     foreach ($m in [regex]::Matches($code, 'new\s+PeriodicTimer\s*\(\s*([^;]+?)\)\s*;')) {
         Add-Timer $file $m.Index 'PeriodicTimer' '' (Get-Ms $m.Groups[1].Value $file) $true @($m.Index)
     }
-    # A loop that waits a constant Task.Delay: bounded when its header compares.
     foreach ($m in [regex]::Matches($code, 'Task\.Delay\(\s*([^;]*?)\)\s*;')) {
         $head = $code.Substring([Math]::Max(0, $m.Index - 300), [Math]::Min($m.Index, 300))
         $loop = [regex]::Matches($head, '(?m)^[ \t]*(?:\w+\s*:\s*)?(while|for|foreach|do)\b[^\r\n]*') | Select-Object -Last 1
         if (-not $loop) { continue }
         if ($loop.Value.TrimEnd().EndsWith('const')) { continue }
-        if ($loop.Value.TrimEnd().EndsWith(';') -and $loop.Index + $loop.Length -lt $head.Length) { continue }  # a one-statement loop on one line, closed before this delay
+        if ($loop.Value.TrimEnd().EndsWith(';') -and $loop.Index + $loop.Length -lt $head.Length) { continue }
         $between = $head.Substring($loop.Index + $loop.Length)
-        if (($between.ToCharArray() | Where-Object { $_ -eq '}' }).Count -gt ($between.ToCharArray() | Where-Object { $_ -eq '{' }).Count) { continue }  # the loop closed before the delay
+        if (($between.ToCharArray() | Where-Object { $_ -eq '}' }).Count -gt ($between.ToCharArray() | Where-Object { $_ -eq '{' }).Count) { continue }
         $ms = Get-Ms $m.Groups[1].Value $file
         $bounded = ($loop.Value + $between) -match '<|>|Elapsed|\.Count'
         $method = Get-Enclosing $file $m.Index
@@ -213,13 +196,7 @@ foreach ($file in $product) {
     }
 }
 
-# ── D10.5: the frequent sources ──────────────────────────────────────────────
-# Reading of the code (28 November): BrowserActivity counts what pages do many
-# times a second (Request, Blocked, LabelChanged, SourceChanged, IconChanged...)
-# with Interlocked.Increment on a static field; Flush swaps each field to zero
-# and writes the ActivitySummary event, from a 10 s timer and as a window closes.
-# The tick of its 100 ms timer counts stalls into _stalls, swapped the same way.
-$carried = @{}   # field -> the summary event that carries it
+$carried = @{}
 foreach ($file in $product) {
     foreach ($method in $file.methods) {
         $log = [regex]::Match($method.body, '\bLog\.(\w+)\(')
@@ -230,7 +207,6 @@ foreach ($file in $product) {
     }
 }
 function Get-MethodsNamed([string]$Name, [string]$Class, $Prefer) {
-    # A callee of the same file first (a name is not unique across the product).
     if ($Prefer -and -not $Class) {
         $here = @($Prefer.methods | Where-Object { $_.name -eq $Name })
         if ($here.Count) { $here; return }
@@ -246,7 +222,6 @@ function Get-MethodsNamed([string]$Name, [string]$Class, $Prefer) {
     }
 }
 function Get-Counters([string]$Body, $File) {
-    # The fields a body (and the product methods it calls once) increments.
     $fields = [Collections.Generic.List[string]]::new()
     $bodies = [Collections.Generic.List[string]]::new()
     $bodies.Add($Body)
@@ -260,7 +235,6 @@ function Get-Counters([string]$Body, $File) {
     @($fields | Select-Object -Unique)
 }
 function Get-Handler($File, [string]$After) {
-    # The body of what is subscribed: a lambda's block or expression, or a named method's.
     $rest = $After.TrimStart()
     if ($rest -match '^(?:async\s+)?(?:\([^)]*\)|\w+)\s*=>\s*') {
         $skip = $Matches[0].Length
@@ -269,7 +243,6 @@ function Get-Handler($File, [string]$After) {
         if ($first.StartsWith('{')) { $open = $After.IndexOf('{', $pos); return @{ name = '(lambda)'; body = $After.Substring($open, (Get-Span $After $open '{') - $open + 1) } }
         $end = Get-Span $After $pos '=>'
         $expr = $After.Substring($pos, $end - $pos)
-        # A lambda that only calls one method of the product (a handler written as (_, x) => OnThing(x)): that method is the handler.
         if ($expr -match '^\s*(?:_\s*=\s*)?(?:this\.)?(\w+)\s*\([^;]*\)\s*$') {
             $callee = @(Get-MethodsNamed $Matches[1] $null $File) | Select-Object -First 1
             if ($callee) { return @{ name = $Matches[1]; body = $expr + "`n" + $callee.body } }
@@ -291,8 +264,7 @@ function Add-Source($File, [int]$Index, [string]$Source, [string]$HandlerName, [
     $logs = @([regex]::Matches($Body, '\bLog\.(\w+)\(') | ForEach-Object { $_.Groups[1].Value })
     $fields = Get-Counters $Body $File
     $summaries = @($fields | Where-Object { $carried.ContainsKey($_) } | ForEach-Object { $carried[$_] } | Select-Object -Unique)
-    $uncarried = @($fields | Where-Object { -not $carried.ContainsKey($_) })  # kept for the finding above
-    # A log in a method this handler calls: told, not judged (it may be a rare path).
+    $uncarried = @($fields | Where-Object { -not $carried.ContainsKey($_) })
     $indirect = @()
     foreach ($c in [regex]::Matches($Body, '(?<![\w\.])(\w+)\s*\(')) {
         foreach ($mm in (Get-MethodsNamed $c.Groups[1].Value $null $File)) {
@@ -305,8 +277,6 @@ function Add-Source($File, [int]$Index, [string]$Source, [string]$HandlerName, [
             logsPerOccurrence = $logs; indirectLogs = @($indirect | Select-Object -Unique)
         })
     foreach ($l in $logs) { $findings105.Add((New-Finding $File $Index "the handler of $Source writes a log event per occurrence" $l)) }
-    # A handler that counts, and none of whose counters is carried by a summary, counts for nothing. A second
-    # counter beside a carried one (a total since launch, read by the instrument) is not judged.
     if ($fields.Count -gt 0 -and $summaries.Count -eq 0) { $findings105.Add((New-Finding $File $Index "the handler of $Source counts into fields no summary carries" ($uncarried -join ', '))) }
 }
 foreach ($file in $product) {
@@ -324,7 +294,6 @@ foreach ($file in $product) {
             Add-Source $file $s.Index "Tick of the repeating timer $v under 1 s" $h.name $h.body
         }
     }
-    # The blocker's per-request decision: the method that asks the engine.
     foreach ($s in [regex]::Matches($code, '\.ShouldBlock\s*\(')) {
         $m = Get-Enclosing $file $s.Index
         if ($m -and $m.name -ne 'ShouldBlock') { Add-Source $file $s.Index 'the blocker decision (ShouldBlock)' $m.name $m.body }
@@ -332,11 +301,9 @@ foreach ($file in $product) {
 }
 $findings105 = @($findings105 | Sort-Object file, line, what, value -Unique)
 
-# ── D10.8: the events ────────────────────────────────────────────────────────
 $testsDir = Join-Path $Root 'tests'
 $testFiles = @()
 if (Test-Path -LiteralPath $testsDir) {
-    # Only the browser's own test projects: another app's test that says "AppEnded" is not the browser's.
     foreach ($f in Get-ChildItem -LiteralPath $testsDir -Directory -Filter 'Deckle.Browser*' | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter *.cs }) {
         if ($f.FullName -match '[\\/](obj|bin)[\\/]') { continue }
         $testFiles += [pscustomobject]@{
@@ -357,7 +324,7 @@ function Get-TermKey([string]$Name) {
 }
 $events = [Collections.Generic.List[object]]::new()
 $findings108 = [Collections.Generic.List[object]]::new()
-$spellings = @{}   # key -> raw name -> first place
+$spellings = @{}
 foreach ($file in $product) {
     foreach ($e in [regex]::Matches($file.code, '\[Event\([^\]]*\]\s*(?:public|internal)\s+void\s+(\w+)\s*\(([^)]*)\)')) {
         $name = $e.Groups[1].Value

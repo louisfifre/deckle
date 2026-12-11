@@ -22,21 +22,6 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'rubric-score.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'browser-line.psm1') -Force
 
-# The rules of the line, in the order of scores.md. The next rules are added
-# here. Id; Kind (gate, measure, judged); Source, how the value is read:
-#   measure-file  timed\d1.N.json (p95 of the timed runs)
-#   measure-gestures  timed\d1.2.json (the highest p95 among the gestures, each listed beside)
-#   rest-measure  rest\d3.N.json (the worst of three readings of the rest step, void with its reasons)
-#   rest-gate     D3.7: the rest target's check of a suspended site's processor time (rest\walk\checks.jsonl) and the timed target's presses on a site that plays sound (timed\walk\pinned-return.jsonl, none asleep)
-#   ui-stalls     the stalls.jsonl of smoke\out, walks and timed\walk, read by Get-UiStalls (D2.1 worst, D2.2 per minute, D2.3 none over 1 s)
-#   checks        the named checks of walks\checks.jsonl (or of the file the row's ChecksFile names), all present and all holding
-#   check-value   one check of walks\checks.jsonl whose detail holds the value (Pattern)
-#   tests         the unit-test classes of tests\tests.json that name this rule
-#   log-failures  D6.3, log-pairs  D10.2, log-leaks  D7.12: scans of the logs
-#   log-lines     D10.4, log-gap  D10.9: measures read in the log
-#   judges        the judges' replies
-# Evidence: where it is read. Anchors: the values worth 9.0, 7.0 and 5.0, in that
-# order, for a measure; NineIsBest when the 9.0 anchor is the best value there is.
 $Rules = @(
     @{ Id = 'D1.2'; Kind = 'measure'; Source = 'measure-gestures'; Evidence = 'timed\d1.2.json'; Anchors = @(100, 200, 400) }
     @{ Id = 'D1.3'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.3.json'; Anchors = @(100, 200, 400) }
@@ -44,7 +29,6 @@ $Rules = @(
     @{ Id = 'D1.5'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.5.json'; Anchors = @(50, 100, 200) }
     @{ Id = 'D1.6'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.6.json'; Anchors = @(300, 500, 1000) }
     @{ Id = 'D1.7'; Kind = 'measure'; Source = 'measure-file'; Evidence = 'timed\d1.7.json'; Anchors = @(50, 100, 200) }
-    # Group 3 processes
     @{ Id = 'D3.1'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.1.json'; Anchors = @(0.5, 2, 5); Unit = '% of one core' }
     @{ Id = 'D3.3'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.3.json'; Anchors = @(100, 150, 250); Unit = '% of Deckle Mail''s window' }
     @{ Id = 'D3.6'; Kind = 'measure'; Source = 'rest-measure'; Evidence = 'rest\d3.6.json'; Anchors = @(30, 60, 90); Unit = '% of the awake memory' }
@@ -117,7 +101,6 @@ function Set-MeasureResult($Rule, $Definition, [double]$Value, [string]$Text) {
 
 $smoke = Read-Json 'smoke\smoke.json'
 $smokePassed = [bool](Get-Prop $smoke 'passed')
-# A void smoke measured a value that cannot be true: it is neither passed nor failed.
 $smokeVoid = [bool](Get-Prop $smoke 'void')
 $result = [ordered]@{
     run   = Split-Path -Leaf $Run
@@ -133,7 +116,6 @@ if (-not $smokePassed) {
     foreach ($def in $Rules) { $rule = $result.rules[$def.Id]; $rule.value = 'not scored'; $rule.reasons = @($why) }
 }
 else {
-    # What the walks and the logs gave, read once.
     $walksInfo = Read-Json 'walks\walks.json'
     $walksVoid = [bool](Get-Prop $walksInfo 'void')
     $walksChecksPath = Join-Path $Run 'walks\checks.jsonl'
@@ -168,7 +150,6 @@ else {
                 }
                 $n = "$($measure.kept) kept of $($measure.made)"
                 if ($def.Source -eq 'measure-gestures') {
-                    # D1.2: the rule's value is its worst gesture; each gesture's own p95 and score are listed beside.
                     $rows = @(@(Get-Prop $measure 'gestures') | Where-Object { $_ } | ForEach-Object {
                             $g = $_
                             $gp = Get-Prop $g 'p95'
@@ -194,7 +175,6 @@ else {
                 $text = 'p95 {0} ms, worst {1} ms, {2}' -f [math]::Round([double]$measure.p95, 1), [math]::Round([double]$measure.worst, 1), $n
                 Set-MeasureResult $rule $def ([double]$measure.p95) $text
             }            { $_ -in 'checks', 'check-value' } {
-                # A row may name its own file of checks (the real launch's); the walks' file is the default.
                 $ownFile = $def.ContainsKey('ChecksFile')
                 $ruleChecks = $checks
                 $ruleLast = $lastCheck
@@ -224,8 +204,6 @@ else {
                 $detail = [string](Get-Prop $lastCheck[$def.Check] 'detail')
                 if ($detail -notmatch $def.Pattern) { $rule.value = 'void'; $rule.reasons = @("the detail of $($def.Check) holds no value: '$detail'"); break }
                 $value = [double]$Matches[1]
-                # A blocked rule (point 11): a failure seen without the forbidden
-                # means counts now; a success leaves the rule blocked, with no score.
                 if ($def.Blocked -and $value -eq [double]$def.Anchors[0]) {
                     $rule.value = "$($Matches[1]) $($def.Unit): no failure seen, the rule stays blocked"
                     break
@@ -250,7 +228,6 @@ else {
                 Set-MeasureResult $rule $def ([double]$measure.worst) "$worst $($def.Unit), the worst of $(@(Get-Prop $measure 'values').Count) readings ($list)"
             }
             'rest-gate' {
-                # D3.7: the walk's check of a suspended site's processor time, and the presses on a site that plays.
                 $restChecksPath = Join-Path $Run 'rest\walk\checks.jsonl'
                 $restChecks = @(Read-JsonLines $restChecksPath)
                 $suspendedHolds = Get-ChecksVerdict -Checks $restChecks -Names @('d3.7-suspended-takes-no-processor')
@@ -258,7 +235,6 @@ else {
                 $sound = Get-PinnedSoundVerdict -Lines @(Read-JsonLines (Join-Path $Run $pressesPath))
                 if ($null -eq $suspendedHolds -and $null -eq $sound) { $rule.value = 'not seen'; $rule.reasons = @('not run: no rest step and no timed step in the run'); break }
                 $missing = @($(if ($null -eq $suspendedHolds) { 'the rest target''s check d3.7-suspended-takes-no-processor' }), $(if ($null -eq $sound) { 'the timed target''s presses on a site that plays sound' })) | Where-Object { $_ }
-                # A clause that does not hold decides the gate, whatever the other says; a clause missing leaves it open otherwise.
                 $holds = if ($suspendedHolds -eq $false -or ($sound -and -not $sound.holds)) { $false } elseif ($missing.Count -gt 0) { $null } else { $true }
                 Set-GateResult $rule $holds "not decided: missing $($missing -join ' and ')"
                 $last = $restChecks | Where-Object { $_.PSObject.Properties['check'] -and $_.check -eq 'd3.7-suspended-takes-no-processor' } | Select-Object -Last 1
@@ -290,7 +266,6 @@ else {
                     $rule.reasons = @($v.detail)
                 }
                 elseif ($def.Source -eq 'log-pairs') {
-                    # A work id is only unique in one log: each log is read on its own.
                     $sum = [ordered]@{ starts = 0; ends = 0; unpaired = 0; missingOutcome = 0; missingDuration = 0 }
                     $any = $false; $names = [Collections.Generic.SortedSet[string]]::new()
                     foreach ($label in $logs.Keys) {
@@ -313,7 +288,6 @@ else {
                 }
             }
             'ui-stalls' {
-                # The probe's stalls of the three launches; the timed walk the run kept is walk-2 when the first was run again.
                 $stallFiles = [ordered]@{ smoke = 'smoke\out\stalls.jsonl'; walks = 'walks\stalls.jsonl'; timed = $(if (Test-Path -LiteralPath (Join-Path $Run 'timed\walk-2\stalls.jsonl')) { 'timed\walk-2\stalls.jsonl' } else { 'timed\walk\stalls.jsonl' }) }
                 $absent = @($stallFiles.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Run $stallFiles[$_])) })
                 if ($absent.Count -gt 0) { $rule.value = 'not seen'; $rule.reasons = @("not run: no stalls.jsonl for $($absent -join ', ')"); break }
@@ -341,7 +315,6 @@ else {
             }
             'log-gap' {
                 $lines = @(Read-JsonLines (Join-Path $Run 'timed\log.jsonl'))
-                # The D1.3 presses: the other gestures of the timed run are not all gestures of the log's own.
                 $presses = @(Read-JsonLines (Join-Path $Run 'timed\presses.jsonl') | Where-Object { -not $_.PSObject.Properties['gesture'] -or $_.gesture -eq 'pinned-return' } | Where-Object { -not $_.PSObject.Properties['warmup'] -or -not $_.warmup })
                 if ($lines.Count -eq 0 -or $presses.Count -eq 0) { $rule.value = 'not seen'; $rule.reasons = @('not run: no presses or no log of the timed run'); break }
                 $v = Get-LogTimingGap -Presses $presses -Lines $lines
@@ -350,7 +323,6 @@ else {
             }
             'judges' {
                 $d41 = $rule
-        # D4.1
         if (-not $Judges) {
             $d41.value = 'waiting for judges'
             $d41.reasons = @('no judges given')

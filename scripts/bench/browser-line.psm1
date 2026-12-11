@@ -1,7 +1,3 @@
-# Helpers of the thin line of the Deckle Browser quality rubric (browser-line.ps1
-# runs it, browser-line-score.ps1 scores it). Pure functions where they decide:
-# no browser, no machine sampler, so the tests reach them without either.
-
 Set-StrictMode -Version Latest
 
 Import-Module (Join-Path $PSScriptRoot 'machine-sample.psm1')
@@ -16,22 +12,10 @@ $script:SmokeChecks = @(
 )
 $script:GateChecks = @('popup-after-gesture-opens-one-tab', 'popup-without-gesture-refused')
 
-# The log's own words, read in src/Deckle.Diagnostics (see the functions below):
-#  - an exception travels in the payload field ex_type (the type's short name,
-#    empty when there is none; ExceptionTypeName.Of); an unhandled one is the
-#    Error event UnhandledException, a survived one the Warning SurvivedException;
-#  - the log file (log.jsonl) keeps every Warning and above, every Milestone
-#    (milestone=true) and every Summary (summary=true): that is the default
-#    verbosity, the file records nothing else;
-#  - a start is a milestone named *Started or *Starting, its end a milestone
-#    carrying the same work_id (the app's own pair: the same session and pid),
-#    with an outcome field and a duration field.
 $script:OutcomeFields = @('outcome', 'end_reason')
 $script:DurationFields = @('duration_ms', 'elapsed_ms', 'duration_s', 'uptime_s')
 
 function Read-JsonLines {
-    # One object per line; a blank or half-written line is skipped. Dates stay
-    # strings, so a record written back keeps the stamp it was read with.
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return @() }
@@ -55,8 +39,6 @@ function Write-JsonLines {
 }
 
 function Get-ChecksVerdict {
-    # Whether the named checks are all present and all hold. $null when one is
-    # missing: the walk did not say. A check written twice counts by its last line.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Checks, [Parameter(Mandatory)][string[]]$Names)
     $last = @{}
@@ -73,8 +55,6 @@ function Get-GateHolds {
 }
 
 function Get-SmokeVerdict {
-    # The rubric's point 20: LHM answered, the exit code is 0, the four steps
-    # hold, and the wall time is under 60 s.
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()][object[]]$Checks,
@@ -97,9 +77,6 @@ function Get-SmokeVerdict {
 }
 
 function Get-SelfCheckVoid {
-    # How self-check.ps1 reports a void run: its last line "self-check: VOID",
-    # after the "FAILED: <surface>: void: <why>" lines. $null when the run is
-    # not void; else the void failures' lines, without their "FAILED: ".
     [CmdletBinding()]
     param([AllowEmptyString()][string]$Text)
     if ($Text -notmatch '(?m)^self-check: VOID\s*$') { return $null }
@@ -109,26 +86,18 @@ function Get-SelfCheckVoid {
 }
 
 function Test-FocusGuardViolation {
-    # How self-check.ps1 reports one: "FAILED: seen or focused: ...".
     [CmdletBinding()]
     param([AllowEmptyString()][string]$Text)
     return ($Text -match 'FAILED: seen or focused:')
 }
 
 function Get-PressField {
-    # A field of a line of pinned-return.jsonl or timed.jsonl; $null when the line has none.
     param($Line, [string]$Name)
     $p = $Line.PSObject.Properties[$Name]
     if ($p) { $p.Value } else { $null }
 }
 
 function ConvertTo-PressRecords {
-    # Lines of pinned-return.jsonl or timed.jsonl to the records Join-ByTime reads:
-    # the span runs from the press to its end (the frame, or the end the gesture
-    # names), or to the press for a timeout. A line of timed.jsonl names its gesture;
-    # one of pinned-return.jsonl does not, and takes Gesture when it is given. What
-    # only timed.jsonl says (warmup, via, asleep, void and its reason) is kept when
-    # the line has it.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines, [string]$Gesture)
     foreach ($l in @($Lines)) {
@@ -147,7 +116,6 @@ function ConvertTo-PressRecords {
             awake           = if ($null -eq $awake) { $true } else { [bool]$awake }
             timedOut        = $timedOut
         }
-        # (PowerShell names are not case-sensitive: the parameter is Gesture, so the line's own is another word.)
         $named = Get-PressField $l 'gesture'
         if (-not $named) { $named = $Gesture }
         if ($named) { $record.gesture = [string]$named }
@@ -163,8 +131,6 @@ function ConvertTo-PressRecords {
     }
 }
 function Set-AsleepThrownAway {
-    # A press on a site that was not awake is D1.4's, not D1.3's. A press
-    # already thrown away keeps its own reason.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
     foreach ($r in @($Records)) {
@@ -178,8 +144,6 @@ function Set-AsleepThrownAway {
 }
 
 function Set-AwakeThrownAway {
-    # D1.4's press is on a site that was asleep. A press recorded asleep=false found it awake: it
-    # is not a wake, and is thrown away. A record without the field (any other gesture) is left.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
     foreach ($r in @($Records)) {
@@ -193,7 +157,6 @@ function Set-AwakeThrownAway {
 }
 
 function Set-VoidThrownAway {
-    # A press the walk recorded void (its reason is the walk's) is thrown away, with that reason.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
     foreach ($r in @($Records)) {
@@ -206,7 +169,6 @@ function Set-VoidThrownAway {
     }
 }
 
-# Which gestures of timed.jsonl make which rule of D1 (D1.2 is the worst of its gestures).
 $script:TimedRules = [ordered]@{
     'd1.2' = @('show-loaded-tab', 'close-tab-shows-neighbour', 'panel-close', 'panel-open', 'new-empty-tab', 'focus-address')
     'd1.3' = @('pinned-return')
@@ -217,7 +179,6 @@ $script:TimedRules = [ordered]@{
 }
 
 function Get-GestureMeasure {
-    # One gesture's measure: the 95th percentile of its kept runs, warm-up presses left out, by Get-TimedMeasure.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records, [Parameter(Mandatory)][string]$Gesture)
     $runs = @(@($Records) | Where-Object {
@@ -246,9 +207,6 @@ function Get-GestureMeasure {
 }
 
 function Get-TimedRuleMeasures {
-    # The measure of each rule of the timed target, from the judged presses (thrown set): one per rule,
-    # in the order of the table above. D1.2 holds each gesture's measure and takes the highest p95 as its
-    # own; it is void when one of its gestures is.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records)
     $result = [ordered]@{}
@@ -285,8 +243,6 @@ function Get-FrameRange {
 }
 
 function Get-StoryRow {
-    # The header and the row of one user story in the rubric's user stories
-    # table, as a small Markdown table.
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RubricText, [Parameter(Mandatory)][string]$Id)
     $lines = $RubricText -split "\r?\n"
@@ -295,7 +251,6 @@ function Get-StoryRow {
         if ($lines[$i] -match ('^\|\s*' + [regex]::Escape($Id) + '\s*\|')) { $index = $i; break }
     }
     if ($index -lt 0) { throw "The user stories table has no row $Id." }
-    # Up through the table to its header line (the one above the |---| line).
     $top = $index
     while ($top -gt 0 -and $lines[$top - 1] -match '^\|') { $top-- }
     if (($top + 1) -ge $lines.Count -or $lines[$top + 1] -notmatch '^\|\s*-') { throw "The table holding $Id has no header." }
@@ -313,8 +268,6 @@ function New-CapturesText {
     param([Parameter(Mandatory)][string[]]$ZenFileNames)
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add("deckle-tabs.png: Deckle's window with eight pinned sites and a tab, panel open.")
-    # The media walk pins no site: said, so that a judge does not take the
-    # walk's state for a zone missing from the product (two of six did).
     $lines.Add("deckle-media.png: Deckle's window while a tone plays, with the media card. In this state no site has been pinned, so the panel shows no pinned sites.")
     $lines.Add("Both Deckle images are the window's content as its UI framework renders it: the panel is drawn as a user sees it; the web page's own pixels and the window's translucent backdrop are not drawn.")
     foreach ($n in ($ZenFileNames | Sort-Object)) { $lines.Add("${n}: a capture of Zen, the reference (file name: $n).") }
@@ -322,8 +275,6 @@ function New-CapturesText {
 }
 
 function Join-LogLines {
-    # Each line of a run's log with the machine sample of its second attached.
-    # The log's time field is "timestamp" (ISO, with an offset).
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines, [AllowEmptyCollection()][object[]]$Samples)
     $points = @(@($Lines) | ForEach-Object {
@@ -338,7 +289,6 @@ function Join-LogLines {
 }
 
 function Get-LineField {
-    # A field of a parsed log line, or $null: the top level first, then the payload.
     [CmdletBinding()]
     param($Line, [Parameter(Mandatory)][string]$Name)
     if ($null -eq $Line) { return $null }
@@ -353,7 +303,6 @@ function Get-LineField {
 }
 
 function Get-LineStrings {
-    # Every string value of a parsed line, however deep.
     [CmdletBinding()]
     param($Value)
     if ($null -eq $Value) { return }
@@ -364,8 +313,6 @@ function Get-LineStrings {
 }
 
 function Test-DefaultVerbosityLine {
-    # The log file records what the default admits: a Warning or worse, a
-    # milestone, a summary. Anything else would be detail the file does not keep.
     [CmdletBinding()]
     param($Line)
     $level = [string](Get-LineField $Line 'level')
@@ -380,9 +327,6 @@ function ConvertTo-Instant([string]$Text) {
 }
 
 function Get-LogFailures {
-    # D6.3: no crash, no unhandled exception, no survived exception in the logs
-    # of the whole pass. -Logs: a hashtable, a label to the parsed lines of one
-    # log. -Texts: the self-check texts. Counts and event names only.
     [CmdletBinding()]
     param([hashtable]$Logs = @{}, [string[]]$Texts = @())
     $errors = 0; $exceptions = 0; $events = [Collections.Generic.SortedSet[string]]::new()
@@ -406,10 +350,6 @@ function Get-LogFailures {
 }
 
 function Get-LogLeaks {
-    # D7.12: no address, no domain and no page title in the log or the trace.
-    # -Names: hosts, files and titles (the scan's names). 127.0.0.1 is the
-    # address. Every string value of every line is searched; the value found is
-    # never written, only a count per kind and the event names.
     [CmdletBinding()]
     param([hashtable]$Logs = @{}, [Parameter(Mandatory)]$Names)
     $kinds = [ordered]@{
@@ -442,11 +382,6 @@ function Get-LogLeaks {
 }
 
 function Get-LogPairs {
-    # D10.2: every start has its end, with an outcome and a duration. A start is
-    # a milestone named *Started or *Starting; it is paired by its work_id (and
-    # its provider), or by session and pid for the app's own start. Its end is
-    # another milestone (or a Warning or worse) with the same key. $null when
-    # the log holds no start at all.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines)
     $key = {
@@ -479,7 +414,6 @@ function Get-LogPairs {
         $mine = @(if ($null -ne $k -and $endsByKey.ContainsKey($k)) { $endsByKey[$k].ToArray() })
         if ($mine.Count -eq 0) { $unpaired++; [void]$names.Add([string]$s.event); continue }
         $ends++
-        # Progress lines of the same work may come between: the last line is the end.
         $end = $mine[$mine.Count - 1]
         $hasOutcome = @($script:OutcomeFields | Where-Object { -not [string]::IsNullOrEmpty([string](Get-LineField $end $_)) }).Count -gt 0
         $hasDuration = @($script:DurationFields | Where-Object { $null -ne (Get-LineField $end $_) }).Count -gt 0
@@ -492,9 +426,6 @@ function Get-LogPairs {
 }
 
 function Get-LinesPerGesture {
-    # D10.4: the lines of the log at the default verbosity (all the log file
-    # holds), from the first GestureStarted to the last GestureEnded, over the
-    # number of gesture starts. $null when no gesture started.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines)
     $kept = @(@($Lines) | Where-Object { $null -ne $_ -and (Test-DefaultVerbosityLine $_) })
@@ -510,11 +441,6 @@ function Get-LinesPerGesture {
 }
 
 function Get-LogTimingGap {
-    # D10.9: each press of presses.jsonl (pressUtc or startUtc, ms) paired, by
-    # time, with the first GestureEnded line after it and before the next press;
-    # the largest absolute difference between the two durations, in ms. A press
-    # that timed out has no frame: it is paired but its 3000 ms is not compared.
-    # Void (with its reason) when a press stays unpaired.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Presses, [AllowEmptyCollection()][object[]]$Lines)
     $ends = @(@($Lines) | Where-Object { $null -ne $_ -and [string](Get-LineField $_ 'event') -eq 'GestureEnded' } |
@@ -544,9 +470,6 @@ function Get-LogTimingGap {
     [pscustomobject]@{ void = $false; reason = ''; gapMs = [math]::Round($gap, 1); pairs = $pairs; unpaired = 0 }
 }
 function Get-TrxClassCounts {
-    # Per test class, from a TRX file: passed, failed, skipped counts and the
-    # names of the failed tests. A class is named by its short name; a class
-    # that ran nothing has zeros (its rule is then not decided by the caller).
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string[]]$Classes)
     $xml = [xml](Get-Content -LiteralPath $Path -Raw)
@@ -573,10 +496,6 @@ function Get-TrxClassCounts {
 }
 
 function Get-UiStalls {
-    # D2.1 to D2.3 from the stalls.jsonl of the steps (label -> its lines, parsed or
-    # not): the stalls of the browser and those of the instrument's own work are
-    # counted apart. A file with no summary line, or less than 10 s of probe time in
-    # all, is a value that cannot be true: void, with the reason.
     [CmdletBinding()]
     param([Parameter(Mandatory)][hashtable]$Files)
     $invariant = [Globalization.CultureInfo]::InvariantCulture
@@ -619,10 +538,6 @@ function Get-UiStalls {
 }
 
 function Select-LaunchLeftovers {
-    # The processes of the browser or of its engine that a launch left: of the rows (Name, ProcessId,
-    # CommandLine), the engine's (msedgewebview2.exe) whose command line names the data root, and the
-    # browser's (DeckleBrowser.exe) whose command line names the folder that holds the launches' output.
-    # The machine's other web views (the system's own) name neither, and are not counted.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Rows, [Parameter(Mandatory)][string]$DataRoot, [Parameter(Mandatory)][string]$OutputBase)
     $root = $DataRoot.TrimEnd('\')
@@ -637,8 +552,6 @@ function Select-LaunchLeftovers {
 }
 
 function Wait-NoLaunchLeftovers {
-    # Waits (MaxWaitSec, 30 by default) until no process of the browser or of its engine from this data root
-    # is left. Counts only: the command lines are never written.
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$DataRoot, [Parameter(Mandatory)][string]$OutputBase, [int]$MaxWaitSec = 30)
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -652,8 +565,6 @@ function Wait-NoLaunchLeftovers {
 }
 
 function Get-LaunchMeasure {
-    # D1.1 from the launches (records with ms, thrown): Get-TimedMeasure, and a time under 200 ms
-    # is a value that cannot be true for the launch of a process (the web engine alone takes longer): void.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Runs)
     $measure = Get-TimedMeasure -Runs $Runs
@@ -674,8 +585,6 @@ function Get-LaunchMeasure {
 }
 
 function Find-BytesInRoot {
-    # D6.5's third clause: the files of the folder (at most MaxBytes each) that hold the given bytes as a
-    # run of identical bytes, anywhere in the file. The paths are returned, relative to the folder.
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][byte[]]$Bytes, [long]$MaxBytes = 67108864)
     $latin = [Text.Encoding]::Latin1
@@ -702,10 +611,6 @@ function Find-BytesInRoot {
 }
 
 function Merge-LaunchChecks {
-    # The checks of the launches of one root, as launch\checks.jsonl keeps them: the seed's and the damaged
-    # launch's lines as they are; the launches' lines (a name each time the launch ran) one line per name,
-    # that holds only when it held in every launch; its detail says how many did, and gives the detail of
-    # the first launch that did not (or the last's). Details are counts and booleans: nothing is added.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Seed, [AllowEmptyCollection()][object[]]$Launches, [AllowEmptyCollection()][object[]]$Damaged)
     $out = [Collections.Generic.List[object]]::new()
@@ -730,13 +635,7 @@ function Merge-LaunchChecks {
     $out.ToArray()
 }
 
-# ---- The rest step (D3.1, D3.3, D3.6, D3.7, D3.10): the browser at rest, read from outside
-#
-# The target browser/rest (RestWalk.cs) holds three windows of 5 minutes and writes rest-started.jsonl as
-# each starts and rest.jsonl as each ends. The harness reads the process tree from outside at both marks.
-
 function ConvertTo-RestInstant {
-    # A UTC instant from the string a line holds (or a date already parsed).
     param($Value)
     if ($null -eq $Value) { return $null }
     if ($Value -is [DateTime]) { return $Value.ToUniversalTime() }
@@ -750,9 +649,6 @@ function Get-RestProperty {
     if ($p) { $p.Value } else { $null }
 }
 function Select-RestTree {
-    # The processes of one rest run, of the rows (Name, ProcessId, ParentProcessId, CommandLine): the
-    # browser's own (DeckleBrowser.exe whose command line names the output folder), all its descendants,
-    # and every engine process (msedgewebview2.exe) whose command line names the data root.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Rows, [Parameter(Mandatory)][string]$OutputFolder, [Parameter(Mandatory)][string]$DataRoot, [string]$BrowserName = 'DeckleBrowser.exe')
     $folder = $OutputFolder.TrimEnd('\')
@@ -788,7 +684,6 @@ function Select-RestTree {
 }
 
 function Get-PrivateWorkingSet {
-    # A process's private working set in bytes, from the performance counters' raw class; $null when unreadable.
     [CmdletBinding()]
     param([Parameter(Mandatory)][int]$ProcessId)
     try {
@@ -800,8 +695,6 @@ function Get-PrivateWorkingSet {
 }
 
 function Get-RestTreeSample {
-    # One reading of the rest run's processes from outside: the processor time of every process of the tree
-    # (ms), and the browser's own private working set. Counts, ids and numbers only.
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$OutputFolder, [Parameter(Mandatory)][string]$DataRoot)
     $rows = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, Name, CommandLine)
@@ -825,9 +718,6 @@ function Get-RestTreeSample {
 }
 
 function Measure-TreeCpu {
-    # The processor time the tree took between two readings, as a share of one core. A process read at both
-    # ends counts by its difference; one that appeared in between counts whole (it started inside the window);
-    # one that ended in between is counted as lost: its time is unknown, so the figure is then a floor.
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Before, [Parameter(Mandatory)]$After)
     $b = @{}
@@ -853,9 +743,6 @@ function Measure-TreeCpu {
 }
 
 function Get-WindowGpuLoad {
-    # The graphics load of the samples (machine.jsonl) whose instant falls in [StartUtc, EndUtc]: the mean
-    # and the highest, with the number of samples read. A sample LibreHardwareMonitor did not give (lhmOk
-    # false, or no load) is not a reading.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Samples, [Parameter(Mandatory)]$StartUtc, [Parameter(Mandatory)]$EndUtc)
     $from = ConvertTo-RestInstant $StartUtc
@@ -880,8 +767,6 @@ function Get-WindowGpuLoad {
 }
 
 function New-RestWindow {
-    # One window of the rest, judged: the two readings of the tree, the machine's samples, and whether another
-    # process took more than OtherPct of the processor during it (then it is thrown away).
     [CmdletBinding()]
     param([Parameter(Mandatory)][int]$Window, [Parameter(Mandatory)]$Start, [Parameter(Mandatory)]$End, [AllowEmptyCollection()][object[]]$Samples, [double]$OtherPct = 20)
     $cpu = Measure-TreeCpu -Before $Start -After $End
@@ -922,9 +807,6 @@ function New-RestWindow {
 }
 
 function Get-RestVerdict {
-    # What the walk is told after a window: "stop" once Need windows are kept, or when Max windows are made, or
-    # when the windows left (up to Max) could not bring the kept ones to Need (the measure is void then, and
-    # another 5 minutes of the machine would not change that); "more" otherwise.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Windows, [int]$Need = 3, [int]$Max = 4)
     $made = @($Windows).Count
@@ -934,11 +816,6 @@ function Get-RestVerdict {
 }
 
 function Watch-RestWindows {
-    # Follows a running rest target: takes the first reading as a window starts (rest-started.jsonl), the
-    # second as it ends (rest.jsonl), waits for the machine sampler to have written the second of the end,
-    # judges the window and tells the walk, through rest-verdict-<n>.txt, whether to make another. Returns
-    # the windows judged, in order. ReadTree gives a reading of the tree, ReadMachine the machine samples
-    # (machine.jsonl), HasExited whether the target has ended.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$WalkFolder,
@@ -982,8 +859,6 @@ function Watch-RestWindows {
 }
 
 function Get-WorstReading {
-    # A measure of a state held over time: Need readings, the worst standing (the highest, for these measures,
-    # where more is worse). Void when fewer than Need readings are given, with the reason.
     [CmdletBinding()]
     param([AllowEmptyCollection()][double[]]$Values, [int]$Need = 3, [string[]]$Reasons = @())
     $why = [Collections.Generic.List[string]]::new()
@@ -999,15 +874,12 @@ function Get-WorstReading {
 }
 
 function Get-RestMeasures {
-    # D3.1, D3.10 and the browser's readings for D3.3, from the judged windows: the first Need windows that
-    # were not thrown away. D3.10 is void when a kept window has no graphics load (LibreHardwareMonitor did not answer).
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Windows, [int]$Need = 3)
     $all = @($Windows)
     $kept = @($all | Where-Object { -not $_.thrown } | Select-Object -First $Need)
     $thrown = @($all | Where-Object { $_.thrown })
     $note = @($thrown | ForEach-Object { "window $($_.window) thrown away: $($_.thrownReason)" })
-    # A window thrown away is a reason only when it leaves fewer than Need windows kept.
     $because = if ($kept.Count -lt $Need) { $note } else { @() }
     $d31 = Get-WorstReading -Values @($kept | ForEach-Object { [double]$_.sharePct }) -Need $Need -Reasons $because
     $gpu = @($kept | Where-Object { $null -ne $_.gpuMeanPct })
@@ -1028,9 +900,6 @@ function Get-RestMeasures {
 }
 
 function Get-RatioMeasure {
-    # D3.3: the browser shell's private working set (three readings, one at the end of each window) against
-    # Deckle Mail's window at rest (three readings of one run): each browser reading as a percent of the
-    # mean of Mail's; the worst ratio stands.
     [CmdletBinding()]
     param([AllowEmptyCollection()][double[]]$Browser, [AllowEmptyCollection()][double[]]$Mail, [int]$Need = 3, [string[]]$Reasons = @())
     $why = [Collections.Generic.List[string]]::new()
@@ -1056,9 +925,6 @@ function Get-RatioMeasure {
 }
 
 function Get-HiddenMemoryMeasure {
-    # D3.6 from d3.6.jsonl (one line per cycle: the site's private working set awake, then hidden for 60 s):
-    # each cycle's percent, the worst standing. A cycle read on a busy machine (ThrownCycles, by its number),
-    # or whose process could not be read, or whose process ended meanwhile, is not a reading.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines, [int[]]$ThrownCycles = @(), [int]$Need = 3)
     $values = [Collections.Generic.List[double]]::new()
@@ -1077,9 +943,6 @@ function Get-HiddenMemoryMeasure {
 }
 
 function Get-PinnedSoundVerdict {
-    # The second clause of D3.7, a pinned site that plays sound is never suspended, from pinned-return.jsonl
-    # (the timed target's presses on a site that plays: each line says whether the site was awake). $null when
-    # there is no press; holds when every press found it awake.
     [CmdletBinding()]
     param([AllowEmptyCollection()][object[]]$Lines)
     $lines = @(@($Lines) | Where-Object { $null -ne $_ -and $_.PSObject.Properties['awake'] })
@@ -1089,9 +952,6 @@ function Get-PinnedSoundVerdict {
 }
 
 function Watch-MailRest {
-    # Follows a running mail/rest target (MailRestWalk.cs): once its rest-started.jsonl says the hold began, reads
-    # the private working set of the process FindProcess names (its id, or $null) at each offset (seconds after
-    # the start), with ReadWorkingSet (id -> bytes or $null). Returns the readings it got, as bytes.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$OutputFolder,
@@ -1122,10 +982,6 @@ function Watch-MailRest {
 }
 
 function Save-RestEvidence {
-    # The rest step's evidence files, from what was read: windows.jsonl, d3.1.json, d3.10.json (the judged
-    # windows), d3.6.json (the walk's cycles, each judged on the machine's samples of its own minute) and
-    # d3.3.json (the browser's readings against Mail's). RunReasons void every file (the run itself failed);
-    # MailReasons void d3.3 only. Returns the measures, for the step's one-line outcome.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Folder,

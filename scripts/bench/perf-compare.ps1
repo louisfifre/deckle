@@ -29,7 +29,6 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $Folder) { $Folder = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'artifacts\bench' }
 
-# The smallest change worth a word, per unit.
 $floors = @{ ms = 50.0; mb = 10.0; count = 25.0; ratio = 0.2 }
 
 function Resolve-Pass([string]$Name) {
@@ -45,7 +44,6 @@ function Resolve-Pass([string]$Name) {
     throw "perf-compare: '$Name' is neither a file nor a pass of $Folder."
 }
 
-# The verdict on one metric, apart from the output so a test can hand it figures.
 function Get-MetricVerdict([double]$BeforeValue, [double]$AfterValue, [string]$Unit, [double]$Threshold) {
     $floor = if ($floors.ContainsKey($Unit)) { $floors[$Unit] } else { 0.0 }
     $delta = $AfterValue - $BeforeValue

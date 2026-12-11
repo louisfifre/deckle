@@ -54,8 +54,6 @@ $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $RunFolder = Join-Path ([IO.Path]::GetTempPath()) "deckle-perf-bench\${stamp}_$PID"
 New-Item -ItemType Directory -Force -Path $RunFolder | Out-Null
 
-# The test audio: the repository's own speech clip, repeated. PCM16 mono only,
-# which is what the clip is; anything else is refused rather than mangled.
 function New-RepeatedClip([string]$Source, [int]$Times, [string]$Destination) {
     $b = [IO.File]::ReadAllBytes($Source)
     if ([Text.Encoding]::ASCII.GetString($b, 0, 4) -ne 'RIFF') { throw "perf-bench: $Source is not a RIFF file." }
@@ -86,7 +84,6 @@ function New-RepeatedClip([string]$Source, [int]$Times, [string]$Destination) {
 }
 
 function Get-WavSeconds([string]$Path) {
-    # A file given by the caller: its duration from the header when it is PCM, else unknown (0).
     try {
         $b = [IO.File]::ReadAllBytes($Path)
         $rate = [BitConverter]::ToUInt32($b, 24); $block = [BitConverter]::ToUInt16($b, 32)
@@ -114,8 +111,6 @@ if (-not $SkipDictation -and -not $Only) {
     }
 }
 
-# The self-check inherits this process's environment: the variable asks the app
-# for the take (App.SelfCheck.Perf.cs). self-check.ps1 is not touched.
 $selfCheckOut = Join-Path $RunFolder 'out'
 $arguments = @{
     Configuration = $Configuration
@@ -141,7 +136,6 @@ if (-not (Test-Path -LiteralPath $reportPath)) { Write-Host "perf-bench: no repo
 $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 $dataRoot = $report.data_root
 
-# ---- metrics ---------------------------------------------------------------
 $metrics = [ordered]@{}
 $notes = [System.Collections.Generic.List[string]]::new()
 function Add-Metric([string]$Name, $Value, [string]$Unit) {
@@ -162,12 +156,10 @@ if ($perf) {
     }
 }
 
-# Pages: the load time the self-check's walk measured for each page.
 foreach ($s in @($report.surfaces | Where-Object { $_.page -and $_.loaded -and $_.technique -eq 'page-render' })) {
     Add-Metric "page.$($s.window)/$($s.page).load_ms" $s.ms 'ms'
 }
 
-# The run's own log: the first-open cost of each window and the take's phases.
 $logPath = Join-Path $dataRoot 'diagnostics\log.jsonl'
 $timings = $null
 if (Test-Path -LiteralPath $logPath) {
@@ -208,7 +200,6 @@ if ($audioPath) {
     }
 }
 
-# ---- the file --------------------------------------------------------------
 $git = { param($a) try { (& git -C $RepoRoot @a 2>$null | Select-Object -First 1) } catch { $null } }
 $cpu = try { (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() } catch { $null }
 $result = [ordered]@{
@@ -230,8 +221,6 @@ $name = "perf-$stamp" + $(if ($Label) { "-$($Label -replace '[^A-Za-z0-9._-]', '
 $outPath = Join-Path $OutputFolder $name
 $result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $outPath -Encoding utf8
 
-# The run's data root held links into the maintainer's folders: they go first,
-# so the removal never follows them (as self-check.ps1 does).
 foreach ($folder in 'models') {
     $link = Join-Path $dataRoot $folder
     if (Test-Path -LiteralPath $link) { (Get-Item -LiteralPath $link).Delete() }

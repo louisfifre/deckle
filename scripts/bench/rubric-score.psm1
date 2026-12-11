@@ -1,11 +1,6 @@
-# Scoring rules of the Deckle Browser quality rubric ("How a score is made"):
-# values to scores, exactly as the rubric says. Pure functions: no file, no
-# network, no clock. Every score is rounded to one decimal, half away from zero.
-
 Set-StrictMode -Version Latest
 
 $script:Zones = @('buttons-row', 'address-field', 'pinned-sites', 'new-tab-and-tabs', 'media-card', 'foot')
-# Least to most severe.
 $script:Kinds = @('height', 'order', 'elsewhere', 'missing')
 
 function Round-Score([double]$Value) {
@@ -41,7 +36,6 @@ function Get-MeasureScore {
         throw "Get-MeasureScore: the anchors must be strictly monotonic (At9=$At9, At7=$At7, At5=$At5)."
     }
 
-    # Positions along the axis, oriented so that a larger position is better.
     $sign = if ($lowerIsBetter) { -1.0 } else { 1.0 }
     $p = $sign * $Value
     $p9 = $sign * $At9
@@ -50,7 +44,6 @@ function Get-MeasureScore {
 
     if ($NineIsBest -and $p -ge $p9) { return 9.5 }
 
-    # The line keeps the slope of the nearest segment beyond the outer anchors.
     if ($p -ge $p7) {
         $score = 7.0 + 2.0 * ($p - $p7) / ($p9 - $p7)
     }
@@ -117,7 +110,6 @@ function Get-CountedFindings {
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Judges)
     $invalid = [System.Collections.Generic.List[object]]::new()
-    # zone -> judge -> least severe rank that judge gave
     $byZone = @{}
     foreach ($judge in @($Judges)) {
         foreach ($finding in @($judge.findings)) {
