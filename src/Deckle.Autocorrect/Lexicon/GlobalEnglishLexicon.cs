@@ -1,11 +1,5 @@
 namespace Deckle.Autocorrect;
 
-// The permanent restricted-English protection tier. The generated FranceTerme
-// seed supplies broad technical terminology; this small reviewed overlay covers
-// everyday developer literals. A word only the maintainer uses (a product or
-// framework name) belongs in the personal dictionary, not here. Several deliberately collide with plausible French
-// neighbours (docs/dos, repo/repos, model/modèle): that is exactly why they need
-// an explicit literal grant instead of being inferred from spelling distance.
 public sealed class GlobalEnglishLexicon : IFrequencyLexicon
 {
     private const double OverlayFrequency = 1.0;

@@ -4,17 +4,6 @@ using System.Text;
 
 namespace Deckle.Autocorrect;
 
-// ── FrequencyLexicon ────────────────────────────────────────────────────────
-//
-// An immutable form→frequency map, the raw material of both the lexical gate
-// (which French/English forms exist) and the accent index (which forms carry
-// diacritics, ranked by frequency). Frequency is occurrences per million on
-// the Lexique scale.
-//
-// Forms are stored lowercased and NFC-normalized: the gate looks words up by
-// their lowercased literal, so the store must agree on case and composition.
-// A form appearing twice in the source keeps the SUM of its frequencies —
-// merging variant rows of the same surface form is additive, never last-wins.
 public sealed class FrequencyLexicon : IFrequencyLexicon
 {
     private readonly Dictionary<string, double> _map;
@@ -25,8 +14,6 @@ public sealed class FrequencyLexicon : IFrequencyLexicon
         SkippedLines = skippedLines;
     }
 
-    // Lines that could not be parsed (no tab, unparsable frequency). Skipped
-    // silently but counted — a data-quality signal for build-data.
     public int SkippedLines { get; }
 
     public int Count => _map.Count;
@@ -38,8 +25,6 @@ public sealed class FrequencyLexicon : IFrequencyLexicon
 
     public IEnumerable<KeyValuePair<string, double>> Entries => _map;
 
-    // Reads `form<TAB>frequency` lines, UTF-8. '#'-prefixed and blank lines are
-    // comments; malformed lines are skipped (and counted). Duplicate forms sum.
     public static FrequencyLexicon LoadTsv(TextReader reader)
     {
         var map = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -76,11 +61,6 @@ public sealed class FrequencyLexicon : IFrequencyLexicon
         return new FrequencyLexicon(map, skipped);
     }
 
-    // The way back into the type for EffectiveLexicon.Compose, which fuses
-    // several already-loaded lexicons under its own max-wins rule. Keys must
-    // already be lowercased and NFC-normalized — every caller gets them from a
-    // prior LoadTsv, which normalizes — so nothing is re-normalized here: this
-    // runs over the whole base lexicon at every engine build.
     internal static FrequencyLexicon FromComposedEntries(Dictionary<string, double> map) =>
         new(map, skippedLines: 0);
 

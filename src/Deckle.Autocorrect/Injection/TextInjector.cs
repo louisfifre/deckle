@@ -4,19 +4,10 @@ using Deckle.Input;
 
 namespace Deckle.Autocorrect;
 
-// Replays a correction as synthetic keystrokes via SendInput: a burst of
-// Backspaces to erase the divergent tail, then the new suffix typed as Unicode
-// scancodes. The whole burst goes out in ONE SendInput call — atomicity is the
-// anti-interleave defense: nothing the user types can slip between our
-// keystrokes mid-correction. Every event is stamped with SendInputInterop's
-// InjectionTag in dwExtraInfo: the engine reads it back to tell its own
-// synthesis from a foreign injection.
 public sealed class TextInjector : ITextInjector
 {
     private const uint INPUT_KEYBOARD = 1;
 
-    // ki_dwFlags bits. UNICODE: ki_wScan carries the UTF-16 code unit, ki_wVk
-    // must be 0. KEYUP: the matching release of a press.
     private const uint KEYEVENTF_KEYUP   = 0x0002;
     private const uint KEYEVENTF_UNICODE = 0x0004;
 
@@ -31,7 +22,6 @@ public sealed class TextInjector : ITextInjector
         var plan = InjectionPlan.Compute(current, target);
         if (plan.IsNoOp) return true;
 
-        // Two events (down+up) per backspace and per UTF-16 code unit of Text.
         var inputs = new INPUT[(plan.Backspaces + plan.Text.Length) * 2];
         int i = 0;
 
@@ -65,10 +55,6 @@ public sealed class TextInjector : ITextInjector
         return Send(inputs);
     }
 
-    /// <summary>Replaces the paragraph immediately before a Shift+Enter line
-    /// return and recreates that return as a real key gesture. The target caret
-    /// must still be directly after the closing return; callers invalidate the
-    /// offer on every intervening edit or caret move.</summary>
     public bool ReplaceClosedParagraph(string original, string replacement)
     {
         var keys = ParagraphReplacementPlan.Compute(original, replacement);
@@ -94,8 +80,6 @@ public sealed class TextInjector : ITextInjector
     private bool Send(INPUT[] inputs)
     {
         uint sent = NativeMethods.SendInput((uint)inputs.Length, inputs, InputSize);
-        // A UIPI block returns 0 and does not always set an error code, so 0
-        // here means "blocked without a reason", not "no failure".
         LastWin32Error = sent == inputs.Length ? 0 : Marshal.GetLastPInvokeError();
         return sent == inputs.Length;
     }

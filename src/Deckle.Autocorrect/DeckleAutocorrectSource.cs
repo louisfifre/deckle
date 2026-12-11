@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Autocorrect;
 
-// The default events carry counts, lengths and reasons only — no typed text on
-// the always-on path. A few opt-in, consent-gated events deliberately carry words
-// (the per-word decision record, the typed-sentence corpus, the
-// typing stream), routed to dedicated datasets and off by default.
 [EventSource(Name = "Deckle-Autocorrect")]
 public sealed class DeckleAutocorrectSource : DeckleEventSource
 {
@@ -18,33 +14,22 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Autocorrect, Log, level, keywords);
 
-    // The activity rollup is Autocorrect's summary, admitted from Summary up.
     internal static bool IsActivitySummaryEnabled(EventLevel level, EventKeywords keywords)
         => OperationalLogAdmission.IsSummaryEnabled(
             OperationalLogActivity.Autocorrect, Log, level, keywords);
 
-    // Ids 6 and 20 are retired: never reuse them, old logs carry them. So are 13-16,
-    // 18, 27, 31-41, 44-46 and 51, the contextual sentence stage's events (the judge,
-    // its lane, its slots and the caret sentence recovery): they were removed with
-    // that stage, and old logs still carry them.
     public const int EvtEngineStarted      = 1;
     public const int EvtEngineStopped      = 2;
     public const int EvtSurfaceChanged     = 3;
     public const int EvtCorrectionApplied  = 4;
     public const int EvtCorrectionDetail   = 5;
-    // 7 retired.
     public const int EvtLearningSignal     = 8;
     public const int EvtActivityRollup     = 9;
     public const int EvtEnrollmentSuggested = 10;
     public const int EvtLexiconLoadComplete = 11;
     public const int EvtEngineReady         = 12;
-    // 17, 19 and 21 retired: the per-word decision, typed-sentence and typing-stream
-    // datasets (autocorrect.decisions, .text and .stream), removed with their settings.
-    // 22 retired.
-    // 23 retired.
     public const int EvtInjectionRecovered  = 24;
     public const int EvtInjectionEpisodeDetail = 25;
-    // 26 retired.
     public const int EvtPersonalDictionarySanitized = 28;
     public const int EvtExternalMutationBurst = 29;
     public const int EvtDomainPackMerged      = 30;
@@ -53,13 +38,9 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
     public const int EvtSystemLanguagesFallback = 47;
     public const int EvtLearningStoreUnreadable = 48;
     public const int EvtLearningStoreLoaded   = 49;
-    // 50 retired: the personal dictionary reset on an older schema; the schema
-    // version is gone, so nothing resets it any more.
     public const int EvtDomainPackManifestUnreadable = 52;
     public const int EvtSettingsLoadWarning = 53;
     public const int EvtSettingsLoadError = 54;
-
-    // ── Engine lifecycle ─────────────────────────────────────────────────
 
     [Event(EvtEngineStarted,
            Level = EventLevel.Informational,
@@ -81,9 +62,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtEngineStopped);
     }
 
-    // The engine was asked to arm and could not: reason is the closed
-    // EngineStartFailureReasons vocabulary. Without it a failed arm looks like an
-    // engine that was never asked to start.
     [Event(EvtEngineStartFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -99,8 +77,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         public const string HostStartFailed = "host_start_failed";
     }
 
-    // load_ms is the wall-clock of the off-UI-thread lexical build;
-    // entries is the effective lexicon's form count. Verbose so the number never reaches the Info milestone stream.
     [Event(EvtLexiconLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -110,10 +86,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtLexiconLoadComplete, load_ms, entries);
     }
 
-    // One active domain pack fused into the effective lexicon. forms is what
-    // the pack artifact carries, not what it added: max-wins absorbs a form the
-    // base already holds, so these counts do not add up to LexiconLoadComplete's
-    // post-merge entries.
     [Event(EvtDomainPackMerged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -123,8 +95,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDomainPackMerged, pack, forms);
     }
 
-    // Readiness edge: the engine is built, wired and reconciled to the persisted
-    // settings. No number: its verbose sibling LexiconLoadComplete carries the timing.
     [Event(EvtEngineReady,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -135,9 +105,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtEngineReady);
     }
 
-    // Count-only confirmation that the lexical admission policy removed learned
-    // entries which can no longer be trusted. The words themselves stay solely
-    // in the inspectable personal-dictionary file and never enter this log.
     [Event(EvtPersonalDictionarySanitized,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -148,9 +115,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         WriteEvent(EvtPersonalDictionarySanitized, removed);
     }
 
-    // The Windows language list could not be read, so the lexicon defaults come
-    // from the UI culture instead. fallback is the primary-subtag list actually
-    // used ("fr,en"), which explains a domain pack that is off by default.
     [Event(EvtSystemLanguagesFallback,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -160,11 +124,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSystemLanguagesFallback, fallback, ex_type, ex_message);
     }
 
-    // A user-data learning store (mistouch families, surface profiles) exists but
-    // cannot be used, so the feature it feeds stays inert. store names the store
-    // (mistouch_families, surface_profiles), reason is the LearningStoreReasons
-    // vocabulary. Contents never enter the log: a parse fault carries its
-    // position, not the parser's message, which quotes the offending token.
     [Event(EvtLearningStoreUnreadable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -184,9 +143,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
             WriteEvent(EvtLearningStoreLoaded, store, records_read, records_skipped);
     }
 
-    // A shipped pack's manifest does not parse, so the settings page shows the
-    // pack without its figures. Verbose: the pack still corrects, and the page
-    // reads the manifest only when it opens.
     [Event(EvtDomainPackManifestUnreadable,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -204,8 +160,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         public const string ReadFailed    = "read_failed";
     }
 
-    // ── Surface gate ─────────────────────────────────────────────────────
-
     [Event(EvtSurfaceChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -215,8 +169,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (!IsActivityDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Capture)) return;
         WriteEvent(EvtSurfaceChanged, process, editable, password, enrolled, probe);
     }
-
-    // ── Corrections ──────────────────────────────────────────────────────
 
     [Event(EvtCorrectionApplied,
            Level = EventLevel.Informational,
@@ -238,10 +190,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         WriteEvent(EvtCorrectionDetail, reason, original_len, replacement_len, backspaces);
     }
 
-    // Opens the injection incident. win32_error is SendInput's last error, and 0
-    // is itself a clue: UIPI blocking against an elevated window rejects the
-    // burst without setting any error. The line names no app: an app name stays
-    // on Verbose detail events, where SurfaceChanged names the focused app.
     [Event(EvtInjectionFailing,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -290,8 +238,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         public const string ProtectedSurface = "protected_surface";
     }
 
-    // ── Learning ─────────────────────────────────────────────────────────
-
     [Event(EvtLearningSignal,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -301,8 +247,6 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         if (!IsActivityDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Pipeline)) return;
         WriteEvent(EvtLearningSignal, signal);
     }
-
-    // ── Activity rollup (30 s aggregate while words commit) ──────────────
 
     [Event(EvtActivityRollup,
            Level = EventLevel.Verbose,
@@ -315,20 +259,15 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
         WriteEvent(EvtActivityRollup, commits, corrections, re_edited, learning_signals, gated_surfaces);
     }
 
-    // ── Enrollment ───────────────────────────────────────────────────────
-
     [Event(EvtEnrollmentSuggested,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
            Message = "enrollment suggested")]
-    // Once per process name per session: a milestone, not activity detail, so
-    // it stays out of the activity admission gate.
     public void EnrollmentSuggested(string process)
     {
         if (IsEnabled()) WriteEvent(EvtEnrollmentSuggested, process);
     }
 
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

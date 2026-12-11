@@ -2,17 +2,6 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect;
 
-// The lexical gate: given a just-committed word, it
-// restores the French diacritics a QWERTY-US typist omitted ("francais" →
-// "français"). It is a skip chain — a long sequence of guards that each return
-// null to leave the literal untouched, because the literal always wins by
-// default. A correction is the exception, earned only when the evidence is
-// unambiguous.
-//
-// The order of the guards is doctrine, not convenience: cheap blacklist checks
-// first, then the literal-protection gates (a valid French or English form is
-// never second-guessed), then the candidate machinery. Each guard carries the
-// one reason it exists.
 public sealed class DiacriticsRestorer : ICorrectionPolicy
 {
     private readonly IFrequencyLexicon _french;
@@ -22,20 +11,10 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
     private readonly IPersonalLexicon? _personal;
     private readonly Func<string, IReadOnlyList<AccentVariant>>? _personalVariants;
 
-    // The thresholds that govern when the restorer dares to act on an ambiguous
-    // folded form. Every value leans conservative: a wrongly corrected valid
-    // word is the worst outcome, so the bars sit high. They are an engineer's
-    // starting point, not measured optima.
-
-    // Words shorter than this are never corrected: too little signal.
     private const int MinWordLength = 2;
 
-    // Frequency dominance gate: the top candidate must out-frequency the runner
-    // up by at least this ratio to win without context. Steep on purpose.
     private const double DominanceRatio = 20.0;
 
-    // And the dominant candidate must itself be common enough — a rare word
-    // winning a ratio over an even rarer one is not evidence.
     private const double MinDominantFrequencyPerMillion = 1.0;
 
     public DiacriticsRestorer(
@@ -58,74 +37,50 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
     {
         StageTrace? st = trace?.Open(CorrectionTrace.StageNames.Diacritics);
 
-        // 1. Too short to carry signal.
         if (word.Length < MinWordLength)
             return Abstain(st, CorrectionTrace.Reasons.TooShort);
 
         foreach (char c in word)
         {
-            // 2. A digit anywhere makes it a token class we never touch (win11).
             if (char.IsDigit(c))
                 return Abstain(st, CorrectionTrace.Reasons.HasDigit);
 
-            // 3. Only letters, apostrophes and hyphens are word material; anything
-            //    else (punctuation, symbols) is out of scope for restoration.
             if (!char.IsLetter(c) && c is not '\'' and not '’' and not '-')
                 return Abstain(st, CorrectionTrace.Reasons.NonWordChar);
         }
 
-        // 4. Internal uppercase on a not-all-uppercase word is an identifier
-        //    (camelCase, fooBar) — never a dictated French word.
         if (WordShape.HasInternalUpper(word))
             return Abstain(st, CorrectionTrace.Reasons.InternalCaps);
 
-        // 5. A trailing apostrophe is an elision token ("l'") — the prefix, not a word.
         if (word[^1] is '\'' or '’')
             return Abstain(st, CorrectionTrace.Reasons.TrailingApostrophe);
 
-        // 6. The user typed accents deliberately — never second-guess an
-        //    already-accented word.
         if (AccentFolding.HasDiacritics(word))
             return Abstain(st, CorrectionTrace.Reasons.AlreadyAccented);
 
         string lower = word.ToLowerInvariant();
 
-        // 7. A valid French form is never touched — the literal always wins.
         bool literalValid = _french.Contains(lower);
-        // Calibrated valid-form exception: "voila" is a rare passé simple verb,
-        // but in fast prose it overwhelmingly means the discourse particle
-        // "voilà". Let the ordinary dominance gate arbitrate this one fold.
         bool allowDominantValidLiteral = lower == "voila";
         if (literalValid && !allowDominantValidLiteral)
             return Abstain(st, CorrectionTrace.Reasons.ValidFrench);
 
 
-        // 8. Global-English guard: the loaded artifact is already the restricted
-        //    seed, so membership is the protection contract. Nothing is corrected
-        //    toward English; a seed literal is only left untouched.
         if (_english?.Contains(lower) == true)
             return Abstain(st, CorrectionTrace.Reasons.ValidEnglish);
 
-        // 9. The user's own adopted words shield themselves from correction.
         if (_personal?.IsAdopted(lower) == true)
             return Abstain(st, CorrectionTrace.Reasons.UserAdopted);
 
-        // 10. Gather candidates from the index, merge the personal dictionary's
-        //     own variants (personal wins ties) and drop any pair the user has
-        //     suppressed. A valid literal competes as a candidate of its own.
         var candidates = BuildCandidates(lower, literalValid, out var fromPersonal);
         st?.WithCandidates(candidates, v =>
             fromPersonal.Contains(v.Form) ? CorrectionTrace.Sources.Personal
             : v.Form == lower             ? CorrectionTrace.Sources.Literal
             :                               CorrectionTrace.Sources.Index);
 
-        // 11. Nothing to propose — leave the literal.
         if (candidates.Count == 0)
             return Abstain(st, CorrectionTrace.Reasons.NoCandidates);
 
-        // 12. A single candidate is deterministic — the lexical gate fires.
-        //     (With a valid literal the single candidate is the literal itself:
-        //     nothing to do.)
         if (candidates.Count == 1)
         {
             string form = candidates[0].Form;
@@ -137,10 +92,6 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
                 personal ? CorrectionReason.PersonalWord : CorrectionReason.LexicalGate);
         }
 
-        // 13. Multiple candidates: let the left-context pair model decide. It
-        //     returns null unless one variant clears its margin; choosing the
-        //     bare literal means « keep it ». The disambiguator records its own
-        //     per-candidate scores and margin gauges into this stage's trace.
         if (_context is not null)
         {
             string? chosen = _context.Choose(LowercaseContext(leftContext), candidates, st);
@@ -155,13 +106,9 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
                 return Abstain(st, CorrectionTrace.Reasons.ContextKeptLiteral);
         }
 
-        // Only the pair model may overturn a valid form — dominance never does.
         if (literalValid && !allowDominantValidLiteral)
             return Abstain(st, CorrectionTrace.Reasons.ContextKeptLiteral);
 
-        // 14. No context verdict — fall back to frequency dominance. Correct only
-        //     when the top variant overwhelms the runner-up AND is common enough;
-        //     never a bare argmax.
         AccentVariant top = candidates[0];
         AccentVariant second = candidates[1];
         double ratio = second.FrequencyPerMillion > 0.0
@@ -184,7 +131,6 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
                 CorrectionReason.FrequencyDominance);
         }
 
-        // 15. Ambiguity without evidence — the literal stays.
         return Abstain(st, CorrectionTrace.Reasons.NotDominant);
     }
 
@@ -194,10 +140,6 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
         return null;
     }
 
-    // Builds the filtered candidate list and records which surface forms came
-    // from the personal dictionary. Dedup is by exact Form — distinct accented
-    // variants that fold to the same key (élève vs élevé) must both survive.
-    // A merged personal variant re-sorts the list to keep frequency-desc order.
     private List<AccentVariant> BuildCandidates(
         string lower, bool literalValid, out HashSet<string> fromPersonal)
     {
@@ -213,15 +155,13 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
             {
                 int existing = merged.FindIndex(v => v.Form == pv.Form);
                 if (existing >= 0)
-                    merged[existing] = pv; // personal wins ties on the same surface form.
+                    merged[existing] = pv;
                 else
                     merged.Add(pv);
                 fromPersonal.Add(pv.Form);
             }
         }
 
-        // Filter: drop user-suppressed pairs
-        // (suppression is case-insensitive on both the original and the candidate form).
         var kept = new List<AccentVariant>(merged.Count);
         foreach (var v in merged)
         {
@@ -237,8 +177,6 @@ public sealed class DiacriticsRestorer : ICorrectionPolicy
         return kept;
     }
 
-    // The disambiguator's contract is lowercased context; the live engine hands
-    // raw-case words, so fold here. Idempotent on the already-lowercased eval input.
     private static IReadOnlyList<string> LowercaseContext(IReadOnlyList<string> context)
     {
         if (context.Count == 0)

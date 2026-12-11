@@ -20,7 +20,7 @@ public sealed partial class AutocorrectEngine
         }
 
         CompleteForeignMutation();
-        if (!_surface.IsTextEditable || _surface.IsPassword) return; // hard gate — before decoding
+        if (!_surface.IsTextEditable || _surface.IsPassword) return;
 
         var stroke = _decoder.Decode(e);
         if (stroke is null) return;
@@ -38,8 +38,6 @@ public sealed partial class AutocorrectEngine
         {
             _foreignMutationOpen = true;
 
-            // Password text is never buffered, even when a synthetic producer
-            // exposes its UTF-16 unit in the scan-code field.
             if (!_surface.IsTextEditable || _surface.IsPassword)
                 FallBackFromForeignMutation(
                     DeckleAutocorrectSource.ExternalMutationOutcomes.ProtectedSurface);

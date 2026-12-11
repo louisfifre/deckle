@@ -3,19 +3,6 @@ using System.Text;
 
 namespace Deckle.Autocorrect;
 
-// ── AccentFolding ───────────────────────────────────────────────────────────
-//
-// The canonical key of the whole engine: a folded form collapses case and
-// diacritics so every accented variant of a word lands under one lookup key
-// (été, étè, ete → "ete"). Folding is what lets a QWERTY-US typist's bare
-// "ete" reach the accented candidates indexed behind it.
-//
-// Folding = lowercase + strip combining marks (NFD, drop NonSpacingMark, back
-// to NFC) + the two French ligatures œ/æ.
-//
-// Fold is on the hot path, one call per committed word. A word that needs no
-// folding (plain ASCII, already lowercase) is returned without touching the
-// normalizer, which is the expensive part.
 public static class AccentFolding
 {
     public static string Fold(string s)
@@ -27,9 +14,6 @@ public static class AccentFolding
         return StripAndLower(ligatured);
     }
 
-    // Case-preserving fold: strips diacritics and ligatures but keeps case.
-    // Models what a QWERTY-US typist produces from an accented reference
-    // (É → E, not e) — used by the offline eval to synthesize inputs.
     public static string StripDiacritics(string s)
     {
         if (!NeedsStrip(s, out bool needsLigature))
@@ -54,7 +38,6 @@ public static class AccentFolding
             }
             else if (c > 127 || char.IsUpper(c))
             {
-                // Non-ASCII may decompose to a base + mark; uppercase must lower.
                 needsWork = true;
             }
         }
@@ -104,7 +87,6 @@ public static class AccentFolding
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    // Ligatures have no decomposition — expand them by hand before NFD.
     private static string FoldLigatures(string s)
     {
         var sb = new StringBuilder(s.Length + 2);
@@ -120,7 +102,6 @@ public static class AccentFolding
         return sb.ToString();
     }
 
-    // The eval's typist keeps the leading capital: Œ → Oe.
     private static string FoldLigaturesPreservingCase(string s)
     {
         var sb = new StringBuilder(s.Length + 2);

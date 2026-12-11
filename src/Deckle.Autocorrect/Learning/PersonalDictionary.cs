@@ -4,11 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.Autocorrect;
 
-// The persisted learning surface: adopted words and suppressed corrections.
-// Adoption is earned by clean recurrence, not by raw weight: the word must be
-// typed verbatim often enough, across distinct days, and occurrences reopened by
-// the user are removed from the clean count. This keeps accidental one-session
-// bursts and corrected mistakes out of the protected vocabulary.
 public sealed class PersonalDictionary : IPersonalLexicon, IDisposable
 {
     internal const int RequiredCleanOccurrences = 3;
@@ -49,10 +44,6 @@ public sealed class PersonalDictionary : IPersonalLexicon, IDisposable
     {
         bool mutated = false;
 
-        // The admission policy is lexical and may change between launches.
-        // Revalidate on every load and remove only entries that could never be
-        // admitted now; suppressions are explicit user decisions and remain
-        // untouched.
         RemovedOnLoad = data.Words.RemoveAll(e => !_wordAdmission(e.Word));
         if (RemovedOnLoad > 0)
             mutated = true;
@@ -115,8 +106,6 @@ public sealed class PersonalDictionary : IPersonalLexicon, IDisposable
         return true;
     }
 
-    // The user reopened a committed word and retyped it. The occurrence that just
-    // fed adoption is no longer clean, so remove one clean count for the same day.
     public void RecordReEdit(string word)
     {
         string raw = (word ?? string.Empty).Trim();
@@ -141,9 +130,6 @@ public sealed class PersonalDictionary : IPersonalLexicon, IDisposable
         _store.Save();
     }
 
-    // Manual accent fixes are useful correction-pair evidence, but they are not a
-    // clean verbatim occurrence for adoption. Keep the API for the engine signal;
-    // the personal vocabulary gate deliberately ignores it.
     public void RecordManualAccentFix(string typed, string fixedForm) { }
 
     public void RecordSuppression(string original, string replacement)

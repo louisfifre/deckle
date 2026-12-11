@@ -1,15 +1,7 @@
 namespace Deckle.Autocorrect;
 
-// Physically touching keys on a QWERTY-US keyboard, the layout the corrector
-// assumes French is typed on. A wrong-key slip lands on a neighbour, so the typo corrector only
-// treats a substitution as plausible when the two letters actually touch
-// (horizontally, vertically or diagonally). Deletions, insertions and
-// transpositions need no layout — a missing or doubled key is layout-agnostic.
 internal static class QwertyAdjacency
 {
-    // Lowercase letter → the letters whose keys physically touch it. Symmetric
-    // by construction; only the 26 letter keys are modelled (no digits row, no
-    // punctuation — those tokens never reach the corrector).
     private static readonly Dictionary<char, string> Neighbourhood = new()
     {
         ['q'] = "was",

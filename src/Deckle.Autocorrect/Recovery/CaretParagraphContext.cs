@@ -1,8 +1,5 @@
 namespace Deckle.Autocorrect;
 
-// Extracts the paragraph immediately before the return that just closed it.
-// The closing return stays outside Text because the injector removes and
-// recreates that gesture separately.
 public static class CaretParagraphContext
 {
     public static CaretParagraphContextResult ExtractClosed(

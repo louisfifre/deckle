@@ -30,7 +30,7 @@ public sealed partial class AutocorrectEngine
 
             _started = true;
             OperationalLogAdmission.SetActive(OperationalLogActivity.Autocorrect, true);
-            OnFocusChanged(); // seed the surface before the first focus event
+            OnFocusChanged();
             DeckleAutocorrectSource.Log.EngineStarted();
             return true;
         }
@@ -53,7 +53,6 @@ public sealed partial class AutocorrectEngine
         DeckleAutocorrectSource.Log.EngineStopped();
     }
 
-    // Permanent teardown. Stop alone is reused across enable/disable cycles.
     public void Dispose()
     {
         lock (_lifecycleLock)

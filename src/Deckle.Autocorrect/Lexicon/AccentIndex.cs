@@ -1,10 +1,5 @@
 namespace Deckle.Autocorrect;
 
-// ── AccentIndex ─────────────────────────────────────────────────────────────
-//
-// The reverse map of the gate: folded key → the accented surface forms that
-// fold to it, ranked by frequency. A typed bare form is folded, looked up
-// here, and the candidates become correction proposals.
 public sealed class AccentIndex
 {
     private readonly Dictionary<string, AccentVariant[]> _buckets;
@@ -13,8 +8,6 @@ public sealed class AccentIndex
 
     public int Count => _buckets.Count;
 
-    // Most frequent first. Empty when the key carries no diacritic form; the
-    // caller then leaves the literal.
     public IReadOnlyList<AccentVariant> VariantsOf(string foldedLowerKey) =>
         _buckets.TryGetValue(foldedLowerKey, out var variants)
             ? variants
@@ -27,8 +20,6 @@ public sealed class AccentIndex
         foreach (var (form, freq) in lexicon.Entries)
         {
             string folded = AccentFolding.Fold(form);
-            // A form equal to its own fold ("marche") is a literal the gate
-            // already protects: it has nothing to restore.
             if (folded == form)
                 continue;
 
