@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// A routed row whose path cannot be resolved has nowhere to go. The sink skips
-// it and goes on, but a dataset with holes has to say so: a reader training on
-// it finds out here that rows are missing, and how many.
 [Trait("Category", "regression")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public sealed class RoutedJsonlSinkRegressionTests : IDisposable
@@ -14,8 +11,6 @@ public sealed class RoutedJsonlSinkRegressionTests : IDisposable
     private readonly string _directory =
         Path.Combine(AppContext.BaseDirectory, $"jsonl-routed-{Guid.NewGuid():N}");
 
-    // Deckle-Diagnostics is process-wide: the sink's name keeps this test's
-    // reports apart from any other sink's.
     private readonly string _kind = $"routed-{Guid.NewGuid():N}";
 
     private static EventEntry Row(string bucket) =>
@@ -61,7 +56,6 @@ public sealed class RoutedJsonlSinkRegressionTests : IDisposable
             sink.Dispose();
         }
 
-        // One opening for the three rows, one closing that carries their count.
         Assert.Collection(ReportsFor(reports),
             opened => Assert.Equal("RowUnrouted", opened.EventName),
             closed =>

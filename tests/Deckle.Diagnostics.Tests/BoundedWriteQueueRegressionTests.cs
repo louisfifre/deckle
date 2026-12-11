@@ -23,8 +23,6 @@ public sealed class BoundedWriteQueueRegressionTests
 
         try
         {
-            // The worker is stuck inside the first write; the second entry fills
-            // the channel, so the third producer blocks holding the queue's lock.
             queue.Enqueue("stuck in the write");
             Assert.True(writeStarted.Wait(TimeSpan.FromSeconds(5)));
             queue.Enqueue("fills the channel");
@@ -144,9 +142,6 @@ public sealed class BoundedWriteQueueRegressionTests
             flush: () => ValueTask.CompletedTask,
             close: () => { });
 
-        // A failed assertion before the disk is released must still release
-        // it: otherwise the worker stays blocked in write and disposing the
-        // queue waits for it forever, which hangs the whole test host.
         Task waiting;
         try
         {

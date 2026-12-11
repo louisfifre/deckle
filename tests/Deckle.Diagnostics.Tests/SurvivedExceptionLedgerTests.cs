@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// An exception the nets mark handled or observed no longer ends the process, so one
-// that fires on every frame used to write an Error line per occurrence and, on the UI
-// thread, wait for a flush each time. The ledger makes it one incident per exception
-// type and site.
 [Trait("Category", "unit")]
 public sealed class SurvivedExceptionLedgerTests
 {

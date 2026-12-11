@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The listener watching its own sinks: boot replay, sink incidents and the
-// bounded flush. Every assertion reads what Deckle-Diagnostics emitted, since
-// that is what a reader of the log would see.
 [Trait("Category", "observability")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public sealed class DispatchEventListenerIncidentTests
@@ -77,16 +74,12 @@ public sealed class DispatchEventListenerIncidentTests
         TestSource.Log.ValueObserved("back");
         TestSource.Log.ValueObserved("still fine");
 
-        // Deckle-Diagnostics is process-wide: the JsonlSink tests running in
-        // parallel report their own faults there, so keep only this sink's.
         var incident = reports.Events
             .Where(e => e.EventSource.Name == "Deckle-Diagnostics"
                 && Equals(e.Payload?[0], nameof(FailingSink)))
             .Select(e => (e.EventName, Payload: e.Payload!.ToArray()))
             .ToArray();
 
-        // One opening, named by the sink and carrying the cause; one closing
-        // with the count of failed writes in between, nothing for the rest.
         Assert.Collection(incident,
             opened =>
             {

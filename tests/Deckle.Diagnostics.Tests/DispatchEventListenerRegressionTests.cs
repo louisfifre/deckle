@@ -22,8 +22,6 @@ public sealed class DispatchEventListenerRegressionTests
         }
     }
 
-    // The template names a second argument the event never carries: formatting
-    // it throws, which is what a typo in a Message attribute does.
     [EventSource(Name = "Deckle-DispatchBrokenTemplateTests")]
     private sealed class BrokenTemplateSource : EventSource
     {
@@ -81,13 +79,10 @@ public sealed class DispatchEventListenerRegressionTests
         BrokenTemplateSource.Log.ValueObserved("first");
         BrokenTemplateSource.Log.ValueObserved("second");
 
-        // The row is not lost: it reaches the sink with its payload, without
-        // the rendered message the template could not give.
         Assert.Equal(2, sink.Entries.Count);
         Assert.All(sink.Entries, e => Assert.Null(e.FormattedMessage));
         Assert.Equal("first", sink.Entries[0].Payload["value"]);
 
-        // The provider and event are named once, however often the event fires.
         EventWrittenEventArgs report = Assert.Single(
             reports.Events.Where(e => e.EventName == "MessageTemplateBroken"
                 && Equals(e.Payload?[0], "Deckle-DispatchBrokenTemplateTests")));
@@ -95,8 +90,6 @@ public sealed class DispatchEventListenerRegressionTests
         Assert.Equal(nameof(FormatException), report.Payload[2]);
     }
 
-    // A provider that never learned to redact: its message and its path reach
-    // the dispatcher exactly as the code wrote them.
     [EventSource(Name = "Deckle-DispatchUntaughtPathTests")]
     private sealed class UntaughtPathSource : EventSource
     {

@@ -40,8 +40,6 @@ public class DeckleThreadingSourceTests
         Assert.Equal(12, ev.Payload?[3]);
     }
 
-    // A blocked UI thread makes every queued callback late at once: the
-    // log must show one stall, not one Warning per victim callback.
     [Fact]
     public void MarshalStallWatchReportsOneIncidentPerStall()
     {

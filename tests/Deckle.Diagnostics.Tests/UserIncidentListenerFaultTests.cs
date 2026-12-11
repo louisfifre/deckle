@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// A listener of the user incident registry is the App's tray code. When it
-// throws, the module that opened the incident must not see it, the other
-// listeners must still run, and the log must say once that the tray may be
-// out of step, then say when it is back.
 [Trait("Category", "observability")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public sealed class UserIncidentListenerFaultTests

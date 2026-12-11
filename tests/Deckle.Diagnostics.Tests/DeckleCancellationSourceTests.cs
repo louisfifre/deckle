@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// Pins the Lifecycle keyword: moving cancellations to a dedicated keyword must
-// be a deliberate change. A cancellation is a normal end, so it is Informational
-// and travels in the log, never a Warning.
 [Trait("Category", "observability")]
 public class DeckleCancellationSourceTests
 {

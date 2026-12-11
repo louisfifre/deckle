@@ -40,7 +40,6 @@ public sealed class NoteFileTests : IDisposable
     public void ALineThatCannotBeWrittenIsDroppedWithoutThrowing()
     {
         Directory.CreateDirectory(_directory);
-        // A folder where the file should be: the append cannot succeed.
         Directory.CreateDirectory(Path.Combine(_directory, "blocked.txt"));
 
         NoteFile.Append(Path.Combine(_directory, "blocked.txt"), "lost", T0);
@@ -79,8 +78,6 @@ public sealed class NoteFileTests : IDisposable
         Assert.Equal("after", Assert.Single(notes).Text);
     }
 
-    // A take that died between moving the file and deleting it leaves the moved
-    // copy behind: its lines are returned by the next take, before the new ones.
     [Fact]
     public void TakeReturnsTheLeftoverOfAnInterruptedTakeFirst()
     {

@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// A sink's reports leave its worker on the pool, and reach the log in the
-// order the worker asked for them: a slow first report never lets the second
-// one pass it, so an incident never closes before it opens.
 [Trait("Category", "regression")]
 public sealed class OffWorkerReportRegressionTests
 {

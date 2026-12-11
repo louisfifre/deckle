@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The stall and the recovery of a hot loop. The clock is a parameter
-// of Evaluate, so a minute passes without waiting.
 [Trait("Category", "observability")]
 public sealed class LoopPulseTests
 {
@@ -98,7 +96,6 @@ public sealed class LoopPulseTests
         Assert.Empty(Of(listener, "test_unarmed"));
     }
 
-    // A loop that ticks writes nothing: only a stall and its recovery are lines.
     [Fact]
     public void AWorkingLoopWritesNothing()
     {

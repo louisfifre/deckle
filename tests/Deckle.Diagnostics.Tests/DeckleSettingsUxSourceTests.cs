@@ -7,8 +7,6 @@ namespace Deckle.Diagnostics.Tests;
 
 public class DeckleSettingsUxSourceTests
 {
-    // The folder setters passed the chosen path as the value, so the log
-    // carried C:\Users\<name>\... for anyone reading a shared log.
     [Fact]
     [Trait("Category", "regression")]
     public void SettingChangedNeverLogsADirectoryPath()
@@ -37,8 +35,6 @@ public class DeckleSettingsUxSourceTests
         Assert.Equal("(changed)", listener.Events[1].Payload?[1]);
     }
 
-    // The composer's line reaches log.jsonl only as an Informational
-    // milestone; Verbose would stay in the trace.
     [Fact]
     [Trait("Category", "observability")]
     public void SettingWrittenIsAMilestoneCarryingBothValues()
