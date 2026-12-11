@@ -6,12 +6,6 @@ using Microsoft.UI.Xaml.Documents;
 
 namespace Deckle.Settings;
 
-// ── SettingSuggestion ─────────────────────────────────────────────────────────
-//
-// What the search AutoSuggestBox renders. Two row shapes share one ItemsSource: a
-// navigable hit and a terminal, non-navigating notice ("+N more", "No results").
-// The common base lets the template selector and the chosen-suggestion handler tell
-// them apart by type, without a discriminator flag.
 public abstract class SettingSuggestion { }
 
 public sealed class SettingSuggestionHit : SettingSuggestion
@@ -31,12 +25,6 @@ public sealed class SettingSuggestionNotice : SettingSuggestion
 
 public sealed record SuggestionTextSegment(string Text, bool IsMatch);
 
-// ── SuggestionText ────────────────────────────────────────────────────────────
-//
-// TextHighlighters can only recolour a range, not embolden it, so partial bold has
-// to go through Runs; the fast-path text rendering it forfeits is immaterial on a
-// handful of rows. Bound OneTime from the hit template; the row objects are never
-// mutated in place.
 public static class SuggestionText
 {
     public static readonly DependencyProperty SegmentsProperty =

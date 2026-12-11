@@ -5,8 +5,6 @@ namespace Deckle.Settings;
 
 public sealed partial class DeckleSettingsSource
 {
-    // ── General page (setup wizard) ─────────────────────────────────────
-
     [Event(EvtSetupWizardHookNotWired,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -34,8 +32,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtSetupWindowOpenFailed, ex_type, ex_message);
     }
 
-    // One event per measure, not per file: the data folder can hold thousands
-    // of files and the live app rotates logs during the walk.
     [Event(EvtDataSizeFilesSkippedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -44,8 +40,6 @@ public sealed partial class DeckleSettingsSource
     {
         if (IsEnabled()) WriteEvent(EvtDataSizeFilesSkippedDetail, count, ex_type, ex_message);
     }
-
-    // ── SettingsWindow navigation ───────────────────────────────────────
 
     [Event(EvtNavSelectionChanged,
            Level = EventLevel.Verbose,
@@ -137,8 +131,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtNavFailedFrameRejectedDetail, page_name);
     }
 
-    // duration_ms runs from nav-start (NavClock) to Navigate's return. It once
-    // had a line of its own repeating the page (NavTiming, event 70, retired).
     [Event(EvtNavCompletedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -148,8 +140,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtNavCompletedDetail, page_name, duration_ms);
     }
 
-    // Time from nav-start (NavClock) to the destination page's first Loaded,
-    // which covers the work (ViewModel.Load + control sync) Navigate returns before.
     [Event(EvtPageReady,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -168,8 +158,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtNavFailedThrew, page, ex_type, ex_message);
     }
 
-    // Verbose: a raw stack trace is opaque detail with no milestone value. It
-    // follows the NavFailedThrew milestone.
     [Event(EvtNavStackTrace,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -188,9 +176,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtOpenLogsFromFooter);
     }
 
-    // One line per page shown, rail page or subpage, whatever led there:
-    // milestone-tagged so log.jsonl says which page the person was on when
-    // something went wrong. Only the page's type name, never what it holds.
     [Event(EvtPageOpened,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

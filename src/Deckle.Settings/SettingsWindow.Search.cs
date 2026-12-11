@@ -14,56 +14,25 @@ using Deckle.Localization;
 
 namespace Deckle.Settings;
 
-// ─── Settings cross-page search ───────────────────────────────────────────────
-//
-// The TitleBar's AutoSuggestBox reaches any setting on any page. It queries the
-// shell index (SettingsSearchIndex, populated at boot from every page's manifest),
-// renders the top hits with the matched terms in bold, and on selection navigates
-// to the hit's page and scrolls its card into view. The box never opens a standalone
-// results page: Enter without a chosen hit is a no-op by spec, and an overflow beyond
-// the cap surfaces as an inert "+N more — refine" hint, not a "see all" link.
-//
-// Presentation is measure-driven, not window-width-driven: the TitleBar's central
-// zone is its one star column, so the zone's own width IS the space the bar can
-// afford. Wide, the box stretches with the zone up to its cap; when the zone drops
-// below the box's useful floor it swaps for the search icon; clicking the icon
-// floats the SAME box in the SearchOverlay below the bar (reparented in, and back
-// out on dismissal — one control, one state). At extreme widths the TitleBar's own
-// Compact visual state reclaims the title area natively; no title juggling here.
-
 public sealed partial class SettingsWindow
 {
-    // The box's useful floor and the restore width above it. Zone widths in DIPs;
-    // the 24 gap is hysteresis so the swap cannot oscillate on a boundary pixel.
-    // Element-measured, so title length, DPI and the Logs command all price
-    // themselves in without a window-width constant.
     private const double SearchIconZoneWidth = 180.0;
     private const double SearchInlineZoneWidth = 204.0;
 
     private enum SearchPresentation { Inline, Icon, Overlay }
     private SearchPresentation _searchPresentation = SearchPresentation.Inline;
 
-    // Rendered-hit cap. A total beyond this appends a "+N more — refine" notice
-    // rather than growing the list — the search stays a shortcut, not a browser.
     private const int MaxSuggestions = 7;
 
     private void InitializeSearch()
     {
-        // Click-away: page background and nav chrome are not focusable, so a press
-        // there never pulls focus off the box on its own. Observe every press
-        // (handledEventsToo) and release the search focus when one lands outside
-        // the search surfaces.
         RootGrid.AddHandler(UIElement.PointerPressedEvent,
             new PointerEventHandler(OnRootPointerPressed), handledEventsToo: true);
 
-        // The TitleBar sits first in tab order, so initial focus would land in the
-        // box and swallow the first keystrokes. Hand it to the content instead.
         RootGrid.Loaded += (_, _) => PageFrame.Focus(FocusState.Programmatic);
 
         InitializeTitleBarProbe();
     }
-
-    // ── Presentation: inline box ↔ icon ↔ floating overlay ───────────────────
 
     private void OnSearchZoneSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -73,8 +42,6 @@ public sealed partial class SettingsWindow
             case SearchPresentation.Inline when zone < SearchIconZoneWidth:
                 SetSearchPresentation(SearchPresentation.Icon, zone);
                 break;
-            // The overlay only exists because the zone could not host the box; once
-            // the zone can again, fold it straight back into the bar.
             case SearchPresentation.Icon or SearchPresentation.Overlay
                 when zone >= SearchInlineZoneWidth:
                 SetSearchPresentation(SearchPresentation.Inline, zone);
@@ -96,8 +63,6 @@ public sealed partial class SettingsWindow
             _searchPresentation.ToString(), target.ToString(), (int)zoneWidth);
         _searchPresentation = target;
 
-        // The box lives in exactly one of two hosts: the TitleBar zone or the
-        // overlay shell. Reparent first, then set the visibilities of the state.
         if (target == SearchPresentation.Overlay)
         {
             SearchZone.Children.Remove(SearchBox);
@@ -122,16 +87,8 @@ public sealed partial class SettingsWindow
         ScheduleTitleBarProbe();
     }
 
-    // ── Focus release ────────────────────────────────────────────────────────
-    //
-    // The box holds focus until something focusable takes it, which a Mica
-    // backdrop or a page background never does — so give focus explicit exits:
-    // Escape, and any press outside the search surfaces.
-
     private void OnSearchBoxKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        // First Escape closes the suggestion list (handled by the box itself);
-        // the next one releases focus and retracts the overlay.
         if (e.Key != VirtualKey.Escape || SearchBox.IsSuggestionListOpen) return;
         ReleaseSearchFocus("escape");
         e.Handled = true;
@@ -148,8 +105,6 @@ public sealed partial class SettingsWindow
     private void OnSearchBoxLostFocus(object sender, RoutedEventArgs e)
     {
         if (_searchPresentation != SearchPresentation.Overlay) return;
-        // Focus transits through the suggestion flyout mid-selection; decide on the
-        // settled state, one dispatcher tick later, not on the transient.
         DispatcherQueue.TryEnqueueObserved(
             operation: "ui-update", caller: "settings-search-dismiss",
             callback: () =>
@@ -165,8 +120,6 @@ public sealed partial class SettingsWindow
     {
         if (_searchPresentation == SearchPresentation.Overlay)
             SetSearchPresentation(SearchPresentation.Icon, SearchZone.ActualWidth);
-        // The Frame takes programmatic focus; if a page ever refuses it, fall back
-        // to wherever tab order goes next — anywhere out of the box will do.
         if (!PageFrame.Focus(FocusState.Programmatic))
             _ = FocusManager.TryMoveFocusAsync(FocusNavigationDirection.Next);
         DeckleSettingsSource.Log.SearchFocusReleased(via);
@@ -183,12 +136,8 @@ public sealed partial class SettingsWindow
         return false;
     }
 
-    // ── Query → suggestions ──────────────────────────────────────────────────
-
     private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
-        // Only react to typing. A programmatic set (SuggestionChosen writing the label
-        // back, or the post-navigation clear) must not re-run the search.
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
 
         RunSearch();
@@ -200,7 +149,6 @@ public sealed partial class SettingsWindow
         string[] tokens = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0)
         {
-            // Cleared to whitespace: drop the dropdown rather than show every card.
             SearchBox.ItemsSource = null;
             return;
         }
@@ -213,8 +161,6 @@ public sealed partial class SettingsWindow
         foreach (SettingSearchHit hit in hits)
             rows.Add(ToSuggestion(hit, tokens));
 
-        // A terminal, non-navigating row closes the list: nothing found, or a count
-        // beyond what is shown. N is total minus what fits, so it stays exact at the cap.
         if (total == 0)
             rows.Add(new SettingSuggestionNotice { Text = Loc.Get("Settings_Search_NoResults") });
         else if (total > hits.Count)
@@ -239,11 +185,6 @@ public sealed partial class SettingsWindow
                 : $"{hit.PageLabel} · {hit.Description}",
         };
 
-    // Splits the label into consecutive matched / unmatched runs. Every case-insensitive
-    // occurrence of every query token is marked, then adjacent chars of equal state are
-    // coalesced — so "the" in "Theme" bolds the prefix, and repeated tokens all bold.
-    // Only the label is emboldened; a hit that matched solely on a keyword or description
-    // shows no bold, which honestly signals the match came from elsewhere.
     private static IReadOnlyList<SuggestionTextSegment> SegmentLabel(string label, string[] tokens)
     {
         var matched = new bool[label.Length];
@@ -272,13 +213,8 @@ public sealed partial class SettingsWindow
         return segments;
     }
 
-    // ── Selection → navigate → scroll ────────────────────────────────────────
-
     private void OnSearchSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
     {
-        // Show the card label in the box as the user arrows through hits; a notice
-        // row leaves the text as it was. The TextChanged UserInput guard keeps this
-        // programmatic write from re-running the search.
         if (args.SelectedItem is SettingSuggestionHit hit)
             sender.Text = hit.Label;
     }
@@ -292,37 +228,23 @@ public sealed partial class SettingsWindow
     private void NavigateToHit(SettingSuggestionHit hit)
     {
         NavigationViewItem? navItem = FindNavItem(hit.PageTag);
-        // A page indexed at boot but withdrawn from the nav since (a module uninstalled
-        // while the window is open) has nowhere to go — leave the query for a retry.
         if (navItem is null) return;
 
         DeckleSettingsSource.Log.SearchNavigated();
         DeckleSettingsSource.Log.SearchNavigatedDetail(hit.PageTag, hit.CardTag);
 
-        // Selecting the item drives OnNavSelectionChanged → Frame.Navigate, which builds
-        // the page synchronously. If it is already the selected item on the current page,
-        // selection does not change and the page is already built. A child item is only
-        // selectable with its parent expanded, hence the ancestor pass first.
         ExpandAncestorsOf(navItem);
-        // A hit on the page a subpage opened from: the selection stays the
-        // same, so the subpage is left first and the card is found on the page.
         if (ReferenceEquals(Nav.SelectedItem, navItem)) ReturnToRailPage();
         Nav.SelectedItem = navItem;
 
         if (PageFrame.Content is not FrameworkElement page) return;
 
-        // Clear the query: leaves the box empty and collapses the dropdown. This is a
-        // ProgrammaticChange, so the search does not re-run. The overlay, if it carried
-        // the query, has done its job — retract it before focus moves to the card.
         SearchBox.Text = string.Empty;
         if (_searchPresentation == SearchPresentation.Overlay)
             SetSearchPresentation(SearchPresentation.Icon, SearchZone.ActualWidth);
 
         if (page.IsLoaded)
         {
-            // Cached page already in the tree (NavigationCacheMode.Required, or already
-            // the current page): one dispatcher tick lets any pending layout settle
-            // before the scroll.
             DispatcherQueue.TryEnqueueObserved(
                 operation: "ui-update", caller: "settings-search-scroll",
                 callback: () => ScrollToCard(page, hit.CardTag),
@@ -330,8 +252,6 @@ public sealed partial class SettingsWindow
         }
         else
         {
-            // Freshly built page: OnNavigatedTo runs before the template is up, so wait
-            // the page's first Loaded before walking its tree. One-shot handler.
             void OnPageLoaded(object s, RoutedEventArgs e)
             {
                 page.Loaded -= OnPageLoaded;
@@ -341,9 +261,6 @@ public sealed partial class SettingsWindow
         }
     }
 
-    // Brings the target card into view and focuses it. StartBringIntoView walks up to
-    // the page's ScrollViewer on its own, independent of the card's container type. The
-    // native focus visual is the only highlight — no custom emphasis, by doctrine.
     private static void ScrollToCard(FrameworkElement page, string cardTag)
     {
         FrameworkElement? card = FindVisualDescendantByTag(page, cardTag);
@@ -352,10 +269,6 @@ public sealed partial class SettingsWindow
         card.Focus(FocusState.Programmatic);
     }
 
-    // Locates the rail item for a page tag across the whole rail — the primary menu,
-    // each item's own children (a module registered under a ParentId), then the
-    // footer. The descent is what makes a search hit on a child page reachable: a
-    // flat scan would find nothing and the hit would fail silently.
     private NavigationViewItem? FindNavItem(string pageTag)
     {
         NavigationViewItem? found = FindNavItem(Nav.MenuItems, pageTag);
@@ -373,8 +286,6 @@ public sealed partial class SettingsWindow
         return null;
     }
 
-    // Matches on Tag: the identity the composer stamps onto each built card, and the
-    // handle a search hit carries.
     private static FrameworkElement? FindVisualDescendantByTag(DependencyObject root, string tag)
     {
         int count = VisualTreeHelper.GetChildrenCount(root);

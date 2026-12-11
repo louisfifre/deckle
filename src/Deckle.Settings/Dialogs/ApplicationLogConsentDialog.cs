@@ -8,9 +8,6 @@ using Deckle.Localization;
 
 namespace Deckle.Settings;
 
-// ─── ApplicationLogConsentDialog ──────────────────────────────────────────
-//
-// Opt-in consent for writing the full application log to disk.
 internal static class ApplicationLogConsentDialog
 {
     public static Task<bool> ShowAsync(XamlRoot root)

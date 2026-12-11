@@ -12,29 +12,6 @@ using Deckle.Localization;
 
 namespace Deckle.Settings;
 
-// ── FolderLocationLine ──────────────────────────────────────────────────────
-//
-// The Location line of a folder setting, the one folder component of the
-// settings surfaces (the General page's "Settings backup" form, Louis,
-// 2026-10-15): a SettingsCard headed "Location", the folder's path as its
-// description, and at the trailing edge "Choose a folder" (which opens the OS
-// folder picker) then "Open" (which opens the folder in Explorer), both as
-// words. The Editable mode puts a field in the path's place, for a path typed
-// or pasted from another machine rather than browsed to; the OpenOnly mode,
-// for a folder the app owns, offers Open alone.
-//
-// Line is a plain SettingsCard, built here rather than subclassed, so a fold
-// can host it in Items (which accepts SettingsCard instances only) and the
-// expander's item style applies to it as to any card. The composer
-// (SettingsComposer.BuildPathLine) drives it through IPathControl and puts its
-// reset wheel ahead of Actions; a hand-authored page can place Line directly.
-// The control lives here, not in Catalog, because the picker anchors to the
-// Settings window and the failures log through this module's ETW source.
-//
-// An empty Path means the default folder: the line shows DefaultPath, and Open
-// goes there, where the data actually lands. PathChanged is raised on the
-// person's gesture only (a pick, a field commit), never on a Path the composer
-// pushes, so a model refresh cannot write back.
 public sealed class FolderLocationLine : IPathControl
 {
     private const string Library = "Deckle.Settings";
@@ -69,9 +46,6 @@ public sealed class FolderLocationLine : IPathControl
 
         if (mode == FolderPickerMode.Editable)
         {
-            // The field shows the path, so the line keeps no description. Wider
-            // than the composer's text field (200): a path is long. Written at
-            // the field's commit, Enter or focus loss, the gesture rule.
             _pathBox = new TextBox
             {
                 MinWidth = 240,
@@ -89,10 +63,6 @@ public sealed class FolderLocationLine : IPathControl
         }
         else
         {
-            // The path in the description's type and colour, inherited from the
-            // card's description presenter. It never wraps: a long path is
-            // trimmed with an ellipsis and the tooltip carries it whole; the
-            // text can be selected to copy it.
             _pathText = new TextBlock
             {
                 TextWrapping = TextWrapping.NoWrap,
@@ -117,9 +87,6 @@ public sealed class FolderLocationLine : IPathControl
         ShowPath();
     }
 
-    // The accessible names only; the visible words stay "Choose a folder" and
-    // "Open". The name leads with a lower-cased folder name so it reads as a
-    // phrase ("Open data folder").
     public void SetFolderName(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return;
@@ -163,9 +130,7 @@ public sealed class FolderLocationLine : IPathControl
         PathChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // Use the Windows App SDK picker (Microsoft.Windows.Storage.Pickers, 1.7+),
-    // never the UWP Windows.Storage.Pickers one: the UWP picker does not work
-    // under elevation and needs the InitializeWithWindow interop.
+    // Use the Windows App SDK picker, not the UWP one: the UWP picker fails under elevation and needs InitializeWithWindow.
     private async void ChooseButton_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -173,15 +138,8 @@ public sealed class FolderLocationLine : IPathControl
             var window = SettingsHost.GetSettingsWindow?.Invoke()
                 ?? throw new InvalidOperationException("Settings window not initialized");
 
-            // The picker's Win32 dialog HWND is not exposed by the API, so its
-            // position and size are unknowable: the probe records the trigger
-            // button's rect as the anchoring intent, dialog rect at zero.
             EmitFolderPickerAnchor(sender as FrameworkElement, window);
 
-            // This PC, not Documents: the folders chosen here (data root,
-            // models, telemetry, backups) are storage locations, and the data
-            // root in particular usually goes to another drive, where the old
-            // Move button already opened.
             var picker = new Microsoft.Windows.Storage.Pickers.FolderPicker(window.AppWindow.Id)
             {
                 SuggestedStartLocation = Microsoft.Windows.Storage.Pickers.PickerLocationId.ComputerFolder,
@@ -199,8 +157,6 @@ public sealed class FolderLocationLine : IPathControl
         }
     }
 
-    // TransformToVisual(null) yields the button position in DIPs, while
-    // AppWindow.Position is in screen pixels: scale by the window DPI first.
     internal static void EmitFolderPickerAnchor(FrameworkElement? trigger, Microsoft.UI.Xaml.Window window)
     {
         if (trigger is null) { WindowingProbe.EmitPopupAnchored(IntPtr.Zero, "folder-picker", 0, 0, 0, 0); return; }

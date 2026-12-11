@@ -7,11 +7,6 @@ using Deckle.Localization;
 
 namespace Deckle.Settings;
 
-// ─── CorpusConsentDialog ──────────────────────────────────────────────────
-//
-// Opt-in consent for corpus logging. A consent prompt, not a warning: no
-// severity icon, no "Don't show again". The shape and the safe default
-// (Cancel) live in ConsentService; this file owns the words and the path.
 internal static class CorpusConsentDialog
 {
     public static Task<bool> ShowAsync(XamlRoot root)
