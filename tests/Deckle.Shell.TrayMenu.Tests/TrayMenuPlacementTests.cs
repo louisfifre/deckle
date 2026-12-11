@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.TrayMenu.Tests;
 
-// Behaviour of TrayMenuPlacement: a tray menu opens on the side of the icon
-// that faces the work area, whatever edge the taskbar is docked to. Rects are
-// a 3840 x 2160 monitor with a 88 px taskbar, in physical pixels.
 public class TrayMenuPlacementTests
 {
     private const int Width = 3840;
@@ -53,8 +50,6 @@ public class TrayMenuPlacementTests
         Assert.Equal(TrayMenuSide.LeftOf, TrayMenuPlacement.Choose(icon, workArea));
     }
 
-    // The overflow flyout and an auto-hidden taskbar put the icon inside the
-    // work area; the menu then opens above it, as Windows does.
     [Fact]
     [Trait("Category", "unit")]
     public void AnIconInsideTheWorkAreaOpensTheMenuAbove()

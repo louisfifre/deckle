@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.TrayMenu.Tests;
 
-// Every template of this suite's providers follows the shape of its level, as
-// TemplateDoctrine states it. The list names the templates that cannot, each
-// with its reason; an entry that outlives its breach fails the test too.
 [Trait("Category", "observability")]
 public sealed class MessageTemplateDoctrineTests
 {
