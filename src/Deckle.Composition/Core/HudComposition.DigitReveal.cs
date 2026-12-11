@@ -8,30 +8,6 @@ namespace Deckle.Composition;
 
 public static partial class HudComposition
 {
-    // ── Digit reveal — a chrono digit as glass onto a clone of the contour ───
-    //
-    // Grey ⊕ (Conic → Hue) → AlphaMask(Arc) → AlphaMask(Glyph): the
-    // contour's pipeline (Factories.cs) with the digit glyph in place of the
-    // rounded-rect silhouette.
-    //
-    // The material is shared: the mix, hue and grey slots bind to the
-    // stroke's EffectProps, so the digits grey and colour in lock-step with
-    // the contour. Surfaces and rotations are cloned (RevealConeMaterial),
-    // placed at the config apex, sized to cover every host corner from it,
-    // and shared across the six digits so they read one cone in phase.
-    //
-    // The arc mask is what makes the reveal visible in Transcribing: the
-    // grey material is a flat field whose rotation does not show.
-    //
-    // The glyph mask is the readout TextBlock's own alpha
-    // (TextBlock.GetAlphaMask), fed to the graph as its last AlphaMask source,
-    // so the digit is pixel-identical to the readout. A Win2D-painted glyph
-    // comes out slanted: DirectWrite's file loader resolves the variable
-    // font's typographic family to its default, oblique, instance, while XAML
-    // reaches the upright face through the WWS family name.
-    //
-    // The glyph stays inside the effect graph: a built effect brush handed to
-    // a CompositionMaskBrush as Source renders transparent.
     public sealed class DigitRevealVisual : IDisposable
     {
         public SpriteVisual Visual { get; }
@@ -53,8 +29,6 @@ public static partial class HudComposition
             _effectBrush = effectBrush;
         }
 
-        // Rounded to 3 decimals so float noise (0.9999997) does not re-set
-        // Opacity, and re-invalidate the render pass, every vsync.
         public void SetHeat(float heat)
         {
             double rounded = Math.Round(Math.Clamp(heat, 0f, 1f), 3);
@@ -62,11 +36,6 @@ public static partial class HudComposition
                 Visual.Opacity = (float)rounded;
         }
 
-        // Disposes only this reveal's brushes and sprite. The clone surfaces and
-        // rotations belong to the RevealConeMaterial, the EffectProps to the
-        // ProcessingStroke, the glyph mask to the TextBlock. The caller disposes
-        // every reveal before the material and the stroke, or a live brush
-        // would sample freed memory.
         public void Dispose()
         {
             if (_disposed) return;
@@ -83,10 +52,6 @@ public static partial class HudComposition
         }
     }
 
-    // `material` is shared by the six digits and owned by the caller.
-    // `conicCentreInSpriteSpace` = apex − cellOffset: both brushes spin around
-    // it, so every digit samples its own slice of one cone and the comet stays
-    // concentric with it.
     public static DigitRevealVisual CreateDigitReveal(
         Compositor compositor,
         ProcessingStroke stroke,
@@ -108,8 +73,6 @@ public static partial class HudComposition
         BindPlacedRotation(compositor, arcBrush, material.ArcProps,
             negHalf, conicCentreInSpriteSpace, cfg.ArcMinSpeedFraction);
 
-        // Seeded at the Transcribing resting values; the bindings below take
-        // over from the first frame.
         var arcMaskedGraph = new AlphaMaskEffect
         {
             Source    = BuildMaterialMix(
@@ -135,15 +98,11 @@ public static partial class HudComposition
         var sprite = compositor.CreateSpriteVisual();
         sprite.Size    = spriteSize;
         sprite.Brush   = effectBrush;
-        sprite.Opacity = 0f;   // the owner pins this to 1 after attachment
+        sprite.Opacity = 0f;
 
         return new DigitRevealVisual(sprite, conicBrush, arcBrush, effectBrush);
     }
 
-    // The clone cone the six digit reveals sample: conic and arc-mask surfaces
-    // plus hue and arc rotations at the clone periods. The caller disposes it
-    // after every reveal that samples it (TearDownReveals), or a render tick
-    // samples freed memory.
     public sealed class RevealConeMaterial : IDisposable
     {
         public CompositionDrawingSurface ConicSurface { get; }
@@ -182,9 +141,6 @@ public static partial class HudComposition
         }
     }
 
-    // Both surfaces share one CoverageSquareSide square so the comet mask stays
-    // concentric with the cone. The arc fill is white: the graph reads only its
-    // alpha.
     public static RevealConeMaterial BuildRevealConeMaterial(
         Compositor compositor,
         Vector2 hostSize,
@@ -215,14 +171,9 @@ public static partial class HudComposition
         return new RevealConeMaterial(conicSurface, arcSurface, hueProps, arcProps);
     }
 
-    // The reveal's own palette over the contour's config.
     private static ConicArcStrokeConfig CloneSurfaceConfig(ConicArcStrokeConfig cfg)
         => cfg with { OklchLightness = cfg.CloneOklchLightness, OklchChroma = cfg.CloneOklchChroma };
 
-    // Side of the square whose inscribed circle reaches every corner of `frame`
-    // from `centre`, at any rotation angle: off the surface a brush samples
-    // transparent. Shared by the reveal and the countdown so they cannot
-    // drift.
     private static int CoverageSquareSide(Vector2 frame, Vector2 centre)
     {
         var corners = new[]

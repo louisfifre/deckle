@@ -12,8 +12,6 @@ namespace Deckle.Composition;
 
 public static partial class HudComposition
 {
-    // Painted per pixel, not as WedgeCount triangles: the antialiased
-    // triangle seams meeting at the centre add up to a visible radial moiré.
     private static CompositionDrawingSurface PaintConicSurface(
         CanvasDevice canvasDevice,
         CompositionGraphicsDevice graphicsDevice,
@@ -35,14 +33,6 @@ public static partial class HudComposition
         {
             float centreTurns = (i + 0.5f) / wedges;
             float hue = cfg.HueStart + centreTurns * cfg.HueRange;
-            // Clamped, not gamut-mapped: the chroma is kept as far as sRGB
-            // goes and a hue that cannot carry it at this lightness loses
-            // lightness instead (a saturated, darker red at the default
-            // L 0.75 / C 0.3). The gamut-mapped conversion kept the
-            // lightness and bleached the red to pink, which the maintainer
-            // read as a hole in the wheel (2026-10-14). The mapping served
-            // the grey that was once derived from this wheel; the grey is a
-            // flat material now, so the wheel only has to be vivid.
             var c = ColorSpace.OklchToRgb(cfg.OklchLightness, cfg.OklchChroma, hue);
             int p = i * 3;
             palette[p + 0] = c.B;
@@ -72,9 +62,6 @@ public static partial class HudComposition
             }
         }
 
-        // CreateFromBytes takes Windows.Graphics.DirectX.DirectXPixelFormat,
-        // while the unqualified name resolves to the Microsoft.Graphics.DirectX
-        // homonym the drawing surface takes.
         using var bitmap = CanvasBitmap.CreateFromBytes(
             canvasDevice, bytes, pxSquare, pxSquare,
             Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized);
@@ -85,12 +72,6 @@ public static partial class HudComposition
         return surface;
     }
 
-    // One span in [0, 2π·ConicSpanTurns] with lead and tail alpha ramps,
-    // mirrored at +π when ArcMirror is set. Painted per pixel for the same
-    // moiré reason as PaintConicSurface.
-    //
-    // White, premultiplied by the coverage alpha: AlphaMaskEffect reads only
-    // the alpha, and white keeps the bytes consistent.
     private static CompositionDrawingSurface PaintArcMaskSurface(
         CanvasDevice canvasDevice,
         CompositionGraphicsDevice graphicsDevice,
@@ -102,7 +83,6 @@ public static partial class HudComposition
             DirectXPixelFormat.B8G8R8A8UIntNormalized,
             DirectXAlphaMode.Premultiplied);
 
-        // Mirror caps Span at 0.5 so the two arcs cannot overlap.
         float maxSpanTurns  = cfg.ArcMirror ? 0.5f : 1f;
         float spanTurns     = Math.Clamp(cfg.ConicSpanTurns, 0f, maxSpanTurns);
         float leadFadeTurns = Math.Clamp(cfg.ConicLeadFadeTurns, 0f, spanTurns);

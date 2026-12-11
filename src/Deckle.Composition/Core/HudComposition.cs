@@ -10,20 +10,9 @@ using Windows.UI;
 
 namespace Deckle.Composition;
 
-// HUD Composition pipeline: processing strokes for the chrono surface.
-//
-// Every visual stays inside the 272x78 HUD rect. The HUD window is
-// WS_EX_LAYERED for the proximity fade, which disables the DWM shell shadow,
-// and the rect fits the card tightly, so an external DropShadow would clip at
-// the HWND edge into a rectangular artifact. No shadows in this pipeline.
-//
-// The stroke straddles the HWND edge (negative InsetDip), so only its inner
-// half shows. CornerRadiusDip follows the window's DWMWCP_ROUND corner.
+// WS_EX_LAYERED disables the DWM shell shadow, and an external DropShadow would clip into a rectangle at the HWND edge.
 public static partial class HudComposition
 {
-    // ╔════════════════════════════════════════════════════════════════════╗
-    // ║  Shared geometry                                                   ║
-    // ╚════════════════════════════════════════════════════════════════════╝
-    private const float  CornerRadiusDip               = 8f;   // dip, rounded-rect corner radius
+    private const float  CornerRadiusDip               = 8f;
 
 }
