@@ -12,8 +12,6 @@ public sealed class RangeObservableCollectionRegressionTests
     {
         var collection = new RangeObservableCollection<int> { 1, 2, 3, 4 };
 
-        // A filtered projection of the current rows: it reads the collection
-        // while it is being replaced.
         collection.ReplaceAll(collection.Where(n => n % 2 == 0));
 
         Assert.Equal([2, 4], collection);
