@@ -4,9 +4,6 @@ namespace Deckle.Input.PrecisionScroll;
 
 public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollEngine
 {
-    // Long enough for an accepted gesture to play out its release, short
-    // enough that a stuck worker shows up in the log before the user
-    // notices a frozen settings toggle.
     private const int StopTimeoutMs = 2_000;
 
     private readonly IKeyboardInputHost _inputHost;
@@ -25,13 +22,8 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
     private long _gestures;
     private long _rollovers;
 
-    // Written by the worker before it exits on its own, read by Stop after
-    // Join, which orders the two. Empty means the stop was requested.
     private string _stopReason = "";
 
-    // Set by the worker as its last act, whatever ended it. _worker alone cannot
-    // tell a running worker from one that already ended on its own, because only
-    // Stop clears it.
     private int _workerEnded;
 
     public PrecisionScrollEngine(IKeyboardInputHost inputHost) => _inputHost = inputHost;
@@ -46,9 +38,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
             if (Volatile.Read(ref _workerEnded) == 0)
                 return true;
 
-            // The worker ended on its own and nobody stopped the engine since.
-            // Reporting it as running would leave the wheel native with no way
-            // back; reap it so this Start really starts again.
             Stop();
         }
 
@@ -102,8 +91,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
             _worker = null;
             if (workerStarted)
             {
-                // The worker owns the injector once it runs and disposes it on
-                // its way out; disposing here too would race that.
                 _wake.Set();
                 worker!.Join();
             }
@@ -164,8 +151,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
         _wake.Set();
         if (!worker.Join(StopTimeoutMs))
         {
-            // Still waits: the worker owns the injector and its synthetic
-            // contact, which must be released before a restart creates another.
             DecklePrecisionScrollSource.Log.StopSlow(StopTimeoutMs);
             worker.Join();
         }
@@ -188,18 +173,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
         _disposed = true;
     }
 
-    // The low-level hook is the only suppressible source, but it carries no
-    // device handle, so the engine cannot tell two classic mice apart. Exact
-    // classic detents are therefore the narrow boundary: Precision Touchpad
-    // input uses finer deltas and remains native.
-    //
-    // Injected detents are accepted on purpose: Steam Input emits its
-    // controller "scroll wheel" through injection, and a guard on the injected
-    // flag left it dry. Deckle's own synthetic touchpad is not a recursion
-    // risk: in the wheel captures its output never came back through this
-    // hook, and a runaway would overflow the queue, which hands the wheel back
-    // to Windows. Other injectors (remote tools, scripts) get smoothed too,
-    // which is harmless.
     internal static bool CanConvert(in MouseWheelEvent wheelEvent) =>
         wheelEvent.Source == WheelEventSource.MessageHook
         && wheelEvent.Axis == WheelAxis.Vertical
@@ -215,10 +188,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
         }
         catch (Exception ex)
         {
-            // The worker is an optional enhancement on a background thread: an
-            // unexpected fault (the synthetic frame builder throws on an
-            // impossible layout) hands the wheel back to Windows instead of
-            // taking the whole process down with it.
             Volatile.Write(ref _accepting, 0);
             Volatile.Write(ref _runRequested, 0);
             _stopReason = "worker_faulted";
@@ -247,9 +216,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
             bool directionRead = false;
             while (_ticks.TryDequeue(out WheelTick tick))
             {
-                // The direction is Windows' own setting and the person may flip it
-                // while this runs: it is read again whenever the wheel moves, once
-                // per batch of ticks, and a failed read keeps the last value.
                 if (!directionRead)
                 {
                     directionRead = true;
@@ -263,8 +229,6 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
                 gesture.AddDetents(contactDetents, tick.TimestampMs);
             }
 
-            // Overload hands the wheel back to Windows: the interceptor detaches,
-            // but the travel already accepted still plays out before the worker exits.
             if (Interlocked.Exchange(ref _overflowed, 0) != 0)
             {
                 Volatile.Write(ref _runRequested, 0);

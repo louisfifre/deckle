@@ -16,12 +16,6 @@ internal readonly record struct PrecisionScrollFrame(
     uint ElapsedMs,
     bool IsRollover = false);
 
-// Each same-direction detent adds an exact travel budget. A direction change
-// deliberately cancels unfinished travel before the opposite detent starts:
-// reversal stays immediate instead of leaking old-direction motion. Recent
-// inter-detent gaps determine how quickly the current budget is delivered. A
-// stationary frame precedes the final lift so stopping adds no synthetic
-// inertia after the wheel itself has stopped.
 internal sealed class PrecisionScrollGesture
 {
     internal const int FrameIntervalMs = 10;

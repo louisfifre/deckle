@@ -2,9 +2,6 @@ namespace Deckle.Input.PrecisionScroll;
 
 internal readonly record struct WheelTick(int Detents, double TimestampMs);
 
-// Single-producer/single-consumer ring. The low-level hook only writes and the
-// injection worker only reads, so volatile publication is sufficient and no
-// lock or per-event allocation enters the hook path.
 internal sealed class WheelTickQueue
 {
     internal const int Capacity = 256;
