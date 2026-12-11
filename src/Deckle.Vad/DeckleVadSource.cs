@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Vad;
 
-// EventSource provider for the VAD module — the external speech-activity detector
-// that trims each streaming utterance to its speech and drops a no-speech one.
-// Same Pipeline keyword as the rest of the staged pipeline.
 [EventSource(Name = "Deckle-Vad")]
 public sealed class DeckleVadSource : DeckleEventSource
 {
@@ -13,25 +10,18 @@ public sealed class DeckleVadSource : DeckleEventSource
 
     private DeckleVadSource() { }
 
-    // Per-take and per-utterance detail belongs to the transcription workflow
-    // while a take runs, so its verbosity control governs it; outside a take the
-    // provider's own diagnostics stay unaffected. One-shot load, download and
-    // incident mirrors are not governed: they tell how the model came up.
     private bool IsTrimDetailEnabled()
         => OperationalLogAdmission.IsScopedDetailEnabled(
             OperationalLogActivity.Transcription, this, EventLevel.Verbose, (EventKeywords)Keywords.Pipeline);
 
-    // EventIds: sequential from 1, never reused; a new event takes the next id.
     public const int EvtSpeechTrimmed                       = 1;
     public const int EvtUtteranceDroppedNoSpeech            = 2;
     public const int EvtSpeechTrimVadLoaded                 = 3;
-    // 4 retired.
     public const int EvtSpeechTrimVadDownloadStart          = 5;
     public const int EvtSpeechTrimVadDownloadComplete       = 6;
     public const int EvtSpeechTrimNotReady                  = 7;
     public const int EvtSpeechTrimSettingsSnapshot          = 8;
     public const int EvtSpeechTrimVadLoadedDetail           = 9;
-    // 10 retired.
     public const int EvtSpeechTrimVadDownloadStartDetail    = 11;
     public const int EvtSpeechTrimVadDownloadCompleteDetail = 12;
     public const int EvtSpeechTrimVadLoadComplete           = 13;
@@ -42,9 +32,6 @@ public sealed class DeckleVadSource : DeckleEventSource
     public const int EvtSpeechTrimFailed                    = 18;
     public const int EvtSpeechTrimBounds                    = 19;
 
-    // Where the trim cut, in ms of the buffer it received. trailing_removed_ms
-    // is the audio after the last detected speech sample that never reached
-    // the backend; internal_removed_ms the pauses cut between spans.
     [Event(EvtSpeechTrimBounds,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -67,8 +54,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsTrimDetailEnabled()) WriteEvent(EvtSpeechTrimmed, utterance_index, in_samples, out_samples, speech_segments, trim_ms);
     }
 
-    // Logged before the trim activity, so a reread of the log shows which
-    // threshold and durations were active for the take.
     [Event(EvtSpeechTrimSettingsSnapshot,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -106,9 +91,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSpeechTrimVadLoadedDetail, PathRedaction.Redact(model_path));
     }
 
-    // Wall-clock for the VAD load: SHA-256 verify + ONNX session construction,
-    // measured together in VadService. A separate event because
-    // SpeechTrimVadLoadedDetail's signature is frozen.
     [Event(EvtSpeechTrimVadLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -118,13 +100,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSpeechTrimVadLoadComplete, load_ms);
     }
 
-    // Opens the "takes run untrimmed" incident, once per cause: a later take that
-    // finds the VAD unusable for the same reason adds nothing. reason is one of
-    // model_missing, checksum_mismatch, checksum_read_failed, load_failed,
-    // download_failed, trim_failed. ex_type is empty when no
-    // exception was thrown; ex_message then carries the failure text when there
-    // is one. download_failed opens when the one download of the session fails;
-    // the next start tries again.
     [Event(EvtSpeechTrimUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),
@@ -144,8 +119,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSpeechTrimUnavailableDetail, reason, PathRedaction.Redact(model_path));
     }
 
-    // Closes the incident SpeechTrimUnavailable opened, so the log never
-    // shows a degradation without its end.
     [Event(EvtSpeechTrimRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),
@@ -156,8 +129,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSpeechTrimRecovered, previous_reason);
     }
 
-    // A stale or corrupt model that cannot be deleted blocks the re-download;
-    // the download failure then carries the visible cause.
     [Event(EvtSpeechTrimVadFileDeleteFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -203,9 +174,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSpeechTrimVadDownloadCompleteDetail, PathRedaction.Redact(model_path));
     }
 
-    // The raw per-utterance failure; the visible incident is SpeechTrimUnavailable
-    // with reason trim_failed, which VadService opens on the first failure and
-    // SpeechTrimRecovered closes on the next trim that succeeds.
     [Event(EvtSpeechTrimFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -215,8 +183,6 @@ public sealed class DeckleVadSource : DeckleEventSource
         if (IsTrimDetailEnabled()) WriteEvent(EvtSpeechTrimFailed, utterance_index, ex_type, PathRedaction.Redact(ex_message));
     }
 
-    // The raw per-take attempt; the visible incident is SpeechTrimUnavailable,
-    // which VadService opens once per cause.
     [Event(EvtSpeechTrimNotReady,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
