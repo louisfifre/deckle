@@ -100,8 +100,6 @@ public sealed class DeckleTrackpadSourceTests : IDisposable
             tap => Assert.Equal(DeckleTrackpadSource.EvtTapIgnored, tap.EventId));
     }
 
-    // The settings store reports in free text. A damaged file at load is a
-    // Warning (degraded, defaults in use) and a failed write an Error.
     [Fact]
     public void ADamagedSettingsFileSurfacesAsAWarningAndAFailedWriteAsAnError()
     {

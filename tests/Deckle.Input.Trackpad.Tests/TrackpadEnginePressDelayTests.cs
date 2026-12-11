@@ -3,15 +3,9 @@ using Xunit;
 
 namespace Deckle.Input.Trackpad.Tests;
 
-// TrackpadEngine copies the person's press guards (delay and distance) into
-// its recognizer before every frame and every deadline. The engine itself
-// needs a live Raw Input host, so these tests drive the copy it performs,
-// which is where the values are read, converted and bounded.
 [Trait("Category", "unit")]
 public class TrackpadEnginePressDelayTests
 {
-    // Mirrors TrackpadEngine.BaseScale: one finger unit moves the cursor this
-    // many pixels at drag speed 1.
     private const double BaseScale = 0.25;
 
     [Fact]
@@ -40,8 +34,6 @@ public class TrackpadEnginePressDelayTests
         Assert.Equal(applied, recognizer.PressDelayMs);
     }
 
-    // The distance is set in cursor pixels; a faster drag covers them with
-    // less finger travel, so the recognizer's threshold shrinks with speed.
     [Theory]
     [InlineData(5, 1.0, 20)]
     [InlineData(5, 2.0, 10)]

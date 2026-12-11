@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Input.Trackpad.Tests;
 
-// The store runs on a temp file so the test never touches the settings file of
-// the singleton. Options() copies TrackpadSettingsService's serializer options
-// (they are private), so the round trip covers TrackpadSettings through the
-// generic store, not the service itself.
 public class TrackpadSettingsTests : IDisposable
 {
     private readonly string _path =
@@ -50,8 +46,6 @@ public class TrackpadSettingsTests : IDisposable
         Assert.Equal(120, reloaded.Current.PressDelayMs);
     }
 
-    // Every settings file written before the delay became a setting lacks the
-    // key; it must load with the delay the engine used to hard-code.
     [Fact]
     [Trait("Category", "integration")]
     public void PressDelay_FileWithoutTheKeyLoadsTheDefault()
