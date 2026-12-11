@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Paste.Views;
 
-// The folder pastes go to: shown trimmed with its whole path in a tooltip,
-// chosen with the system folder picker, kept by PasteFolderStore in the
-// window's data folder.
 public sealed partial class PasteWindow
 {
     private readonly PasteFolderStore _folderStore;
@@ -21,9 +18,6 @@ public sealed partial class PasteWindow
         AutomationProperties.SetName(FolderPath, PasteText.Format("Paste_Folder_Announce_Format", shown));
     }
 
-    // The Windows App SDK picker (Microsoft.Windows.Storage.Pickers), as
-    // FolderLocationLine uses it: built on this window's id, it needs no
-    // InitializeWithWindow and works under elevation.
     private async void OnChooseFolderClick(object sender, RoutedEventArgs e)
     {
         string? chosen;
@@ -38,17 +32,12 @@ public sealed partial class PasteWindow
         }
         catch (Exception ex)
         {
-            // The picker could not open (a COM failure, a policy that blocks
-            // it): nothing chosen, nothing changed, and the list says so
-            // rather than the click doing nothing.
             PasteWindowLog.FolderPickerFailed(ex);
             AddPaste([PasteEntry.Problem(PasteEntryKind.FolderNotChanged, PasteText.Get("Paste_Error_PickerFailed"))]);
             return;
         }
         if (string.IsNullOrEmpty(chosen)) return;
 
-        // A choice the store could not write still holds for this run: the
-        // folder is shown, and the list says it will not survive a restart.
         bool persisted = _folderStore.SetFolder(chosen);
         ShowFolder();
         if (!persisted)

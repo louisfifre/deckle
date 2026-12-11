@@ -4,10 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Paste.Views">
 
-    <!-- Two parts and no header: the inset, which receives the paste and
-         lists what was pasted since the window opened, and the folder line.
-         The whole surface moves the window (PasteWindow.Drag.cs); the strings
-         are set in code (PasteText). -->
     <Grid x:Name="RootGrid"
           Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}"
           Padding="12"
@@ -19,11 +15,6 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The inset. A text field that receives a paste and is never
-             edited: the TextBox gives the field's own border, fill, corner
-             radius, placeholder and focus line in every theme, read-only
-             keeps typing out. Ctrl+V reaches the window before it
-             (OnRootPreviewKeyDown). -->
         <TextBox x:Name="PasteZone"
                  Grid.Row="0"
                  IsReadOnly="True"
@@ -31,13 +22,6 @@
                  TextWrapping="Wrap"
                  VerticalAlignment="Stretch" />
 
-        <!-- Over the field, its whole size, transparent: the list, the
-             saving sign and the close cross. It takes the pointer, so the
-             field keeps its resting fill under the rows instead of flickering
-             between hover and rest; a press still focuses the field
-             (PasteWindow.Drag.cs), and the field's border and focus line show
-             through. The cross has a column of its own so no row and no
-             scrollbar ever runs under it. -->
         <Grid x:Name="InsetOverlay" Grid.Row="0" Background="Transparent">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -60,8 +44,6 @@
                           HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollMode="Auto"
                           VerticalScrollBarVisibility="Auto">
-                <!-- Left 10: the rows start where the placeholder does.
-                     Right 12: room for the scrollbar when it widens. -->
                 <StackPanel Padding="10,6,12,6" Spacing="6">
                     <Grid x:Name="SavingRow" ColumnSpacing="10" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
@@ -92,9 +74,6 @@
                                         <ColumnDefinition Width="28" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <!-- One 28 dip square per row, so the
-                                         thumbnails and the icons stand on
-                                         one column. -->
                                     <Grid Width="28" Height="28" VerticalAlignment="Center">
                                         <Border CornerRadius="{ThemeResource ControlCornerRadius}"
                                                 BorderThickness="1"
@@ -132,8 +111,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- The only chrome: a small subtle cross in the inset's corner,
-                 4 dip from its top and right edges. -->
             <Button x:Name="CloseButton"
                     Grid.Column="1"
                     VerticalAlignment="Top"
@@ -149,8 +126,6 @@
             </Button>
         </Grid>
 
-        <!-- Where pastes go: the path trimmed, whole in its tooltip, and the
-             picker's button, as on the settings' folder lines. -->
         <Grid Grid.Row="1" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

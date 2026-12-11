@@ -4,10 +4,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Deckle.Paste.Views;
 
-// What the self-check captures: the inset empty, with a short list, with a
-// problem above a saved row, and full enough to scroll. Every row, name and
-// excerpt is invented, the thumbnails are drawn here in code, and the folder
-// shown is an example: no state reads the clipboard, the disk or the store.
 public sealed partial class PasteWindow
 {
     public static IReadOnlyList<string> CaptureStates { get; } = ["empty", "list", "failed", "full"];
@@ -51,12 +47,9 @@ public sealed partial class PasteWindow
         }
     }
 
-    // Two invented pictures, so the thumbnails of one capture differ.
     private static readonly (uint Top, uint Bottom, uint Disc) Sunrise = (0xFF2B4C7E, 0xFFF2A65A, 0xFFFFE8B0);
     private static readonly (uint Top, uint Bottom, uint Disc) Lagoon = (0xFF0E5E6F, 0xFF7FD1C7, 0xFFFFFFFF);
 
-    // A small square picture drawn pixel by pixel: a vertical gradient with
-    // a disc, enough to see the thumbnail's fill, corners and crop.
     private static ImageSource SampleThumbnail((uint Top, uint Bottom, uint Disc) colors)
     {
         const int size = 64;
@@ -69,10 +62,10 @@ public sealed partial class PasteWindow
             bool disc = Math.Pow(x - size * 0.62, 2) + Math.Pow(y - size * 0.4, 2) < Math.Pow(size * 0.16, 2);
             uint color = disc ? colors.Disc : Blend(colors.Top, colors.Bottom, t);
             int i = (y * size + x) * 4;
-            pixels[i] = (byte)color;              // B
-            pixels[i + 1] = (byte)(color >> 8);   // G
-            pixels[i + 2] = (byte)(color >> 16);  // R
-            pixels[i + 3] = 0xFF;                 // A, opaque
+            pixels[i] = (byte)color;
+            pixels[i + 1] = (byte)(color >> 8);
+            pixels[i + 2] = (byte)(color >> 16);
+            pixels[i + 3] = 0xFF;
         }
         using (Stream stream = bitmap.PixelBuffer.AsStream())
             stream.Write(pixels, 0, pixels.Length);
