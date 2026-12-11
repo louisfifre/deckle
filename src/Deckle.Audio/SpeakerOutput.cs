@@ -5,32 +5,12 @@ using Deckle.Core;
 
 namespace Deckle.Audio;
 
-// Speaker render primitive — the symmetric counterpart of MicrophoneCapture.
-// Plays a finished mono float [-1, 1] clip to the default render device via the
-// Win32 winmm waveOut API. The capture moved to WASAPI for its raw mode; a
-// listening-test clip needs no such mode, so the render stays on waveOut.
-//
-// Single-clip, blocking: Play opens the device, writes one buffer, and blocks
-// until the driver signals WHDR_DONE — or the cancellation token fires, in
-// which case waveOutReset aborts the in-flight clip. The caller runs Play on a
-// background thread and cancels the previous play before starting a new one.
-//
-// Returns true when a clip was handed to the driver (played to completion or
-// cancelled mid-flight), false when it never was: an empty clip, or a device
-// that refused to open, prepare or accept the buffer. The caller cannot
-// otherwise tell a silent failure from success, since both leave no sound.
-//
-// Format is carried per call: TTS output is 24 kHz, NOT the 16 kHz the capture
-// stack is fixed to.
 public static class SpeakerOutput
 {
-    private const uint WAVE_MAPPER    = 0xFFFFFFFF; // system default render device
+    private const uint WAVE_MAPPER    = 0xFFFFFFFF;
     private const uint CALLBACK_EVENT = 0x00050000;
     private const uint WHDR_DONE      = 0x00000001;
 
-    // How long past the clip's own length the wait goes before the log says
-    // the driver never flagged it done. Generous on purpose: a Bluetooth sink
-    // can add a second or more of latency before the first sample sounds.
     private const long StallGraceMs = 5000;
 
     public static bool Play(float[] samples, int sampleRate, CancellationToken ct)
@@ -46,16 +26,15 @@ public static class SpeakerOutput
 
         var wfx = new WAVEFORMATEX
         {
-            wFormatTag      = 1,                       // uncompressed PCM
-            nChannels       = 1,                       // mono
+            wFormatTag      = 1,
+            nChannels       = 1,
             nSamplesPerSec  = (uint)sampleRate,
-            nAvgBytesPerSec = (uint)(sampleRate * 2),  // mono × 16-bit
+            nAvgBytesPerSec = (uint)(sampleRate * 2),
             nBlockAlign     = 2,
             wBitsPerSample  = 16,
             cbSize          = 0,
         };
 
-        // The module-local declaration keeps the last error for the log.
         System.IntPtr hEvent = WaveDeviceInterop.CreateEvent(
             System.IntPtr.Zero, bManualReset: false, bInitialState: false, null);
         if (hEvent == System.IntPtr.Zero)
@@ -81,8 +60,6 @@ public static class SpeakerOutput
         System.IntPtr hdrPtr = Marshal.AllocHGlobal((int)hdrSize);
         bool prepared = false;
 
-        // started pairs PlaybackStarted with exactly one PlaybackCompleted in
-        // the finally; outcome stays failed unless the wait loop ends normally.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         bool started = false;
         string outcome = "failed";
@@ -95,9 +72,6 @@ public static class SpeakerOutput
                 dwBufferLength = (uint)pcm.Length,
             }, hdrPtr, fDeleteOld: false);
 
-            // A refused prepare or write used to fall into the wait loop below
-            // and wait for a WHDR_DONE that never comes, until the caller
-            // cancelled; the play now fails at once with its code.
             uint prepareErr = NativeMethods.waveOutPrepareHeader(hWaveOut, hdrPtr, hdrSize);
             if (prepareErr != 0)
             {
@@ -121,9 +95,6 @@ public static class SpeakerOutput
             DeckleAudioSource.Log.PlaybackStarted(device.Name, device.DeviceId, sampleRate, durationMs);
             started = true;
 
-            // Block until the driver flips WHDR_DONE or the token fires. The
-            // event pulses on completion; the 100 ms poll lets cancellation
-            // break out promptly without busy-waiting.
             bool done = false;
             bool stallReported = false;
             while (!ct.IsCancellationRequested)
@@ -146,8 +117,6 @@ public static class SpeakerOutput
         }
         finally
         {
-            // Order matters: reset flushes any still-playing buffer so the
-            // driver no longer owns the header, THEN we unprepare and free it.
             NativeMethods.waveOutReset(hWaveOut);
             if (prepared)
                 NativeMethods.waveOutUnprepareHeader(hWaveOut, hdrPtr, hdrSize);
@@ -163,8 +132,6 @@ public static class SpeakerOutput
         return true;
     }
 
-    // The name costs driver calls only the log reads, so it is skipped when no
-    // listener is attached.
     private static WaveDeviceIdentity ResolveDevice()
         => DeckleAudioSource.Log.IsEnabled()
             ? WaveDeviceInterop.ResolvePlayback()

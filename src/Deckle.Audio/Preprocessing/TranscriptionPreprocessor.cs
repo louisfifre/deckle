@@ -2,48 +2,10 @@ using System;
 
 namespace Deckle.Audio;
 
-// ── TranscriptionPreprocessor ──────────────────────────────────────────────
-//
-// The transcription pre-processing DSP stage. A pure, terminal
-// float[] → float[] transform sitting between microphone capture and the ASR
-// backend, with the sole purpose of maximising machine intelligibility — not
-// listening quality. It does NOT touch how the buffer is windowed for the
-// backend. Its callers choose the span: the Streaming pipeline runs it once
-// per utterance, as each one is cut; the Monolithic pipeline runs it once
-// over the whole take, after Stop.
-//
-// Two-pass by design — and this is what cut-then-process buys us. The whole
-// span is available before processing starts, so we don't need a real-time
-// adaptive AGC (which pumps, has transients, and is hard to test). Instead:
-// pass 1 runs the dynamics chain and measures the resulting level; pass 2
-// applies the exact makeup gain to hit an absolute RMS target.
-// Self-normalising per span, O(n).
-//
-// Canonical voice order, each stage individually bypassable so a single
-// stage's contribution can be A/B tested:
-//   1. high-pass   — rumble / plosives / DC offset
-//   2. noise gate  — soft, OFF by default (silence is the VAD's job)
-//   3. compressor  — gentle, tames intra-take dynamics
-//   4. makeup gain — to an absolute RMS target (the two-pass step)
-//   5. limiter     — soft peak guard, anti-clipping
-//
-// Central guardrail (kept here in prose because it governs every default):
-// compressing hard + boosting hard lifts the inter-word noise floor, which
-// feeds the speech model's hallucinations on silence. Stay gentle; the
-// clean silence fix is the upstream VAD, not this stage.
-//
-// Pure: Process clones its input and never mutates the caller's buffer — the
-// raw capture must stay intact under the raw corpus contract: the corpus stores
-// the unprocessed signal so a processed variant can always be re-derived.
 public static class TranscriptionPreprocessor
 {
-    // The module captures at a single fixed format (16 kHz mono PCM16,
-    // as the speech model expects). The DSP time constants depend on it.
     public const double SampleRate = 16000.0;
 
-    // Process one span (an utterance or a take). Returns the processed buffer plus the metrics worth
-    // observing (input/output level, the makeup gain that was applied).
-    // An empty input is returned as-is with neutral metrics.
     public static PreprocessingResult Process(float[] pcm, PreprocessingSettings s)
     {
         if (pcm.Length == 0)
@@ -53,7 +15,6 @@ public static class TranscriptionPreprocessor
 
         double inputRmsDbfs = RmsDbfs(pcm);
 
-        // Work on a copy — the caller's raw buffer feeds the corpus untouched.
         float[] buf = (float[])pcm.Clone();
 
         if (s.HighPassEnabled)
@@ -73,10 +34,6 @@ public static class TranscriptionPreprocessor
                 .ProcessInPlace(buf);
         }
 
-        // ── Makeup gain (the two-pass step) ───────────────────────────────
-        // Measure the level AFTER the dynamics chain, then apply the exact
-        // gain to land on the target RMS. Capped both ways: never boost a
-        // near-silent take into its noise floor, never over-attenuate.
         double makeupDb = 0.0;
         double measuredDb = RmsDbfs(buf);
         if (measuredDb > -120.0)
@@ -100,8 +57,6 @@ public static class TranscriptionPreprocessor
         return new PreprocessingResult(buf, inputRmsDbfs, outputRmsDbfs, makeupDb, outputPeak);
     }
 
-    // Full-buffer RMS in dBFS, floored at -120 for a pure-zero buffer so the
-    // log domain never sees 0 (mirrors PcmConversion.ToDbfs's floor).
     internal static double RmsDbfs(ReadOnlySpan<float> x)
     {
         if (x.Length == 0) return -120.0;
@@ -127,9 +82,6 @@ public static class TranscriptionPreprocessor
     }
 }
 
-// Outcome of a Process call: the processed buffer plus the metrics the
-// orchestrator emits as observability (before/after level, applied makeup).
-// MakeupGainDb is the gain actually applied (after clamping), in dB.
 public readonly record struct PreprocessingResult(
     float[] Pcm,
     double InputRmsDbfs,

@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Audio;
 
-// Audio module provider: microphone capture, speaker render, audio-file
-// decode and module settings persistence.
-//
-// snake_case parameter names directly become JSON keys in the payload emitted
-// by JsonlSink.
 [EventSource(Name = "Deckle-Audio")]
 public sealed class DeckleAudioSource : DeckleEventSource
 {
@@ -15,50 +10,30 @@ public sealed class DeckleAudioSource : DeckleEventSource
 
     private DeckleAudioSource() { }
 
-    // ── EventIds: sequential from 1, never reused (public in the ETW manifest)
-    // 1 retired.
-    // 2 retired.
-    // 3 retired: the empty waveIn buffer; PortAudio reports no such buffer, a
-    //   device that delivers nothing is NoAudioDataDetected.
+    // Event ids are public in the ETW manifest: never reuse one, retired ids included
     public const int EvtLowAudioDetected          = 4;
     public const int EvtCaptureLagDetected        = 5;
     public const int EvtDurationCapReached        = 6;
-    // 7 retired.
-    // 8 retired.
     public const int EvtCaptureCompleted          = 9;
     public const int EvtRecordingTooShortToMeasure  = 10;
-    // 11 retired: the tail headline, folded into RecordingTailSummaryDetail's tail_state.
-    // 12 retired: the per-recording microphone level dataset (microphone.jsonl), removed with its setting.
     public const int EvtSettingsLoaded            = 13;
     public const int EvtSettingsLoadComplete      = 14;
     public const int EvtSettingsLoadWarning       = 15;
     public const int EvtSettingsLoadError         = 16;
-    // 17 retired.
-    // 18 retired: see 3.
     public const int EvtLowAudioDetectedDetail    = 19;
     public const int EvtCaptureLagDetectedDetail  = 20;
     public const int EvtDurationCapReachedDetail  = 21;
-    // 22 retired.
     public const int EvtRecordingTailSummaryDetail = 23;
-    // 24 retired.
-    // 25 retired.
     public const int EvtAudioFileDecoded           = 26;
     public const int EvtAudioFileDecodedDetail     = 27;
-    // 28 retired.
-    // 29 retired.
-    // 30 retired: see 3.
-    // 31 retired: the per-take anomaly counts are RecordingAnomaliesSummary.
     public const int EvtCaptureLagRecovered        = 32;
-    // 33 retired: see 31.
     public const int EvtRecordingStarted           = 34;
     public const int EvtCaptureStarted             = 35;
     public const int EvtMicrophoneOpenFailed       = 36;
-    // 37 retired: folded into MicrophoneOpenFailed, whose stage names the call that failed.
     public const int EvtRecordingCompleted         = 38;
     public const int EvtRecordingFailed            = 39;
     public const int EvtNoAudioDataDetected        = 40;
     public const int EvtAudioDataRecovered         = 41;
-    // 42 retired: see 31.
     public const int EvtPlaybackStarted            = 43;
     public const int EvtPlaybackCompleted          = 44;
     public const int EvtPlaybackFailed             = 45;
@@ -78,21 +53,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
     public const int EvtMicrophoneDeviceLost       = 59;
     public const int EvtMicrophonePropertiesLaunchFailed = 60;
 
-    // ── Recording lifecycle (milestones + verbose mirrors) ──────────────
-
-    // The device and the format are in the milestone itself, not in a governed
-    // detail: "which microphone actually ran" is the first question on a
-    // machine with a wrong default device, and it must be answerable from a
-    // default log. purpose separates dictation takes from Settings tests.
-    //
-    // A recording is lasting work: its start and its end travel in the log
-    // and share a work_id, so the file alone shows a recording that never
-    // ended. The no-data, empty-buffer and lag warnings that fall between them
-    // belong to it by position, and RecordingAnomaliesSummary closes their count.
-    // capture_mode is the processing mode obtained, raw or default; exclusive
-    // says Deckle held the device alone. The format is the device's own, which
-    // Deckle converts to 16 kHz mono itself, always 32-bit float. endpoint_id is
-    // the MMDevice id the settings keep.
     [Event(EvtRecordingStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -105,7 +65,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtRecordingStarted, purpose, device_name, endpoint_id, default_device, capture_mode, exclusive, sample_rate, channels, work_id);
     }
 
-    // input_latency_ms is the latency PortAudio reports for the opened stream.
     [Event(EvtCaptureStarted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -129,8 +88,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRecordingCompleted, purpose, end_reason, duration_s, work_id);
     }
 
-    // The exception still propagates to the caller, which owns the user-facing
-    // outcome; this closes the take on the Audio provider's own timeline.
     [Event(EvtRecordingFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
@@ -147,16 +104,12 @@ public sealed class DeckleAudioSource : DeckleEventSource
            Message = "audio_sec={0,6:F1} | buffers={1,5} | bytes={2,9} | rms_avg={3:F4} | rms_peak={4:F4} | dbfs_avg={5,6:F1}")]
     public void CaptureCompleted(double audio_sec, int buffers, int bytes, double rms_avg, double rms_peak, double dbfs_avg)
     {
-        // The take's capture figures: a summary record of the dictation, so
-        // the Summary verbosity admits it during a take.
         if (OperationalLogAdmission.IsScopedSummaryEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Capture))
             WriteEvent(EvtCaptureCompleted, audio_sec, buffers, bytes, rms_avg, rms_peak, dbfs_avg);
     }
 
-    // tail_ms is the audio still waiting in the device when the stop came,
-    // which the drain read in tail_reads reads before stopping the stream.
     [Event(EvtCaptureDrainDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -170,12 +123,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtCaptureDrainDetail, drain_ms, tail_ms, tail_reads);
     }
 
-    // Optional per-take diagnosis of the last tail_ms of the recording, admitted
-    // detail outside the permanent workflow timeline. tail_state (closed
-    // vocabulary): active, the person was still speaking at Stop and the last
-    // words may be clipped; silent, they stopped after a silence and the
-    // capture ended cleanly. The sentence that once said so on its own line
-    // (event 11, retired) carried nothing more than this word.
     [Event(EvtRecordingTailSummaryDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -188,14 +135,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtRecordingTailSummaryDetail, tail_ms, tail_dbfs, tail_state);
     }
 
-    // ── Microphone open and start ───────────────────────────────────────
-
-    // The microphone could not be made to deliver. stage names the step that
-    // was refused: load (portaudio.dll missing or not the expected build),
-    // initialize (Pa_Initialize), resolve (no default microphone, or the saved
-    // one is not plugged in), open (every mode refused) or start. error_code is
-    // the HRESULT Windows gave, in hex, or PortAudio's own error, in decimal,
-    // when Windows gave none (CaptureErrors).
     [Event(EvtMicrophoneOpenFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
@@ -206,9 +145,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMicrophoneOpenFailed, purpose, stage, error_code, error_name, endpoint_id, device_name);
     }
 
-    // The device was lost during a take: unplugged, disabled, or its format
-    // changed under the stream. The audio captured before it is kept and goes on
-    // through the pipeline; the take ends there.
     [Event(EvtMicrophoneDeviceLost,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
@@ -218,13 +154,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMicrophoneDeviceLost, purpose, error_code, error_name, endpoint_id, device_name, elapsed_ms);
     }
 
-    // What was asked of the audio stack and what it gave, one line per step
-    // down. reason is exclusive_refused (the device could not be held alone,
-    // so it is shared) or raw_refused (the device refused the raw processing
-    // mode, so the default one, with the driver's effects, is used). A fallback
-    // is a degradation, so it is a Warning, not a line of detail: the
-    // maintainer asked for the rawest signal and must see when the microphone
-    // did not give it.
     [Event(EvtCaptureModeFallback,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -234,10 +163,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtCaptureModeFallback, purpose, reason, error_code, error_name, endpoint_id, device_name);
     }
 
-    // The Microphone page's link to the Windows microphone properties did not
-    // open them: the launcher refused the ms-settings URI or threw. target is
-    // default (the system default input) or device (the selected endpoint).
-    // The person clicked and nothing happened, so it is a Warning.
     [Event(EvtMicrophonePropertiesLaunchFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -247,10 +172,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMicrophonePropertiesLaunchFailed, target);
     }
 
-    // The stream refused to stop at the end of a take. A device that will not
-    // let go can fail the next open with AUDCLNT_E_DEVICE_IN_USE. One incident
-    // across takes: it opens on the first take that ends this way and closes
-    // on the first clean one, which carries how many takes failed between.
     [Event(EvtCaptureReleaseFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -284,13 +205,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtCaptureReleaseDetail, stage, error_code, failures);
     }
 
-    // ── Anomalies Captured In The Capture Loop ───────────────────────────
-
-    // A device that opens and starts but hands back nothing: every call
-    // succeeded, so no other event says the take is empty. reason is no_data:
-    // no frame became ready for a second. A muted microphone, or one blocked
-    // by the Windows privacy setting, still delivers frames of silence, which
-    // the low-audio warning catches instead.
     [Event(EvtNoAudioDataDetected,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -332,12 +246,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtLowAudioDetectedDetail, recording_ms, min_sustained_ms, voice_level_dbfs);
     }
 
-    // behind_ms is the audio waiting in the device when the loop woke (60 ms
-    // or more is the threshold, CaptureLoop.LagThresholdMs): the least the
-    // consumer had fallen behind by. PortAudio does not report audio the device
-    // discarded, so a backlog is the only sign the loop came close to losing
-    // some. The first lag of a recording opens the incident; later ones only
-    // count in RecordingAnomaliesSummary.
     [Event(EvtCaptureLagDetected,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -348,9 +256,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtCaptureLagDetected, behind_ms);
     }
 
-    // gc0/gc1/gc2 are the collections that happened DURING the lagging
-    // iteration (the one whose body caused the pile-up), not a running total
-    // since recording start, so a non-zero value indicts that GC directly.
     [Event(EvtCaptureLagDetectedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -374,13 +279,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtCaptureLagRecovered);
     }
 
-    // One line per recording that met either anomaly above, written when the
-    // loop ends and whatever the verbosity: a recording that ends while an
-    // anomaly is still open leaves the Warning in the log and no closer, so
-    // this is the line that says how far it went. A recording with neither
-    // writes nothing. *_recovered is false when the anomaly was still open at
-    // the end (and when its own count is 0); lag_max_behind_ms is the worst
-    // backlog seen.
     [Event(EvtRecordingAnomaliesSummary,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -420,12 +318,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtDurationCapReachedDetail, audio_sec, cap_sec);
     }
 
-    // ── Speaker playback ────────────────────────────────────────────────
-    //
-    // One play per user action (listening test variant, read-aloud), so the
-    // lifecycle pair is Informational: a playback that never sounds must leave
-    // its device and its outcome in a default log.
-
     [Event(EvtPlaybackStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -436,7 +328,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPlaybackStarted, device_name, device_id, sample_rate, duration_ms);
     }
 
-    // outcome: completed | cancelled | failed.
     [Event(EvtPlaybackCompleted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -447,8 +338,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPlaybackCompleted, outcome, elapsed_ms);
     }
 
-    // stage: create_event (win32_error) | open | prepare_header | write
-    // (mmsys_err). open covers no render device or an exclusive-mode conflict.
     [Event(EvtPlaybackFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Push | Keywords.Lifecycle),
@@ -459,8 +348,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtPlaybackFailed, stage, mmsys_err, mmsys_name, win32_error, device_name, sample_rate);
     }
 
-    // The driver had the clip long past its length without flagging it done.
-    // The wait goes on until the caller cancels; this says why nothing ended.
     [Event(EvtPlaybackStalled,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -470,8 +357,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPlaybackStalled, reason, waited_ms, duration_ms);
     }
 
-    // Play returns false here, which the listening test shows as a failure
-    // like a device that would not open.
     [Event(EvtPlaybackSkipped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -480,12 +365,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtPlaybackSkipped, reason);
     }
-
-    // ── Audio-file decode (file transcription) ──────────────────────────────
-    //
-    // The failure milestone is Warning, not Error: a bad file is an expected
-    // user outcome, not a broken device. A thrown exception, the STA-thread
-    // precondition among them, is a programming or environment fault: Error.
 
     [Event(EvtAudioFileDecodeStarted,
            Level = EventLevel.Informational,
@@ -517,9 +396,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
             WriteEvent(EvtAudioFileDecodedDetail, source, duration_sec, decoded_samples, elapsed_ms);
     }
 
-    // reason: file_not_found | unsupported_format | no_audio_track |
-    // protected_content | read_error. hr is 0 when the decision came before
-    // any Media Foundation call.
     [Event(EvtAudioFileDecodeFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
@@ -550,8 +426,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAudioFileDecodeCrashed, ex_type, ex_message, elapsed_ms);
     }
 
-    // A short take with no complete RMS window is ordinary per-take detail, not
-    // a durable microphone incident.
     [Event(EvtRecordingTooShortToMeasure,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Heartbeat,
@@ -563,18 +437,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
                 EventLevel.Verbose, (EventKeywords)Keywords.Heartbeat))
             WriteEvent(EvtRecordingTooShortToMeasure);
     }
-
-    // ── Module Settings Persistence ─────────────────────────────────────
-    //
-    // Exception to the "strict-typed per operation" doctrine: the
-    // JsonSettingsStore<T> delegates in Deckle.Core are Action<string>, so the
-    // call site cannot tell "Settings loaded" from "Settings initialized
-    // (defaults)" or "reloaded from disk". These 4 events are typed by level,
-    // not by operation, and all carry the Lifecycle keyword: Informational
-    // relays the store's milestone sentence (loaded, initialized, reloaded),
-    // Verbose its structured detail, Warning and Error its problems. The
-    // message prefix names the module so a reader knows which settings file
-    // spoke.
 
     [Event(EvtSettingsLoaded,
            Level = EventLevel.Informational,
@@ -612,13 +474,6 @@ public sealed class DeckleAudioSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);
     }
 
-    // The values a recording will read: the chosen microphone's endpoint id (empty
-    // is the system default), the duration cap (0 is none), the opt-in DSP switch and the
-    // voice level. The voice level is here because a monolithic take writes
-    // no segmenter snapshot: this line is the only trace of the level its
-    // low-audio warning read. Emitted at load and after each change, at the
-    // rate a person edits them, so the object-array WriteEvent costs nothing
-    // that matters.
     [Event(EvtCaptureSettingsResolved,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

@@ -2,20 +2,6 @@ using System;
 
 namespace Deckle.Audio;
 
-// ── NoiseGate ──────────────────────────────────────────────────────────────
-//
-// Soft downward expander below a threshold — one instance, fresh per Process
-// call.
-//
-// OFF by default in PreprocessingSettings: the chain does not need it.
-// Silence handling proper belongs to the upstream VAD; a gate sitting in the
-// signal path is blunt and an aggressive one eats the weak phonemes of a
-// quiet voice — exactly the signal we are trying to rescue. Kept soft
-// (ratio ~2:1) and shallow on purpose.
-//
-// Below the threshold the gain is reduced proportionally to how far under
-// the signal sits, in the log domain, smoothed with attack/release. Above
-// the threshold the gate is transparent (unity gain).
 internal sealed class NoiseGate
 {
     private readonly double _thresholdDb;
@@ -23,7 +9,6 @@ internal sealed class NoiseGate
     private readonly double _attackCoef;
     private readonly double _releaseCoef;
 
-    // Smoothed gain reduction in dB (≤ 0). Starts transparent.
     private double _gainReductionDb;
 
     public NoiseGate(
@@ -52,13 +37,9 @@ internal sealed class NoiseGate
             double a = Math.Abs(x[i]);
             double levelDb = a > 1e-9 ? 20.0 * Math.Log10(a) : -180.0;
 
-            // Downward expander: below threshold, the deficit is amplified
-            // by (ratio - 1) into a gain reduction. Above threshold → 0.
-            double under = _thresholdDb - levelDb;          // > 0 below threshold
+            double under = _thresholdDb - levelDb;
             double target = under > 0.0 ? -under * (_ratio - 1.0) : 0.0;
 
-            // For a gate, "attack" = opening (less reduction, target rising)
-            // and "release" = closing (more reduction). Smooth in dB.
             double coef = target < _gainReductionDb ? _releaseCoef : _attackCoef;
             _gainReductionDb = coef * _gainReductionDb + (1.0 - coef) * target;
 

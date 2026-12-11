@@ -1,12 +1,5 @@
 namespace Deckle.Audio.Internal;
 
-// One open PortAudio input stream, in blocking mode (no callback): the capture
-// loop pulls the frames on its own thread. A callback stream would run managed
-// code from a native real-time thread, where a garbage collection pause stalls
-// the device; pulling keeps the managed code on a thread Deckle owns.
-//
-// Start, Stop and the release go through PortAudioHost's thread, like every
-// control call; Available and Read run on the caller's thread, directly.
 internal sealed class PortAudioCaptureEndpoint : ICaptureEndpoint
 {
     private nint _stream;
@@ -43,8 +36,6 @@ internal sealed class PortAudioCaptureEndpoint : ICaptureEndpoint
         }
     }
 
-    // Closing a stream that is still running stops it first (Pa_CloseStream
-    // aborts it), so a take that threw before its stop still lets the device go.
     public void Dispose()
     {
         nint stream = Interlocked.Exchange(ref _stream, 0);

@@ -2,35 +2,14 @@ using System;
 
 namespace Deckle.Audio;
 
-// ── MicFrameLevels ─────────────────────────────────────────────────────────
-//
-// The per-frame reading of a mic-check capture, set against the voice level.
-// The voice level applies to each 50 ms frame (the segmenter and the HUD test
-// one frame at a time), so the check reads the capture frame by frame too: an
-// average over the whole capture counts the pauses between words and reads a
-// voice at -35 per frame as -50, well below a level it clears.
-//
-// LoudestTenthDbfs is the 90th percentile of the frames' levels, the level the
-// loudest tenth of the capture reaches: high enough to sit on the words, not
-// on the pauses, and below the very peak so one click cannot make the reading.
-// VoicedShare is the share of frames a VoiceDetector at the voice level calls
-// voiced, fed the same per-frame RMS the capture loop gives it.
-//
-// Pure, no state: Assess calls it, and the tests reach it directly.
 internal static class MicFrameLevels
 {
-    // 50 ms at 16 kHz: the capture loop's frame, the one the voice level is
-    // tested on.
     public const int FrameSamples = 800;
 
-    // The percentile LoudestTenthDbfs reads.
     public const double Percentile = 0.9;
 
-    // A frame of exact zeros: the DSP's floor for the same case.
     private const double SilenceFloorDbfs = -120.0;
 
-    // Measures full frames only; a buffer shorter than one frame is read as one
-    // frame. An empty buffer reads as silence with no voiced frame.
     public static MicFrameLevelReading Measure(ReadOnlySpan<float> pcm, double voiceLevelDbfs)
     {
         if (pcm.IsEmpty)
@@ -51,8 +30,6 @@ internal static class MicFrameLevels
         }
 
         Array.Sort(levels);
-        // Nearest rank: the smallest level at or above which a tenth of the
-        // frames sit.
         int rank = (int)Math.Ceiling(Percentile * frames) - 1;
         double loudestTenth = levels[Math.Clamp(rank, 0, frames - 1)];
 
@@ -67,8 +44,6 @@ internal static class MicFrameLevels
     }
 }
 
-// LoudestTenthDbfs: the 90th percentile of the frames' levels, in dBFS.
-// VoicedShare: 0..1, the share of frames voiced at the voice level.
 internal readonly record struct MicFrameLevelReading(
     double LoudestTenthDbfs,
     double VoicedShare,
