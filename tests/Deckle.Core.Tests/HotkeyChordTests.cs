@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// The chord is persisted in settings.json (camelCase, like every Deckle
-// store) and gates registration through IsComplete.
 [Trait("Category", "unit")]
 public class HotkeyChordTests
 {
@@ -59,8 +57,6 @@ public class HotkeyChordTests
     [Fact]
     public void ModifierBitsMatchTheWin32Flags()
     {
-        // MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN: the shell casts, so these
-        // values are the contract.
         Assert.Equal(0x1, (int)HotkeyModifiers.Alt);
         Assert.Equal(0x2, (int)HotkeyModifiers.Control);
         Assert.Equal(0x4, (int)HotkeyModifiers.Shift);

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// A DIP is one pixel at 96 DPI and grows with the monitor's scale; the
-// pixel figure is whole, halves rounding up.
 [Trait("Category", "unit")]
 public sealed class DpiTests
 {
@@ -17,8 +15,6 @@ public sealed class DpiTests
         Assert.Equal(scale, Dpi.ScaleOf(dpi));
     }
 
-    // A literal DIP figure on purpose: re-tuning a Spacing step must not break
-    // a test about the conversion.
     [Theory]
     [InlineData(1.0,  64)]
     [InlineData(1.25, 80)]
@@ -34,9 +30,7 @@ public sealed class DpiTests
     [Fact]
     public void AHalfPixelRoundsUp()
     {
-        // 5 DIP at 150% is 7.5 px: 8, not the banker's 8-or-7.
         Assert.Equal(8, Dpi.ToPixels(5, 1.5));
-        // 3 DIP at 150% is 4.5 px: 5, where ToEven would give 4.
         Assert.Equal(5, Dpi.ToPixels(3, 1.5));
     }
 }
