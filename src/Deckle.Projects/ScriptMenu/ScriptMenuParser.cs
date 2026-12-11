@@ -1,18 +1,5 @@
 namespace Deckle.Projects;
 
-// Reads what `scripts/menu.ps1 -List` prints: one line per action and per
-// variant, five tab-separated fields: id, label, script (relative to
-// scripts/), arguments, variant (empty when the action has none).
-//
-//   self-check.0        Self-check        self-check.ps1       (empty)  Debug
-//   self-check.0        Self-check        self-check.ps1       (empty)  Release
-//   deploy-prod.1       Roll back prod    deploy-prod.ps1      -Rollback (empty)
-//
-// Rows of one id are one entry; the order of an entry is the order of its first
-// row, and so is the order of its variants (the first is the one `-Run` takes
-// without `-Variant`, and the menu's own default). A line that does not have
-// five fields, or whose id is empty, is not a row: a banner or a warning the
-// shell printed before the listing is skipped, never an error.
 public static class ScriptMenuParser
 {
     private const int Fields = 5;

@@ -3,31 +3,8 @@ using Deckle.Core;
 
 namespace Deckle.Projects;
 
-// What AddProject answers: the project at that path, and whether it was
-// already there. The caller opens a known project's page and adds nothing
-// (spec, Behaviours).
 public sealed record AddResult(ProjectEntry Project, bool AlreadyKnown);
 
-// The projects the person registered and the categories that group them, kept
-// in one JSON file under the module's own data folder
-// (<data root>\modules\projects\projects.json).
-//
-// Why not JsonSettingsStore: the same reason as AddedFolderStore. That
-// primitive debounces, watches the file and holds a cross-process mutex, which
-// settings edited by hand need. This list changes only on an explicit gesture,
-// is written at once and is read by one window, so a plain atomic write (temp
-// file, then move) is the whole need.
-//
-// A file that cannot be read is copied aside as "<name>.bad" and the store
-// starts empty, so a broken file never blocks the window and nothing is lost.
-//
-// Order is the file's order: categories in creation order, projects as one
-// list. A move appends to the end of the list, which makes the project last in
-// its new category. The store knows nothing of the runner, so "remove is
-// refused while an action runs" is the workspace's rule, not this one's.
-//
-// Thread-safe: the window reads on its thread while a listing finishing on a
-// pool thread refreshes the pins. Changed is raised outside the lock.
 public sealed class ProjectStore
 {
     public const string FileName = "projects.json";
@@ -49,8 +26,6 @@ public sealed class ProjectStore
 
     public string FilePath => _path;
 
-    // Snapshots: a caller enumerating while another thread changes the store
-    // sees the state at the time of the call.
     public IReadOnlyList<ProjectCategory> Categories
     {
         get { lock (_gate) return [.. _categories]; }
@@ -61,8 +36,6 @@ public sealed class ProjectStore
         get { lock (_gate) return [.. _projects]; }
     }
 
-    // Raised after every change that was saved (or kept in memory when the
-    // save failed), on the thread that made it.
     public event Action? Changed;
 
     public ProjectEntry? Find(string id)
@@ -81,18 +54,11 @@ public sealed class ProjectStore
         lock (_gate) return _categories.FirstOrDefault(c => c.Id == id);
     }
 
-    // The projects of one category in their order, or, with null, the ones in
-    // no category in the order they arrived.
     public IReadOnlyList<ProjectEntry> ProjectsIn(string? categoryId)
     {
         lock (_gate) return [.. _projects.Where(p => p.CategoryId == categoryId)];
     }
 
-    // ── Projects ───────────────────────────────────────────────────────────
-
-    // Adds a folder, in the category when it names one that exists, else in
-    // none. A path that is already a project (any case, with or without a
-    // trailing separator) adds nothing and comes back as that project.
     public AddResult AddProject(string path, string? categoryId = null)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -116,9 +82,6 @@ public sealed class ProjectStore
         return new AddResult(project, AlreadyKnown: false);
     }
 
-    // Forgets the project. Only the entry goes: the folder and everything in it
-    // stay on the disk, so adding it again undoes the removal (its name, pins
-    // and category are not remembered).
     public bool RemoveProject(string id)
     {
         lock (_gate)
@@ -133,16 +96,12 @@ public sealed class ProjectStore
         return true;
     }
 
-    // Gives the project the person's name for it. An empty or blank name stores
-    // null: the folder's own name comes back. The path never changes.
     public ProjectEntry? RenameProject(string id, string? name)
     {
         string? stored = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
         return Replace(id, p => p.Name == stored ? p : p with { Name = stored });
     }
 
-    // Puts the project in a category, or in none with null, at the end of that
-    // category. A category that does not exist leaves the project where it was.
     public ProjectEntry? MoveProject(string id, string? categoryId)
     {
         ProjectEntry? moved;
@@ -163,10 +122,6 @@ public sealed class ProjectStore
         return moved;
     }
 
-    // Puts the projects of one category in the given order. An id that is not
-    // in that category is ignored; a project of the category that the list
-    // forgot stays after the listed ones in its old order, so a stale drag
-    // cannot lose a project. The other categories keep their places.
     public void ReorderInCategory(string? categoryId, IReadOnlyList<string> orderedProjectIds)
     {
         lock (_gate)
@@ -195,10 +150,6 @@ public sealed class ProjectStore
         Changed?.Invoke();
     }
 
-    // ── Categories ─────────────────────────────────────────────────────────
-
-    // Adds a category at the end. A blank title becomes the default one: the
-    // person who presses Enter on an empty box keeps "New category".
     public ProjectCategory CreateCategory(string? name = null)
     {
         ProjectCategory category;
@@ -213,8 +164,6 @@ public sealed class ProjectStore
         return category;
     }
 
-    // A blank title is refused and the category stays as it was; returns the
-    // category as it now is, or null when none has this id.
     public ProjectCategory? RenameCategory(string id, string? name)
     {
         ProjectCategory? result;
@@ -234,8 +183,6 @@ public sealed class ProjectStore
         return result;
     }
 
-    // Removes the category; its projects go back to no category and none is
-    // removed (spec, C1).
     public bool DeleteCategory(string id)
     {
         lock (_gate)
@@ -258,11 +205,6 @@ public sealed class ProjectStore
         return true;
     }
 
-    // ── Pinned actions ─────────────────────────────────────────────────────
-
-    // Pins an action. Pinning one that is pinned is not a second pin; it only
-    // brings its label and script up to date. An entry with a variant and the
-    // same entry with another variant are two pins.
     public ProjectEntry? Pin(string id, PinnedAction pin)
     {
         return Replace(id, p =>
@@ -276,7 +218,6 @@ public sealed class ProjectStore
         });
     }
 
-    // Unpins an action; unpinning the main one clears the main.
     public ProjectEntry? Unpin(string id, ActionRef action)
     {
         return Replace(id, p =>
@@ -291,9 +232,6 @@ public sealed class ProjectStore
         });
     }
 
-    // Marks one pinned action as the project's main one, or none with null.
-    // An action that is not pinned is refused and the main stays as it was.
-    // Returns false when the project is unknown or the action not pinned.
     public bool SetMain(string id, ActionRef? action)
     {
         bool accepted = false;
@@ -306,13 +244,6 @@ public sealed class ProjectStore
         return accepted;
     }
 
-    // Brings the pins up to date with a listing of the menu just read: the
-    // label of every pin the menu still gives is replaced by the current one.
-    // A pin the menu no longer gives is left alone and keeps its card with the
-    // label it had (spec, Pinned actions). So is a pin whose identifier now
-    // names another script: the identifier follows the entry's position in the
-    // menu, so a shifted menu must never make the pin launch another script.
-    // Saves and raises Changed only when something changed.
     public ProjectEntry? RefreshPinned(string id, IReadOnlyList<ScriptMenuEntry> entries)
     {
         return Replace(id, p =>
@@ -330,10 +261,6 @@ public sealed class ProjectStore
         });
     }
 
-    // ── Internals ──────────────────────────────────────────────────────────
-
-    // Applies a change to one project. The change returns the same instance
-    // when nothing changed, in which case nothing is saved and nothing raised.
     private ProjectEntry? Replace(string id, Func<ProjectEntry, ProjectEntry> change)
     {
         ProjectEntry updated;
@@ -382,8 +309,6 @@ public sealed class ProjectStore
                 string id = string.IsNullOrWhiteSpace(p.Id) ? NewId() : p.Id;
                 if (_projects.Any(k => k.Id == id)) id = NewId();
 
-                // A category the file no longer holds puts the project in none
-                // rather than dropping it.
                 string? category = p.CategoryId is not null && _categories.Any(c => c.Id == p.CategoryId) ? p.CategoryId : null;
 
                 List<PinnedAction> pins = [];
@@ -395,7 +320,6 @@ public sealed class ProjectStore
                     pins.Add(new PinnedAction(action, pin.Label, pin.Script));
                 }
 
-                // The main action is one of the pins, or none.
                 ActionRef? main = p.Main is { Id.Length: > 0 } m && pins.Any(k => k.Action == new ActionRef(m.Id, m.Variant))
                     ? new ActionRef(m.Id, m.Variant)
                     : null;
@@ -413,8 +337,6 @@ public sealed class ProjectStore
         }
     }
 
-    // Called with the lock held. A failure keeps the change in memory and says
-    // so once: the window goes on and the next change tries again.
     private void Save()
     {
         try

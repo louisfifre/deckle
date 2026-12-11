@@ -1,24 +1,15 @@
 namespace Deckle.Projects;
 
-// What the readings of a project's folder stand behind: tests of the cache
-// give it canned readings, the window gives it the real reader.
 public interface IProjectReader
 {
     Task<ProjectReading> ReadAsync(string projectPath, CancellationToken cancellation);
 }
 
-// Reads a project's folder: its version (the highest Git tag and the manifests'
-// versions), the uncommitted files, the remote and whether the script menu is
-// there. Three git commands at most, run once per project and refresh, and a
-// fourth that lists the files when the folder is a repository.
 public sealed class ProjectReader : IProjectReader
 {
     private readonly IGit _git;
     private readonly TimeProvider _clock;
 
-    // The reasons git was reported unavailable and not yet answered since: one
-    // missing git is one incident, written once, not once per project and
-    // refresh (deckle-logging).
     private readonly HashSet<string> _reported = [];
 
     public ProjectReader(IGit? git = null, TimeProvider? clock = null)
@@ -51,7 +42,6 @@ public sealed class ProjectReader : IProjectReader
 
         int uncommitted = UncommittedFiles.Count(status.Output);
 
-        // The three other questions do not depend on one another.
         Task<GitResult> tags = _git.RunAsync(projectPath, ["tag", "--list"], cancellation);
         Task<GitResult> remotes = _git.RunAsync(projectPath, ["config", "--get-regexp", @"^remote\..+\.url$"], cancellation);
         Task<GitResult> files = _git.RunAsync(
@@ -73,8 +63,6 @@ public sealed class ProjectReader : IProjectReader
         string projectPath, RepositoryState state, string? tag, int? uncommitted, GitRemote? remote,
         IReadOnlyList<string>? candidates, bool hasMenu, bool gitNotInstalled = false)
     {
-        // The manifests are read from the files git listed; with no listing
-        // (not a repository, git unreadable) the bounded walk stands in.
         ManifestScan scan = ManifestVersions.Read(projectPath, candidates ?? ManifestVersions.Walk(projectPath));
 
         var sources = new List<VersionSource>();

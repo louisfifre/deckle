@@ -1,12 +1,5 @@
 namespace Deckle.Projects;
 
-// The shape of projects.json. Plain classes with settable properties so
-// System.Text.Json reads a file written by a later version (unknown fields are
-// ignored) and an earlier one (missing fields keep their defaults).
-//
-// The order of Categories is the order of creation; the order of Projects is
-// the whole list's order, and a project's place in its category is its
-// position among the projects of that category. Nothing else records a place.
 internal sealed class StoredFile
 {
     public int Version { get; set; } = 1;

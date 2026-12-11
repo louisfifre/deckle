@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
-// The project store's block, ids 1 to 9. An event here carries counts and
-// error types, never a project's path or name, a category's title or an
-// action's id.
 public sealed partial class DeckleProjectsSource
 {
     public const int EvtStoreLoadFailed   = 1;
@@ -17,8 +14,6 @@ public sealed partial class DeckleProjectsSource
     public const int EvtCategoryDeleted   = 7;
     public const int EvtProjectMoved      = 8;
 
-    // The file exists and cannot be read: the window opens with no project,
-    // and the unreadable file is kept aside so nothing is lost.
     [Event(EvtStoreLoadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -46,8 +41,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtProjectAdded, projects);
     }
 
-    // Adding a folder that is already a project opens its page and adds
-    // nothing (spec, Behaviours).
     [Event(EvtProjectAlreadyKnown,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -57,7 +50,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtProjectAlreadyKnown);
     }
 
-    // Only the entry goes: nothing on the disk is touched.
     [Event(EvtProjectRemoved,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -76,7 +68,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtCategoryCreated, categories);
     }
 
-    // The projects of a deleted category go back to none; none is removed.
     [Event(EvtCategoryDeleted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

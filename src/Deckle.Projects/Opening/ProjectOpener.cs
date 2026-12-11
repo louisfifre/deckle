@@ -3,13 +3,6 @@ using System.Diagnostics;
 
 namespace Deckle.Projects;
 
-// Opens a project's links. File Explorer and the web page go through the shell
-// (Process.Start with UseShellExecute), the terminal and the script menu through
-// the terminal launcher: the same one the actions use, so the app has one
-// terminal.
-//
-// ShellFileLauncher of Deckle Folders is not reused: it checks File.Exists, and
-// a project is a directory.
 public sealed class ProjectOpener(ITerminalLauncher terminal, string? shell, IProcessStarter? starter = null) : IProjectOpener
 {
     private readonly IProcessStarter _starter = starter ?? new SystemProcessStarter();
@@ -37,8 +30,6 @@ public sealed class ProjectOpener(ITerminalLauncher terminal, string? shell, IPr
 
     public bool OpenWebPage(Uri page)
     {
-        // A page address is built from a remote's text: nothing but https is
-        // handed to the shell, whatever it was built from.
         if (page.Scheme != Uri.UriSchemeHttps) return Failed("web-page", "not-https");
         return Shell("web-page", new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
     }
@@ -47,8 +38,6 @@ public sealed class ProjectOpener(ITerminalLauncher terminal, string? shell, IPr
     {
         try
         {
-            // The process, when the shell hands one back, is the other
-            // program's own: nothing here waits on it.
             _starter.Start(start)?.Dispose();
             DeckleProjectsSource.Log.ProjectLinkOpened(kind);
             return true;

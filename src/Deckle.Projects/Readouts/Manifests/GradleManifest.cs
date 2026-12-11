@@ -2,11 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Deckle.Projects;
 
-// The two ways a Gradle build says its version: `mod_version=1.2.3` in
-// gradle.properties (the key the Minecraft mod templates use) and
-// `version = '1.2.3'` or `version '1.2.3'` at the start of a line of
-// build.gradle. A line that begins with anything else (`id 'x' version '1'`,
-// a dependency) is not the project's own and is not read.
 internal static partial class GradleManifest
 {
     public static string? PropertiesVersion(string text)

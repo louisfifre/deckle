@@ -1,31 +1,14 @@
 namespace Deckle.Projects;
 
-// Why a project was not removed.
 public enum RemoveOutcome
 {
     Removed,
 
-    // An action of the project runs: removing it would leave its terminal with
-    // no page and its result nowhere (spec, Behaviours).
     RefusedWhileRunning,
 
     NotFound,
 }
 
-// The one object the window builds and every page reads: the store, the
-// readings, the script menus, the actions that run and the links, plus the
-// rules that cross them, which none of the parts can enforce alone ("a project
-// cannot be removed while an action of it runs", "an action that ended brings
-// the readouts up to date").
-//
-// The parts are built from a module folder and the system. The seams the
-// self-check and the tests inject (a clock, a terminal, the links, the reader of
-// folders) go through the constructor; none of them is a setting.
-//
-// The app holds one workspace for its lifetime and gives it to each window it
-// opens, so the run board survives a window closing. Disposing it (when Deckle
-// closes) stops watching the actions and nothing else: an action lives in its
-// terminal (spec, Behaviours).
 public sealed class ProjectsWorkspace : IDisposable
 {
     public ProjectsWorkspace(
@@ -59,8 +42,6 @@ public sealed class ProjectsWorkspace : IDisposable
 
     public TimeProvider Clock { get; }
 
-    // The shell the menu and the actions run under, or null when the machine has
-    // neither pwsh nor powershell.
     public string? Shell { get; }
 
     public ProjectStore Store { get; }
@@ -77,13 +58,8 @@ public sealed class ProjectsWorkspace : IDisposable
 
     public IProjectOpener Opener { get; }
 
-    // Adds a folder as a project. A folder that is already one comes back as
-    // that project with AlreadyKnown, and nothing is added: the caller shows its
-    // page.
     public AddResult AddProject(string path, string? categoryId = null) => Store.AddProject(path, categoryId);
 
-    // Removes a project, unless one of its actions runs. Only the entry goes;
-    // the readings, the results and the cached menu of the project go with it.
     public RemoveOutcome RemoveProject(string projectId)
     {
         if (Store.Find(projectId) is null) return RemoveOutcome.NotFound;
@@ -96,9 +72,6 @@ public sealed class ProjectsWorkspace : IDisposable
         return RemoveOutcome.Removed;
     }
 
-    // Runs the project's main action: the button on a card and the accent button
-    // of the page. Refused with the runner's reason when the project has no main
-    // action or does not exist.
     public Task<StartOutcome> StartMainActionAsync(string projectId)
     {
         ProjectEntry? project = Store.Find(projectId);
@@ -108,7 +81,6 @@ public sealed class ProjectsWorkspace : IDisposable
             : StartIfListed(project, main);
     }
 
-    // Runs a pinned action of the project.
     public Task<StartOutcome> StartPinnedActionAsync(string projectId, ActionRef action)
     {
         ProjectEntry? project = Store.Find(projectId);
@@ -118,10 +90,6 @@ public sealed class ProjectsWorkspace : IDisposable
             : StartIfListed(project, pin);
     }
 
-    // A pin the last listing of the menu does not give (it vanished, or its id
-    // now names another script) is not started: a run goes by the id, so it
-    // would run something else. Before any listing nothing is known against the
-    // pin, and the runner decides.
     private Task<StartOutcome> StartIfListed(ProjectEntry project, PinnedAction pin)
     {
         IReadOnlyList<ScriptMenuEntry>? listed = Menus.Cached(project.Id);
@@ -130,9 +98,6 @@ public sealed class ProjectsWorkspace : IDisposable
             : Runner.StartAsync(project, pin);
     }
 
-    // The tokens "An agent always reads" shows, read once per opening of the
-    // project's page, off the calling thread, and cancelled when the page is
-    // left. Null when the folder could not be read.
     public Task<AgentEstimate?> EstimateAgentTokensAsync(string projectId, CancellationToken cancellation)
     {
         ProjectEntry? project = Store.Find(projectId);
@@ -141,9 +106,6 @@ public sealed class ProjectsWorkspace : IDisposable
             : AgentReading.EstimateAsync(project.Path, cancellation);
     }
 
-    // An action that ended (or was refused after it began) brings the project's
-    // readouts up to date: it may have built a version or changed files (spec,
-    // Behaviours: "when an action ends").
     private void OnBoardChanged(string projectId)
     {
         if (Board.ActiveRun(projectId) is not null) return;

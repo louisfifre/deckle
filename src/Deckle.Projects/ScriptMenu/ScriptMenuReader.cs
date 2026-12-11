@@ -4,23 +4,10 @@ using System.Text;
 
 namespace Deckle.Projects;
 
-// Reads a project's script menu by asking it: `menu.ps1 -List` under the
-// shell, hidden. Measured at about 1.25 s because it starts a PowerShell, so
-// the window reads it on demand (a project page opening, "Pin an action...",
-// the window coming back to the front on a page that had no menu), caches the
-// answer per project for its life and never reads it for Home.
-//
-// The shell is started with a one-line command rather than `-File menu.ps1`:
-// the command sets the console's output encoding to UTF-8 first. A redirected
-// PowerShell writes in the machine's code page, which would turn an accented
-// label into noise; reading it as UTF-8 needs the child to write UTF-8. The
-// menu's own entry file (menu.ps1) is still what runs, with the arguments it
-// would get from a person.
 public sealed class ScriptMenuReader : IScriptMenuReader
 {
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(15);
 
-    // How many of the error's last lines the page can show.
     private const int LastLines = 8;
 
     private readonly string? _shell;
@@ -105,8 +92,6 @@ public sealed class ScriptMenuReader : IScriptMenuReader
             IReadOnlyList<ScriptMenuEntry> entries = ScriptMenuParser.Parse(text);
             if (entries.Count == 0)
             {
-                // Output that holds no row is a menu that does not speak -List
-                // (an older one), not an empty menu.
                 DeckleProjectsSource.Log.ScriptMenuUnreadable("no-rows");
                 return new ScriptMenuListing.Unreadable(Tail(errors.Length > 0 ? errors : text));
             }
@@ -116,7 +101,6 @@ public sealed class ScriptMenuReader : IScriptMenuReader
         }
     }
 
-    // The last non-empty lines of an error, for the page.
     internal static string Tail(string text) =>
         string.Join(Environment.NewLine, text.Split('\n')
             .Select(l => l.TrimEnd('\r'))
