@@ -1,18 +1,5 @@
-//! YUV4MPEG, the plainest file of decoded pictures: one line of text that says
-//! the size and the pixel format, then for each picture a line `FRAME` and
-//! its samples, plane after plane, exactly as `Picture` holds them. ffmpeg
-//! writes it with no conversion, and ffmpeg, ffplay and mpv open it.
-//!
-//! The header line reads, for example, `YUV4MPEG2 W64 H64 F25:1 Ip A1:1
-//! C420p10 XYSCSS=420P10`: width, height, frame rate, interlacing, pixel
-//! aspect, colour space. Only W, H and C matter here. The values of C are the
-//! ones ffmpeg writes (libavformat/yuv4mpegenc.c): `420jpeg` (and the other
-//! 4:2:0 placements `420mpeg2`, `420paldv`), `422`, `444`, `mono`, followed
-//! by `p10`, `p12`... above 8 bits (`mono10`, `mono12`... for monochrome).
-
 use deckle_playback::{Chroma, Error, Picture, PixelFormat, Result};
 
-/// Reads the first picture of a YUV4MPEG stream.
 pub fn read(bytes: &[u8]) -> Result<Picture> {
     let (header, rest) = line(bytes)?;
     let mut fields = header.split(' ');
@@ -44,7 +31,6 @@ pub fn read(bytes: &[u8]) -> Result<Picture> {
     Ok(Picture { width, height, format, samples: samples[..length].to_vec() })
 }
 
-/// Writes one picture as a YUV4MPEG stream.
 pub fn write(picture: &Picture) -> Vec<u8> {
     let PixelFormat { chroma, bit_depth } = picture.format;
     let colour = match (chroma, bit_depth) {
@@ -81,7 +67,6 @@ fn pixel_format(colour: &str) -> Result<PixelFormat> {
     Ok(PixelFormat { chroma, bit_depth })
 }
 
-/// The text up to the next line feed, and the bytes after it.
 fn line(bytes: &[u8]) -> Result<(&str, &[u8])> {
     let end = bytes.iter().position(|&byte| byte == b'\n').ok_or_else(|| malformed("a line has no end"))?;
     let text = std::str::from_utf8(&bytes[..end]).map_err(|_| malformed("a header line is not text"))?;
