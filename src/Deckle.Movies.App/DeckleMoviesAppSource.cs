@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Movies.App;
 
-// The Deckle Movies app's own story: its start, its end, the exception that
-// ends it and the ones it survives. What the window does is Deckle Movies'
-// provider's (Deckle-Movies), and a window's creation and load are
-// Deckle-Windowing's. A second copy turned away has no sink (the first holds
-// the log open): it leaves a note file instead, as the published Deckle's does.
 [EventSource(Name = "Deckle-MoviesApp")]
 public sealed class DeckleMoviesAppSource : DeckleEventSource
 {
@@ -15,8 +10,7 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
 
     private DeckleMoviesAppSource() { }
 
-    // IDs are public in the ETW manifest; never reuse an id after deleting an
-    // event.
+    // Event ids are public in the ETW manifest: never reuse one after deleting an event.
     public const int EvtAppStarting = 1;
     public const int EvtAppEnded = 2;
     public const int EvtUnhandledException = 3;
@@ -24,7 +18,6 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
     public const int EvtSurvivedExceptionRepeated = 5;
     public const int EvtSurvivedStack = 6;
 
-    // Which Deckle Movies this is, in the payload: the message stays a sentence.
     [Event(EvtAppStarting,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -35,8 +28,6 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAppStarting, version, build, session, pid);
     }
 
-    // Paired with AppStarting by the session and the pid; an AppStarting
-    // without it reads as a run that was killed.
     [Event(EvtAppEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -47,7 +38,6 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAppEnded, session, pid);
     }
 
-    // The exception ends the app (the AppDomain net).
     [Event(EvtUnhandledException,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -58,10 +48,6 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtUnhandledException, origin, ex_type, ex_message);
     }
 
-    // An exception the UI framework's net caught and marked handled: the app
-    // goes on, degraded, so it is a Warning, and the first occurrence per
-    // exception type and site opens the incident with its cause on one line
-    // (SurvivedExceptionLedger). The stack goes in SurvivedStack beside it.
     [Event(EvtSurvivedException,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -71,8 +57,6 @@ public sealed class DeckleMoviesAppSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSurvivedException, origin, ex_type, site, ex_message);
     }
 
-    // The same incident again: the log already has the opening line, and a
-    // fault that fires on every frame must not fill it.
     [Event(EvtSurvivedExceptionRepeated,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
