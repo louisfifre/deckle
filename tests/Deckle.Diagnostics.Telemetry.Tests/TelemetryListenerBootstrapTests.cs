@@ -8,8 +8,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Telemetry.Tests;
 
-// The dictation corpus is the only dataset left: these tests pin its consent
-// gate and the settings file it reads.
 [Trait("Category", "observability")]
 public sealed class TelemetryListenerBootstrapTests
 {
@@ -135,9 +133,7 @@ public sealed class TelemetryListenerBootstrapTests
             TestTelemetrySource.Log.CorpusAsrRecorded("bucket", "tier", "unreadable consent");
             dispatch.FlushSinks();
 
-            // Closed, as when no reader is wired: nothing reaches the disk.
             Assert.False(File.Exists(corpus) && new FileInfo(corpus).Length > 0);
-            // And said: the dispatcher names the sink and the cause.
             Assert.Contains(
                 reports.Events,
                 e => e.EventName == "SinkFaulted" && Equals(e.Payload?[2], failure));
@@ -173,10 +169,6 @@ public sealed class TelemetryListenerBootstrapTests
         }
     }
 
-    // The microphone level and the two typed-text options are gone, and a
-    // settings file written while they existed carries their keys. It must
-    // load, keep what a person chose for the corpus, and lose the rest on the
-    // next save.
     [Fact]
     [Trait("Category", "regression")]
     public void AFileFromBeforeTheOtherDatasetsWereRemovedStillLoads()
