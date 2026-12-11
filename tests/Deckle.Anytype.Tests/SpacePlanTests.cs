@@ -4,12 +4,8 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The pure half of the space plan builder: parsing, validation, the two shapes of
-// a view, the comparison, and the planner's order. Nothing here calls Anytype;
-// the calls are proven by the explicit trial tests on a throwaway space.
 public sealed class SpacePlanTests
 {
-    // One small plan that touches every section.
     private static JsonObject SamplePlan() => JsonNode.Parse("""
     {
       "plan_version": 1,
@@ -61,8 +57,6 @@ public sealed class SpacePlanTests
 
         Assert.Equal(3, plan.Manifest.Properties.Count);
         TypeSpec type = Assert.Single(plan.Manifest.Types);
-        // A hidden property is out of the regular list the schema stage compares,
-        // and still one of the type's own for the plan.
         Assert.Equal(["state", "projects"], type.Properties);
         Assert.Equal(["state", "owner_note", "projects"], plan.TypeExtras["ticket"].AllProperties);
         PlanTypeExtras extras = plan.TypeExtras["ticket"];
@@ -70,14 +64,10 @@ public sealed class SpacePlanTests
         Assert.Equal(["owner_note"], extras.Hidden);
         Assert.Equal("Ticket default", extras.DefaultTemplate);
         Assert.Equal(2, extras.Views!.Count);
-        // What the schema stage reads carries none of the plan-only members.
         Assert.Null(plan.ManifestNode["templates"]);
         Assert.Null(plan.ManifestNode["types"]![0]!["views"]);
     }
 
-    // Anytype lists a type's header (featured) properties before its regular ones.
-    // A plan that declares a header property after a regular one must still match
-    // the live list, or the schema stage rewrites the order on every run.
     [Fact, Trait("Category", "regression")]
     public void Parse_PutsHeaderPropertiesFirstInTheListTheSchemaStageCompares()
     {
@@ -106,7 +96,6 @@ public sealed class SpacePlanTests
     [Fact]
     public void Validate_NamesAViewPropertyThatExistsNowhere()
     {
-        // The « Epic everywhere » trap: a column on a property nobody declared.
         JsonObject root = SamplePlan();
         root["types"]![0]!["views"]![0]!["columns"]!.AsArray().Add(new JsonObject { ["property"] = "epic" });
         IReadOnlyList<string> problems = SpacePlanValidator.Validate(SpacePlan.Parse(root));
@@ -132,7 +121,6 @@ public sealed class SpacePlanTests
     [Fact]
     public void Validate_RefusesAnEmptyViewShell()
     {
-        // « Pièce par défaut » of Home: a view block with no source.
         JsonObject root = SamplePlan();
         root["templates"]![0]!["blocks"]![1]!.AsObject().Remove("source");
         Assert.Contains(SpacePlanValidator.Validate(SpacePlan.Parse(root)), p => p.Contains("source"));
@@ -258,7 +246,6 @@ public sealed class SpacePlanTests
 
         List<JsonObject> ops = PlanViewsDiff.ColumnOps("v1", wanted, live);
 
-        // name stays; b and c are removed in one op; c then b are added, one op each.
         Assert.Equal(3, ops.Count);
         Assert.Equal(["b", "c"], ops[0]["columns"]!.AsObject().Select(kv => kv.Key).Order().ToArray());
         Assert.All(ops[0]["columns"]!.AsObject(), kv => Assert.Null(kv.Value));
@@ -274,8 +261,6 @@ public sealed class SpacePlanTests
         Assert.Empty(PlanViewsDiff.ColumnOps("v1", view, view));
     }
 
-    // The live side the planner reads is the plan's own shape. A space that is
-    // exactly the plan needs no step.
     private static JsonObject LiveEqualTo(JsonObject plan)
     {
         var live = new JsonObject();
@@ -295,8 +280,6 @@ public sealed class SpacePlanTests
         JsonObject root = SamplePlan();
         SpacePlan plan = SpacePlan.Parse(root);
         JsonObject live = LiveEqualTo(root);
-        // The reader reports the default template by name on the type and the
-        // queries/collections with their (here absent) views.
         live["queries"]![0]!.AsObject()["views"] = new JsonArray();
         root["queries"]![0]!.AsObject().Remove("views");
 
@@ -363,8 +346,6 @@ public sealed class SpacePlanTests
         Assert.DoesNotContain(steps, s => s.Kind == "object_create");
     }
 
-    // The type's own display was in no plan, so every rebuilt type drew its header
-    // inline (2026-11-14, the lost headers of Project management).
     [Fact, Trait("Category", "regression")]
     public void Planner_WritesATypeDisplayThatDiffers_AndOnlyWhatThePlanStates()
     {
@@ -381,7 +362,6 @@ public sealed class SpacePlanTests
         Assert.Equal("type_display", step.Kind);
         JsonObject set = step.Data!["set"]!.AsObject();
         Assert.Equal(1, set[PlanTypeDisplay.HeaderProperty]!.GetValue<int>());
-        // The width the plan does not state is left as the space has it.
         Assert.False(set.ContainsKey(PlanTypeDisplay.WidthProperty));
     }
 
@@ -458,17 +438,12 @@ public sealed class SpacePlanTests
         Assert.Contains("type_delete old_kind", kinds);
         Assert.Contains("template_delete ticket/Old template", kinds);
         Assert.Contains("collection_remove All tickets", kinds);
-        // The plan has no `widgets`: it says nothing about the sidebar.
         Assert.DoesNotContain(kinds, k => k.StartsWith("widget_delete", StringComparison.Ordinal));
-        // What the space brings itself stays.
         Assert.DoesNotContain("property_delete status", kinds);
         Assert.DoesNotContain("type_delete task", kinds);
-        // Types go before the properties they may carry.
         Assert.True(kinds.IndexOf("type_delete old_kind") < kinds.IndexOf("property_delete old_note"));
     }
 
-    // A query and a collection may share a name; a removal names the kind it
-    // means, so it never bins the one the plan keeps.
     [Fact, Trait("Category", "regression")]
     public void Planner_NamesTheKindOfTheObjectItPrunes()
     {

@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The words of the project-management space come from Terms/pm.<language>.json.
-// Every language names the same keys, French is what Deckle shows, and a name
-// typed in any shipped language resolves to the key.
 [Trait("Category", "unit")]
 public sealed class PmTermsTests
 {

@@ -228,8 +228,6 @@ public class SchemaAdminGesturesTests
     public async Task PreviewReadsEveryPaginatedSchemaPage()
     {
         using var server = new FakeAnytypeServer();
-        // Each first page carries a row of its own: an empty page that still
-        // claims more is a stuck server, not a page to follow.
         server.OnListTypes(Page(new JsonArray { OtherType() }, hasMore: true));
         server.OnListTypes(Page(new JsonArray { ExistingType(properties: new JsonArray { "prop-etat" }) }));
         server.OnListProperties(Page(new JsonArray { OtherProperty() }, hasMore: true));
@@ -500,9 +498,6 @@ public class SchemaAdminGesturesTests
         ["format"] = "select",
     };
 
-    // The object_type document v2 serves for a type: one dataview block whose
-    // views carry what the app stores, default fields omitted (measured shape,
-    // 2026-11-04).
     static JsonObject V2TypeList(params (string Key, string Name)[] types) => new()
     {
         ["data"] = new JsonArray(types
@@ -675,9 +670,6 @@ public class SchemaAdminGesturesTests
         Assert.Contains("- piece · Pièce · 2 vues", digest);
     }
 
-    // Measured on dev, 2026-11-04: the v1 key `contact` is ambiguous on v2,
-    // whose own key for the space's Contact is a hex id. The views are read by
-    // the v2 key and shown under the v1 key the document's id points back to.
     [Fact]
     public async Task InspectReadsViewsByTheV2KeyAndShowsItBesideTheV1Key()
     {
@@ -774,8 +766,6 @@ public class SchemaAdminGesturesTests
         string preview = await gestures.PreviewAsync("home", Manifest(), Ct);
         string previewId = PreviewId(preview);
 
-        // A fresh gesture instance proves that apply depends only on the
-        // manifest + deterministic preview contract, not process memory.
         string digest = await NewGestures(server).ApplyAsync(
             "home", previewId, Manifest(), confirm: true, Ct);
 
@@ -791,8 +781,6 @@ public class SchemaAdminGesturesTests
         Assert.Equal("etat_identification", property["key"]!.GetValue<string>());
         Assert.Equal("select", property["format"]!.GetValue<string>());
 
-        // A tag whose key the manifest declares is created under that key, so
-        // the key the code speaks is the one the space holds.
         JsonObject tag = server.Requests
             .Where(r => r.Method == "POST" && r.Path.EndsWith("/tags", StringComparison.Ordinal))
             .Select(r => (JsonObject)JsonNode.Parse(r.Body)!)
@@ -842,7 +830,6 @@ public class SchemaAdminGesturesTests
 
         await gestures.ApplyAsync("home", previewId, Manifest(), confirm: true, Ct);
 
-        // The rename goes first, then the property attach carries the new name.
         Assert.Equal(2, server.Requests.Count(r => r.Method == "PATCH"));
         JsonObject typePatch = server.LastBodyFor("PATCH");
         Assert.Equal("Pièce", typePatch["name"]!.GetValue<string>());
@@ -908,10 +895,7 @@ public class SchemaAdminGesturesTests
         Assert.Contains("propriété renommée etat_identification", outcome);
     }
 
-    // On a space a person created, the bot is an editor and Anytype refuses it the
-    // rename of a native property (403, « PM trial 2026-11-15 », 2026-11-15): the
-    // first write of the build, which stopped the whole run before anything was
-    // written.
+    // On a space a person created, Anytype refuses an editor bot the rename of a native property (403).
     [Fact, Trait("Category", "regression")]
     public async Task ApplyGoesOnWhenTheServerRefusesToRenameANativeProperty()
     {
@@ -1039,7 +1023,6 @@ public class SchemaAdminGesturesTests
         server.OnListProperties(EmptyList());
         server.OnPostProperty(ExistingProperty());
         server.OnPostPropertyTag("prop-etat", ExistingTag());
-        // No route for POST /types: the type creation fails after two writes.
 
         var gestures = NewGestures(server);
         string previewId = PreviewId(await gestures.PreviewAsync("home", Manifest(), Ct));
@@ -1235,11 +1218,6 @@ public class SchemaAdminGesturesTests
         Assert.DoesNotContain(server.Requests, request => request.Method == "PATCH");
     }
 
-    // ── Type descriptions ─────────────────────────────────────────────────────
-
-    // The GET /objects/{id} face of the type, as the snapshot reader consults
-    // it: a description only ever appears in the object's properties array —
-    // the types surface has no such field in either direction.
     static JsonObject TypeObjectFace(string? description)
     {
         var properties = new JsonArray();
@@ -1385,12 +1363,8 @@ public class SchemaAdminGesturesTests
         Assert.Equal("Espace physique de la maison", property["text"]!.GetValue<string>());
     }
 
-    // ── Sections ──────────────────────────────────────────────────────────────
-
     const string SectionCollectionId = "bafyreicolstructureaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-    // A section is one collection object (built-in type key "collection") whose
-    // members are TYPE objects; the fixture declares the member type alongside.
     static JsonObject SectionManifest(bool declareType = true)
     {
         var manifest = new JsonObject
@@ -1427,8 +1401,6 @@ public class SchemaAdminGesturesTests
         ["properties"] = new JsonArray(),
     };
 
-    // Search hit for the section collection. The search filter asks for the
-    // built-in "collection" type; the hit carries type.key like the live API.
     static JsonObject CollectionHit(
         string name = "Structure",
         string id = SectionCollectionId) => new()
@@ -1438,7 +1410,6 @@ public class SchemaAdminGesturesTests
         ["type"] = new JsonObject { ["key"] = "collection" },
     };
 
-    // Preview reads issue one POST /search for sections; only that POST is a read.
     static bool IsWrite(FakeAnytypeServer.Received request) =>
         request.Method == "PATCH"
         || (request.Method == "POST" && !request.Path.EndsWith("/search", StringComparison.Ordinal));

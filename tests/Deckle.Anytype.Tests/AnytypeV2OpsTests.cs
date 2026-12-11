@@ -7,9 +7,6 @@ namespace Deckle.Anytype.Tests;
 [Trait("Category", "unit")]
 public class AnytypeV2OpsTests
 {
-    // The ops GET /v2/schemas serves, minus the four view ops (update_view,
-    // insert_view, move_view, delete_view), left unmodeled because no gesture
-    // edits a view. The wire names are the promise here.
     private static readonly string[] ServedKinds =
     [
         "set_properties", "set_type", "update_block", "replace_subtree", "insert_blocks",

@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// A program that is not ours holds the Anytype endpoint. Its path embeds the Windows
-// user name, so the log says which program it is and never where it lives.
 [Trait("Category", "observability")]
 public sealed class BackendOwnerPathTests
 {

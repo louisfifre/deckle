@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The handler stands in for the backend; no socket is opened.
 [Trait("Category", "unit")]
 public class AnytypeV2ClientTests
 {
@@ -120,8 +119,6 @@ public class AnytypeV2ClientTests
             .Reply(HttpStatusCode.OK, "{}");
         using AnytypeV2Client client = ClientOver(handler);
 
-        // A write with no key: a 429 was refused before execution, so it is
-        // replayable all the same.
         await client.SendAsync(Patch(), Ct);
 
         Assert.Equal(2, handler.Requests.Count);

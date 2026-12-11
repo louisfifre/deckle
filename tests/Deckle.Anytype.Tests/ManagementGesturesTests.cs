@@ -4,13 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for ManagementGestures.DeleteAsync over the shared
-// FakeAnytypeServer. They pin the two-step contract: the first (preview) call
-// looks the target up and sends NO DELETE; only the confirmed call, once the
-// person approved and the object's links are still the ones shown, moves it to
-// the bin. Links never refuse; links that cannot be read, or that moved while
-// the person answered, do.
-// Selector is a bafy* id so the resolver short-circuits.
 [Trait("Category", "integration")]
 public class ManagementGesturesTests
 {
@@ -51,7 +44,6 @@ public class ManagementGesturesTests
         },
     };
 
-    // The row the v2 search serves for the id filter, with its backlinks.
     static JsonObject Backlinks(params string[] ids) => new()
     {
         ["data"] = new JsonArray(new JsonObject
@@ -91,8 +83,8 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
-        server.OnV2Search(Backlinks(ObjId)); // a self-reference links nothing else
-        server.OnDeleteObject(ObjId, new JsonObject()); // empty body is tolerated
+        server.OnV2Search(Backlinks(ObjId));
+        server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
 
         string digest = await NewGestures(server, approval).DeleteAsync(ObjId, confirm: true, ct: Ct);
@@ -125,7 +117,7 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj(DevSpace.Types.Report));
-        server.OnV2Search(Backlinks()); // served again for every links read
+        server.OnV2Search(Backlinks());
         server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
         ManagementGestures gestures = NewGestures(server, approval);
@@ -149,7 +141,7 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj(DevSpace.Types.Report));
-        server.OnV2Search(Backlinks(OtherId)); // served again for every links read
+        server.OnV2Search(Backlinks(OtherId));
         server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
         ManagementGestures gestures = NewGestures(server, approval);
@@ -171,7 +163,7 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
-        server.OnV2Search(Backlinks(OtherId, ThirdId, ObjId)); // the self-link is not counted
+        server.OnV2Search(Backlinks(OtherId, ThirdId, ObjId));
         server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
 
@@ -190,7 +182,7 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
-        server.OnV2Search(Backlinks(OtherId, ThirdId)); // unchanged for every links read
+        server.OnV2Search(Backlinks(OtherId, ThirdId));
         server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
 
@@ -217,7 +209,6 @@ public class ManagementGesturesTests
     [Fact]
     public async Task UnreadableLinksRefuseTheConfirmedDeleteBeforeAskingThePerson()
     {
-        // No v2 search route: the fake answers 404, as a failing search would.
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
         server.OnDeleteObject(ObjId, new JsonObject());
@@ -247,8 +238,8 @@ public class ManagementGesturesTests
     {
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
-        server.OnV2Search(Backlinks(OtherId));           // shown on the toast
-        server.OnV2Search(Backlinks(OtherId, ThirdId)); // read again after the approval
+        server.OnV2Search(Backlinks(OtherId));
+        server.OnV2Search(Backlinks(OtherId, ThirdId));
         server.OnDeleteObject(ObjId, new JsonObject());
         var approval = new FakeApproval(DeletionApprovalOutcome.Approved);
 

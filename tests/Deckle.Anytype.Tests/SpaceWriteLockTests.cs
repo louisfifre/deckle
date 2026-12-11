@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Behaviour of the cross-process write lock: it is exclusive. While one scope is
-// held, a second acquisition cannot complete; releasing the first lets it through.
-// The OS file lock (FileShare.None) also denies a second open within a process, so
-// the exclusion is observable in-process without spawning a peer.
 [Trait("Category", "unit")]
 public class SpaceWriteLockTests : IDisposable
 {
@@ -36,8 +32,6 @@ public class SpaceWriteLockTests : IDisposable
 
         Task<IDisposable> second = sut.AcquireAsync("update", "obj-1", Ct);
 
-        // AcquireAsync attempts the exclusive open before its first await. Reaching
-        // this line means contention has already sent it into the retry path.
         Assert.False(second.IsCompleted);
 
         first.Dispose();
@@ -63,9 +57,6 @@ public class SpaceWriteLockTests : IDisposable
     [Trait("Category", "regression")]
     public async Task AcquireSurfacesAFailureThatIsNotAnotherWriterHoldingTheLock()
     {
-        // A missing module directory fails the open with a DirectoryNotFoundException,
-        // an IOException that no waiting can cure. Retrying it as contention would
-        // hold the gesture forever and log nothing.
         var sut = new SpaceWriteLock(Path.Combine(_dir, "absent"));
 
         await Assert.ThrowsAsync<DirectoryNotFoundException>(() =>

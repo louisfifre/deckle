@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The map is read against the shape measured live on 2026-10-22; the JSON below
-// is synthetic but keeps that shape (object keyed by property key, select as an
-// array of option names, objects as an array of bare ids, checkbox only when true).
 [Trait("Category", "unit")]
 public class AnytypeV2PropertyMapTests
 {
@@ -39,7 +36,6 @@ public class AnytypeV2PropertyMapTests
         Assert.Equal("2026-10-22", map.Day("due_date"));
     }
 
-    // The server omits an unticked checkbox: silence is « non ».
     [Fact]
     public void ACheckboxIsFalseWhenAbsentAndTrueWhenTicked()
     {
@@ -71,8 +67,6 @@ public class AnytypeV2PropertyMapTests
         Assert.False(map.InBin);
     }
 
-    // The served key is is_archived; `archived` is only a search alias, and the
-    // space's own « Archivé » checkbox (`archive`) is not the bin.
     [Fact]
     public void TheBinIsReadFromIsArchivedOnly()
     {

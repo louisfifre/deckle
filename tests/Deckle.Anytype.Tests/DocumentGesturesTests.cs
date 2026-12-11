@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for DocumentGestures over the shared FakeAnytypeServer. The
-// contract is the wire payload: a Deckle document is born as Anytype type
-// `document` with an existing Type de document option, optional version, optional
-// Document système, and optional initial body.
 [Trait("Category", "integration")]
 public class DocumentGesturesTests
 {

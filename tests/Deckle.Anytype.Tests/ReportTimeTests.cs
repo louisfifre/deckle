@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The real-time rule of the model v6 on its own: gaps between entries, minus
-// the gaps that start at an entry waiting on the person.
 [Trait("Category", "unit")]
 public class ReportTimeTests
 {
@@ -25,7 +23,6 @@ public class ReportTimeTests
         Assert.Equal(TimeSpan.FromMinutes(60 + 65), duration);
     }
 
-    // The case that made the rule: a session left open overnight.
     [Fact]
     public void ANightAfterAnEntryWaitingOnThePersonDoesNotCount()
     {
@@ -77,8 +74,6 @@ public class ReportTimeTests
         Assert.Equal(2, hours);
     }
 
-    // Closed at 18:00, closed again the next morning to tick a task: the night
-    // between the two does not count, and nothing was logged in between.
     [Fact]
     public void ClosingAgainKeepsTheFirstFigureAndDoesNotCountTheGapAfterIt()
     {
@@ -92,7 +87,6 @@ public class ReportTimeTests
         Assert.Equal(2, hours);
     }
 
-    // A corrected figure stands, and only the work logged after it is added.
     [Fact]
     public void ClosingAgainAddsOnlyTheWorkLoggedAfterTheLastClosing()
     {

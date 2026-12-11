@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The handler stands in for the backend; no socket is opened.
 [Trait("Category", "unit")]
 public class AnytypeRequestGateTests
 {
@@ -14,9 +13,6 @@ public class AnytypeRequestGateTests
     private static readonly AnytypeCredentials Credentials =
         new("http://127.0.0.1:31012", "2025-11-08", "test-bearer", "space-1");
 
-    // Answers every request after a pause and remembers how many were on the
-    // wire at once. The pause is what gives an unshared gate the time to let a
-    // second request in; a shared gate keeps the peak at one however long it is.
     private sealed class OverlapProbeHandler : HttpMessageHandler
     {
         private int _active;
@@ -59,8 +55,6 @@ public class AnytypeRequestGateTests
         using var client = new AnytypeApiClient(Credentials, endpointTrust: null, handler);
         client.V2.Dispose();
 
-        // Reaching the gate again would throw ObjectDisposedException if the
-        // borrower had disposed it.
         await client.GetObjectAsync("bafyreiobjectaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Ct);
 
         Assert.Equal(1, handler.Served);

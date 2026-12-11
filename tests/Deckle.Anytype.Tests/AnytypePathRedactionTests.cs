@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// An IO exception quotes the path it failed on, and the backend lives under the
-// profile. The line keeps the file and loses the account.
 [Trait("Category", "observability")]
 public sealed class AnytypePathRedactionTests
 {

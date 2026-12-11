@@ -5,17 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The space plan builder against a real Anytype space, in three explicit tests.
-// They are maintenance tests: nothing here runs in a normal suite, and the
-// endpoint, the key file and the space come from variables, never from the
-// machine's own credentials (except the read, which only reads).
-//
-//   ReadSpaceToPlanFile      reads a configured space (alias) into a plan file.
-//   BuildPlanOnTrialSpace    previews, applies and previews again on a THROWAWAY space.
-//   CheckPlanOnTrialSpace    a preview alone: the 10-minute re-check after a build.
-//
-// Run with /p:VSTestCLIRunSettings=xUnit.Explicit=only. The runbook's section
-// « Throwaway bot space for tests » brings the space and its key file up.
 [Trait("Category", "maintenance")]
 public sealed class SpacePlanTrialTests
 {
@@ -54,8 +43,6 @@ public sealed class SpacePlanTrialTests
 
         AnytypeCredentials credentials;
         if (Variable(UseVaultVariable) == "1")
-            // The bot's key stays in memory, read from the machine vault, and only the
-            // throwaway space's id replaces the machine's space: no key file on disk.
             credentials = AnytypeCredentials.Load() with { SpaceId = spaceId };
         else if (url is not null && keyFile is not null && File.Exists(keyFile))
             credentials = new AnytypeCredentials(url, "2025-11-08", File.ReadAllText(keyFile).Trim(), spaceId);
@@ -93,8 +80,6 @@ public sealed class SpacePlanTrialTests
             + $"{plan["queries"]?.AsArray().Count} queries.");
     }
 
-    // Reads the throwaway space back into a plan file, to compare it with the plan
-    // it was built from field by field.
     [Fact(Explicit = true)]
     public async Task ReadTrialSpaceToPlanFile()
     {
@@ -133,8 +118,6 @@ public sealed class SpacePlanTrialTests
         Assert.Empty(again.Actions);
     }
 
-    // The create_type gesture end to end: preview, apply, then preview again, which
-    // must be empty. The type comes from a JSON file ({key, name, properties, ...}).
     [Fact(Explicit = true)]
     public async Task CreateTypeOnTrialSpace()
     {
@@ -162,8 +145,6 @@ public sealed class SpacePlanTrialTests
         Write("SECOND APPLY\n" + second);
     }
 
-    // The cleaning of a fresh THROWAWAY space, end to end: preview, apply, then a
-    // preview that must list nothing. Run it with the owner's key.
     [Fact(Explicit = true)]
     public async Task CleanTrialSpace()
     {

@@ -68,14 +68,12 @@ public sealed class DeletionApprovalRelayTests
         string pipe = UniquePipe();
         await using var first = new DeletionApprovalPipeServer(pipe, new RecordingApproval(DeletionApprovalOutcome.Approved));
         first.Start();
-        // Four instances are taken only once its listeners are up.
         await Task.Delay(300, TestContext.Current.CancellationToken);
 
         var second = new DeletionApprovalPipeServer(pipe, new RecordingApproval(DeletionApprovalOutcome.Approved));
         second.Start();
         await Task.Delay(200, TestContext.Current.CancellationToken);
 
-        // Its listeners sit in their backoff delay; disposal cancels it at once.
         Task dispose = second.DisposeAsync().AsTask();
         Assert.Same(dispose, await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)));
     }

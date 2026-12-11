@@ -20,9 +20,7 @@ internal sealed class FakeBackendProcess(int id, string executablePath) : IBacke
     public int? ExitCode { get; set; }
     public bool Disposed { get; private set; }
     public int TerminateCalls { get; private set; }
-    // Set to make TryTerminate refuse the way Windows does for an elevated serve.
     public (string Type, string Message)? TerminateRefusal { get; set; }
-    // True: the process outlives the kill, which a bounded wait must notice.
     public bool SurvivesTermination { get; set; }
 
     public Task WaitForExitAsync(CancellationToken ct) => _exited.Task.WaitAsync(ct);
@@ -65,7 +63,6 @@ internal sealed class FakeBackendProcessHost : IBackendProcessHost
     }
 }
 
-// A guard whose verdict the test sets, and can change between two requests.
 internal sealed class ScriptedEndpointTrust(BackendEndpointVerdict verdict) : IBackendEndpointTrust
 {
     public BackendEndpointVerdict Verdict { get; set; } = verdict;
@@ -140,11 +137,9 @@ internal sealed class SequenceBackendReconciler(params BackendReconciliationResu
     private readonly Queue<BackendReconciliationResult> _results = new(results);
     public int Calls { get; private set; }
     public List<string> Triggers { get; } = [];
-    // The pid each call was asked to replace, 0 when none.
     public List<int> ReplaceRequests { get; } = [];
     public TaskCompletionSource SecondCallEntered { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    // Set when the last scripted result has been handed out.
     public TaskCompletionSource Drained { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 

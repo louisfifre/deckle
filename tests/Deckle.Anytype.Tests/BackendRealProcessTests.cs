@@ -5,18 +5,11 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The replacement policy is pinned elsewhere against fakes. These tests run the
-// same code on real Windows processes, because Process.Kill, HasExited and the
-// MainModule read of BackendProcessHost.Open are exactly what a fake cannot
-// vouch for. What stays out of reach is the Windows denial for an elevated
-// serve: the test host is not elevated against anything.
 [Trait("Category", "integration")]
 public sealed class BackendRealProcessTests
 {
     static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // Generous for a kill that the kernel completes in milliseconds, so a loaded
-    // machine does not turn a pass into a flake.
     private static readonly TimeSpan ExitBudget = TimeSpan.FromSeconds(10);
 
     [Fact]
@@ -34,8 +27,6 @@ public sealed class BackendRealProcessTests
         Assert.True(dummy.Process.HasExited);
     }
 
-    // Exiting between the caller's check and the kill is the outcome wanted, not
-    // a refusal.
     [Fact]
     public async Task Terminating_a_process_that_already_exited_is_not_a_refusal()
     {
@@ -51,9 +42,6 @@ public sealed class BackendRealProcessTests
         Assert.Equal("", exMessage);
     }
 
-    // The whole chain on a real process: Open reads the path from the live
-    // process, the identity is proven against the catalog, the process is ended,
-    // and the wait sees it gone. Nothing is provisioned, so nothing is spawned.
     [Fact]
     [Trait("Category", "regression")]
     public async Task A_replace_request_ends_a_real_trusted_process_and_spawns_nothing_when_not_provisioned()
@@ -76,7 +64,6 @@ public sealed class BackendRealProcessTests
     public async Task A_replace_request_leaves_a_real_process_running_when_its_path_is_not_trusted()
     {
         using var dummy = DummyServe.Start();
-        // A trusted path that is not the dummy's: the dummy is a stranger.
         string trusted = Path.Combine(dummy.Directory, "trusted-" + Path.GetFileName(dummy.ExecutablePath));
         var provider = new FakeBackendProvider(trusted) { ActiveSpec = null };
         BackendReconciler reconciler = Create(provider);
@@ -89,8 +76,6 @@ public sealed class BackendRealProcessTests
         Assert.Equal(BackendStartOutcome.NotProvisioned, result.Outcome);
     }
 
-    // Real host and real clock: the termination wait must let real time pass,
-    // which the controlled test clock does not.
     private static BackendReconciler Create(FakeBackendProvider provider) => new(
         provider,
         new BackendProcessHost(),
@@ -99,11 +84,6 @@ public sealed class BackendRealProcessTests
         new ImmediateBackendCoordinator(),
         new BackendTime());
 
-    // A harmless process that only waits, started through the production
-    // BackendProcessHost.Spawn. FindRunning looks processes up by file name, so
-    // the stock ping.exe is copied under a name no other process on the machine
-    // carries; a bare ping.exe could be somebody else's. It lives about two
-    // minutes at most if a test dies before Dispose.
     private sealed class DummyServe : IDisposable
     {
         public string Directory { get; }
@@ -140,13 +120,7 @@ public sealed class BackendRealProcessTests
             }
         }
 
-        // Windows lists a process's modules only once its loader has run, so
-        // Process.MainModule is null (no throw) for about the first millisecond
-        // of its life, and BackendProcessHost.Open then reads the process as
-        // gone. A serve the supervisor asks to replace has been alive for
-        // minutes, never for under a millisecond; this wait restores that
-        // precondition, which a warm JIT otherwise defeats (observed: the
-        // replace test failed with reason "gone" whenever a sibling ran first).
+        // Process.MainModule is null (no throw) for about the first millisecond of a process's life.
         private static void WaitForMainModule(int processId)
         {
             var sw = Stopwatch.StartNew();
@@ -169,7 +143,6 @@ public sealed class BackendRealProcessTests
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
                 or System.ComponentModel.Win32Exception)
             {
-                // Already gone: that is what cleanup wants.
             }
         }
 
@@ -177,16 +150,13 @@ public sealed class BackendRealProcessTests
         {
             Kill();
             try { Process.WaitForExitAsync(CancellationToken.None).Wait(ExitBudget); }
-            catch (Exception) { /* best effort: the file delete below tolerates a lock */ }
+            catch (Exception) { }
             Process.Dispose();
             TryDelete(Directory);
         }
 
         private static void TryDelete(string directory)
         {
-            // Windows keeps an exe locked for a moment after its process ended,
-            // so the first attempts can fail; a folder left behind in the end is
-            // harmless, a failing test is not.
             for (int attempt = 0; attempt < 20; attempt++)
             {
                 try

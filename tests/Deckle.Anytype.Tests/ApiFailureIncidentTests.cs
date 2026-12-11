@@ -9,9 +9,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// What the Anytype API client leaves in the log when requests keep being refused:
-// one opening line, one closing line with the count, the machine code of each
-// refusal and none of the server's text.
 [Trait("Category", "observability")]
 public sealed class ApiFailureIncidentTests
 {
@@ -83,7 +80,6 @@ public sealed class ApiFailureIncidentTests
         EventWrittenEventArgs[] opened = listener.Events
             .Where(e => e.EventId == DeckleAnytypeSource.EvtApiRequestFailed).ToArray();
         Assert.Equal(["401", "400"], opened.Select(e => Field(e, "status_code")));
-        // Only the run that repeated writes a closing line; the lone 400 is told by its Error.
         EventWrittenEventArgs ended = Assert.Single(
             listener.Events, e => e.EventId == DeckleAnytypeSource.EvtApiRefusalsEnded);
         Assert.Equal("401", Field(ended, "status_code"));

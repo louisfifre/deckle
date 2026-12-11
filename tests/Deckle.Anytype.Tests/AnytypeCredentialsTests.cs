@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Pins the credentials resolution contract: where the bearer lives decides
-// which backend the client talks to. The vault key must win over a file key
-// and must force the headless listener — a vault bearer only exists against
-// the headless backend, so pairing it with the file's Desktop URL would be a
-// guaranteed 401.
 [Trait("Category", "unit")]
 public class AnytypeCredentialsTests
 {
@@ -54,7 +49,6 @@ public class AnytypeCredentialsTests
         var ex = Assert.Throws<InvalidOperationException>(
             () => AnytypeCredentials.Resolve(Dto(apiKey: null), vaultApiKey: null, CredentialsPath));
 
-        // The message must name both homes so the user knows where to provision.
         Assert.Contains(AnytypeCredentials.ApiKeySecretName, ex.Message);
         Assert.Contains(CredentialsPath, ex.Message);
     }

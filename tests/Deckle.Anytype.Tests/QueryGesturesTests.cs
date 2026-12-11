@@ -5,13 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for QueryGestures over the shared FakeAnytypeServer. A select
-// value must resolve to an EXISTING option (frozen vocabularies in DevSpace, an
-// unknown value throwing before any PATCH), and the unmapped « tag » property is
-// refused outright. The free-vocabulary live-resolution path is exercised in
-// LiveTagResolverTests, since no mapped property routes there.
-//
-// Selector is a bafy* id so the resolver short-circuits (no /search route).
 [Trait("Category", "integration")]
 public class QueryGesturesTests
 {
@@ -41,7 +34,6 @@ public class QueryGesturesTests
         },
     };
 
-    // A report GET response: a note without a name of its own.
     static JsonObject RapportObject() => new()
     {
         ["object"] = new JsonObject
@@ -53,8 +45,6 @@ public class QueryGesturesTests
         },
     };
 
-    // An object of a type the model does not know, so one without the « Archivé »
-    // checkbox: archive must refuse it.
     static JsonObject PageObject() => new()
     {
         ["object"] = new JsonObject
@@ -77,8 +67,6 @@ public class QueryGesturesTests
         },
     };
 
-    // ── CompleteAsync ────────────────────────────────────────────────────────
-
     [Fact]
     public async Task CompleteMarksATaskWithTheCanonicalDoneCheckbox()
     {
@@ -96,9 +84,6 @@ public class QueryGesturesTests
         Assert.Contains("Tâche terminée", digest);
     }
 
-    // A project is a durable subject: it has no done box and is closed by
-    // archiving, so complete refuses it, ticking or reopening, and says where the
-    // closing gesture is.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -125,8 +110,6 @@ public class QueryGesturesTests
             ["properties"] = new JsonArray(),
         },
     };
-
-    // ── SearchAsync ───────────────────────────────────────────────────────────
 
     [Fact]
     public async Task SearchWithContextSurfacesProjectAndTaskFramingBeforeTheSnippet()
@@ -268,8 +251,6 @@ public class QueryGesturesTests
         ["text"] = value,
     };
 
-    // « tag » is intentionally mapped onto no type, so update must REFUSE it
-    // before any write.
     [Fact]
     public async Task UpdateRefusesTheUnmappedTagPropertyAndSendsNoPatch()
     {
@@ -291,8 +272,6 @@ public class QueryGesturesTests
         using var server = new FakeAnytypeServer();
         server.OnGetObject(TaskId, TaskObject());
         server.OnPatchObject(TaskId, TaskObject());
-        // Deliberately register NO /properties or /tags route: a frozen vocabulary
-        // must resolve without touching the live options endpoint.
 
         var props = new JsonObject { ["priority"] = "4" };
         await NewGestures(server).UpdateAsync(TaskId, null, props, Ct);
@@ -306,9 +285,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Path.Contains("/properties"));
     }
 
-    // The API clears a property sent as JSON null and parses any string as a
-    // date, so an empty string answered 400 « invalid date format » and no date
-    // could be emptied. A null or blank date must go out as null.
     [Theory]
     [Trait("Category", "regression")]
     [InlineData(null)]
@@ -356,8 +332,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
-    // ── UpdateAsync — rename ──────────────────────────────────────────────────
-
     [Fact]
     public async Task UpdateWithNameOnlyPatchesTheTitleAtTheRootWithoutProperties()
     {
@@ -390,8 +364,6 @@ public class QueryGesturesTests
         Assert.Equal("p_2", entry["select"]!.GetValue<string>());
     }
 
-    // État is kept on projects only: an epic and a task carry a hidden one the
-    // MCP never writes.
     [Theory]
     [InlineData("task")]
     [InlineData("epic")]
@@ -435,8 +407,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
-    // The epic of a project is written by link, as the property and the
-    // collection together; update would write only one of them.
     [Fact]
     public async Task UpdateRefusesToWriteTheEpicLinkOfAProject()
     {
@@ -451,7 +421,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
-    // A project has no done box: it cannot be written through update either.
     [Fact]
     public async Task UpdateKnowsNoDoneBoxOnAProject()
     {
@@ -514,8 +483,6 @@ public class QueryGesturesTests
         Assert.Contains("replace_section", ex.Message);
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
-
-    // ── ArchiveAsync ────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task ArchiveSetsTheArchivedCheckboxTrue()
@@ -600,15 +567,12 @@ public class QueryGesturesTests
         Assert.DoesNotContain("Abandonnée", ex.Message);
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
 
-        // The tasks are asked by their project link, on the server.
         JsonObject search = (JsonObject)JsonNode.Parse(Assert.Single(v2.Requests).Body!)!;
         JsonObject filter = (JsonObject)search["filters"]![0]!;
         Assert.Equal(DevSpace.Props.Projects, filter["property"]!.GetValue<string>());
         Assert.Equal(ProjectId, filter["value"]![0]!.GetValue<string>());
     }
 
-    // update writes the same Archivé box: it must not be the way around the
-    // refusal of archive.
     [Fact]
     public async Task UpdateRefusesToArchiveAProjectWithOpenTasks()
     {
@@ -653,8 +617,6 @@ public class QueryGesturesTests
         Assert.Contains(server.Requests, r => r.Method == "PATCH");
     }
 
-    // A write never settles for the object a name merely resembles: a lone hit
-    // that is not named exactly is refused with its id, and nothing is patched.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ArchiveByANameThatOnlyResemblesAnObjectIsRefusedAndSendsNoPatch()
@@ -726,8 +688,6 @@ public class QueryGesturesTests
         Assert.Contains(server.Requests, r => r.Method == "PATCH" && r.Path.EndsWith(TaskId));
     }
 
-    // ── LinkAsync ─────────────────────────────────────────────────────────────
-
     [Fact]
     public async Task LinkProjectToEpicWritesTheEpicPropertyAndTheEpicCollectionTogether()
     {
@@ -751,8 +711,6 @@ public class QueryGesturesTests
         Assert.Equal(ProjectId, id);
     }
 
-    // ── UnlinkAsync ───────────────────────────────────────────────────────────
-
     const string OtherProjectId = "bafyreiotherprojectaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const string OtherEpicId = "bafyreiotherepicaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -768,8 +726,6 @@ public class QueryGesturesTests
         return project;
     }
 
-    // A project has zero or one epic: the new one replaces the old, which loses
-    // the project from its collection too.
     [Fact]
     public async Task LinkProjectToAnotherEpicReplacesTheEpicAndLeavesTheOldCollection()
     {
@@ -872,7 +828,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
-    // update writes the same project link: emptying it is refused there too.
     [Fact]
     public async Task UpdateRefusesToEmptyTheProjectOfATaskAndSendsNoPatch()
     {
@@ -944,7 +899,6 @@ public class QueryGesturesTests
         Assert.Equal(ContactId, entry["objects"]![0]!.GetValue<string>());
     }
 
-    // The model v6 gives a project a contacts link, like a task and a report.
     [Fact]
     public async Task LinkAProjectToAPersonWritesTheContactLink()
     {
@@ -973,8 +927,6 @@ public class QueryGesturesTests
         },
     };
 
-    // Documents are linked from the work they serve: the link lives on the
-    // project, the task, the epic or the idea, never on the document.
     [Theory]
     [InlineData("project")]
     [InlineData("task")]
@@ -1025,14 +977,6 @@ public class QueryGesturesTests
         Assert.DoesNotContain(server.Requests, r => r.Method is "PATCH" or "DELETE");
     }
 
-    // ── ReplaceSectionAsync ─────────────────────────────────────────────────────
-    //
-    // replace_section works on the v2 block document through FakeV2Handler: one
-    // read of the blocks, one atomic PATCH of delete_block / insert_blocks ops,
-    // one markdown read to verify. The v1 server only sits behind the name
-    // resolver, which a bafy* id short-circuits, so every test expects it to see
-    // no request at all.
-
     const string ObjectPath = "/v2/spaces/space-1/objects/" + TaskId;
     const string ETag = "\"e1\"";
 
@@ -1043,15 +987,12 @@ public class QueryGesturesTests
         return block;
     }
 
-    // A v2 object read: the title as a property and the blocks in reading order.
     static string V2Doc(params JsonObject[] blocks) => new JsonObject
     {
         ["properties"] = new JsonObject { ["name"] = "Ma tâche" },
         ["blocks"] = new JsonArray(blocks.Select(b => (JsonNode)b.DeepClone()).ToArray()),
     }.ToJsonString();
 
-    // The ?format=md read, in the shape the survey measured: a JSON object whose
-    // "markdown" field holds the text.
     static string MdRead(string markdown) => new JsonObject
     {
         ["etag"] = "e2",
@@ -1060,8 +1001,6 @@ public class QueryGesturesTests
         ["markdown"] = markdown,
     }.ToJsonString();
 
-    // The three replies of a replace: the block read, the accepted write, the
-    // markdown read-back.
     static FakeV2Handler ReplaceFlow(JsonObject[] blocks, string markdownAfter, string? etag = ETag)
     {
         var handler = new FakeV2Handler();
@@ -1075,7 +1014,6 @@ public class QueryGesturesTests
     static FakeV2Handler.Seen SentPatch(FakeV2Handler handler)
         => Assert.Single(handler.Requests, r => r.Method == "PATCH");
 
-    // The ops of the single PATCH, one short line each.
     static string[] SentOps(FakeV2Handler handler)
     {
         FakeV2Handler.Seen patch = SentPatch(handler);
@@ -1091,7 +1029,6 @@ public class QueryGesturesTests
             .ToArray();
     }
 
-    // Title, a "État" section, a "Notes" section.
     static JsonObject[] ThreeSections() =>
     [
         Block("t", "heading_1", "Tâche"),
@@ -1101,15 +1038,10 @@ public class QueryGesturesTests
         Block("b1", "paragraph", "rien"),
     ];
 
-    // Anytype's markdown render: GFM hard-break trailing spaces, underscores
-    // escaped.
+    // Anytype's markdown render adds GFM hard-break trailing spaces and escapes underscores.
     const string ThreeSectionsReplaced =
         "# Tâche   \n\n## État   \nEn cours sur module\\_X.   \n\n## Notes   \nrien   ";
 
-    // A middle section: the blocks under the heading are deleted (recursively,
-    // by id), the new content is inserted as markdown right after the heading,
-    // all in one batch conditioned on the ETag of the read. The verification
-    // read compares through Anytype's escaping.
     [Fact]
     public async Task ReplaceSectionDeletesTheBlocksUnderTheHeadingAndInsertsTheContentAfterIt()
     {
@@ -1120,7 +1052,6 @@ public class QueryGesturesTests
             .ReplaceSectionAsync(TaskId, "État", "En cours sur module_X.", Ct);
 
         Assert.Equal(
-            // Inside a word the underscore is literal already: sent as written.
             ["delete a1 recursive=true", "insert after h1: En cours sur module_X."],
             SentOps(v2));
         Assert.Equal(ETag, SentPatch(v2).Header("If-Match"));
@@ -1130,11 +1061,6 @@ public class QueryGesturesTests
         Assert.Empty(server.Requests);
     }
 
-    // Measured on 2026-11-09: nested items indented by four spaces under « - »
-    // came back shifted one level down, and « _slot et slot_ » came back in
-    // italics. The content is re-indented to its parent's content column and
-    // its bare underscores escaped before it reaches the server; the render
-    // indents by four again, which the verification reads as the same nesting.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ReplaceSectionKeepsNestedItemsAtTheirLevelAndUnderscoreKeysLiteral()
@@ -1152,7 +1078,6 @@ public class QueryGesturesTests
         Assert.Equal("Section « État » remplacée dans Ma tâche (vérifié).", digest);
     }
 
-    // The verification still catches a shifted item: un.b one level too deep.
     [Fact]
     public async Task ReplaceSectionReportsANestingTheServerDidNotKeep()
     {
@@ -1166,10 +1091,6 @@ public class QueryGesturesTests
         Assert.Contains("vérification en échec", digest);
     }
 
-    // ── CreateIdeaAsync ───────────────────────────────────────────────────────
-
-    // A long idea was sent its first words as a name and its whole text as a
-    // body, so the title showed twice. An idea is a note: body only.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CreateIdeaSendsABodyAndNoName()
@@ -1189,7 +1110,6 @@ public class QueryGesturesTests
         Assert.Empty(server.Requests);
     }
 
-    // No ETag on the read means no condition on the write.
     [Fact]
     public async Task ReplaceSectionSendsNoIfMatchWhenTheReadGaveNoETag()
     {
@@ -1201,7 +1121,6 @@ public class QueryGesturesTests
         Assert.False(SentPatch(v2).HasHeader("If-Match"));
     }
 
-    // The last section runs to the end of the document.
     [Fact]
     public async Task ReplaceSectionOnTheLastSectionRunsToTheEndOfTheDocument()
     {
@@ -1220,8 +1139,6 @@ public class QueryGesturesTests
             SentOps(v2));
     }
 
-    // A section inside a column ends with the column, not with the next heading
-    // of the document: the block after the container is not in it.
     [Fact]
     public async Task ReplaceSectionInsideAColumnStopsAtTheEndOfTheContainer()
     {
@@ -1241,9 +1158,6 @@ public class QueryGesturesTests
         Assert.Equal(["delete a1 recursive=true", "insert after h1: y"], SentOps(v2));
     }
 
-    // Blocks nested deeper than the section's own level go with the sibling
-    // above: only the top-level blocks are named, and the recursive delete takes
-    // the rest.
     [Fact]
     public async Task ReplaceSectionDeletesOnlyTheTopLevelBlocksOfTheSection()
     {
@@ -1272,8 +1186,6 @@ public class QueryGesturesTests
             SentOps(v2));
     }
 
-    // Blocks nested under the heading itself (a toggle heading, say) are part of
-    // its section: they have no sibling above to be deleted with.
     [Fact]
     public async Task ReplaceSectionDeletesTheBlocksNestedUnderTheHeadingItself()
     {
@@ -1294,8 +1206,6 @@ public class QueryGesturesTests
             SentOps(v2));
     }
 
-    // A deeper heading belongs to the section and is removed with it, and the
-    // verification does not read its disappearance as loss.
     [Fact]
     public async Task ReplaceSectionRemovesADeeperHeadingInsideTheSectionAndStillVerifies()
     {
@@ -1318,8 +1228,6 @@ public class QueryGesturesTests
         Assert.Contains("(vérifié)", digest);
     }
 
-    // The next heading of the same or a higher level ends the section; a lower
-    // one does not.
     [Theory]
     [InlineData("heading_2", true)]
     [InlineData("heading_1", true)]
@@ -1344,8 +1252,6 @@ public class QueryGesturesTests
         Assert.Equal(expected, SentOps(v2));
     }
 
-    // The schema enum carries both heading_4 and header_4; the fourth level is
-    // read from either spelling.
     [Fact]
     public async Task ReplaceSectionReadsTheFourthHeadingLevelFromHeader4()
     {
@@ -1364,9 +1270,6 @@ public class QueryGesturesTests
         Assert.Equal(["delete a recursive=true", "insert after h: neuf"], SentOps(v2));
     }
 
-    // Dividers right before the next heading are layout between sections: they
-    // stay (the markdown flow deleted them), and the verification looks past
-    // them. A divider in the middle of the section is content and goes.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ReplaceSectionKeepsTheDividersRightBeforeTheNextHeading()
@@ -1399,8 +1302,6 @@ public class QueryGesturesTests
         Assert.Contains("(vérifié)", digest);
     }
 
-    // At the end of the container there is no next section to separate from, so
-    // a trailing divider is part of the section.
     [Fact]
     public async Task ReplaceSectionTakesATrailingDividerAtTheEndOfTheDocument()
     {
@@ -1420,8 +1321,6 @@ public class QueryGesturesTests
             SentOps(v2));
     }
 
-    // Anytype serves the text as markup source (`get\_task`); the caller types
-    // the heading naturally, and the match ignores case.
     [Fact]
     public async Task ReplaceSectionMatchesAnEscapedHeadingTextUnescapedAndCaseInsensitive()
     {
@@ -1438,8 +1337,6 @@ public class QueryGesturesTests
         Assert.Equal(["delete a1 recursive=true", "insert after h1: neuf"], SentOps(v2));
     }
 
-    // Blank content empties the section: deletes only, no insert (an insert of
-    // nothing is refused by the schema).
     [Theory]
     [InlineData("")]
     [InlineData("  \n ")]
@@ -1454,8 +1351,6 @@ public class QueryGesturesTests
         Assert.Contains("(vérifié)", digest);
     }
 
-    // An empty section replaced by nothing has no op to send: no write at all,
-    // and the answer still comes from the read-back.
     [Fact]
     public async Task ReplaceSectionOfAnEmptySectionWithBlankContentWritesNothing()
     {
@@ -1510,9 +1405,6 @@ public class QueryGesturesTests
         Assert.Equal(["GET"], v2.Requests.Select(r => r.Method));
     }
 
-    // If the object changed since the read, the planned deletes may no longer
-    // name this section: the server refuses the whole batch (409), and the
-    // caller is told to retry. Nothing was written, and no read-back follows.
     [Fact]
     public async Task ReplaceSectionTurnsAStaleETagIntoARetryRefusal()
     {
@@ -1530,8 +1422,6 @@ public class QueryGesturesTests
         Assert.Equal(["GET", "PATCH"], v2.Requests.Select(r => r.Method));
     }
 
-    // A section too long for one atomic batch is refused up front, rather than
-    // split into batches that would leave it half replaced.
     [Fact]
     public async Task ReplaceSectionRefusesASectionTooLongForOneBatch()
     {
@@ -1547,8 +1437,6 @@ public class QueryGesturesTests
         Assert.Equal(["GET"], v2.Requests.Select(r => r.Method));
     }
 
-    // The write is committed but the read-back still shows the old content: the
-    // gesture reports the divergence instead of claiming success.
     [Fact]
     public async Task ReplaceSectionReportsDivergenceWhenTheReadBackDoesNotConfirmTheIntent()
     {
@@ -1563,9 +1451,6 @@ public class QueryGesturesTests
             digest);
     }
 
-    // The heading after the replaced section is gone from the read-back, so its
-    // content now reads as part of the section: the lost heading is what the
-    // gesture reports, not the content mismatch it causes.
     [Fact]
     public async Task ReplaceSectionReportsALostHeadingOutsideTheSection()
     {
@@ -1580,8 +1465,6 @@ public class QueryGesturesTests
             digest);
     }
 
-    // The batch is committed when the read-back times out: the gesture says the
-    // check failed, never that the write did, so the caller does not redo it.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ReplaceSectionReportsAReadBackTimeoutAsAFailedCheck()

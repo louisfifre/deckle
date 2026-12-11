@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The supervisor's decisions against a scripted process table. The payload and
-// its staging use a real temporary folder.
 [Trait("Category", "integration")]
 public sealed class GatewaySupervisorTests : IDisposable
 {
@@ -197,7 +195,6 @@ public sealed class GatewaySupervisorTests : IDisposable
         GatewaySupervisor supervisor = Supervisor();
         supervisor.Start();
 
-        // The first start and four restarts all die at once: the ladder is spent.
         for (int spawned = 1; spawned <= 5; spawned++)
         {
             await Until(() => _processes.Spawned.Count == spawned);
@@ -370,7 +367,6 @@ public sealed class GatewaySupervisorTests : IDisposable
             return true;
         }
 
-        // The supervisor disposes its handle; the fake process lives on.
         public void Dispose() { }
     }
 }

@@ -24,8 +24,6 @@ public class AnytypeUtilityGesturesTests
         ["pagination"] = new JsonObject { ["has_more"] = false },
     };
 
-    // GET and PATCH on an object answer the object wrapped in {object:{…}}; the
-    // fake serves a canned body verbatim, so the envelope belongs to the fixture.
     private static JsonObject Enveloped(JsonObject value) => new() { ["object"] = value };
 
     [Fact]

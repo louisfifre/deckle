@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The one-line summary of a report, shared by every read that lists reports.
 [Trait("Category", "unit")]
 public class ReportLinesTests
 {

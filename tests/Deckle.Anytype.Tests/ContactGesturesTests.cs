@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Persons and companies over the v2 writer (FakeV2Handler) and the v1 property
-// list (FakeAnytypeServer) the role is looked for in. Selectors are bafy* ids,
-// so the resolver asks nothing.
 [Trait("Category", "integration")]
 public class ContactGesturesTests
 {
@@ -41,7 +38,6 @@ public class ContactGesturesTests
             new JsonObject { ["key"] = "technical", ["name"] = "Technique" }));
     }
 
-    // A space whose role is still the v5 link to a « Rôle » type, not a select.
     static void WithoutRoleSelect(FakeAnytypeServer server) =>
         server.OnListProperties(Page(new JsonObject
         {
@@ -79,8 +75,6 @@ public class ContactGesturesTests
         Assert.Contains("Rôle : Décision", digest);
     }
 
-    // A person never needs a company, and a role the space cannot hold yet
-    // does not stop the creation: the answer says it was not set.
     [Fact]
     public async Task CreatePersonWithoutACompanyAndWithoutARoleSelectStillCreatesThePerson()
     {
@@ -109,8 +103,6 @@ public class ContactGesturesTests
         Assert.Empty(v2.Requests);
     }
 
-    // The model v6 gives a person a website and an address, and a company the
-    // same coordinates as a person.
     [Fact]
     public async Task CreatePersonAlsoSendsTheWebsiteAndTheAddress()
     {

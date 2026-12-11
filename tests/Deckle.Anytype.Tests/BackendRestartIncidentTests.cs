@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// A backend that will not come back is one incident in the log: the death that
-// opens it, one mark when the streak passes the threshold, the recovery that closes
-// it. Each rung of the restart ladder stays Verbose, whatever number of them it takes.
 [Trait("Category", "observability")]
 public sealed class BackendRestartIncidentTests
 {
@@ -17,8 +14,6 @@ public sealed class BackendRestartIncidentTests
     private static string Field(EventWrittenEventArgs e, string name)
         => Convert.ToString(e.Payload![e.PayloadNames!.IndexOf(name)])!;
 
-    // What the always-on log keeps: every Warning and Error, and the events
-    // that carry the Milestone tag.
     private static bool TravelsInTheLog(EventWrittenEventArgs e)
         => e.Level <= EventLevel.Warning || (e.Tags & ObservationTags.Milestone) != 0;
 
@@ -55,14 +50,12 @@ public sealed class BackendRestartIncidentTests
         var failing = Assert.Single(logged, e => e.EventId == DeckleAnytypeSource.EvtBackendRestartsFailing);
         var recovered = Assert.Single(logged, e => e.EventId == DeckleAnytypeSource.EvtBackendRecovered);
 
-        // One id runs from the death to the recovery.
         string incident = Field(stopped, "work_id");
         Assert.NotEmpty(incident);
         Assert.Equal(incident, Field(failing, "work_id"));
         Assert.Equal(incident, Field(recovered, "work_id"));
         Assert.Equal("7", Field(recovered, "attempts"));
 
-        // Nothing else of the ladder travels: six rungs are not six log lines.
         Assert.Equal(3, logged.Length);
     }
 
@@ -129,9 +122,6 @@ public sealed class BackendRestartIncidentTests
     private static BackendReconciliationResult Unready(int pid, BackendReplacement? replacement = null)
         => new(BackendStartOutcome.TimedOut, null, "wait", "timed-out", pid, replacement);
 
-    // Eight waits on pid 52 (the startup and seven attempts) put the controlled
-    // clock at 322 s, past the five minutes of grace; the ninth call is asked to
-    // replace it.
     private static IEnumerable<BackendReconciliationResult> EightWaits()
         => Enumerable.Range(0, 8).Select(_ => Unready(52));
 
@@ -158,7 +148,6 @@ public sealed class BackendRestartIncidentTests
         Assert.True(TravelsInTheLog(ended));
         Assert.Equal("52", Field(ended, "pid"));
         Assert.Equal("322", Field(ended, "unready_s"));
-        // The id of the start that opened the incident rides to its recovery.
         var recovered = Assert.Single(
             listener.Events, e => e.EventId == DeckleAnytypeSource.EvtBackendRecovered);
         Assert.Equal("wait", Field(ended, "work_id"));
@@ -200,8 +189,6 @@ public sealed class BackendRestartIncidentTests
             listener.Events, e => e.EventId == DeckleAnytypeSource.EvtBackendWedgedServeEnded);
     }
 
-    // The identity re-check is an everyday no, not an event worth keeping: it
-    // stays Verbose, outside the always-on log, and says why without a path.
     [Fact]
     public async Task AReplaceRequestTheReconcilerDeclinesStaysVerboseAndCarriesNoPath()
     {
