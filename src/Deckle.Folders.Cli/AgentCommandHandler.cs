@@ -1,8 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// The seam of the command line: the arguments of one call in, one JSON document
-// (or the help text) on the writer, the exit code out. The module directory is
-// the Folders app's, so what is written here is what the person sees there.
 internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices services)
 {
     private const string Unknown = "unknown";

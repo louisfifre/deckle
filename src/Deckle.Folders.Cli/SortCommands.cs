@@ -1,10 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// sort --folder <folder> --apply-marks [--confirm]: the files of the folder
-// marked Delete go to the Windows Recycle Bin, with their darktable sidecars
-// (MarksApplier, the app's own step), each recoverable. Files marked Keep and
-// files without a mark are not touched. Without --confirm nothing moves: the
-// command says what would.
 internal static class SortCommands
 {
     public static object Run(CommandContext context)

@@ -2,12 +2,6 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Cli;
 
-// map --folder <folder>: what the Map tool finds in the folder, without a
-// model: each file an agent reads or runs with its kind, its length, what it
-// weighs for a model (an estimate), when an agent reads it ("read": always,
-// whenNeeded or never, as the Map's Read property), the date it was changed,
-// and the links between the files, with the totals the Map shows. Ctrl+C stops
-// the reading: what was found is printed with "stopped": true and no link.
 internal static class MapCommands
 {
     public static object Run(CommandContext context)

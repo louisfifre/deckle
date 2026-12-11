@@ -1,6 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// props get, set-text, add-label, remove-label, create.
 internal static class PropsCommands
 {
     public static object Get(CommandContext context)
@@ -69,7 +68,6 @@ internal static class PropsCommands
         return new { property = PropertyLookup.Describe(created) };
     }
 
-    // The item's value of one property after a change.
     private static object Changed(ItemPropertyStore store, string path, ItemProperty property) => new
     {
         path,
@@ -80,8 +78,6 @@ internal static class PropsCommands
     private static object[] Read(ItemPropertyStore store, string path) =>
         [.. store.Read(path).SelectMany(group => group.Properties).Select(Describe)];
 
-    // text and model for a text property, labels for the others; empty is
-    // true for a property with no value.
     private static object Describe(ItemPropertyValue value) => value.Property.Kind switch
     {
         PropertyKind.Text => new

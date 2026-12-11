@@ -1,8 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// Reads "--name value" and "--name=value" after the command's two words.
-// An input is required unless its spec says otherwise, a flag takes no value,
-// none may be given twice, and nothing else is accepted: an agent that misspells an input is told so.
 internal static class CommandLineParser
 {
     public static Dictionary<string, string> Parse(CommandSpec spec, IReadOnlyList<string> words)

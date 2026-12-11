@@ -2,11 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Folders.Cli;
 
-// sizes --folder <folder> [--top N]: the folder measured with the Sizes tool's
-// own engine (SizeScan): the total, the loose files, each sub-folder with its
-// size and its share of the total, and the N heaviest files beneath it with
-// the folder that holds each. Ctrl+C stops the measuring: what was measured
-// is printed with "state": "cancelled".
 internal static class SizesCommands
 {
     private const int DefaultTop = 6;

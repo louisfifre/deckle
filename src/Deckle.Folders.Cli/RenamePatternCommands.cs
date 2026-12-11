@@ -3,17 +3,6 @@ using System.Text;
 
 namespace Deckle.Folders.Cli;
 
-// rename pattern --folder <folder> --files a,b --pattern "<text>" [--start 1]
-// [--digits 1] [--confirm]: the named files of a folder renamed by a text with
-// tokens, the plan first, the renaming only with --confirm (on a second call),
-// as rename apply does. The marks, descriptions, labels and properties of each
-// file follow it (PhotoRenamer.Execute, the app's own step).
-//
-// Tokens: {name} the name without its extension, {ext} the extension without
-// its dot, {date} the date taken, else the date modified, as yyyy-MM-dd, {n} a
-// counter that starts at --start and goes up by one per file, in the order the
-// files are named, written on at least --digits digits. A pattern without {ext}
-// keeps each file's extension at the end.
 internal static class RenamePatternCommands
 {
     public static object Run(CommandContext context)
@@ -62,7 +51,6 @@ internal static class RenamePatternCommands
         return value;
     }
 
-    // Every {token} is one of the four, every brace closes.
     private static void Check(string pattern)
     {
         if (pattern.Trim().Length == 0) throw new CommandFailure("Error.NotRenamed", "Reason.PatternEmpty");

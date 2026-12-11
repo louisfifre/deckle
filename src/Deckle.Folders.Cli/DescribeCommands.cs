@@ -1,12 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// describe --path <photo> | --folder <folder>: the photos are described by the
-// local model the app uses (the same stored choice), one at a time through the
-// app's own queue, and each description is stored as written by the model.
-// A photo named by --path is described again even if it has a description
-// ("Describe again"); a folder's run skips the photos described already, as
-// "Describe the folder" does. Progress goes out as {"done":n,"total":m} lines
-// before the final document.
 internal static class DescribeCommands
 {
     public static object Run(CommandContext context)
@@ -48,8 +41,6 @@ internal static class DescribeCommands
         using var queue = new PhotoDescriptionQueue(kit.Describer);
         var store = new ItemDescriptionStore(context.ModuleDirectory, folder);
 
-        // The run raises Changed on the queue's thread; a line is written only
-        // when the count moved.
         int last = -1;
         object gate = new();
         void Report(PhotoDescriptionRun run)

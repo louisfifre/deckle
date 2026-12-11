@@ -1,6 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// labels list.
 internal static class LabelsCommands
 {
     public static object List(CommandContext context)

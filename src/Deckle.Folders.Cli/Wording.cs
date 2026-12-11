@@ -3,8 +3,6 @@ using System.Resources;
 
 namespace Deckle.Folders.Cli;
 
-// The wording catalog: every sentence an agent reads, English, in
-// Strings/Wording.resx under a stable key.
 internal static class Wording
 {
     private static readonly ResourceManager Catalog =
