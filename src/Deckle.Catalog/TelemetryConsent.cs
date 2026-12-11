@@ -4,15 +4,6 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Catalog;
 
-// ── TelemetryConsent ──────────────────────────────────────────────────────────
-//
-// Delegate slots for the telemetry consent dialogs. The dialogs live in
-// Deckle.Settings; the App wires them at boot, and module manifests pass the
-// Request* invokers to Setting.confirmOnEnable, so a module opt-in gates on
-// consent without referencing the shell.
-//
-// An unwired slot denies (returns false): a telemetry opt-in never enables
-// without a wired consent, as in tests or previews with no shell.
 public static class TelemetryConsent
 {
     public static Func<XamlRoot, Task<bool>>? ApplicationLog { get; set; }

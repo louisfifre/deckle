@@ -3,13 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Catalog;
 
-// The name the active keyboard layout gives a scancode, for display only.
-//
-// GetKeyNameTextW reads the scancode from bits 16-23 of a WM_KEYDOWN-shaped
-// lParam and the extended-key flag from bit 24, so a HotkeyChord scancode
-// (0xE000 | sc for extended keys) is unpacked into that form. The name follows
-// the layout of the calling thread: the key left of "1" reads ` on QWERTY US
-// and ² on AZERTY FR, which is what the user sees on the keycap.
+// GetKeyNameTextW reads the scancode from lParam bits 16-23 and the extended flag from bit 24; the name follows the layout.
 internal static class HotkeyKeyNames
 {
     private const uint ExtendedPrefix = 0xE000;
@@ -22,8 +16,6 @@ internal static class HotkeyKeyNames
         var buffer = new char[64];
         int length = GetKeyNameTextW(lParam, buffer, buffer.Length);
 
-        // Zero means the layout has no name for this scancode: show the raw code
-        // rather than an empty button.
         return length > 0 ? new string(buffer, 0, length) : $"Key 0x{scanCode:X2}";
     }
 

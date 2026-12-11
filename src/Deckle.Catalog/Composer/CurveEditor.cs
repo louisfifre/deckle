@@ -16,88 +16,35 @@ using Deckle.Localization;
 
 namespace Deckle.Catalog;
 
-// ── CurveEditor ───────────────────────────────────────────────────────────────
-//
-// The one curve component of the settings surfaces: a plot of a two-point
-// cubic Bézier with its two draggable control points, taking the width it is
-// given, and a legend: the frame's own values when the owner fills the Legend
-// slot (the cut's four anchors), then the four control points as fields in a
-// two-by-two grid, then the
-// owner's LegendAfter values and its LegendTrailing slot (the reset).
-//
-// Two layouts from one frame (CurveFrame). With axes, the plot spans the data
-// space (rulers on "nice" steps, unit labels, dashed guides at the box's edges),
-// the unit square sits where the frame puts it — the dictation's decay from the
-// ramp start to the ramp end — and the plot is compact (a 360 px column) with
-// the owner's sentence (Summary) under it, and its values beside it while the
-// width allows, under it when it does not. An optional PlotFooter view at
-// another scale (the pause strip) sits in a frame of its own under both, with
-// the values that belong to it (LegendAfter). With EndpointLimits the square's two
-// fixed corners get handles of their own that move the frame (the endpoints
-// partial). Without axes, the plot is the unit square alone, square, the
-// Ambient brightness response, with the legend beside it, or under it below a
-// comfortable width. A dashed reference shows the straight line between the
-// fixed endpoints, two faint stems tie each endpoint to its control point, and
-// an optional floor guide draws a level the engine holds.
-//
-// Writes follow the gesture rule: a handle moves the drawing while it is dragged
-// and writes at its release; a field writes at its commit; an arrow key on a
-// focused handle nudges by a step and writes at once. X stays in [0,1] so the
-// curve remains a function; Y may overshoot by a quarter when AllowOutside is
-// set. The plot has no fill or frame of its own: it floats on its host's
-// surface, its y labels flush with the host's text edge. The drawing is a tree
-// of XAML shapes updated in place on every change, with no Win2D.
 public sealed partial class CurveEditor : UserControl
 {
     private const int SampleCount = 96;
     private const double HandleSize = 24.0;
     private const double HandleRadius = HandleSize / 2.0;
-    // The plot floats on its host's surface: no fill, no frame, and no margin
-    // beyond what its own labels need. The gutter is the y labels' column (they
-    // start flush at the control's left edge, the edge of the card's text); the
-    // top pad is half a label's height so the top label starts at the edge, the
-    // bottom gutter is the x tick plus its label, and the right pad is half the
-    // last x label's width, so the labels' ink is what fills the box.
     private const double GutterLeft = 36.0;
     private const double GutterBottom = 24.0;
     private const double PadTop = 8.0;
     private const double PadRight = 14.0;
     private const double Pad = 0.0;
 
-    // Where an axes plot's data area starts and ends inside the editor, so a
-    // PlotFooter view at another scale can share its edges.
     public const double DataLeftInset = GutterLeft;
     public const double DataRightInset = PadRight;
     private const double SquareSide = 220.0;
-    // The compact axes plot: a column of this width (smaller when the room is)
-    // instead of the card's full width.
     private const double PlotColumnWidth = 360.0;
     private const double CompactPlotHeight = 210.0;
     private const double StackBelowWidth = 560.0;
     private const double AxisLegendWidth = 120.0;
     private const double Outside = 0.25;
 
-    // Every field of the legend, the owner's frame values and the four control
-    // points alike, takes this one width, in columns of this one width, at this
-    // one spacing (FieldGrid). Two widths and two layouts had put the second
-    // column 16 px apart from one block to the next (2026-11-07 review). 112
-    // fits a three-digit value with the compact spin buttons.
     public const double FieldWidth = 112.0;
     private const double FieldColumnGap = 12.0;
     private const double FieldRowGap = 8.0;
 
-    // The gap between the plot and the legend when the legend moves under it.
     private const double StackedRowGap = 12.0;
 
-    // The legend's blocks (the owner's frame values, the control points, the
-    // owner's values after them): a column gap between blocks laid side by side
-    // under an axes plot, the stacked gap when they no longer fit one row.
     private const double BlockColumnGap = 32.0;
     private const double BlockRowGap = 16.0;
 
-    // The plot's height when it follows the page (ViewportShare): never so low
-    // that the rulers crowd the curve, never so tall that the values under it
-    // leave the window on a large screen.
     private const double MinShareHeight = 240.0;
     private const double MaxShareHeight = 560.0;
 
@@ -106,13 +53,9 @@ public sealed partial class CurveEditor : UserControl
     private readonly StackPanel _legend = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly StackPanel _legendAfter = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly StackPanel _trailing = new() { Orientation = Orientation.Horizontal, Spacing = 4, Visibility = Visibility.Collapsed };
-    // The pause view's own frame: a bordered surface under the curve block, so the
-    // zoomed view reads as a second instrument and not as part of the main plot.
-    // It holds the owner's footer view, then the values that belong to it.
     private readonly Border _footer = new() { Visibility = Visibility.Collapsed };
     private readonly StackPanel _footerStack = new() { Spacing = 12 };
     private UIElement? _footerContent;
-    // The plot with the live sentence under it, one column.
     private readonly StackPanel _plotColumn = new();
     private readonly TextBlock _summary = new()
     {
@@ -141,10 +84,6 @@ public sealed partial class CurveEditor : UserControl
     private readonly FrameworkElement _xLegendItem, _yLegendItem;
     private readonly NumberBox _x1Box, _y1Box, _x2Box, _y2Box;
 
-    // The handle positions while a drag is in flight, in unit coordinates; the
-    // dependency properties are written at the release. The pointer's own
-    // position is kept unsnapped (_dragPixel), so a slow drag whose every step
-    // is smaller than a hundredth still adds up instead of snapping back.
     private double _dragX1, _dragY1, _dragX2, _dragY2;
     private Point _dragPixel;
     private bool _dragging;
@@ -180,31 +119,24 @@ public sealed partial class CurveEditor : UserControl
         _plot.Children.Add(_curve);
         _plot.Children.Add(_stem1);
         _plot.Children.Add(_stem2);
-        // The endpoints under the control points: where both meet, the smaller,
-        // off-curve handle stays the one on top.
         _plot.Children.Add(_originHandle);
         _plot.Children.Add(_endHandle);
         _plot.Children.Add(_handle1);
         _plot.Children.Add(_handle2);
         _plot.SizeChanged += (_, _) => Redraw();
 
-        // The plot's host: a bare sizing box, with no brush, so the drawing floats
-        // on whatever surface (a settings card, a page) carries the editor.
         _plotFrame = new Border
         {
             Height = WideHeight,
             Child = _plot,
         };
 
-        // The four fields: x1 y1 over x2 y2, each with a caption.
         _x1Box = BuildField();
         _y1Box = BuildField();
         _x2Box = BuildField();
         _y2Box = BuildField();
         BuildFieldGrid();
 
-        // The axis legend: what x and y mean, in a small column to the right of
-        // the control points. Empty until the owner names an axis.
         _axisLegend.Width = AxisLegendWidth;
         _axisLegend.Visibility = Visibility.Collapsed;
         _xLegendItem = BuildLegendItem("x", _xLegendName);
@@ -218,19 +150,12 @@ public sealed partial class CurveEditor : UserControl
         _pointsRow.Children.Add(_fields);
         _pointsRow.Children.Add(_axisLegend);
 
-        // The legend: the owner's frame values first, the control points (and
-        // the axis legend beside them), the owner's values after them, then the
-        // trailing slot (the composer's reset). Reflow lays them out.
         _side.Children.Add(_legend);
         _side.Children.Add(_pointsRow);
         _side.Children.Add(_legendAfter);
         _afterHost = _side;
         _side.Children.Add(_trailing);
 
-        // Rows and columns are Reflow's: it declares only those that hold a
-        // visible element, since a WinUI Grid pays its spacing even before an
-        // empty row (the 12 px of void the 2026-11-07 review measured under the
-        // plot).
         _summary.Style = Application.Current.Resources["BodyTextBlockStyle"] as Style;
         _plotColumn.Children.Add(_plotFrame);
         _plotColumn.Children.Add(_summary);
@@ -255,8 +180,6 @@ public sealed partial class CurveEditor : UserControl
         Unloaded += (_, _) => DetachViewport();
     }
 
-    // ── Properties ───────────────────────────────────────────────────────────
-
     public static readonly DependencyProperty X1Property = DependencyProperty.Register(
         nameof(X1), typeof(double), typeof(CurveEditor), new PropertyMetadata(0.42, OnPointChanged));
     public static readonly DependencyProperty Y1Property = DependencyProperty.Register(
@@ -271,7 +194,6 @@ public sealed partial class CurveEditor : UserControl
     public double X2 { get => (double)GetValue(X2Property); set => SetValue(X2Property, value); }
     public double Y2 { get => (double)GetValue(Y2Property); set => SetValue(Y2Property, value); }
 
-    // The four values as one record, the currency of the Curve setting.
     public CurvePoints Points
     {
         get => new(X1, Y1, X2, Y2);
@@ -292,7 +214,6 @@ public sealed partial class CurveEditor : UserControl
         nameof(Frame), typeof(CurveFrame), typeof(CurveEditor),
         new PropertyMetadata(CurveFrame.Unit, (d, _) => ((CurveEditor)d).OnFrameChanged()));
 
-    // Where the unit square sits and whether the plot carries axes.
     public CurveFrame Frame
     {
         get => (CurveFrame?)GetValue(FrameProperty) ?? CurveFrame.Unit;
@@ -303,7 +224,6 @@ public sealed partial class CurveEditor : UserControl
         nameof(Floor), typeof(double?), typeof(CurveEditor),
         new PropertyMetadata(null, (d, _) => ((CurveEditor)d).Redraw()));
 
-    // An optional level in data y the engine holds, drawn as a dashed guide.
     public double? Floor
     {
         get => (double?)GetValue(FloorProperty);
@@ -314,7 +234,6 @@ public sealed partial class CurveEditor : UserControl
         nameof(AllowOutside), typeof(bool), typeof(CurveEditor),
         new PropertyMetadata(false, (d, _) => ((CurveEditor)d).ApplyFieldBounds()));
 
-    // Lets a handle's Y leave [0,1] by a quarter.
     public bool AllowOutside
     {
         get => (bool)GetValue(AllowOutsideProperty);
@@ -328,9 +247,6 @@ public sealed partial class CurveEditor : UserControl
         nameof(YAxisLegend), typeof(string), typeof(CurveEditor),
         new PropertyMetadata(null, (d, _) => ((CurveEditor)d).ApplyAxisLegend()));
 
-    // What each axis stands for, in a few words ("Utterance length"). Shown as a
-    // small legend beside the control points, never on the plot; an unset one
-    // draws nothing, and with both unset the legend takes no room.
     public string? XAxisLegend
     {
         get => (string?)GetValue(XAxisLegendProperty);
@@ -345,9 +261,6 @@ public sealed partial class CurveEditor : UserControl
 
     private double _wideHeight = CompactPlotHeight;
 
-    // The plot's height when the frame carries axes: compact, beside its values
-    // (2026-11-07 review: the full-width plot was far too big). A plain
-    // property, set once by the owner after construction: nothing binds it.
     public double WideHeight
     {
         get => _wideHeight;
@@ -361,11 +274,6 @@ public sealed partial class CurveEditor : UserControl
     private double _viewportShare;
     private ScrollViewer? _viewport;
 
-    // When above zero, the axes plot's height follows the page instead of
-    // WideHeight: this share of the visible height of the nearest ScrollViewer
-    // around the editor, between MinShareHeight and MaxShareHeight, so the plot
-    // takes most of the window on the page where it is the instrument. Zero
-    // keeps WideHeight. A plain property, set once by the owner.
     public double ViewportShare
     {
         get => _viewportShare;
@@ -377,21 +285,12 @@ public sealed partial class CurveEditor : UserControl
         }
     }
 
-    // The slot above the control points for the values that frame the curve. The
-    // owner fills it with fields it builds and wires itself; empty takes no room.
     public Panel Legend => _legend;
 
-    // The slot after the control points, for the owner's values that belong to
-    // a view under the plot (the pause strip's two durations). Empty takes no
-    // room.
     public Panel LegendAfter => _legendAfter;
 
-    // The slot that ends the legend's row, at its trailing edge (the composer's
-    // reset, beside the values it restores). Empty takes no room.
     public Panel LegendTrailing => _trailing;
 
-    // A view under the plot at another scale, between the plot and the legend
-    // (the pause strip). Null takes no room. The owner builds and wires it.
     public UIElement? PlotFooter
     {
         get => _footerContent;
@@ -404,8 +303,6 @@ public sealed partial class CurveEditor : UserControl
         }
     }
 
-    // The sentence that reads the current values, under the plot and re-set by
-    // the owner whenever they change; null or empty takes no room.
     public string? Summary
     {
         get => _summary.Text;
@@ -416,15 +313,9 @@ public sealed partial class CurveEditor : UserControl
         }
     }
 
-    // Caption over a field, the form the four control points use, so an owner's
-    // legend field looks like them. The field takes the legend's one width; a
-    // caption longer than the column ends in an ellipsis rather than widening
-    // it, so the columns of every block stay aligned.
     public static FrameworkElement LabelledField(string caption, FrameworkElement field)
     {
         field.Width = FieldWidth;
-        // The caption is a sibling TextBlock, not the field's own label: the
-        // field carries it as its accessible name.
         AutomationProperties.SetName(field, caption);
         var stack = new StackPanel { Spacing = 4 };
         stack.Children.Add(new TextBlock
@@ -437,11 +328,6 @@ public sealed partial class CurveEditor : UserControl
         return stack;
     }
 
-    // The legend's one grid: fields two to a row, in columns of FieldWidth, at
-    // the same spacing for the owner's block and the control points, so the
-    // second column starts at the same x in both. Fixed columns, not Auto: an
-    // Auto column follows its widest child, and the two blocks hold different
-    // children.
     public static Grid FieldGrid(IReadOnlyList<FrameworkElement> fields)
     {
         var grid = new Grid { ColumnSpacing = FieldColumnGap, RowSpacing = FieldRowGap };
@@ -490,8 +376,6 @@ public sealed partial class CurveEditor : UserControl
         if (_plotFrame.Height != height) _plotFrame.Height = height;
     }
 
-    // The nearest ScrollViewer around the editor, the page's: its visible height
-    // is what "most of the window" means for a page that scrolls.
     private void AttachViewport()
     {
         DetachViewport();
@@ -511,8 +395,6 @@ public sealed partial class CurveEditor : UserControl
 
     private void OnViewportSizeChanged(object sender, SizeChangedEventArgs e) => ApplyPlotHeight();
 
-    // ── Layout ───────────────────────────────────────────────────────────────
-
     private void ApplyAxisLegend()
     {
         bool hasX = !string.IsNullOrWhiteSpace(XAxisLegend);
@@ -522,12 +404,9 @@ public sealed partial class CurveEditor : UserControl
         _xLegendItem.Visibility = hasX ? Visibility.Visible : Visibility.Collapsed;
         _yLegendItem.Visibility = hasY ? Visibility.Visible : Visibility.Collapsed;
         _axisLegend.Visibility = hasX || hasY ? Visibility.Visible : Visibility.Collapsed;
-        // The legend widens the side column, so the stacking threshold follows.
         Reflow(ActualWidth);
     }
 
-    // One legend entry: the axis letter as a quiet caption over its name.
-    // The brushes are set by ApplyBrushes, so they follow the theme.
     private FrameworkElement BuildLegendItem(string axis, TextBlock name)
     {
         Style? caption = Application.Current.Resources["CaptionTextBlockStyle"] as Style;
@@ -541,14 +420,6 @@ public sealed partial class CurveEditor : UserControl
         return stack;
     }
 
-    // Three layouts. With axes (the cut curve), the plot takes the full width,
-    // the footer view sits under it, and the legend under both: its blocks side
-    // by side when they fit the width, stacked when they do not, the trailing
-    // slot at the row's end. Without axes (the square), the legend sits beside
-    // the plot, or under it below a comfortable width, as before. Only rows and
-    // columns that hold a visible element are declared (a Grid pays its spacing
-    // even before an empty one), and nothing is rebuilt when the layout is the
-    // one already in place.
     private (bool Axes, bool Stack, bool Footer, bool Legend, bool After, bool Trailing) _layout;
     private bool _laidOut;
     private Panel _afterHost = null!;
@@ -566,8 +437,6 @@ public sealed partial class CurveEditor : UserControl
             ? width > 0 && PlotColumnWidth + _root.ColumnSpacing + SideWidth() > width
             : width > 0 && width < StackBelowWidth + (_axisLegend.Visibility == Visibility.Visible ? AxisLegendWidth + 24 : 0);
 
-        // The plot column's width: a compact plot, never wider than the room.
-        // Set on every pass, since it follows the width while stacked.
         _plotColumn.HorizontalAlignment = HorizontalAlignment.Left;
         _plotColumn.Width = axes ? (width > 0 ? Math.Min(width, PlotColumnWidth) : PlotColumnWidth) : double.NaN;
 
@@ -576,12 +445,9 @@ public sealed partial class CurveEditor : UserControl
         _layout = layout;
         _laidOut = true;
 
-        // With a footer on an axes plot, the values of the footer's view live in
-        // its frame; otherwise they follow the control points in the legend.
         Panel afterHost = axes && footer ? _footerStack : _side;
         if (!ReferenceEquals(_afterHost, afterHost))
         {
-            // Tracked in a field: a WinRT Parent is not reference-comparable.
             _afterHost.Children.Remove(_legendAfter);
             afterHost.Children.Add(_legendAfter);
             _afterHost = afterHost;
@@ -591,8 +457,6 @@ public sealed partial class CurveEditor : UserControl
         _root.ColumnDefinitions.Clear();
         if (axes)
         {
-            // The plot column, then the values beside it while there is room or
-            // under it when there is not, and the footer's frame below both.
             _root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             if (!stack) _root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             int span = stack ? 1 : 2;
@@ -615,14 +479,10 @@ public sealed partial class CurveEditor : UserControl
             else { Place(_root, _side, 0, 1); Grid.SetRowSpan(_side, row); }
             for (int i = 0; i < row; i++) _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         }
-        // Top in every layout: centred beside a tall plot, the fields floated
-        // mid-height with nothing to align to (2026-10-14).
         _side.VerticalAlignment = VerticalAlignment.Top;
         LayoutLegend(horizontal: false, stretch: false);
     }
 
-    // The legend's blocks in one row (each block a column, a star column
-    // before the trailing slot so it hugs the edge) or one column.
     private void LayoutLegend(bool horizontal, bool stretch)
     {
         _side.RowDefinitions.Clear();
@@ -673,8 +533,6 @@ public sealed partial class CurveEditor : UserControl
         }
     }
 
-    // What the values beside the plot need: the widest of their blocks, measured
-    // unconstrained, which decides whether they fit next to the plot.
     private double SideWidth()
     {
         double widest = 0;
@@ -697,7 +555,6 @@ public sealed partial class CurveEditor : UserControl
 
     private static Visibility Shown(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
-    // The control points in the legend's one grid.
     private void BuildFieldGrid()
     {
         _fields.Children.Add(FieldGrid(
@@ -731,8 +588,6 @@ public sealed partial class CurveEditor : UserControl
                 },
             },
         };
-        // A field writes at its commit (Enter, focus loss, an arrow click), which
-        // is what ValueChanged means on a NumberBox.
         box.ValueChanged += (_, _) => OnFieldCommitted();
         return box;
     }
@@ -770,8 +625,6 @@ public sealed partial class CurveEditor : UserControl
         Commit(Snap(_x1Box.Value), Snap(_y1Box.Value), Snap(_x2Box.Value), Snap(_y2Box.Value));
     }
 
-    // ── Handles ──────────────────────────────────────────────────────────────
-
     private Thumb BuildHandle(bool first)
     {
         var thumb = new Thumb
@@ -785,9 +638,6 @@ public sealed partial class CurveEditor : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
             thumb, Loc.Format("CurveEditor_ControlPoint_Format", first ? 1 : 2));
 
-        // The handle's look: an accent dot of 14 px with a ring in the base
-        // background colour so it reads as floating over the curve, in a 24 px
-        // target. A template needs XAML, so this one is read from a string.
         const string template =
             "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
             "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Thumb'>" +
@@ -840,8 +690,6 @@ public sealed partial class CurveEditor : UserControl
             default: return;
         }
         e.Handled = true;
-        // Up moves the handle toward the end's level, whatever way the frame
-        // points, so the key follows the drawing.
         double x1 = X1, y1 = Y1, x2 = X2, y2 = Y2;
         if (first) { x1 = Snap(Math.Clamp(x1 + dx, 0, 1)); y1 = Snap(ClampY(y1 + dy)); }
         else { x2 = Snap(Math.Clamp(x2 + dx, 0, 1)); y2 = Snap(ClampY(y2 + dy)); }
@@ -861,14 +709,8 @@ public sealed partial class CurveEditor : UserControl
 
     private double ClampY(double v) => AllowOutside ? Math.Clamp(v, -Outside, 1 + Outside) : Math.Clamp(v, 0, 1);
 
-    // The hundredth the fields step on, so a dragged value reads as 0.42, not
-    // 0.4237.
     private static double Snap(double v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-    // ── Drawing ──────────────────────────────────────────────────────────────
-
-    // The pixel frame of the plot, derived from the current size and the frame,
-    // shared by the drawing, the handle placement and the drag so all agree.
     private readonly struct PlotRect
     {
         public readonly bool Valid;
@@ -904,8 +746,6 @@ public sealed partial class CurveEditor : UserControl
             => ((p.X - Left) / (Right - Left) * XMax, (Bottom - p.Y) / (Bottom - Top) * YMax);
     }
 
-    // The frame as drawn: the one an endpoint drag is moving while it is in
-    // flight, the owner's otherwise.
     private CurveFrame DrawnFrame => _frameDrag ?? Frame;
 
     private PlotRect Geometry() => new(_plot.ActualWidth, _plot.ActualHeight, DrawnFrame);
@@ -919,11 +759,9 @@ public sealed partial class CurveEditor : UserControl
         double x2 = _dragging ? _dragX2 : X2, y2 = _dragging ? _dragY2 : Y2;
         var curve = new CubicBezier(x1, y1, x2, y2);
 
-        // The reference: the straight line between the fixed endpoints.
         Point p0 = g.FromUnit(0, 0), p3 = g.FromUnit(1, 1);
         SetLine(_reference, p0, p3);
 
-        // The curve across the whole data span: held before and after the box.
         _curve.Points.Clear();
         for (int i = 0; i <= SampleCount; i++)
         {
@@ -932,7 +770,6 @@ public sealed partial class CurveEditor : UserControl
             _curve.Points.Add(new Point(g.MapX(x), g.MapY(y)));
         }
 
-        // Stems and handles.
         Point h1 = g.FromUnit(x1, y1), h2 = g.FromUnit(x2, y2);
         SetLine(_stem1, p0, h1);
         SetLine(_stem2, p3, h2);
@@ -942,7 +779,6 @@ public sealed partial class CurveEditor : UserControl
         Canvas.SetTop(_handle2, h2.Y - HandleRadius);
         PlaceEndpoints(g, p0, p3);
 
-        // The floor guide.
         if (Floor is double floor)
         {
             double fy = g.MapY(floor);
@@ -954,7 +790,6 @@ public sealed partial class CurveEditor : UserControl
             _floor.Visibility = Visibility.Collapsed;
         }
 
-        // The box guides and the rulers, in the wide layout only.
         foreach (FrameworkElement ruler in _rulers) _plot.Children.Remove(ruler);
         _rulers.Clear();
         if (g.Frame.Axes)
@@ -1015,7 +850,6 @@ public sealed partial class CurveEditor : UserControl
 
     private void AddRuler(FrameworkElement element)
     {
-        // Rulers sit under everything else: inserted at the front of the canvas.
         _plot.Children.Insert(0, element);
         _rulers.Add(element);
     }

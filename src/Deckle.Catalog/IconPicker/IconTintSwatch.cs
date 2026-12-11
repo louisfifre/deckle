@@ -7,9 +7,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Catalog;
 
-// One colour tile of the picker: a rounded square of the tint, as Windows
-// Settings draws its accent swatches. Redrawn when the theme or Windows'
-// accent colour changes, like IconChoiceView.
 internal sealed partial class IconTintSwatch : UserControl
 {
     private const double Side = 24;
@@ -44,8 +41,6 @@ internal sealed partial class IconTintSwatch : UserControl
     private void Render()
     {
         _square.Background = IconTintPalette.For(_tint, ActualTheme).Fill;
-        // The thin edge every Windows swatch has, so a tint close to the
-        // background still shows its square.
         _square.BorderBrush = Application.Current.Resources.TryGetValue("ControlStrokeColorDefaultBrush", out object? edge)
             ? edge as Brush
             : null;

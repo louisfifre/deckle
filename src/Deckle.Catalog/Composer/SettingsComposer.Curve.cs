@@ -10,27 +10,6 @@ namespace Deckle.Catalog;
 
 public sealed partial class SettingsComposer
 {
-    // The curve block: the one CurveEditor hosted vertically in the card, full
-    // width, with the Default-gated trailing reset shared with Path and Editor.
-    // The editor writes through the descriptor's setter when a gesture ends (a
-    // handle's release, a field's commit, a key nudge), never per tick, so the
-    // gesture rule holds here as for a slider. The frame and the sentence are
-    // re-read on every refresh, so the plot follows the anchors that set its
-    // bounds and the description says what the current points do.
-    //
-    // The anchors (CurveArgs.Anchors) are the frame's values as fields in the
-    // editor's legend: the doctrine's curve exception puts a curve's values in
-    // fields beside the drawing, which is also how a screen reader edits them.
-    // An anchor with a Role is also moved in the drawing, by the endpoint handle
-    // of the frame coordinate it stands for, and written at the handle's release.
-    // Each writes at its commit; the ones with a Default join the card's reset
-    // and dirtiness, so the one wheel restores the curve and its frame.
-    //
-    // On an axes frame the curve is its page's instrument (2026-11-07): the plot
-    // takes the card's full width and half the page's visible height, the pause
-    // strip (CurveArgs.Pause) sits under it with its two durations, whose fields
-    // follow the control points, and the reset ends the legend's row instead of
-    // a column beside the plot, so the drawing has even margins.
     private void BuildCurve(SettingsCard card, SettingDescriptor s)
     {
         var args = (CurveArgs)s.Args!;
@@ -46,10 +25,6 @@ public sealed partial class SettingsComposer
             Points = AsPoints(s.GetValue()),
         };
 
-        // A curve that describes itself carries its sentence under the plot, so
-        // the card's own header and description would only repeat it above the
-        // section's title (2026-11-07 review: the second header is removed). The
-        // card keeps its name for a screen reader through the editor.
         if (args.Describe is not null)
         {
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(editor, ResolveHeader(s.LabelKey));
@@ -68,8 +43,6 @@ public sealed partial class SettingsComposer
         var defaultedAnchors = new List<CurveAnchor>();
         if (args.Anchors is { Count: > 0 } anchors)
         {
-            // The legend's one grid, the one the control points take under them,
-            // so both blocks share their width and their columns.
             var fields = new List<FrameworkElement>();
             foreach (CurveAnchor anchor in anchors)
             {
@@ -132,11 +105,6 @@ public sealed partial class SettingsComposer
         });
     }
 
-    // A legend field: the anchor's header as caption, its description as tooltip,
-    // a NumberBox at the magnitude grain of its range, at the legend's one width
-    // (CurveEditor.LabelledField sets it). The box writes at its
-    // commit (ValueChanged on a NumberBox) and is re-read on every refresh under
-    // the model-sync guard, like a Magnitude card's field.
     private FrameworkElement BuildAnchorField(CurveAnchor anchor, List<Action> refreshers)
     {
         double step = MagnitudeGrain.StepFor(anchor.Minimum, anchor.Maximum, anchor.Integer);
@@ -163,8 +131,6 @@ public sealed partial class SettingsComposer
         box.ValueChanged += (_, e) =>
         {
             if (_syncingFromModel) return;
-            // A cleared field never persists: NaN is left for the refresh to
-            // overwrite with the model's value.
             if (double.IsNaN(e.NewValue)) return;
             anchor.Set(Math.Clamp(e.NewValue, anchor.Minimum, anchor.Maximum));
         };
@@ -178,10 +144,6 @@ public sealed partial class SettingsComposer
         return CurveEditor.LabelledField(ResolveHeader(anchor.LabelKey), box);
     }
 
-    // The endpoint handles of the anchors that carry a Role: each axis takes
-    // its anchor's bounds and its field's grain, each handle is named by its
-    // anchors' captions, and a moved frame writes back every anchor it changed,
-    // clamped as its field would clamp it. No anchor with a Role, no handle.
     private void BindEndpoints(CurveEditor editor, IReadOnlyList<CurveAnchor> anchors)
     {
         CurveAnchor? Find(CurveAnchorRole role)
@@ -224,8 +186,6 @@ public sealed partial class SettingsComposer
         }
     }
 
-    // The pause strip and its two handles, each bounded and grained as its
-    // field, each writing at its release or arrow key.
     private PauseStrip BuildPauseStrip(PauseStripArgs pause)
     {
         var strip = new PauseStrip(new PauseStripText(
@@ -237,8 +197,6 @@ public sealed partial class SettingsComposer
             MinimumSpeechName: ResolveHeader(pause.MinimumSpeech.LabelKey),
             MarginName: ResolveHeader(pause.Margin.LabelKey)))
         {
-            // The strip has a frame of its own now, so it no longer shares the
-            // curve's edges; the insets leave room for the ruler's end labels.
             LeftInset = 24,
             RightInset = 24,
             MinimumSpeechLimit = Limit(pause.MinimumSpeech)!,
@@ -260,13 +218,10 @@ public sealed partial class SettingsComposer
         return strip;
     }
 
-    // An anchor's bounds with its field's grain, the step a handle lands on.
     private static AxisLimit? Limit(CurveAnchor? anchor) => anchor is null
         ? null
         : new AxisLimit(anchor.Minimum, anchor.Maximum, MagnitudeGrain.StepFor(anchor.Minimum, anchor.Maximum, anchor.Integer));
 
-    // A named entry of a module's strings beside a label's Header, such as
-    // "<LabelKey>/Kept"; the composer's own strings when no module is set.
     private string ResolveEntry(string labelKey, string entry)
         => _module is null ? Loc.Get($"{labelKey}/{entry}") : Loc.GetFrom(_module, $"{labelKey}/{entry}");
 

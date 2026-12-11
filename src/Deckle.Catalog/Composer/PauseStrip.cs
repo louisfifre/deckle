@@ -13,9 +13,6 @@ using Windows.System;
 
 namespace Deckle.Catalog;
 
-// The words of the pause strip, resolved by its owner from the module's
-// strings: the caption over the strip, the four labels drawn on it, and the
-// accessible names of its two handles (the fields' captions).
 public sealed record PauseStripText(
     string Caption,
     string MinimumSpeech,
@@ -25,24 +22,6 @@ public sealed record PauseStripText(
     string MinimumSpeechName,
     string MarginName);
 
-// ── PauseStrip ────────────────────────────────────────────────────────────────
-//
-// One pause, zoomed: the end of an utterance at the scale of a word, under the
-// cut curve whose axis (0 to ~140 s) is too coarse for it. A voiced burst, then
-// the pause after it: the part kept with the utterance (the cut margin), the
-// part dropped, and the cut, placed at the shortest pause that cuts (the
-// curve's minimum wait, read here, moved on the curve). A bracket over the
-// burst's start is the minimum speech: a burst shorter than it is a blip, and
-// the burst greys when the bracket is dragged past its end. A ruler in seconds
-// under the lane says the zoom, so the strip never passes for the curve's axis.
-//
-// Two handles, the minimum speech's and the margin's, the bracket's and the
-// kept band's right edges, drag horizontally; the scale (PauseScale) is frozen
-// while one is in flight and recomputed at the release, so nothing moves under
-// the pointer. A handle writes at its release and at each arrow key (a step of
-// its grain, ten with Shift), the gesture rule. The lane starts and ends where
-// the curve's data area does (CurveEditor's gutters), so the two views share
-// their edges. Shapes in place, theme brushes, like the curve.
 public sealed partial class PauseStrip : UserControl
 {
     private const double LabelTop = 0.0;
@@ -113,23 +92,16 @@ public sealed partial class PauseStrip : UserControl
         };
     }
 
-    // ── Values ───────────────────────────────────────────────────────────────
-
-    // The three durations, in seconds. Set by the owner on every refresh; the
-    // scale follows them unless a handle is in flight.
     public double MinimumSpeech { get => _minimumSpeech; set { _minimumSpeech = value; Rescale(); } }
     public double CutMargin { get => _margin; set { _margin = value; Rescale(); } }
     public double CutAfter { get => _cutAfter; set { _cutAfter = value; Rescale(); } }
 
-    // The bounds and grain of the two handles, the ones their fields take.
     public AxisLimit MinimumSpeechLimit { get; set; } = new(0, 1, 0.05);
     public AxisLimit CutMarginLimit { get; set; } = new(0, 1, 0.05);
 
-    // Raised at a handle's release or arrow key, with the value it asks for.
     public event EventHandler<double>? MinimumSpeechCommitted;
     public event EventHandler<double>? CutMarginCommitted;
 
-    // The lane's horizontal insets, so it shares the curve's data edges.
     public double LeftInset { get; set; }
     public double RightInset { get; set; }
 
@@ -138,8 +110,6 @@ public sealed partial class PauseStrip : UserControl
         if (!_dragging) _scale = PauseScale.For(_minimumSpeech, _margin, _cutAfter);
         Redraw();
     }
-
-    // ── Handles ──────────────────────────────────────────────────────────────
 
     private Thumb BuildHandle(bool minimum)
     {
@@ -151,8 +121,6 @@ public sealed partial class PauseStrip : UserControl
             IsTabStop = true,
             UseSystemFocusVisuals = true,
         };
-        // A vertical grip, the accent bar with the base-background ring the
-        // curve's handles wear, in a 16 × 32 target: an edge that slides.
         const string template =
             "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
             "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Thumb'>" +
@@ -206,8 +174,6 @@ public sealed partial class PauseStrip : UserControl
         }
     }
 
-    // ── Drawing ──────────────────────────────────────────────────────────────
-
     private double LaneWidth => Math.Max(0, _lane.ActualWidth - LeftInset - RightInset);
     private double MapX(double seconds) => LeftInset + _scale.Fraction(seconds) * LaneWidth;
     private double UnmapX(double pixel) => LaneWidth <= 0 ? 0 : Math.Clamp((pixel - LeftInset) / LaneWidth, 0, 1);
@@ -231,8 +197,6 @@ public sealed partial class PauseStrip : UserControl
         _dropped.X2 = Math.Max(xCut, _dropped.X1); _dropped.Y2 = mid;
         _cut.X1 = xCut; _cut.Y1 = LaneTop - 2; _cut.X2 = xCut; _cut.Y2 = LaneTop + LaneHeight + 2;
 
-        // Each label centred on what it names, hidden when its span is too
-        // narrow to hold it rather than spilling onto the next.
         PlaceLabel(_minimumLabel, x0, xMin, alignLeft: true);
         PlaceLabel(_keptLabel, xs, xKept, alignLeft: false);
         PlaceLabel(_droppedLabel, xKept, xCut, alignLeft: false);
@@ -280,8 +244,6 @@ public sealed partial class PauseStrip : UserControl
         Canvas.SetTop(label, LabelTop);
     }
 
-    // The zoom's ruler: a baseline under the lane, ticks on the scale's round
-    // step, labels in seconds.
     private void DrawRuler()
     {
         foreach (FrameworkElement element in _ruler) _lane.Children.Remove(element);
@@ -319,9 +281,6 @@ public sealed partial class PauseStrip : UserControl
 
     private void ApplyBrushes()
     {
-        // The voice in the accent, the kept part of the pause in a quieter
-        // accent, the dropped part as a dashed divider line, the cut in the
-        // primary text colour: one role, one style.
         _burst.Fill = Brush("AccentFillColorDefaultBrush");
         _kept.Fill = Brush("AccentFillColorSecondaryBrush");
         _kept.Opacity = 0.55;

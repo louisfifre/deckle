@@ -2,9 +2,6 @@ using System;
 
 namespace Deckle.Catalog;
 
-// The "nice" tick step of a ruler (1, 2 or 5 × 10ⁿ), so a ruler lands on round
-// values. Shared by the curve's rulers and the pause strip's, so both scales
-// read alike.
 public static class AxisTicks
 {
     public static double NiceStep(double range, int targetTicks)
