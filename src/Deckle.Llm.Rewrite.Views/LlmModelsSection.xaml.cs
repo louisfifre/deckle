@@ -10,22 +10,10 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ─── LlmPage Models section ────────────────────────────────────────────────
-//
-// Local errors are displayed in the section ErrorBar; the LlmPage status bar
-// is only for Ollama availability.
-//
-// No GGUF import or pull here: `ollama create` and `ollama pull` already do it
-// from the shell, so the section stays list, refresh and delete.
-
 public sealed partial class LlmModelsSection : UserControl
 {
     private LlmOllamaContext? _context;
 
-    // Cancels in-flight Ollama operations when the user closes Settings or
-    // navigates away, so post-await UI updates never touch an unloaded
-    // section. Recreated on Loaded because LlmPage is cached
-    // (NavigationCacheMode.Required).
     private CancellationTokenSource _sectionCts = new();
 
     public event EventHandler? RefreshRequested;
@@ -45,10 +33,8 @@ public sealed partial class LlmModelsSection : UserControl
 
         Unloaded += (_, _) =>
         {
-            // No Dispose here: an active await could still read the token. The
-            // next Loaded rotates it.
             try { _sectionCts.Cancel(); }
-            catch (ObjectDisposedException) { /* already disposed, ignore */ }
+            catch (ObjectDisposedException) { }
         };
     }
 
@@ -119,16 +105,11 @@ public sealed partial class LlmModelsSection : UserControl
                             localCts.CancelAfter(TimeSpan.FromSeconds(30));
                             await _context.Service.DeleteModelAsync(modelName, localCts.Token);
                         }
-                        // If the section was unloaded during the await, avoid
-                        // triggering RefreshRequested, which would force a
-                        // page-side Reload on a detached visual tree.
                         if (_sectionCts.IsCancellationRequested) return;
                         RefreshRequested?.Invoke(this, EventArgs.Empty);
                     }
                     catch (OperationCanceledException) when (_sectionCts.IsCancellationRequested)
                     {
-                        // The user closed Settings: nothing to surface. -1 because
-                        // no elapsed time is measured here.
                         DeckleCancellationSource.Log.OperationCancelled(
                             "llm-models", "user", -1);
                     }

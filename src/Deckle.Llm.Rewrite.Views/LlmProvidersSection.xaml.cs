@@ -12,18 +12,6 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ─── LlmPage Providers section ──────────────────────────────────────────────
-//
-// The editable list of places a model is served from. Each card writes its
-// fields to settings as they change; the API key alone goes to the secret
-// vault, under a name derived from the provider's Id, so settings.json never
-// carries a secret and deleting the provider removes its key with it.
-//
-// Two events, because the page reacts differently: ProviderNamesChanged on a
-// rename, which only the profiles' provider pickers show; ProvidersChanged on
-// anything that changes what a provider serves (kind, address, enabled, key,
-// add, delete, reset), which the page answers with a network refresh.
-
 public sealed partial class LlmProvidersSection : UserControl
 {
     public ObservableCollection<ProviderViewModel> Providers { get; } = new();
@@ -61,7 +49,6 @@ public sealed partial class LlmProvidersSection : UserControl
         }
     }
 
-    // No unsubscribe: the section outlives the VMs it subscribes to.
     private void Track(ProviderViewModel vm) => vm.PropertyChanged += OnProviderPropertyChanged;
 
     private void OnProviderPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -79,12 +66,6 @@ public sealed partial class LlmProvidersSection : UserControl
         }
     }
 
-    // ── TextChanged → push value immediately for live auto-save ────────────
-    //
-    // x:Bind TwoWay on TextBox updates the source on LostFocus only. These
-    // handlers push the value on every keystroke so auto-save fires during
-    // typing.
-
     private void NameBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (sender is TextBox tb && tb.Tag is ProviderViewModel vm)
@@ -97,8 +78,6 @@ public sealed partial class LlmProvidersSection : UserControl
             vm.Endpoint = tb.Text;
     }
 
-    // ── API key: commands on the vault ──────────────────────────────────────
-
     private void KeyBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter && sender is PasswordBox box)
@@ -110,8 +89,6 @@ public sealed partial class LlmProvidersSection : UserControl
 
     private void SaveKey_Click(object sender, RoutedEventArgs e)
     {
-        // The PasswordBox is the button's sibling in the same row; the Tag
-        // resolves the card, the visual tree resolves the box.
         if (sender is not FrameworkElement fe || fe.Parent is not StackPanel row) return;
         foreach (var child in row.Children)
         {
@@ -154,8 +131,6 @@ public sealed partial class LlmProvidersSection : UserControl
         }
     }
 
-    // ── Add / delete / reset ────────────────────────────────────────────────
-
     private void AddProvider_Click(object sender, RoutedEventArgs e)
     {
         var s = LlmSettingsService.Instance.Current;
@@ -183,8 +158,6 @@ public sealed partial class LlmProvidersSection : UserControl
         if (sender is not FrameworkElement fe || fe.Tag is not ProviderViewModel vm)
             return;
 
-        // Profiles that pointed at it keep their ProviderId: they fail
-        // visibly at the next rewrite rather than silently switching.
         bool confirmed = await ConfirmationService.RequestAsync(
             this.XamlRoot,
             new ConfirmationRequest(
@@ -208,9 +181,6 @@ public sealed partial class LlmProvidersSection : UserControl
         ProvidersChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // Scope: the Providers list only, replaced by the defaults. Keys stay in
-    // the vault: the defaults reuse the same ids, so a stored Claude key
-    // survives the reset.
     private async void ResetSection_Click(object sender, RoutedEventArgs e)
     {
         bool confirmed = await ConfirmationService.RequestAsync(

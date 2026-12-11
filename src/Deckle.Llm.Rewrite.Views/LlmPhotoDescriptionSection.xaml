@@ -5,16 +5,12 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The model that describes Deckle Folders' photos: a provider on this PC
-         and a model it serves. Tag is the search index's scroll-to handle. -->
     <catalog:SettingsSection x:Name="Section"
                              x:Uid="LlmPhotoDescriptionBlock"
                              Tag="LlmPhotoDescriptionSection"
                              HasReset="True"
                              ResetRequested="Reset_Click">
         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
-            <!-- Only the enabled providers whose address is on this PC: a
-                 hosted API or a LAN server is never offered. -->
             <controls:SettingsCard x:Name="ProviderCard"
                                    x:Uid="LlmPhotoDescription_ProviderCard">
                 <ComboBox x:Name="ProviderBox"
@@ -24,9 +20,6 @@
                           SelectionChanged="ProviderBox_SelectionChanged" />
             </controls:SettingsCard>
 
-            <!-- As on a profile's page: not an editable ComboBox, whose
-                 dropdown is unreliable in WinUI 3; the stored name shows even
-                 when the provider does not list it right now. -->
             <controls:SettingsCard x:Name="ModelCard"
                                    x:Uid="LlmPhotoDescription_ModelCard">
                 <AutoSuggestBox x:Name="ModelBox"

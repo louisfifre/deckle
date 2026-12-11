@@ -7,15 +7,8 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// What the Profiles section hands its subpage: the profile to edit and the
-// section that owns the list, the provider choices and the model names. The
-// section outlives the subpage (LlmPage is cached), so the page borrows them
-// rather than copying them.
 public sealed record LlmProfilePageArgs(LlmProfilesSection Owner, ProfileViewModel Profile);
 
-// One rewrite profile on a page of its own, one level under Rewriting. The
-// view model auto-saves every change; this page only relays the fields the
-// view model cannot bind TwoWay on every keystroke, and the removal.
 public sealed partial class LlmProfilePage : Page
 {
     private LlmProfilesSection? _owner;
@@ -45,7 +38,6 @@ public sealed partial class LlmProfilePage : Page
 
         ComposeCards();
 
-        // A profile just added opens here with its name to write first.
         if (Profile.IsNew)
             Loaded += FocusNameOnce;
     }
@@ -67,16 +59,11 @@ public sealed partial class LlmProfilePage : Page
         if (e.PropertyName == nameof(ProfileViewModel.Name)) ShowName();
     }
 
-    // The header names the profile, and follows a rename as it is typed. A
-    // profile without a name yet still needs a last segment to read.
     private void ShowName() =>
         Header.Title = string.IsNullOrWhiteSpace(Profile.Name)
             ? Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmProfilePage_UntitledTitle")
             : Profile.Name.Trim();
 
-    // The reasoning level and the shortcut, composed by the section (it knows
-    // the other profiles a chord may clash with), between the fields and the
-    // removal card.
     private void ComposeCards()
     {
         if (_owner is null) return;
@@ -91,11 +78,6 @@ public sealed partial class LlmProfilePage : Page
             Cards.Children.Insert(at++, card);
         }
     }
-
-    // ── Fields ──────────────────────────────────────────────────────────────
-    //
-    // x:Bind TwoWay on a TextBox updates the source on LostFocus only; these
-    // handlers push on every keystroke so auto-save fires while typing.
 
     private void NameBox_TextChanged(object sender, TextChangedEventArgs e) =>
         Profile.Name = ((TextBox)sender).Text;
@@ -118,8 +100,6 @@ public sealed partial class LlmProfilePage : Page
         box.IsSuggestionListOpen = true;
     }
 
-    // Only typing filters: a programmatic update (the OneWay push, the echo of
-    // a chosen suggestion) is not something to search for.
     private void ModelBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || _owner is null) return;
@@ -135,11 +115,6 @@ public sealed partial class LlmProfilePage : Page
     private void ModelBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
         Profile.Model = (args.ChosenSuggestion as string ?? args.QueryText) ?? string.Empty;
 
-    // ── Removal ─────────────────────────────────────────────────────────────
-
-    // The section asks and removes; once the profile is gone there is nothing
-    // left to show here, so the page goes back to Rewriting. Like the removal
-    // it replaces in the old fold, the work is in-memory plus one Save.
     private async void RemoveButton_Click(object sender, RoutedEventArgs e)
     {
         if (_owner is null) return;

@@ -5,12 +5,8 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// One provider card of the Providers section. Auto-saves on every change like
-// ProfileViewModel; the API key never passes through here, the section writes
-// it to the vault and only tells the card whether one is stored.
 public partial class ProviderViewModel : ObservableObject
 {
-    // ComboBox index ↔ LlmProviderKind, in the order the XAML lists the items.
     internal static readonly LlmProviderKind[] Kinds =
         [LlmProviderKind.Ollama, LlmProviderKind.OpenAiCompatible, LlmProviderKind.Claude];
 
@@ -36,18 +32,15 @@ public partial class ProviderViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial bool Enabled { get; set; }
 
-    // Set by the section from the vault; no setter path to settings.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KeyStatus))]
     public partial bool HasKeyStored { get; set; }
 
-    // Drives IsExpanded so a freshly added provider opens.
     [ObservableProperty]
     public partial bool IsNew { get; set; }
 
     public LlmProviderKind Kind => Kinds[Math.Clamp(KindIndex, 0, Kinds.Length - 1)];
 
-    // Claude's host is the SDK's business; Ollama takes no key.
     public bool ShowsEndpoint => Kind != LlmProviderKind.Claude;
     public bool ShowsKey => Kind != LlmProviderKind.Ollama;
 
@@ -59,12 +52,8 @@ public partial class ProviderViewModel : ObservableObject
 
     public string KeyStatus => Loc.Get(HasKeyStored ? "Settings_KeyStored" : "Settings_NoKeyStored");
 
-    // Accessible name of the row's Remove button: identical "Remove" buttons
-    // are otherwise indistinguishable to a screen reader.
     public string RemoveName => Loc.Format("LlmProvider_RemoveName_Format", Name);
 
-    // The kind and the address, the kind left out when it only repeats the
-    // name ("Claude", "Ollama").
     public string Summary
     {
         get
@@ -76,8 +65,6 @@ public partial class ProviderViewModel : ObservableObject
                 ? (showKind ? kind : "")
                 : (showKind ? $"{kind}  ·  {address}" : address);
 
-            // Paragraph correction sends to one provider, the local Ollama; the
-            // card says so while it is on.
             if (UsedByParagraphCorrection())
             {
                 string also = Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmProvider_AlsoUsedByParagraphCorrection");
@@ -89,8 +76,6 @@ public partial class ProviderViewModel : ObservableObject
 
     private bool UsedByParagraphCorrection()
     {
-        // The host sets it only with the Autocorrect module, which holds the
-        // switch; without one the line never shows.
         if (LlmSettingsModule.ParagraphCorrectionOn?.Invoke() != true) return false;
 
         var providers = LlmSettingsService.Instance.Current.Providers;
@@ -127,8 +112,6 @@ public partial class ProviderViewModel : ObservableObject
         _isSyncing = false;
     }
 
-    // Name and Endpoint are trimmed at write time only: trimming the bound
-    // property would fight the cursor during typing.
     private void PushToSettings()
     {
         var providers = LlmSettingsService.Instance.Current.Providers;

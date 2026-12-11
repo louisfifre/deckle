@@ -18,12 +18,8 @@ public sealed partial class LlmProfilesSection : UserControl
 {
     public ObservableCollection<ProfileViewModel> Profiles { get; } = new();
 
-    // What each profile's provider ComboBox offers. Updated in place by
-    // SetProviders so an open ComboBox keeps its selection through a rename.
     public ObservableCollection<ProviderOption> ProviderOptions { get; } = new();
 
-    // Model names per provider id. FilterModels reads the profile's provider
-    // entry, so a refresh shows on the next keystroke or focus.
     private readonly Dictionary<string, List<string>> _modelNamesByProvider = new();
 
     public event EventHandler? ProfilesChanged;
@@ -48,8 +44,6 @@ public sealed partial class LlmProfilesSection : UserControl
         }
     }
 
-    /// <summary>The provider list changed: refresh the choices every card
-    /// offers and the provider name each summary shows.</summary>
     internal void SetProviders()
     {
         var providers = LlmSettingsService.Instance.Current.Providers;
@@ -70,8 +64,6 @@ public sealed partial class LlmProfilesSection : UserControl
         foreach (var vm in Profiles) ApplyProvider(vm);
     }
 
-    /// <summary>A setting changed (a dictation step, a shortcut): each card
-    /// words who uses its profile again.</summary>
     internal void RefreshUsers()
     {
         foreach (var vm in Profiles) vm.RefreshSummary();
@@ -82,9 +74,6 @@ public sealed partial class LlmProfilesSection : UserControl
         _modelNamesByProvider[providerId] = names.ToList();
     }
 
-    // The name and the hint visibility derive from the provider the profile
-    // names; a provider no longer in the list leaves the name blank, which the
-    // summary shows as "(no provider)".
     internal static void ApplyProvider(ProfileViewModel vm)
     {
         LlmProvider? provider = LlmSettingsService.Instance.Current.Providers
@@ -94,9 +83,6 @@ public sealed partial class LlmProfilesSection : UserControl
         vm.ShowsReasoning = provider?.Kind == LlmProviderKind.Claude;
     }
 
-    // Only a Name change raises ProfilesChanged: the name is the only profile
-    // field shown elsewhere (the active-profile ComboBox). No unsubscribe: the
-    // section outlives the VMs it subscribes to.
     private void TrackProfile(ProfileViewModel vm)
     {
         vm.PropertyChanged += OnProfilePropertyChanged;
@@ -108,8 +94,6 @@ public sealed partial class LlmProfilesSection : UserControl
             ProfilesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // ── Profile pages ───────────────────────────────────────────────────────
-
     private void ProfileCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: ProfileViewModel vm })
@@ -119,14 +103,11 @@ public sealed partial class LlmProfilesSection : UserControl
     private void OpenProfile(ProfileViewModel vm) =>
         SettingsNavigation.OpenSubpage?.Invoke(typeof(LlmProfilePage), new LlmProfilePageArgs(this, vm));
 
-    // The first profile's page, for the self-check's walk (LlmPage relays it).
     internal SettingsSubpage? SampleSubpage() =>
         Profiles.Count == 0
             ? null
             : new SettingsSubpage(typeof(LlmProfilePage), new LlmProfilePageArgs(this, Profiles[0]), Profiles[0].Name);
 
-    // Asked from the profile's own page, whose XamlRoot hosts the dialog (this
-    // section is off screen then). True once the profile is gone.
     internal async Task<bool> RemoveProfileAsync(ProfileViewModel vm, XamlRoot xamlRoot)
     {
         bool confirmed = await ConfirmationService.RequestAsync(
@@ -144,8 +125,6 @@ public sealed partial class LlmProfilesSection : UserControl
         if (vm.ProfileIndex < profiles.Count)
         {
             RewriteProfile removed = profiles[vm.ProfileIndex];
-            // Its later steps go with it, and the first step, which always
-            // exists, takes another profile (LlmSettingsNormalizer).
             LlmSettingsNormalizer.RemoveProfileFromSteps(settings, removed.Id);
             profiles.RemoveAt(vm.ProfileIndex);
             LlmSettingsNormalizer.RepairProfileReferences(LlmSettingsService.Instance.Current);
@@ -156,7 +135,6 @@ public sealed partial class LlmProfilesSection : UserControl
         return true;
     }
 
-    // The model names the profile's provider serves, for the page's model box.
     internal List<string> FilterModels(ProfileViewModel vm, string? query)
     {
         if (!_modelNamesByProvider.TryGetValue(vm.ProviderId, out var names))
@@ -170,22 +148,6 @@ public sealed partial class LlmProfilesSection : UserControl
             .ToList();
     }
 
-    // ── Reasoning and shortcut cards ────────────────────────────────────────
-    //
-    // Composed rather than written in the page's XAML, so the shortcut gets the
-    // same chord editor as the Shortcuts page and the level a reset. The
-    // profile's page composes them from here: the chord check reads the other
-    // profiles.
-    //
-    // The reasoning level first, beside the model it depends on; then a
-    // switch and the chord it reveals: off is "no shortcut", so the chord
-    // editor needs no unbound state of its own, and switching off keeps the
-    // chord for the next time.
-    //
-    // A list offers only what the profile's model honours, and a composed
-    // list's options are fixed when it is built, so the level has two cards
-    // on the same value, one with Off for a model that can stop thinking and
-    // one without, and the model shows one of them.
     private static readonly IReadOnlyList<(ReasoningLevel Value, string LabelKey)> ReasoningOptionsWithOff =
     [
         (ReasoningLevel.Off, "LlmProfileReasoningOff"),
@@ -221,8 +183,7 @@ public sealed partial class LlmProfilesSection : UserControl
             advisory: () => HotkeyHeldByAnotherProfile(vm)),
     ];
 
-    // Two profiles on one chord: Windows registers it once, so only the first
-    // would ever start. The Shortcuts page checks against the other actions.
+    // Windows registers a chord once, so with two profiles on one chord only the first would ever start.
     private string? HotkeyHeldByAnotherProfile(ProfileViewModel vm)
     {
         if (!vm.HotkeyEnabled || vm.Hotkey is not { IsComplete: true } chord) return null;
@@ -234,8 +195,6 @@ public sealed partial class LlmProfilesSection : UserControl
                 Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmProfile_HotkeyUsedByProfile_Format"),
                 other.Name);
     }
-
-    // ── Add ─────────────────────────────────────────────────────────────────
 
     private void AddProfile_Click(object sender, RoutedEventArgs e)
     {
@@ -259,15 +218,10 @@ public sealed partial class LlmProfilesSection : UserControl
 
         ProfilesChanged?.Invoke(this, EventArgs.Empty);
 
-        // Straight to its page: a new profile is nothing until it has a name,
-        // a model and a prompt.
         OpenProfile(vm);
     }
 }
 
-// What a profile's provider ComboBox lists: the id it stores and the name it
-// shows. Observable so a rename reaches an open ComboBox without rebuilding
-// the list, which would drop its selection.
 public sealed partial class ProviderOption : ObservableObject
 {
     public string Id { get; }

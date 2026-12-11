@@ -11,26 +11,6 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ── RewriteStepTimeline ───────────────────────────────────────────────────────
-//
-// The dictation steps on one axis (specs/dictation/deckle-dictation.md):
-// one thin row per step with its name, then a scale of lengths
-// with their approximate speaking time, then, while "Rewrite while I speak"
-// is on, one caption for the pale blocks. It shows and never writes: the
-// values are the step cards' fields under it, the settings-ux rule for a
-// preview.
-//
-// What it draws comes from StepTimelineLayout (Deckle.Llm.Rewrite), where the
-// axis, the rows and the blocks are decided and tested; this control only
-// lays them out. The axis is proportional: a track is a grid whose star
-// columns are the lengths between its spans' edges, so a span takes its share
-// of the width without measuring anything.
-//
-// Built from theme resources only (deckle-interface), so it follows light,
-// dark, contrast and the accent by itself: the system accent for a span, a
-// neutral fill for the track, and the accent at reduced opacity for a pale
-// block. No theme brush is a pale accent; an opacity on the accent brush
-// keeps the hue of whatever accent the person chose, in either theme.
 public sealed partial class RewriteStepTimeline : UserControl
 {
     private const string Module = "Deckle.Llm.Rewrite.Views";
@@ -100,7 +80,6 @@ public sealed partial class RewriteStepTimeline : UserControl
         Grid.SetRow(name, index);
         _grid.Children.Add(name);
 
-        // The track's columns: every edge of a span, and the axis' ends.
         int[] edges = row.Spans
             .SelectMany(span => new[] { span.FromChars, span.ToChars })
             .Append(0).Append(layout.AxisChars)
@@ -117,7 +96,6 @@ public sealed partial class RewriteStepTimeline : UserControl
             var block = Themed<Border>("Border", "Background", "AccentFillColorDefaultBrush");
             block.Opacity = span.Pale ? PaleOpacity : 1;
             block.CornerRadius = track.CornerRadius;
-            // Neighbouring blocks read as blocks; a range alone needs no gap.
             block.Margin = layout.WhileSpeaking ? new Thickness(BlockGap, 0, BlockGap, 0) : new Thickness(0);
             int from = Array.IndexOf(edges, span.FromChars);
             Grid.SetColumn(block, from);
@@ -135,9 +113,6 @@ public sealed partial class RewriteStepTimeline : UserControl
         _grid.Children.Add(track);
     }
 
-    // The ticks fall at equal intervals: the scale cuts the width into half
-    // intervals, and a label spans the two halves around its tick, centred,
-    // except the first and the last, which keep to the ends.
     private void AddScale(StepTimelineLayout layout, int row)
     {
         var scale = new Grid();
@@ -154,8 +129,6 @@ public sealed partial class RewriteStepTimeline : UserControl
             }
             else if (i == intervals)
             {
-                // The last half interval alone is too narrow for a label: it
-                // takes the interval before its tick, against the end.
                 label.HorizontalAlignment = HorizontalAlignment.Right;
                 Grid.SetColumn(label, i * 2 - 2);
                 Grid.SetColumnSpan(label, 2);
@@ -183,9 +156,6 @@ public sealed partial class RewriteStepTimeline : UserControl
         return caption;
     }
 
-    // "12,000 ≈ 17 min": the length as the fields hold it, then the
-    // speaking time it takes on average (DictationRewriteSettings.
-    // CharsPerMinute), an order of magnitude rather than a measure. 0 alone.
     internal static string FormatLength(int chars)
     {
         if (chars == 0) return 0.ToString(CultureInfo.CurrentCulture);
@@ -204,14 +174,6 @@ public sealed partial class RewriteStepTimeline : UserControl
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];
 
-    // An element whose brush follows the theme of the window it is in. A brush
-    // read from the application's resources in code is resolved against the
-    // application's theme, the system's, and frozen: on a light Settings window
-    // over a dark system the tracks and labels came out dark-theme colours,
-    // invisible on white (seen 2026-11-30). XAML's {ThemeResource} resolves
-    // against the element's own theme and again when it changes, and code can
-    // only write one by parsing it, as Deckle.Projects.Views' Themed does. A
-    // Style needs none of this: its setters carry their own ThemeResource.
     private static T Themed<T>(string element, string property, string brushKey) where T : FrameworkElement =>
         (T)XamlReader.Load(
             $"<{element} xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" {property}=\"{{ThemeResource {brushKey}}}\" />");

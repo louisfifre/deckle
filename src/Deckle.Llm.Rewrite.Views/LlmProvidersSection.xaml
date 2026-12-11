@@ -11,9 +11,6 @@
         <vm:BoolToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
-    <!-- Tag is the search index's scroll-to handle (LabelKey "LlmProvidersSection").
-         The reset is a command with its own confirmation, not a dirty-tracked
-         value, so the wheel stays enabled. -->
     <catalog:SettingsSection x:Uid="LlmProvidersBlock"
                              Tag="LlmProvidersSection"
                              HasReset="True"
@@ -39,9 +36,6 @@
                         Description="{x:Bind Summary, Mode=OneWay}"
                         IsExpanded="{x:Bind IsNew, Mode=OneWay}">
 
-                        <!-- The switch keeps a disabled provider in the list, so a
-                             profile pointing at it fails visibly instead of
-                             silently moving to another. -->
                         <StackPanel Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">
@@ -69,7 +63,6 @@
                                              TextChanged="NameBox_TextChanged"
                                              HorizontalAlignment="Stretch" />
 
-                                    <!-- Item order mirrors ProviderViewModel.Kinds. -->
                                     <ComboBox x:Uid="LlmProvider_KindBox"
                                               SelectedIndex="{x:Bind KindIndex, Mode=TwoWay}"
                                               MinWidth="280">
@@ -86,9 +79,6 @@
                                              Visibility="{x:Bind ShowsEndpoint, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
                                              HorizontalAlignment="Stretch" />
 
-                                    <!-- The key is a command on the vault, not a value
-                                         in settings: typed, saved, and the box clears.
-                                         The caption says whether one is stored. -->
                                     <StackPanel Spacing="8"
                                                 Visibility="{x:Bind ShowsKey, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                         <StackPanel Orientation="Horizontal"
