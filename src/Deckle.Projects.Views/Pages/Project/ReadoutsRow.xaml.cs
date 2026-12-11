@@ -5,9 +5,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Projects.Views;
 
-// The words of the three readouts and what the info button opens. A value that
-// is not known yet is the empty string: on a first read the page shows nothing
-// rather than a guess (spec, Readouts).
 internal sealed record ReadoutsModel(
     string Version,
     VersionReading? VersionDetail,
@@ -67,14 +64,6 @@ internal sealed partial class ReadoutsRow : UserControl
         }
     }
 
-    // Opens the list of versions under the readout, as a press on the info
-    // button does.
-    //
-    // The review's list is kept inside the window: one a person opens may leave
-    // the window's edge, in a window of its own that a capture of this window
-    // does not see and that the self-check's guard takes for a window on a
-    // monitor. Inside the window the acrylic has nothing to blur, so the review's
-    // list takes the solid fill acrylic falls back to, as the card's menu does.
     public void OpenVersions(bool constrainToWindow = false)
     {
         if (_detail is null) return;
@@ -88,16 +77,8 @@ internal sealed partial class ReadoutsRow : UserControl
                 + "BasedOn=\"{StaticResource DefaultFlyoutPresenterStyle}\">"
                 + "<Setter Property=\"Background\" Value=\"{ThemeResource SolidBackgroundFillColorQuarternaryBrush}\" /></Style>");
         }
-        // Anchored on the whole readout, so the flyout lines up with the word
-        // "Version" and not with the small button.
         if (constrainToWindow)
         {
-            // A popup shown with an explicit placement is drawn in a window of
-            // its own even when constrained, so the review's is placed through
-            // the flyout's own property. The edge aligned left keeps the list's
-            // left edge on the readout's; the centred Bottom placement put a
-            // 380 DIP list under a ~100 DIP readout and pushed it to the
-            // window's edge.
             _flyout.Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft;
             _flyout.ShowAt(VersionFact);
         }

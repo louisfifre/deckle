@@ -4,20 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Projects.Views">
 
-    <!-- A project's page (boards P1 to P4), top to bottom: the header, the three
-         readouts, "Open in", "Pinned actions". The links come before the actions
-         because the hub of links matters most (spec). The page scrolls, since a
-         real window holds more than a board draws. A project whose folder is
-         gone keeps its header and one sentence; the rest is hidden. -->
     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="{StaticResource ProjectsPageMargin}" Spacing="{StaticResource ProjectsSectionSpacing}">
 
-            <!-- The breadcrumb, the name and the path on the left; on the right,
-                 on the name's own line, "Open script menu" and the main action,
-                 and on the path's line the main action's last result. The main
-                 action appears here and nowhere else on the page. The right
-                 column has a maximum width so a long failure is trimmed (its
-                 tooltip has the whole line) instead of pushing the name aside. -->
             <Grid ColumnSpacing="8" RowSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -26,10 +15,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <!-- The path's row keeps the height of the tallest run line
-                         (the small "Show terminal" button, 24, is taller than
-                         the words) whether a line is shown or not, so the page
-                         below does not move when one appears or goes away. -->
                     <RowDefinition Height="Auto" MinHeight="24" />
                 </Grid.RowDefinitions>
 

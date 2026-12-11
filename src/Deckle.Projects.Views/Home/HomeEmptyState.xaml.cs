@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Projects.Views;
 
-// Home before any project is added (board H0).
 internal sealed partial class HomeEmptyState : UserControl
 {
     public HomeEmptyState()

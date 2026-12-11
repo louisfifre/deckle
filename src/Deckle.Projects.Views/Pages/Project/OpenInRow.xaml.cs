@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Projects.Views;
 
-// One button of the row: where it goes. Key tells two links apart when the row
-// is set again (the remote's button comes and goes with the readings), so a
-// button that stays keeps its focus.
 internal sealed record OpenInLink(string Key, string Glyph, string Label, Action Invoke, string? Tooltip = null);
 
 internal sealed partial class OpenInRow : UserControl
@@ -20,7 +17,6 @@ internal sealed partial class OpenInRow : UserControl
         TitleText.Text = ProjectsText.Get("Project_OpenIn");
     }
 
-    // The labels of the buttons in order, for the self-check.
     public IReadOnlyList<string> LabelsForReview => [.. _buttons.Select(b => (string)AutomationProperties.GetName(b))];
 
     public void Apply(IReadOnlyList<OpenInLink> links)

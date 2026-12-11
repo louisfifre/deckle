@@ -4,14 +4,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Projects.Views;
 
-// "The script menu could not be read" and the last lines of what it said. The
-// lines are the project's own text: they are shown here and never written to a
-// log. They are selectable, so the person can copy them into a search.
-//
-// The lines are set in a monospaced face because they are a terminal's output.
-// No theme resource names a monospaced font (the rest of Deckle writes
-// "Consolas" where it needs one, as the log window does), so it is set here
-// once.
 internal sealed class ScriptMenuErrorNotice : UserControl
 {
     private readonly TextBlock _lines;

@@ -4,16 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Projects.Views;
 
-// The button named after a project's main action, as a card's footer and a
-// category row draw it (spec, Home): a standard button with the Play glyph and
-// the action's name, and beside it the run's state, a progress ring while an
-// action of the project runs (the button is then disabled) or the warning glyph
-// in the critical colour when the main action's last run failed.
-//
-// It holds no logic: the owner gives it a MainActionState (MainActionState.Of)
-// each time the board or the readings change, and hears Invoked when the button
-// is pressed. The page does the subscribing, so a button that leaves the screen
-// leaves nothing subscribed behind it.
 internal sealed class MainActionButton : UserControl
 {
     private const double RingSize = 16;
@@ -63,9 +53,6 @@ internal sealed class MainActionButton : UserControl
         Content = _layout;
     }
 
-    // Where the run's state sits. After the button by default (a card's footer
-    // is left-aligned, so the button stays put when the ring appears); before it
-    // for an owner that right-aligns the button, so the button stays put there.
     public bool StateBeforeButton
     {
         get => _layout.Children[0] != _button;
@@ -78,19 +65,14 @@ internal sealed class MainActionButton : UserControl
         }
     }
 
-    // The button was pressed. The owner runs the action.
     public event Action? Invoked;
 
-    // The button itself, for the self-check to find and for a test to press.
     public Button Button => _button;
 
     public void Apply(MainActionState state)
     {
         _label.Text = state.Label;
 
-        // A button that is switched off while the keyboard is on it drops the
-        // focus to nowhere (the run starts when it is pressed). The card or the
-        // row around it takes the focus, and the person keeps their place.
         bool hadFocus = _button.FocusState != FocusState.Unfocused;
         _button.IsEnabled = state.Enabled;
         if (hadFocus && !state.Enabled) FocusOwner();

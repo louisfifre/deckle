@@ -4,10 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Projects.Views">
 
-    <!-- Home (boards H0 to H3). The title row stays put and the categories
-         scroll under it, because a real window holds more than a board draws.
-         No button here takes the accent colour except on the empty screen
-         (spec, after the v4 review). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

@@ -6,27 +6,10 @@ using Windows.System;
 
 namespace Deckle.Projects.Views;
 
-// A name that is a title until the person clicks it, and then a text box
-// (spec, Renaming): the project's name on its page, a category's title on its
-// page and on Home right after "New category".
-//
-//   at rest   the name, and beside it a small pencil that shows on hover or
-//             when the keyboard is on the name (the spec keeps Louis's hover
-//             mark; an always-visible pencil was proposed and not adopted)
-//   editing   a 320 DIP text box holding the current name, selected, and the
-//             hint beside it when the page gives one
-//
-// Enter keeps what was typed, Esc brings back the previous name, and leaving
-// the box keeps it too, as File Explorer's rename does. The editor does not
-// decide what an empty name means: it raises Committed with the trimmed text
-// and the owner decides (a project falls back to its folder's name, a
-// category keeps its title), then sets Text.
 internal sealed class InlineNameEditor : UserControl
 {
-    // The box's width on the project page (board P4).
     public const double BoxWidth = 320;
 
-    // The text box's left padding, which the box hangs out to the left.
     private const double BoxPadding = 10;
 
     private readonly TextBlock _text = new()
@@ -56,7 +39,6 @@ internal sealed class InlineNameEditor : UserControl
             UseSystemFocusVisuals = true,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalContentAlignment = HorizontalAlignment.Left,
-            // The name is the way in for the keyboard and for a screen reader.
             Padding = new Thickness(0),
         };
         _name.Tapped += (_, _) => BeginEdit();
@@ -73,8 +55,6 @@ internal sealed class InlineNameEditor : UserControl
             Padding = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
             Content = new FontIcon { Glyph = ProjectsGlyphs.Edit, FontSize = 14 },
-            // Out of the tab order: the name is the keyboard's way in, and a
-            // second stop that does the same would only slow the keyboard.
             IsTabStop = false,
             Opacity = 0,
             IsHitTestVisible = false,
@@ -95,10 +75,6 @@ internal sealed class InlineNameEditor : UserControl
         _atRest.PointerEntered += (_, _) => SetPointerOver(true);
         _atRest.PointerExited += (_, _) => SetPointerOver(false);
 
-        // The box wears the name's own size and weight (TextStyle) and is laid
-        // out so the typed text starts where the title's did: its border and
-        // left padding hang out to the left, its border and the missing
-        // vertical padding keep the line's height (board P4).
         _box = new TextBox
         {
             Width = BoxWidth,
@@ -134,12 +110,8 @@ internal sealed class InlineNameEditor : UserControl
         HorizontalContentAlignment = HorizontalAlignment.Left;
     }
 
-    // Raised with the trimmed text when the person keeps what they typed. Not
-    // raised on Esc.
     public event Action<string>? Committed;
 
-    // Raised once the box has closed, whether the text was kept or not, so an
-    // owner that hid its own title while the box was open can show it again.
     public event Action? Ended;
 
     public string Text
@@ -152,7 +124,6 @@ internal sealed class InlineNameEditor : UserControl
         }
     }
 
-    // The style of the name at rest: the page's title, or a category's.
     public Style? TextStyle
     {
         get => _text.Style;
@@ -164,10 +135,6 @@ internal sealed class InlineNameEditor : UserControl
         }
     }
 
-    // The built-in clear (X) button only empties the text. Beside "Esc to
-    // cancel" it reads as a cancel, so it is taken out of the box. The TextBox
-    // template shows and hides the part by visual state, which would undo a
-    // Visibility, so the part is given no width and no focus instead.
     private void HideClearButton()
     {
         if (FindPart(_box, "DeleteButton") is not Button clear) return;
@@ -190,7 +157,6 @@ internal sealed class InlineNameEditor : UserControl
         return null;
     }
 
-    // The sentence beside the box while editing (board P4); none on Home.
     public string? HintText
     {
         get => _hint.Text;
@@ -203,8 +169,6 @@ internal sealed class InlineNameEditor : UserControl
 
     public bool IsEditing => _isEditing;
 
-    // The box the person types in, for the self-check to read and a page to
-    // measure; null while the name is at rest.
     public TextBox? Box => _isEditing ? _box : null;
 
     public void BeginEdit()
@@ -213,10 +177,6 @@ internal sealed class InlineNameEditor : UserControl
         _isEditing = true;
         _box.Text = _text.Text;
 
-        // The box is shorter than the title it replaces, so the editor keeps
-        // the height the name had: nothing below it moves when editing starts
-        // or ends (board P4). Measured when the name was never laid out, as on
-        // a page that opens already renaming.
         double height = _atRest.ActualHeight;
         if (height <= 0)
         {
@@ -228,8 +188,6 @@ internal sealed class InlineNameEditor : UserControl
         _atRest.Visibility = Visibility.Collapsed;
         _editing.Visibility = Visibility.Visible;
 
-        // The box takes the focus once it is in the tree: a page that opens
-        // already renaming asks before it has been laid out.
         void Focus()
         {
             if (!_isEditing) return;
@@ -249,14 +207,10 @@ internal sealed class InlineNameEditor : UserControl
         }
     }
 
-    // Closes the box as Esc does: the previous name stays.
     public void CancelEdit() => Finish(commit: false, restoreFocus: true);
 
-    // restoreFocus is false when the focus left the box for something the
-    // person clicked: it must keep the focus it was given.
     private void Finish(bool commit, bool restoreFocus)
     {
-        // Enter hides the box, which loses its focus, which comes back here.
         if (!_isEditing) return;
         _isEditing = false;
         string typed = _box.Text.Trim();

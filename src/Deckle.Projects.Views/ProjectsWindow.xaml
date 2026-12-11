@@ -4,10 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Deckle Projects">
 
-    <!-- Hidden: an element that carries accelerators gets a tooltip naming the
-         first one, opened when keyboard focus lands anywhere inside it. On the
-         root that is a stray "F5" under the window whenever focus arrives by
-         keyboard; the title bar's buttons carry their own tooltips. -->
     <Grid x:Name="RootGrid" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -19,12 +15,6 @@
             <KeyboardAccelerator Key="Left" Modifiers="Menu" Invoked="OnBackAccelerator" />
         </Grid.KeyboardAccelerators>
 
-        <!-- The top row is the title bar itself, at the standard height: it
-             carries only the icon and the title, so its caption buttons stay
-             inside it and the page starts right under it. The hamburger
-             toggles the pane and the back button shows on a category's page
-             and a project's page, never on Home (spec, Window); the window
-             sets both from the store and the history. -->
         <TitleBar x:Name="AppTitleBar"
                   Grid.Row="0"
                   Title="Deckle Projects"
@@ -37,12 +27,6 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- The pane: "All projects", each category as a node holding its
-             projects, then "Without a category" as a node (board H2). Its
-             own toggle is hidden because the title bar's opens it. The
-             display mode is set in code (NavigationPane, through
-             ProjectsWindow.Pane.cs): the rail or open beside the page, over
-             the page in a narrow window. -->
         <NavigationView x:Name="Nav"
                         Grid.Row="1"
                         IsPaneToggleButtonVisible="False"
@@ -54,11 +38,6 @@
                         ItemInvoked="OnNavItemInvoked"
                         Expanding="OnNavExpanding"
                         Collapsed="OnNavCollapsed">
-            <!-- One ground for the whole window, as Windows 11 Settings and
-                 PowerToys draw it: the page sits on the window's Mica beside
-                 the pane, without the content layer NavigationView paints by
-                 default, which would lift every card a step off the ground the
-                 boards draw them on. -->
             <NavigationView.Resources>
                 <ResourceDictionary>
                     <ResourceDictionary.ThemeDictionaries>
@@ -70,10 +49,6 @@
                             <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="SystemControlTransparentBrush" />
                             <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="SystemControlTransparentBrush" />
                         </ResourceDictionary>
-                        <!-- HighContrast has no fallback to Default's ground: it
-                             repeats the control's own values (WinUI generic.xaml),
-                             so a contrast theme keeps SystemColorWindowColor, as
-                             the Mail window does. -->
                         <ResourceDictionary x:Key="HighContrast">
                             <SolidColorBrush x:Key="NavigationViewContentBackground" Color="{ThemeResource SystemColorWindowColor}" />
                             <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="SystemControlTransparentBrush" />
@@ -82,7 +57,6 @@
                 </ResourceDictionary>
             </NavigationView.Resources>
 
-            <!-- The page the window shows, built again at every navigation. -->
             <ContentPresenter x:Name="PageHost" />
         </NavigationView>
     </Grid>

@@ -4,11 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Projects.Views">
 
-    <!-- "Pinned actions" (boards P1 to P3): the title line with "Pin an
-         action...", the cards of the actions pinned on the project, and the
-         line that says how they run. What replaces the cards when the menu is
-         missing, unreadable or without a shell is one of three notices. The
-         main action is not here: it is in the page's header. -->
     <StackPanel Spacing="12">
         <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
@@ -20,8 +15,6 @@
                        Style="{StaticResource SubtitleTextBlockStyle}"
                        VerticalAlignment="Center" />
 
-            <!-- Its right margin takes back the button's own padding (11), so
-                 the words end on the right edge of the header buttons above. -->
             <Button x:Name="PinActionButton"
                     Grid.Column="1"
                     Style="{StaticResource SubtleButtonStyle}"

@@ -4,18 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Projects.Views;
 
-// The line above a category's cards on Home (board H1): its title, the number
-// of its projects, and a chevron. Clicking it opens the category's page (spec:
-// "clicking the category's title opens its page").
-//
-// A standard subtle button holds the three, so the keyboard reaches it, Enter
-// and Space press it and a screen reader reads it as a link to the page. Right
-// after "New category" the title is a text box to type in instead
-// (BeginRename), and the button comes back once the box closes.
-//
-// The header is made once for a category and kept while the page lives: Update
-// brings it to the store's current title and count, and a title being typed is
-// not touched by it.
 internal sealed class CategoryHeader : UserControl
 {
     private readonly Button _open;
@@ -41,8 +29,6 @@ internal sealed class CategoryHeader : UserControl
         {
             Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
             Content = content,
-            // Flush with the cards below: the button's own padding would
-            // push the title in from their edge.
             Padding = new Thickness(0, 4, 8, 4),
             HorizontalAlignment = HorizontalAlignment.Left,
         };
@@ -67,14 +53,10 @@ internal sealed class CategoryHeader : UserControl
         Update(category.Name, count);
     }
 
-    // The trimmed title the person kept; the page stores it (an empty one is
-    // refused by the store and the title stays).
     public event Action<string>? Renamed;
 
     public bool IsRenaming => _editor.IsEditing;
 
-    // The title and the count as the store has them now. The box keeps what
-    // the person is typing; it takes the title again when it next opens.
     public void Update(string name, int count)
     {
         _name = name;
@@ -86,7 +68,6 @@ internal sealed class CategoryHeader : UserControl
         ToolTipService.SetToolTip(_open, label);
     }
 
-    // Turns the title into a text box, selected, as "New category" does.
     public void BeginRename()
     {
         _open.Visibility = Visibility.Collapsed;
