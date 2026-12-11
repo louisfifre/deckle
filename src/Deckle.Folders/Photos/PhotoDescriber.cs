@@ -1,12 +1,5 @@
 namespace Deckle.Folders;
 
-// Describes one photo: reduces it to the picture a model reads
-// (PhotoPictureReducer), then asks the model the one prompt
-// (PhotoDescriptionPrompt). The model behind IPhotoDescriptionModel is the
-// host's adapter over a local server; this class knows no server.
-//
-// It owns the shell thread the reducer's last source needs, and ends it on
-// Dispose.
 public sealed class PhotoDescriber : IPhotoDescriber, IDisposable
 {
     private readonly IPhotoDescriptionModel _model;
@@ -16,7 +9,6 @@ public sealed class PhotoDescriber : IPhotoDescriber, IDisposable
     public PhotoDescriber(IPhotoDescriptionModel model)
         : this(model, (path, shell, ct) => PhotoPictureReducer.ReduceAsync(path, shell, ct)) { }
 
-    // The tests stand in for the reduction to reach the failures it leads to.
     internal PhotoDescriber(IPhotoDescriptionModel model, Func<string, ShellWorkQueue?, CancellationToken, Task<byte[]?>> reduce)
     {
         _model = model;

@@ -2,23 +2,11 @@ using System.Text.Json;
 
 namespace Deckle.Folders;
 
-// Which local provider and which model describe photos: one choice, stored in
-// the module's own data folder (deckle-modularity: a module carries its own
-// persistence), read by the host's adapter on every request so a change
-// applies to the next photo without a restart. No model name is compiled in:
-// with nothing stored, there is no choice, and a description answers
-// "no model chosen".
-//
-// ProviderId names an entry of Deckle's provider list (the one the rewrite
-// settings edit) by its stable Id; this library does not read that list, the
-// adapter does.
 public sealed record PhotoDescriptionModelChoice(string ProviderId, string Model)
 {
     public bool IsComplete => !string.IsNullOrWhiteSpace(ProviderId) && !string.IsNullOrWhiteSpace(Model);
 }
 
-// <module>\photo-description-model.json. A file that cannot be read is no
-// choice: the person picks again, and the log says why.
 public sealed class PhotoDescriptionModelChoiceStore
 {
     public const string FileName = "photo-description-model.json";
@@ -47,7 +35,6 @@ public sealed class PhotoDescriptionModelChoiceStore
         }
     }
 
-    // Null clears the choice.
     public void Write(PhotoDescriptionModelChoice? choice)
     {
         try

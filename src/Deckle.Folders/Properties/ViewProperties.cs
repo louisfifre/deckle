@@ -3,19 +3,12 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The two displays whose properties the person chooses (spec, "Looking at
-// files" 1 to 3): the list's columns and the line under the name in the large
-// rows. The gallery shows none.
 public enum PropertyView
 {
     List,
     LargeRows,
 }
 
-// The ids of the properties a view can show. The built-in ones of the item
-// store keep their own ids (ItemProperty.MarkId, TagsId, DescriptionId) and so
-// do the properties of the person's own; these are the three the files carry
-// by themselves, which the item store knows nothing of, and the name.
 public static class ViewPropertyId
 {
     public const string Name = "name";
@@ -24,20 +17,6 @@ public static class ViewPropertyId
     public const string Size = "size";
 }
 
-// The properties each view shows (and the gallery's one option, HideExtensions), per view an ordered set of ids, kept in
-// every folder and across restarts: a small JSON, <module>\view-properties.json,
-// written whole to a temporary file then moved over the old one, so a crash
-// leaves the old file or the new, never half of one.
-//
-// The list always starts with Name, which cannot be removed; the large rows
-// carry the name on their own first line, so it is never one of their
-// properties. A property added goes to the end. A file missing, or one that
-// cannot be read, gives the defaults and is logged once, when the store is
-// built; one that cannot be read is set aside as <path>.bad first, so the next
-// save does not overwrite what could be recovered by hand. An id the file
-// holds that the engine no longer offers (a property of the person's own that
-// is gone) is kept, since the store does not know the person's properties; the
-// interface shows only the ids it can name.
 public sealed class ViewProperties
 {
     public const string FileName = "view-properties.json";
@@ -65,16 +44,10 @@ public sealed class ViewProperties
 
     public string FilePath => _path;
 
-    // Raised after a view's choice changed and was saved (or the save failed:
-    // the choice holds until the process ends).
     public event Action<PropertyView>? Changed;
 
-    // Raised after the gallery's option changed and was saved.
     public event Action? HideExtensionsChanged;
 
-    // The gallery's option (spec, "Looking at files" 4): the names under the
-    // tiles go without their extension. Off until the person turns it on, and
-    // kept in the same file as the views' properties.
     public bool HideExtensions
     {
         get { lock (_lock) return _hideExtensions; }
@@ -90,17 +63,12 @@ public sealed class ViewProperties
         }
     }
 
-    // What a view shows before the person chooses: the list, the name alone;
-    // the large rows, the type and the size.
     public static IReadOnlyList<string> Defaults(PropertyView view) => view switch
     {
         PropertyView.List => [ViewPropertyId.Name],
         _ => [ViewPropertyId.Type, ViewPropertyId.Size],
     };
 
-    // Every property a view can show, in the order a menu lists them: the three
-    // of the file, then Mark, Tags, Description and the person's own. Name is
-    // not among them; the list's menu shows it apart.
     public static IReadOnlyList<string> Offered(ItemPropertyStore properties)
     {
         IReadOnlyList<ItemProperty> all = properties.Properties();
@@ -112,7 +80,6 @@ public sealed class ViewProperties
         ];
     }
 
-    // The ids the view shows, in order. The list's start with Name.
     public IReadOnlyList<string> Of(PropertyView view)
     {
         lock (_lock) return [.. Choice(view)];
@@ -123,9 +90,6 @@ public sealed class ViewProperties
         lock (_lock) return Choice(view).Contains(id, StringComparer.Ordinal);
     }
 
-    // Adds the property at the end. False when the view already shows it, or
-    // the id is empty or is Name (the list holds it from the start; the large
-    // rows never do).
     public bool Add(PropertyView view, string id)
     {
         if (string.IsNullOrWhiteSpace(id) || id == ViewPropertyId.Name) return false;
@@ -140,8 +104,6 @@ public sealed class ViewProperties
         return true;
     }
 
-    // Takes the property off. False when the view does not show it, and for
-    // Name, which the list keeps.
     public bool Remove(PropertyView view, string id)
     {
         if (id == ViewPropertyId.Name) return false;
@@ -154,16 +116,12 @@ public sealed class ViewProperties
         return true;
     }
 
-    // Shows the property if it was not shown, hides it if it was. The result
-    // is whether it is shown now.
     public bool Toggle(PropertyView view, string id)
     {
         if (Shows(view, id)) { Remove(view, id); return false; }
         return Add(view, id) || Shows(view, id);
     }
 
-    // Replaces the whole choice: the ids as given, in order, once each; Name
-    // first in the list and never in the large rows.
     public void Set(PropertyView view, IEnumerable<string> ids)
     {
         lock (_lock)
@@ -228,7 +186,6 @@ public sealed class ViewProperties
         }
     }
 
-    // The file's shape: the ids of each view, in order.
     private sealed class StoredFile
     {
         public int Version { get; set; } = 1;

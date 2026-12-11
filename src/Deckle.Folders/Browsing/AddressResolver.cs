@@ -12,9 +12,6 @@ public enum AddressFailure
 
 public sealed record AddressResolution(FolderPlace? Place, AddressFailure Failure);
 
-// The text mode of the address bar (12.12b): what a typed path leads to, and
-// the folders that complete what is being typed. A typed path is accepted only
-// inside an added folder, since the app shows nothing else.
 public static class AddressResolver
 {
     public const int MaxSuggestions = 8;
@@ -37,10 +34,6 @@ public static class AddressResolver
         return new(new FolderPlace(root, path), AddressFailure.None);
     }
 
-    // Full paths of the folders whose path starts with the text: the
-    // sub-folders of the typed parent whose name starts with the typed last
-    // part, or, while the text is still above every added folder, the added
-    // folders it leads to.
     public static IReadOnlyList<string> Suggestions(string text, AddedFolderStore folders)
     {
         string typed = text.Trim().Trim('"');

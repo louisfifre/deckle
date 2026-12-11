@@ -4,26 +4,10 @@ using System.Text;
 
 namespace Deckle.Folders;
 
-// Photos made from nothing, for the self-check to show the photo tool on: a
-// shoot of small JPEGs, each one plain colour, with the capture data a camera
-// writes (date, camera, lens, exposure, sometimes a place), two raws that hold
-// only their capture data, and one scan that holds none. Nothing comes from
-// the person's disk and no real photo is ever read (spec, Open 6: a session
-// reads nothing of the photos); the camera is the boards' made-up one.
-//
-// The pixels are a real baseline JPEG, written here rather than through an
-// imaging library: one flat colour per photo needs only the DC coefficient of
-// each 8×8 block, so the whole encoder is a quantization table of ones, two
-// tiny Huffman tables and a bit writer. Any decoder, the shell's thumbnails
-// included, then shows the photo as its colour (ITU-T T.81, baseline DCT).
 public static class SamplePhotos
 {
     public const string ShootFolder = "2026-06-14 Mariage";
 
-    // The shoot's one video: a one-second clip of a plain colour, written as an
-    // uncompressed AVI (no codec, so no dependency), which Windows plays,
-    // measures and draws a thumbnail of. It sits beside the photos and is not
-    // among Names, which lists the photos.
     public const string VideoName = "VID_0224.avi";
 
     private const int Width = 48;
@@ -35,7 +19,6 @@ public static class SamplePhotos
 
     private static readonly DateTime Start = new(2026, 6, 14, 14, 5, 0);
 
-    // The colours of board 12.4: greens, browns, slates, a few dark frames.
     private static readonly Shot[] Shots =
     [
         new("DSC_0201.JPG", (92, 110, 94), 0, (1, 250), (28, 10), 400, WithPlace: true),
@@ -64,8 +47,6 @@ public static class SamplePhotos
         new("Scan-album-1987.jpg", (150, 132, 108), 0, (0, 0), (0, 0), 0, Blank: true),
     ];
 
-    // Writes the shoot into <folder>\2026-06-14 Mariage and returns that
-    // folder. Files a previous run left there are replaced.
     public static string Write(string folder)
     {
         string shoot = Path.Combine(folder, ShootFolder);
@@ -83,18 +64,13 @@ public static class SamplePhotos
         return shoot;
     }
 
-    // A poster of plain colour, a real JPEG, for a folder's folder.jpg.
     public static byte[] PosterJpeg() => Jpeg((150, 90, 70), []);
 
     public static IReadOnlyList<string> Names => [.. Shots.Select(s => s.Name)];
 
-    // ── AVI ──────────────────────────────────────────────────────────────
-
     private const int VideoFrames = 10;
-    private const int VideoRate = 10;                            // frames per second
+    private const int VideoRate = 10;
 
-    // A RIFF AVI of 24-bit uncompressed frames (BI_RGB, bottom-up, rows
-    // padded to 4 bytes), each one flat colour, with its index.
     private static byte[] Avi((byte R, byte G, byte B) colour)
     {
         int stride = (Width * 3 + 3) & ~3;
@@ -108,7 +84,7 @@ public static class SamplePhotos
                 frame[i + 2] = colour.R;
             }
 
-        byte[] mainHeader = [.. U32(1_000_000 / VideoRate), .. U32(0), .. U32(0), .. U32(0x10) /* has index */,
+        byte[] mainHeader = [.. U32(1_000_000 / VideoRate), .. U32(0), .. U32(0), .. U32(0x10),
             .. U32(VideoFrames), .. U32(0), .. U32(1), .. U32((uint)frame.Length), .. U32(Width), .. U32(Height),
             .. U32(0), .. U32(0), .. U32(0), .. U32(0)];
         byte[] streamHeader = [.. "vids"u8.ToArray(), .. "DIB "u8.ToArray(), .. U32(0), .. U16(0), .. U16(0), .. U32(0),
@@ -125,8 +101,8 @@ public static class SamplePhotos
         for (int i = 0; i < VideoFrames; i++)
         {
             index.AddRange("00db"u8.ToArray());
-            index.AddRange(U32(0x10));                           // key frame
-            index.AddRange(U32((uint)(4 + movi.Count)));         // from the 'movi' tag
+            index.AddRange(U32(0x10));
+            index.AddRange(U32((uint)(4 + movi.Count)));
             index.AddRange(U32((uint)frame.Length));
             movi.AddRange(Chunk("00db", frame));
         }
@@ -140,29 +116,23 @@ public static class SamplePhotos
     private static byte[] List(string type, byte[] content) =>
         [.. "LIST"u8.ToArray(), .. U32((uint)(content.Length + 4)), .. Encoding.ASCII.GetBytes(type), .. content];
 
-    // ── JPEG ─────────────────────────────────────────────────────────────
-
     private static byte[] Jpeg((byte R, byte G, byte B) colour, byte[] exif)
     {
         using var s = new MemoryStream();
-        s.Write([0xFF, 0xD8]);                                   // SOI
+        s.Write([0xFF, 0xD8]);
         if (exif.Length > 0)
         {
-            Segment(s, 0xE1, [.. "Exif\0\0"u8.ToArray(), .. exif]); // APP1
+            Segment(s, 0xE1, [.. "Exif\0\0"u8.ToArray(), .. exif]);
         }
 
-        // One quantization table of ones: the DC coefficient passes as is.
         Segment(s, 0xDB, [0x00, .. Enumerable.Repeat((byte)1, 64)]);
 
-        // Baseline frame: 8-bit, three components (Y, Cb, Cr), no subsampling.
         Segment(s, 0xC0,
         [
             8, Height >> 8, Height & 0xFF, Width >> 8, Width & 0xFF, 3,
             1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0,
         ]);
 
-        // DC table 0: the twelve size categories, each a 4-bit code equal to
-        // the category. AC table 0: end-of-block alone, the 1-bit code 0.
         byte[] dcCounts = new byte[16];
         dcCounts[3] = 12;
         Segment(s, 0xC4, [0x00, .. dcCounts, .. Enumerable.Range(0, 12).Select(i => (byte)i)]);
@@ -172,14 +142,10 @@ public static class SamplePhotos
 
         Segment(s, 0xDA, [3, 1, 0x00, 2, 0x00, 3, 0x00, 0, 63, 0]);
         s.Write(Scan(colour));
-        s.Write([0xFF, 0xD9]);                                   // EOI
+        s.Write([0xFF, 0xD9]);
         return s.ToArray();
     }
 
-    // Every block of a component holds the same DC value, 8 times the level-
-    // shifted sample (the 2-D DCT of a flat 8×8 block, divided by a
-    // quantizer of 1); the first block carries it, the next ones a difference
-    // of 0.
     private static byte[] Scan((byte R, byte G, byte B) c)
     {
         double y = 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
@@ -198,7 +164,7 @@ public static class SamplePhotos
                 int category = diff == 0 ? 0 : 32 - BitOperations.LeadingZeroCount((uint)Math.Abs(diff));
                 bits.Write(category, 4);
                 if (category > 0) bits.Write(diff > 0 ? diff : diff + (1 << category) - 1, category);
-                bits.Write(0, 1);                                // end of block
+                bits.Write(0, 1);
             }
         }
         return bits.Finish();
@@ -211,8 +177,6 @@ public static class SamplePhotos
         s.Write(payload);
     }
 
-    // Most significant bit first; a 0xFF byte is followed by a 0x00 so it is
-    // not read as a marker; the last byte is padded with ones.
     private sealed class BitWriter
     {
         private readonly List<byte> _bytes = [];
@@ -243,8 +207,6 @@ public static class SamplePhotos
         }
     }
 
-    // ── EXIF (a little-endian TIFF structure) ────────────────────────────
-
     private const ushort Ascii = 2, Short = 3, Long = 4, Rational = 5;
 
     private sealed record Entry(ushort Tag, ushort Type, uint Count, byte[] Value);
@@ -274,8 +236,6 @@ public static class SamplePhotos
             gps.Add(new Entry(0x0004, Rational, 3, Degrees(4.8357)));
         }
 
-        // Pointers are placeholders of the right size, filled once the
-        // offsets are known.
         ifd0.Add(new Entry(0x8769, Long, 1, new byte[4]));
         if (gps.Count > 0) ifd0.Add(new Entry(0x8825, Long, 1, new byte[4]));
         ifd0.Sort((a, b) => a.Tag.CompareTo(b.Tag));
@@ -339,7 +299,6 @@ public static class SamplePhotos
         entries.Add(new Entry(tag, Ascii, (uint)bytes.Length, bytes));
     }
 
-    // Degrees, minutes, seconds as three rationals; seconds to 1/10000.
     private static byte[] Degrees(double value)
     {
         uint d = (uint)value;

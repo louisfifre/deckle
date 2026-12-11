@@ -2,25 +2,12 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Folders;
 
-// Windows' choice of click to open an item: File Explorer options > General >
-// "Click items as follows". Read through SHGetSetSettings with
-// SSF_DOUBLECLICKINWEBVIEW, whose SHELLSTATE bit fDoubleClickInWebView is set
-// for "Double-click to open an item" and clear for "Single-click to open an
-// item (point to select)" (Microsoft Learn, SHELLSTATE).
-//
-// The file tool, the map's rows and the sizes' rows follow it (spec, "Moving
-// among folders" 7 and 8). The photo gallery and the folder pane keep their
-// own gestures: a click there selects or expands, whatever Windows is set to.
 public static partial class ClickSetting
 {
     private const uint SSF_DOUBLECLICKINWEBVIEW = 0x80;
 
-    // The first DWORD of SHELLSTATE holds the bit fields; fDoubleClickInWebView
-    // is its sixth (fShowAllObjects, fShowExtensions, fNoConfirmRecycle,
-    // fShowSysFiles, fShowCompColor, then it).
     private const uint DoubleClickBit = 1u << 5;
 
-    // SHELLSTATE is 32 bytes: eight DWORDs, the shell fills what the mask asks.
     [StructLayout(LayoutKind.Sequential)]
     private struct ShellState
     {
@@ -33,10 +20,6 @@ public static partial class ClickSetting
 
     private static int _failureLogged;
 
-    // True when Windows is set to open with one click. Read at each click, the
-    // call being cheap, so a change in Windows applies at once. On any failure
-    // the answer is Windows' default, the double-click, and the failure is
-    // logged once, not at every click.
     public static bool IsSingleClick()
     {
         try

@@ -3,13 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The photo tool's events, in their own half of Deckle Folders' provider so each
-// tool keeps its events beside its code. EventIds 100-199 belong to Photos.
-//
-// Privacy (spec, Behaviours): no photo and no photo metadata leaves the
-// machine, and the log is a record that travels. An event here carries
-// counts, extensions, reasons and error types, never a name, a path or a value
-// read inside a photo.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtCaptureDataReadFailed = 100;
@@ -17,22 +10,12 @@ public sealed partial class DeckleFoldersSource
     public const int EvtPhotoMarksSaveFailed  = 102;
     public const int EvtMarksApplyStarted     = 103;
     public const int EvtMarksApplyEnded       = 104;
-    // 105 and 106 were born here as the Recycle Bin's events; the bin now
-    // serves every tool, and its events keep their numbers in
-    // Recycling/DeckleFoldersSource.Recycling.cs.
     public const int EvtPhotoRenameFailed     = 107;
-    // 108 and 109 were darktable's, opened from the photo tool until Louis
-    // took that command out (2026-12-02): retired, never reused.
-    // 110-125 are the descriptions' (DeckleFoldersSource.PhotoDescriptions.cs).
     public const int EvtMarksApplyFailed      = 126;
     public const int EvtPhotoRenameStarted    = 127;
     public const int EvtPhotoRenameEnded      = 128;
     public const int EvtVideoDurationReadFailed = 129;
 
-    // One photo whose capture data could not be read: the panel shows the
-    // photo without its "Prise de vue" rows. Verbose, because a folder of a
-    // format the parser does not know would otherwise write one warning per
-    // file.
     [Event(EvtCaptureDataReadFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -60,7 +43,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoMarksSaveFailed, ex_type);
     }
 
-    // Start and end of one application of the marks, paired by run_id.
     [Event(EvtMarksApplyStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -81,8 +63,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtMarksApplyEnded, run_id, recycled, failed, elapsed_ms);
     }
 
-    // An unexpected exception ended an application of the marks; the view said
-    // so and read the folder again.
     [Event(EvtMarksApplyFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -101,8 +81,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoRenameFailed, reason, ex_type);
     }
 
-    // Start and end of one renaming of photos by their date taken, paired by
-    // run_id.
     [Event(EvtPhotoRenameStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -123,9 +101,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoRenameEnded, run_id, renamed, failed, elapsed_ms);
     }
 
-    // One video whose length Windows could not read: its tile shows no length.
-    // Verbose, like the capture data, since a folder of a container Windows has
-    // no reader for would otherwise write one warning per file.
     [Event(EvtVideoDurationReadFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

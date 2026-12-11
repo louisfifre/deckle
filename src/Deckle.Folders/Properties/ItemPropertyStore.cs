@@ -3,27 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The properties of files and folders (glossary: Property, Label, Tag): the
-// properties the person defined, the labels each Labels property has offered,
-// and the values per item path. Kept in the module's own store, never beside
-// the item, as the marks are: <module>\item-properties.json, plain JSON a
-// person or an agent can read and write.
-//
-// Description and Mark are not copied here: their data stays where it was
-// (the descriptions' and the marks' per-folder files), and this store reads
-// and writes it through ItemDescriptionStore and FileMarkStore, found from
-// the item's parent folder. Only Tags and the person's own properties live in
-// this file.
-//
-// A Labels property keeps one list of every label given anywhere, offered
-// again in alphabetical order (culture-aware, case ignored). A label given
-// under another case reuses the one in the list. A label nobody carries any
-// more stays in the list: the simplest reading, and what the person typed
-// once is worth offering again.
-//
-// A file that cannot be read is set aside as <path>.bad and the store starts
-// empty, as the mark store does, so the next save does not overwrite what
-// could be recovered by hand.
 public sealed class ItemPropertyStore
 {
     public const string FileName = "item-properties.json";
@@ -46,9 +25,6 @@ public sealed class ItemPropertyStore
     private readonly Dictionary<string, List<string>> _offered = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, List<string>>> _values = new(FolderPaths.Comparer);
 
-    // marksOf and descriptionsOf give the stores of a folder; by default each
-    // call opens the folder's file afresh. The interface passes its own, so
-    // that a mark made in a gallery and a mark read here are the same.
     public ItemPropertyStore(
         string moduleDirectory,
         Func<string, FileMarkStore>? marksOf = null,
@@ -63,22 +39,15 @@ public sealed class ItemPropertyStore
 
     public string FilePath => _path;
 
-    // The path of the item that changed.
     public event Action<string>? Changed;
 
-    // Raised when a property of the person's own is created.
     public event Action? PropertiesChanged;
 
-    // The built-in properties then the person's own, in the order they are
-    // offered. Mark is listed here; Read leaves it out for a folder.
     public IReadOnlyList<ItemProperty> Properties()
     {
         lock (_lock) return [ItemProperty.Description, ItemProperty.Tags, .. _own, ItemProperty.Mark];
     }
 
-    // Creates a property of the person's own, always of kind Labels. The name
-    // is trimmed and unique ignoring case; empty, or equal to a built-in name,
-    // it is refused.
     public ItemProperty? Create(string name, out PropertyRefusal refusal)
     {
         string trimmed = (name ?? "").Trim();
@@ -104,7 +73,6 @@ public sealed class ItemPropertyStore
         return created;
     }
 
-    // Every label given anywhere under the property, in the stable order.
     public IReadOnlyList<string> LabelsOffered(string propertyId)
     {
         lock (_lock)
@@ -114,9 +82,6 @@ public sealed class ItemPropertyStore
         }
     }
 
-    // The labels the item carries under a Labels property, in the stable
-    // order; empty for any other property. For the bar's filter and grouping,
-    // which ask for every item of a folder: one lookup in memory each.
     public IReadOnlyList<string> LabelsOf(string path, string propertyId)
     {
         string key = FolderPaths.Normalize(path);
@@ -127,8 +92,6 @@ public sealed class ItemPropertyStore
         }
     }
 
-    // The Labels properties, Tags first then the person's own by name
-    // (culture-aware, case ignored): what the bar can filter and group by.
     public IReadOnlyList<ItemProperty> LabelsProperties()
     {
         lock (_lock)
@@ -136,9 +99,6 @@ public sealed class ItemPropertyStore
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    // Gives the item a label of a Labels property; the label that exists under
-    // another case is reused. Returns the label as kept, or null when refused:
-    // an empty label, or a property that is not a Labels property.
     public string? AddLabel(string path, string propertyId, string label)
     {
         string trimmed = (label ?? "").Trim();
@@ -163,7 +123,6 @@ public sealed class ItemPropertyStore
         return kept;
     }
 
-    // Takes a label off the item. It stays in the offered list.
     public bool RemoveLabel(string path, string propertyId, string label)
     {
         string key = FolderPaths.Normalize(path);
@@ -182,8 +141,6 @@ public sealed class ItemPropertyStore
         return true;
     }
 
-    // After a renaming: the labels of a renamed file follow it to its new path.
-    // Its mark and description follow through their own stores (PhotoRenamer).
     public void Renamed(IEnumerable<(string From, string To)> moved)
     {
         var changed = new List<string>();
@@ -218,8 +175,6 @@ public sealed class ItemPropertyStore
         foreach (string path in changed) Changed?.Invoke(path);
     }
 
-    // The mark of a file: Keep or Delete, one at most; None clears it. A
-    // folder takes none (false), as does a path with no folder above it.
     public bool SetMark(string path, FileMark mark)
     {
         if (IsFolder(path) || !Split(path, out string folder, out string name)) return false;
@@ -228,11 +183,6 @@ public sealed class ItemPropertyStore
         return true;
     }
 
-    // What the person typed: it replaces any description and is theirs. Empty
-    // text removes it. Text equal to the description that stands (trimmed) is
-    // no change: a description a model wrote keeps saying so until the person
-    // changes it, so leaving the box without a keystroke must not claim it.
-    // False for a path with no folder above it.
     public bool SetDescription(string path, string text, DateTimeOffset writtenAt)
     {
         if (!Split(path, out string folder, out string name)) return false;
@@ -249,7 +199,6 @@ public sealed class ItemPropertyStore
         return true;
     }
 
-    // What a model wrote: it keeps its model's name.
     public bool SetDescription(string path, PhotoDescription description)
     {
         if (!Split(path, out string folder, out string name)) return false;
@@ -258,10 +207,6 @@ public sealed class ItemPropertyStore
         return true;
     }
 
-    // The single read for the interface and for agents: the groups of
-    // property values of one item. The first group holds Description, Tags,
-    // the person's properties and, for a file, Mark: a folder has none.
-    // Properties without a value are listed too, flagged empty.
     public IReadOnlyList<PropertyGroup> Read(string path)
     {
         string key = FolderPaths.Normalize(path);
@@ -297,12 +242,6 @@ public sealed class ItemPropertyStore
         return [new PropertyGroup(PropertyGroup.PropertiesId, values)];
     }
 
-    // The read of several items at once, for a selection: one group, as Read
-    // gives for one item, with a Labels property holding the labels any of
-    // them carries, the mark when every file among them carries the same one
-    // (a folder has none, so it is left out; with no file the property is
-    // not listed), and the description empty, since one text cannot stand for
-    // several items (the interface edits it for one item only).
     public IReadOnlyList<PropertyGroup> ReadMany(IReadOnlyList<string> paths)
     {
         if (paths.Count == 1) return Read(paths[0]);
@@ -397,7 +336,6 @@ public sealed class ItemPropertyStore
         }
     }
 
-    // Adds a label to the offered list, reusing one that differs by case.
     private string? Offer(string propertyId, string label)
     {
         string trimmed = (label ?? "").Trim();
@@ -430,10 +368,6 @@ public sealed class ItemPropertyStore
         }
     }
 
-    // The file's shape: "properties" lists the person's own (id and name),
-    // "labels" the offered labels per property id ("tags" or an id from
-    // "properties"), "items" the labels each path carries per property id.
-    // Descriptions and marks are not here: see the class header.
     private sealed class StoredFile
     {
         public int Version { get; set; } = 1;

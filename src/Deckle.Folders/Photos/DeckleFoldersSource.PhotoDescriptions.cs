@@ -3,13 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The photo descriptions' events, in the Photos range: EventIds 110-129 are
-// this block's, so the photo tool's other work keeps 100-109 and the blocks
-// after it.
-//
-// Privacy (spec, Behaviours; task rule): a line carries counts, durations,
-// outcomes and failure kinds. Never a description's text, a photo's name or
-// path, its capture data or its place, nor what the model answered.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtPhotoDescriptionRunStarted      = 110;
@@ -29,9 +22,6 @@ public sealed partial class DeckleFoldersSource
     public const int EvtPhotoDescriptionNotStarted      = 124;
     public const int EvtPhotoDescriptionRunsOutliveWindow = 125;
 
-    // A folder run, paired by run_id: started with the folder's photos and
-    // how many had a description already; ended with its outcome
-    // ("Completed", "Stopped", "Failed") and its counts.
     [Event(EvtPhotoDescriptionRunStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -52,7 +42,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionRunEnded, run_id, outcome, described, photos, failed, skipped, elapsed_ms);
     }
 
-    // One photo asked alone, paired by request_id.
     [Event(EvtPhotoDescriptionStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -73,8 +62,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionEnded, request_id, outcome, elapsed_ms);
     }
 
-    // One photo of a run: detail, because a run of four hundred would
-    // otherwise write four hundred lines; the run's end carries the counts.
     [Event(EvtPhotoDescribedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -84,7 +71,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescribedDetail, run_id, outcome, elapsed_ms);
     }
 
-    // A photo asked alone got no description; the panel says why.
     [Event(EvtPhotoDescriptionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -94,7 +80,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionFailed, request_id, failure);
     }
 
-    // A failure that holds for every photo ended the run.
     [Event(EvtPhotoDescriptionRunAbandoned,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -104,8 +89,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionRunAbandoned, run_id, failure, failed);
     }
 
-    // Some photos of a run got no description, the others did: one line per
-    // run, not one per photo.
     [Event(EvtPhotoDescriptionRunPartial,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -160,10 +143,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionModelChoiceSaveFailed, ex_type);
     }
 
-    // One way of making the picture failed and the next is tried: "preview"
-    // (a raw's embedded JPEG), "codec" (the file through its codec), "shell"
-    // (the shell's thumbnail). Detail: a format with no codec would
-    // otherwise write a line per photo.
     [Event(EvtPhotoPictureSourceFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -173,10 +152,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoPictureSourceFailed, source, extension, ex_type);
     }
 
-    // The person asked for a description ("photo" alone or a "folder") and
-    // none started, because the model cannot be used as set up: no model
-    // chosen, or a provider that is not on this machine. The panel or the
-    // command says which and leads to the setting.
     [Event(EvtPhotoDescriptionNotStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -187,9 +162,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtPhotoDescriptionNotStarted, scope, failure);
     }
 
-    // Deckle Folders window closed while folders were being described: the runs
-    // go on (they belong to the app, not to the window), and the folder shows
-    // their progress again when it is opened.
     [Event(EvtPhotoDescriptionRunsOutliveWindow,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,

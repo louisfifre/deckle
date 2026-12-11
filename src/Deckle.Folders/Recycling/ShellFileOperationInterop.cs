@@ -3,11 +3,7 @@ using System.Runtime.InteropServices.Marshalling;
 
 namespace Deckle.Folders;
 
-// The shell's file operation engine, the one File Explorer uses: IFileOperation
-// and its progress sink (shobjidl_core.h). Source-generated COM interop, as in
-// Deckle.Install, so no classic [ComImport] activation. Every method is
-// declared in vtable order; the slots this module never calls take nint so
-// the ones it calls land on the right offsets.
+// IFileOperation interop: declare every method in vtable order; uncalled slots take nint so called ones land on the right offsets.
 internal static partial class ShellFileOperationInterop
 {
     public static readonly Guid CLSID_FileOperation = new("3ad05575-8857-4850-9277-11b85bdb8e09");
@@ -16,7 +12,6 @@ internal static partial class ShellFileOperationInterop
 
     public const uint CLSCTX_INPROC_SERVER = 1;
 
-    // IFileOperation::SetOperationFlags (Microsoft Learn).
     public const uint FOF_SILENT = 0x0004;
     public const uint FOF_NOCONFIRMATION = 0x0010;
     public const uint FOF_ALLOWUNDO = 0x0040;
@@ -24,13 +19,10 @@ internal static partial class ShellFileOperationInterop
     public const uint FOF_WANTNUKEWARNING = 0x4000;
     public const uint FOFX_RECYCLEONDELETE = 0x00080000;
 
-    // _TRANSFER_SOURCE_FLAGS, as PreDeleteItem receives it: "Recycle on file
-    // delete, if possible."
     public const uint TSF_DELETE_RECYCLE_IF_POSSIBLE = 0x80;
 
     public const uint SIGDN_FILESYSPATH = 0x80058000;
 
-    // HRESULT_FROM_WIN32(ERROR_CANCELLED).
     public const int HR_CANCELLED = unchecked((int)0x800704C7);
     public const int S_OK = 0;
 
@@ -78,8 +70,6 @@ internal partial interface IFileOperation
     void GetAnyOperationsAborted([MarshalAs(UnmanagedType.Bool)] out bool pfAnyOperationsAborted);
 }
 
-// Every method returns its HRESULT itself: PreDeleteItem's error is how the
-// sink stops a deletion, and the others must answer S_OK.
 [GeneratedComInterface]
 [Guid("04b0f1a7-9490-44bc-96e1-4296a31252e2")]
 internal partial interface IFileOperationProgressSink

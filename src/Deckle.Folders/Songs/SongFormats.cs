@@ -1,6 +1,5 @@
 namespace Deckle.Folders;
 
-// The audio files whose Details pane shows a Song group.
 public static class SongFormats
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)

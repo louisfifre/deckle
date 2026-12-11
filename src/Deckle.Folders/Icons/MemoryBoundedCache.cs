@@ -1,17 +1,10 @@
 namespace Deckle.Folders;
 
-// Pictures kept in memory up to a budget in bytes. When an addition passes
-// the budget, the pictures used least recently leave first, so the ones a
-// person is scrolling around stay. A value may be null: "this key has no
-// picture" is remembered too, so a type the shell cannot draw is asked once.
-//
-// Not thread-safe: the icon provider touches it from the UI thread only,
-// which serialises every call without a lock.
 public sealed class MemoryBoundedCache<TKey, TValue> where TKey : notnull
 {
     private readonly long _budgetBytes;
     private readonly Dictionary<TKey, LinkedListNode<Entry>> _entries = [];
-    private readonly LinkedList<Entry> _byUse = []; // most recent first
+    private readonly LinkedList<Entry> _byUse = [];
 
     public MemoryBoundedCache(long budgetBytes)
     {
@@ -35,8 +28,6 @@ public sealed class MemoryBoundedCache<TKey, TValue> where TKey : notnull
         return false;
     }
 
-    // A picture larger than the whole budget is not kept: keeping it would
-    // empty the cache for one item.
     public void Add(TKey key, TValue value, long bytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(bytes);

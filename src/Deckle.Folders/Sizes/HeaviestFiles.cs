@@ -1,12 +1,5 @@
 namespace Deckle.Folders;
 
-// The N heaviest files seen so far, in a min-heap of N slots. The root is the
-// lightest file kept, so a new file is compared with that one value and almost
-// every file of a large tree leaves at once: the cost per file is one
-// comparison, and log N moves only for the few that enter. Accepts lets the
-// caller skip building a path for a file that would not enter.
-//
-// Not thread-safe: the folder that owns it locks around every call.
 internal sealed class HeaviestFiles
 {
     private readonly HeavyFile[] _heap;
@@ -20,8 +13,6 @@ internal sealed class HeaviestFiles
 
     public int Count => _count;
 
-    // An equal size does not enter once the heap is full: the file seen first
-    // stays, so two runs on the same tree keep the same files.
     public bool Accepts(long size)
         => _heap.Length > 0 && (_count < _heap.Length || size > _heap[0].Size);
 
@@ -45,8 +36,6 @@ internal sealed class HeaviestFiles
         for (int i = 0; i < other._count; i++) Offer(other._heap[i]);
     }
 
-    // Heaviest first; equal sizes by path, so the order does not depend on which
-    // worker finished first.
     public IReadOnlyList<HeavyFile> Descending()
     {
         var files = new HeavyFile[_count];

@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The properties' events: EventIds 160-163 are this block's. A line carries
-// error kinds and counts, never an item's path, a label or a value, nor the
-// name a person gave a property: these are personal data, and the log travels.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtItemPropertiesLoadFailed = 160;
@@ -30,8 +27,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtItemPropertiesSaveFailed, ex_type);
     }
 
-    // A property of the person's own was created; the count is of such
-    // properties after it.
     [Event(EvtItemPropertyCreated,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

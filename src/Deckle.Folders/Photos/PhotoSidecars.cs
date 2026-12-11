@@ -2,12 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Deckle.Folders;
 
-// The darktable sidecars that belong to a photo, so they travel with it: to
-// the Recycle Bin, or to its new name. darktable names them
-// "<basename>.<extension>.xmp", and a duplicate's "<basename>_nn.<extension>.xmp"
-// (darktable manual, "sidecar files > import"). A plain "<basename>.xmp", as
-// other tools write it, is left alone: a raw and its JPEG share that name, so
-// it does not belong to one photo.
 public static partial class PhotoSidecars
 {
     public static IReadOnlyList<string> Of(string photoPath)
@@ -37,8 +31,6 @@ public static partial class PhotoSidecars
         return found;
     }
 
-    // The sidecar's name once its photo is renamed: the photo's stem is
-    // replaced, the duplicate number and the extensions are kept.
     public static string Renamed(string sidecarName, string oldPhotoName, string newPhotoName)
     {
         string oldStem = Path.GetFileNameWithoutExtension(oldPhotoName);

@@ -1,13 +1,5 @@
 namespace Deckle.Folders;
 
-// The one correction the shell's pixels need before WinUI shows them.
-//
-// A 32-bit bitmap with an alpha channel comes premultiplied: the shell draws
-// it for AlphaBlend, which takes premultiplied pixels, and a WriteableBitmap
-// takes them so as well, so those pass through untouched. A bitmap drawn
-// without alpha (an opaque thumbnail, an old 24-bit icon) leaves every alpha
-// byte at zero, which a WriteableBitmap would show as fully transparent: such
-// a bitmap is made opaque. An all-zero bitmap stays as it is, transparent.
 public static class ShellImagePixels
 {
     public static void OpaqueIfNoAlpha(Span<byte> bgra)

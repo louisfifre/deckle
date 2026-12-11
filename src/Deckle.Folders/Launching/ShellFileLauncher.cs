@@ -4,25 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Folders;
 
-// The shell's own ways in, the ones File Explorer uses.
-//
-// Open goes through ShellExecuteEx (Process.Start with UseShellExecute), so a
-// file opens with the application Windows associates with its type. With
-// ErrorDialog set, the shell keeps its own UI: a type with no application
-// gets Windows' "How do you want to open this file?", as in File Explorer,
-// rather than a silent failure. Given a folder, the shell opens it in File
-// Explorer, which is how an added folder's menu shows it there.
-//
-// ShowInFolder goes through SHOpenFolderAndSelectItems: File Explorer opens
-// the item's folder, or comes to a window already on it, with the item
-// selected. Given one absolute item and no children, the call selects that
-// item in its parent (Microsoft Learn, SHOpenFolderAndSelectItems, cidl). The
-// shell wants COM in a single-threaded apartment, so the call runs on a
-// thread of its own, started for it and joined before it returns, as
-// ShellRecycleBin does. A command line ("explorer /select,path") would do
-// the same but splits a path that holds a comma.
-//
-// Both block on the shell, so callers run them off the UI thread.
+// SHOpenFolderAndSelectItems needs an STA thread; 'explorer /select,path' splits a path that contains a comma.
 public sealed partial class ShellFileLauncher : IFileLauncher
 {
     public LaunchOutcome Open(string path)
@@ -30,8 +12,6 @@ public sealed partial class ShellFileLauncher : IFileLauncher
         if (!File.Exists(path) && !Directory.Exists(path)) return NotLaunched("open", path, "missing", 0, LaunchStatus.Missing);
         try
         {
-            // The process, when the shell hands one back, is the
-            // application's own: nothing here waits on it.
             Process.Start(new ProcessStartInfo(path)
             {
                 UseShellExecute = true,

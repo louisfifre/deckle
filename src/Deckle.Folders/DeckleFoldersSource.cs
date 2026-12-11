@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// Deckle Folders' provider. What it writes describes the machine: counts,
-// durations, reasons and error types. An added folder's path is the person's
-// own disk, so no event carries a path or a name.
 [EventSource(Name = "Deckle-Folders")]
 public sealed partial class DeckleFoldersSource : DeckleEventSource
 {
@@ -13,9 +10,7 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
 
     private DeckleFoldersSource() { }
 
-    // ── EventIds ────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest: never reuse one after deleting an
-    // event, a consumer may still need it to decode a dump.
+    // Event ids are public in the ETW manifest; never reuse an id after deleting an event
     public const int EvtAddedFoldersLoadFailed = 1;
     public const int EvtAddedFoldersSaveFailed = 2;
     public const int EvtFolderAdded            = 3;
@@ -25,23 +20,14 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
     public const int EvtToolShown              = 7;
     public const int EvtToolFailed             = 8;
 
-    // The Sizes engine's block starts at 30, so the tools built side by side
-    // each add theirs without taking the next free number from one another.
     public const int EvtSizeScanStarted        = 30;
     public const int EvtSizeScanEnded          = 31;
     public const int EvtSizeScanPartial        = 32;
     public const int EvtSizeScanFailed         = 33;
 
-    // 40 to 44 were the map's inventory events, now Deckle-FolderMap's
-    // (Deckle.FolderMap). The numbers stay retired here, never reused; 45 to
-    // 49 were the map's large graph's, taken out; retired too.
-
-    // The added folders' icons take 50 to 59.
     public const int EvtFolderIconChanged       = 50;
     public const int EvtFolderIconChangedDetail = 51;
 
-    // The file exists and cannot be read: the window opens with no folder,
-    // and the unreadable file is kept aside so nothing is lost.
     [Event(EvtAddedFoldersLoadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -79,8 +65,6 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFolderAddedDetail, folders, icon);
     }
 
-    // The person gave an added folder another icon with the picker. The
-    // detail says the choice: names of the fixed set, nothing of the folder.
     [Event(EvtFolderIconChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -108,8 +92,6 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFolderListed, entries, elapsed_ms);
     }
 
-    // The folder vanished or is not readable: the window shows it as such
-    // and goes on.
     [Event(EvtFolderListingFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -128,8 +110,6 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtToolShown, tool, elapsed_ms);
     }
 
-    // A tool that throws while it shows a folder: the window keeps the other
-    // tools and the folder.
     [Event(EvtToolFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -139,9 +119,6 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtToolFailed, tool, ex_type);
     }
 
-    // A size analysis of a place: started, then ended with its outcome
-    // ("Completed", "Cancelled", "Failed") and its counts. scan_id pairs the two
-    // in the file; the place's path stays out.
     [Event(EvtSizeScanStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -164,8 +141,6 @@ public sealed partial class DeckleFoldersSource : DeckleEventSource
             unreadable_folders, links_skipped, elapsed_ms);
     }
 
-    // Folders beneath the place refused or failed to list: one line per
-    // analysis, not per folder, and the sizes shown leave them out.
     [Event(EvtSizeScanPartial,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,

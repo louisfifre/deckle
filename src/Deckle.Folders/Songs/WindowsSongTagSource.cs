@@ -3,8 +3,6 @@ using Windows.Storage.FileProperties;
 
 namespace Deckle.Folders;
 
-// The tags Windows' property system holds of a song (System.Music.*), the
-// ones File Explorer's own details pane shows. Read only.
 public sealed class WindowsSongTagSource : ISongTagSource
 {
     public async Task<SongTags> ReadAsync(string path, CancellationToken cancellation)

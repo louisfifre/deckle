@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The events of the commands for agents (deckle-folders.exe): EventIds 180-181.
-// A line carries the command's words and the stable code of a refusal, never
-// a path, a label or a value.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtAgentCommandRan = 180;

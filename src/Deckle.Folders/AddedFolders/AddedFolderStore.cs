@@ -3,18 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The folders the person added, kept in one JSON file under the module's own
-// data folder (<data root>\modules\folders\added-folders.json).
-//
-// Why not JsonSettingsStore: that primitive debounces, watches the file and
-// holds a cross-process mutex, which settings edited by hand need. This list
-// changes only on an explicit gesture (add, remove a folder, change its icon,
-// choose a tool in it, make, rename or remove a group, move a folder into or
-// out of a group), is written at once, and is read by one window, so a
-// plain atomic write (temp file, then move) is the whole need.
-//
-// A file that cannot be read is copied aside as "<name>.bad" and the store
-// starts empty, so a broken file never blocks the window and nothing is lost.
 public sealed class AddedFolderStore
 {
     public const string FileName = "added-folders.json";
@@ -35,24 +23,18 @@ public sealed class AddedFolderStore
 
     public string FilePath => _path;
 
-    // In the order they were added: a folder just added appears last (12.20).
     public IReadOnlyList<AddedFolder> Folders => _folders;
 
-    // In the order they were made; the window shows them by name (FolderGrouping).
     public IReadOnlyList<FolderGroup> Groups => _groups;
 
     public event Action? Changed;
 
-    // Adds a folder, or returns the one already added at that path. The
-    // caller gets the folder either way, so "add" on a known folder opens it.
     public AddedFolder Add(string path)
     {
         string normalized = FolderPaths.Normalize(path);
         AddedFolder? known = _folders.FirstOrDefault(f => FolderPaths.Comparer.Equals(f.Path, normalized));
         if (known is not null) return known;
 
-        // The symbol the rule reads from its name and its top level, in the
-        // colour the fewest added folders wear (FolderTintPick).
         var icon = IconChoice.Default with
         {
             Symbol = FolderIconRule.Pick(normalized),
@@ -67,17 +49,12 @@ public sealed class AddedFolderStore
         return folder;
     }
 
-    // The added folder at exactly this path, or null.
     public AddedFolder? Find(string path)
     {
         string normalized = FolderPaths.Normalize(path);
         return _folders.FirstOrDefault(f => FolderPaths.Comparer.Equals(f.Path, normalized));
     }
 
-    // Gives the added folder at this path another icon and saves it at once:
-    // the picker has no confirm button, a choice applies when it is made
-    // (12.3b). Returns the folder as it now is, or null when no added folder
-    // sits at that path.
     public AddedFolder? ChangeIcon(string path, IconChoice icon)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -94,10 +71,6 @@ public sealed class AddedFolderStore
         return changed;
     }
 
-    // Gives the added folder at this path the tool it is left in (null for the
-    // default one) and saves at once. The id is kept as written: this build
-    // may not know a tool a later one wrote. Returns the folder as it now is,
-    // or null when no added folder sits at that path.
     public AddedFolder? ChangeTool(string path, string? toolId)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -112,11 +85,6 @@ public sealed class AddedFolderStore
         return changed;
     }
 
-    // Forgets the added folder at this path and saves at once. Only the entry
-    // goes: the folder and everything in it stay on the disk as they are, so
-    // adding it again undoes the removal (it then gets its icon from the rule
-    // again, as any folder just added). Returns false when no added folder
-    // sits at that path.
     public bool Remove(string path)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -131,9 +99,6 @@ public sealed class AddedFolderStore
         return true;
     }
 
-    // Makes a group with this name (trimmed) and puts it last. Throws when the
-    // name is empty or taken: the window checks IsGroupNameTaken as the person
-    // types, so a throw here is a caller that skipped the check.
     public FolderGroup AddGroup(string name)
     {
         string trimmed = CheckedGroupName(name, exceptGroupId: null);
@@ -146,9 +111,6 @@ public sealed class AddedFolderStore
         return group;
     }
 
-    // Whether another group already has this name, trimmed and without regard
-    // to case. The group exceptGroupId is not counted, so a rename to its own
-    // name, or to another case of it, is allowed.
     public bool IsGroupNameTaken(string name, string? exceptGroupId = null)
     {
         string trimmed = name.Trim();
@@ -156,9 +118,6 @@ public sealed class AddedFolderStore
             && StringComparer.CurrentCultureIgnoreCase.Equals(g.Name, trimmed));
     }
 
-    // Gives the group another name and saves at once. Returns the group as it
-    // now is, or null when no group has this id. The same name as now changes
-    // and writes nothing. Throws, as AddGroup does, on an empty or taken name.
     public FolderGroup? RenameGroup(string groupId, string name)
     {
         int index = _groups.FindIndex(g => g.Id == groupId);
@@ -174,8 +133,6 @@ public sealed class AddedFolderStore
         return renamed;
     }
 
-    // Removes the group and nothing else: its folders stay added, in no group,
-    // where they already are in the list. Returns false when no group has this id.
     public bool RemoveGroup(string groupId)
     {
         int index = _groups.FindIndex(g => g.Id == groupId);
@@ -196,11 +153,6 @@ public sealed class AddedFolderStore
         return true;
     }
 
-    // Puts the added folder at this path in a group, or in none with a null id,
-    // and saves at once. The folder's entry goes to the end of the list, so it
-    // comes last in the place it joins. Returns the folder as it now is, or
-    // null when no added folder sits at that path or the id names no group.
-    // The place it is in already changes and writes nothing.
     public AddedFolder? MoveToGroup(string path, string? groupId)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -227,8 +179,6 @@ public sealed class AddedFolderStore
         return trimmed;
     }
 
-    // The added folder that holds this path, the deepest one when added
-    // folders nest; null when the path is outside every one.
     public AddedFolder? Owning(string path)
     {
         AddedFolder? best = null;
@@ -246,7 +196,6 @@ public sealed class AddedFolderStore
         try
         {
             var file = JsonSerializer.Deserialize<StoredFile>(File.ReadAllText(_path), Json);
-            // A group with no id or no name, or whose id or name is already read, is skipped.
             foreach (StoredGroup g in file?.Groups ?? [])
             {
                 if (string.IsNullOrWhiteSpace(g.Id) || string.IsNullOrWhiteSpace(g.Name)) continue;
@@ -291,10 +240,6 @@ public sealed class AddedFolderStore
         }
     }
 
-    // Version 2 adds the icon. A version 1 file has none: its folders take
-    // IconChoice.Default, the plain folder in the accent colour. Version 3 adds
-    // the tool and the groups; a version 2 file has neither: its folders open in
-    // the default tool and sit in no group.
     private sealed class StoredFile
     {
         public int Version { get; set; } = 3;
@@ -308,9 +253,6 @@ public sealed class AddedFolderStore
         public string Name { get; set; } = "";
     }
 
-    // The symbol and the tint are written by name, so the file reads without
-    // the enums' order. A name this build does not know (a file written by a
-    // later one) falls back to the default for that part alone.
     private sealed class StoredFolder
     {
         public string Path { get; set; } = "";
@@ -332,8 +274,6 @@ public sealed class AddedFolderStore
             Group = folder.GroupId,
         };
 
-        // "Bug" is the name Web had before the globe took the insect's place
-        // (IconSymbol): a folder that wore it keeps its place in the picker.
         public IconChoice ToIcon() => new(
             Icon == "Bug" ? IconSymbol.Web
             : Enum.TryParse(Icon, ignoreCase: false, out IconSymbol symbol) && Enum.IsDefined(symbol) ? symbol : IconChoice.Default.Symbol,

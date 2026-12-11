@@ -4,20 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The icon the app gives a folder when it is added (spec, Window: "The app
-// picks it when the folder is added"), by a script rule and without a model
-// (spec, Behaviours). The person changes it afterwards with the picker.
-//
-// The rule, in order:
-//   1. A word of the folder's name says it: "Photos", "Mes documents",
-//      "Projets", "Musique"... (French and English words).
-//   2. The folder holds a repository: a .git folder, a solution, a project or
-//      a package manifest at its top.
-//   3. One kind of file makes at least half of the files at its top: images,
-//      documents, music or videos.
-//   4. Otherwise the plain folder.
-// Only the folder's own top level is read, and at most MaxEntries of it, so
-// adding a drive or a huge folder costs one short listing.
 public static class FolderIconRule
 {
     internal const int MaxEntries = 500;
@@ -51,8 +37,6 @@ public static class FolderIconRule
         (IconSymbol.Videos, Set(".mp4", ".mov", ".mkv", ".avi", ".wmv", ".m4v", ".webm", ".mts")),
     ];
 
-    // Reads the folder's top level and applies the rule. A folder that cannot
-    // be read is judged on its name alone.
     public static IconSymbol Pick(string folderPath)
     {
         var entries = new List<FolderIconEntry>();
@@ -99,7 +83,6 @@ public static class FolderIconRule
         RepositoryMarkers.Contains(entry.Name, StringComparer.OrdinalIgnoreCase)
         || (!entry.IsFolder && RepositoryExtensions.Contains(System.IO.Path.GetExtension(entry.Name), StringComparer.OrdinalIgnoreCase));
 
-    // Lower case without accents, so "Vidéos" and "Téléchargements" match.
     private static string Fold(string text)
     {
         var folded = new StringBuilder(text.Length);
@@ -112,5 +95,4 @@ public static class FolderIconRule
     private static HashSet<string> Set(params string[] extensions) => new(extensions, StringComparer.OrdinalIgnoreCase);
 }
 
-// One entry at the top of a folder, as the rule sees it.
 internal readonly record struct FolderIconEntry(string Name, bool IsFolder);
