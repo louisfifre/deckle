@@ -3,11 +3,6 @@
 
 namespace
 {
-    // The block every copy in the process reads through the same name.
-    // `state` moves Serving -> Parked (the owner, once its Deckle is gone) ->
-    // Writing (one newcomer won the exchange) -> Requested (the pipe name is
-    // written) -> Serving (the owner took it). Only the copy that moved the
-    // state to Writing writes `pipe`, and the owner reads it only in Requested.
     struct Block
     {
         volatile LONG state;
@@ -22,13 +17,10 @@ namespace
         Requested = 3,
     };
 
-    HANDLE g_mapping = nullptr;   // the owner's, kept until the process ends
+    HANDLE g_mapping = nullptr;
     Block* g_block = nullptr;
-    HANDLE g_wake = nullptr;      // auto-reset: a newcomer handed over a pipe
+    HANDLE g_wake = nullptr;
 
-    // Named objects in Local\ are per session, and per package for an
-    // AppContainer process (the Start menu host): the pid keeps two processes
-    // of one session apart.
     std::wstring NameFor(std::wstring_view kind)
     {
         return L"Local\\Deckle.Taskbar." + std::wstring(kind) + L"." + std::to_wstring(GetCurrentProcessId());
@@ -58,8 +50,6 @@ namespace deckle::residency
                                             NameFor(L"Engine").c_str());
         const DWORD error = GetLastError();
 
-        // No block at all: nothing can tell this copy apart from another, so it
-        // acts alone, as every copy did before the claim existed.
         if (!mapping) return Claim::Owner;
 
         auto* block = static_cast<Block*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Block)));
@@ -70,15 +60,12 @@ namespace deckle::residency
                 CloseHandle(mapping);
                 return Claim::Owner;
             }
-            // A new mapping is zeroed: the owner starts as Serving.
             g_mapping = mapping;
             g_block = block;
             g_wake = CreateEventW(nullptr, FALSE, FALSE, NameFor(L"Wake").c_str());
             return Claim::Owner;
         }
 
-        // Another copy owns the process. Refused when its block cannot be read:
-        // a second engine is what the claim exists to prevent.
         Claim result = block && HandOver(block, pipe) ? Claim::HandedOver : Claim::Busy;
         if (block) UnmapViewOfFile(block);
         CloseHandle(mapping);
@@ -104,15 +91,13 @@ namespace deckle::residency
     {
         if (!CanBeWoken())
         {
-            // Nobody can reach this engine: it stays as it is, idle, until the
-            // process ends. The caller logged why before it got here.
             for (;;) Sleep(INFINITE);
         }
 
         for (;;)
         {
             WaitForSingleObject(g_wake, INFINITE);
-            if (g_block->state != Requested) continue;   // a wake left over from an earlier hand-over
+            if (g_block->state != Requested) continue;
             std::wstring pipe(g_block->pipe);
             InterlockedExchange(&g_block->state, Serving);
             return pipe;

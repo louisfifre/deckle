@@ -39,12 +39,10 @@ namespace deckle
             }
             record.SetNamedValue(L"fields", values);
 
-            // Stringify writes a single line: control characters are escaped.
             Channel::Instance().Post(util::ToUtf8(record.Stringify()));
         }
         catch (...)
         {
-            // A log line must never take explorer down.
         }
     }
 }

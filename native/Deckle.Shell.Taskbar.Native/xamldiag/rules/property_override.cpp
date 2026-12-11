@@ -4,10 +4,7 @@
 #include "../../log.h"
 #include "../../util.h"
 
-// The apply / watch / restore cycle follows Windhawk's windows-11-taskbar-styler
-// mod (ApplyCustomizationsForVisualStateGroup: ReadLocalValue to remember,
-// SetValue to apply, RegisterPropertyChangedCallback to hold the value against
-// Explorer's code, a re-entrancy guard), GPL-3.0. See NOTICE.md.
+// Follows Windhawk's windows-11-taskbar-styler mod (apply, watch, restore cycle), GPL-3.0
 
 namespace
 {
@@ -17,7 +14,6 @@ namespace
     std::wstring ErrorText(winrt::hresult_error const& error, wf::IInspectable const& value = nullptr)
     {
         std::wstring text = deckle::util::HandleText(static_cast<uint32_t>(error.code().value)) + L" " + std::wstring(error.message());
-        // The class of the value the property refused tells a wrong type from a wrong value.
         if (value) text += L" (value: " + std::wstring(winrt::get_class_name(value)) + L")";
         return text;
     }
@@ -41,7 +37,6 @@ namespace deckle::rules
     {
         if (a == b) return true;
         if (!a || !b) return false;
-        // An unset value has no text; it is only the same as itself.
         if (a == wux::DependencyProperty::UnsetValue() || b == wux::DependencyProperty::UnsetValue()) return false;
         return winrt::get_class_name(a) == winrt::get_class_name(b)
             && xamldiag::DescribeValue(a) == xamldiag::DescribeValue(b);
@@ -56,7 +51,6 @@ namespace deckle::rules
 
     PropertyOverride::~PropertyOverride()
     {
-        // An override still active here lost its element (XAML dropped it).
         if (m_active) --m_counters->active;
     }
 
@@ -163,7 +157,6 @@ namespace deckle::rules
             wf::IInspectable current = target.ReadLocalValue(m_property);
             if (SameValue(current, m_ours)) return;
 
-            // Explorer's code (or a binding, or a state change) wrote the property.
             if (m_followForeignWrites) m_original = current;
 
             const auto now = std::chrono::steady_clock::now();
@@ -205,7 +198,6 @@ namespace deckle::rules
         m_ours = nullptr;
         if (!target) return;
 
-        // Stop watching first: the restoring write must not be answered.
         try { target.UnregisterPropertyChangedCallback(m_property, m_token); } catch (...) {}
         m_token = 0;
 
@@ -226,8 +218,6 @@ namespace deckle::rules
         }
         catch (...)
         {
-            // A local value the property cannot take back (a binding
-            // expression, say): the style's value is the next best.
             try { target.ClearValue(m_property); } catch (...) {}
         }
     }

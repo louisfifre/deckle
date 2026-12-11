@@ -14,27 +14,15 @@ namespace
     constexpr size_t PatchLength = FunctionSite::PrologueLength;
     using Bytes = std::array<uint8_t, PatchLength>;
 
-    // winrt::Windows::Foundation::Size as Explorer lays it out: two floats.
     struct Size
     {
         float Width;
         float Height;
     };
 
-    // The box in force, read by the function below on Explorer's UI thread.
-    // Explorer's own values until a document says otherwise.
     std::atomic<float> g_maxWidth{ 200.0f };
     std::atomic<float> g_maxHeight{ 110.0f };
 
-    // What Explorer's function does, with the box above in place of its two
-    // constants. Read from its code on build 26100 (Taskbar.View.dll
-    // 2608.26001.200.0), kept as it is down to the first branch: a window
-    // already inside the box comes back untouched, not multiplied by the scale.
-    //
-    // The signature is the one Explorer calls: the result goes through a pointer
-    // (rcx), the size arrives by value as its eight bytes (rdx), the scale is
-    // the third argument (xmm2). It calls nothing outside this DLL, so a thread
-    // is inside this DLL for as long as it is inside this function.
     Size* ScaledThumbnailSize(Size* result, uint64_t packedSize, float scale)
     {
         Size size;
@@ -54,8 +42,6 @@ namespace
         return result;
     }
 
-    // mov rax, imm64 (48 B8 + 8 bytes) ; jmp rax (FF E0). The four bytes after
-    // them are never run and stay as the function had them.
     Bytes PatchFor(Bytes const& original)
     {
         Bytes bytes = original;
@@ -69,8 +55,8 @@ namespace
     }
 
     std::mutex g_lock;
-    std::wstring g_id;                // of the patch in place, under g_lock
-    uint8_t* g_address = nullptr;     // null while the function has its own code
+    std::wstring g_id;
+    uint8_t* g_address = nullptr;
     Bytes g_original{};
 
     std::wstring Number(double value)
@@ -89,8 +75,6 @@ namespace
                       { L"reason", std::wstring(reason) } });
     }
 
-    // Under g_lock. The write waits for a moment when no thread is in this DLL,
-    // so none is left in the function the jump led to.
     bool RestoreLocked()
     {
         if (!g_address) return false;
@@ -152,7 +136,6 @@ namespace deckle::patches
             return;
         }
 
-        // The box first: the function must never run with a box half written.
         g_maxWidth.store(static_cast<float>(box->maxWidth), std::memory_order_relaxed);
         g_maxHeight.store(static_cast<float>(box->maxHeight), std::memory_order_relaxed);
 

@@ -2,8 +2,7 @@
 #include "selector.h"
 #include <climits>
 
-// Adapted from Windhawk's windows-11-taskbar-styler mod, GPL-3.0. See selector.h
-// and NOTICE.md.
+// Adapted from Windhawk's windows-11-taskbar-styler mod, GPL-3.0
 
 namespace
 {
@@ -37,8 +36,6 @@ namespace deckle::rules
 {
     std::wstring AdjustTypeName(std::wstring_view type)
     {
-        // The two prefixes the styler gives to the namespaces of Explorer's own
-        // XAML assemblies.
         if (type.rfind(L"taskbar:", 0) == 0) return L"Taskbar." + std::wstring(type.substr(8));
         if (type.rfind(L"systemtray:", 0) == 0) return L"SystemTray." + std::wstring(type.substr(11));
 
@@ -170,11 +167,6 @@ namespace deckle::rules
     }
 }
 
-// The parser's test hook: C# tests load the DLL and call this, so the tests
-// run the code explorer runs and no second parser exists to drift. Writes the
-// canonical form of `text` into `output` and returns its length, or writes
-// the error and returns -1 minus its length. Returns INT_MIN when the buffer
-// is too small.
 extern "C" int __stdcall DeckleTaskbarDescribeSelector(const wchar_t* text, wchar_t* output, int capacity)
 {
     deckle::rules::Selector selector;

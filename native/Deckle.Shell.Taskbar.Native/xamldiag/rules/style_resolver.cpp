@@ -1,8 +1,7 @@
 #include "pch.h"
 #include "style_resolver.h"
 
-// Adapted from Windhawk's windows-11-taskbar-styler mod (GetStyleFromXamlSetters,
-// GetStyleFromXamlSettersWithFallbackType), GPL-3.0. See NOTICE.md.
+// Adapted from Windhawk's windows-11-taskbar-styler mod, GPL-3.0
 
 namespace
 {
@@ -33,8 +32,6 @@ namespace
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml")";
 
-        // A type with a namespace ("Taskbar.TaskbarFrame") is written as a
-        // prefixed name over a using: namespace; a bare one is a XAML type.
         if (auto dot = type.rfind(L'.'); dot != std::wstring_view::npos)
         {
             xaml += L"\n    xmlns:target=\"using:" + EscapeAttribute(type.substr(0, dot)) + L"\">\n";
@@ -72,8 +69,6 @@ namespace deckle::rules
         }
         catch (winrt::hresult_error const& error)
         {
-            // "Failed to create a System.Type from the text": the class has no
-            // XAML type. Read the setter against FrameworkElement instead.
             constexpr winrt::hresult typeNotResolved{ static_cast<int32_t>(0x802B000A) };
             constexpr std::wstring_view fallback = L"Windows.UI.Xaml.FrameworkElement";
             if (error.code() != typeNotResolved || type == fallback) throw;
@@ -83,9 +78,7 @@ namespace deckle::rules
         auto setter = style.Setters().GetAt(0).as<wux::Setter>();
         wf::IInspectable result = setter.Value();
 
-        // A FontWeight read by the parser comes back as its number (Medium is
-        // 500), and a FontWeight property takes a FontWeight, not an Int32:
-        // SetValue answers E_NOINTERFACE. Box the struct.
+        // A FontWeight property needs a boxed FontWeight struct; an Int32 makes SetValue return E_NOINTERFACE.
         if (property == L"FontWeight" || property.ends_with(L".FontWeight"))
         {
             if (auto number = result.try_as<wf::IReference<int32_t>>())

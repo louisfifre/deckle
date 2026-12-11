@@ -1,20 +1,7 @@
 #include "pch.h"
 #include "clock.h"
 
-// The clock lines mirror what Windhawk's taskbar-clock-customization mod shows
-// (its TopLine and BottomLine, formatted with GetTimeFormatEx and GetDateFormatEx),
-// GPL-3.0, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-clock-customization.wh.cpp
-// The mod gets its text in by hooking those two functions inside
-// ClockSystemTrayIconDataModel::RefreshIcon, which needs the PDB symbols.
-// This behavior writes the TextBlocks' Text property instead, from the XAML
-// side, and keeps it there with the engine's property override (a callback
-// that sets the text back when Explorer writes it, and a refresh each minute).
-// See NOTICE.md.
-//
-// The probe (T8 step 1) is the verification in the report: set the text once
-// and see whether it survives the next minute and whether the property
-// callback fires. The override's counters (reasserted) and the clock_text
-// records are that evidence.
+// Mirrors Windhawk's taskbar-clock-customization mod, GPL-3.0, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-clock-customization.wh.cpp
 
 namespace
 {
@@ -33,7 +20,6 @@ namespace
         int length = line.isDate
             ? GetDateFormatEx(locale, 0, &now, line.format.c_str(), buffer, static_cast<int>(std::size(buffer)), nullptr)
             : GetTimeFormatEx(locale, 0, &now, line.format.c_str(), buffer, static_cast<int>(std::size(buffer)));
-        // The count includes the terminating null.
         return length > 0 ? std::wstring(buffer, static_cast<size_t>(length - 1)) : std::wstring();
     }
 }
@@ -50,7 +36,6 @@ namespace deckle::behaviors
         else if (text.Name() == L"DateInnerTextBlock") block = ClockBlock::Lower;
         else return ClockBlock::None;
 
-        // TextBlock < StackPanel < Grid#ContainerGrid < SystemTray.DateTimeIconContent
         auto stack = ParentOf(element);
         auto grid = stack ? ParentOf(stack) : nullptr;
         auto content = grid ? ParentOf(grid) : nullptr;

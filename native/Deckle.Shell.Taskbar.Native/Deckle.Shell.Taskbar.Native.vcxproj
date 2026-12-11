@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <!-- The injected half of Deckle.Shell.Taskbar: a DLL that explorer.exe loads
-       through a window hook, then talks to Deckle over a named pipe. Built by
-       MSBuild.exe from the C# module's build (see Deckle.Shell.Taskbar.csproj),
-       never by `dotnet build`.
-
-       No NuGet package: the Windows SDK (10.0.26100) ships the C++/WinRT
-       headers and xamlom.h, so nothing needs a restore. Static CRT (/MT) so
-       the DLL depends on nothing explorer might not have loaded. -->
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
@@ -42,8 +34,6 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 
   <PropertyGroup>
-    <!-- One output folder per configuration under the repo's artifacts/ tree
-         (git-ignored), next to the dotnet outputs. -->
     <OutDir>$(MSBuildThisFileDirectory)..\..\artifacts\native\$(MSBuildProjectName)\$(Configuration)\</OutDir>
     <IntDir>$(MSBuildThisFileDirectory)..\..\artifacts\native\$(MSBuildProjectName)\obj\$(Configuration)\</IntDir>
     <LinkIncremental>false</LinkIncremental>

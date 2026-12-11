@@ -5,8 +5,7 @@
 #include "../log.h"
 #include "../util.h"
 
-// Adapted from TranslucentTB's ExplorerTAP (tapsite.cpp, module.cpp) and
-// Windhawk's windows-11-taskbar-styler mod, both GPLv3. See NOTICE.md.
+// Adapted from TranslucentTB's ExplorerTAP and Windhawk's windows-11-taskbar-styler mod, GPLv3
 
 namespace
 {
@@ -38,16 +37,10 @@ namespace deckle::xamldiag
 
         if (!m_site)
         {
-            // The XAML core is going away; it hands back no site.
             DetachWatcher();
             return S_OK;
         }
 
-        // InitializeXamlDiagnosticsEx loaded this DLL once more to host the
-        // TAP. That reference is given back here, as the styler does, so the
-        // engine's own pin is the one that counts. Once XAML Diagnostics
-        // answered, the engine keeps that pin for the life of the process
-        // (residency.h says why).
         FreeLibrary(engine::Module());
 
         Log(LogLevel::Info, L"tap_site_set", L"Connected to XAML Diagnostics");

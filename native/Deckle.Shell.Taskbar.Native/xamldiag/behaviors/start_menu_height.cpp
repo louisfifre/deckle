@@ -5,23 +5,7 @@
 #include "../../log.h"
 #include "../../util.h"
 
-// What it does mirrors Windhawk's start-menu-size mod, "redesigned" Start menu
-// branch (ApplyStyleRedesignedStartMenu: FrameRoot Height, MinHeight, MaxHeight
-// set to the wanted height; re-applied when Window.VisibilityChanged reports
-// visible, on the next LayoutUpdated), GPL-3.0, by m417z and the mod authors:
-// https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp
-// Different on purpose: the mod's height is a number of pixels from its settings;
-// here every figure is measured on the live tree (see the header), so the panel
-// fills the window with equal gaps at any screen size and scale; and the values
-// are held by PropertyOverride, which answers a rewrite and gives the original
-// back. See NOTICE.md.
-//
-// History (2026-11-09): the first version computed the height from margins read
-// on one screen (window - 2 * top margin, the native bottom margin left in
-// place). The tree then reported FrameRoot 1080 high, but its layout slot was
-// 1044 (the window minus the 36 DIP bottom margin), and XAML clips an element
-// whose Height exceeds its slot: the account and power row was cut off on
-// screen. Hence the measure, correct, verify loop and the slot check.
+// Mirrors Windhawk's start-menu-size mod by m417z, GPL-3.0, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp
 
 namespace
 {
@@ -30,11 +14,8 @@ namespace
     namespace wuxc = winrt::Windows::UI::Xaml::Controls;
     namespace wuxm = winrt::Windows::UI::Xaml::Media;
 
-    // Larger than any menu content could need; below it the Start menu is a sliver.
     constexpr double kMinimumHeight = 200;
-    // Half a DIP: below it a difference is rounding, not a misplacement.
     constexpr double kTolerance = 0.5;
-    // Corrections after the first placement before the hold settles and logs what remains.
     constexpr int kMaxCorrections = 2;
 
     wux::DependencyObject ParentOf(wux::DependencyObject const& element)
@@ -43,7 +24,6 @@ namespace
         catch (...) { return nullptr; }
     }
 
-    // FrameRoot's child Grid#AnimationRoot: the panel the person sees.
     wux::FrameworkElement FindPanel(wux::FrameworkElement const& frameRoot)
     {
         try
@@ -76,10 +56,6 @@ namespace
         return a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
     }
 
-    // What limits FrameRoot's height on this build, as the log says it: the values
-    // before the behavior touches anything (effective and local), and, for the
-    // StartSizes state group, the state in force and its setters on height or
-    // margin. Written once per hold so the report of a run carries the facts.
     void LogLimits(wux::FrameworkElement const& frameRoot)
     {
         using deckle::xamldiag::DescribeValue;
@@ -173,7 +149,6 @@ namespace deckle::behaviors
         if (auto panel = FindPanel(frameRoot)) m_panel = winrt::make_weak(panel);
         ++m_counters->matched;
 
-        // Every value is read from the hold's fields each time an override sets.
         std::weak_ptr<StartMenuHeightHold> weak = weak_from_this();
         auto height = [weak]() -> wf::IInspectable
         {
@@ -236,8 +211,6 @@ namespace deckle::behaviors
         Update(L"attach");
     }
 
-    // The live layout, in DIP relative to the window's content (the host when
-    // the window is not reachable). Empty while the menu has not been laid out.
     std::optional<StartMenuHeightHold::Measure> StartMenuHeightHold::Take() const
     {
         auto frameRoot = m_frameRoot.get();
@@ -269,7 +242,6 @@ namespace deckle::behaviors
 
     void StartMenuHeightHold::OnVisible()
     {
-        // The menu has not been laid out yet at this moment: measure on the next LayoutUpdated.
         m_corrections = 0;
         AfterNextLayout(&StartMenuHeightHold::OnLaidOutVisible);
     }
@@ -307,19 +279,11 @@ namespace deckle::behaviors
     {
         if (m_released) return;
         auto measured = Take();
-        if (!measured) return;   // not laid out yet; a size or visibility event follows
+        if (!measured) return;
         const Measure& m = *measured;
 
-        // The gap is the panel's shadow inset inside FrameRoot: the room Windows
-        // keeps around the panel, and the gap it shows on the taskbar's side,
-        // where FrameRoot's margin is 0 (12 DIP on 26100, measured on screen).
-        // An inset rather than the panel's distance to the window edge: while
-        // the menu is closed the panel is moved away for its opening animation,
-        // and that distance read -906.
         if (m_gap < 0) m_gap = (std::max)(m.insetTop(), 0.0);
 
-        // FrameRoot is top-aligned in its parent with no bottom margin, so its
-        // top is hostTop + marginTop and the panel's is that plus insetTop.
         const double marginTop = m_gap - m.insetTop() - m.hostTop;
         const double height = (std::max)(m.window - 2 * m_gap + m.insetTop() + m.insetBottom(), kMinimumHeight);
 
@@ -339,7 +303,7 @@ namespace deckle::behaviors
 
         if (changed || reason == std::wstring_view(L"visible"))
         {
-            double scale = 0;   // only for the log: pixels per DIP (1.0, 1.25, 1.5 ...)
+            double scale = 0;
             try { scale = winrt::Windows::Graphics::Display::DisplayInformation::GetForCurrentView().RawPixelsPerViewPixel(); } catch (...) {}
             Log(LogLevel::Info, L"start_menu_height", L"The Start menu height follows the window",
                 { { L"reason", reason }, { L"window", Number(m.window) }, { L"scale", Number(scale) }, { L"gap", Number(m_gap) },
@@ -347,14 +311,9 @@ namespace deckle::behaviors
                   { L"margin_top", Number(marginTop) }, { L"height", Number(height) } });
         }
 
-        // A correction is read back even when it changed nothing, so a mismatch it
-        // could not fix still ends in a start_menu_fit warning.
         if (changed || reason == std::wstring_view(L"correction")) AfterNextLayout(&StartMenuHeightHold::Verify);
     }
 
-    // Reads the placement back once layout has run: the gaps above and below the
-    // panel, and whether FrameRoot's layout slot is smaller than FrameRoot (which
-    // XAML clips). A mismatch gets one more Update, with the insets measured again.
     void StartMenuHeightHold::Verify()
     {
         if (m_released) return;
@@ -417,15 +376,6 @@ namespace deckle::behaviors
         ReassertState();
     }
 
-    // Gives back to the visual state what it owns. FrameRoot's MaxHeight is set
-    // twice: locally (750) and by a StartSizes setter (890), and the setter wins
-    // while its state is in force. Writing a local value over it displaces the
-    // setter, and giving the local value back does not bring the setter back (the
-    // menu then stays capped at 750 instead of 890). The same holds for any other
-    // property a setter owns. A state that is already current is not entered
-    // again, so the group is moved to another state and straight back, instantly
-    // and with no layout pass between: the setters of the current state apply
-    // again over the restored local values.
     void StartMenuHeightHold::ReassertState()
     {
         auto frameRoot = m_frameRoot.get();
@@ -433,7 +383,7 @@ namespace deckle::behaviors
 
         try
         {
-            if (frameRoot.MaxHeight() == m_originalMax && SameThickness(frameRoot.Margin(), m_originalMargin)) return;   // nothing displaced
+            if (frameRoot.MaxHeight() == m_originalMax && SameThickness(frameRoot.Margin(), m_originalMargin)) return;
 
             auto group = deckle::rules::FindVisualStateGroup(frameRoot, L"StartSizes");
             auto control = m_host.get().try_as<wuxc::Control>();

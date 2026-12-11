@@ -5,8 +5,7 @@
 #include "../log.h"
 #include "../util.h"
 
-// Adapted from TranslucentTB's ExplorerTAP (tapsite.cpp Install) and Windhawk's
-// windows-11-taskbar-styler mod (InjectWindhawkTAP), both GPLv3. See NOTICE.md.
+// Adapted from TranslucentTB's ExplorerTAP and Windhawk's windows-11-taskbar-styler mod, GPLv3
 
 namespace
 {
@@ -21,14 +20,11 @@ namespace deckle::xamldiag
 
     HRESULT ConnectToXamlDiagnostics()
     {
-        // Once per process, ever (residency.h says why): a second call, from
-        // this copy or any other, is what crashed explorer.
         if (g_answered) return S_FALSE;
 
         const std::wstring location = util::ModulePath(engine::Module());
         if (location.empty()) return HRESULT_FROM_WIN32(GetLastError());
 
-        // The same load the XAML runtime does, to reach its exported function.
         HMODULE xaml = LoadLibraryExW(L"Windows.UI.Xaml.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!xaml) return HRESULT_FROM_WIN32(GetLastError());
 
@@ -36,14 +32,7 @@ namespace deckle::xamldiag
             GetProcAddress(xaml, "InitializeXamlDiagnosticsEx"));
         if (!initialize) return HRESULT_FROM_WIN32(GetLastError());
 
-        // The runtime names its diagnostics connections VisualDiagConnection1,
-        // 2, ... and there is no way to ask which exists, so the names are
-        // tried in turn until one is not ERROR_NOT_FOUND. Reference:
-        // microsoft-ui-xaml DXamlCore.cpp, around line 2782.
-        //
-        // Each attempt runs on a fresh thread: XAML Diagnostics can be
-        // initialized once per thread, and a second call from the same thread
-        // returns S_OK without doing anything.
+        // Try VisualDiagConnection1, 2, ... until not ERROR_NOT_FOUND; XAML Diagnostics inits once per thread, so use a new thread.
         HRESULT hr = HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
         const DWORD processId = GetCurrentProcessId();
         for (int attempt = 1; attempt <= 10000; ++attempt)
@@ -59,8 +48,6 @@ namespace deckle::xamldiag
 
             if (hr != HRESULT_FROM_WIN32(ERROR_NOT_FOUND))
             {
-                // Whatever the answer, the runtime went past the name check
-                // and may have built its diagnostics: this process is spent.
                 g_answered = true;
                 deckle::Log(SUCCEEDED(hr) ? deckle::LogLevel::Info : deckle::LogLevel::Warning,
                             L"tap_connection", L"XAML Diagnostics answered",

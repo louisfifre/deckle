@@ -12,7 +12,6 @@ namespace
         return value.ValueType() == json::JsonValueType::String ? std::wstring(value.GetString()) : std::wstring();
     }
 
-    // The clock's lines: [ { "time": "HH" }, { "date": "dd" } ].
     void ReadLines(json::JsonObject const& clock, std::wstring_view key, std::vector<deckle::rules::ClockLine>& lines,
                    std::vector<std::wstring>& problems)
     {
@@ -65,8 +64,6 @@ namespace deckle::rules
                 rule.visualState = ReadString(object, L"visualState");
                 if (rule.id.empty()) rule.id = L"rule" + std::to_wstring(position);
 
-                // A rule that cannot be read still gets a status line (state
-                // error), so the missing part is named once, by the engine.
                 result.rules.push_back(std::move(rule));
             }
         }

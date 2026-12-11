@@ -21,7 +21,6 @@ namespace
         return name && _wcsicmp(name, kValueName) == 0;
     }
 
-    // Writes REG_DWORD 1 the way the registry would, ERROR_MORE_DATA included.
     LSTATUS AnswerOne(LPDWORD type, LPBYTE data, LPDWORD size)
     {
         g_answered = true;
@@ -45,8 +44,6 @@ namespace
             return status;
         }
 
-        // The debug key usually does not exist, and the value is only queried
-        // once the key opened, so a key that does exist stands in for it.
         return g_openOriginal(HKEY_LOCAL_MACHINE, L"Software\\Microsoft", options, access, result);
     }
 
@@ -68,8 +65,6 @@ namespace
         return AnswerOne(type, static_cast<LPBYTE>(data), size);
     }
 
-    // The import address table slot through which `module` calls `function`,
-    // whichever DLL it imports it from (an API set here).
     void** FindImportSlot(HMODULE module, char const* function)
     {
         auto* base = reinterpret_cast<uint8_t*>(module);
@@ -96,9 +91,6 @@ namespace
         return nullptr;
     }
 
-    // Points one slot at `hook`. The original is stored before the slot
-    // changes, so a thread that calls through the new pointer already finds
-    // it. One aligned pointer store: a concurrent caller reads either value.
     template <typename Fn>
     bool Redirect(HMODULE module, char const* function, Fn hook, Fn& original)
     {
@@ -127,13 +119,6 @@ namespace deckle::xamldiag
         HMODULE xaml = GetModuleHandleW(kXamlModule);
         if (!xaml) return false;
 
-        // Either route is enough on its own: the open and query pair, or
-        // RegGetValueW. Each slot stays redirected once set, even when another
-        // is missing, so a second Install does not redirect it twice.
-        // A redirected slot points into this DLL for the rest of the process,
-        // so the DLL is pinned before the first one changes: an unload would
-        // leave Windows.UI.Xaml.dll calling unmapped code, and a reload would
-        // find its own hook in the slot and take it for the original.
         HMODULE self = nullptr;
         if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
                                 reinterpret_cast<LPCWSTR>(&OpenHook), &self))
@@ -159,10 +144,6 @@ namespace deckle::xamldiag
     CompositionDiagGuard::Scope::~Scope() { t_reportDisabled = false; }
 }
 
-// Test seam: reads DisableCompositionDiag the way Windows.UI.Xaml.dll does,
-// through its own import slots, inside a Scope when `guarded` is non-zero.
-// Returns the DWORD read, -1 when the key or the value is absent, -2 when
-// Windows.UI.Xaml.dll cannot load, -3 when the guard could not be installed.
 extern "C" int __stdcall DeckleTaskbarReadCompositionDiagSwitch(int guarded)
 {
     using deckle::xamldiag::CompositionDiagGuard;
