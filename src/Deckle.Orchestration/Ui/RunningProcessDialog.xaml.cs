@@ -3,9 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Orchestration;
 
-// "Add running app" picker. Reads the running apps once, off the UI thread,
-// and hides those already in the registry. The caller reads Selection after
-// a Primary result.
 public sealed partial class RunningProcessDialog : ContentDialog
 {
     private readonly Func<AppEntry, bool> _isListed;

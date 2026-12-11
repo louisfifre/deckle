@@ -1,16 +1,7 @@
 namespace Deckle.Orchestration;
 
-// How many candidates each source produced and how many were new.
 public sealed record ScanResult(int SteamFound, int FolderFound, int Added);
 
-// The "Scan Steam and folders" command. Collects candidates from the Steam
-// libraries and the chosen folders, then adds those the registry does not
-// have yet. Additive by design: an existing entry is never overwritten (the
-// user may have renamed it or changed its exe) and nothing is removed (an
-// unplugged drive must not cost the user their rules). Silent: the page shows
-// the outcome, no notification. Local files only, no network.
-//
-// Blocking file I/O: callers run it off the UI thread.
 public static class RegistryScan
 {
     public static ScanResult Run(OrchestrationSettingsService service)
@@ -34,15 +25,11 @@ public static class RegistryScan
         }
         catch (Exception ex)
         {
-            // Rethrown: the page owns what the user sees. Logged here so the
-            // started scan has its end, whatever the caller does with it.
             DeckleOrchestrationSource.Log.ScanFailed(ex.GetType().Name, ex.Message);
             throw;
         }
     }
 
-    // One Game entry per installed Steam game. The exe is a guess and may be
-    // null; the install folder is what the entry matches on.
     internal static IReadOnlyList<AppEntry> CollectSteam(string? steamRoot)
     {
         if (steamRoot is null) return [];

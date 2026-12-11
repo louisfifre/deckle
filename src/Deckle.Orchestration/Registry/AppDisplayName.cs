@@ -3,10 +3,6 @@ using System.Globalization;
 
 namespace Deckle.Orchestration;
 
-// The label an entry gets when it is added. Prefers the file description
-// stamped in the executable ("Notepad", "Steam") because that is the name
-// Task Manager and the Start menu show; falls back to a window title, then to
-// the executable stem with a capital first letter.
 internal static class AppDisplayName
 {
     public static string For(string? executablePath, string? windowTitle, string processName)
@@ -17,7 +13,6 @@ internal static class AppDisplayName
         return Humanize(processName);
     }
 
-    // "anytype" → "Anytype". Kept simple: the stem is all we know.
     public static string Humanize(string processName)
     {
         if (string.IsNullOrWhiteSpace(processName)) return processName;

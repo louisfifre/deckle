@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Orchestration;
 
-// Keywords. Lifecycle: the module's settings, the runtime and the process
-// start subscription coming and going. Capture: detection, the sources that
-// feed sessions (process starts, foreground, exits) and the sessions
-// themselves. Push: what a session changes in the world (rules, HDR).
-// Windowing: the monitor list. Pipeline: the Steam and folder scan.
 [EventSource(Name = "Deckle-Orchestration")]
 public sealed class DeckleOrchestrationSource : DeckleEventSource
 {
@@ -21,42 +16,23 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
     public const int EvtEntryAddedDetail = 4;
     public const int EvtEntryRemoved = 5;
     public const int EvtEntryRemovedDetail = 6;
-    // 7 retired.
-    // 8 retired.
     public const int EvtSteamNotFound = 9;
     public const int EvtScanCompleted = 10;
     public const int EvtScanCompletedDetail = 11;
     public const int EvtScanFolderMissing = 12;
-    // 13 retired.
     public const int EvtProcessTraceStarted = 14;
-    // 15 retired.
-    // 16 retired.
-    // 17 retired.
-    // 18 retired.
     public const int EvtExitWatchUnavailableDetail = 19;
-    // 20 retired.
-    // 21 retired.
     public const int EvtRuntimeStopped = 22;
     public const int EvtSessionStarted = 23;
     public const int EvtSessionStartedDetail = 24;
-    // 25 retired.
     public const int EvtSessionEndedDetail = 26;
     public const int EvtReconcileDetail = 27;
     public const int EvtProfileApplied = 28;
     public const int EvtProfileAppliedDetail = 29;
     public const int EvtProfileRestored = 30;
-    // 31 retired.
-    // 32 retired.
-    // 33 retired.
-    // 34 retired.
-    // 35 retired.
     public const int EvtDisplayQueryFailed = 36;
-    // 37 retired.
-    // 38 retired.
-    // 39 retired.
     public const int EvtHdrRuleSkipped = 40;
     public const int EvtForegroundPathUnavailable = 41;
-    // 42 retired.
     public const int EvtPageActionFailed = 43;
     public const int EvtScanPathSkipped = 44;
     public const int EvtProcessTraceUnavailable = 45;
@@ -94,7 +70,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
     public const int EvtExitWatchCallbackRecovered = 77;
     public const int EvtIconReadFailed = 78;
 
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -149,8 +124,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtEntryRemovedDetail, entry_id);
     }
 
-    // A picker or dialog on the settings page threw. Caught so the page stays
-    // usable.
     [Event(EvtPageActionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -160,8 +133,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPageActionFailed, action, ex_type, ex_message);
     }
 
-    // Neither the SteamPath registry value nor the default install folder led
-    // to Steam; the scan goes on with the chosen folders only.
     [Event(EvtSteamNotFound,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -171,8 +142,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSteamNotFound);
     }
 
-    // The SteamPath registry value could not be read; the default install
-    // folder is tried next.
     [Event(EvtSteamPathUnreadable,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -209,9 +178,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScanCompletedDetail, steam_found, folder_found, added);
     }
 
-    // The scan threw past its per-path guards. It closes ScanStarted; Verbose
-    // because the page's PageActionFailed (action=scan) is the Warning for the
-    // same failure, and one cause should raise one Warning.
     [Event(EvtScanFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -221,8 +187,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScanFailed, ex_type, ex_message);
     }
 
-    // One Steam library: manifests kept, and skipped ones (unreadable, no
-    // game folder on disk, incomplete, or the shared redistributables).
     [Event(EvtSteamLibraryScanned,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -232,9 +196,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSteamLibraryScanned, library, manifests, skipped);
     }
 
-    // A folder the scan expected is gone (renamed, unplugged drive): one the
-    // user chose, or a Steam library's steamapps. It stays in the list; the
-    // next scan tries it again.
     [Event(EvtScanFolderMissing,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -244,8 +205,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScanFolderMissing, folder);
     }
 
-    // A Steam file or a folder could not be read or parsed during a scan; it
-    // is skipped and the scan goes on.
     [Event(EvtScanPathSkipped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -255,8 +214,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScanPathSkipped, path, ex_type, ex_message);
     }
 
-    // The WMI process start subscription is live: apps are noticed the moment
-    // they start, not only when they come to the foreground.
     [Event(EvtProcessTraceStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -267,7 +224,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceStarted);
     }
 
-    // Stopped on purpose: no entry is enabled any more, or the runtime stops.
     [Event(EvtProcessTraceStopped,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -278,9 +234,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceStopped);
     }
 
-    // WMI ended a live subscription on its own (service restart, quota). It is
-    // not resubscribed; the detection falls back on the foreground until the
-    // enabled entries drop to none and come back, or Deckle restarts.
     [Event(EvtProcessTraceLost,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -290,9 +243,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceLost, status);
     }
 
-    // The subscription was refused, normally because Deckle is not elevated.
-    // The runtime does not ask again while Deckle runs. Emitted once per
-    // process lifetime; a later refusal only gets the Verbose detail.
     [Event(EvtProcessTraceUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -311,7 +261,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceUnavailableDetail, ex_type, ex_message, hr);
     }
 
-    // Stopping the subscription threw; swallowed, the watcher is dropped anyway.
     [Event(EvtProcessTraceStopFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -321,8 +270,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceStopFailed, ex_type, ex_message);
     }
 
-    // OpenProcess(SYNCHRONIZE) was refused (protected process). Emitted once
-    // per process lifetime; a later refusal only gets the Verbose detail.
     [Event(EvtExitWatchUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -341,11 +288,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtExitWatchUnavailableDetail, pid, win32_error);
     }
 
-    // The exit callback threw on the thread pool. Contained so the resident
-    // process lives on; the session of that process may not end, and its
-    // rules then stay applied until the runtime stops. Opens one incident:
-    // later failures only get the Verbose detail, and the next exit that is
-    // handled closes it.
     [Event(EvtExitWatchCallbackFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -374,10 +316,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtExitWatchCallbackRecovered);
     }
 
-    // One WMI start event could not be read (stage=read) or handled
-    // (stage=deliver); it is dropped and the subscription goes on. The
-    // process is still noticed if it comes to the foreground. Once per process
-    // lifetime; later drops only get the Verbose detail.
     [Event(EvtProcessTraceEventDropped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -396,8 +334,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessTraceEventDroppedDetail, stage, ex_type, ex_message);
     }
 
-    // A process exited or refused a query between being listed and being
-    // read; it is not offered. stage = reconcile or running_apps.
     [Event(EvtProcessQuerySkipped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -407,9 +343,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProcessQuerySkipped, stage, pid, ex_type, ex_message);
     }
 
-    // The detection mode at start: elevated predicts whether process start
-    // events will flow, foreground_monitor whether apps are noticed when they
-    // come to the front.
     [Event(EvtRuntimeStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -430,7 +363,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRuntimeStopped);
     }
 
-    // What the settings page reads to advise "Start elevated" changed.
     [Event(EvtDetectionStatusChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -440,10 +372,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDetectionStatusChanged, process_trace, foreground_monitor);
     }
 
-    // A session is lasting work: SessionStarted opens it and SessionEnded
-    // closes it, both in the log. entry_id is the registry entry's opaque
-    // identifier and pairs them, since an entry has one session at a time; the
-    // app's name and process stay in the Verbose details.
     [Event(EvtSessionStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -463,8 +391,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionStartedDetail, entry_id, display_name, process_name, pid);
     }
 
-    // reason = exited (its last process ended), entry_removed, entry_disabled,
-    // or shutdown (the runtime stopped).
     [Event(EvtSessionEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -484,9 +410,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionEndedDetail, entry_id, display_name);
     }
 
-    // A handler of a session event threw. Contained so the events queued
-    // behind it are still delivered; kind = process_tracked, session_started
-    // or session_ended.
     [Event(EvtSessionHandlerFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -496,9 +419,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionHandlerFailed, kind, entry_id, ex_type, ex_message);
     }
 
-    // One reconcile pass: how many entries are enabled, whether start events
-    // flow, and how many processes the one-shot enumeration offered the tracker.
-    // One per settings change burst: low rate, so no admission gate.
     [Event(EvtReconcileDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -508,11 +428,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtReconcileDetail, enabled_entries, process_trace, processes_seen);
     }
 
-    // A reconcile pass threw on the thread pool. Contained so the resident
-    // process lives on; detection may lag the app list until a pass succeeds.
-    // Opens one incident; later failures only get the Verbose detail, and the
-    // next pass that succeeds closes it. site is the Type.Method that threw,
-    // in place of a stack trace, which could carry build paths.
     [Event(EvtReconcileFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -541,9 +456,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtReconcileRecovered);
     }
 
-    // A session's rules changed something at launch. Not emitted when every
-    // rule found the system already as wanted: the detail alone says so.
-    // changes = how many things a restore will undo.
     [Event(EvtProfileApplied,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -554,8 +466,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProfileApplied, entry_id, changes);
     }
 
-    // effects = the effect names that applied, comma-separated; changes = how
-    // many things a restore will undo (0 when everything was already as wanted).
     [Event(EvtProfileAppliedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -565,8 +475,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProfileAppliedDetail, entry_id, effects, changes);
     }
 
-    // Every change was undone. When one undo failed, RuleRestoreFailed says
-    // so and this milestone is not emitted.
     [Event(EvtProfileRestored,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -586,8 +494,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtProfileRestoredDetail, entry_id, restored, total);
     }
 
-    // One effect threw while applying; the effects applied before it were
-    // undone and the session runs without rules.
     [Event(EvtRuleApplyFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -597,7 +503,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRuleApplyFailed, entry_id, effect, ex_type, ex_message);
     }
 
-    // One undo threw; the other undos still ran. What it changed stays changed.
     [Event(EvtRuleRestoreFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -607,10 +512,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRuleRestoreFailed, entry_id, effect, ex_type, ex_message);
     }
 
-    // QueryDisplayConfig failed; the monitor list reads as empty, so no HDR
-    // row shows and every HDR rule skips with reason=display_query_failed.
-    // Opens one incident; later failures only get the Verbose detail, and the
-    // next successful query closes it.
     [Event(EvtDisplayQueryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -639,8 +540,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDisplayQueryRecovered);
     }
 
-    // api = hdr_state (the dedicated pair of build 26100 and later) or
-    // advanced_color (the older pair, which also toggles wide color gamut).
     [Event(EvtHdrStateChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -659,9 +558,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHdrSetFailed, device, win32_error, api);
     }
 
-    // A monitor named in a rule was left alone: reason = absent (not
-    // connected now), not_hdr_capable, unreadable (its state could not be
-    // read), or display_query_failed (the monitor list itself could not be read).
     [Event(EvtHdrRuleSkipped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -671,9 +567,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHdrRuleSkipped, device, reason);
     }
 
-    // The foreground window's process refused the image path query
-    // (protected process) or exited first. The change is still raised with
-    // a null path, so the entry can match by process name. Once per pid.
     [Event(EvtForegroundPathUnavailable,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -683,11 +576,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtForegroundPathUnavailable, pid, process_name);
     }
 
-    // A subscriber of the foreground change threw on the thread pool. The
-    // exception is contained here; the change is dropped for that delivery.
-    // Opens one incident: a subscriber that fails on every change would
-    // otherwise write a Warning per focus change; later failures only get the
-    // Verbose detail, and the next delivery that succeeds closes it.
     [Event(EvtForegroundDeliveryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -706,10 +594,6 @@ public sealed class DeckleOrchestrationSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtForegroundDeliveryFailedDetail, pid, ex_type, ex_message);
     }
 
-    // The shell failed to give an executable's icon for a reason other than
-    // "the file is gone or protected" (those are expected and silent). The
-    // entry shows without an icon. Remembered per path, so one line per file
-    // and session.
     [Event(EvtIconReadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

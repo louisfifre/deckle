@@ -1,13 +1,5 @@
 namespace Deckle.Orchestration;
 
-// Guesses which executable of an install folder is the game. Steam manifests
-// and plain folders name no exe, so this is a heuristic by construction; the
-// entry still matches by its install folder when the guess is wrong, and the
-// user can change the exe from the row.
-//
-// Rule: drop installers, uninstallers, redistributables and crash reporters;
-// prefer an exe whose name is a preferred stem (the game's name or folder),
-// then one that starts with it, else the largest file.
 public static class ExecutableLocator
 {
     private static readonly string[] ExcludedPatterns =
@@ -16,9 +8,6 @@ public static class ExecutableLocator
         "*crashhandler*", "*crashreport*",
     ];
 
-    // Exes in the folder and one level down: most games keep theirs at the
-    // root or in one "bin"/"Binaries"-style subfolder. Null when the folder is
-    // missing or holds no candidate.
     public static string? Locate(string installDirectory, IEnumerable<string> preferredStems)
     {
         ArgumentNullException.ThrowIfNull(preferredStems);
@@ -32,7 +21,6 @@ public static class ExecutableLocator
         return Pick(candidates, preferredStems);
     }
 
-    // Pure: the decision above, over a list of (path, size in bytes).
     public static string? Pick(
         IReadOnlyList<(string Path, long Size)> candidates, IEnumerable<string> preferredStems)
     {
@@ -62,7 +50,6 @@ public static class ExecutableLocator
     public static bool IsExcluded(string stem) =>
         ExcludedPatterns.Any(pattern => WildcardMatch(stem, pattern));
 
-    // "Hollow Knight" → "hollowknight"; "Spacewar_x64" → "spacewarx64".
     internal static string Reduce(string? text) =>
         string.IsNullOrEmpty(text)
             ? string.Empty
@@ -70,7 +57,6 @@ public static class ExecutableLocator
 
     private static string ReducedStem(string path) => Reduce(Path.GetFileNameWithoutExtension(path));
 
-    // Ties go to the earlier candidate, so the result is stable.
     private static string Largest(List<(string Path, long Size)> candidates)
     {
         var best = candidates[0];
@@ -79,8 +65,6 @@ public static class ExecutableLocator
         return best.Path;
     }
 
-    // "*" stands for any run of characters, case ignored. The patterns are
-    // fixed and short, so a recursive match is plenty.
     private static bool WildcardMatch(string text, string pattern)
     {
         if (pattern.Length == 0) return text.Length == 0;

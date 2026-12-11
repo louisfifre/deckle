@@ -3,9 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Orchestration;
 
-// Picks the card template for each item of an entry's expander. The expander
-// takes either static Items or an ItemsSource, never both; the monitor cards
-// vary at run time, so every card goes through ItemsSource and this selector.
 public sealed partial class EntryItemTemplateSelector : DataTemplateSelector
 {
     public DataTemplate? KindTemplate { get; set; }

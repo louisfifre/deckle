@@ -2,9 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Orchestration;
 
-// Win32 process access the module needs: read a process's image path without
-// the rights Process.MainModule demands (which fails across bitness and on
-// elevated processes).
 internal static class ProcessNativeMethods
 {
     internal const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -22,8 +19,6 @@ internal static class ProcessNativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool CloseHandle(nint hObject);
 
-    // Full Win32 path of the process image, or null when the process is gone
-    // or protected (anti-cheat, some system processes).
     internal static string? TryGetImagePath(int pid)
     {
         nint handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);

@@ -2,10 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Orchestration;
 
-// Win32 display configuration (CCD) the HDR rule needs: list the active
-// display paths, name their source (GDI device) and target (monitor), read and
-// set HDR. Layouts transcribed from wingdi.h (Windows SDK 10.0.26100) and
-// pinned by DisplayConfigLayoutTests.
 internal static class DisplayConfigNativeMethods
 {
     internal const int ERROR_SUCCESS = 0;
@@ -13,7 +9,6 @@ internal static class DisplayConfigNativeMethods
 
     internal const uint QDC_ONLY_ACTIVE_PATHS = 0x00000002;
 
-    // DISPLAYCONFIG_DEVICE_INFO_TYPE
     internal const uint DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME = 1;
     internal const uint DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME = 2;
     internal const uint DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO = 9;
@@ -28,7 +23,6 @@ internal static class DisplayConfigNativeMethods
         public int HighPart;
     }
 
-    // 20 bytes: adapterId 8 + id 4 + modeInfoIdx union 4 + statusFlags 4.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_PATH_SOURCE_INFO
     {
@@ -38,9 +32,6 @@ internal static class DisplayConfigNativeMethods
         public uint statusFlags;
     }
 
-    // 48 bytes: adapterId 8 + id 4 + modeInfoIdx 4 + outputTechnology 4
-    // + rotation 4 + scaling 4 + refreshRate (rational) 8 + scanLineOrdering 4
-    // + targetAvailable (BOOL) 4 + statusFlags 4.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_PATH_TARGET_INFO
     {
@@ -65,9 +56,6 @@ internal static class DisplayConfigNativeMethods
         public uint flags;
     }
 
-    // infoType 4 + id 4 + adapterId 8, then a union whose largest member is
-    // DISPLAYCONFIG_TARGET_MODE (one DISPLAYCONFIG_VIDEO_SIGNAL_INFO, 48
-    // bytes). Never read here, so the union is an opaque block.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_MODE_INFO
     {
@@ -91,7 +79,7 @@ internal static class DisplayConfigNativeMethods
     internal struct DISPLAYCONFIG_SOURCE_DEVICE_NAME
     {
         public DISPLAYCONFIG_DEVICE_INFO_HEADER header;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] // CCHDEVICENAME
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
         public string viewGdiDeviceName;
     }
 
@@ -110,8 +98,6 @@ internal static class DisplayConfigNativeMethods
         public string monitorDevicePath;
     }
 
-    // Type 9. value bits: 0 advancedColorSupported, 1 advancedColorEnabled,
-    // 2 wideColorEnforced, 3 advancedColorForceDisabled.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO
     {
@@ -121,7 +107,6 @@ internal static class DisplayConfigNativeMethods
         public uint bitsPerColorChannel;
     }
 
-    // Type 10. value bit 0: enableAdvancedColor.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE
     {
@@ -129,10 +114,6 @@ internal static class DisplayConfigNativeMethods
         public uint value;
     }
 
-    // Type 15 (Windows 11 24H2). value bits: 0 advancedColorSupported,
-    // 1 advancedColorActive, 2 reserved1, 3 advancedColorLimitedByPolicy,
-    // 4 highDynamicRangeSupported, 5 highDynamicRangeUserEnabled,
-    // 6 wideColorSupported, 7 wideColorUserEnabled.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2
     {
@@ -143,7 +124,6 @@ internal static class DisplayConfigNativeMethods
         public uint activeColorMode;
     }
 
-    // Type 16 (Windows 11 24H2). value bit 0: enableHdr.
     [StructLayout(LayoutKind.Sequential)]
     internal struct DISPLAYCONFIG_SET_HDR_STATE
     {
@@ -160,7 +140,6 @@ internal static class DisplayConfigNativeMethods
     internal static extern int GetDisplayConfigBufferSizes(
         uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);
 
-    // currentTopologyId must be null with QDC_ONLY_ACTIVE_PATHS.
     [DllImport("user32.dll")]
     internal static extern int QueryDisplayConfig(
         uint flags,
