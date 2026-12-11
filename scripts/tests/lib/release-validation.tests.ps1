@@ -1,7 +1,4 @@
 $ErrorActionPreference = 'Stop'
-# Keep the machine's global git configuration (and any hook it declares) and an
-# identity set in the environment out of the scratch repositories, so their
-# commits are the same on every machine.
 $env:GIT_CONFIG_GLOBAL = '/dev/null'
 foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -44,8 +41,6 @@ try {
     $publishedTag = (& git --git-dir=$remote rev-parse 'v0.13.8^{commit}').Trim()
     if ($publishedTag -cne $firstHead) { throw 'Release tag was not published at release HEAD' }
 
-    # The release mark is annotated, and the marks are the record of the public
-    # releases, in version order whatever git's own listing order.
     if (@(Get-DeckleReleaseTags -RepoRoot $root).Count -ne 0) { throw 'A repository without release marks reported some' }
     Publish-DeckleReleaseTag -RepoRoot $root -Tag 'release/v0.13.8' -HeadSha $firstHead -Message 'Release 0.13.8'
     if ((& git -C $root cat-file -t 'release/v0.13.8').Trim() -cne 'tag') { throw 'The release mark was not an annotated tag' }
@@ -123,8 +118,6 @@ try {
         Assert-DeckleReleaseDraft -Release $draft -Tag 'v0.13.10' -HeadSha $secondHead -ExpectedAssets $wrongAssets
     } 'has the wrong size'
 
-    # The source validator intentionally requires a GitHub remote. Rewrite only
-    # the configured URL after the local push; no network operation follows.
     Invoke-Git $root @('remote', 'set-url', 'origin', 'https://github.com/louisfifre/deckle.git')
 
     $ready = Assert-DeckleReleaseSource -RepoRoot $root -Version '0.13.10' -LatestPublishedTag 'v0.13.7'
@@ -165,8 +158,6 @@ try {
         Assert-DeckleReleaseArchive -PublishDir $publish -ZipPath $brokenZip
     } 'unsafe path'
 
-    # A standalone app's archive names its own exe and .pri; Deckle's archive
-    # still requires Deckle's when no entry is named.
     $appPublish = Join-Path $root 'app-publish'
     $null = New-Item -ItemType Directory -Path $appPublish
     Set-Content -LiteralPath (Join-Path $appPublish 'DeckleFolders.exe') -Value 'exe'
@@ -181,7 +172,6 @@ try {
         Assert-DeckleReleaseArchive -ZipPath $zip -RequiredEntries @('DeckleFolders.exe', 'DeckleFolders.pri')
     } 'missing required root entry DeckleFolders.exe'
 
-    # vswhere is found where Visual Studio installs it, for this process only.
     $savedPath = $env:PATH
     try {
         $vsInstaller = Join-Path $root 'vs-installer'

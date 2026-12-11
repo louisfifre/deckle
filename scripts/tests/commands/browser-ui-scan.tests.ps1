@@ -28,7 +28,6 @@ function Invoke-Scan([string]$Name) {
 }
 
 try {
-    # A clean shell: Fluent durations and resources, catalogued icons, x:Uid texts.
     New-Source "$views\Clean.xaml" @'
 <Page>
   <!-- <DoubleAnimation Duration="0:0:0.120" /> and Text="Commented" are comments -->
@@ -75,7 +74,6 @@ class Clean
     Assert-Equal $r.'d2.6'.animations 6 'the animations seen (5 in XAML, 1 in code)'
     Assert-Equal $r.'d4.8'.icons 1 'one icon'
 
-    # An animation at 120 ms, an easing outside the set, a literal word, a literal glyph.
     New-Source "$views\Bad.xaml" @'
 <Page>
   <Storyboard>
@@ -99,7 +97,6 @@ class Clean
     Assert-True (@($r.'d4.8'.findings | Where-Object { $_.value -eq 'Close' }).Count -eq 1) 'the literal word is a finding'
     Assert-True (@($r.'d4.8'.findings | Where-Object { $_.what -like '*glyph*' }).Count -eq 1) 'the literal glyph is a finding'
 
-    # The same in code.
     Remove-Item -LiteralPath (Join-Path $root "$views\Bad.xaml")
     New-Source "$views\Bad.cs" @'
 class Bad

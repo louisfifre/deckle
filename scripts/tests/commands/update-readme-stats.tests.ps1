@@ -1,7 +1,4 @@
 $ErrorActionPreference = 'Stop'
-# Keep the machine's global git configuration (and any hook it declares) and an
-# identity set in the environment out of the scratch repositories, so their
-# commits are the same on every machine.
 $env:GIT_CONFIG_GLOBAL = '/dev/null'
 foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -62,10 +59,6 @@ Stable content.
         throw 'README commit should leave the repository clean'
     }
 
-    # The pictures: the curve is one stretching svg (a viewBox, no width or
-    # height, no text, no circle), the three labels are fixed-size svgs holding
-    # one text each, and the README tags carry the sizes that make them keep
-    # their shape. Light and dark of each.
     $inv = [Globalization.CultureInfo]::InvariantCulture
     $readmeText = Get-Content -LiteralPath (Join-Path $root 'README.md') -Raw
     $lastLinePoints = @{}
@@ -88,7 +81,6 @@ Stable content.
         $xml = [xml]$svgText
         $svgRoot = $xml.DocumentElement
         if ($svgRoot.LocalName -ne 'svg') { throw "The $theme curve should be an svg document" }
-        # Nothing that must keep its shape lives in a stretching picture.
         if (-not $svgRoot.HasAttribute('viewBox')) { throw "The $theme curve should have a viewBox on its root" }
         if ($svgRoot.GetAttribute('viewBox') -ne '0 0 800 40') { throw "The $theme curve viewBox should be 0 0 800 40" }
         if ($svgRoot.GetAttribute('preserveAspectRatio') -ne 'none') { throw "The $theme curve should stretch freely (preserveAspectRatio none)" }
@@ -112,7 +104,6 @@ Stable content.
         if ($markerPaths[0].GetAttribute('stroke-linecap') -ne 'round') { throw "The $theme peak marker should have round caps, so that it stays round" }
         $markerWidth = [double]::Parse($markerPaths[0].GetAttribute('stroke-width'), $inv)
         $markerNumbers = @([regex]::Matches($markerPaths[0].GetAttribute('d'), '\d+(\.\d+)?') | ForEach-Object { [double]::Parse($_.Value, $inv) })
-        # Room for the stroke and the marker: 4 pixels of radius, one unit of y is one pixel, one unit of x is at least 0.375 pixel.
         if ($markerNumbers[1] -lt $markerWidth / 2 -or $markerNumbers[0] -lt $markerWidth / 2 / 0.375 -or $markerNumbers[0] -gt $box[2] - $markerWidth / 2 / 0.375) {
             throw "The $theme peak marker should not be clipped at the top or at the edges"
         }
@@ -141,7 +132,6 @@ Stable content.
         }
         $lastLinePoints[$theme] = $linePaths[0].GetAttribute('d')
 
-        # The labels: fixed size, matching viewBox, one text each, no stretch.
         foreach ($kind in 'start', 'end', 'peak') {
             $labelRelative = "docs/media/pulse-label-$kind-$theme.svg"
             if ($readmeText -notlike "*$labelRelative*") { throw "The pulse section should reference $labelRelative" }
@@ -161,10 +151,8 @@ Stable content.
             if ($texts[0].GetAttribute('text-anchor') -ne $expectedAnchor) { throw "$labelRelative text should be anchored to the side it is pinned to" }
             if ($texts[0].GetAttribute('font-size') -ne '13' -or $texts[0].GetAttribute('font-family') -notlike "*'Segoe UI'*") { throw "$labelRelative should keep the font stack and size" }
             if ($texts[0].GetAttribute('x') -match '%') { throw "$labelRelative text should not be placed in percentages" }
-            # As wide as its text needs: at least 7 pixels a character.
             if ([int]$labelRoot.GetAttribute('width') -lt 7 * $texts[0].InnerText.Length) { throw "$labelRelative should be wide enough for its text" }
             Test-NoUnsafeContent -Name $labelRelative -Xml $labelXml -Text $labelText
-            # The README tag keeps the exact size and the side.
             $tag = [regex]::Match($readmeText, ('<img [^>]*src="{0}"[^>]*>' -f [regex]::Escape("docs/media/pulse-label-$kind-light.svg")))
             if (-not $tag.Success) { throw "The README should show the light $kind label in an img tag" }
             if ($tag.Value -notmatch ('width="{0}"' -f $labelRoot.GetAttribute('width')) -or $tag.Value -notmatch ('height="{0}"' -f $labelRoot.GetAttribute('height'))) {
@@ -182,7 +170,6 @@ Stable content.
         throw 'The README curve should fill the column with width="100%" and have height="40"'
     }
     if ($readmeText -match '(?i)<img [^>]*height="88"|\sstyle=|\sclass=') { throw 'The README pulse should use no style, no class and no 88 pixel picture' }
-    # The order: table, peak label, curve, start and end labels, a break, the Generated line below.
     $order = 'pulse-label-peak-light', 'pulse-commits-light', 'pulse-label-start-light', 'pulse-label-end-light', '<br clear="all">', '<sub>Generated from'
     $cursor = $readmeText.IndexOf('| First commit')
     foreach ($needle in $order) {
@@ -191,14 +178,11 @@ Stable content.
             throw 'The pulse section should hold the table, the peak label, the curve, the start and end labels, a break and the Generated line, in that order'
         }
     }
-    # All the seeded commits are from today: the curve rises to its highest
-    # point at its right end (the smallest y of the line is the last point).
     $lineNumbers = @([regex]::Matches($lastLinePoints['light'], '-?\d+(\.\d+)?') | ForEach-Object { [double]::Parse($_.Value, $inv) })
     $endY = $lineNumbers[-1]
     $startY = $lineNumbers[1]
     if ($endY -ge $startY) { throw 'Today''s commits should raise the right end of the curve above its start' }
 
-    # The same input draws the same bytes.
     $mediaFiles = @(foreach ($theme in 'light', 'dark') { "pulse-commits-$theme.svg"; foreach ($kind in 'start', 'end', 'peak') { "pulse-label-$kind-$theme.svg" } })
     & $scriptPath -Target $root
     $firstRun = @($mediaFiles | ForEach-Object { (Get-FileHash -LiteralPath (Join-Path $root "docs/media/$_")).Hash })
@@ -221,9 +205,6 @@ Stable content.
         throw 'README commit rejection should explain how to preserve manual changes'
     }
 
-    # The guard compares the committed README with the working one: it must not
-    # depend on the console's output encoding. Non-ASCII text outside the pulse,
-    # a legacy code page, and only the pulse section changed: the guard passes.
     $accented = "Caf$([char]0xE9) $([char]0x2014) na$([char]0xEF)ve $([char]0x201C)quoted$([char]0x201D)"
     $readmePath = Join-Path $root 'README.md'
     $withText = (Get-Content -LiteralPath $readmePath -Raw -Encoding utf8) -replace '# Manual edit', "# $accented"

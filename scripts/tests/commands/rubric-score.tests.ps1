@@ -14,7 +14,6 @@ function Assert-Throws([scriptblock]$Block, [string]$Case) {
     if (-not $threw) { throw "${Case}: expected an exception" }
 }
 
-# Synthetic data only.
 function New-Runs([double[]]$Values, [int]$Thrown = 0) {
     $runs = @()
     foreach ($value in $Values) { $runs += [pscustomobject]@{ ms = $value; thrown = $false } }
@@ -24,18 +23,15 @@ function New-Runs([double[]]$Values, [int]$Thrown = 0) {
 function F([string]$Zone, [string]$Kind) { [pscustomobject]@{ zone = $Zone; kind = $Kind; capture = 'c1'; box = [pscustomobject]@{ x = 0; y = 0; w = 1; h = 0.1 }; note = 'n' } }
 function J([string]$Name, [object[]]$Findings) { [pscustomobject]@{ judge = $Name; findings = $Findings } }
 
-# Rank percentile
 Assert-Equal (Get-RankPercentile -Values (1..20)) 19 'p95 of 20'
 Assert-Equal (Get-RankPercentile -Values (21..1)) 20 'p95 of 21, unsorted'
 Assert-Equal (Get-RankPercentile -Values @(5)) 5 'p95 of one'
 Assert-Equal (Get-RankPercentile -Values (1..10) -Percent 50) 5 'p50 of 10'
 Assert-Throws { Get-RankPercentile -Values @() } 'empty percentile'
 
-# Measure score, lower is better (D1.3)
 foreach ($c in @(@(100, 9.0), @(200, 7.0), @(400, 5.0), @(150, 8.0), @(300, 6.0), @(50, 9.9), @(600, 3.0), @(900, 0.0), @(2000, 0.0))) {
     Assert-Equal (Get-MeasureScore -Value $c[0] -At9 100 -At7 200 -At5 400) $c[1] "D1.3 at $($c[0])"
 }
-# Higher is better with NineIsBest (D8.1)
 Assert-Equal (Get-MeasureScore -Value 100 -At9 100 -At7 98 -At5 90 -NineIsBest) 9.5 'D8.1 at 100'
 Assert-Equal (Get-MeasureScore -Value 120 -At9 100 -At7 98 -At5 90 -NineIsBest) 9.5 'D8.1 above best'
 Assert-Equal (Get-MeasureScore -Value 99 -At9 100 -At7 98 -At5 90 -NineIsBest) 8.0 'D8.1 at 99'
@@ -46,12 +42,10 @@ Assert-Equal (Get-MeasureScore -Value 0 -At9 0 -At7 1 -At5 3 -NineIsBest) 9.5 'l
 Assert-Throws { Get-MeasureScore -Value 1 -At9 100 -At7 50 -At5 80 } 'non-monotonic anchors'
 Assert-Throws { Get-MeasureScore -Value 1 -At9 100 -At7 100 -At5 400 } 'equal anchors'
 
-# Gate
 Assert-Equal (Get-GateScore -Holds $true) 9.5 'gate true'
 Assert-Equal (Get-GateScore -Holds $false) 3.0 'gate false'
 Assert-True ($null -eq (Get-GateScore -Holds $null)) 'gate not seen'
 
-# Timed measure
 $ok = Get-TimedMeasure -Runs (New-Runs (101..120))
 Assert-True (-not $ok.void) 'twenty distinct runs are valid'
 Assert-Equal $ok.p95 119 'timed p95'
@@ -82,7 +76,6 @@ Assert-True (-not $near.void) 'not all equal once rounded is valid'
 $none = Get-TimedMeasure -Runs (New-Runs @())
 Assert-True ($none.void -and $null -eq $none.p95) 'no run is void without p95'
 
-# Counted findings
 $two = Get-CountedFindings -Judges @(
     (J 'a' @((F 'foot' 'height'))), (J 'b' @((F 'foot' 'order'))), (J 'c' @()))
 Assert-Equal $two.counted.Count 1 'two judges on one zone count'
@@ -112,7 +105,6 @@ $bad = Get-CountedFindings -Judges @(
 Assert-Equal $bad.counted.Count 0 'an invalid zone never counts'
 Assert-Equal $bad.invalid.Count 2 'invalid zones returned'
 
-# Layout score
 function Z([string[]]$Zones, [string]$Kind = 'height') { return , @($Zones | ForEach-Object { [pscustomobject]@{ zone = $_; kind = $Kind } }) }
 $ids = @('buttons-row', 'address-field', 'pinned-sites', 'new-tab-and-tabs', 'media-card', 'foot')
 Assert-Equal (Get-LayoutScore -Zones @()) 9.0 'no zone differs'
@@ -123,7 +115,6 @@ Assert-Equal (Get-LayoutScore -Zones (Z $ids[0..3])) 3.0 'four zones'
 Assert-Equal (Get-LayoutScore -Zones (Z $ids[0..0] 'missing')) 3.0 'missing zone'
 Assert-Equal (Get-LayoutScore -Zones (Z $ids[0..0] 'elsewhere')) 3.0 'elsewhere zone'
 
-# Spread and unclear
 Assert-Equal (Get-Spread -Scores @(7.0, 5.0, 9.0)) 4.0 'spread'
 Assert-Equal (Get-Spread -Scores @(7.0)) 0.0 'spread of one'
 $even = Get-JudgeSpread -Judges @((J 'a' @((F 'foot' 'height'))), (J 'b' @((F 'foot' 'order'))), (J 'c' @((F 'foot' 'height'))))

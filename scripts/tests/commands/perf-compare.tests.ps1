@@ -7,8 +7,6 @@ function Assert-True([bool]$Condition, [string]$Case) {
     if (-not $Condition) { throw "${Case}: condition was false" }
 }
 
-# Both scripts must parse: a bench that cannot be read is found here, not on the
-# day someone needs a measure.
 foreach ($path in $scriptPath, $benchPath) {
     $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
@@ -36,7 +34,6 @@ function Invoke-Compare([string[]]$Arguments) {
 $root = Join-Path ([IO.Path]::GetTempPath()) "deckle-perf-compare-$([guid]::NewGuid())"
 try {
     $null = New-Item -ItemType Directory -Path $root
-    # Synthetic figures only.
     $before = New-Pass $root '1-before' @{
         'startup.ready_ms'        = 1000, 'ms'
         'page.a.load_ms'          = 400, 'ms'
@@ -47,12 +44,12 @@ try {
         'only.before.ms'          = 10, 'ms'
     }
     $after = New-Pass $root '2-after' @{
-        'startup.ready_ms'        = 1500, 'ms'     # +50 percent, beyond the floor: regression
-        'page.a.load_ms'          = 300, 'ms'      # -25 percent but beyond the threshold: improved at 20, same at 25
-        'page.tiny.load_ms'       = 9, 'ms'        # +200 percent, under the 50 ms floor: same
-        'memory.private_mb'       = 405, 'mb'      # within the threshold: same
+        'startup.ready_ms'        = 1500, 'ms'
+        'page.a.load_ms'          = 300, 'ms'
+        'page.tiny.load_ms'       = 9, 'ms'
+        'memory.private_mb'       = 405, 'mb'
         'process.handles'         = 4010, 'count'
-        'dictation.asr_ms'        = 1000, 'ms'     # -50 percent: improved
+        'dictation.asr_ms'        = 1000, 'ms'
         'only.after.ms'           = 10, 'ms'
     }
 

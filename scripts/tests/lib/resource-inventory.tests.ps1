@@ -43,9 +43,6 @@ try {
     Assert-Equal 2 @($result.PotentiallyUnused).Count 'unused copies'
     Assert-Equal 0 @($result.Divergences).Count 'unused mirror is not required locally'
 
-    # An engine with no map of its own, presented by a Views project that holds
-    # its strings: what the engine reads is a use of the Views map, and the
-    # mirror check covers it.
     $engine = Join-Path $fixture 'src/Deckle.Engine'
     $views = Join-Path $fixture 'src/Deckle.Engine.Views'
     New-Item -ItemType Directory -Force $engine, (Join-Path $views 'Strings/en-US') | Out-Null
@@ -83,8 +80,6 @@ try {
     Assert-Equal 1 @($missingRequired.Missing).Count 'missing required key'
     Assert-Equal 'required allowlist' $missingRequired.Missing[0].Reference 'required key source'
 
-    # A separate app resolves its root keys against its own map, not the
-    # published Deckle's: a key only Deckle.App holds is missing for the app.
     $mail = Join-Path $fixture 'src/Deckle.Mail.App'
     New-Item -ItemType Directory -Force (Join-Path $mail 'Strings/en-US') | Out-Null
     Set-Content (Join-Path $mail 'Deckle.Mail.App.csproj') '<Project />'

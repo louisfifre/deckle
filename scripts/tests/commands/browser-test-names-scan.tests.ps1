@@ -39,7 +39,6 @@ internal static class FakeWalk
     static string Made(string title) => $"<title>{title}</title>";
 }
 '@
-    # A clean tree: the walk names things; the product names none of it.
     New-Source 'src\Deckle.Browser.App\FakeWalk.cs' $walk
     New-Source 'src\Deckle.Browser.App\WalkChecks.cs' 'class WalkChecks { string s = "a.html"; }'
     New-Source 'src\Deckle.Browser.Views\Window.cs' 'class Window { string s = "b.html"; string t = "xa.html"; string u = "ubo-resources.test"; /* Fake title */ }'
@@ -55,7 +54,6 @@ internal static class FakeWalk
     Assert-Equal ($r.internalHostsInWalkNames -join ',') 'ubo-resources.test' 'the internal host is said, not searched'
     Assert-Equal $r.names.counts.hosts 3 'three hosts counted'
 
-    # A product file that names a walk's file, a host, a title, a pattern.
     New-Source 'src\Deckle.Browser.Views\Leak.cs' "class Leak {`n string s = `"open a.html now`";`n}"
     $r = Invoke-Scan 'one-hit'
     Assert-True (-not $r.holds) 'a product naming a walk file does not hold'
@@ -69,7 +67,6 @@ internal static class FakeWalk
     $r = Invoke-Scan 'three-hits'
     Assert-Equal (@($r.hits | ForEach-Object { $_.name }) -join ',') 'x.test,page{}.html' 'a host and a pattern are hits; a title is collected, not searched'
 
-    # Another app of the suite is not the browser's product.
     Remove-Item -LiteralPath (Join-Path $root 'src\Deckle.Browser.Views\Leak.cs')
     New-Source 'src\Deckle.Projects\Sample.cs' "class Sample { string s = `"a.html`"; }"
     $r = Invoke-Scan 'other-app'
