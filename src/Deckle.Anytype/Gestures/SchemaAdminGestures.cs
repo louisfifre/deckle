@@ -15,8 +15,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         CancellationToken ct = default) =>
         (await PreviewResultAsync(space, manifestNode, ct).ConfigureAwait(false)).Digest;
 
-    // replaceDiffering: an icon or a description the type holds and the manifest
-    // words otherwise is rewritten, not left as a note (the plan's prune stage).
     public async Task<SchemaPreviewResult> PreviewResultAsync(
         string space,
         JsonObject manifestNode,
@@ -59,10 +57,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         string spaceId = aliases.Resolve(space);
         SchemaManifest manifest = SchemaManifest.Parse(manifestNode);
 
-        // The preview carries no server-side state. Rebuild the exact plan under
-        // the write lock and compare its deterministic fingerprint with the one
-        // the caller reviewed. A restart therefore loses nothing; a live schema
-        // change requires a fresh preview instead of applying an unseen plan.
         using var _ = await api.AcquireWriteScopeAsync("schema_apply", spaceId, ct);
         SchemaSnapshot snapshot = await _snapshotReader.BuildAsync(spaceId, manifest, ct);
         IReadOnlyList<SchemaCollectionObjectInfo> collections =
@@ -76,9 +70,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
             throw new InvalidOperationException(
                 "Preview avec conflit : schema_apply refusé. Corrige le manifeste puis relance schema_preview.");
 
-        // A write that fails leaves the earlier ones in the space. The caller
-        // gets what was written before the error, so it knows where the space
-        // stands; a fresh preview then plans what remains.
         var applied = new List<string>();
         try
         {
@@ -128,11 +119,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
             .ToHashSet(StringComparer.Ordinal);
         var createdTypeKeys = new HashSet<string>(StringComparer.Ordinal);
 
-        // Renames first: the type PATCH below rebuilds property links from the
-        // live names, so they must already be the manifest's. A type is renamed
-        // with its plural; a property with its name alone. A rename the server
-        // refuses (a native of a space the bot only edits) keeps the live name
-        // and the run goes on (EditRefusal).
         foreach (PropertySpec spec in preview.Manifest.Properties)
         {
             if (!preview.Actions.Any(a => a.Kind == "rename" && a.Key == $"property:{spec.Key}")) continue;
@@ -207,11 +193,7 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
                     ["name"] = tag.Name,
                     ["color"] = tag.Color ?? "grey",
                 };
-                // A declared key is sent so the option's wire key is the one
-                // DevSpace speaks; without it the server derives its own.
                 if (tag.Key is not null) payload["key"] = tag.Key;
-                // An option added to a property the space already held changes
-                // that property, which may be the owner's native.
                 Task AddTag() => api.CreatePropertyTagAsync(preview.SpaceId, property.Id, payload, ct);
                 if (snapshot.Properties.ContainsKey(spec.Key))
                 {
@@ -227,10 +209,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         {
             if (typesByKey.ContainsKey(spec.Key)) continue;
 
-            // v1 refuses to create a collection-layout type (« invalid type
-            // layout »), and a layout cannot be changed afterwards (measured on
-            // anytype-cli 0.5.0, 2026-11-09). v2 creates it, bare; the loop below
-            // attaches the properties and the icon through v1 like any other type.
             if (spec.Layout == "collection")
             {
                 await api.V2.SendAsync(
@@ -288,10 +266,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
                 throw new InvalidOperationException(
                     $"Impossible d'attacher les propriétés à « {type.Key} » : id de type introuvable.");
 
-            // The regular list is re-posted whole, in manifest order, whenever
-            // it differs from the live one: the API replaces recommendedRelations
-            // with the array it receives, minus the header keys, and leaves the
-            // hidden bucket alone — so header and hidden survive the rewrite.
             var payload = new JsonObject();
             string propertiesOutcome = string.Empty;
             if (type.Properties.Count > 0)
@@ -316,8 +290,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
 
             if (payload.Count == 0) continue;
 
-            // A type this run created is the bot's own: a refusal there is a real
-            // failure. One the space held may be the owner's native.
             Task Patch() => api.UpdateTypeAsync(preview.SpaceId, liveType.Id, payload, ct);
             if (createdTypeKeys.Contains(type.Key))
                 await Patch();
@@ -331,12 +303,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
                 applied.Add($"icône définie {type.Key} · {type.Icon!.Display}");
         }
 
-        // Descriptions after types exist: the REST type surface has no
-        // description field, but a type IS an object, so the write goes through
-        // PATCH /objects/{typeId} — the same ObjectSetDetails path the app
-        // uses. Planned when the live description is empty, or when it differs
-        // and the run replaces what differs (the plan's prune stage); otherwise
-        // an existing different text is left as it is.
         var setDescriptionKeys = preview.Actions
             .Where(action => action.Kind == "set_description")
             .Select(action => action.Key)
@@ -367,12 +333,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
             applied.Add($"description définie {type.Key}");
         }
 
-        // Sections after types: a member id may belong to a type this very
-        // apply just created. The live plan decides reuse vs creation; the
-        // member add re-posts the full type list because membership cannot be
-        // read here — the list endpoint is additive set-union, the same
-        // contract anytype_collection_add ships on, so a re-add neither fails
-        // nor duplicates. Never a removal, never a rename.
         var sectionIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach ((string name, string id) in preview.SectionCollections)
             sectionIds[name] = id;
@@ -400,8 +360,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
                     applied.Add($"icône définie {section.Name} · {section.Icon.Display}");
             }
 
-            // Member ids come from the schema snapshot, never from NameResolver:
-            // object search does not return type objects.
             var memberIds = new List<string>(section.Types.Count);
             foreach (string typeKey in section.Types)
             {
@@ -416,10 +374,7 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
         }
     }
 
-    // Anytype answers a creation with the key it kept, which is not always the
-    // one asked: a key still held by a deleted native type comes back suffixed
-    // (`task_2`, 2026-11-11). Every command finds a type or a property by its
-    // key, so a different key is a failure, said at once and with the id.
+    // Anytype may return a different key than asked: a key held by a deleted native type comes back suffixed (task_2)
     private static void RequireKey(string kind, string asked, JsonObject created)
     {
         string kept = SchemaApiJson.Str(created, "key");
@@ -431,8 +386,6 @@ public sealed partial class SchemaAdminGestures(AnytypeApiClient api, AnytypeSpa
             "supprimée, repars d'un espace neuf.");
     }
 
-    // The type filter keeps collection-LAYOUT domain types (floor…) out, and
-    // the type-key check below re-asserts it on each hit.
     private async Task<IReadOnlyList<SchemaCollectionObjectInfo>> ReadSectionCollectionsAsync(
         string spaceId, SchemaManifest manifest, CancellationToken ct)
     {

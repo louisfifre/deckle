@@ -1,8 +1,5 @@
 namespace Deckle.Anytype;
 
-// PendingProcessId names the live trusted serve a timed-out reconciliation
-// waited on without it ever serving; 0 when none was seen. Replacement is null
-// unless the caller asked for a serve to be replaced.
 internal sealed record BackendReconciliationResult(
     BackendStartOutcome Outcome,
     IBackendProcess? Process,
@@ -10,14 +7,8 @@ internal sealed record BackendReconciliationResult(
     string Decision,
     int PendingProcessId = 0,
     BackendReplacement? Replacement = null,
-    // The exit code of a serve that died before serving, null when it could
-    // not be read or when no serve died: the supervisor names it as the cause.
     int? ExitCode = null);
 
-// What became of a request to replace a serve. Declined means the identity
-// re-check said no and the serve was left alone (the reconciler wrote why);
-// Refused means the ending was tried and Windows said no, or the serve outlived
-// it, with the cause for the supervisor to log.
 internal enum BackendReplaceOutcome { Ended, Declined, Refused }
 
 internal sealed record BackendReplacement(
@@ -25,10 +16,6 @@ internal sealed record BackendReplacement(
     string ExType = "",
     string ExMessage = "");
 
-// Closed vocabulary of what asks for a reconciliation, the `trigger` of
-// BackendReconciliationStarted. Startup is the first start of the session; the
-// other two come from the restart ladder, whose attempts belong to an incident
-// that is already open.
 internal static class BackendTriggers
 {
     internal const string Startup = "startup";
@@ -40,28 +27,16 @@ internal static class BackendTriggers
 
 internal interface IBackendReconciler
 {
-    // A reconciliation never ends a serve on its own: it waits on a live trusted
-    // one. replaceProcessId, when not 0, is the one exception, asked for by the
-    // supervisor, which holds the memory across attempts that this transaction
-    // lacks. The reconciler re-proves that serve's identity before ending it.
     Task<BackendReconciliationResult> ReconcileAsync(
         string trigger, CancellationToken ct, int replaceProcessId = 0);
 }
 
-// One inspect/adopt/spawn transaction. The named lease spans warm-up so a
-// successor cannot observe a temporarily unbound endpoint and launch a second
-// serve. Readiness is accepted only after two TCP-owner snapshots around health.
 internal sealed class BackendReconciler : IBackendReconciler
 {
-    // On 0.5.0 the serve auto-logs-in with its stored account key about 2.6 s
-    // after it starts, and the REST listener answers 200 only after that login,
-    // so a probe before then is refused by design. 20 s is several times that
-    // delay, yet short enough to surface a backend that never binds.
+    // Anytype's REST listener answers 200 only after its auto-login, about 2.6 s after the serve starts
     private static readonly TimeSpan ReadinessTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan ProbeInterval = TimeSpan.FromMilliseconds(500);
 
-    // A killed process is gone from the kernel within milliseconds; the bound
-    // only keeps a serve that survives its kill from holding the lease.
     private static readonly TimeSpan TerminationWait = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan TerminationPoll = TimeSpan.FromMilliseconds(100);
 
@@ -110,9 +85,6 @@ internal sealed class BackendReconciler : IBackendReconciler
                 id,
                 _ =>
                 {
-                    // Inside the lease, before the loop: the ending and the
-                    // spawn that replaces it form one transaction, so no other
-                    // Deckle can slip a serve between them.
                     BackendReplacement? replacement = replaceProcessId != 0
                         ? ReplaceWedgedServe(id, replaceProcessId, ct)
                         : null;
@@ -134,8 +106,6 @@ internal sealed class BackendReconciler : IBackendReconciler
         }
         catch (Exception ex)
         {
-            // Without this end the Started above dangles; the caller decides
-            // what the fault means, so it still propagates.
             DeckleAnytypeSource.Log.BackendReconciliationFailed(
                 id, ex.GetType().Name, ex.Message,
                 _time.GetElapsedTime(started).TotalMilliseconds);
@@ -143,12 +113,6 @@ internal sealed class BackendReconciler : IBackendReconciler
         }
     }
 
-    // Ends a serve the supervisor found alive and unready for too long. The ask
-    // is old news by the time the lease is held, so identity is proven again
-    // here: the pid must still be a live process of a trusted provider and must
-    // not own the listener (a serve that bound it became ready after all).
-    // Anything short of that leaves it alone, and the loop below behaves as it
-    // always has. Never throws for a refusal; cancellation still propagates.
     private BackendReplacement ReplaceWedgedServe(string id, int processId, CancellationToken ct)
     {
         using IBackendProcess? serve = _processes.Open(processId);
@@ -170,8 +134,6 @@ internal sealed class BackendReconciler : IBackendReconciler
         BackendListenerSnapshot listener = _listener.Inspect();
         if (listener.State == BackendListenerState.Owned && listener.ProcessId == processId)
             return Declined(id, processId, "owns_listener");
-        // A table that cannot be read, or shared by several owners, cannot show
-        // that the serve does not own the port.
         if (listener.State is BackendListenerState.Failed or BackendListenerState.Ambiguous)
             return Declined(id, processId, "listener_unreadable");
 
@@ -211,11 +173,6 @@ internal sealed class BackendReconciler : IBackendReconciler
 
                 BackendListenerSnapshot first = _listener.Inspect();
 
-                // A failed read of the TCP table says nothing about who owns the
-                // endpoint (it can fail for a moment under load), so it is no
-                // conflict: the supervisor gives up for the session on a
-                // conflict. Look again until the window closes, and spawn
-                // nothing meanwhile, since the listener may well be owned.
                 if (first.State == BackendListenerState.Failed)
                 {
                     inspectionError = first.Error ?? "listener inspection failed";
@@ -289,14 +246,10 @@ internal sealed class BackendReconciler : IBackendReconciler
                 _time.Delay(ProbeInterval, ct);
             }
 
-            // Disposing releases Deckle's handle only: the serve, if alive,
-            // keeps running and the next reconciliation waits on it again.
             if (inRestart) DeckleAnytypeSource.Log.BackendRestartAttemptTimedOut(pendingId, id);
             else DeckleAnytypeSource.Log.BackendStartTimedOut(pendingId, id);
             spawned?.Dispose();
             spawned = null;
-            // The cause rides the decision, so the supervisor's log line for the
-            // failed attempt says the table could not be read, not that a serve was slow.
             string decision = inspectionError is null
                 ? "timed-out"
                 : $"listener_query_failed: {inspectionError}";
@@ -322,8 +275,6 @@ internal sealed class BackendReconciler : IBackendReconciler
         bool transferOwner = !ReferenceEquals(owner, spawned);
         try
         {
-            // The detail names the foreign program, not where it lives: its path
-            // embeds the Windows user name.
             if (!IsTrusted(owner.ExecutablePath))
                 return Conflict(id, first, "owner_untrusted", Path.GetFileName(owner.ExecutablePath));
             if (owner.HasExited) return null;

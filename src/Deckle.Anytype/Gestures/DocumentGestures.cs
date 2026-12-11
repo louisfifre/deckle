@@ -2,9 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Document gestures: create stable reference documents. Reads,
-// property updates, and section edits stay on the generic query surface; this
-// class owns only the document-specific creation intent.
 public sealed class DocumentGestures(AnytypeApiClient api)
 {
     public async Task<string> CreateAsync(

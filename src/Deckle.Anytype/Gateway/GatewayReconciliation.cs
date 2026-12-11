@@ -2,21 +2,14 @@ namespace Deckle.Anytype;
 
 internal enum GatewayAction
 {
-    // The listener is the gateway this Deckle carries: keep it, no gap.
     Adopt,
-    // The listener is a gateway of another build: drain it, start this one.
     Replace,
-    // Nothing listens: start this build.
     Spawn,
-    // Something else holds the port, or the owner cannot be read.
     Conflict,
 }
 
 internal sealed record GatewayDecision(GatewayAction Action, int ProcessId = 0, string Reason = "");
 
-// Who owns the gateway port, and what the supervisor does about it. Identity is
-// the owner's image path, as for the backend (ADR-0004): a process listening on
-// the port is a gateway only if its image is a staged gateway executable.
 internal static class GatewayReconciliation
 {
     public static GatewayDecision Decide(

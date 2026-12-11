@@ -5,39 +5,14 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// Typed reads: one gesture per thing an agent needs from an object, named by
-// what it returns, in place of a whole-object read. Measured over 45 days of
-// transcripts the whole-object read was the context cost of the surface (median
-// 1 908 chars, p90 5 664, a document at 23 000) while an agent used a few lines
-// of it. Each read here projects the object down to one need and lays it out as
-// facts, one per line, the object id first so the next call can address it by id.
-//
-// Properties shared by several reads (title, links by name) are rendered the
-// same way everywhere; dates are trimmed to their day, object links are
-// rendered by name, a checkbox is shown only when ticked, since a reader takes
-// silence as « non ».
-//
-// Reads go through the v2 reader. Its shapes were measured live on 2026-10-22:
-// `?include=properties` gives the title, the type and the typed properties,
-// `?format=md` gives only {etag, id, type, markdown} — no title, no property —
-// so a read that needs both (every typed read does: the title and the done box
-// head each answer) makes two requests, properties first so a wrong type is
-// refused before the body is paid for. Only name resolution (NameResolver)
-// stays on v1.
 public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
 {
     readonly AnytypeV2ObjectReader _reader = new(v2);
     readonly AnytypeV2Searcher _searcher = new(v2);
 
-    // The task template's two sections. The notes heading is the template's
-    // today; « À savoir » is the name proposed for it. Both are read so the
-    // template can be renamed in Anytype (the REST API cannot write templates)
-    // without a code release in between.
     public const string ChecklistHeading = "Sous-tâches";
     public const string NotesHeading = "Details";
     public static readonly string[] NotesHeadings = ["À savoir", NotesHeading];
-
-    // ── task ─────────────────────────────────────────────────────────────────
 
     public async Task<string> TaskPropertiesAsync(string task, CancellationToken ct = default)
     {
@@ -48,10 +23,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         AppendIdentity(sb, obj, done: obj.Props.Checkbox(DevSpace.Props.Done));
         await AppendPropertiesAsync(sb, obj, DevSpace.Types.Task, ct);
 
-        // An orchestration task carries the state of its orchestration: the
-        // tasks that point to it through « Orchestré par », so a new orchestrator
-        // recovers the whole picture from this one read. The link lives on the
-        // orchestrated task, so it is found by a search on that property.
         if (DevSpace.TaskType.Resolve(obj.Props.Select(DevSpace.Props.TaskType) ?? "")
             == DevSpace.TaskType.Orchestration)
             await AppendOrchestratedTasksAsync(sb, obj.Id, ct);
@@ -60,8 +31,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // Archived tasks count as settled, like done ones: the orchestration is
-    // finished when every task listed here is ticked or archived.
     async Task<IReadOnlyList<AnytypeV2SearchRow>> OrchestratedTasksAsync(string orchestrationId, CancellationToken ct) =>
         await _searcher.SearchAllAsync(
             new AnytypeV2SearchRequest
@@ -122,9 +91,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
             : $"\nCochées : {items.Count(i => i.Done)} / {items.Count}");
     }
 
-    // The reports of a task, newest first, one line each: the report's day, its
-    // id for report_journal, and its closing entry when it has one. The link
-    // lives on the report (« Tâches »), so they are found by a search on it.
     public async Task<string> TaskReportsAsync(string task, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -138,14 +104,9 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // An orchestration task read as a whole: what it is for, its checklist, its
-    // own reports and, per orchestrated task, where that task's work stopped, so
-    // a new orchestrator resumes from this one read.
     public async Task<string> OrchestrationOverviewAsync(string task, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
-        // Without the body first: a task of another type is refused before the
-        // body is paid for.
         Loaded obj = await LoadAsync(task, DevSpace.Types.Task, withMarkdown: false, ct);
 
         if (DevSpace.TaskType.Resolve(obj.Props.Select(DevSpace.Props.TaskType) ?? "")
@@ -176,8 +137,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
                 if (t.Properties.Checkbox(DevSpace.Props.Archive)) sb.Append(" · archivée");
                 sb.Append(" · id : ").Append(t.Id).Append(" — ");
 
-                // Only the most recent report is read: its last line says where
-                // the task's work stopped.
                 IReadOnlyList<AnytypeV2SearchRow> latest = await ReportsOfTaskAsync(t.Id, limit: 1, ct);
                 string? last = latest.Count == 0 ? null : ReportLines.LastEntry(await MarkdownOfAsync(latest[0].Id, ct));
                 sb.Append(last ?? "aucun rapport");
@@ -189,8 +148,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // Newest first by the native creation date: the model v6 has no
-    // journal-date property. A limit asks the server for one page of that size.
     async Task<IReadOnlyList<AnytypeV2SearchRow>> ReportsOfTaskAsync(string taskId, int? limit, CancellationToken ct)
     {
         var request = new AnytypeV2SearchRequest
@@ -231,9 +188,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         }
     }
 
-    // The notes section of the task body, the checklist left out. A body
-    // without the section falls back to its non-checklist lines so a task
-    // written outside the template still answers.
     public async Task<string> TaskNotesAsync(string task, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -246,8 +200,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         string? source = null;
         foreach (string heading in NotesHeadings)
             if (MarkdownBody.TryReadSection(body, heading, out string content)) { source = content; break; }
-        // Checklist lines are dropped wherever they sit: task_checklist owns
-        // them, and a task written outside the template mixes both.
         string notes = string.Join('\n', MarkdownBody.WithoutChecklistLines(source ?? body).Split('\n')
             .Where(l => !IsHeading(l, ChecklistHeading)));
 
@@ -258,10 +210,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // ── epic ─────────────────────────────────────────────────────────────────
-
-    // The only read that answers with an epic's id, which update requires;
-    // its projects are listed by list_projects.
     public async Task<string> EpicPropertiesAsync(string epic, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -275,10 +223,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // ── rapport ──────────────────────────────────────────────────────────────
-
-    // A report is read to look back, so its tail is what matters: the last
-    // `last` journal entries, the count of older ones stated.
     public async Task<string> ReportJournalAsync(string report, int last = 20, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -286,8 +230,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         Loaded obj = await LoadAsync(report, DevSpace.Types.Report, withMarkdown: true, ct);
 
         var sb = new StringBuilder();
-        // The title carries the report's date (« Journal 2026-11-09 »): the
-        // model v6 has no journal-date property.
         AppendIdentity(sb, obj, done: null);
         AppendFact(sb, "Tâches liées", await NamesAsync(obj.Props.ObjectIds(DevSpace.Props.Tasks), ct));
 
@@ -300,8 +242,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         DeckleAnytypeSource.Log.GestureCompleted("report_journal", Elapsed(started));
         return sb.ToString();
     }
-
-    // ── idée ─────────────────────────────────────────────────────────────────
 
     public async Task<string> IdeaTextAsync(string idea, CancellationToken ct = default)
     {
@@ -318,10 +258,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // ── document ─────────────────────────────────────────────────────────────
-
-    // The header and the table of sections with their sizes: enough to pick a
-    // section before paying for its text.
     public async Task<string> DocumentOutlineAsync(string document, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -343,8 +279,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // One section's text; no heading reads the preamble (the whole body when it
-    // has no heading). An absent heading lists the present ones, the retry hint.
     public async Task<string> DocumentSectionAsync(string document, string? heading = null, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -361,8 +295,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         }
         else if (MarkdownBody.TryReadSection(body, heading, out string section))
         {
-            // The heading line is echoed as the document spells it, at its
-            // real level, so the reader can pass it back to replace_section.
             string wanted = MarkdownBody.Unescape(heading).Trim();
             MarkdownBody.Section found = MarkdownBody.Outline(body)
                 .First(s => s.Heading.Equals(wanted, StringComparison.OrdinalIgnoreCase));
@@ -384,16 +316,8 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return sb.ToString();
     }
 
-    // ── shared rendering ─────────────────────────────────────────────────────
-
-    // An object as the typed reads need it: identity and properties from one v2
-    // read, the body from a second when the gesture projects it.
     sealed record Loaded(string Id, string Name, AnytypeV2PropertyMap Props, JsonObject Root, string Markdown);
 
-    // Properties first: they carry the type, so a wrong-typed selector is
-    // refused before the body is read. The markdown comes back without the
-    // `# <title>` line the v2 render opens with (a task's name is not a block
-    // of its body), so the projections see only what the author wrote.
     async Task<Loaded> LoadAsync(string selector, string typeKey, bool withMarkdown, CancellationToken ct)
     {
         string id = await resolver.ResolveAsync(selector, [typeKey], NameMatch.Tolerant, ct);
@@ -414,9 +338,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
                 id, new AnytypeV2ObjectReadOptions { Markdown = true }, ct);
             markdown = MarkdownBody.DropTitle(md.Body["markdown"]?.GetValue<string>() ?? "", props.Name);
         }
-        // Ideas and reports are often created without a name: their first body
-        // line stands in for it rather than a bare "(sans titre)", and leaves the
-        // body as a name would, so the title is not read twice.
         if (props.Name.Length == 0 && typeKey is DevSpace.Types.Idea or DevSpace.Types.Report)
         {
             markdown = MarkdownBody.DropSnippetHeader(markdown);
@@ -430,7 +351,6 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         return new Loaded(doc.Id ?? id, name, props, doc.Body, markdown);
     }
 
-    // `id : …` then the title, prefixed with the done box when the type has one.
     static void AppendIdentity(StringBuilder sb, Loaded obj, bool? done) =>
         AppendIdentity(sb, obj.Id, obj.Name, done);
 
@@ -442,20 +362,13 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         sb.Append(name);
     }
 
-    // Every mapped property with a value, in the type's digest order. Done is
-    // already in the title box; a checkbox shows only when ticked.
     async Task AppendPropertiesAsync(StringBuilder sb, Loaded obj, string typeKey, CancellationToken ct)
     {
         AnytypeV2PropertyMap props = obj.Props;
         foreach (PropertyDef def in DevSpace.PropertiesFor(typeKey))
         {
             if (def.Key == DevSpace.Props.Done) continue;
-            // État is kept on projects only: on any other type it is a hidden
-            // property the MCP never writes, so it would only mislead a reader.
             if (def.Key == DevSpace.Props.Status && typeKey != DevSpace.Types.Project) continue;
-            // v2 serves a select as its option name and a multi-select as the
-            // names, ready to show (measured 2026-10-22 on the task's état and
-            // multi-select); the number and files shapes were not measured.
             string? value = def.Format switch
             {
                 "objects" => await NamesAsync(props.ObjectIds(def.Key), ct),
@@ -470,15 +383,10 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
             AppendFact(sb, def.Label, value);
         }
 
-        // Anytype's own bin, distinct from the space's « Archivé » checkbox: a
-        // binned object still answers a GET by id, while every v2 search leaves
-        // it out unless asked.
         if (props.InBin) AppendFact(sb, "Corbeille", "oui");
     }
 
     static string? JoinOrNull(IReadOnlyList<string> names) => names.Count > 0 ? string.Join(", ", names) : null;
-    // Links are rendered by name: an id tells a reader nothing, and v2 serves
-    // only ids.
     Task<string?> NamesAsync(IReadOnlyList<string> ids, CancellationToken ct) =>
         LinkedNames.JoinAsync(_reader, ids, ct);
 

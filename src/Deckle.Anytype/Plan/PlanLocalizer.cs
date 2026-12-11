@@ -2,40 +2,14 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// A space plan is written once, in English, and built in any language: the
-// localizer takes the plan and one terms file, and returns the same plan with
-// every word a person reads put in that language. Nothing else changes, so the
-// engine downstream never knows a plan was translated.
-//
-// Two kinds of words, two lookups:
-//   - schema words, by key: a type's name and plural, a property's name, an
-//     option's name (an option needs its `key` in the plan). The same terms
-//     file names the space for the code (DevSpace), so the code and the plan
-//     cannot drift apart.
-//   - free text, by its English text (the gettext model: the source string is
-//     the key): view names, template names, headings, descriptions, table
-//     cells. A word whose translation depends on what it describes takes a
-//     context: "All|type:idea" wins over "All" for a view that lists ideas,
-//     since French agrees « Toutes » with « idée » and « Tous » with « projet ».
-//
-// A word the terms file does not name stays in English, so a partial file
-// builds a mixed space rather than failing; PlanLocalizerTests hold the shipped
-// files complete.
-//
-// References by name (a widget's view, a type's default template, a filter
-// value naming an option, `object:<collection>`) go through the same lookup as
-// what they point at, with the same context, so they keep pointing at it.
 internal static class PlanLocalizer
 {
     private const string ObjectPrefix = "object:";
     private const string TypePrefix = "type:";
 
-    // Fields whose string value is free text a person reads.
     private static readonly HashSet<string> TextFields =
         ["name", "plural_name", "description", "text", "header", "default_template", "view"];
 
-    // Fields whose array of strings is free text (a table row's cells, a
-    // collection's items by name).
     private static readonly HashSet<string> TextListFields = ["cells", "items"];
 
     public static JsonObject Localize(JsonObject plan, JsonObject terms)
@@ -45,8 +19,6 @@ internal static class PlanLocalizer
         var words = new Words(terms);
         var result = (JsonObject)plan.DeepClone();
 
-        // Option names first: a filter anywhere below may name an option by its
-        // English name, and has to find the translated one.
         var optionNames = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         if (result["properties"] is JsonArray properties)
             foreach (JsonObject property in properties.OfType<JsonObject>())
@@ -108,10 +80,6 @@ internal static class PlanLocalizer
         return result;
     }
 
-    // A demo object keeps its type and icon; its template follows the template
-    // entry it names, its name follows `object:<name>` references, its option
-    // values follow the options, its blocks read like a page's. Free-text
-    // property values stay as written.
     private static void LocalizeObject(
         JsonObject entry, Words words,
         IReadOnlyDictionary<string, Dictionary<string, string>> optionNames)
@@ -148,8 +116,6 @@ internal static class PlanLocalizer
 
     private static string OptionContext(string propertyKey) => "property:" + propertyKey;
 
-    // What a section entry speaks of: the type it serves, or a collection (or a
-    // query), whose words agree with no type.
     private const string CollectionContext = "collection";
 
     private static string? EntryContext(string section, JsonObject entry) => section switch
@@ -172,14 +138,12 @@ internal static class PlanLocalizer
         switch (node)
         {
             case JsonObject obj:
-                // A data view lists one type: what it shows takes that type's words.
                 if (Str(obj["type"]) == "dataview")
                 {
                     string source = Str(obj["source"]);
                     if (source.StartsWith(TypePrefix, StringComparison.Ordinal)) context = source;
                     else if (source.StartsWith(ObjectPrefix, StringComparison.Ordinal)) context = CollectionContext;
                 }
-                // A filter's value names options of the property it filters.
                 if (obj["property"] is JsonValue filtered && obj.ContainsKey("condition")
                     && optionNames.TryGetValue(Str(filtered), out Dictionary<string, string>? options))
                     obj["value"] = Options(obj["value"], options);
@@ -214,8 +178,6 @@ internal static class PlanLocalizer
         return TextFields.Contains(field) ? words.Text(text, context) : text;
     }
 
-    // `object:<name>` names a collection or a query by its name, which is free
-    // text without a type; `type:<key>` and the rest are language-free.
     private static string? Reference(string text, string? context, Words words) =>
         text.StartsWith(ObjectPrefix, StringComparison.Ordinal)
             ? ObjectPrefix + words.Text(text[ObjectPrefix.Length..], CollectionContext)
@@ -233,8 +195,6 @@ internal static class PlanLocalizer
     private static string Str(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue(out string? s) ? s : "";
 
-    // The words of one terms file, read straight from its JSON so a plan never
-    // needs the file embedded in an assembly.
     private sealed class Words(JsonObject terms)
     {
         private readonly JsonObject? _types = terms["types"] as JsonObject;

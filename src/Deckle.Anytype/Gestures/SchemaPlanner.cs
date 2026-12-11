@@ -6,11 +6,6 @@ namespace Deckle.Anytype;
 
 internal static class SchemaPlanner
 {
-    // The types a fresh space ships, by the keys it listed on 2026-11-11
-    // (desktop app 0.57.7, anytype-cli 0.5.2), and the same on 2026-11-23 with
-    // anytype-cli 0.5.4. One of them missing means it was
-    // deleted, and its key is not free again: a `task` created after the native
-    // Task was deleted and the bin emptied came back as `task_2`.
     internal static readonly IReadOnlySet<string> NativeTypeKeys = new HashSet<string>(StringComparer.Ordinal)
     {
         "audio", "bookmark", "chat_derived", "collection", "file", "image", "note", "page",
@@ -36,8 +31,6 @@ internal static class SchemaPlanner
                 if (!string.Equals(existing.Format, prop.Format, StringComparison.Ordinal))
                     conflicts.Add(
                         $"propriété {prop.Key} : format existant {existing.Format}, demandé {prop.Format}");
-                // A fresh space ships status, done and due_date under English
-                // names; the manifest names them, so the name is aligned.
                 else if (!string.Equals(existing.Name, prop.Name, StringComparison.Ordinal))
                     actions.Add(new SchemaAction("rename", $"property:{prop.Key}", prop.Name));
             }
@@ -109,12 +102,6 @@ internal static class SchemaPlanner
                     actions.Add(new SchemaAction("attach_property", $"{type.Key}:{propKey}", propKey));
             }
 
-            // A manifest that lists a type's properties owns that type's
-            // regular list — membership and order. A live link the manifest
-            // omits is detached (the property itself stays in the space); a
-            // live order that differs is rewritten. Header and hidden buckets
-            // are out of reach on this surface: the API drops header keys from
-            // the regular list it receives and never touches the hidden one.
             if (exists && !unknownProperty && type.Properties.Count > 0)
             {
                 TypePropertyDiff diff = DiffTypeProperties(type, existingType!, snapshot.Properties);
@@ -129,10 +116,6 @@ internal static class SchemaPlanner
             }
         }
 
-        // Sections: reuse an existing built-in collection object bearing the
-        // exact section name, create it otherwise. Membership is unreadable on
-        // this surface, so every listed type is planned as an additive add; the
-        // list endpoint unions members, a re-add neither fails nor duplicates.
         var sectionCollections = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (SectionSpec section in manifest.Sections)
         {
@@ -274,12 +257,6 @@ internal static class SchemaPlanner
         return payload;
     }
 
-    // What separates a live type's regular list from the manifest's, by key.
-    // Attached: manifest keys the type lacks (created first when new).
-    // Detached: live keys the manifest omits. Reordered: the shared keys do
-    // not follow the manifest sequence. Unresolvable: live links that carry
-    // neither a readable key nor a known id — the list is never rewritten
-    // over one of those, because rewriting would drop it silently.
     internal sealed record TypePropertyDiff(
         IReadOnlyList<string> Attached,
         IReadOnlyList<string> Detached,
@@ -289,7 +266,6 @@ internal static class SchemaPlanner
         public bool Changed => Attached.Count > 0 || Detached.Count > 0 || Reordered;
     }
 
-    // The relations Anytype pins in every type's header.
     private static readonly HashSet<string> HeaderKeys = new(StringComparer.Ordinal) { "tag", "backlinks" };
 
     internal static TypePropertyDiff DiffTypeProperties(
@@ -301,10 +277,6 @@ internal static class SchemaPlanner
         var unresolvable = new List<string>();
         foreach (SchemaPropertyLinkInfo link in live.PropertyLinks)
         {
-            // The header bucket is out of reach (the API drops its keys from the
-            // list it receives), so planning its removal never converges: a
-            // fresh space still showed 16 detach actions after a clean apply
-            // (trial of 2026-11-09, anytype-cli 0.5.0).
             if (HeaderKeys.Contains(link.Key)) continue;
             if (TryResolveLink(link, propertiesByKey, out SchemaPropertyInfo? property))
                 liveKeys.Add(property!.Key);

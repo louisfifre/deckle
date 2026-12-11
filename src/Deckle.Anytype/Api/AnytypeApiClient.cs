@@ -10,42 +10,19 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// Thin transport over the local Anytype REST API. No domain knowledge: every
-// method takes/returns a JsonNode and the gestures layer owns the payload
-// shapes. Two robustness obligations:
-//
-//   • Serialize all calls through the AnytypeRequestGate. The API tolerates ~1
-//     rps sustained with a burst of 60, counted over every client of the
-//     backend; one in-flight request at a time keeps us well inside that
-//     envelope and makes ordering deterministic for the read-modify-write
-//     gestures (markdown PATCH is a full replacement). The gate is shared with
-//     the v2 client this one builds, so the two versions form a single stream.
-//   • Retry once on 429, and on 5xx only when the exact request is safe to
-//     replay, honoring Retry-After when present. A create may have committed
-//     before a 5xx and must surface that ambiguity instead of duplicating.
-//
-// Wire facts: headers Anytype-Version + Authorization: Bearer on every call;
-// a single object is wrapped in {object:…}; search/list roots carry
-// {data, pagination}. The Bearer token is held only in the Authorization
-// header and never logged.
 public sealed partial class AnytypeApiClient : IDisposable
 {
     private enum RequestReplaySafety { Unsafe, Safe }
 
     private readonly HttpClient _http;
-    // Created and owned here; the v2 client only borrows it (see Dispose).
     private readonly AnytypeRequestGate _gate = new();
     private readonly string _spacePath;
     private readonly SpaceWriteLock _writeLock;
     private readonly IBackendEndpointTrust? _endpointTrust;
     private readonly Lazy<AnytypeV2Client> _v2;
 
-    // The failure incidents across calls (no answer, a run of refusals). Only
-    // touched inside _gate, so no further synchronization.
     private readonly ApiFailureIncidents _incidents = new();
 
-    // DefaultBackoff applies when the response omits Retry-After; small because
-    // the gate already paces traffic.
     private const int MaxRetries = 1;
     private static readonly TimeSpan DefaultBackoff = TimeSpan.FromSeconds(1);
 
@@ -56,9 +33,6 @@ public sealed partial class AnytypeApiClient : IDisposable
     {
     }
 
-    // The resident gateway re-proves ownership of the supervised headless
-    // listener (31012) before putting its bearer on the wire. The legacy Desktop
-    // pairing and explicit test endpoints stay outside provider supervision.
     public static AnytypeApiClient CreateForResidentGateway(AnytypeCredentials credentials)
     {
         ArgumentNullException.ThrowIfNull(credentials);
@@ -76,8 +50,6 @@ public sealed partial class AnytypeApiClient : IDisposable
     {
     }
 
-    // The handler is the test seam, as on AnytypeV2Client; the v2 client built
-    // from this one rides the same handler.
     internal AnytypeApiClient(
         AnytypeCredentials credentials,
         IBackendEndpointTrust? endpointTrust,
@@ -86,9 +58,6 @@ public sealed partial class AnytypeApiClient : IDisposable
         ArgumentNullException.ThrowIfNull(credentials);
 
         SpaceId = credentials.SpaceId;
-        // Still /v1 on purpose: the 0.5.0 backend's root document only lists v2,
-        // but /v1/* keeps answering, and only an --all-spaces --read-write key
-        // is accepted there (see AnytypeCredentials.Resolve).
         _spacePath = $"/v1/spaces/{AnytypeObjectId.Escape(credentials.SpaceId, nameof(credentials.SpaceId))}";
 
         _http = handler is null ? new HttpClient() : new HttpClient(handler);
@@ -98,33 +67,17 @@ public sealed partial class AnytypeApiClient : IDisposable
             new AuthenticationHeaderValue("Bearer", credentials.ApiKey);
         _endpointTrust = endpointTrust;
 
-        // The cross-process write lock lives beside the credentials, in the
-        // anytype module directory (same id as AnytypeCredentials.ModuleId).
         _writeLock = new SpaceWriteLock(AppPaths.GetModuleDirectory("anytype"));
 
-        // Built on first use, from the same credentials and the same endpoint
-        // proof, so a gesture that has moved to v2 never carries its own copy.
-        // It borrows this client's gate so both versions pace as one stream.
         _v2 = new Lazy<AnytypeV2Client>(
             () => new AnytypeV2Client(credentials, endpointTrust, handler, _gate));
     }
 
-    // The v2 transport that rides beside this client. The MCP surfaces hand
-    // their gestures this one object, so moving a gesture to v2 needs no new
-    // plumbing through the host; this client's Dispose releases it. Both
-    // transports share the backend's 1 rps limiter and, with it, one request
-    // gate, and the write scope above still orders Deckle's own writes
-    // whichever version performs them.
     public AnytypeV2Client V2 => _v2.Value;
 
-    // Exclusive write access to the space across every host process. A mutating
-    // gesture wraps its whole read-modify-write in this scope so a concurrent
-    // session cannot land a clobbering PATCH between its GET and its own PATCH.
     public Task<IDisposable> AcquireWriteScopeAsync(
         string operation, string target, CancellationToken ct = default)
         => _writeLock.AcquireAsync(operation, target, ct);
-
-    // ── Public API ──────────────────────────────────────────────────────
 
     public Task<JsonObject> GetObjectAsync(string id, CancellationToken ct = default) =>
         GetObjectAsync(SpaceId, id, ct);
@@ -142,10 +95,6 @@ public sealed partial class AnytypeApiClient : IDisposable
         return Inner(root, "object");
     }
 
-    // Sort is the API default, last-modified desc. offset/limit ride in the
-    // query string: the request body has no paging field, so a body `limit` is
-    // silently dropped and the server pages by its default of 100. An
-    // exhaustive read walks pagination.has_more.
     public Task<JsonObject> SearchAsync(
         string query,
         IReadOnlyList<string>? typeKeys = null,
@@ -181,11 +130,8 @@ public sealed partial class AnytypeApiClient : IDisposable
             .ConfigureAwait(false);
     }
 
-    // The largest page the search endpoint serves — its documented maximum.
     public const int SearchPageMax = 1000;
 
-    // The exhaustive path for registry and uniqueness checks: free-text search
-    // is deliberately not treated as an inventory index.
     public async Task<JsonObject> ListObjectsAsync(
         string spaceId,
         int offset = 0,
@@ -215,8 +161,6 @@ public sealed partial class AnytypeApiClient : IDisposable
         return Inner(root, "object");
     }
 
-    // The markdown field is a FULL REPLACEMENT of the body, never an append
-    // (API-level constraint).
     public Task<JsonObject> UpdateObjectAsync(
         string id, JsonObject payload, CancellationToken ct = default) =>
         UpdateObjectAsync(SpaceId, id, payload, ct);
@@ -234,8 +178,6 @@ public sealed partial class AnytypeApiClient : IDisposable
         return Inner(root, "object");
     }
 
-    // DELETE moves the object to Anytype's restorable bin (the native trash),
-    // NOT a hard delete. The answer may echo the archived object or be empty.
     public Task<JsonObject> DeleteObjectAsync(string id, CancellationToken ct = default) =>
         DeleteObjectAsync(SpaceId, id, ct);
 
@@ -258,8 +200,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             HttpMethod.Get, path, null, ct, replaySafety: RequestReplaySafety.Safe).ConfigureAwait(false);
     }
 
-    // The path takes the property ID; the key form 404s. Resolve the key to an
-    // id through ListPropertiesAsync first.
     public async Task<JsonObject> ListPropertyTagsAsync(
         string propertyId, int offset = 0, int limit = 100, CancellationToken ct = default)
     {
@@ -269,8 +209,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             HttpMethod.Get, path, null, ct, replaySafety: RequestReplaySafety.Safe).ConfigureAwait(false);
     }
 
-    // A collection IS a list in the API. The success body is a bare JSON
-    // string, not an object, so it is not parsed.
     public Task AddToCollectionAsync(
         string collectionId,
         IReadOnlyList<string> objectIds,
@@ -305,7 +243,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             parseBody: false).ConfigureAwait(false);
     }
 
-    // Removes list membership only; the object itself is untouched.
     public Task RemoveFromCollectionAsync(
         string collectionId,
         string objectId,
@@ -330,8 +267,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             parseBody: false).ConfigureAwait(false);
     }
 
-    // ── Transport core ──────────────────────────────────────────────────
-
     private Task<JsonObject> SendAsync(
         HttpMethod method,
         string path,
@@ -349,9 +284,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             parseBody,
             replaySafety);
 
-    // The body arrives as a FACTORY, not a built HttpContent: an HttpContent is
-    // single-use, so the retry attempt needs a fresh one. That is also what lets
-    // multipart uploads share this transport instead of bypassing the gate.
     private async Task<JsonObject> SendContentAsync(
         HttpMethod method,
         string path,
@@ -389,8 +321,6 @@ public sealed partial class AnytypeApiClient : IDisposable
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
                 {
-                    // A TaskCanceledException the caller did not ask for is
-                    // HttpClient's own timeout.
                     _incidents.TransportFailed(method.Method, path, ex);
                     throw;
                 }
@@ -421,16 +351,10 @@ public sealed partial class AnytypeApiClient : IDisposable
                         DeckleAnytypeSource.Log.ApiRequestRetriedDetail(
                             method.Method, path, status, backoff.TotalMilliseconds);
                     }
-                    // Waited inside the gate on purpose: a 429 says the shared
-                    // budget is spent, so no other request, v1 or v2, may go
-                    // out meanwhile.
                     await Task.Delay(backoff, ct).ConfigureAwait(false);
                     continue;
                 }
 
-                // The server message is API error text. It rides in the exception for
-                // the caller and stays out of the log: it is free text the log cannot
-                // bound, and a v1 refusal carries no machine code to log instead.
                 string errorBody = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                 _incidents.Refused(method.Method, path, status, ApiFailureReasons.HttpStatus, null);
                 throw new HttpRequestException(
@@ -444,9 +368,6 @@ public sealed partial class AnytypeApiClient : IDisposable
         }
     }
 
-    // A 429 means the request was refused before execution and is replayable.
-    // A 5xx can arrive after the provider committed, so only callers whose
-    // exact wire effect is idempotent may opt into replaying it.
     private static bool IsRetryable(HttpStatusCode code, RequestReplaySafety replaySafety) =>
         code == HttpStatusCode.TooManyRequests
         || (replaySafety == RequestReplaySafety.Safe && (int)code >= 500);
@@ -477,8 +398,6 @@ public sealed partial class AnytypeApiClient : IDisposable
             ?? throw new HttpRequestException($"Anytype API response is missing the \"{key}\" node.");
     }
 
-    // Bound the logged error text so a stray HTML error page from a reverse
-    // proxy doesn't flood the listener.
     private static string Excerpt(string text)
     {
         text = text.Replace('\n', ' ').Replace('\r', ' ');
@@ -489,7 +408,6 @@ public sealed partial class AnytypeApiClient : IDisposable
     {
         if (_v2.IsValueCreated) _v2.Value.Dispose();
         _http.Dispose();
-        // Last: the v2 client above only borrowed the gate.
         _gate.Dispose();
     }
 }

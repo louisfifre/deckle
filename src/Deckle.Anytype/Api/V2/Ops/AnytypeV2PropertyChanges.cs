@@ -2,20 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// What one set_properties op does to an object's property values. The four
-// verbs mirror the schema:
-//
-//   • Set    — property key → value; a list-shaped key (select, multi_select,
-//              objects, files) takes an array of option NAMES or object ids,
-//              a date takes "2026-08-01" or an ISO timestamp, not unix seconds.
-//   • Add    — append entries to a list-shaped key without rewriting it.
-//   • Remove — delete entries from a list-shaped key.
-//   • Unset  — drop the key.
-//
-// Select options are addressed by name, case-sensitive; an unknown name in Set
-// or Add creates the option. A key may appear in only one verb — the server
-// refuses the op otherwise, and this builder refuses it first so the mistake
-// shows up where it was made.
 public sealed class AnytypeV2PropertyChanges
 {
     private readonly JsonObject _set = new();
@@ -37,7 +23,6 @@ public sealed class AnytypeV2PropertyChanges
 
     public AnytypeV2PropertyChanges Set(string key, double value) => Set(key, JsonValue.Create(value));
 
-    // The list form of Set: one or more option names or object ids.
     public AnytypeV2PropertyChanges SetList(string key, IEnumerable<string> entries)
     {
         Claim(key);
@@ -96,8 +81,6 @@ public sealed class AnytypeV2PropertyChanges
         foreach (string entry in entries)
             array.Add(entry);
 
-        // An empty array in Set means present-but-empty, which is meaningful;
-        // an empty Add or Remove is a no-op that would only spend the budget.
         if (!allowEmpty && array.Count == 0)
             throw new ArgumentException("Give at least one entry.", nameof(entries));
         return array;

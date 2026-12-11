@@ -2,13 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Comparison of a wanted JSON shape against a live one, field by field.
-//
-// A plan says what it cares about and nothing more, so the comparison is "the
-// live document holds everything the plan states": every member of the wanted
-// object must be there and equal, extras on the live side are ignored, and arrays
-// are compared in order (the order of views, columns, sorts and blocks is part of
-// what a plan states).
 internal static class PlanJson
 {
     public static List<string> Differences(JsonNode? wanted, JsonNode? live, string path = "")
@@ -36,8 +29,6 @@ internal static class PlanJson
                     if (value is null) continue;
                     if (!liveObject.TryGetPropertyValue(key, out JsonNode? liveValue) || liveValue is null)
                     {
-                        // A wanted false, empty or zero is the same as the API's
-                        // omission of it.
                         if (!IsZero(value)) differences.Add($"{Label(Join(path, key))} : attendu {Short(value)}, absent");
                         continue;
                     }

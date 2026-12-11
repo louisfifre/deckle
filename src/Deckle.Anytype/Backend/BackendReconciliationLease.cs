@@ -10,9 +10,7 @@ internal interface IBackendReconciliationCoordinator
         CancellationToken ct);
 }
 
-// Mutex ownership is thread-affine. The complete protected action runs on one
-// dedicated worker and may synchronously bridge cancellable async I/O; acquiring
-// on one pool thread and releasing after an await on another is never allowed.
+// Mutex ownership is thread-affine: acquire and release on the same thread, never on different pool threads across an await.
 internal sealed class BackendReconciliationLease : IBackendReconciliationCoordinator
 {
     private const string DefaultMutexName = "Deckle.Anytype.Backend";
@@ -21,8 +19,6 @@ internal sealed class BackendReconciliationLease : IBackendReconciliationCoordin
         CurrentUserOnly = true,
         CurrentSessionOnly = false,
     };
-    // Longer than the 20 s readiness window a healthy holder may legitimately
-    // keep the lease for, so the warning means a stuck holder, not a busy one.
     private static readonly TimeSpan LeaseWaitWarning = TimeSpan.FromSeconds(30);
     private readonly string _mutexName;
     private readonly Action? _waitStarted;
@@ -67,8 +63,6 @@ internal sealed class BackendReconciliationLease : IBackendReconciliationCoordin
                 int signaled = WaitHandle.WaitAny(handles, LeaseWaitWarning);
                 if (signaled == WaitHandle.WaitTimeout)
                 {
-                    // The wait stays unbounded (a second serve is worse than a
-                    // late one); only the silence ends here.
                     warned = true;
                     DeckleAnytypeSource.Log.BackendReconciliationLeaseWaiting(
                         reconciliationId, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -79,8 +73,6 @@ internal sealed class BackendReconciliationLease : IBackendReconciliationCoordin
             }
             catch (AbandonedMutexException)
             {
-                // Windows grants ownership to this thread. No protected state is
-                // trusted: the reconciler re-reads processes and the TCP table.
                 acquired = true;
                 abandoned = true;
             }

@@ -12,31 +12,8 @@ public sealed record SpaceCleanPreview(
     IReadOnlyList<string> Kept,
     string Rendered);
 
-// Cleans a fresh space of what Anytype ships in it, so a plan starts from a clean
-// base: the example types, the example properties (camera, aperture, album…) and
-// the example templates. A preview lists every removal; an apply on its id and a
-// confirmation does them, then reads the space again.
-//
-// What it may remove comes from a proof on a throwaway space the bot owned
-// (2026-12-02, the Anytype document « Preuve : ce que le propriétaire d'un espace
-// Anytype neuf peut supprimer »):
-//
-//   • Only the owner's key removes them; an editor is refused 403 (2026-11-14).
-//   • The server keeps the types and properties the app needs (page, collection,
-//     template, participant, the media types; creator, description, done…) and
-//     still answers 200, and a dry run does not tell either. So this lists only
-//     what the proof saw leave, and the apply reads the space again to say what
-//     stayed.
-//   • A removed type or property is not restored through the API, only from the
-//     app's bin (not seen). A removed type's key is reserved for ever; a removed
-//     property can come back under its key, except tag. Templates go to the bin
-//     and come back with POST objects/{id}/restore.
-//
-// It never names a key it does not know, so it cannot remove what a plan or a
-// person created.
 public sealed class SpaceCleanGestures(AnytypeApiClient api, AnytypeSpaceAliases aliases)
 {
-    // What the owner removed in the proof. Anything else Anytype ships stays.
     internal static readonly IReadOnlyList<string> RemovableTypes = ["note", "project", "task"];
 
     internal static readonly IReadOnlyList<string> RemovableProperties =
@@ -46,8 +23,6 @@ public sealed class SpaceCleanGestures(AnytypeApiClient api, AnytypeSpaceAliases
         "released_year", "status", "tag",
     ];
 
-    // Kept unless the caller says otherwise: Deckle's project-management gestures
-    // and plans use these keys, and none of them comes back once removed.
     public static readonly IReadOnlyList<string> DefaultKeep = ["project", "task", "tag"];
 
     public async Task<SpaceCleanPreview> PreviewAsync(
@@ -57,13 +32,10 @@ public sealed class SpaceCleanGestures(AnytypeApiClient api, AnytypeSpaceAliases
         IReadOnlyCollection<string> kept = keep ?? DefaultKeep;
 
         var removals = new List<SchemaPreviewAction>();
-        // Templates first: they point at the types that go after them.
         foreach (JsonObject template in await v2.ListAsync("templates", null, ct).ConfigureAwait(false))
         {
             string id = Str(template, "id");
             JsonObject? read = await v2.TryGetAsync(PlanApi.ObjectPath(id), ct).ConfigureAwait(false);
-            // The app's own templates carry how they were imported; one a person or
-            // a plan wrote carries none.
             if (read?["properties"]?["import_type"] is null) continue;
             string name = Str(template, "name");
             removals.Add(new SchemaPreviewAction("template_delete", id,
@@ -124,7 +96,6 @@ public sealed class SpaceCleanGestures(AnytypeApiClient api, AnytypeSpaceAliases
             }
         }
 
-        // The server answers 200 to a removal it does not do: only a second read tells.
         SpaceCleanPreview after = await PreviewAsync(space, keep, ct).ConfigureAwait(false);
         foreach (SchemaPreviewAction left in after.Removals)
             log.Add($"resté malgré la réponse du serveur : {left.Name}");

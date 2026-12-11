@@ -3,17 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Anytype;
 
-// The words of a space, one embedded file per language: type names, property
-// names and option names, each under the stable English key the code sends on
-// the wire. The code names the structure; a terms file names the words, so a
-// space speaks another language by adding a translated file, with no code.
-//
-// One display language names what Deckle writes and shows. Reading what a
-// person or a model typed accepts the words of every shipped language, so an
-// English name works on a French space and the reverse.
-//
-// A file may also hold `texts`, the free text of a space plan keyed by its
-// English text; PlanLocalizer reads it, this class does not.
 public sealed class SpaceTerms
 {
     private readonly Dto _dto;
@@ -61,14 +50,11 @@ public sealed class SpaceTerms
             ? name
             : null;
 
-    // The keys this file names, so a test can hold every language to the same set.
     public IEnumerable<string> TypeKeys => _dto.types?.Keys ?? Enumerable.Empty<string>();
     public IEnumerable<string> PropertyKeys => _dto.properties?.Keys ?? Enumerable.Empty<string>();
     public IEnumerable<(string Property, string Option)> OptionKeys =>
         (_dto.options ?? []).SelectMany(p => p.Value.Keys.Select(o => (p.Key, o)));
 
-    // Resource names follow <prefix>.<language>.json, the prefix being the
-    // embedded folder and file stem (Deckle.Anytype.Terms.pm).
     public static SpaceTerms Load(Assembly assembly, string resourcePrefix, string language)
     {
         string resource = $"{resourcePrefix}.{language}.json";
@@ -83,7 +69,6 @@ public sealed class SpaceTerms
             : new SpaceTerms(dto, language);
     }
 
-    // Every language shipped beside the prefix, the display language first.
     public static IReadOnlyList<SpaceTerms> LoadAll(Assembly assembly, string resourcePrefix, string displayLanguage)
     {
         string head = resourcePrefix + ".";

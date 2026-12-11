@@ -6,26 +6,11 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// Project-level gestures: a project's overview digest, the project list grouped
-// by état, and creation of projects and their epic containers.
-//
-// A project is a durable subject, not a chantier: it has no done box and is
-// closed by archiving, so no digest here shows or writes one. Its état is the
-// only état the space maintains (Prêt, En cours, En pause, Dormant).
-//
-// Every digest is a terse French plain-string — the LLM-facing product. One line
-// per fact, no banner, no markdown decoration beyond what carries meaning.
-//
-// Reads go through the v2 client: the lists are filtered by the server (tasks
-// by their project, reports by their tasks, projects by état) instead of paging
-// the whole space and filtering here. Creation is on v2 too: the type's default
-// template applies, so no template id is frozen in the code.
 public sealed partial class ProjectGestures(
     AnytypeApiClient api, NameResolver resolver, AnytypeV2Client v2, TimeProvider? time = null)
 {
     readonly TimeProvider _time = time ?? TimeProvider.System;
 
-    // Reports shown under « Derniers rapports ».
     const int RecentReports = 3;
 
     readonly AnytypeV2ObjectReader _reader = new(v2);
@@ -65,10 +50,6 @@ public sealed partial class ProjectGestures(
             : DevSpace.Status.Resolve(state)
                 ?? throw new ArgumentException(UnknownStatus(state), nameof(state));
 
-        // A given état is filtered by the server, by its option name (a select
-        // is addressed by name on v2). Archived projects are dropped here: the
-        // checkbox is served only when ticked, and how a filter treats its
-        // absence is not measured.
         IReadOnlyList<AnytypeV2SearchRow> hits = await _searcher.SearchAllAsync(
             new AnytypeV2SearchRequest
             {
@@ -84,7 +65,6 @@ public sealed partial class ProjectGestures(
         {
             if (p.Properties.Checkbox(DevSpace.Props.Archive)) continue;
 
-            // v2 serves the option name; the order and the grouping run on keys.
             string? statusName = p.Properties.Select(DevSpace.Props.Status);
             string status = statusName is null ? "" : DevSpace.Status.Resolve(statusName) ?? statusName;
             if (wantedStatus is not null && status != wantedStatus) continue;
@@ -120,18 +100,6 @@ public sealed partial class ProjectGestures(
         return digest;
     }
 
-    // The read « maintenant » of the model v6: what to do today, then what runs
-    // elsewhere. Its rule is the home page's « Aujourd'hui »: the tasks neither
-    // done nor archived whose due date is today or past, the late ones with
-    // their date; no sort by slot or priority, the late ones first because they
-    // are older. Each task comes with its detail so the session can start on
-    // one without a second read. Then the projects « En cours », one line each.
-    //
-    // Two searches, both whole: the projects (their names serve the task lines
-    // and their état the last list) and the tasks. The tasks are filtered here
-    // on their date and boxes: a date comparison and a filter on an absent
-    // checkbox are not measured on the v2 search, and a refused filter would
-    // break the read. The cost is one page per hundred tasks of the space.
     public async Task<string> TodayAsync(CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -216,9 +184,6 @@ public sealed partial class ProjectGestures(
         AppendFact(sb, "Définition de fini", t.Properties.Text(DevSpace.Props.DoneDefinition));
     }
 
-    // An epic groups projects and is not maintained: its état, its priority and
-    // the rest are kept for whoever wants to manage it that way, and this tool
-    // writes none of them.
     public async Task<string> CreateEpicAsync(string name, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -234,12 +199,6 @@ public sealed partial class ProjectGestures(
         return $"Epic créé : {name}";
     }
 
-    // A project enters its epic twice, by the epic's collection and by its own
-    // `epic` property: the property is what filters and what mobile shows, the
-    // collection is what the epic's views list. Both are written in one gesture.
-    //
-    // The model asks, at creation, for the name, the état, the priority and the
-    // done definition. The état starts at Prêt when none is given.
     public async Task<string> CreateAsync(
         string name, string? epic = null, string? state = null,
         int? priority = null, string? doneDefinition = null, CancellationToken ct = default)
@@ -251,17 +210,13 @@ public sealed partial class ProjectGestures(
             : DevSpace.Status.Resolve(state)
                 ?? throw new ArgumentException(UnknownStatus(state), nameof(state));
         if (priority is int level)
-            DevSpace.Priority.KeyFor(level); // refuses a level outside 0-5
+            DevSpace.Priority.KeyFor(level);
         string definition = (doneDefinition ?? "").Trim();
 
-        // The epic is resolved before the create, so an unknown one is refused
-        // with nothing made.
         string? epicId = epic is null
             ? null
             : await resolver.ResolveAsync(epic, [DevSpace.Types.Epic], NameMatch.Exact, ct);
 
-        // A select is addressed by its option name on v2, a relation by a list
-        // of ids.
         var props = new JsonObject
         {
             [DevSpace.Props.Status] = new JsonArray(DevSpace.Status.NameFor(statusKey)!),
@@ -301,8 +256,6 @@ public sealed partial class ProjectGestures(
         return sb.ToString();
     }
 
-    // ── Digest building ───────────────────────────────────────────────────
-
     static string StringOf(JsonObject obj, string key) => obj[key]?.GetValue<string>() ?? "";
 
     static string UnknownStatus(string state) =>
@@ -310,7 +263,6 @@ public sealed partial class ProjectGestures(
 
     static void AppendHeaderFacts(StringBuilder sb, AnytypeV2PropertyMap project)
     {
-        // v2 serves a select as its option name, ready to show.
         AppendFact(sb, "État", project.Select(DevSpace.Props.Status));
 
         int? level = DevSpace.Priority.LevelForName(project.Select(DevSpace.Props.Priority));
@@ -321,8 +273,6 @@ public sealed partial class ProjectGestures(
         if (project.Checkbox(DevSpace.Props.Archive)) AppendFact(sb, "Archivé", "oui");
     }
 
-    // Returns every related task id for the report join, archived tasks
-    // included: archiving a task does not archive the reports linked to it.
     async Task<IReadOnlyList<string>> AppendTasksAsync(StringBuilder sb, string projectId, CancellationToken ct)
     {
         IReadOnlyList<AnytypeV2SearchRow> hits = await _searcher.SearchAllAsync(
@@ -351,17 +301,10 @@ public sealed partial class ProjectGestures(
         return taskIds;
     }
 
-    // Reports are joined through the tasks: the link lives on the report side
-    // (« Tâches »), the project itself has no report link. The server filters
-    // on the link and sorts by the report's native creation date, most recent
-    // first: the model v6 has no journal-date property. The date shown is the
-    // one the report's own heading carries, read with the entry below it.
     async Task AppendRecentReportsAsync(StringBuilder sb, IReadOnlyList<string> taskIds, CancellationToken ct)
     {
         if (taskIds.Count == 0) return;
 
-        // Sorted newest first by the server: one page of the size shown, not
-        // every report of the project.
         AnytypeV2SearchPage page = await _searcher.SearchPageAsync(
             new AnytypeV2SearchRequest
             {
@@ -373,15 +316,12 @@ public sealed partial class ProjectGestures(
 
         if (reports.Count == 0) return;
 
-        // Each line carries the report id: report_journal reads the rest on demand.
         sb.Append("Derniers rapports :\n");
         foreach (AnytypeV2SearchRow r in reports.Take(RecentReports))
         {
             AnytypeV2ObjectDocument md = await _reader.ReadAsync(
                 r.Id, new AnytypeV2ObjectReadOptions { Markdown = true }, ct);
             string markdown = md.Body["markdown"]?.GetValue<string>() ?? "";
-            // The latest entry says where the work stopped, clipped:
-            // report_journal reads it whole.
             string? last = ReportLines.LastEntry(markdown);
             sb.Append(ReportLines.Day(markdown) ?? "?").Append(" · ").Append(r.Id);
             if (last is not null) sb.Append(" — ").Append(last);

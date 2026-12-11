@@ -2,19 +2,14 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// How one view of a plan differs from the same view in a space, and the view ops
-// that close the gap. Pure: no call is made here.
 internal static class PlanViewsDiff
 {
-    // The members of `set` an op may change.
     private static readonly string[] SetMembers =
     [
         "type", "group_by", "filters", "sorts", "alternate_rows", "card_size", "colored_groups",
         "cover_fit", "cover_property", "end_property", "hide_icon", "list_size", "page_size", "wrap_content",
     ];
 
-    // A plan view with the API's own defaults written out, so that a view the
-    // plan leaves silent compares equal to the one the API stored.
     public static JsonObject Normalize(JsonObject view)
     {
         var copy = (JsonObject)view.DeepClone();
@@ -35,13 +30,10 @@ internal static class PlanViewsDiff
         return copy;
     }
 
-    // What differs, view by view parts. Empty means the live view is the one the
-    // plan states.
     public static List<string> Differences(JsonObject wanted, JsonObject live)
     {
         JsonObject normalized = Normalize(wanted);
         var differences = PlanJson.Differences(normalized, live);
-        // The plan says nothing about grouping: the live view must not group.
         if (normalized["group_by"] is null && live["group_by"] is not null)
             differences.Add($"group_by : attendu aucun, vu {live["group_by"]}");
         return differences;
@@ -60,8 +52,6 @@ internal static class PlanViewsDiff
     public static bool ColumnsDiffer(JsonObject wanted, JsonObject live) =>
         PlanJson.Differences(Normalize(wanted)["columns"], live["columns"]).Count > 0;
 
-    // The `set` of an update_view op: every member the plan states, plus a null
-    // for a grouping the plan leaves out (null clears a field to its default).
     public static JsonObject SetPayload(JsonObject wanted, JsonObject live, IPlanRefs refs, string? selfValue = null)
     {
         JsonObject wire = PlanViews.ToWire(Normalize(wanted), refs, selfValue);
@@ -72,11 +62,6 @@ internal static class PlanViewsDiff
         return set;
     }
 
-    // The update_view ops that bring a view's columns to the plan's list. The
-    // columns channel patches by property and a patch cannot place a column, so
-    // order is made by appending: keep the longest prefix that already matches,
-    // remove what follows, then add the wanted columns one op each, in order (a
-    // map in one op would lose its order on the server).
     public static List<JsonObject> ColumnOps(string viewId, JsonObject wanted, JsonObject live)
     {
         var want = (Normalize(wanted)["columns"] as JsonArray ?? []).OfType<JsonObject>().ToList();
@@ -106,8 +91,6 @@ internal static class PlanViewsDiff
         return ops;
     }
 
-    // A wanted column matches a live one when its hidden state agrees (absent is
-    // visible) and, if the plan gives a width, when the width agrees.
     private static bool Matches(JsonObject want, JsonObject have)
     {
         bool wantHidden = want["hidden"]?.GetValue<bool>() == true;

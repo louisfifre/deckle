@@ -3,8 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// The ids of a live space, behind the symbols a plan uses. Filled by the reader,
-// then kept up to date by the builder as it creates things.
 internal sealed class LivePlanRefs : IPlanRefs
 {
     private readonly Dictionary<string, string> _typeIds = new(StringComparer.Ordinal);
@@ -17,9 +15,6 @@ internal sealed class LivePlanRefs : IPlanRefs
 
     public void SetObject(string name, string id) { _objectIds[name] = id; _objectNames[id] = name; }
 
-    // A collection, a query and a page may share a name, and the map above keeps
-    // the last one read. A removal must hit the object of the kind it means, so
-    // the reader also files each one under its kind.
     public void SetObject(string kind, string name, string id)
     {
         SetObject(name, id);
@@ -43,11 +38,8 @@ internal sealed class LivePlanRefs : IPlanRefs
     public string? ObjectName(string id) => _objectNames.GetValueOrDefault(id);
 }
 
-// One template as the space holds it.
 internal sealed record LiveTemplate(string Id, string Name, string For, bool IsDefault);
 
-// What the reader returns: the plan the space amounts to, plus the ids the
-// builder needs to write to it.
 internal sealed record SpacePlanRead(
     JsonObject Plan,
     LivePlanRefs Refs,
@@ -56,17 +48,8 @@ internal sealed record SpacePlanRead(
     IReadOnlyDictionary<string, string> PropertyIds,
     IReadOnlyDictionary<string, string> TagIds);
 
-// Reads a live space into the plan that would rebuild it: the reverse of the
-// builder. The plan it returns is in the form a person writes, so a space can be
-// read once, corrected by hand and built again elsewhere.
-//
-// What it leaves out on purpose: the types the app owns outright (page, note,
-// collection, query, files, participants...), which a plan cannot change, and
-// every object, which a plan only carries when asked. A page is read only when
-// its name is given, because a space holds thousands and a plan holds a few.
 internal sealed class SpacePlanReader(AnytypeApiClient api)
 {
-    // Types the app keeps for itself. A plan can neither create nor reshape them.
     internal static readonly IReadOnlySet<string> SystemTypeKeys = new HashSet<string>(StringComparer.Ordinal)
     {
         "audio", "bookmark", "chat_derived", "collection", "dashboard", "date", "discussion", "file",
@@ -74,8 +57,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         "relation", "relation_option", "space", "space_view", "chat", "widget", "profile",
     };
 
-    // The properties every type pins in its header or hides, whatever the plan
-    // says: reading them back would only add noise.
     private static readonly HashSet<string> SystemHeader = new(StringComparer.Ordinal) { "type", "tag", "backlinks" };
     private static readonly HashSet<string> SystemHidden = new(StringComparer.Ordinal)
     {
@@ -83,7 +64,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         "backlinks", "created_date", "creator", "links",
     };
 
-    // v2 words for a layout, as the manifest says them.
     internal static string LayoutToPlan(string v2Layout) => v2Layout switch { "todo" => "action", _ => v2Layout };
 
     public async Task<SpacePlanRead> ReadAsync(string spaceId, IReadOnlyCollection<string> pageNames, CancellationToken ct)
@@ -91,8 +71,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         var v2 = new PlanApi(api.V2, spaceId);
         var refs = new LivePlanRefs();
 
-        // Properties and options, through v1: only it gives an option's id, and a
-        // filter holds option ids.
         var snapshotReader = new SchemaSnapshotReader(api);
         SchemaSnapshot first = await snapshotReader.ReadAsync(spaceId, null, ct).ConfigureAwait(false);
         string[] tagKeys = first.Properties.Values
@@ -108,8 +86,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             if (snapshot.TagsByProperty.TryGetValue(prop.Key, out var tags) && tags.Count > 0)
             {
                 var list = new JsonArray();
-                // The snapshot indexes an option under more than one key, so its values
-                // list it more than once: one option is one id.
                 foreach (var byName in tags.Values.DistinctBy(t => t.Id).GroupBy(t => t.Name, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
                     if (byName.Count() > 1)
@@ -121,7 +97,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             properties.Add(node);
         }
 
-        // Types.
         var typeRows = await v2.ListAsync("types", null, ct).ConfigureAwait(false);
         var typeIds = new Dictionary<string, string>(StringComparer.Ordinal);
         var typeDocs = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
@@ -137,7 +112,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             refs.SetType(key, id);
         }
 
-        // Templates, with bodies. Their blocks name types, so the types come first.
         var liveTemplates = new List<LiveTemplate>();
         var templates = new JsonArray();
         foreach (JsonObject row in await v2.ListAsync("templates", null, ct).ConfigureAwait(false))
@@ -164,15 +138,12 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         {
             if (SystemTypeKeys.Contains(key)) continue;
             JsonObject type = TypeToPlan(key, doc, snapshot, liveTemplates, refs);
-            // A type is also an object, and its own display settings are properties of
-            // that object, absent from GET types/{key}.
             JsonObject? asObject = await v2.TryGetAsync(PlanApi.ObjectPath(typeIds[key]), ct).ConfigureAwait(false);
             if (asObject is not null)
                 type["display"] = PlanTypeDisplay.FromWire(asObject["properties"] as JsonObject).ToPlan();
             types.Add(type);
         }
 
-        // Collections and queries, found by their type.
         var collections = new JsonArray();
         var queries = new JsonArray();
         var searcher = new AnytypeV2Searcher(api.V2, spaceId);
@@ -200,7 +171,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
                         string memberId = member?.GetValue<string>() ?? "";
                         if (refs.TypeKey(memberId) is { } tk) items.Add("type:" + tk);
                         else if (refs.ObjectName(memberId) is { } on) items.Add("object:" + on);
-                        // A plan holds no opaque id (ADR-0003): a member that is neither a type nor a named object is left out.
                         else notes.Add($"collection « {row.Name} » : un membre qui n'est ni un type ni un objet connu est ignoré");
                     }
                     item["items"] = items;
@@ -210,7 +180,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             }
         }
 
-        // Pages, only those asked for.
         var pages = new JsonArray();
         foreach (string pageName in pageNames)
         {
@@ -227,7 +196,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             });
         }
 
-        // The sidebar.
         var widgets = new JsonArray();
         foreach (JsonObject row in await v2.ListAsync("widgets", [new("scope", "space")], ct).ConfigureAwait(false))
         {
@@ -236,7 +204,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             var widget = new JsonObject { ["target"] = symbol };
             foreach (string field in new[] { "layout", "limit" })
                 if (row[field] is { } value) widget[field] = value.DeepClone();
-            // A plan names a view by its name; the sidebar stores its id.
             if (SchemaApiJson.Str(row, "view_id") is { Length: > 0 } viewId
                 && await ViewNameAsync(v2, target, viewId, typeDocs, refs, ct).ConfigureAwait(false) is { } viewName)
                 widget["view"] = viewName;
@@ -253,8 +220,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         if (pages.Count > 0) plan["pages"] = pages;
         if (widgets.Count > 0) plan["widgets"] = widgets;
 
-        // An option is written by its id (v1), and a plan names it: property key and
-        // option name lead to the id.
         var tagIds = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string propertyKey, var byKey) in snapshot.TagsByProperty)
             foreach (SchemaTagInfo tag in byKey.Values.DistinctBy(t => t.Id))
@@ -266,8 +231,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             tagIds);
     }
 
-    // A view block with no source shows nothing and names nothing: a shell the
-    // app left behind. A plan cannot state it, so it is left out and said.
     private static JsonArray DropEmptyViews(JsonArray body, string label, JsonArray notes)
     {
         var kept = new JsonArray();
@@ -283,8 +246,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         return PruneEmptyContainers(kept);
     }
 
-    // The server drops a row with no column and a column with nothing in it when
-    // a body is written, so a plan that keeps them never reads back equal.
     private static JsonArray PruneEmptyContainers(JsonArray body)
     {
         var blocks = body.OfType<JsonObject>().ToList();
@@ -318,8 +279,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
         JsonObject? dataview = (doc?["blocks"] as JsonArray ?? []).OfType<JsonObject>()
             .FirstOrDefault(b => Str0(b, "type") == "dataview");
         JsonObject? view = (dataview?["views"] as JsonArray ?? []).OfType<JsonObject>()
-            // The API shows a view by a short id and the sidebar keeps the long one: the
-            // short id is the end of the long one.
             .FirstOrDefault(v => Str0(v, "id") is { Length: > 0 } id && (id == viewId || viewId.EndsWith(id, StringComparison.Ordinal)));
         return view is null ? null : Str0(view, "name");
     }
@@ -360,9 +319,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             type["description"] = description;
         if (doc["icon"] is JsonObject icon) type["icon"] = icon.DeepClone();
 
-        // Membership and order come from the v1 link list, which is what the
-        // schema stage compares against; the v2 definitions only say which
-        // properties sit in the header or in the hidden section.
         var regular = new JsonArray();
         if (snapshot.Types.TryGetValue(key, out SchemaTypeInfo? live))
             foreach (SchemaPropertyLinkInfo link in live.PropertyLinks)
@@ -382,7 +338,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
             if (section == "featured") featured.Add(property);
             else if (section == "hidden") hidden.Add(property);
         }
-        // A hidden property is not in the v1 link list; the plan still counts it as the type's own.
         foreach (JsonNode? hiddenKey in hidden) regular.Add(hiddenKey?.DeepClone());
         type["properties"] = regular;
         if (featured.Count > 0 || hidden.Count > 0)
@@ -397,8 +352,6 @@ internal sealed class SpacePlanReader(AnytypeApiClient api)
     }
 }
 
-// The properties a fresh space ships, by key (measured 2026-11-14 on a space the
-// bot created). A plan does not declare them; it only points at them.
 internal static class KnownProperties
 {
     private static readonly HashSet<string> Keys = new(StringComparer.Ordinal)
@@ -412,13 +365,9 @@ internal static class KnownProperties
         "audio_album_track_number", "width_in_pixels",
     };
 
-    // A fresh space ships these three under English names and the manifests
-    // rename them (« État », « Fait », « Échéance »), so a plan declares them.
     private static readonly HashSet<string> Renamed = new(StringComparer.Ordinal) { "status", "done", "due_date" };
 
-    // Not read into a plan's `properties`: the space brings them.
     public static bool IsSystem(string key) => Keys.Contains(key) && !Renamed.Contains(key);
 
-    // A column, sort or filter may name these without the plan declaring them.
     public static bool IsKnown(string key) => Keys.Contains(key);
 }

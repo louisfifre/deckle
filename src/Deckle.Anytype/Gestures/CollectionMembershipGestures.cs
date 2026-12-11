@@ -3,9 +3,6 @@ using System.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// One bounded cross-space mutation: resolve existing objects and add them to
-// one existing collection. Membership is provider structure, never an object
-// relation, so this gesture deliberately owns no domain routing rules.
 public sealed class CollectionMembershipGestures(
     AnytypeApiClient api,
     AnytypeSpaceAliases aliases,
@@ -44,8 +41,6 @@ public sealed class CollectionMembershipGestures(
                 .ConfigureAwait(false);
             if (!seen.Add(objectId)) continue;
 
-            // IDs bypass search in NameResolver; GET every resolved member so an
-            // invalid coordinate fails before the one membership POST.
             await api.GetObjectAsync(spaceId, objectId, ct).ConfigureAwait(false);
             objectIds.Add(objectId);
         }

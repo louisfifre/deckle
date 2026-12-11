@@ -4,9 +4,6 @@ using Deckle.Security;
 
 namespace Deckle.Anytype;
 
-// Named space coordinates for guarded cross-space tools. Domain surfaces keep
-// their own fixed space, while schema administration names an allow-listed alias
-// such as "dev" or "home" and never accepts a raw space id from a model.
 public sealed class AnytypeSpaceAliases
 {
     private const string ModuleId = "anytype";

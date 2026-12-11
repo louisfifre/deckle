@@ -4,9 +4,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Which parts of a plan a run covers. The schema and the structure are the
-// builder's own. Objects are optional. The sidebar belongs to the space's owner,
-// so it is a stage of its own, run with the owner's key.
 [Flags]
 public enum SpacePlanStages
 {
@@ -15,9 +12,6 @@ public enum SpacePlanStages
     Structure = 2,
     Objects = 4,
     Widgets = 8,
-    // Not a part of the plan but a way to run the others: within the stages asked
-    // for, also remove what the space holds and a stated section of the plan
-    // leaves out. Never on by default; the preview lists every removal.
     Prune = 16,
     Default = Schema | Structure,
 }
@@ -31,23 +25,12 @@ public sealed record SpacePlanPreview(
     IReadOnlyList<string> Notes,
     string Rendered);
 
-// Builds a whole space from one plan, in the right order, and reads one back into
-// a plan. It extends the schema admin surface instead of replacing it: the first
-// stage is exactly schema_preview / schema_apply on the plan's manifest part; the
-// second stage adds what that surface never wrote (panels, views, templates,
-// collections, queries, pages, objects, widgets).
-//
-// Idempotent: a second run on a built space finds nothing to do. A check is a
-// preview that stops there and writes nothing.
 public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases aliases)
 {
     private static readonly TimeSpan SearchIndexSettle = TimeSpan.FromSeconds(10);
 
     private readonly SchemaAdminGestures _schema = new(api, aliases);
 
-    // A plan is written in English; a terms file puts its words in another
-    // language before anything reads it (PlanLocalizer). Without one, the plan
-    // is built as it is written.
     public static JsonObject InLanguage(JsonObject plan, JsonObject? terms) =>
         terms is null ? plan : PlanLocalizer.Localize(plan, terms);
 
@@ -75,8 +58,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
             digest.Append(schema.PreviewId);
         }
 
-        // The schema stage has steps of its own here too: option colours and, with a
-        // prune, the removal of types, properties and options.
         if ((stages & (SpacePlanStages.Schema | SpacePlanStages.Structure | SpacePlanStages.Objects | SpacePlanStages.Widgets)) != 0)
         {
             (IReadOnlyList<PlanStep> steps, _) = await StepsAsync(spaceId, plan, stages, ct).ConfigureAwait(false);
@@ -91,10 +72,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         return new SpacePlanPreview(id, space, actions, problems, conflicts, notes, Render(space, actions, problems, conflicts, notes));
     }
 
-    // A check is a preview nobody applies: it answers whether the space is the
-    // plan. Run it again ten minutes after a write: a sort or a filter that was
-    // written without an id reads right at once and collapses when the object is
-    // loaded again.
     public Task<SpacePlanPreview> CheckAsync(
         string space, JsonObject planNode, SpacePlanStages stages, CancellationToken ct = default) =>
         PreviewAsync(space, planNode, stages, ct);
@@ -134,14 +111,9 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
             var executor = new SpacePlanExecutor(api, new PlanApi(api.V2, spaceId), live, plan);
             await executor.RunAsync(steps, log, ct).ConfigureAwait(false);
 
-            // The search index lags a few seconds behind a write (runbook, 2026-11-12), and
-            // the reader finds pages, collections and queries through it: wait before
-            // anyone reads the space again, or a created page reads as missing.
             if (steps.Any(s => s.Kind is "page_create" or "collection_create" or "query_create" or "object_create"))
                 await Task.Delay(SearchIndexSettle, ct).ConfigureAwait(false);
 
-            // One convergence pass: the server reorders a native type's view after the
-            // schema stage re-creates a property (seen 2026-12-02 and 2026-12-09).
             (IReadOnlyList<PlanStep> again, SpacePlanRead liveAgain) =
                 await StepsAsync(spaceId, plan, stages, ct).ConfigureAwait(false);
             if (again.Count > 0)
@@ -163,7 +135,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         return log.Count == 0 ? "Plan inchangé : rien à appliquer." : "Plan appliqué :\n" + string.Join("\n", log.Select(l => "- " + l));
     }
 
-    // The reverse command: a space read into the plan that would rebuild it.
     public async Task<JsonObject> ReadAsync(
         string space, IReadOnlyCollection<string>? pageNames = null, CancellationToken ct = default)
     {
@@ -172,8 +143,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         return read.Plan;
     }
 
-    // A one-type plan: the space's own property list fills `properties` and the
-    // panel, then the plan goes through the same preview and apply as any other.
     public async Task<(SpacePlanPreview Preview, JsonObject Plan)> PreviewTypeAsync(
         string space, JsonObject typeArgs, CancellationToken ct = default)
     {
@@ -203,9 +172,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         return await ApplyAsync(space, previewId, plan, SpacePlanStages.Default, confirm, ct).ConfigureAwait(false);
     }
 
-    // create_type only adds. A type that already exists with another property list or
-    // panel would be rewritten by the plan engine, which is what schema_apply and
-    // space_plan_apply are for, so those removals are refused here as conflicts.
     internal static IReadOnlyList<string> RemovalConflicts(IReadOnlyList<SchemaPreviewAction> actions) =>
         actions
             .Where(a => a.Kind is "detach_property" or "type_panel_remove")
@@ -218,19 +184,12 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         return SpacePlanFragments.ForType(live["properties"] as JsonArray ?? [], typeArgs);
     }
 
-    // Steps of the structure planner that belong to the schema stage: they run
-    // with it even when the structure stage is not asked for.
     private static readonly HashSet<string> SchemaKinds =
         new(StringComparer.Ordinal) { "option_color", "option_delete", "type_delete", "property_delete" };
 
     private static bool HasSchema(SpacePlan plan) =>
         plan.Manifest.Types.Count > 0 || plan.Manifest.Properties.Count > 0 || plan.Manifest.Sections.Count > 0;
 
-    // The plan objects the space already holds, as « type|name » keys; their ids are
-    // recorded in live.Refs so a later object that points at one still resolves.
-    // A note keeps no name in Anytype (its name is its first paragraph, written by
-    // the executor), so a row of a note type with an empty name, found by the
-    // full-text search on the name, counts as the object.
     internal static async Task<HashSet<string>> FindExistingObjectsAsync(
         AnytypeApiClient api, string spaceId, SpacePlan plan, SpacePlanRead live, CancellationToken ct)
     {
@@ -239,7 +198,6 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         {
             string type = obj["type"]?.GetValue<string>() ?? "";
             string name = obj["name"]?.GetValue<string>() ?? "";
-            // A type the plan has yet to create holds no object, and a search on it is refused.
             if (!live.TypeIds.ContainsKey(type)) continue;
             IReadOnlyList<AnytypeV2SearchRow> hits = await new AnytypeV2Searcher(api.V2, spaceId)
                 .SearchAllAsync(new AnytypeV2SearchRequest { Type = type, Query = name }, ct).ConfigureAwait(false);

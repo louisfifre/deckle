@@ -45,9 +45,6 @@ public sealed partial class AnytypeApiClient
         return InnerOrRoot(root, "type");
     }
 
-    // A type's templates. POST /objects never applies a type's default
-    // template on its own: the caller resolves one here and sends its id as
-    // `template_id` in the create body.
     public async Task<JsonObject> ListTemplatesAsync(
         string spaceId,
         string typeId,
@@ -87,8 +84,6 @@ public sealed partial class AnytypeApiClient
         return InnerOrRoot(root, "property");
     }
 
-    // PATCH /properties/{id}: a rename. Measured on a fresh space (2026-11-09):
-    // it renames a native property (status, done, due_date) and answers 200.
     public async Task<JsonObject> UpdatePropertyAsync(
         string spaceId,
         string propertyId,
@@ -136,9 +131,6 @@ public sealed partial class AnytypeApiClient
         return InnerOrRoot(root, "tag");
     }
 
-    // PATCH /tags/{id}: name and colour of an option that exists. v2 writes a colour
-    // only when it creates an option; this is the one route that changes it after
-    // (color-options.ps1 on Project management, 2026-11-12).
     public async Task<JsonObject> UpdatePropertyTagAsync(
         string spaceId,
         string propertyId,
@@ -156,7 +148,6 @@ public sealed partial class AnytypeApiClient
         return InnerOrRoot(root, "tag");
     }
 
-    // DELETE /tags/{id}: v2 has no route that removes an option.
     public async Task DeletePropertyTagAsync(
         string spaceId,
         string propertyId,

@@ -5,9 +5,6 @@ internal interface IBackendProviderPublicationCoordinator
     void Run(Action action, CancellationToken ct);
 }
 
-// Publishing a ready version and switching activation form one cross-process
-// transaction. Staging remains concurrent and private; only the short filesystem
-// commit is serialized for the current user across Windows sessions.
 internal sealed class BackendProviderPublicationLease(string? mutexName = null)
     : IBackendProviderPublicationCoordinator
 {

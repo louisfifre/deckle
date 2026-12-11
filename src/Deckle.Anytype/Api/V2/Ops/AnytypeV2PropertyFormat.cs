@@ -1,8 +1,5 @@
 namespace Deckle.Anytype;
 
-// The value formats a type property can have, as add_property's format enum
-// serves them. Only needed when the op creates the property; on one that
-// exists the format must match what it already has.
 public enum AnytypeV2PropertyFormat
 {
     Text,

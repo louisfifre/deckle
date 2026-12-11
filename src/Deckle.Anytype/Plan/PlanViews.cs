@@ -3,9 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// What a plan's references resolve to in one live space. The plan never holds an
-// Anytype id; the builder fills this in as it creates things, and the reader
-// fills it in from what it reads.
 internal interface IPlanRefs
 {
     string TypeId(string key);
@@ -14,27 +11,11 @@ internal interface IPlanRefs
     string? ObjectName(string id);
 }
 
-// The two shapes of a view. The plan form is what a person writes and what the
-// reader returns: no id, `$self` for the object a view lives in. The wire form is
-// what the API takes and serves: ids on sorts and filters and the template
-// placeholder. An option is its name in both forms: the v2 API takes and serves
-// the name of a select option in a filter value (measured 2026-11-14), not an id.
-//
-// Why ids are generated here: a sort or a filter sent without an id read back
-// right, then collapsed into the first one when the object was loaded again
-// (runbook, 2026-11-13). The server also replaces an id we send with its own
-// (measured 2026-11-14), so the id here is not an identity; it is what keeps the
-// list from collapsing before the server assigns its own.
 internal static class PlanViews
 {
-    // What the app writes into a template's view in place of the object that
-    // will be born from it. The API does not replace it.
     public const string TemplatePlaceholder = "_filter_template_1_";
-    // How a plan spells it.
     public const string SelfValue = "$self";
 
-    // A view column the API cannot hide or remove (runbook, Limits). It is left
-    // out of both sides, so a view never reads as different because of it.
     private static readonly HashSet<string> UnreachableColumns =
         new(StringComparer.Ordinal) { "lastOpenedDate", "last_opened_date" };
 
@@ -50,8 +31,6 @@ internal static class PlanViews
     public static string NewEntryId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
 
     public static bool IsUnreachableColumn(string property) => UnreachableColumns.Contains(property);
-
-    // ── Plan form → wire form ───────────────────────────────────────────────
 
     public static JsonObject ToWire(JsonObject view, IPlanRefs refs, string? selfValue = null)
     {
@@ -121,8 +100,6 @@ internal static class PlanViews
         }
         return value.DeepClone();
     }
-
-    // ── Wire form → plan form ───────────────────────────────────────────────
 
     public static JsonObject FromWire(JsonObject wire, IPlanRefs refs)
     {
@@ -198,9 +175,6 @@ internal static class PlanViews
         return value.DeepClone();
     }
 
-    // ── Bodies ──────────────────────────────────────────────────────────────
-
-    // A body in plan form: no block id, no view id, dataview sources by symbol.
     public static JsonArray BodyFromWire(JsonArray? blocks, IPlanRefs refs)
     {
         var result = new JsonArray();
@@ -233,7 +207,6 @@ internal static class PlanViews
         return result;
     }
 
-    // A body ready to send: dataview sources resolved, every view in wire form.
     public static JsonArray BodyToWire(JsonArray blocks, IPlanRefs refs)
     {
         var result = new JsonArray();
@@ -261,7 +234,6 @@ internal static class PlanViews
                 }
                 if (key == "indent")
                 {
-                    // insert_blocks says relative_indent; a creation body says indent.
                     wire["indent"] = value?.DeepClone();
                     continue;
                 }

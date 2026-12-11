@@ -5,19 +5,6 @@ using Deckle.Security;
 
 namespace Deckle.Anytype;
 
-// Local Anytype API credentials. Two provisioning worlds resolve here, and
-// where the bearer lives decides which backend the client talks to:
-//
-//   • Headless — the Deckle vault holds the bot API key (minted against the
-//     headless serve). That key only exists against the headless backend, so
-//     its presence pins the base URL to the fixed 31012 listener; the file's
-//     api_url is not consulted.
-//   • Desktop (legacy) — no vault entry: the file's api_key + api_url (the
-//     Desktop challenge pairing).
-//
-// The non-secret coordinates (api_version, space_id) stay in the module file
-// in both worlds; only the secret lives in the vault. No event ever carries
-// key material.
 public sealed record AnytypeCredentials(string ApiUrl, string ApiVersion, string ApiKey, string SpaceId)
 {
     private const string ModuleId = "anytype";
@@ -25,10 +12,6 @@ public sealed record AnytypeCredentials(string ApiUrl, string ApiVersion, string
 
     public const string ApiKeySecretName = "anytype-api-key";
 
-    // A record prints every member, so the key would show in any log line,
-    // exception message or debugger view that writes the object. The printed
-    // form keeps the other members and hides the key; the client still reads the
-    // real one from the property.
     private bool PrintMembers(System.Text.StringBuilder builder)
     {
         builder.Append("ApiUrl = ").Append(ApiUrl)
@@ -40,8 +23,6 @@ public sealed record AnytypeCredentials(string ApiUrl, string ApiVersion, string
 
     internal const string MaskedKey = "***";
 
-    // JSON keys are snake_case to match the on-disk file written by the
-    // provisioning step. The key read from the file is hidden when printed too.
     internal sealed record Dto(string? api_url, string? api_version, string? api_key, string? space_id)
     {
         private bool PrintMembers(System.Text.StringBuilder builder)
@@ -59,9 +40,6 @@ public sealed record AnytypeCredentials(string ApiUrl, string ApiVersion, string
         PropertyNameCaseInsensitive = true
     };
 
-    // A half-provisioned machine is a configuration error, not a runtime
-    // condition to limp through: an absent file, a blank coordinate, no bearer
-    // in either home or an unreadable vault all throw.
     public static AnytypeCredentials Load() => Load(SecretVault.CreateDefault());
 
     public static AnytypeCredentials Load(ISecretVault vault)
@@ -101,10 +79,6 @@ public sealed record AnytypeCredentials(string ApiUrl, string ApiVersion, string
 
         if (!string.IsNullOrWhiteSpace(vaultApiKey))
         {
-            // Key shape on 0.5.0: minted `--all-spaces --read-write` it serves v1
-            // and v2, scoped it serves v2 only, and this client speaks v1. A
-            // 0.3.x key (44 characters) answers 403 on `/v2/auth/whoami`; keys
-            // minted on 0.5.0 are 69 characters and stop working after a downgrade.
             DeckleAnytypeSource.Log.CredentialsResolved("headless");
             return new AnytypeCredentials(
                 BackendHealthProbe.DefaultBaseUrl, dto.api_version, vaultApiKey, dto.space_id);
