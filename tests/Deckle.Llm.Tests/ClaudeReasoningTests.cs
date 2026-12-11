@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// What the Messages API is sent for each reasoning level. Turning thinking off
-// takes a different field on each line of models, so Off is checked per model.
 [Trait("Category", "unit")]
 public sealed class ClaudeReasoningTests
 {
@@ -46,8 +44,6 @@ public sealed class ClaudeReasoningTests
         Assert.Equal(Effort.Low, reasoning.Effort);
     }
 
-    // Opus 5.5 and Fable always think; a model the list does not know yet is
-    // never sent a thinking field it might reject.
     [Theory]
     [InlineData("claude-opus-5-5")]
     [InlineData("claude-fable-5-1")]

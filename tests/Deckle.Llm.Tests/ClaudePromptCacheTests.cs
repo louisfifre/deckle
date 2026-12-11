@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// Where the cache marker sits in the request the Messages API receives, for
-// each scope. The marker's place decides what the next call can read back: on
-// the system prompt's block the prompt alone, at the top level the prompt and
-// the text together.
 [Trait("Category", "unit")]
 public sealed class ClaudePromptCacheTests
 {
