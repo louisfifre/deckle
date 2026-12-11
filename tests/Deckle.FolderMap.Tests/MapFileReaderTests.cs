@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// What Map reads of one file on its own, for the Details pane of every mode:
-// the header within the first 64 KB, the files the file cites, and the
-// inventory's answer for the files that cite it.
 [Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapFileReaderTests

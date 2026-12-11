@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The pieces the map reads text with: the token estimate, the line count,
-// the front matter and the hits of a document.
 [Trait("Category", "unit")]
 public sealed class MapTextTests
 {
