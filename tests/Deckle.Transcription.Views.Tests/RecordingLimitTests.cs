@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Views.Tests;
 
-// The maximum recording length as Dictation > General shows it: a switch and a
-// length in minutes over a POCO that keeps seconds. A freshly built
-// TranscriptionViewModel is still syncing, so its setters change the values
-// without pushing to the settings service: nothing here touches the disk.
 [Trait("Category", "unit")]
 public class RecordingLimitTests
 {
@@ -56,16 +52,15 @@ public class RecordingLimitTests
     }
 
     [Theory]
-    [InlineData(10800, 120)] // 3 h, above the range
-    [InlineData(20, 1)]      // 20 s, below one minute
-    [InlineData(5400, 90)]   // inside the range, untouched
+    [InlineData(10800, 120)]
+    [InlineData(20, 1)]
+    [InlineData(5400, 90)]
     public void StoredValueOutsideTheRangeShowsAtTheNearestEnd(int storedSeconds, int shownMinutes)
     {
         var vm = new TranscriptionViewModel { MaxRecordingDurationSeconds = storedSeconds };
 
         Assert.True(vm.LimitRecordingDuration);
         Assert.Equal(shownMinutes, vm.MaxRecordingDurationMinutes);
-        // The file is left as it was until the person moves the control.
         Assert.Equal(storedSeconds, vm.MaxRecordingDurationSeconds);
     }
 
