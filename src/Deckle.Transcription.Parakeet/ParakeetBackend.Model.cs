@@ -7,7 +7,6 @@ public sealed partial class ParakeetBackend
 {
     public Task<ModelLoadResult> LoadModelAsync(CancellationToken ct)
     {
-        // Opening the sessions blocks; the async signature is the IAsrBackend contract.
         ct.ThrowIfCancellationRequested();
         return Task.FromResult(LoadModelSync());
     }
@@ -18,12 +17,9 @@ public sealed partial class ParakeetBackend
         {
             if (_model is { } resident)
             {
-                // Already loaded: success with a zero load time keeps the call idempotent.
                 return new ModelLoadResult(true, 0, resident.Accelerator, null);
             }
 
-            // Read from the live settings at each load, like the model choice: a change reaches
-            // Parakeet at the next load, after the idle unload or a restart.
             EngineSettings engine = _host.Transcription.Engine;
             ParakeetModelFiles files = ParakeetModelFiles.Resolve(engine.ParakeetModelDirectory, _host.ResolveModelsDirectory());
             ParakeetEncoderPrecision precision = engine.ParakeetEncoder;
@@ -32,7 +28,6 @@ public sealed partial class ParakeetBackend
             string precisionName = PrecisionName(precision);
             string encoderPath = precision == ParakeetEncoderPrecision.Fp16 ? files.EncoderFp16 : files.EncoderFp32;
 
-            // Ungated: what was asked is the first question of a log read on another machine.
             DeckleParakeetSource.Log.ModelLoadStarting(modelName, precisionName, useGpu);
             DeckleParakeetSource.Log.ModelLoadStartingDetail(files.Directory, FileSizeMb(encoderPath));
 
@@ -63,8 +58,6 @@ public sealed partial class ParakeetBackend
         }
     }
 
-    // What the load obtained against what the settings asked: a fallback is a Warning that
-    // names both, once per incident, and the next load that gets what it asked closes it.
     private void ReportDevice(ParakeetLoadedModel model, bool useGpu, string precisionName)
     {
         if (model.GpuFallbackExceptionType is { } type)
@@ -88,7 +81,6 @@ public sealed partial class ParakeetBackend
     {
         lock (_modelLock)
         {
-            // Waits for a running transcription: freeing sessions under it would crash the process.
             lock (_transcribeLock)
             {
                 if (_model is not { } model) return;
@@ -102,7 +94,6 @@ public sealed partial class ParakeetBackend
     private static string PrecisionName(ParakeetEncoderPrecision precision) =>
         precision == ParakeetEncoderPrecision.Fp16 ? "fp16" : "fp32";
 
-    // -1 when the size cannot be read: a log field must never fail the load it describes.
     private static double FileSizeMb(string path)
     {
         try { return new FileInfo(path).Length / 1024.0 / 1024.0; }

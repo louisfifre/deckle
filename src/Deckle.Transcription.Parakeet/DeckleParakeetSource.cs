@@ -3,13 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Transcription.Parakeet;
 
-// Parakeet backend provider: the model it loads (which files, which device, why
-// not) and the native decode calls. The transcription engine above it logs through
-// Deckle-Whisp and tells the story of a take; this provider carries the facts
-// behind it.
-//
-// Transcript text never enters an event here: segment events carry counts and
-// timings only (and those come from Deckle-Whisp).
 [EventSource(Name = "Deckle-Parakeet")]
 public sealed class DeckleParakeetSource : DeckleEventSource
 {
@@ -17,7 +10,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
 
     private DeckleParakeetSource() { }
 
-    // ── EventIds: sequential from 1, never reused ───────────────────────
     public const int EvtModelLoadStarting          = 1;
     public const int EvtModelLoadStartingDetail    = 2;
     public const int EvtModelLoadFailed            = 3;
@@ -35,10 +27,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
     public const int EvtLexiconUnavailable         = 15;
     public const int EvtTranscribeGpuFallback      = 16;
 
-    // ── Model load ──────────────────────────────────────────────────────
-
-    // Every load, ungated: which model, which encoder precision and whether the
-    // settings asked for the GPU are the first questions of a log read elsewhere.
     [Event(EvtModelLoadStarting,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -58,10 +46,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtModelLoadStartingDetail, PathRedaction.Redact(path), encoder_mb);
     }
 
-    // Once per incident: the engine retries the load at every take, and its own
-    // ModelUnavailable/ModelRecovered pair is the visible incident, with the same
-    // reason through ModelLoadResult.ErrorReason. reason (closed vocabulary):
-    // file_not_found | init_failed.
     [Event(EvtModelLoadFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -71,8 +55,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtModelLoadFailed, reason, model);
     }
 
-    // Every failed attempt. path is the file the load stopped on (missing file) or
-    // the model folder; ex_type is empty for a missing file.
     [Event(EvtModelLoadFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -85,7 +67,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
                 PathRedaction.Redact(ex_message));
     }
 
-    // device is the adapter the encoder runs on, as the DirectML index.
     [Event(EvtModelOnGpu,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -106,10 +87,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtModelOnCpu, encoder_precision);
     }
 
-    // The GPU was asked for and the DirectML session could not be created, so the
-    // encoder runs on the CPU; the load still succeeds. Once per incident, closed
-    // by the next ModelOnGpu or ModelOnCpu. reason (closed vocabulary):
-    // device_unavailable.
     [Event(EvtModelGpuUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -120,8 +97,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtModelGpuUnavailable, reason, ex_type);
     }
 
-    // Every successful load, including those inside an open incident:
-    // fallback_reason repeats the incident's cause, empty when none.
     [Event(EvtModelLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -133,13 +108,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
             WriteEvent(EvtModelLoadComplete, load_ms, accelerator, encoder_precision, use_gpu, fallback_reason);
     }
 
-    // ── Decode ──────────────────────────────────────────────────────────
-
-    // reason (closed vocabulary): no_context (no model loaded when the call came)
-    // | inference_failed (a session or the decoding threw; step says which:
-    // encode | decode). The same reason travels up in
-    // TranscriptionResult.ErrorReason, and the engine's failure event is the
-    // visible incident; ex_type and ex_message are the cause behind it.
     [Event(EvtTranscribeFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -149,8 +117,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTranscribeFailed, reason, step, ex_type, PathRedaction.Redact(ex_message));
     }
 
-    // A sink that throws once usually throws at every take: one Error per
-    // incident, the raw failures in the gated detail.
     [Event(EvtSegmentCallbackFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -184,11 +150,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSegmentCallbackRecovered);
     }
 
-    // The one record every call leaves, kept by the always-on log. encode_ms is the
-    // mel front end plus the encoder, decode_ms the transducer loop, summed over
-    // the chunks; aborted says the call stopped on cancellation, chunks_done how
-    // many of the chunks it had were finished. boosted_tokens counts the tokens the
-    // lexicon made the decoder pick over the model's own first choice.
     [Event(EvtTranscribeSummary,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -204,9 +165,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
                 encode_ms, decode_ms, aborted, boosted_tokens);
     }
 
-    // The lexicon could not be prepared: this call decodes without it, as if the
-    // list were empty, and the next call tries again. Only the exception type and
-    // message: the terms are the person's own words.
     [Event(EvtLexiconUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -216,9 +174,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtLexiconUnavailable, ex_type, PathRedaction.Redact(ex_message));
     }
 
-    // The GPU encoder failed during a take and the chunk restarted on a CPU encoder; the take
-    // goes on, slower, and so do the next ones until the model is loaded again. step is the
-    // one that failed: encode | decode. Once per take at most.
     [Event(EvtTranscribeGpuFallback,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -229,8 +184,6 @@ public sealed class DeckleParakeetSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTranscribeGpuFallback, step, ex_type, encoder_precision);
     }
 
-    // A table row: one per chunk, so the chunks of a long take compare column by
-    // column. offset_s is where the chunk starts in the call's audio.
     [Event(EvtChunkDecoded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
