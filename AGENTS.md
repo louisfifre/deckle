@@ -45,7 +45,7 @@ Before any non-trivial code, name the posture(s) framing the answer — engineer
 Everything specialized is discoverable, not pre-chewed here — orient, never recopy.
 
 - "How we do things" doctrines → `deckle-*` skills in `.agents/skills/`; their descriptions say when to invoke them, go look.
-- A module's own why, traps and constraints → the comments in its code, at the line they concern.
+- A constraint from outside the code (a Windows or WinUI behaviour, a format, a third party's bug) → one comment line where it applies. The code carries no other comment, apart from what a tool reads and the attribution of adapted third-party code; a decision wider than one piece of code → `docs/adr/`.
 - Repo structure (tree, headers, skills) → `TREE.md`, auto-generated.
 - Which script to run (build, test, self-check, prod, processes, logs) → [`scripts/INVENTORY.md`](scripts/INVENTORY.md), generated from the scripts' Headers; when none fits, use your own command. What is installed and what is Deckle's own → `scripts/README.md`.
 - Frozen decisions → `docs/adr/`.
