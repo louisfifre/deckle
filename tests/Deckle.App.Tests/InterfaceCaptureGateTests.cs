@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The gate in front of the interface capture: Developer mode only, read at
-// each start, one capture at a time.
 [Trait("Category", "unit")]
 public sealed class InterfaceCaptureGateTests
 {

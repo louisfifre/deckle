@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The HUD sink calls code it does not own, the HUD. A failure there used to be
-// swallowed on the spot, so the flash just went quiet. It now leaves the sink,
-// where the dispatcher contains it and opens a sink incident. The case moved
-// here from Deckle.Diagnostics.Tests with the sink itself.
 [Trait("Category", "regression")]
 public sealed class HudFeedbackSinkTests
 {

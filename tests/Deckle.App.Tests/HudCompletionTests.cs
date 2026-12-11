@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// What the HUD says when a take is over follows what the engine delivered.
 [Trait("Category", "regression")]
 public sealed class HudCompletionTests
 {

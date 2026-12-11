@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The window's Undo and Redo: each replacement of the whole text is one step,
-// and the text before it is the one read at that moment.
 [Trait("Category", "unit")]
 public sealed class TranscribeRewriteHistoryTests
 {
@@ -11,9 +9,9 @@ public sealed class TranscribeRewriteHistoryTests
     public void TwoUndosAfterTwoRewritesBringBackTheTranscript()
     {
         var history = new TranscribeRewriteHistory();
-        history.Record("");             // transcription replaces the empty field
-        history.Record("transcript");   // rewrite with Mail pro
-        history.Record("mail pro");     // rewrite with Formal
+        history.Record("");
+        history.Record("transcript");
+        history.Record("mail pro");
 
         Assert.Equal("mail pro", history.Undo("formal"));
         Assert.Equal("transcript", history.Undo("mail pro"));
@@ -36,7 +34,6 @@ public sealed class TranscribeRewriteHistoryTests
     {
         var history = new TranscribeRewriteHistory();
         history.Record("");
-        // The person corrected a word, then rewrote: the corrected text is read.
         history.Record("transcript corrected");
 
         Assert.Equal("transcript corrected", history.Undo("rewritten"));

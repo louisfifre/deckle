@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// Why this test exists. Deckle.exe shipped without an icon of its own: every
-// window set the mark with AppWindow.SetIcon, but the taskbar group, a pinned
-// button, the Start shortcut and Explorer read the exe's resource, and showed
-// the generic application icon on every window (seen 2026-11-20). The exe's
-// icon comes from <ApplicationIcon> in Deckle.App.csproj; this guards that it
-// is there and names the window icon at rest.
 [Trait("Category", "integration")]
 public sealed class ExeIconTests
 {

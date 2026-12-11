@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The hand-off must fire only for the current\ folder of a prod copy with a
-// complete staged build, and never for a checkout, a worktree or an install:
-// a false positive would make those builds exit at every start.
 [Trait("Category", "integration")]
 public sealed class ProdUpdateTests : IDisposable
 {

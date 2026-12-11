@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The update helper of the prod copy, run the way ProdUpdate runs it:
-// under Windows PowerShell 5.1, on a temporary prod copy. Its last step starts
-// current\Deckle.exe, so a copy of rundll32.exe, which exits at once and opens
-// no window when given no arguments, stands in for the app.
 [Trait("Category", "integration")]
 public sealed class ProdApplyUpdateTests : IDisposable
 {
@@ -42,8 +38,6 @@ public sealed class ProdApplyUpdateTests : IDisposable
     [Fact]
     public void Another_app_of_the_suite_swaps_its_own_executable()
     {
-        // An app installed under %LOCALAPPDATA%\Programs runs DeckleMail.exe
-        // and so on, never Deckle.exe (src/Deckle.Hosting/StagedUpdate.cs).
         foreach (string folder in new[] { "current", "next" })
         {
             File.Move(Path.Combine(_root, folder, "Deckle.exe"), Path.Combine(_root, folder, "DeckleMail.exe"));
@@ -71,7 +65,6 @@ public sealed class ProdApplyUpdateTests : IDisposable
     [Fact]
     public void A_staged_build_that_cannot_move_leaves_current_where_it_was()
     {
-        // An open file without sharing keeps next\ from being renamed.
         using (File.Open(Path.Combine(_root, "next", "build.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
             RunHelper();
 
@@ -83,8 +76,6 @@ public sealed class ProdApplyUpdateTests : IDisposable
     [Fact]
     public void A_way_back_held_for_a_moment_is_retried_and_current_returns()
     {
-        // next\ cannot move; then previous\ is held too, until the way back has
-        // failed once (the renames wait 5 s) and before its retries run out.
         using (File.Open(Path.Combine(_root, "next", "build.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
             RunHelper(afterSwapStarted: () => HoldPrevious(TimeSpan.FromSeconds(7)));
 
@@ -107,8 +98,6 @@ public sealed class ProdApplyUpdateTests : IDisposable
         Assert.NotEqual(0, exitCode);
     }
 
-    // Waits for current\ to be moved to previous\, then keeps a file of it open
-    // without sharing, which keeps the folder from being renamed back.
     private void HoldPrevious(TimeSpan duration)
     {
         string file = Path.Combine(_root, "previous", "build.txt");
