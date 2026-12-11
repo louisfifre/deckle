@@ -4,12 +4,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// Parallel work on a provider's partial files can give two events one id and
-// git merges them without a conflict because they sit in different files. An
-// EventSource with a duplicate id cannot build its event table, so the whole
-// Deckle-Projects provider goes silent. Deckle Folders met it first
-// (Deckle.Folders.Tests/FoldersEventIdBugNotes.md): this test reads the [Event]
-// attributes the runtime reads and names the clash.
 [Trait("Category", "regression")]
 public sealed class DeckleProjectsSourceEventIdTests
 {
@@ -28,9 +22,6 @@ public sealed class DeckleProjectsSourceEventIdTests
         Assert.Empty(clashes);
     }
 
-    // The path rules the provider promises to every window of the app: no
-    // event of the provider names a path, a project or an action. A payload
-    // parameter with one of these names would say it.
     [Fact]
     public void NoEventPayloadIsNamedAfterAPathAProjectOrAnAction()
     {

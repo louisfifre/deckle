@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The reader against a real repository made by the git command line in a
-// scratch folder (the integration category: a local partner the test stands up
-// itself). Each test skips with its reason on a machine without git.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ProjectReaderGitTests
@@ -158,7 +155,6 @@ public sealed class ProjectReaderGitTests
     {
         using var scratch = new ScratchFolder();
         string repo = Tools.Repository(scratch, "alpha");
-        // A limit no git process can meet: the result must say so and return.
         var git = new GitCommand(TimeSpan.FromMilliseconds(1));
 
         GitResult result = await git.RunAsync(repo, ["status"], CancellationToken.None);

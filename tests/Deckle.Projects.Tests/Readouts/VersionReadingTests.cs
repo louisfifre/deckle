@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The rules the card and the flyout read the versions by (spec, Project page,
-// Readouts), on sources given directly.
 [Trait("Category", "unit")]
 public sealed class VersionReadingTests
 {

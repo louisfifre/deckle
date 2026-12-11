@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// What a pinned action's card and the page's header say, in the spec's own
-// cases (Pinned actions, P1 and P3).
 [Trait("Category", "unit")]
 public sealed class ActionStatesTests
 {
@@ -108,8 +106,6 @@ public sealed class ActionStatesTests
     [Fact]
     public void WhileAnotherActionRunsTheHeaderSaysWhatTheAccentButtonWaitsFor()
     {
-        // P3: "Build & run waits for Self-check to end" under a disabled button; the
-        // failure comes back when nothing blocks it.
         var failed = Result(RunOutcome.Failed, 1, TimeSpan.FromMinutes(4));
         ActionRun other = RunOf(SelfCheck, TimeSpan.FromSeconds(72));
 

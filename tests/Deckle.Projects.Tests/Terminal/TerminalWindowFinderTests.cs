@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The finder on a list of windows the test gives it: the title decides, a
-// minimised window is restored before the foreground call.
 [Trait("Category", "unit")]
 public sealed class TerminalWindowFinderTests
 {

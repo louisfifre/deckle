@@ -3,11 +3,9 @@ using Deckle.Core;
 
 namespace Deckle.Projects.Tests;
 
-// The arithmetic of the grid, in the spec's own numbers.
 [Trait("Category", "unit")]
 public sealed class CardGridCapacityTests
 {
-    // 1100 DIP holds four cards of 240 with three gaps of 12; 4 * 252 - 12 = 996.
     private const double FourAcross = 1000;
     private const double ThreeAcross = 760;
 
@@ -109,7 +107,6 @@ public sealed class CardGridCapacityTests
     }
 }
 
-// The words of a card's meta line, which the category page's rows share.
 [Trait("Category", "unit")]
 public sealed class CardMetaTests
 {
@@ -179,8 +176,6 @@ public sealed class CardMetaTests
     }
 }
 
-// Back and Forward over the window's places, with the removal of a project or a
-// category forgetting the places that name it.
 [Trait("Category", "unit")]
 public sealed class ProjectsTargetTests
 {

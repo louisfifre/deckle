@@ -2,9 +2,6 @@ using System.Diagnostics;
 
 namespace Deckle.Projects.Tests;
 
-// Which tools the machine running the tests has. A test that needs one says so
-// with `SkipUnless`, so a machine without it reports a skip with the reason
-// rather than a failure that is not the code's.
 internal static class Tools
 {
     public static bool GitPresent { get; } = OnPath("git.exe");
@@ -20,11 +17,6 @@ internal static class Tools
                 catch (ArgumentException) { return false; }
             });
 
-    // Runs git in a folder with the identity of a test and no signing, so a
-    // developer's own configuration never reaches a scratch repository. The
-    // user's global configuration, with any hooks it declares, and an identity
-    // set in the environment are kept out too, so a scratch commit is the same
-    // on every machine.
     public static string Git(string folder, params string[] arguments)
     {
         var start = new ProcessStartInfo("git")
@@ -52,8 +44,6 @@ internal static class Tools
         return output;
     }
 
-    // A repository with one commit, so tags and a status have something to
-    // stand on.
     public static string Repository(ScratchFolder scratch, string name)
     {
         string folder = scratch.Folder(name);

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// `git status --porcelain=v1 -z` gives "XY path" entries ending in NUL; a
-// rename carries its origin as one more field that is not an entry.
 [Trait("Category", "unit")]
 public sealed class UncommittedFilesTests
 {

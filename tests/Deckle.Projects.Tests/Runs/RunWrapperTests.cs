@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The wrapper is text, so what must survive the trip into PowerShell and
-// through wt.exe is checked on the text.
 [Trait("Category", "unit")]
 public sealed class RunWrapperTests
 {
