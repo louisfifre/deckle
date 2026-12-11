@@ -38,7 +38,6 @@ public sealed class TranscriptPanelLayoutTests
 
         var rect = TranscriptPanelLayout.ComputeRectPx(workArea, 1.5, rightSide, Width, Margin, Padding, LineHeight, 3);
 
-        // (24 + 3 * 20) * 1.5 = 126 px high, 360 * 1.5 = 540 px wide, margin 144 px.
         Assert.Equal(new RectInt32(expectedX, 1548 - 144 - 126, 540, 126), rect);
     }
 
@@ -71,7 +70,6 @@ public sealed class TranscriptPanelLayoutTests
     [Fact]
     public void MaxVisibleLines_CountsTheWholeLinesBetweenTheMargins()
     {
-        // 1032 - 2 * 96 - 24 = 816 dip available, 40.8 lines of 20 dip.
         Assert.Equal(40, TranscriptPanelLayout.MaxVisibleLines(1032, Margin, Padding, LineHeight));
     }
 
@@ -99,7 +97,6 @@ public sealed class TranscriptPanelLayoutTests
     [Fact]
     public void TrimToBudget_DropsTheHeadAtAParagraphBreak_WhenOneFallsSoonAfterTheCut()
     {
-        // 23 chars; budget 14 cuts at index 9, the break at 10-11 leaves 12 chars.
         Assert.Equal("Deckle ici.", TranscriptPanelLayout.TrimToBudget("bonjour là\n\nDeckle ici.", 14));
     }
 

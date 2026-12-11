@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// Which HUD states show the processing material, on the outline and in the
-// clock digits. With animations reduced, a turning material stood frozen
-// mid-turn and read as broken: Transcribing and Rewriting then show only
-// the stopped clock, while Recording keeps the outline that answers the
-// microphone (ADR-0009).
 [Trait("Category", "unit")]
 public sealed class ProcessingMaterialVisibilityTests
 {

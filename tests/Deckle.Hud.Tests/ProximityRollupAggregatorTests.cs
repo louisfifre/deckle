@@ -70,7 +70,6 @@ public class ProximityRollupAggregatorTests
     {
         var agg = new ProximityRollupAggregator();
 
-        // Distances 1..100 → sorted, p50 = 51 (index 50), p95 = 96 (index 95).
         for (int i = 1; i <= 100; i++)
             agg.Add(distanceDip: i, alpha: 128);
 
@@ -90,8 +89,6 @@ public class ProximityRollupAggregatorTests
             aggSorted.Add(distanceDip: i, alpha: 128);
 
         var shuffled = new[] { 50, 12, 100, 1, 73, 25, 88, 4, 60, 33, 99, 17 };
-        // Complete to 100 samples with remaining values to align the
-        // distribution.
         var seen = new HashSet<int>(shuffled);
         foreach (var v in shuffled) aggShuffled.Add(distanceDip: v, alpha: 128);
         for (int i = 1; i <= 100; i++)
@@ -113,23 +110,16 @@ public class ProximityRollupAggregatorTests
     {
         var agg = new ProximityRollupAggregator();
 
-        // First wave: Capacity samples at distance 9999 (which we want to see
-        // overwritten).
         for (int i = 0; i < ProximityRollupAggregator.Capacity; i++)
             agg.Add(distanceDip: 9999, alpha: 128);
 
-        // Second wave: Capacity samples at distance 1..Capacity. The ring must
-        // have fully overwritten the first wave.
         for (int i = 1; i <= ProximityRollupAggregator.Capacity; i++)
             agg.Add(distanceDip: i, alpha: 128);
 
-        // TotalSamples reflects the true cumulative count, not buffer capacity.
         Assert.Equal(ProximityRollupAggregator.Capacity * 2, agg.TotalSamples);
 
         var (p50, p95) = agg.ComputePercentiles();
 
-        // If the first wave had survived, p95 would be 9999. Percentiles must
-        // strictly reflect the second wave.
         Assert.NotEqual(9999, p50);
         Assert.NotEqual(9999, p95);
         Assert.InRange(p50, 1, ProximityRollupAggregator.Capacity);

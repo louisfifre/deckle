@@ -11,7 +11,6 @@ public sealed class UtteranceCountdownGeometryTests
     private const float Tolerance = 0.0001f;
     private static readonly Vector2 Centre = new(150, 150);
 
-    // Canonical mask boundary rays: the two edges of the [0°, 90°] slice.
     private static readonly Vector2 FirstBoundary = new(100, 0);
     private static readonly Vector2 SecondBoundary = new(0, 100);
 
@@ -57,8 +56,6 @@ public sealed class UtteranceCountdownGeometryTests
         => float.IsFinite(m.M11) && float.IsFinite(m.M12) && float.IsFinite(m.M21)
         && float.IsFinite(m.M22) && float.IsFinite(m.M31) && float.IsFinite(m.M32);
 
-    // A negative start reach delays the opening: the wedge stays at its
-    // smallest spread until the lerped reach crosses zero, then grows.
     [Fact]
     public void NegativeStartReachWaitsClosedUntilTheCrossover()
     {
@@ -80,7 +77,6 @@ public sealed class UtteranceCountdownGeometryTests
         Assert.True(RatioAt((crossover + 1f) / 2f) > closed, "The wedge must open after the crossover.");
     }
 
-    // An end reach above 1 runs the boundary rays past the frame corners.
     [Fact]
     public void EndReachAboveOneRunsPastTheCorners()
     {
@@ -112,9 +108,6 @@ public sealed class UtteranceCountdownGeometryTests
         }
     }
 
-    // The gauge is the Recording outline opened by the pause: its two wedges
-    // carry the outline's fades in proportion to the span, with the outline's
-    // curve, and are always mirrored — whatever the outline's own mirror.
     [Fact]
     public void MaskFadesKeepTheRecordingOutlinesProportion()
     {

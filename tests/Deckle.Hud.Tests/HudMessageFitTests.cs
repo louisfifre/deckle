@@ -8,32 +8,12 @@ using Deckle.Localization;
 
 namespace Deckle.Hud.Tests;
 
-// The message card is a fixed 272x78 with one line of title and one line of
-// body: 78 dips hold the 12+12 padding, a 20-dip title line, the 2-dip
-// spacing and one 20-dip body line, not a second one. A string longer than
-// the text column is cut with an ellipsis, and the person loses the end of
-// the sentence, which is where the fix usually is. This test measures every
-// HUD string the app keeps as a resource against that column.
-//
-// What it measures with: GDI's GetTextExtentPoint32 on "Segoe UI Variable
-// Text" at 14 px, regular for bodies (BodyTextBlockStyle) and semibold for
-// titles (BodyStrongTextBlockStyle). WinUI lays text out with DirectWrite,
-// which this test cannot reach without a UI thread and a XAML tree; GDI's
-// hinted advances run within a few percent of it, so the column is shrunk by
-// Tolerance before comparing. A string that passes here by less than that
-// margin may still be cut on screen.
-//
-// What it does not cover: messages built from data at run time, the
-// rewrite failures that name a provider and a profile (Deckle.Llm.Rewrite's
-// RewriteFailureMessage), whose length depends on names the person chose.
 [Trait("Category", "unit")]
 public sealed partial class HudMessageFitTests
 {
     private const double Tolerance = 0.05;
     private const int FontPixels = 14;
 
-    // The HUD strings the app shows, by key prefix, in the root resource map
-    // (src/Deckle.App/Strings), which is the one Loc.Get reads at run time.
     private static readonly string[] HudPrefixes =
     [
         "Hud_", "Engine_", "MicError_", "FileTranscription_DecodeFailed_", "Feedback_",
@@ -41,23 +21,18 @@ public sealed partial class HudMessageFitTests
 
     private static readonly HashSet<string> NotOnTheCard = new(StringComparer.Ordinal)
     {
-        "Hud_WindowTitle", // the window's title for Alt+Tab, never painted
+        "Hud_WindowTitle",
     };
 
-    // A _Format string is measured with its widest real argument.
     private static readonly Dictionary<string, object[]> FormatSamples = new(StringComparer.Ordinal)
     {
-        // The longest tray toggle label a shortcut can belong to.
         ["Feedback_HotkeyUnavailable_Title_Format"] = ["Precision scrolling"],
-        // The code as MicrophoneCapture.FormatErrorCode prints it: an HRESULT is
-        // ten characters of hex, wider than a PortAudio error (-10000).
         ["MicError_Unavailable_Body_Format"] = ["0x8889000A"],
         ["Feedback_SpeechNotSetUp_Body_Format"] = [TranscriptionPageLabel()],
         ["Engine_SpeechModelNotFound_Body_Format"] = [TranscriptionPageLabel()],
         ["Engine_ModelLoadFailed_Body_Format"] = [TranscriptionPageLabel()],
     };
 
-    // The page these messages name, read where the code reads it.
     private static string TranscriptionPageLabel()
     {
         string resw = Path.Combine(RepoRoot(), "src", "Deckle.Transcription.Views", "Strings", "en-US", "Resources.resw");
@@ -97,7 +72,6 @@ public sealed partial class HudMessageFitTests
             "These HUD strings are cut on the card:\n" + string.Join("\n", overflows));
     }
 
-    // The two "not set up" titles name the feature with the settings node's own word.
     [Theory]
     [InlineData("Feedback_SpeechNotSetUp_Title")]
     [InlineData("TranscribeRewrite_SpeechNotSetUp_Title")]
@@ -109,8 +83,6 @@ public sealed partial class HudMessageFitTests
         Assert.Equal("Dictation isn't set up", (string?)data.Element("value"));
     }
 
-    // Guards the measurement itself: a font fallback would measure another
-    // face and pass or fail for the wrong reason.
     [Fact]
     public void TheMeasureUsesTheHudFace()
     {
@@ -120,8 +92,6 @@ public sealed partial class HudMessageFitTests
         Assert.True(gdi.Measure("Copied to clipboard", semibold: true) > gdi.Measure("Copied to clipboard", semibold: false));
     }
 
-    // The card width minus the grid's horizontal padding and the badge column,
-    // read from HudMessage.xaml so a layout change moves the budget with it.
     private static double TextColumnWidth()
     {
         string xaml = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Deckle.Hud", "HudMessage.xaml"));
@@ -172,7 +142,6 @@ public sealed partial class HudMessageFitTests
         public string FaceName(bool semibold)
         {
             SelectObject(_dc, semibold ? _semibold : _regular);
-            // ushort, not char: a blittable buffer needs no runtime marshalling.
             ushort[] buffer = new ushort[64];
             int length = GetTextFaceW(_dc, buffer.Length, ref buffer[0]);
             return new string(buffer.Take(Math.Max(0, length - 1)).Select(c => (char)c).ToArray());
@@ -185,8 +154,6 @@ public sealed partial class HudMessageFitTests
             DeleteDC(_dc);
         }
 
-        // A negative height asks for the em size in pixels, which is what a
-        // XAML FontSize is at 96 DPI; the memory DC is at 96 DPI.
         private static IntPtr CreateFont(int weight) =>
             CreateFontW(-FontPixels, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, Face);
 

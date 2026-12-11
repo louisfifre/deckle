@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// How Deckle's Animations setting and the Windows "Animation effects"
-// preference combine (ADR-0009). Turning Windows's animations off once took
-// every Deckle animation with it, the processing outline's rotation included,
-// with no way to keep them (AnimationPreferenceBugNotes.md beside this file).
 [Trait("Category", "unit")]
 public sealed class AnimationPreferenceTests
 {

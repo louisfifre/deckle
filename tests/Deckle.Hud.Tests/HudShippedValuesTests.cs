@@ -4,10 +4,6 @@ using static Deckle.Composition.HudComposition;
 
 namespace Deckle.Hud.Tests;
 
-// The HUD reads no tuning file any more: its look is the compiled defaults.
-// These are the values Louis tuned in the Playground and kept (2026-11-13),
-// listed in docs/hud-tuning-reference.md. A change here is a change of the
-// HUD's look, so it must be deliberate and land in that document too.
 [Trait("Category", "regression")]
 public sealed class HudShippedValuesTests
 {
