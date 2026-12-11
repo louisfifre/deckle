@@ -3,30 +3,9 @@ using static Deckle.Shell.ScreenSaverNativeMethods;
 
 namespace Deckle.Shell;
 
-// Holds the hotkeys on the screen saver's desktop while it shows. A thread of
-// its own is placed on that desktop, since a thread that owns a window cannot
-// change desktop, and a hotkey fires only for a window of the input desktop.
-//
-// The chord table is shared by every desktop of the session: a chord still
-// held on Default is refused here with 1409. HotkeyManager releases its set
-// first, and takes it back once this relay stops.
-//
-// A press is consumed by the hotkey, so the screen saver never sees it and
-// would keep showing over the recording that just stopped. The relay then
-// moves the mouse by one pixel and back, from this desktop, which is how the
-// screen saver learns that the person is back (measured: Helios closed within
-// half a second; a WM_CLOSE posted to its window did not close it).
-// Measured too: a chord still held on Default fires for a press made over the
-// screen saver, so the move matters more than the desktop the chord lives on;
-// only a thread of the screen saver's desktop may move the mouse there
-// (SendInput from Default: ERROR_ACCESS_DENIED).
-//
-// Each press reaches the owner as a posted message carrying the hotkey id, so
-// the action runs on the owner's thread exactly as a WM_HOTKEY there would.
+// A thread that owns a window cannot change desktop; a hotkey fires only for a window of the input desktop.
 internal sealed class ScreenSaverHotkeyRelay : IDisposable
 {
-    // Chord ready to register: the VK is resolved by the owner, under the
-    // keyboard layout of its own thread.
     public readonly record struct Chord(int Id, uint Modifiers, uint VirtualKey);
 
     public readonly record struct StartResult(bool Started, string FailedStep, int Win32Error,
@@ -46,7 +25,6 @@ internal sealed class ScreenSaverHotkeyRelay : IDisposable
 
     public uint ThreadId => _threadId;
 
-    // Blocks until the thread holds its chords or gave up; a few milliseconds.
     public StartResult Start(IReadOnlyList<Chord> chords)
     {
         _desktop = OpenDesktop(HotkeyDesktopPolicy.ScreenSaverDesktop, 0, false,
@@ -83,8 +61,6 @@ internal sealed class ScreenSaverHotkeyRelay : IDisposable
             return;
         }
 
-        // A plain hidden window of a system class: it only carries the
-        // hotkeys, whose WM_HOTKEY is read straight off the queue below.
         IntPtr window = CreateWindowEx(0, "STATIC", null, 0, 0, 0, 0, 0,
             IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (window == IntPtr.Zero)
@@ -120,16 +96,9 @@ internal sealed class ScreenSaverHotkeyRelay : IDisposable
         DestroyWindow(window);
     }
 
-    // A single move, not a move and its return: Windows builds WM_MOUSEMOVE
-    // from where the cursor is when the screen saver reads its queue, so a
-    // move undone in the same batch can read as no move at all (measured: a
-    // +1/-1 pair left Helios showing). Ten mickeys clear the small jitter
-    // threshold screen savers apply. The owner puts the cursor back once the
-    // screen saver has closed, from NudgeOrigin.
+    // Send one mouse move, not a +1/-1 pair: WM_MOUSEMOVE is built from the cursor position when the screen saver reads.
     private const int NudgeMickeys = 10;
 
-    // Where the cursor was before the first nudge; written on the relay
-    // thread before the press is posted, read by the owner after Dispose.
     public Core.POINT? NudgeOrigin { get; private set; }
 
     private void NudgeMouse()
@@ -145,7 +114,6 @@ internal sealed class ScreenSaverHotkeyRelay : IDisposable
             DeckleShellSource.Log.ScreenSaverDismissFailed(Marshal.GetLastWin32Error());
     }
 
-    // Releases the chords on the relay thread and waits for it to end.
     public void Dispose()
     {
         if (_thread is null) return;

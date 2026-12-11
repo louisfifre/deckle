@@ -3,25 +3,9 @@ using Deckle.Core;
 
 namespace Deckle.Shell;
 
-// The single, process-wide source of "the mouse cursor moved". Surfaces that
-// fade with cursor proximity (the HUD, its overlay cards) subscribe to Moved
-// and read GetCursorPos themselves; the signal carries no position, since every
-// subscriber runs on the UI thread.
-//
-// One owner: raw input registers once per process per HID usage, so a
-// second RIDEV_INPUTSINK registration for the mouse (0x01:0x02) would
-// clobber this one.
-//
-// The sink targets the MessageOnlyHost window: HWND_MESSAGE, never shown or
-// hidden, alive from boot to quit. A surface HWND is the wrong target: the HUD
-// is hidden between uses while an overlay card can still fade with proximity.
-//
-// The host window lives on the UI thread, so Moved is raised there. WM_INPUT
-// is only a wake-up: its payload is never read, and the message goes on to
-// DefSubclassProc so the system can clean up.
+// Raw input registers once per process per HID usage; a second RIDEV_INPUTSINK for the mouse (0x01:0x02) clobbers the first.
 public sealed class CursorMovementSignal : IDisposable
 {
-    // "CURS" — distinct from the other window subclass ids in the process.
     private static readonly UIntPtr SubclassId = new(0x43555253);
 
     private readonly IntPtr _hwnd;
@@ -35,7 +19,6 @@ public sealed class CursorMovementSignal : IDisposable
     {
         _hwnd = hostHwnd;
 
-        // Subclass first so the sink's WM_INPUT lands in our callback.
         _subclassDelegate = SubclassCallback;
         if (!NativeMethods.SetWindowSubclass(
                 _hwnd, _subclassDelegate, SubclassId, IntPtr.Zero))
@@ -49,8 +32,8 @@ public sealed class CursorMovementSignal : IDisposable
         {
             new RAWINPUTDEVICE
             {
-                usUsagePage = 0x01, // Generic Desktop
-                usUsage     = 0x02, // Mouse
+                usUsagePage = 0x01,
+                usUsage     = 0x02,
                 dwFlags     = NativeMethods.RIDEV_INPUTSINK,
                 hwndTarget  = _hwnd,
             },
@@ -64,8 +47,6 @@ public sealed class CursorMovementSignal : IDisposable
         }
         else
         {
-            // The sink never armed: Moved will never fire and proximity fade
-            // stays off. Surface it — the failure is otherwise invisible.
             int error = Marshal.GetLastWin32Error();
             DeckleShellSource.Log.CursorSignalRegistrationFailed("raw_input", error);
         }
@@ -91,7 +72,6 @@ public sealed class CursorMovementSignal : IDisposable
         {
             DeckleShellSource.Log.CursorSignalDisarmed(_hwnd.ToInt64());
 
-            // RIDEV_REMOVE requires hwndTarget = NULL.
             var remove = new[]
             {
                 new RAWINPUTDEVICE

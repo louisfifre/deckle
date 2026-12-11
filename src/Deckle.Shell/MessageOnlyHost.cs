@@ -3,25 +3,7 @@ using Deckle.Core;
 
 namespace Deckle.Shell;
 
-// Invisible native Win32 host window (HWND_MESSAGE parent) for RegisterHotKey,
-// the cursor signal and the tray menus' anchor windows. WinUI 3 has no
-// canonical "tray-only, no flash" window (PowerToys #11010, microsoft-ui-xaml
-// #6723); a hidden XAML Window moved off-screen is a hack.
-//
-// Created with HWND_MESSAGE as its parent, it is invisible by construction: no
-// z-order, no enumeration, no broadcast messages, just a message dispatcher.
-// RegisterHotKey posts WM_HOTKEY to the thread that created it. HotkeyManager
-// and CursorMovementSignal attach through SetWindowSubclass. The tray icon
-// does not live here: it needs the TaskbarCreated broadcast, which a
-// message-only window never receives, so TrayIconManager owns a hidden
-// top-level window of its own.
-//
-// Created on the UI thread so WM_HOTKEY arrives on the DispatcherQueue's
-// thread, invoked directly without marshaling.
-//
-// References:
-//   learn.microsoft.com/windows/win32/winmsg/window-features#window-types
-//   learn.microsoft.com/windows/win32/inputdev/about-keyboard-input#hot-key-support
+// A message-only window never receives the TaskbarCreated broadcast; WM_HOTKEY goes to the thread that registered.
 public sealed class MessageOnlyHost : IDisposable
 {
     private const string ClassName = "WhispMessageHost";
@@ -30,10 +12,6 @@ public sealed class MessageOnlyHost : IDisposable
     private readonly ushort _classAtom;
     private readonly IntPtr _hwnd;
 
-    // The class's window procedure lives as long as the class, not as long as
-    // one instance: a host dropped without Dispose leaves its window alive, and
-    // an instance field let the GC collect the procedure under it
-    // (MessageOnlyHostBugNotes.md). Static, it is never collected.
     private static readonly NativeMethods.WndProc WndProcDelegate = WndProc;
 
     private bool _disposed;

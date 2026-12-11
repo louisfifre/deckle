@@ -11,43 +11,24 @@ public sealed class DeckleShellSource : DeckleEventSource
     private DeckleShellSource() { }
 
     public const int EvtMessageOnlyHostCreated      = 1;
-    // 2 retired.
     public const int EvtAutostartEnableSkipped      = 3;
     public const int EvtAutostartEnableFailedAcl    = 4;
     public const int EvtAutostartEnabled            = 5;
     public const int EvtAutostartEnabledDetail      = 6;
-    // 7 retired.
     public const int EvtAutostartDisableSkipped     = 8;
     public const int EvtAutostartDisabled           = 9;
-    // 10 retired.
-    // 11 retired.
     public const int EvtHotkeyRegistered            = 12;
     public const int EvtHotkeyLayoutChange          = 13;
-    // 14 retired.
-    // Id 15 is retired; never reuse it.
     public const int EvtElevatedStartupEnabled      = 16;
-    // 17 retired.
     public const int EvtElevatedStartupDisabled     = 18;
-    // 19 retired.
-    // 20 retired.
-    // IDs are public in the ETW manifest; never reuse an id.
-    // 21 retired.
+    // Event IDs are public in the ETW manifest; never reuse an id after deleting an event.
     public const int EvtAutostartEnableFailedAclDetail    = 22;
-    // 23 retired.
-    // 24 retired.
-    // 25 retired.
-    // 26 retired.
-    // 27 retired.
-    // 28 retired.
     public const int EvtHotkeyReregisterFailedDetail      = 29;
     public const int EvtCursorSignalArmed                  = 30;
-    // 31 retired.
-    // 32 retired.
     public const int EvtTrayIconHostCreated                = 33;
     public const int EvtTaskbarRecreated                   = 34;
     public const int EvtTrayIconReaddAttempt               = 35;
     public const int EvtTrayIconRestored                   = 36;
-    // 37 retired.
     public const int EvtAutostartProbeFailed               = 38;
     public const int EvtAutostartEnableFailed              = 39;
     public const int EvtAutostartDisableFailed             = 40;
@@ -66,7 +47,6 @@ public sealed class DeckleShellSource : DeckleEventSource
     public const int EvtMessageOnlyHostDestroyed           = 53;
     public const int EvtCursorSignalDisarmed               = 54;
     public const int EvtTrayIconHostDestroyed              = 55;
-    // 56 retired.
     public const int EvtTrayIconFallback                   = 57;
     public const int EvtSessionEndAsked                    = 58;
     public const int EvtSessionEnding                      = 59;
@@ -79,8 +59,6 @@ public sealed class DeckleShellSource : DeckleEventSource
     public const int EvtScreenSaverDismissFailed           = 66;
     public const int EvtInputDesktopSwitched               = 67;
 
-    // Every switch of the input desktop, as read when its event arrives;
-    // desktop is "" when it could not be read.
     [Event(EvtInputDesktopSwitched,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -90,9 +68,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtInputDesktopSwitched, desktop, secure, follow);
     }
 
-    // ── Hotkeys over the screen saver ───────────────────────────────────
-
-    // thread_id pairs it with ScreenSaverHotkeysReturned.
     [Event(EvtScreenSaverHotkeysFollowed,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -103,7 +78,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScreenSaverHotkeysFollowed, thread_id, held, failed);
     }
 
-    // reason (closed vocabulary): screen_saver_ended | rebind | dispose.
     [Event(EvtScreenSaverHotkeysReturned,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -114,9 +88,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScreenSaverHotkeysReturned, thread_id, reason);
     }
 
-    // step (closed vocabulary): desktop_switch_hook | open_desktop |
-    // set_thread_desktop | create_window. The hotkeys stay on the main
-    // desktop and work everywhere but over the screen saver.
     [Event(EvtScreenSaverHotkeysFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -126,7 +97,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScreenSaverHotkeysFailed, step, win32_error);
     }
 
-    // The hotkey still ran; the screen saver stays until the mouse moves.
     [Event(EvtScreenSaverDismissFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -136,10 +106,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtScreenSaverDismissFailed, win32_error);
     }
 
-    // ── Windows session end ─────────────────────────────────────────────
-
-    // Windows asks whether the session may end; Deckle always agrees.
-    // reason (closed vocabulary): logoff | shutdown | close_app.
     [Event(EvtSessionEndAsked,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -149,8 +115,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionEndAsked, reason, critical);
     }
 
-    // The last line of a run that Windows ended: a log that stops here says
-    // why. The sinks are drained right after it.
     [Event(EvtSessionEnding,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -170,7 +134,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionEndCancelled, reason);
     }
 
-    // The drain threw; the session ends anyway.
     [Event(EvtSessionEndFlushFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -180,10 +143,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionEndFlushFailed, ex_type, ex_message);
     }
 
-    // ── Tray icon ───────────────────────────────────────────────────────
-
-    // Both long: a (long, uint) pair lands on the WriteEvent(long, long)
-    // overload and the payload no longer matches the declared types.
     [Event(EvtTrayIconHostCreated,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -211,7 +170,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTaskbarRecreated);
     }
 
-    // One row per attempt; the incident is the Warning below, once.
     [Event(EvtTrayIconReaddAttempt,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -221,7 +179,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayIconReaddAttempt, attempt, max_attempts, outcome, error);
     }
 
-    // Closes the sequence a refused first add or a TaskbarCreated opened.
     [Event(EvtTrayIconRestored,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -232,8 +189,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayIconRestored);
     }
 
-    // win32_error is the shell's refusal on the last attempt of the sequence.
-    // The owner window stays alive, so the next TaskbarCreated tries again.
     [Event(EvtTrayIconRestoreFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -243,8 +198,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayIconRestoreFailed, attempts, win32_error);
     }
 
-    // The first add at startup was refused: the re-add sequence takes over,
-    // and TrayIconRestored or TrayIconRestoreFailed closes it.
     [Event(EvtTrayIconAddRefused,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -254,12 +207,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTrayIconAddRefused, win32_error);
     }
 
-    // The tray shows the generic application icon instead of Deckle's own.
-    // state: idle, recording, idle_incident or recording_incident (the icon
-    // asked for, the last two carrying the dot of an open user incident).
-    // reason: asset_missing (the
-    // .ico is not next to the exe) or load_failed (the file is there but
-    // Windows refused it; win32_error says why, 0 when the file is missing).
     [Event(EvtTrayIconFallback,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -268,8 +215,6 @@ public sealed class DeckleShellSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtTrayIconFallback, state, reason, win32_error);
     }
-
-    // ── Message-only host ───────────────────────────────────────────────
 
     [Event(EvtMessageOnlyHostCreated,
            Level = EventLevel.Verbose,
@@ -289,8 +234,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMessageOnlyHostDestroyed, hwnd);
     }
 
-    // ── Cursor movement signal ──────────────────────────────────────────
-
     [Event(EvtCursorSignalArmed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -309,8 +252,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtCursorSignalDisarmed, hwnd);
     }
 
-    // stage: "subclass" (SetWindowSubclass) or "raw_input"
-    // (RegisterRawInputDevices), the call that refused.
     [Event(EvtCursorSignalRegistrationFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -319,8 +260,6 @@ public sealed class DeckleShellSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtCursorSignalRegistrationFailed, stage, win32_error);
     }
-
-    // ── Autostart (HKCU\Run) ────────────────────────────────────────────
 
     [Event(EvtAutostartProbeFailed,
            Level = EventLevel.Warning,
@@ -331,7 +270,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAutostartProbeFailed, ex_type, ex_message);
     }
 
-    // No Verbose mirror: the only cause is an empty Environment.ProcessPath.
     [Event(EvtAutostartEnableSkipped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -413,8 +351,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtAutostartDisableFailed, ex_type, ex_message);
     }
 
-    // ── Elevated startup (Task Scheduler) ───────────────────────────────
-
     [Event(EvtElevatedStartupEnabled,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -424,8 +360,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtElevatedStartupEnabled);
     }
 
-    // reason: program_path_unknown, schtasks_failed (exit_code set),
-    // uac_declined, exception. The fields a reason does not use stay 0 or "".
     [Event(EvtElevatedStartupEnableFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -444,8 +378,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtElevatedStartupDisabled);
     }
 
-    // Same reason vocabulary as ElevatedStartupEnableFailed, without
-    // program_path_unknown.
     [Event(EvtElevatedStartupDisableFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -464,8 +396,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtElevatedStartupProbeFailed, ex_type, ex_message);
     }
 
-    // The task exists but its XML did not parse, so the toggle reads off even
-    // though a task named Deckle may still start the app at logon.
     [Event(EvtElevatedStartupTaskUnreadable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -484,11 +414,7 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtElevatedStartupTempNotDeleted, path, ex_type, ex_message);
     }
 
-    // ── Hotkeys ─────────────────────────────────────────────────────────
-
-    // Without the WM_HOTKEY subclass no chord reaches the app, whatever the
-    // registrations say. SetWindowSubclass documents no GetLastError, so
-    // win32_error may read 0.
+    // SetWindowSubclass documents no GetLastError, so win32_error may read 0.
     [Event(EvtHotkeySubclassFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -499,7 +425,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHotkeySubclassFailed, win32_error);
     }
 
-    // Both long for the reason given on TrayIconHostCreated.
     [Event(EvtHotkeyVkResolveFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -519,8 +444,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHotkeyRegistered, id, scancode, vk, hkl);
     }
 
-    // The counterpart of HotkeyRegistered, on a rebind, a layout change and
-    // Dispose, so the set held at any moment reads off the log.
     [Event(EvtHotkeyUnregistered,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -530,8 +453,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHotkeyUnregistered, id);
     }
 
-    // The chord stays held; the next registration pass reports it as a
-    // failure with this same error.
     [Event(EvtHotkeyReleaseFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -550,7 +471,6 @@ public sealed class DeckleShellSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHotkeyLayoutChange);
     }
 
-    // win32_error is the first failure's; the Verbose detail lists them all.
     [Event(EvtHotkeyReregisterFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
