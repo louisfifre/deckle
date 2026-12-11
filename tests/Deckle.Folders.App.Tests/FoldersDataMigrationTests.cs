@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.App.Tests;
 
-// The one-time move of the data the app kept under its old code name. Each
-// test builds a suite root in a temp folder and reads what the move left.
 [Trait("Category", "unit")]
 public sealed class FoldersDataMigrationTests : IDisposable
 {
@@ -131,8 +129,6 @@ public sealed class FoldersDataMigrationTests : IDisposable
         Write(Apps("atelier", "settings.json"), "root");
         Write(Apps("atelier", "modules", "atelier", "a.json"), "model");
 
-        // The seam stands in for a handle opened on the module folder between
-        // the two moves, which a real file lock cannot reproduce on its own.
         FoldersDataMigrationResult result = FoldersDataMigration.Run(_suite, (from, to) =>
         {
             if (from.EndsWith(Path.Combine("modules", "atelier"), StringComparison.Ordinal))

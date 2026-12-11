@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Folders.App.Tests;
 
-// What keeps Deckle Folders apart from the published Deckle: its identity decides
-// the data root, the log folder and the resident mutex, and its composition
-// carries Deckle Folders alone.
 [Trait("Category", "unit")]
 public sealed class FoldersAppIdentityTests
 {
@@ -47,7 +44,6 @@ public sealed class FoldersAppIdentityTests
         Assert.Empty(host.Descriptors);
     }
 
-    // The host builds no window until one is asked for, so none of these runs.
     private sealed class NoWindowServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create) => throw new NotSupportedException();
