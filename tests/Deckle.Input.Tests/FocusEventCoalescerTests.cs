@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Input.Tests;
 
-// Behavioral contract for the native focus boundary: one Windows transition
-// reaches consumers once, while a genuinely different target remains visible.
 [Trait("Category", "unit")]
 public sealed class FocusEventCoalescerTests
 {
