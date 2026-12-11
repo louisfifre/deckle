@@ -5,34 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Deckle Setup">
 
-    <!-- Mica backdrop is set in code-behind. The root Grid stays
-         transparent so DWM applies Mica through the window. -->
     <Grid>
         <Grid.Resources>
-            <!-- One column for the header, the page, the total band and the
-                 footer, so their edges line up at every width. 1000 is the
-                 content width the Settings pages cap at: below it the side
-                 margins stay at their 40 and the cards take the rest; above it
-                 the margins grow. -->
             <x:Double x:Key="SetupColumnMaxWidth">1000</x:Double>
         </Grid.Resources>
 
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />  <!-- TitleBar -->
-            <RowDefinition Height="*" />     <!-- Step rail + right-hand panel -->
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Same TitleBar as the Settings window, minus its commands: the wizard
-             has no search and no pane toggle. ExtendsContentIntoTitleBar, SetTitleBar
-             and the Tall height are set in code-behind. -->
         <TitleBar Grid.Row="0"
                   x:Name="AppTitleBar"
                   x:Uid="SetupTitleBar" />
 
-        <!-- The step rail. The pane is always open and carries no toggle, back
-             button, settings entry or search: its items are filled in code from the
-             steps the flow actually goes through (RefreshStepRail), and the
-             window, not the user, decides which of them can be invoked. -->
         <NavigationView Grid.Row="1"
                         x:Name="Nav"
                         PaneDisplayMode="Left"
@@ -42,14 +28,12 @@
                         IsSettingsVisible="False"
                         SelectionChanged="OnStepSelectionChanged">
 
-            <!-- The right-hand panel: step header, scrolling page, total band,
-                 footer. Only the page scrolls; the rest stays in place. -->
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />  <!-- Step header -->
-                    <RowDefinition Height="*" />     <!-- Page -->
-                    <RowDefinition Height="Auto" />  <!-- Total band -->
-                    <RowDefinition Height="Auto" />  <!-- Footer -->
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0"
@@ -67,10 +51,6 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
 
-                <!-- The one scrolling region. It spans the panel edge to edge and
-                     carries the side margins as its own padding, the way the
-                     Settings pages do: the scroll bar then runs in the right
-                     margin, never over a card's control. -->
                 <ScrollViewer x:Name="PageScroller"
                               Grid.Row="1"
                               Padding="40,8,40,16"
@@ -82,10 +62,6 @@
                            Navigated="OnPageNavigated" />
                 </ScrollViewer>
 
-                <!-- Fixed below the scrolling page: the total stays in view
-                     while the person scrolls the cards that change it. A page
-                     that has a total opens it (SetTotalEstimate); every
-                     navigation closes it first. -->
                 <InfoBar x:Name="TotalEstimateBar"
                          x:Uid="SetupTotalEstimateBar"
                          Grid.Row="2"

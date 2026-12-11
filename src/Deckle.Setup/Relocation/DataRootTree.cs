@@ -1,8 +1,5 @@
 namespace Deckle.Setup;
 
-// Copies a data tree while retaining an exact ledger of artifacts it created.
-// Rollback removes that ledger only, never an unrelated file that appeared in
-// the target concurrently. Uncopyable diagnostics may be shed; user data may not.
 internal sealed class DataRootTree : IDataRootCopier
 {
     private readonly List<string> _createdFiles = [];
@@ -10,8 +7,6 @@ internal sealed class DataRootTree : IDataRootCopier
     private readonly HashSet<string> _createdDirectories = new(StringComparer.OrdinalIgnoreCase);
     private readonly Func<string, string, bool>? _copyFile;
 
-    // Why the last copy attempt was refused, so the error that stops the move
-    // can say it; null when the attempt succeeded or the copier gave no cause.
     private Exception? _lastCopyFailure;
 
     public DataRootTree() { }
@@ -56,8 +51,6 @@ internal sealed class DataRootTree : IDataRootCopier
                     continue;
                 }
 
-                // The error type and code, never the OS text: that text repeats
-                // an absolute path, and this message reaches the log.
                 string cause = _lastCopyFailure is { } failure
                     ? $": {failure.GetType().Name} 0x{failure.HResult:X8}"
                     : "";
@@ -104,7 +97,6 @@ internal sealed class DataRootTree : IDataRootCopier
             try { Directory.Delete(directory, recursive: false); }
             catch (Exception ex)
             {
-                // Foreign or still-open content is deliberately spared.
                 DeckleSetupSource.Log.BestEffortFailedDetail(
                     "rollback_directory", directory, ex.GetType().Name, ex.Message);
             }
@@ -150,9 +142,6 @@ internal sealed class DataRootTree : IDataRootCopier
         }
         catch (Exception copyEx)
         {
-            // The caller retries once, then sheds or throws. A required file's
-            // error carries the cause (_lastCopyFailure); this trace keeps the
-            // full detail of every attempt for whoever raises the verbosity.
             _lastCopyFailure = copyEx;
             DeckleSetupSource.Log.BestEffortFailedDetail(
                 "copy_file", source, copyEx.GetType().Name, copyEx.Message);
@@ -163,7 +152,6 @@ internal sealed class DataRootTree : IDataRootCopier
             }
             catch (Exception deleteEx)
             {
-                // Still in the ledger, so RollBack retries the delete.
                 DeckleSetupSource.Log.BestEffortFailedDetail(
                     "delete_partial", partial, deleteEx.GetType().Name, deleteEx.Message);
             }
@@ -189,8 +177,6 @@ internal sealed class DataRootTree : IDataRootCopier
                 if (IsSheddable(relative)) continue;
                 throw new IOException($"Required data entry '{relative}' is a reparse point.");
             }
-            // A file that vanished between enumeration and measurement simply
-            // has nothing to copy; the live app's log rotation does this.
             try { total += new FileInfo(file).Length; }
             catch (FileNotFoundException) { }
             catch (DirectoryNotFoundException) { }
@@ -209,8 +195,6 @@ internal sealed class DataRootTree : IDataRootCopier
             foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                // The listing can name an entry the live app has since removed
-                // (log rotation does); one that is gone has nothing to copy.
                 FileAttributes attributes;
                 try { attributes = File.GetAttributes(entry); }
                 catch (FileNotFoundException) { continue; }

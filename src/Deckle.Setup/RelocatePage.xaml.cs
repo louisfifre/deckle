@@ -14,16 +14,6 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// Moves the data root as a transaction: recheck the target drive's space, copy
-// the whole tree, flip DECKLE_DATA_ROOT, then relaunch the plain app with
-// `--cleanup-data <old root>`. Order matters: prepare beside, then switch, then
-// clean; the origin is removed only by the relaunched process, once nothing
-// holds it.
-//
-// Runs in the dedicated `--relocate-data` process, whose only open handles
-// under the source are its own log sinks. Files that still refuse to copy (in
-// practice the diagnostics this process is writing) are skipped and counted
-// rather than failing the move: logs are shed, user data is not.
 public sealed partial class RelocatePage : Page
 {
     private SetupWindow? _setup;
@@ -50,8 +40,6 @@ public sealed partial class RelocatePage : Page
         setup.SetBackEnabled(false);
         setup.SetNextEnabled(false);
         setup.SetNextVisible(false);
-        // The shell Cancel aborts the copy; the partial target is removed and
-        // the old root stays the live one (the App relaunches plain on false).
         setup.SetCancelVisible(true);
 
         RetryButton.Content = Loc.Get("Setup_Deploy_Retry");
@@ -69,8 +57,6 @@ public sealed partial class RelocatePage : Page
         _ = RelocateAsync();
     }
 
-    // ── Orchestration ─────────────────────────────────────────────────────────
-
     private async Task RelocateAsync()
     {
         if (_setup is null || _context is null) return;
@@ -79,7 +65,6 @@ public sealed partial class RelocatePage : Page
         string source = Path.GetFullPath(AppPaths.UserDataRoot);
         string target = Path.GetFullPath(_context.DataDirectory);
 
-        // One id per attempt: a Retry is a new attempt with its own start and end.
         string workId = WorkId.Next();
         string step = "check";
         bool committed = false;
@@ -91,8 +76,6 @@ public sealed partial class RelocatePage : Page
             DeckleSetupSource.Log.RelocateStarted(workId);
             DeckleSetupSource.Log.RelocateStartedDetail(source, target, required);
 
-            // The authoritative space gate — the Settings pre-check ran in
-            // another process, minutes may have passed.
             var drive = new DriveInfo(Path.GetPathRoot(target)!);
             if (drive.AvailableFreeSpace < required)
             {
@@ -104,10 +87,6 @@ public sealed partial class RelocatePage : Page
                 return;
             }
 
-            // The app that spawned us is exiting right now, its sinks still
-            // flushing into the source — absorb that latency so the copy never
-            // snapshots files mid-write. Another Deckle still alive after the
-            // window is a genuine block, surfaced retryable.
             step = "gate";
             string exeDir = Path.GetDirectoryName(Environment.ProcessPath!)!;
             string[] running = RunningProcesses.FromFolder(exeDir);
@@ -147,13 +126,10 @@ public sealed partial class RelocatePage : Page
         }
         catch (OperationCanceledException)
         {
-            // DataRootRelocator already rolled back every pre-handoff change.
             DeckleSetupSource.Log.RelocateCancelled(workId, step);
         }
         catch (Exception ex)
         {
-            // The child owns the target after a successful handoff. A local UI
-            // or logging failure must not report the committed move as failed.
             if (committed) return;
             Fail(workId, step, "threw", ex, ex.Message);
         }
@@ -168,8 +144,6 @@ public sealed partial class RelocatePage : Page
         ErrorBar.Message = Loc.Format("Setup_Relocate_Failed_Format", display);
         ErrorBar.IsOpen = true;
     }
-
-    // ── UI helpers ────────────────────────────────────────────────────────────
 
     private void OnCopyProgress(long copied, long total)
     {

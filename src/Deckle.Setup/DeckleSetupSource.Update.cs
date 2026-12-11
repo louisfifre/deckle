@@ -5,8 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── In-app updater ────────────────────────────────────────────────────────
-
     [Event(EvtUpdateUpToDate,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -37,8 +35,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtUpdateCheckDetail, installed, latest, newer);
     }
 
-    // status is the HTTP status when the server answered, 0 when it never did
-    // (offline, DNS, TLS): the two call for different readings.
     [Event(EvtUpdateCheckFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -59,10 +55,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtUpdateCheckSkippedDetail, reason);
     }
 
-    // The download is the update pipeline of this run: start, completion and
-    // cancel go to the log, and a failure is an Error, which it keeps: the
-    // update does not happen. All four carry the work_id of one attempt (a retry
-    // is a new attempt), so a start with no end reads as abandoned.
     [Event(EvtUpdateDownloadStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -106,9 +98,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtUpdateDownloadCancelled, work_id, step);
     }
 
-    // reason names the failure; ex_type is empty when no exception was thrown
-    // (a download the shared Downloader reported failed, a payload without
-    // Deckle.exe), and ex_message then carries that report.
     [Event(EvtUpdateDownloadFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,

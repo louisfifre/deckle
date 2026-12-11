@@ -11,15 +11,6 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// The module selector, the wizard's first step. A module whose dependencies are
-// not all checked is greyed out until they are, and unchecking one expels its
-// dependents; the cascade lives in ModuleGraph, this page only renders the
-// selection it returns. Presence acts at the next boot, and the App restarts
-// after a successful run.
-//
-// Wording is keyed by module id from THIS module's resources (mirrored into
-// the root map for Loc), not from the described module's assembly: the
-// installer must be able to name a module whose DLLs are not on disk.
 public sealed partial class ModulesPage : Page
 {
     private SetupWindow? _setup;
@@ -27,8 +18,6 @@ public sealed partial class ModulesPage : Page
     private readonly Dictionary<string, SettingsCard> _cards = new(StringComparer.Ordinal);
     private HashSet<string> _selection = new(StringComparer.Ordinal);
 
-    // True while the cascade re-syncs the boxes, so the Checked/Unchecked
-    // handlers a sync fires do not cascade again.
     private bool _syncing;
 
     public ModulesPage()
@@ -54,10 +43,6 @@ public sealed partial class ModulesPage : Page
         setup.NextRequested += OnNextRequested;
 
         var catalog = ModuleRegistry.Modules;
-        // Seeded from the context, not from the saved presence: in install mode
-        // nothing is saved until Deploy, so re-reading presence on a Back from
-        // Folders or Choices would discard the selection made a page ago. The
-        // hosts already seed the context from presence.
         _selection = new HashSet<string>(
             ModuleGraph.WithoutUnmetDependencies(catalog, _setup.Context.SelectedModules),
             StringComparer.Ordinal);
@@ -72,8 +57,6 @@ public sealed partial class ModulesPage : Page
         if (_setup is not null) _setup.NextRequested -= OnNextRequested;
     }
 
-    // ── Cards ─────────────────────────────────────────────────────────────────
-
     private void BuildModuleCards(IReadOnlyList<ModuleDescriptor> catalog, SetupContext context)
     {
         ModulesList.Children.Clear();
@@ -87,8 +70,6 @@ public sealed partial class ModulesPage : Page
             box.Unchecked += (_, _) => OnBoxToggled(module.Id, isChecked: false);
             _boxes[module.Id] = box;
 
-            // The cost sits beside the checkbox, as Windows shows a size beside
-            // an optional feature, so the person weighs it where they decide.
             var cost = new TextBlock
             {
                 Text              = DescribeCost(context, module.Id),
@@ -114,11 +95,6 @@ public sealed partial class ModulesPage : Page
         }
     }
 
-    // Boxes follow the selection, and a card whose dependencies are not all
-    // checked is disabled as a whole, the way Windows Settings greys a setting
-    // that hangs on another. Greyed rather than hidden, unlike a settings page:
-    // this page is the catalogue, and a hidden module could not show what to
-    // check to get it. Its description already names what it requires.
     private void RenderSelection()
     {
         _syncing = true;
@@ -137,8 +113,6 @@ public sealed partial class ModulesPage : Page
         }
     }
 
-    // The module's own line, then what it needs: the dependency is named from the
-    // same labels the cards use, so the card and the cascade say the same thing.
     private static string DescribeModule(ModuleDescriptor module)
     {
         string description = Loc.Get($"Setup_Module_{module.Id}_Description");
@@ -171,8 +145,6 @@ public sealed partial class ModulesPage : Page
         SyncSelectionToContext();
     }
 
-    // The context mirrors the live selection so every estimate totals what the
-    // install step would actually run.
     private void SyncSelectionToContext()
     {
         if (_setup is null) return;
@@ -181,16 +153,10 @@ public sealed partial class ModulesPage : Page
         _setup.SetTotalEstimate(InstallPlan.DescribeTotal(_setup.Context));
     }
 
-    // ── Next ──────────────────────────────────────────────────────────────────
-
     private void OnNextRequested()
     {
         if (_setup is null) return;
 
-        // Install mode: the choice is NOT persisted from here — AppPaths froze
-        // on the default data root in this temp process, while the user may
-        // still pick a custom one on the next page. The Deploy step writes
-        // presence.json into the chosen root via ModulePresence.SaveUnder.
         if (_setup.Context.InstallMode)
         {
             _setup.Body.Navigate(typeof(FoldersPage), _setup);

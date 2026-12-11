@@ -30,9 +30,6 @@ internal interface IDataRootLauncher
     void Launch(string target, string source);
 }
 
-// Owns the commit boundary of a data-root move. A successful process handoff
-// commits the move; failures before that point restore the exact previous root
-// selection and remove only files created by the copy operation.
 internal sealed class DataRootRelocator(
     IDataRootCopier copier,
     IDataRootSelection selection,
@@ -59,17 +56,11 @@ internal sealed class DataRootRelocator(
             targetSelected = true;
             selection.Select(target);
 
-            // Nothing that can trigger rollback belongs after this call. Once
-            // the child process is created it owns the prepared target.
             launcher.Launch(target, source);
             return result;
         }
         catch (Exception failure)
         {
-            // Each undo step that fails is kept: the caller reads this one
-            // exception to learn what state the machine is left in (a root
-            // still selected, files still on disk), so dropping the second
-            // failure would hide half of it.
             var failures = new List<Exception> { failure };
             if (selectionCaptured && targetSelected)
             {

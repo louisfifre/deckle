@@ -6,8 +6,6 @@
 
     <StackPanel Spacing="16" VerticalAlignment="Center">
 
-        <!-- Local copy + registry integration: seconds of work with no byte
-             counts worth a determinate bar — marquee until handoff. -->
         <ProgressBar x:Name="DeployProgress" IsIndeterminate="True" />
 
         <TextBlock x:Name="StatusText"

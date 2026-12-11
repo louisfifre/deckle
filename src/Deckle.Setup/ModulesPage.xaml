@@ -5,9 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Page.Resources>
-        <!-- Applied to the cost text of the cards built in code: a ThemeResource
-             inside a Style follows light/dark live, which a brush read from the
-             resource dictionary in code would not. -->
         <Style x:Key="ModuleCostTextStyle"
                TargetType="TextBlock"
                BasedOn="{StaticResource BodyTextBlockStyle}">
@@ -15,9 +12,6 @@
         </Style>
     </Page.Resources>
 
-    <!-- One SettingsCard per catalogue module, built in code from
-         ModuleRegistry (BuildModuleCards) — the list is data, not layout. The
-         window scrolls it and holds the total below it. -->
     <StackPanel x:Name="ModulesList"
                 Spacing="{StaticResource SettingsCardSpacing}" />
 </Page>
