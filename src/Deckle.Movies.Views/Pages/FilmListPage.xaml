@@ -4,8 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Movies.Views">
 
-    <!-- The home page and each folder's page: a heading, what was found, then
-         the films. The list scrolls itself, so no ScrollViewer wraps the page. -->
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
     </Page.KeyboardAccelerators>
@@ -17,7 +15,6 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- The margin of a Windows Settings page title. -->
         <StackPanel Grid.Row="0" Margin="36,20,36,0">
             <TextBlock x:Name="HeadingText" Style="{StaticResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SummaryText"
@@ -33,7 +30,6 @@
                      Severity="Warning"
                      IsClosable="False"
                      IsOpen="False" />
-            <!-- A listing that threw: said, and F5 lists again. -->
             <InfoBar x:Name="ListingFailedBar"
                      x:Uid="ListingFailedBar"
                      Margin="24,12,24,0"
@@ -78,7 +74,6 @@
                       IsActive="False"
                       Visibility="Collapsed" />
 
-        <!-- No folder added yet. -->
         <StackPanel x:Name="NoFolderState"
                     Grid.Row="2"
                     HorizontalAlignment="Center"
@@ -107,7 +102,6 @@
             </Button>
         </StackPanel>
 
-        <!-- Folders added, no film in them. -->
         <TextBlock x:Name="NoFilmText"
                    Grid.Row="2"
                    HorizontalAlignment="Center"

@@ -4,27 +4,20 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Movies.Views;
 
-// The pane's input, heard once for all its items: the pointer over an item, or
-// the keyboard on it or on its button, shows the "..." button; the pane
-// opening shows the slots and closing hides them, after NavigationView's own
-// change is done.
 public sealed partial class MoviesWindow
 {
-    // Hooked from the first sync, which the constructor runs once the controls exist.
     private void HookPaneInputOnce()
     {
         if (_paneHooked) return;
         _paneHooked = true;
         FocusManager.GotFocus += OnFocusMoved;
         Closed += (_, _) => FocusManager.GotFocus -= OnFocusMoved;
-        // Handled too: an item handles the pointer it is pressed with.
         Nav.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnPanePointerMoved), true);
         Nav.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler(OnPanePointerLeft), true);
         Nav.PaneOpening += (_, _) => OnPaneTransition();
         Nav.PaneClosing += (_, _) => OnPaneTransition();
     }
 
-    // NavigationView's own change is done once the dispatcher gets to this.
     private void OnPaneTransition()
     {
         DispatcherQueue.TryEnqueue(() =>

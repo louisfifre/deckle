@@ -3,10 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- What the file of one film declares, read-only, in the manner of a
-         Windows Settings page that shows specifications (System > About):
-         a heading, then one card per section. The cards are built in code from
-         the FilmSheet, so nothing binds by reflection. -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
