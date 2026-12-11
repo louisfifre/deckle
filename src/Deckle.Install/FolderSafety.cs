@@ -1,15 +1,9 @@
 namespace Deckle.Install;
 
-// What the installer may touch in a folder the person picked. A picked folder can
-// be shared (C:\Tools, C:\Apps), so Deckle works in a "Deckle" folder of its own
-// under it, tests that it can write there before it clears anything, and on removal
-// takes only what it owns.
 public static class FolderSafety
 {
     public const string OwnFolderName = "Deckle";
 
-    // The folder Deckle installs into for a pick: the pick itself when it is already
-    // named Deckle, otherwise a Deckle folder below it.
     public static string OwnFolderUnder(string picked)
     {
         string full = Path.GetFullPath(picked).TrimEnd('\\', '/');
@@ -19,9 +13,6 @@ public static class FolderSafety
             : Path.Combine(full, OwnFolderName);
     }
 
-    // True when a file can be created and deleted in the folder (created if
-    // missing). Run before any wipe so a read-only pick fails before it empties
-    // anything.
     public static bool CanWrite(string folder)
     {
         string probe = Path.Combine(folder, $".deckle-write-test-{Guid.NewGuid():N}");
@@ -39,16 +30,11 @@ public static class FolderSafety
         }
     }
 
-    // Entries Deckle itself writes at the top of a data root (see AppPaths).
     private static readonly string[] OwnedFolders =
         ["backups", "recovery", "telemetry", "diagnostics", "models", "modules", "apps"];
     private static readonly string[] OwnedFilePrefixes =
         ["settings.json", "secrets.dat", "window-placement.json"];
 
-    // Removes a data root. A root named Deckle is Deckle's own and goes whole. Any
-    // other folder may be a shared one picked by an earlier version, so only the
-    // entries Deckle writes go, and the folder itself only once it is empty.
-    // Returns whether the root is gone.
     public static bool RemoveDataRoot(string root)
     {
         if (!Directory.Exists(root)) return true;
