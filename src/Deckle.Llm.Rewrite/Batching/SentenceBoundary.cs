@@ -1,26 +1,7 @@
 namespace Deckle.Llm.Rewrite;
 
-// Finds where the last complete sentence of a batch ends, so a batch never
-// sends half a sentence to the model. A model asked to rewrite "Je pense
-// que" alone either completes it with words the speaker never said or leaves
-// a fragment the next batch's rewrite cannot reattach; carrying the fragment
-// into the next batch gives the model the whole sentence once.
-//
-// A sentence ends on '.', '!', '?' or '…', optionally followed by closing
-// quotes, parentheses or brackets (» ” " ) ]). French typography puts a space
-// (regular, no-break or narrow no-break) before '»', so that one closer may
-// follow the terminator across such a space; the others must touch it, which
-// keeps an opening straight quote after a full stop from being read as a
-// closer. The boundary must then be followed by whitespace or the end of the
-// text: that keeps a decimal ("3.5") or a domain name ("deckle.app") from
-// cutting a sentence. An abbreviation followed by a space ("M. Dupont") still
-// reads as a boundary; the cost is one early cut, not lost text.
 internal static class SentenceBoundary
 {
-    // Returns the text up to and including its last sentence boundary, and
-    // the unfinished remainder after it (leading whitespace removed). When the
-    // text already ends on a boundary, or has no boundary at all, the whole
-    // text is Complete and Carry is empty.
     internal static (string Complete, string Carry) SplitUnfinishedTail(string text)
     {
         string body = text.TrimEnd();

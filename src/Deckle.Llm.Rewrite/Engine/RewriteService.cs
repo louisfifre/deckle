@@ -5,29 +5,10 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite;
 
-// ─── Rewrite service ─────────────────────────────────────────────────────────
-//
-// Owns what sits above the generation seam: the profile-driven request, the
-// provider lookup, the hard deadline, and the human-facing outcome of a
-// failure. The overlay feedback belongs to the service, not to whichever
-// engine happened to run, and so do the rewrite milestones: only the service
-// sees every exit path (no engine, a throw before the request, the deadline,
-// the caller's own cancellation), so every Started it writes has its end here.
-//
-// Call it from a background thread: the engines block, and
-// .GetAwaiter().GetResult() inside them is safe there (no synchronization
-// context on those threads).
-
 public interface IRewriteService
 {
     GenerationResult Rewrite(string text, RewriteProfile profile);
 
-    /// <summary>Rewrites one batch of a dictation sent in several. Same
-    /// outcome as <see cref="Rewrite"/>; the difference is what the provider
-    /// is asked to remember: the next batch sends the same profile prompt
-    /// within the minute, so a provider that caches prompts keeps this one
-    /// and bills the next batches a fraction of it. A service with nothing
-    /// to cache rewrites the batch as it would a whole dictation.</summary>
     GenerationResult RewriteBatch(string text, RewriteProfile profile) => Rewrite(text, profile);
 
     GenerationResult RewriteParagraph(string paragraph, CancellationToken cancellationToken);
@@ -35,34 +16,23 @@ public interface IRewriteService
 
 public class RewriteService : IRewriteService
 {
-    // The resource subtree that holds these strings. The engine compiles no
-    // .resw: its strings ship with the project that presents it,
-    // Deckle.Llm.Rewrite.Views, so this names that assembly's PRI subtree. A
-    // string, not a project reference: the engine never loads the Views.
     private const string Module = "Deckle.Llm.Rewrite.Views";
 
     readonly IGenerationEngineResolver _engines;
     readonly Func<string, LlmProvider?> _findProvider;
 
-    /// <summary>The production service: engines resolved from the provider
-    /// list the Settings page edits, keys read from the default vault.</summary>
     public RewriteService()
         : this(() => LlmSettingsService.Instance.Current.Providers) { }
 
-    // The resolver and the lookup read the same list, so the provider a
-    // failure message names is the one the engine was built from.
     RewriteService(Func<IReadOnlyList<LlmProvider>> providers)
         : this(LlmProviderEngines.CreateDefault(providers), id => FindProvider(providers(), id)) { }
 
-    /// <param name="findProvider">Looks a provider up by id so a failure
-    /// message can name it; without it the message says "The provider".</param>
     public RewriteService(IGenerationEngineResolver engines, Func<string, LlmProvider?>? findProvider = null)
     {
         _engines = engines;
         _findProvider = findProvider ?? (_ => null);
     }
 
-    // Same match as LlmProviderEngines.Resolve: exact Id, first wins.
     static LlmProvider? FindProvider(IReadOnlyList<LlmProvider> providers, string id)
     {
         foreach (var p in providers)
@@ -72,12 +42,9 @@ public class RewriteService : IRewriteService
         return null;
     }
 
-    // The caller word every rewrite milestone carries.
     const string TranscriptCaller = "transcript";
     const string ParagraphCaller  = "paragraph";
 
-    // The protocol behind a provider: a provider added in Settings carries a
-    // generated id that says nothing on its own.
     static string EngineName(IGenerationEngine engine) => engine switch
     {
         OllamaEngine           => "ollama",
@@ -86,8 +53,6 @@ public class RewriteService : IRewriteService
         _                      => engine.GetType().Name,
     };
 
-    // Why the resolver gave no engine, as a fixed word. Without an injected
-    // lookup every named provider reads as provider_missing.
     string UnresolvedReason(string providerId)
     {
         if (string.IsNullOrWhiteSpace(providerId)) return "no_provider";
@@ -97,27 +62,14 @@ public class RewriteService : IRewriteService
         return "unresolved";
     }
 
-    // ── Interactive incident ────────────────────────────────────────────
-    //
-    // The paragraph rewrite runs on every pause in typing. When the
-    // server is down each one would fail, and one Warning per paragraph would
-    // bury the log under a single cause. So the first failure (or
-    // unresolved provider) opens one incident with a Warning, the repeats
-    // stay Verbose, and the next success closes it with one Informational
-    // recovery. The transcript path keeps one Warning per take: each of its
-    // failures shows the user an overlay of its own.
-
     readonly object _incidentLock = new();
     int _interactiveFailures;
 
-    // Counts this failure into the incident; 1 means it opens the incident.
     int CountInteractiveFailure()
     {
         lock (_incidentLock) return ++_interactiveFailures;
     }
 
-    // Closes the incident; returns how many failures it held, 0 when none
-    // was open.
     int CloseInteractiveIncident()
     {
         lock (_incidentLock)
@@ -128,16 +80,9 @@ public class RewriteService : IRewriteService
         }
     }
 
-    // A whole dictation is one call: the next one rarely comes within the
-    // cache's five minutes, and a cache write costs a quarter more than a
-    // plain call, so nothing is cached.
     public GenerationResult Rewrite(string text, RewriteProfile profile) =>
         Rewrite(text, profile, PromptCacheScope.None);
 
-    // Measured on 2026-11-11 with the benchmark's cache-probe: three batches
-    // sent one after the other cost a third less than without the cache
-    // (Sonnet 5.5, a prompt of 3,000 tokens), the first writing the prompt and
-    // the next two reading it.
     public GenerationResult RewriteBatch(string text, RewriteProfile profile) =>
         Rewrite(text, profile, PromptCacheScope.SystemPrompt);
 
@@ -164,10 +109,6 @@ public class RewriteService : IRewriteService
             return default;
         }
 
-        // Started before the engine runs, so a failure the engine raises
-        // before any request (a missing key) still closes a rewrite it opened.
-        // One work_id pairs this start with whichever end follows: the
-        // completion, the timeout or the failure.
         string workId = WorkId.Next();
         DeckleLlmSource.Log.TranscriptRewriteStarted(
             profile.ProviderId, EngineName(engine), profile.Model, workId);
@@ -181,7 +122,7 @@ public class RewriteService : IRewriteService
                 UserText:      text,
                 Label:         profile.Name,
                 Temperature:   profile.Temperature,
-                NumCtx:        profile.NumCtxK * 1024,   // stored in K
+                NumCtx:        profile.NumCtxK * 1024,
                 TopP:          profile.TopP,
                 RepeatPenalty: profile.RepeatPenalty,
                 Cache:         cache,
@@ -191,7 +132,6 @@ public class RewriteService : IRewriteService
             DeckleLlmSource.Log.TranscriptRewriteCompleted(profile.ProviderId, sw.ElapsedMilliseconds, workId);
             if (result.StoppedForLength)
             {
-                // The text is kept: the person is told its end is missing.
                 DeckleLlmSource.Log.RewriteStoppedForLength(
                     TranscriptCaller, profile.ProviderId, profile.Model,
                     result.Text?.Length ?? 0, workId);
@@ -211,7 +151,6 @@ public class RewriteService : IRewriteService
             DeckleLlmSource.Log.RewriteTimeout(
                 TranscriptCaller, profile.ProviderId, profile.Model,
                 sw.ElapsedMilliseconds, GenerationDeadline.HardCap.TotalSeconds, workId);
-            // severity 1 = Warning, role 1 = Overlay.
             DeckleLlmSource.Log.UserFeedbackEmitted(
                 severity: 1,
                 title:    Loc.GetFrom(Module, "RewriteTimeout_Title"),
@@ -239,9 +178,6 @@ public class RewriteService : IRewriteService
         }
     }
 
-    /// <summary>Runs the fixed paragraph-retaille contract. Unlike transcript
-    /// rewriting, failures stay silent at the UI boundary: an interactive
-    /// suggestion is optional and the caller simply offers nothing.</summary>
     public GenerationResult RewriteParagraph(
         string paragraph,
         CancellationToken cancellationToken)
@@ -253,11 +189,6 @@ public class RewriteService : IRewriteService
             () => ParagraphRewrite.BuildRequest(paragraph, ParagraphRewrite.Model),
             cancellationToken);
 
-    // The shared body of the interactive rewrites. Failures stay silent at
-    // the UI boundary (an interactive suggestion is optional, the caller
-    // simply offers nothing) but not in the log: see the incident above.
-    // The request is built inside the try, as it was before, so a throw
-    // while building it is a failure like any other.
     GenerationResult RewriteInteractive(
         string caller,
         string providerId,
@@ -289,10 +220,6 @@ public class RewriteService : IRewriteService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // A keystroke that made the request stale: expected, so no
-            // Warning, but the rewrite this method started still gets its
-            // end. A cancellation says nothing about the server, so the
-            // incident stays as it was.
             sw.Stop();
             DeckleLlmSource.Log.RewriteCancelled(caller, providerId, sw.ElapsedMilliseconds);
             return default;

@@ -2,19 +2,13 @@ using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
 
-/// <summary>Asks whether the paragraph rewrite can run on this PC. Never
-/// throws except for the caller's own cancellation.</summary>
 public interface IParagraphRewriteProbe
 {
     Task<ParagraphRewriteAvailability> ProbeAsync(CancellationToken cancellationToken);
 }
 
-// The local probe: one GET of Ollama's model list on the provider's address,
-// nothing is generated and nothing leaves the machine.
 public sealed class OllamaParagraphRewriteProbe : IParagraphRewriteProbe
 {
-    // Short on purpose: a local answer comes in milliseconds, and a probe
-    // that hangs must not hold the next one.
     static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
 
     public delegate Task<IReadOnlyList<string>> ListModelNames(string endpoint, CancellationToken cancellationToken);
@@ -31,8 +25,6 @@ public sealed class OllamaParagraphRewriteProbe : IParagraphRewriteProbe
         _list = list;
     }
 
-    /// <summary>The provider the paragraph rewrite sends to, when it can be
-    /// used at all.</summary>
     public static LlmProvider? FindProvider(IReadOnlyList<LlmProvider> providers)
     {
         foreach (LlmProvider provider in providers)
@@ -61,8 +53,6 @@ public sealed class OllamaParagraphRewriteProbe : IParagraphRewriteProbe
         }
         catch
         {
-            // Refused, timed out, not HTTP: all the same answer for a person,
-            // Ollama is not there. The state change is logged by the monitor.
             return ParagraphRewriteAvailability.OllamaUnreachable;
         }
 

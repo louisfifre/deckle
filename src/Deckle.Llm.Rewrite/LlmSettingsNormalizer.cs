@@ -4,23 +4,8 @@ using System.Linq;
 
 namespace Deckle.Llm.Rewrite;
 
-// ── LlmSettingsNormalizer ─────────────────────────────────────────────────
-//
-// Keeps the LlmSettings graph well formed. It runs as the post-load hook of
-// LlmSettingsService's JsonSettingsStore (returning true flushes the repair to
-// disk) and on fresh defaults, which carry no profile ids:
-//   - fill missing stable profile ids;
-//   - keep the dictation steps well formed, a first step included
-//     (NormalizeDictation).
-//
-// **Never clears a step's profile.** A step whose profile no longer exists
-// stays untouched, so the person can repair it on the page, and is skipped at
-// selection. The delete-cascade lives in RemoveProfileFromSteps, which the
-// Profiles section runs **before** the profile is removed.
 public static class LlmSettingsNormalizer
 {
-    /// <summary>Every repair in order; the postLoadMigration hook of the
-    /// settings store, and what a reset runs on fresh defaults.</summary>
     public static bool Apply(LlmSettings s)
     {
         bool master = FoldMasterSwitch(s);
@@ -29,10 +14,6 @@ public static class LlmSettingsNormalizer
         return master || profiles || dictation;
     }
 
-    // The master switch is gone (LlmSettings.Enabled): a file that had it off
-    // rewrote no dictation, so "Rewrite dictations" goes off with it and the
-    // person finds their dictations as they left them. On, it changed
-    // nothing. Either way it is cleared, so the next write drops it.
     public static bool FoldMasterSwitch(LlmSettings s)
     {
         if (s.Enabled is not { } enabled) return false;
@@ -41,10 +22,6 @@ public static class LlmSettingsNormalizer
         return true;
     }
 
-    // A profile about to be removed leaves the steps: a later step that names
-    // it goes with it, since a step left behind would hold a length nobody can
-    // see the use of; the first step, which always exists, takes the first
-    // profile that stays (none when it was the last one).
     public static void RemoveProfileFromSteps(LlmSettings s, string removedId)
     {
         List<RewriteStep> steps = s.Dictation.Steps;
@@ -55,20 +32,6 @@ public static class LlmSettingsNormalizer
             steps[0].ProfileId = s.Profiles.FirstOrDefault(p => p.Id != removedId)?.Id ?? "";
     }
 
-    // ── Dictation steps ──────────────────────────────────────────────────────
-
-    // Keeps the steps well formed:
-    //   - a first step always exists, with a profile (the first one when it
-    //     names none);
-    //   - every length on its grain and within range (the first may be 0,
-    //     from the beginning); each later step strictly above the one before,
-    //     a step landing on or below its neighbour moving just above it rather
-    //     than being dropped; only a step pushed past the maximum is lost;
-    //   - the later steps sorted by length, the first one staying first;
-    //   - every block size on its grain and within its bounds, the default
-    //     one where none was set.
-    // A step whose profile no longer exists stays, and is skipped when a
-    // dictation picks its step, as the ladder's were.
     public static bool NormalizeDictation(LlmSettings s)
     {
         bool changed = false;

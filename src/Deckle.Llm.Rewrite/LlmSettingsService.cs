@@ -3,9 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Llm.Rewrite;
 
-// ── LlmSettingsService ────────────────────────────────────────────────────
-//
-// Module-local persistence for LlmSettings, in this module's own file.
 public sealed class LlmSettingsService
 {
     private static readonly Lazy<LlmSettingsService> _instance = new(() => new LlmSettingsService());
