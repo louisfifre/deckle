@@ -10,12 +10,12 @@ public sealed class ClaudeStructuredReplyTests
 {
     const string Schema = """{"type":"object","properties":{"a":{"type":"string"}},"required":["a"],"additionalProperties":false}""";
 
-    static MessageCreateParams Build(string? schema, int? cap)
+    static MessageCreateParams Build(string? schema, int? cap, int maxTokens = 1_000)
     {
         var request = new GenerationRequest(
             Model: "claude-sonnet-5-5", SystemPrompt: "prompt", UserText: "text", Label: "test",
             JsonSchema: schema, MaxOutputTokens: cap);
-        return ClaudeEngine.BuildParameters(request, ClaudeEngine.ReasoningFor(request.Model, request.Reasoning));
+        return ClaudeEngine.BuildParameters(request, ClaudeEngine.ReasoningFor(request.Model, request.Reasoning), maxTokens);
     }
 
     [Fact]
@@ -31,17 +31,14 @@ public sealed class ClaudeStructuredReplyTests
     }
 
     [Fact]
-    public void TheRequestsCapReplacesTheDefaultCap()
+    public void BuildParametersSendsTheMaxTokensItIsGiven()
     {
-        Assert.Equal(2048, Build(Schema, 2048).MaxTokens);
+        Assert.Equal(2048, Build(Schema, null, 2048).MaxTokens);
     }
 
     [Fact]
-    public void WithoutSchemaNorCapTheRequestCarriesNoFormatAndTheDefaultCap()
+    public void WithoutSchemaTheRequestCarriesNoFormat()
     {
-        MessageCreateParams parameters = Build(null, null);
-
-        Assert.Null(parameters.OutputConfig!.Format);
-        Assert.Equal(16_000, parameters.MaxTokens);
+        Assert.Null(Build(null, null).OutputConfig!.Format);
     }
 }
