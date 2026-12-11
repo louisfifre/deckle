@@ -1,5 +1,3 @@
-// TrayMenuHost — the menu items built from the entries, and their state at each open.
-
 using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,13 +6,6 @@ namespace Deckle.Shell.TrayMenu;
 
 public sealed partial class TrayMenuHost
 {
-    // Command items are pure native MenuFlyoutItems: no Style or Template
-    // override, no forced Height. The framework owns hover, radius, inset,
-    // foreground, DPI scaling and cell height. A toggle is a TraySwitchMenuItem,
-    // the same row with an on/off pill at its right edge; not a
-    // ToggleMenuFlyoutItem, whose check-mark column would push every other
-    // item of the menu to the right (see TraySwitchMenuItem). A click flips
-    // the module and closes the menu, as in any menu.
     private void BuildItems()
     {
         _flyout.Items.Clear();
@@ -38,8 +29,6 @@ public sealed partial class TrayMenuHost
         DeckleShellTrayMenuSource.Log.FlyoutBuilt(_flyout.Items.Count);
     }
 
-    // An item hides the menu BEFORE invoking: hiding the anchor hands
-    // activation back to the window the user was in.
     private MenuFlyoutItem CreateCommandItem(TrayMenuCommand command)
     {
         var item = new MenuFlyoutItem { Text = command.Label() };
@@ -66,9 +55,6 @@ public sealed partial class TrayMenuHost
         return item;
     }
 
-    // Reflects module and engine state at each open: a command label may
-    // follow a state (Record / Stop recording), and a toggle's pill follows
-    // its module's Enabled flag, which its Settings page can change meanwhile.
     private void SyncItems()
     {
         foreach (var (entry, item) in _items)
@@ -85,13 +71,6 @@ public sealed partial class TrayMenuHost
         }
     }
 
-    // Narrow density (32 DIP items, the Windows 11 mouse target) from the
-    // first open. The framework starts items at DefaultPadding (40 DIP) and
-    // only switches to NarrowPadding after a pointer has interacted with the
-    // menu (PaddingSizeStates in the default item style), so the first menu
-    // after launch would be taller than every later one. Setting each item's
-    // Padding to the narrow value makes both states equal: a tray menu opens
-    // from a mouse click, the touch density never applies.
     private void ApplyNarrowPadding()
     {
         if (!Application.Current.Resources.TryGetValue("MenuFlyoutItemThemePaddingNarrow", out var narrow)

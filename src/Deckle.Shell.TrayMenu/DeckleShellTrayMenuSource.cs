@@ -3,21 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Shell.TrayMenu;
 
-// Shell.TrayMenu module sub-provider: events specific to the tray menus'
-// lifecycle and open pipeline. Strict window-positioning events (anchor rect,
-// move-and-resize, foreground set) are emitted by the cross-cutting
-// `DeckleWindowingSource` sub-provider through `WindowingProbe.Emit*` from the
-// anchor window, not duplicated here, in line with the
-// `reference--eventsource-convention` doctrine that reserves cross-cutting
-// positioning for the common Windowing trunk.
-//
-// What remains here is tray-menu-specific: the side the menu opens on, dismiss
-// qualification (deactivated / flyout_closed / icon_click / item_click:<id>),
-// item click, the reopen guard, the anchor's activation.
-//
-// Verbose/Info separation per the deckle-logging skill: an Info is a short
-// Capital sentence with no IDs and no k=v; the technical detail (handles,
-// durations, dismiss reason, item id) lives in a Verbose mirror that FOLLOWS it.
 [EventSource(Name = "Deckle-TrayMenu")]
 public sealed class DeckleShellTrayMenuSource : DeckleEventSource
 {
@@ -29,10 +14,7 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Windowing, Log, level, keywords);
 
-    // ── Event IDs ─────────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest; never reuse an id after deleting an
-    // event. Retired with the measured carrier and the quick-actions panel
-    // (2026-10-13): 5, 7, 8, 9, 16, 18, 19, 22-25, 28-35, 37-45.
+    // Event IDs are public in the ETW manifest; never reuse an id after deleting an event.
     public const int EvtHostConstructed              = 1;
     public const int EvtFlyoutBuilt                  = 2;
     public const int EvtFrameLoaded                  = 3;
@@ -52,8 +34,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
     public const int EvtActivationMovedToOwnedPopup  = 36;
     public const int EvtFlyoutShownAtDetail          = 46;
     public const int EvtSwitcherExclusionRefused     = 47;
-
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     [Event(EvtHostConstructed,
            Level = EventLevel.Informational,
@@ -95,8 +75,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtDisposed);
     }
 
-    // ── Anchor window ─────────────────────────────────────────────────────────
-
     [Event(EvtFrameLoaded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -127,10 +105,7 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtWindowActivated, state, is_visible);
     }
 
-    // AppWindow.IsShownInSwitchers was refused (seen at startup while the
-    // shell was busy). The anchor stays out of Alt+Tab through
-    // WS_EX_TOOLWINDOW instead, and the menu works as usual. window: the
-    // Windowing vocabulary ("tray-popup", "tray-actions").
+    // AppWindow.IsShownInSwitchers can be refused while the shell is busy at startup; WS_EX_TOOLWINDOW keeps the anchor out of Alt+Tab.
     [Event(EvtSwitcherExclusionRefused,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -140,8 +115,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSwitcherExclusionRefused, window, hresult);
     }
 
-    // The anchor lost activation to a window it owns (the menu's popup took
-    // it): not a dismiss, the menu stays open.
     [Event(EvtActivationMovedToOwnedPopup,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -151,8 +124,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
         if (IsDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtActivationMovedToOwnedPopup, target_hwnd);
     }
-
-    // ── Show pipeline (per opening) ───────────────────────────────────────────
 
     [Event(EvtShowRequested,
            Level = EventLevel.Informational,
@@ -174,9 +145,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtFlyoutShownAt);
     }
 
-    // window: "tray-popup", "tray-actions" (the Windowing vocabulary). side:
-    // the TrayMenuSide chosen from the taskbar edge. anchor: the icon rect, or
-    // the square around the cursor, in physical pixels.
     [Event(EvtFlyoutShownAtDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -208,8 +176,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtShowIgnoredAfterDismissDetail, ms_since_dismiss, guard_ms);
     }
 
-    // ── Dismiss & interactions ────────────────────────────────────────────────
-
     [Event(EvtHidden,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -220,8 +186,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtHidden);
     }
 
-    // reason: "deactivated", "flyout_closed", "icon_click", "item_click:<id>",
-    // "api".
     [Event(EvtHiddenDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -252,7 +216,6 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
             WriteEvent(EvtItemClicked);
     }
 
-    // id: the entry's stable id ("record", "ambient", "quit"...), never its label.
     [Event(EvtItemClickedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
