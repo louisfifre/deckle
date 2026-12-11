@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Setup.Tests;
 
-// A press anywhere on the toast raises an activation, so the body click must
-// do no more than the "View update" button: open the update window, where
-// installing is its own explicit choice. Only "Later" and a dismissed toast
-// leave the offer parked.
 [Trait("Category", "unit")]
 public sealed class UpdateToastRoutingTests
 {

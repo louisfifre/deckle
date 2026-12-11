@@ -75,8 +75,6 @@ public sealed class DataRootRelocatorTests
         Assert.Equal(0, copier.RollBackCalls);
     }
 
-    // Two undo steps can fail in the same rollback. The caller reads one
-    // exception to learn what state the machine is left in, so both must reach it.
     [Fact]
     [Trait("Category", "regression")]
     public void A_failed_restore_and_a_failed_cleanup_are_both_reported()
