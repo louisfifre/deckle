@@ -2,31 +2,6 @@ using Deckle.Lighting;
 
 namespace Deckle.Lighting.Ambient;
 
-// Process-wide owner of the active Hue bridge pairing. Wraps
-// HueDiscovery + HueBridgeClient + AmbientSettings persistence so the
-// Settings AmbientPage and LightZonesCard share one source of truth :
-// the Bridge they observe is the same instance, persistence is done
-// in one place, and re-pairing from one surface is reflected
-// immediately in the other via the BridgeChanged event.
-//
-// Why here and not under Deckle.Lighting. The service has to persist
-// the Ambient user's selected bridge target, which lives in
-// AmbientSettings. Lighting owns the reusable Hue driver pieces
-// (client, output factory, clientkey store), but it cannot reference
-// Lighting.Ambient without creating a cycle. If another module needs
-// Hue pairing without Ambient, split this into a Lighting-level
-// pairing coordinator plus an Ambient target store.
-//
-// Ownership and disposal. The service owns the HueBridgeClient
-// instance after a successful pair or restore. Forget() and
-// re-pair both replace the previous client and then dispose it.
-// Dispose() is for shutdown — the service itself is a process
-// singleton so it rarely fires in production code paths.
-//
-// Threading. Pair, Restore, Forget and endpoint recovery swap
-// _bridgeClient under _gate, and the readers take the same lock, so
-// concurrent UI clicks from AmbientPage + LightZonesCard don't produce
-// torn state. Network work runs outside the lock.
 public sealed class HuePairingService : IDisposable
 {
     internal const string ManualBridgeId = "manual";
@@ -41,16 +16,9 @@ public sealed class HuePairingService : IDisposable
     private HueBridge?       _pairedBridge;
     private bool _disposed;
 
-    // Matches the 30 seconds the pairing prompt announces
-    // (AmbientHue_PairStatus_PressLink).
     public static TimeSpan DefaultPairingTimeout => TimeSpan.FromSeconds(30);
     public static TimeSpan DefaultPollInterval   => TimeSpan.FromSeconds(2);
 
-    // Lazy singleton init runs RestoreFromSettings on first access so any
-    // caller (AmbientPage, LightZonesCard, AmbientEngine) sees a restored
-    // Bridge without coordinating a boot-time call. The BridgeChanged
-    // event fires here with no subscribers yet : UI surfaces re-read
-    // Bridge on their own when they open.
     private HuePairingService()
     {
         try
@@ -63,58 +31,29 @@ public sealed class HuePairingService : IDisposable
         }
     }
 
-    /// <summary>Active bridge client when paired, null otherwise.
-    /// Use this for control-path calls (IdentifyLightAsync,
-    /// ListLightsInGroupAsync …) — they are intentionally
-    /// not wrapped here to avoid mirroring the entire HueBridgeClient
-    /// surface for no added value.</summary>
     public HueBridgeClient? Bridge
     {
         get { lock (_gate) { return _bridgeClient; } }
     }
 
-    /// <summary>Identification triple of the paired bridge (ip/id/port)
-    /// without exposing the credentials. Null when not paired.</summary>
     public HueBridge? PairedBridge
     {
         get { lock (_gate) { return _pairedBridge; } }
     }
 
-    /// <summary>True when a bridge is currently paired and ready to
-    /// receive REST calls. Mirrors <c>Bridge?.IsPaired</c>.</summary>
     public bool IsPaired
     {
         get { lock (_gate) { return _bridgeClient is { IsPaired: true }; } }
     }
 
-    /// <summary>Raised after any state-changing operation (Pair,
-    /// Restore, Forget). Subscribers should re-read <see cref="Bridge"/>
-    /// inside the handler — the event carries no payload by design,
-    /// the property is the source of truth.</summary>
     public event Action? BridgeChanged;
 
-    /// <summary>
-    /// Finds Hue bridges advertised on the local network. No request leaves
-    /// the LAN; callers may expose the online method as a separate fallback.
-    /// </summary>
     public Task<IReadOnlyList<HueBridge>> DiscoverAsync(CancellationToken ct = default)
         => HueDiscovery.DiscoverLocalAsync(ct);
 
-    /// <summary>Explicit Philips-hosted fallback for a local result with no bridge.</summary>
     public Task<IReadOnlyList<HueBridge>> DiscoverViaCloudAsync(CancellationToken ct = default)
         => HueDiscovery.DiscoverViaCloudAsync(ct);
 
-    /// <summary>
-    /// Pairs with the given bridge, persists the credentials to
-    /// AmbientSettings on success, replaces the active bridge client
-    /// and fires <see cref="BridgeChanged"/>. Returns the credentials
-    /// on success ; throws TimeoutException if the link button is not
-    /// pressed within <paramref name="timeout"/>, or HuePairingException
-    /// / HueBridgeUnreachableException on bridge-side / transport-side
-    /// failures. The previous client (if any) is disposed before the
-    /// new one takes over — re-pairing the same bridge is the same code
-    /// path as pairing a fresh one.
-    /// </summary>
     public async Task<HueCredentials> PairAsync(
         HueBridge bridge,
         TimeSpan? timeout = null,
@@ -127,9 +66,6 @@ public sealed class HuePairingService : IDisposable
         var effectivePoll    = pollInterval ?? DefaultPollInterval;
         bridge = await CanonicalizeManualBridgeAsync(bridge, ct).ConfigureAwait(false);
 
-        // Build a fresh client outside the lock — pairing does HTTP
-        // and may take up to `timeout`. Holding the lock that long
-        // would block every reader of Bridge / IsPaired.
         var candidate = new HueBridgeClient(bridge);
         HueCredentials creds;
         try
@@ -143,9 +79,6 @@ public sealed class HuePairingService : IDisposable
             throw;
         }
 
-        // Commit persistence and ownership as one serialized mutation.
-        // Endpoint recovery uses the same gate, so a stale recovery cannot
-        // overwrite a pairing that completed while discovery was running.
         CommitPairing(candidate, bridge, creds);
 
         DeckleAmbientSource.Log.BridgePairingStored();
@@ -155,14 +88,6 @@ public sealed class HuePairingService : IDisposable
         return creds;
     }
 
-    /// <summary>
-    /// Rebuilds the active bridge client from values already persisted
-    /// in <see cref="AmbientSettings"/> (ip / id / username), so the user
-    /// doesn't have to re-press the link button on every boot. Runs on
-    /// the first access to <see cref="Instance"/>. No-op if any of the
-    /// three fields are missing or empty (treated as "not paired yet").
-    /// Fires <see cref="BridgeChanged"/> on success.
-    /// </summary>
     public void RestoreFromSettings()
     {
         HueBridge bridge;
@@ -182,8 +107,6 @@ public sealed class HuePairingService : IDisposable
                 return;
             }
 
-            // Port 443 : Hue Bridge v2 (firmware 1948086000+) listens
-            // there. v1 bridges on port 80 are out of scope.
             bridge = new HueBridge(settings.HueBridgeId!, settings.HueBridgeIp!, 443);
             var storedClientKey = HueClientKeyStore.TryGetClientKey(
                 settings.HueBridgeId!, settings.HueUsername!);
@@ -203,12 +126,6 @@ public sealed class HuePairingService : IDisposable
         BridgeChanged?.Invoke();
     }
 
-    /// <summary>
-    /// Returns the restored bridge after verifying that its cached LAN address
-    /// still belongs to the same Hue bridge. A failed probe triggers one local
-    /// discovery pass; a uniquely authenticated match replaces the cached
-    /// endpoint without requiring the link button again.
-    /// </summary>
     public async Task<HueBridgeClient> GetAvailableBridgeAsync(CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -282,15 +199,6 @@ public sealed class HuePairingService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Searches the local network for the paired bridge after its cached
-    /// address stopped answering, and adopts the address where the same
-    /// bridge accepts the stored credentials, with no link-button press.
-    /// Skips the probe <see cref="GetAvailableBridgeAsync"/> starts with,
-    /// since the caller has just watched that address time out. Throws
-    /// <see cref="HueBridgeUnreachableException"/> when no single
-    /// candidate is found.
-    /// </summary>
     public async Task<HueBridgeClient> RelocateBridgeAsync(Exception cause, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(cause);
@@ -308,8 +216,6 @@ public sealed class HuePairingService : IDisposable
                     ?? throw new InvalidOperationException("Paired bridge identity is unavailable.");
             }
 
-            // Recovery also lands on the same address when only the old
-            // client had gone stale: a fresh client replaces it either way.
             return await RecoverEndpointAsync(
                 current, cachedBridge, current.Credentials!, "no_answer", cause, ct)
                 .ConfigureAwait(false);
@@ -320,36 +226,15 @@ public sealed class HuePairingService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Lists the groups (rooms, zones, entertainment areas) configured
-    /// on the active bridge. Throws InvalidOperationException if no
-    /// bridge is paired.
-    /// </summary>
     public Task<IReadOnlyList<HueGroup>> ListGroupsAsync(CancellationToken ct = default)
         => GetRequiredBridge().ListGroupsAsync(ct);
 
-    /// <summary>
-    /// Lists the lights inside the given group on the active bridge.
-    /// Throws InvalidOperationException if no bridge is paired.
-    /// </summary>
     public Task<IReadOnlyList<HueLight>> ListLightsInGroupAsync(string groupId, CancellationToken ct = default)
         => GetRequiredBridge().ListLightsInGroupAsync(groupId, ct);
 
-    /// <summary>
-    /// Lists every entertainment area configured on the active bridge
-    /// with per-light positions. Throws InvalidOperationException if
-    /// no bridge is paired.
-    /// </summary>
     public Task<IReadOnlyList<HueEntertainmentArea>> ListEntertainmentConfigurationsAsync(CancellationToken ct = default)
         => GetRequiredBridge().ListEntertainmentConfigurationsAsync(ct);
 
-    /// <summary>
-    /// Forgets the active pairing. Disposes the bridge client, clears
-    /// the persisted credentials from AmbientSettings, fires
-    /// <see cref="BridgeChanged"/>. The username on the bridge itself
-    /// is NOT revoked — the bridge keeps it valid until the user
-    /// explicitly removes it from the Hue mobile app.
-    /// </summary>
     public void Forget()
     {
         HueBridgeClient? previous;
@@ -461,8 +346,6 @@ public sealed class HuePairingService : IDisposable
         }
         catch (Exception ex)
         {
-            // A candidate that cannot authenticate is simply not our bridge;
-            // the recovery outcome is reported once by the caller.
             DeckleAmbientSource.Log.BridgeCandidateRejectedDetail(
                 bridge.InternalIpAddress, "exception", ex.GetType().Name, ex.Message);
             return false;
@@ -491,8 +374,6 @@ public sealed class HuePairingService : IDisposable
                 current = _bridgeClient;
                 if (!ReferenceEquals(current, expectedClient))
                 {
-                    // Pair, forget, restore, or another recovery won while the
-                    // network work was in flight. Its state is authoritative.
                 }
                 else
                 {

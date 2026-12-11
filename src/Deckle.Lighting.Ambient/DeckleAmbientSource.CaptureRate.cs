@@ -5,9 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // The capture rate a run or a preview scan asked for, logged once at its
-    // capture start: target_hz = the rate the capture was asked for. work_id
-    // is the run's or the scan's.
     [Event(EvtCaptureRateChosen,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

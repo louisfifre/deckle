@@ -3,7 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Lighting.Ambient;
 
-// Module-local persistence for AmbientSettings.
 public sealed class AmbientSettingsService
 {
     private static readonly Lazy<AmbientSettingsService> _instance = new(() => new AmbientSettingsService());
@@ -13,8 +12,6 @@ public sealed class AmbientSettingsService
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        // Files on disk may carry PascalCase names from before the
-        // camelCase policy; reading must still accept them.
         PropertyNameCaseInsensitive = true,
     };
 

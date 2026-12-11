@@ -2,11 +2,6 @@ using Deckle.Vision;
 
 namespace Deckle.Lighting.Ambient;
 
-// The display Ambient captures, read from Windows rather than from a capture:
-// the one the user picked while it is connected, else the one Windows marks
-// primary, the choice ScreenCaptureService makes when it starts. The preview
-// takes its frame's ratio from it before any capture runs, so the frame has
-// the shape the capture will have.
 internal static class AmbientCaptureTarget
 {
     public static CaptureMonitor? Resolve(IReadOnlyList<CaptureMonitor> monitors, string? selectedDeviceName)

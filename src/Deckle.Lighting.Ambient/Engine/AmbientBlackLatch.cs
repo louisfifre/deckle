@@ -2,23 +2,6 @@ using Deckle.Lighting;
 
 namespace Deckle.Lighting.Ambient;
 
-// The single quantisation, with a black latch per key (a light id). A lamp
-// turns off at one level and a value that hovers around it would switch
-// the lamp on and off, so under a shadow-crushing curve a steady dark but
-// non-black frame could flicker. The latch splits that level in two : a
-// lit key goes black only below EnterBlack, a black key lights again only
-// above LeaveBlack, and while lit the brightest channel never goes under
-// one byte step (1/255).
-//
-// The band and the step are counted in byte steps on purpose, although the
-// output has 16 bits per channel since 2026-12-06 : they are the levels the
-// near-black behaviour was tuned on at the lamps, and the finer output
-// changes nothing under them.
-//
-// An exactly black source smooths down to 0 and always ends black. With
-// the floor on, values never come near this band.
-//
-// Not thread-safe : the push loop is its only caller.
 internal sealed class AmbientBlackLatch
 {
     internal const float EnterBlack = 0.25f / 255f;

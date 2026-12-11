@@ -5,8 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // ── HuePairingService ───────────────────────────────────────────────
-
     [Event(EvtBridgeAutoRestoreFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -46,9 +44,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtBridgeRestoreSkipped);
     }
 
-    // client_key_present = false means the Entertainment streaming key is
-    // missing from the vault, so Ambient cannot start until the bridge is
-    // paired again.
     [Event(EvtBridgeRestoredFromSettings,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -78,9 +73,6 @@ public sealed partial class DeckleAmbientSource
         if (IsEnabled()) WriteEvent(EvtBridgeForgotten);
     }
 
-    // reason = probe_failed | identity_mismatch | no_answer: why the cached
-    // endpoint was distrusted and a local discovery pass started. no_answer
-    // comes from the Settings page, after the group listing went unanswered.
     [Event(EvtBridgeEndpointRecoveryStarting,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -91,7 +83,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtBridgeEndpointRecoveryStarting, reason, ex_type, ex_message);
     }
 
-    // reason = identity_mismatch | exception.
     [Event(EvtBridgeCandidateRejectedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -126,9 +117,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtBridgeEndpointRecoveredDetail, bridge_id, old_ip, new_ip, identity_migrated);
     }
 
-    // reason = not_found (no bridge advertised) | no_valid_candidate (none
-    // accepted the stored credentials) | ambiguous (several did). ex_type /
-    // ex_message name the probe failure that started the recovery.
     [Event(EvtBridgeEndpointRecoveryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

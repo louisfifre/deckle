@@ -1,5 +1,3 @@
-// AmbientEngine — capture-pump event handlers (frame arrival, format
-// renegotiation + sampler rebuild, fatal capture loss).
 using System.Diagnostics;
 using Deckle.Diagnostics.Logging;
 using Deckle.Lighting;
@@ -17,9 +15,6 @@ public sealed partial class AmbientEngine
     {
         EnsureFrameProcessingEpisodeSession();
 
-        // The handler is attached before the capture starts, so the first
-        // frame may arrive before the start path has built the sampler: build
-        // it here rather than drop that frame (EnsureSampler).
         var sampler = _sampler ?? EnsureSampler(_capture);
         if (sampler is null) return;
 
@@ -35,9 +30,6 @@ public sealed partial class AmbientEngine
         }
     }
 
-    // Capture thread, the screen still: the frame the sampler left in flight
-    // is finished here, on the one thread allowed into the device context,
-    // and the preview and the push loop only read what it published.
     private void OnFrameWaitTimedOut() => _sampler?.CompletePending();
 
     private void OnFrameProcessingFailed()
@@ -57,10 +49,6 @@ public sealed partial class AmbientEngine
         Interlocked.Exchange(ref _frameProcessingStopRequested, 0);
     }
 
-    // reason is the cause of this failure; the milestones carry the last one,
-    // with the failure record the sampler or the capture kept for it. now is a
-    // Stopwatch tick count, passed in so the incident thresholds can be tested
-    // without waiting.
     internal void RecordFrameProcessingFailure(string reason, FrameFailure? failure, long now)
     {
         FrameFailure cause = failure ?? FrameFailure.Unknown;
@@ -101,7 +89,6 @@ public sealed partial class AmbientEngine
                     DeckleAmbientSource.Log.FrameProcessingFailed(
                         reason, failures,
                         cause.Stage, cause.Hr, cause.ExType, cause.ExMessage);
-                    // The failure is this incident's end; the stop must not close it again.
                     _frameProcessingIncidentEnded = true;
                 });
         }
@@ -132,15 +119,6 @@ public sealed partial class AmbientEngine
         _frameProcessingIncidentEnded = false;
     }
 
-    // Capture worker thread — raised from inside TryRecreateDuplication
-    // after the duplication renegotiated a surface (HDR↔SDR toggle or a
-    // resolution change) the live FrameSampler was not built for. Rebuild
-    // the sampler against the fresh format / size / peak luminance so the
-    // pipeline recovers instead of freezing on dead output. Runs on the
-    // same worker thread that raises FrameArrived, so the swap can't race a
-    // Process() call — no frame is mid-flight through the old sampler when
-    // we replace it. The next push-loop tick re-applies the live exposure
-    // to the new sampler (PushLoopAsync top), so we don't forward it here.
     private void OnCaptureFormatChanged()
     {
         var capture = _capture;
@@ -162,11 +140,6 @@ public sealed partial class AmbientEngine
             return;
         }
 
-        // Publish the new sampler atomically. UI-thread readers (preview
-        // grid + tuning panel via LatestSample / GridCols / ContentPeak)
-        // see either the old or the new instance — both valid — and the
-        // superseded one's volatile snapshots stay readable even after
-        // dispose, so the swap never throws on the read side.
         var superseded = Interlocked.Exchange(ref _sampler, fresh);
 
         DeckleAmbientSource.Log.SamplerRebuilt();
@@ -174,12 +147,6 @@ public sealed partial class AmbientEngine
 
         if (superseded is not null)
         {
-            // Fire-and-forget : the superseded sampler is no longer reachable
-            // from Process (we swapped before the next FrameArrived) so
-            // releasing its GPU textures is safe. DisposeAsync completes
-            // synchronously (COM release only) ; the continuation is guarded
-            // so a release fault surfaces as a Warning rather than an
-            // unobserved task exception.
             _ = DisposeSupersededSamplerAsync(superseded);
         }
     }
@@ -189,17 +156,10 @@ public sealed partial class AmbientEngine
         try { await sampler.DisposeAsync().ConfigureAwait(false); }
         catch (Exception ex)
         {
-            // The rebuild itself succeeded; only the old textures leaked.
             ReportReleaseFailure("superseded_sampler", ex);
         }
     }
 
-    // Capture worker thread → marshal off it via Task.Run because Stop()
-    // raises StateChanged whose subscribers (AmbientPage, tray) expect
-    // to live on their own dispatchers, and Stop() is not designed to
-    // run synchronously on the capture's loop thread. reason is the Vision
-    // CaptureStopReasons value, relayed so the consequence line names the
-    // cause Vision already reported.
     private void OnCaptureStopped(string reason)
     {
         AbortStartOrStop("capture_lost", () => DeckleAmbientSource.Log.CaptureLost(reason));

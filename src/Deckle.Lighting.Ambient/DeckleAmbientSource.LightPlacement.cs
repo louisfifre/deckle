@@ -5,8 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // ── Per-light placement (LightPlacementResolver + LightZonesCard) ───
-
     [Event(EvtLightCallFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,

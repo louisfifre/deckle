@@ -17,7 +17,6 @@ public sealed partial class AmbientEngine
         return elapsedMs >= 30_000 ? 5000 : 1000;
     }
 
-    // internal: the tests drive the push-health episode without a bridge.
     internal void OnPushFailed(Exception ex)
     {
         _pushConsecutiveFailures++;
@@ -35,12 +34,9 @@ public sealed partial class AmbientEngine
             string failureMessage = _pushFailureMessage;
             int status = ex is HttpRequestException { StatusCode: { } code } ? (int)code : 0;
 
-            // AbortStartOrStop rather than a bare Stop: a rejection on the
-            // first ticks lands before IsRunning, where Stop is a no-op.
             AbortStartOrStop("push_rejected", () =>
             {
                 DeckleAmbientSource.Log.PushRejected(status, failureType, failureMessage);
-                // The rejection is this incident's end; the stop must not close it again.
                 _pushIncidentOpen = false;
                 DeckleAmbientSource.Log.PushEpisodeDetail(
                     "terminal", failures, durationMs, failureType, failureMessage);
@@ -59,8 +55,6 @@ public sealed partial class AmbientEngine
             DeckleAmbientSource.Log.PushEpisodeDetail(
                 "opened", _pushConsecutiveFailures, PushFailureDurationMs(),
                 _pushFailureType, _pushFailureMessage);
-            // The lights stopped following the screen: the tray shows it until
-            // a push lands or the run ends (ResetPushFailureEpisode).
             UserIncidentRegistry.Instance.Open(UserIncidents.HuePush, _pushFailureType);
         }
     }
@@ -83,11 +77,6 @@ public sealed partial class AmbientEngine
         ResetPushFailureEpisode();
     }
 
-    // Called once the run's loops and capture are gone, so no producer can
-    // still touch the episodes. An incident the run opened and never saw
-    // recover is closed here, once. The terminal events (PushRejected,
-    // FrameProcessingFailed) end their incident themselves and mark it, so they
-    // never double up with this one.
     internal void AbandonOpenIncidents(string runId)
     {
         if (_pushIncidentOpen)
@@ -121,10 +110,6 @@ public sealed partial class AmbientEngine
                 StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
             };
 
-    // Every way out of an episode passes here: the recovery, the end of the
-    // run (the abandonment, or a rejection that stopped it) and the next start.
-    // A stopped run has no lights to reach, so its incident is no longer the
-    // person's to fix. Closing what is not open changes nothing.
     private void ResetPushFailureEpisode()
     {
         UserIncidentRegistry.Instance.Close(UserIncidents.HuePush);
