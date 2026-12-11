@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Modules.Tests;
 
-// Behavior tests of how a recorded choice answers for a module: kept, declined
-// or never offered. The never-offered case is what keeps a module added to the
-// catalogue after the choice from vanishing at the next boot.
 [Trait("Category", "unit")]
 public class PresenceChoiceTests
 {

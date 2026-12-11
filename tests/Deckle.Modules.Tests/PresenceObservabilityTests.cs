@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Modules.Tests;
 
-// What the log says when the presence file cannot be used: every module then
-// counts as present, which is a decision the person did not make, so the line
-// has to name the cause and nothing the file holds.
 [Trait("Category", "observability")]
 public sealed class PresenceObservabilityTests : IDisposable
 {
