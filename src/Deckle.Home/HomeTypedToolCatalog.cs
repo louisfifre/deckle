@@ -3,11 +3,6 @@ using Deckle.Anytype.Mcp;
 
 namespace Deckle.Home;
 
-/// <summary>
-/// The explicit, one-type-at-a-time Home surface. The generic create/update
-/// tools remain the compatibility path; this catalog only owns their typed
-/// counterparts and turns their flat arguments into the existing requests.
-/// </summary>
 public static class HomeTypedToolCatalog
 {
     public static IReadOnlyList<ToolDescriptor> Build(Func<HomeGestures> gestures)

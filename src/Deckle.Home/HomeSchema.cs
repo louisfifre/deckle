@@ -3,18 +3,10 @@ using Deckle.Anytype;
 
 namespace Deckle.Home;
 
-// The canonical Home contract is embedded from Schema/schema-manifest.json;
-// this class projects its stable English keys onto the historical wire keys
-// used by the live space. Required membership, formats, relations, and seed
-// tags come from that snapshot. French labels live in Terms/terms.fr.json
-// (HomeTerms), never in code.
 public static class HomeSchema
 {
     public static class Types
     {
-        // App-managed: the collection layout cannot be created through the
-        // Anytype API, so the type is born in the app and its real key is
-        // discovered from the live snapshot (see FloorTypeKey).
         public const string Floor = "floor";
         public const string Room = "room";
         public const string Point = "point";
@@ -144,17 +136,9 @@ public static class HomeSchema
         public const string Abandoned = "abandoned";
     }
 
-    // Inventory types whose identity is an immutable code in the `code`
-    // property. A point's nature is the frozen `category` select, derived
-    // from its code.
     public static readonly IReadOnlyList<string> CodedTypes =
     [Types.Room, Types.Point, Types.Circuit, Types.Panel];
 
-    // Equipment family: a system aggregates, a device stands alone and may
-    // join a system through part_of, a component exists only through its
-    // mandatory part_of, a utensil holds kitchen gear and may join a system
-    // like a device. The component gate lives in the gestures because the
-    // schema cannot express it.
     public static readonly IReadOnlyList<string> EquipmentTypes =
     [Types.System, Types.Device, Types.Component, Types.Utensil];
 
@@ -273,10 +257,6 @@ public static class HomeSchema
 
     private const int MaxReportedSchemaFailures = 6;
 
-    // Tolerates surplus but fails on any compiled required property or closed
-    // option the owner deleted in the app, which locks the whole surface.
-    // Compile as required only what the surface cannot work without. HomeTerms
-    // also throws for a required key that has no term.
     internal static HomeSchemaRuntime Validate(SchemaSnapshot snapshot)
     {
         var failures = new List<string>();
@@ -321,9 +301,6 @@ public static class HomeSchema
             }
         }
 
-        // The message travels to a model as a tool error, and a fresh or empty
-        // space can fail thousands of checks. The first failures tell the model
-        // what to repair; the remaining count tells it the size of the gap.
         if (failures.Count > 0)
         {
             string listed = string.Join(" ; ", failures.Take(MaxReportedSchemaFailures));
@@ -341,8 +318,6 @@ public static class HomeSchema
         return new HomeSchemaRuntime(snapshot, FloorTypeKey(snapshot));
     }
 
-    // An absent Zone type returns null: floor features then refuse with
-    // guidance instead of failing the whole schema closed.
     internal static string? FloorTypeKey(SchemaSnapshot snapshot)
     {
         if (snapshot.Types.TryGetValue(Types.Floor, out SchemaTypeInfo? nominal))
@@ -378,14 +353,10 @@ public static class HomeSchema
     };
 }
 
-// Reason is one snake_case word for the trace; the message is the French
-// guidance shown to the person or the model and names canonical keys only.
 public sealed class HomeSchemaException(string message, string reason = "schema_nonconformant")
     : InvalidOperationException(message)
 {
     public string Reason { get; } = reason;
 
-    // How many schema checks failed, when the exception reports a validation;
-    // the trace carries the count, never the message.
     public int FailedChecks { get; init; }
 }

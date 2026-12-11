@@ -80,8 +80,6 @@ internal sealed class HomePropertyWriter(
             aliases.UnionWith(HomeSchema.OptionAliases(property.Key, matches[0]));
 
         IReadOnlyList<SchemaTagInfo> liveTags = await ReadTagsAsync(property, ct).ConfigureAwait(false);
-        // Anytype derives a live tag key from its label, so the seed key may
-        // not survive creation; match by key or by name.
         SchemaTagInfo[] candidates = liveTags.Where(tag => aliases.Contains(tag.Key) || aliases.Contains(tag.Name))
             .DistinctBy(tag => tag.Id).ToArray();
         if (candidates.Length == 1 && candidates[0].Id.Length > 0) return candidates[0].Id;
@@ -106,8 +104,6 @@ internal sealed class HomePropertyWriter(
         var result = new JsonArray();
         if (value is null) return result;
 
-        // The floor targets are the app-created collection objects of the
-        // runtime floor type — a compiled type list cannot name them.
         if (string.Equals(property.Key, HomeSchema.Properties.Floor, StringComparison.Ordinal))
         {
             foreach (JsonNode? item in Enumerate(value))
@@ -139,9 +135,6 @@ internal sealed class HomePropertyWriter(
         return target;
     }
 
-    // A scalar must be wrapped in a plain array, never a JsonArray: building a
-    // JsonArray around a node that already belongs to the caller's properties
-    // object re-parents it and throws "The node already has a parent".
     private static IEnumerable<JsonNode?> Enumerate(JsonNode value) =>
         value is JsonArray array ? array : new JsonNode?[] { value };
 
@@ -168,8 +161,6 @@ internal sealed class HomePropertyWriter(
                     string color = HomeObjectJson.String(value, "color");
                     result[id.Length > 0 ? id : key + "\0" + name] = new SchemaTagInfo(id, key, name, color);
                 }
-            // Advance by the rows served, never by the limit asked for, and
-            // stop on an empty page: see HomeObjectIndex.LoadAsync.
             if (!(root["pagination"]?["has_more"]?.GetValue<bool>() ?? false) || returned == 0) break;
             offset += returned;
         }
@@ -185,8 +176,6 @@ internal sealed class HomePropertyWriter(
 
     private static double Number(JsonNode? value, string propertyName)
     {
-        // Parsed JSON numbers read as double; in-memory nodes may be backed
-        // by the CLR integer they were built from.
         if (value is JsonValue scalar)
         {
             if (scalar.TryGetValue<double>(out double number)) return number;

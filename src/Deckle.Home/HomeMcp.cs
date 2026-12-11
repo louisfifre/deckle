@@ -3,9 +3,6 @@ using Deckle.Anytype.Mcp;
 
 namespace Deckle.Home;
 
-// The complete plug-in unit for Home: client identity, bearer coordinates and
-// the stateless surface mounted by the resident host. The Anytype gateway
-// composes this client; the generic host has no Home dependency.
 public static class HomeMcp
 {
     public static readonly McpClientProfile Client = new(
@@ -14,9 +11,6 @@ public static class HomeMcp
         "mcp-token-home",
         "DECKLE_MCP_TOKEN_HOME");
 
-    // Home is the maintainer's own house space: its surface is offered to
-    // assistants only once the "home" alias names that space in spaces.json.
-    // Without it every Home tool would fail on an unknown alias.
     public static bool IsConnected(AnytypeSpaceAliases aliases)
     {
         ArgumentNullException.ThrowIfNull(aliases);
@@ -46,9 +40,6 @@ public static class HomeMcp
 
     private static McpSurfaceBinding Open(AnytypeApiClient api)
     {
-        // Alias and schema are runtime configuration. Construction stays lazy
-        // so initialize/tools/list work while Home still needs provisioning; a
-        // failed resolution is not cached and a later request can retry.
         HomeGestures? gestures = null;
         HomeGestures ResolveGestures() => gestures ??= new HomeGestures(
             api,

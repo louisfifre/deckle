@@ -18,8 +18,6 @@ public sealed partial class HomeGestures
 
         DateTime started = DateTime.UtcNow;
         HomeSchemaRuntime schema = await _runtime.GetAsync(ct).ConfigureAwait(false);
-        // Pagination bounds the result, not the provider scan. Archive coverage
-        // remains whatever the provider's object listing actually exposes.
         HomeObjectIndex index = await HomeObjectIndex.LoadAsync(_api, _spaceId, ct).ConfigureAwait(false);
         IEnumerable<JsonObject> query = index.Objects;
         if (filter.Type is not null)

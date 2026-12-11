@@ -1,13 +1,6 @@
 namespace Deckle.Home;
 
-// A batch gesture writes through several requests that Anytype cannot make
-// atomic: one create or patch per item, then collection membership. When one
-// of them fails after another succeeded, the space holds part of the batch.
-// Rethrowing the raw failure would hide that, and a caller that repeats the
-// whole batch would duplicate what already exists. This exception states what
-// was written, what was interrupted and what was never attempted, so the
-// caller repeats only the rest. Nothing is rolled back: a delete would be a
-// second write that can fail the same way.
+// Anytype cannot make a batch of creates, patches and collection updates atomic
 public sealed class HomePartialWriteException : Exception
 {
     public HomePartialWriteException(
@@ -25,17 +18,12 @@ public sealed class HomePartialWriteException : Exception
         NotApplied = notApplied;
     }
 
-    // "create" or "update".
     public string Gesture { get; }
 
-    // Items whose writes all went through, as the gesture's digest names them.
     public IReadOnlyList<string> Applied { get; }
 
-    // The item whose writes stopped half way, or null when the failure fell
-    // between items. It may be written in part, or not at all.
     public string? Interrupted { get; }
 
-    // Items the gesture never reached.
     public IReadOnlyList<string> NotApplied { get; }
 
     internal static HomePartialWriteException ForCreate(
@@ -103,8 +91,6 @@ public sealed class HomePartialWriteException : Exception
     }
 }
 
-// What a partly failed create knows about the collection membership of the
-// objects it did create.
 internal enum HomeMembershipState
 {
     NotRequested,

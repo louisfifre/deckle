@@ -21,9 +21,6 @@ public sealed partial class HomeGestures
     private readonly HomeRuntimeProvider _runtime;
     private readonly IDeletionApproval _approval;
 
-    // The approval defaults to the one the host installed (a Windows toast in the
-    // resident app). A host that installs none answers Unavailable, so a delete
-    // fails closed.
     public HomeGestures(AnytypeApiClient api, string spaceId, IDeletionApproval? approval = null)
     {
         ArgumentNullException.ThrowIfNull(api);
@@ -50,8 +47,6 @@ public sealed partial class HomeGestures
         var propertyWriter = new HomePropertyWriter(_api, _spaceId, schema, index);
         var collectionWriter = new HomeCollectionWriter(_api, _spaceId, index);
 
-        // Templates are live-space coordinates: read once for the batch (one
-        // type per call), never cached across gestures, never compiled.
         IReadOnlyList<(string Id, string Name)>? templates = null;
         async Task<string?> ResolveTemplateAsync(string? requested)
         {
@@ -101,9 +96,6 @@ public sealed partial class HomeGestures
                 }
             }
 
-            // Titles are human names; the circuit alone may fall back to its
-            // code while its real name is unknown (renamed as surveys tell
-            // what it feeds).
             string? name = item.Name?.Trim();
             if (string.IsNullOrEmpty(name) && type != HomeSchema.Types.Circuit)
                 throw new ArgumentException(
@@ -153,11 +145,6 @@ public sealed partial class HomeGestures
                 collections));
         }
 
-        // Creation is one request per item, then one per collection: Anytype
-        // offers no transaction, so a failure part way leaves the space with
-        // the items already created. The caller is told which ones (see
-        // HomePartialWriteException) instead of being left to repeat a batch
-        // whose first items now exist.
         var memberships = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var created = new List<string>();
         string? failedItem = null;
@@ -184,9 +171,6 @@ public sealed partial class HomeGestures
         }
         catch (Exception ex) when (created.Count > 0 && ex is not OperationCanceledException)
         {
-            // Attach what was created before giving up, so the objects that
-            // exist are at least where the caller wanted them; a failure of
-            // this second attempt only changes what the message reports.
             HomeMembershipState membership = HomeMembershipState.NotRequested;
             if (memberships.Count > 0)
             {
@@ -199,8 +183,6 @@ public sealed partial class HomeGestures
                 catch (Exception flush) when (flush is not OperationCanceledException) { }
             }
 
-            // failedItem is set only while a create request is in flight; a
-            // failure after it (a missing id) leaves that item created.
             string[] notAttempted = prepared.Skip(created.Count + (failedItem is null ? 0 : 1))
                 .Select(item => item.Display).ToArray();
             throw Report(HomePartialWriteException.ForCreate(
@@ -312,10 +294,6 @@ public sealed partial class HomeGestures
                 removeFromCollections));
         }
 
-        // One patch per item, then its collection steps, one request each:
-        // no transaction, so a failure part way leaves the earlier items
-        // written. Once a write has gone through, a failure is reported as a
-        // HomePartialWriteException naming what was applied (see there).
         var verificationFailures = new List<string>();
         var applied = new List<string>();
         bool wrote = false;
@@ -377,8 +355,6 @@ public sealed partial class HomeGestures
                 + string.Join(", ", verificationFailures) + ". Relis avant toute nouvelle écriture.");
     }
 
-    // One Warning per partly applied batch, counts only: the item names are
-    // Home content and stay in the exception the caller receives.
     private static HomePartialWriteException Report(HomePartialWriteException partial)
     {
         DeckleHomeSource.Log.GesturePartiallyApplied(
@@ -419,8 +395,6 @@ public sealed partial class HomeGestures
                 + ManagementGestures.ApprovalWindow.TotalSeconds.ToString("F0", CultureInfo.InvariantCulture) + " s.";
         }
 
-        // Nothing is held while the person reads the notification: the fence is
-        // checked before asking, and again under the write scope after the answer.
         HomeObjectIndex index = await HomeObjectIndex.LoadAsync(_api, _spaceId, ct).ConfigureAwait(false);
         JsonObject target = index.Resolve(selector, NameMatch.Exact);
         string id = HomeObjectJson.Id(target);
@@ -429,15 +403,12 @@ public sealed partial class HomeGestures
                 "La confirmation doit reprendre l’id exact fourni par la prévisualisation.");
         RefuseIfReferenced(target, index);
 
-        // A referenced object was refused just above, so the bin empties no link.
         string type = HomeObjectJson.TypeKey(target);
         DeletionApprovalOutcome outcome = await AskDeletionAsync(
             new DeletionCandidate(id, HomeObjectIndex.Display(target), type, LinkCount: 0), ct).ConfigureAwait(false);
         if (outcome != DeletionApprovalOutcome.Approved)
             throw DeletionRefusal(outcome, type);
 
-        // The person answered on what was true before the notification; what
-        // references the object may have changed while it waited.
         using var writeScope = await _api.AcquireWriteScopeAsync("home_delete", "object", ct).ConfigureAwait(false);
         index = await HomeObjectIndex.LoadAsync(_api, _spaceId, ct).ConfigureAwait(false);
         target = index.Resolve(id, NameMatch.Exact);
@@ -449,9 +420,6 @@ public sealed partial class HomeGestures
         return $"Mis à la corbeille : {HomeObjectIndex.Display(target)}.";
     }
 
-    // The window is the gesture's own policy, so an approval that never answers
-    // reads as Unanswered here rather than as a cancelled call. It is the one
-    // window the Anytype delete uses.
     private async Task<DeletionApprovalOutcome> AskDeletionAsync(DeletionCandidate candidate, CancellationToken ct)
     {
         using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -485,8 +453,6 @@ public sealed partial class HomeGestures
         return new InvalidOperationException(message);
     }
 
-    // The reference fence of a delete: a point says what to clear, any other
-    // object lists who still references it. Every refusal here is a reference.
     private static void RefuseIfReferenced(JsonObject target, HomeObjectIndex index)
     {
         try
@@ -541,9 +507,6 @@ public sealed partial class HomeGestures
             ct);
     }
 
-    // Creation stays deliberately loose (a name suffices, properties land
-    // when known) and a todo may live without a worksite: a worksite is for
-    // real works, not every chore.
     public Task<string> CreateWorksiteAsync(
         string name,
         JsonObject? properties,
@@ -570,10 +533,6 @@ public sealed partial class HomeGestures
             ct);
     }
 
-    // Completion is the record: done todos are a worksite's history, so there
-    // is no separate intervention journal. done is Anytype's native
-    // action-layout checkbox, outside the Home property contract, so its entry
-    // is built directly rather than through the writer.
     public async Task<string> CompleteAsync(string selector, CancellationToken ct = default)
     {
         DateTime started = DateTime.UtcNow;
@@ -688,17 +647,12 @@ public sealed partial class HomeGestures
                 string id = HomeObjectJson.String(value, "id");
                 if (id.Length > 0) result.Add((id, HomeObjectJson.String(value, "name")));
             }
-            // Advance by the rows served and stop on an empty page, so a
-            // listing that keeps announcing more cannot loop forever.
             if (root["pagination"]?["has_more"]?.GetValue<bool>() != true || returned == 0) break;
             offset += returned;
         }
         return result;
     }
 
-    // A template is named, never identified: its id is a Home coordinate that
-    // must not enter the code. The exact name wins; a folded match catches the
-    // accent or the capital the caller dropped.
     private static string MatchTemplate(
         string type, string requested, IReadOnlyList<(string Id, string Name)> templates)
     {
@@ -771,8 +725,6 @@ public sealed partial class HomeGestures
         code ?? throw new ArgumentException(
             $"Le type {type} exige un code normatif.", nameof(code));
 
-    // An idea is an Anytype note: it has no name field, its whole text lives
-    // in body.
     private static (string Display, JsonObject Payload, IReadOnlyList<string> Collections) PrepareFreeTitledItem(
         string type,
         HomeCreateItem item,
@@ -840,8 +792,6 @@ public sealed partial class HomeGestures
         return properties;
     }
 
-    // A component is defined by its relation, not its nature: no system, no
-    // component. In doubt, create a device; retyping is cheap.
     private static void RequireComponentSystem(string type, JsonArray properties)
     {
         if (type != HomeSchema.Types.Component) return;
@@ -878,9 +828,6 @@ public sealed partial class HomeGestures
                 : "Le code se fournit par le champ « code » de l'item, pas dans les propriétés.");
     }
 
-    // A point taken off a wall is deleted, not flagged; the bin keeps the
-    // trace. A point another object still references refuses to leave until
-    // those references are cleared, otherwise the graph would dangle.
     private static void RefusePointDelete(JsonObject value, HomeObjectIndex index)
     {
         if (HomeObjectJson.TypeKey(value) != HomeSchema.Types.Point) return;

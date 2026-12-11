@@ -12,8 +12,6 @@ internal sealed class HomeSchemaRuntime
         FloorTypeKey = floorTypeKey;
     }
 
-    // Key of the app-created collection-layout Zone type, discovered from
-    // the live snapshot; null until the type is created in the app.
     public string? FloorTypeKey { get; }
 
     public SchemaPropertyInfo Property(string key) =>
@@ -32,8 +30,6 @@ internal sealed class HomeSchemaRuntime
         return HomeSchema.WireTypeKey(canonicalType);
     }
 
-    // Live Anytype id of a type, needed to address its templates. A runtime
-    // coordinate read from the space, never a compiled constant.
     public string TypeId(string typeKey) =>
         _snapshot.Types.TryGetValue(TypeKey(typeKey), out SchemaTypeInfo? type)
             ? type.Id

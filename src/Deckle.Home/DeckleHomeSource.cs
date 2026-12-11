@@ -3,8 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Home;
 
-// Home module provider. Nothing read from the Home space ever reaches a
-// payload: schema events carry canonical keys and bounded reasons only.
 [EventSource(Name = "Deckle-Home")]
 public sealed class DeckleHomeSource : DeckleEventSource
 {
@@ -15,7 +13,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
     private const EventKeywords Gesture = (EventKeywords)0x400;
 
     public const int EvtGestureCompleted = 1;
-    // 2 retired.
     public const int EvtSchemaRejectedDetail = 3;
     public const int EvtSchemaUnavailable = 4;
     public const int EvtSchemaAttemptFailed = 5;
@@ -33,14 +30,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtGestureCompleted, gesture, duration_ms);
     }
 
-    // Opens the incident on the first failed schema read; every Home gesture
-    // waits on that read, so a streak of failures is one Warning, not one per
-    // gesture. reason: a schema reason (schema_nonconformant,
-    // zone_layout_invalid, zone_type_ambiguous), http_status, transport or
-    // exception. work_id names the incident; SchemaReady closes it with the
-    // same id. No ex_message: an HTTP error message quotes the server's reply,
-    // and a schema message lists what the space holds, so a provider that reads
-    // Home logs the error type and its code, nothing else.
     [Event(EvtSchemaUnavailable,
            Level = EventLevel.Warning,
            Keywords = Gesture,
@@ -59,8 +48,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSchemaAttemptFailed, work_id, reason, ex_type, status_code, failures);
     }
 
-    // How far the space is from the schema, as a count: the number of checks
-    // that failed. Which ones is what the person reads in the tool error.
     [Event(EvtSchemaRejectedDetail,
            Level = EventLevel.Verbose,
            Keywords = Gesture,
@@ -70,8 +57,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSchemaRejectedDetail, reason, failed_checks);
     }
 
-    // A batch create or update failed after some of its writes went through.
-    // Counts and the error type only: the item names are Home content.
     [Event(EvtGesturePartiallyApplied,
            Level = EventLevel.Warning,
            Keywords = Gesture,
@@ -81,9 +66,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtGesturePartiallyApplied, gesture, applied, not_attempted, ex_type);
     }
 
-    // A move to the bin that was asked for and did not happen. reason:
-    // HomeDeleteRefusalReasons. The type key only: neither the name nor the id
-    // of a Home object travels in a payload.
     [Event(EvtDeleteRefused,
            Level = EventLevel.Informational,
            Keywords = Gesture,
@@ -94,8 +76,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtDeleteRefused, reason, type_key);
     }
 
-    // The move that did happen: the object no longer shows in any later read,
-    // so the log says it went, though not which object.
     [Event(EvtObjectBinned,
            Level = EventLevel.Informational,
            Keywords = Gesture,
@@ -106,9 +86,6 @@ public sealed class DeckleHomeSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtObjectBinned, type_key);
     }
 
-    // Once per runtime: the schema was read and validated. after_failures > 0
-    // closes the incident SchemaUnavailable opened, with its work_id; a first
-    // read that succeeds has no incident and an empty work_id.
     [Event(EvtSchemaReady,
            Level = EventLevel.Informational,
            Keywords = Gesture,
