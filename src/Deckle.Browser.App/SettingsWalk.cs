@@ -6,24 +6,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The browser's Settings, on local pages only (the virtual host browser.test mapped to the
-// walk's pages folder). The walk presses the settings button through its own automation peer,
-// reads the sections, then goes through each setting the way a person does, every control
-// reached through its UI Automation peer:
-//
-//   search     add the engine "Example" (https://example.com/?q=%s), see a refused one answered under
-//              the field, make Example the default, read the address the field builds for "two words",
-//              remove it (the default falls back to Google)
-//   history    turn "Keep history" off, visit a page, see nothing recorded, turn it on, visit another,
-//              see it recorded; clear (the confirmed action, see below)
-//   cookies    a page sets a cookie, "Delete cookies" (confirmed action) takes it away and says so
-//   tracking   turn protection off and read the profile's level (Balanced), on again (Strict)
-//   leaving    select the tab: the settings give the page card back
-//
-// Not pressed through the control: the confirmation dialogs of "Clear history" and "Delete cookies".
-// The walk runs what the confirmed button runs ("via the confirmed action"), and only when the
-// browser's data root is the self-check's own (the environment names it, and the window must keep
-// its files under it): a walk never deletes a person's data. No key is pressed.
 internal static class SettingsWalk
 {
     public const string Slug = "settings";
@@ -80,7 +62,6 @@ internal static class SettingsWalk
             return true;
         }
 
-        // The data root is the self-check's own: the environment names it, and it is what every file of the window sits under.
         string? root = Environment.GetEnvironmentVariable(AppPaths.DataRootEnvVar);
         bool ownRoot = !string.IsNullOrWhiteSpace(root)
             && Path.GetFullPath(browser.HistoryPathForReview).StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
@@ -90,7 +71,6 @@ internal static class SettingsWalk
         Guid tab = browser.Session.SelectedId ?? throw new InvalidOperationException("no tab is shown");
         context.Step("browser/settings open");
 
-        // ── Open through the button, read the sections ──────────────────────────
         bool pressed = browser.OpenSettingsForReview();
         bool shown = pressed && await WaitUntil(() => browser.SettingsShownForReview);
         await Task.Delay(600);
@@ -101,7 +81,6 @@ internal static class SettingsWalk
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", Slug, "The settings", loaded, 0));
 
-        // ── Search engines ───────────────────────────────────────────────────────
         SearchEngineProblem refused = browser.AddSearchEngineForReview("Bad", "http://example.com/?q=%s");
         string said = browser.SearchEngineErrorForReview;
         Record("settings-search-refuses-http", refused == SearchEngineProblem.AddressNotHttps && said.Length > 0, $"problem={refused}; said under the field={said.Length > 0}");
@@ -122,7 +101,6 @@ internal static class SettingsWalk
             $"removed={removed}; cards={cards.Count}; default={selected}; built host={built?.Host}");
         context.Step("browser/settings search");
 
-        // ── History: keep off, a visit, nothing recorded ─────────────────────────
         bool off = browser.KeepHistoryForReview(false);
         int before = browser.HistoryCountForReview;
         bool navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-off.html"));
@@ -144,7 +122,6 @@ internal static class SettingsWalk
             $"via the confirmed action; cleared={cleared}; count={browser.HistoryCountForReview}; file empty={fileEmpty}; said in place={browser.HistoryClearedShownForReview}");
         context.Step("browser/settings history");
 
-        // ── Cookies ──────────────────────────────────────────────────────────────
         navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-cookie.html"));
         string set = navigated ? await browser.ExecuteScriptAsync("document.cookie = 'deckle=1; path=/'; document.cookie") : "";
         bool deleted = await browser.DeleteCookiesForReviewAsync(root!);
@@ -153,7 +130,6 @@ internal static class SettingsWalk
             $"via the confirmed action; cookie set={set.Contains("deckle=1")}; deleted={deleted}; cookie after is empty={after == "\"\""}; said in place={browser.CookiesNoteForReview.Length > 0}");
         context.Step("browser/settings cookies");
 
-        // ── Tracking protection ──────────────────────────────────────────────────
         string? level = browser.TrackingLevelForReview;
         bool trackingOff = browser.TrackingProtectionForReview(false);
         string? offLevel = browser.TrackingLevelForReview;
@@ -193,7 +169,6 @@ internal static class SettingsWalk
         Record("settings-external-launch-from-a-page-asks", navigated && questionShown && raised == 1 && externalAsked == 1 && externalClosed && externalOpened == 0,
             $"navigated={navigated}; launches the engine raised={raised}; questions asked={externalAsked}; answered Cancel={externalAnswered}; question closed={externalClosed}; launched={externalOpened}");
         context.Step("browser/settings external");
-        // ── Permissions: a tile per kind, taken back from the settings ───────────
         const string Origin = "https://browser.test";
         browser.ForgetPermissionForReview(Origin, PermissionKind.Geolocation);
         Task<Guid> asking = browser.OpenTabAsync(new Uri($"{Origin}/settings-geo.html"));
@@ -234,7 +209,6 @@ internal static class SettingsWalk
         browser.CloseTab(geoTab);
         context.Step("browser/settings permissions");
 
-        // ── Shortcuts: listed, grouped, read-only ────────────────────────────────
         bool again = browser.OpenSettingsForReview() && await WaitUntil(() => browser.SettingsShownForReview);
         await Task.Delay(400);
         var shortcuts = browser.ShortcutsShownForReview;
@@ -308,7 +282,6 @@ internal static class SettingsWalk
         }
         context.Step("browser/settings apps");
 
-        // ── Leave by selecting the tab ───────────────────────────────────────────
         await browser.SelectAsync(tab);
         await Task.Delay(300);
         Record("settings-leave-by-selecting-a-tab", !browser.SettingsShownForReview && !browser.PageHostHiddenForReview && !browser.SettingsButtonSelectedForReview,

@@ -4,22 +4,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The ad blocker part of the Browser self-check, on local pages only. The
-// engine in force is built from one local rule, ||ads.browser.test^, and not
-// from the lists, so the run never reaches the network. A virtual host name
-// (browser.test) is mapped to the walk's pages folder; the page asks for an
-// image from ads.browser.test (not mapped: a request that is let through would
-// fail to resolve, one the engine blocks never leaves the browser) and for a
-// style sheet of its own host.
-//
-//   1. the rule blocks the image: the shown page's count reads 1, the image did
-//      not load, and the style sheet did (the page reads it);
-//   2. the site button's tooltip names the site and its glyph is the site settings';
-//   3. the window is photographed (slug "adblock");
-//   4. the converter of uBlock Origin's scriptlets runs on a tiny local module
-//      written here in place of scriptlets.js: it must give back both entries
-//      in the engine's resource shape, the one that requires trust with its
-//      permission bit, and say how many (the figure goes in measures.txt).
 internal static class AdblockWalk
 {
     public const string LocalRule = "||ads.browser.test^\n127.0.0.1##.walk-ad\n##.walk-generic-ad\n##.walk-late-ad\n##.walk-excepted\nbrowser.test#@#.walk-excepted\n";
@@ -65,9 +49,6 @@ internal static class AdblockWalk
         await Note($"the site button says \"{tooltip}\" and shows the site settings glyph (expected {Host}): {(tooltipOk ? "pass" : "FAIL")}");
         if (!tooltipOk) failures.Add($"the site button's tooltip read \"{tooltip}\" (shield {browser.SiteButtonShowsShield})");
 
-        // The site settings' switch turns the blocker off for this site alone:
-        // the page reloads, its image is no longer blocked and the site button
-        // shows the shield and says so; turned back on, the blocker blocks the image again.
         string connection = browser.SiteConnectionTextForReview;
         bool connectionOk = connection == "Connection is secure";
         await Note($"the site settings say the https page's connection is secure: {(connectionOk ? "pass" : "FAIL")} (\"{connection}\")");
@@ -149,11 +130,8 @@ internal static class AdblockWalk
         if (count != 2 || !shaped) failures.Add($"the converter gave {count} resources, or not in the engine's shape");
     }
 
-    /// <summary>The engine of the walk: the local rule alone.</summary>
     public static AdblockEngine LocalEngine() => AdblockEngine.Create(LocalRule);
 
-    // Put on the shown page before the switch turns; a fully loaded document
-    // without it means the reload the switch asked for has happened.
     private const string BeforeSwitchMark = "window.__beforeSwitch = 1";
 
     private static async Task<bool> ReloadedAsync(BrowserWindow browser)

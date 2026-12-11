@@ -5,24 +5,6 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// The gestures part of the Browser self-check: the app used the way a person
-// uses it, through the controls themselves, on local pages only (the virtual
-// host browser.test mapped to the walk's pages folder, so nothing leaves the
-// machine). Each gesture is a step that records pass or fail and the time from
-// the press to what it changes being there; the figures go in measures.txt and
-// in the history line of the run (WalkMeasures).
-//
-// How each is pressed is the window's (BrowserWindow.Gestures): a button, a menu
-// entry, a dialog's button or an item container through its UI Automation
-// peer; a text field, whose peer offers no value pattern, by its Text. Seven are not pressed through
-// the control itself, and the walk says so beside each of them ("via handler"):
-//   Enter and Escape in the address field, a middle click on a tab and the drag
-//   of a tab, for want of a keyboard or a pointer to press them with in a window
-//   that never takes the focus; the notice of HTTPS first, which the window is
-//   made to show as a failed upgrade would (the button is then really pressed);
-//   and the crash notice, when the engine's chrome://kill does not end the
-//   page's process.
-// The durations carry the poll's granularity (about 15 ms on Windows).
 internal static class GesturesWalk
 {
     private const string Host = "browser.test";
@@ -41,7 +23,6 @@ internal static class GesturesWalk
         public string Via { get; set; } = "control";
         public Stopwatch Clock { get; } = Stopwatch.StartNew();
 
-        // The press is about to happen: what came before was setting up.
         public void Mark() => Clock.Restart();
     }
 
@@ -84,8 +65,6 @@ internal static class GesturesWalk
             if (!holds) throw new InvalidOperationException(what);
         }
 
-        // One gesture: a step that records its outcome and duration and never
-        // stops the walk; a failure is told at the end.
         async Task Gesture(string name, Func<Step, Task> body)
         {
             var step = new Step(name);
@@ -109,7 +88,6 @@ internal static class GesturesWalk
             context.Step($"browser/gesture {name}");
         }
 
-        // A tab on a page of the walk, shown and loaded, as the walk's own set-up.
         async Task<Guid> OpenAsync(int n)
         {
             Guid id = await browser.OpenTabAsync(Page(n));
@@ -123,7 +101,6 @@ internal static class GesturesWalk
         await Task.Delay(400);
         Guid first = await OpenAsync(0);
 
-        // ── The address field ────────────────────────────────────────────
         await Gesture("address-type-enter", async s =>
         {
             s.Via = "the typed text, then the handler's commit for Enter";
@@ -143,7 +120,6 @@ internal static class GesturesWalk
             await WaitUntil(() => browser.AddressTextForReview == shownAddress, "the address back in the field");
         });
 
-        // ── Back, forward, reload ────────────────────────────────────────
         await Gesture("back", async s =>
         {
             await WaitUntil(() => browser.BackEnabledForReview, "the back button enabled");
@@ -166,7 +142,6 @@ internal static class GesturesWalk
             await WaitUntil(() => browser.CompletedNavigationsForReview > before, "a navigation completed after the reload");
         });
 
-        // ── The panel: closed to the rail and open again, then narrow ────
         await Gesture("panel-to-rail-and-back", async s =>
         {
             Check(browser.PaneOpenForReview, "the panel did not start open");
@@ -195,7 +170,6 @@ internal static class GesturesWalk
             await Task.Delay(300);
         });
 
-        // ── Tabs ─────────────────────────────────────────────────────────
         int tabsBefore = browser.Session.Tabs.Count;
         await Gesture("new-tab-line", async s =>
         {
@@ -233,8 +207,6 @@ internal static class GesturesWalk
             browser.CloseTab(third);
             browser.CloseTab(second);
         });
-        // D9.7: Ctrl+Shift+PageUp and PageDown move the shown tab one place, through
-        // the command the keys run. The result is written once, after the gesture.
         bool shortcutMovesTab = false;
         string shortcutMoveDetail = "the gesture did not finish";
         await Gesture("tab-move-by-shortcut", async s =>
@@ -246,7 +218,6 @@ internal static class GesturesWalk
             string Order() => string.Join(">", browser.TabOrderForReview.Select(id => id == one ? "1" : id == two ? "2" : id == three ? "3" : "."));
             try
             {
-                // The three are the last of the list, in the order opened; the third is shown, the previous-tab key shows the middle one.
                 browser.RunShortcutForReview(ShortcutCommand.PreviousTab);
                 await WaitUntil(() => browser.Session.SelectedId == two, "the middle tab shown");
                 string before = Order();
@@ -267,7 +238,6 @@ internal static class GesturesWalk
                 Check(browser.Session.SelectedId == two, "another tab was shown after the move down");
                 string down = Order();
 
-                // At the first place, the move up changes nothing.
                 Guid firstTab = browser.Session.Tabs[0].Id;
                 browser.RunShortcutForReview(ShortcutCommand.ShowItem1 + browser.PinnedOrderForReview.Count);
                 await WaitUntil(() => browser.Session.SelectedId == firstTab, "the first tab shown");
@@ -289,8 +259,6 @@ internal static class GesturesWalk
         });
         WalkChecks.Write(context.OutputFolder, "d9.7-shortcut-moves-tab", shortcutMovesTab, shortcutMoveDetail);
 
-        // D9.7: the same keys pressed in the page: the key messages go to the engine's input
-        // window, the path a pressed key takes from the page to the window.
         bool keyFromPage = false;
         string keyFromPageDetail = "the check did not finish";
         {
@@ -347,15 +315,11 @@ internal static class GesturesWalk
         }
         WalkChecks.Write(context.OutputFolder, "d9.7-key-from-the-page", keyFromPage, keyFromPageDetail);
 
-        // ── Pin and unpin through the context menus ──────────────────────
         Guid pinned = await OpenAsync(1);
         await Gesture("tab-menu-pin", async s =>
         {
             IReadOnlyList<BrowserWindow.ReviewMenuEntry> entries = await browser.OpenTabMenuForReviewAsync(pinned);
 
-            // D9.7, as data: a tab can be moved without dragging when its menu offers an
-            // entry that moves it, or a shortcut command moves a tab. Entries are told by
-            // their automation id (the text is translated); commands by their name.
             int moveEntries = entries.Count(e => e.AutomationId.Contains("Move", StringComparison.OrdinalIgnoreCase));
             string[] commands = Enum.GetNames<ShortcutCommand>();
             int moveCommands = commands.Count(c => c.Contains("Move", StringComparison.OrdinalIgnoreCase));
@@ -377,11 +341,8 @@ internal static class GesturesWalk
         });
         browser.CloseTab(pinned);
 
-        // ── A pinned tile clicked: loads the first time, wakes after ─────
         Guid site = browser.AddPinnedEntryForReview(Page(1));
         await Task.Delay(400);
-        // D5.6, as data: one press of a pinned tile opens the site, with the panel open
-        // (this gesture) and with the panel as a rail (the block after the wake gesture).
         bool firstPressOpened = false, panelOpenAtFirstPress = false;
         await Gesture("pinned-tile-first-click-loads", async s =>
         {
@@ -408,9 +369,6 @@ internal static class GesturesWalk
             await browser.WaitAnswersForReviewAsync(site);
             Check(browser.IsAwakeForReview(site), "the pinned site did not wake");
         });
-        // The same press with the panel as a rail: another item first, so the press has
-        // something to change, then the panel closed to its rail through its own button.
-        // A tile that cannot be pressed there is a result (false), not worked around.
         {
             bool railed = false, drawn = false, pressed = false, selected = false, shownInTree = false;
             try
@@ -431,18 +389,14 @@ internal static class GesturesWalk
                     shownInTree = true;
                 }
             }
-            catch (TimeoutException) { /* what was not reached stays false */ }
+            catch (TimeoutException) { }
             WalkChecks.Write(context.OutputFolder, "d5.6-one-press-opens-pinned-rail", railed && pressed && selected && shownInTree,
                 $"rail={railed}; tileDrawn={drawn}; pressed={pressed}; selected={selected}; shown={shownInTree}");
-            // The panel open again, through its button (the handler only if the button fails), for what follows.
             if (!browser.PaneOpenForReview && !browser.ClickPaneToggleForReview()) browser.SetPaneOpen(true);
             await Task.Delay(400);
             if (!browser.PaneOpenForReview) browser.SetPaneOpen(true);
         }
 
-        // ── Ctrl+W on a pinned site: back to its address, then closed ─────
-        // The key's own command is run (the window never takes the keyboard). The pinned
-        // address is the site's first page; the site is browsed to the walk's second page.
         string pinnedAddress = Page(1).AbsoluteUri;
         bool AtAddress(string address) => browser.Session.Find(site)?.Url == address;
         await Gesture("pinned-ctrl-w-returns-to-pinned-address", async s =>
@@ -470,7 +424,6 @@ internal static class GesturesWalk
             await WaitUntil(() => !browser.HasWebViewForReview(site), "the site's web view gone");
             Check(browser.Session.SelectedId != site && !browser.ShowsSelectedForReview(site), "the closed site still shows as selected");
             Check(browser.PinnedOrderForReview.Contains(site) && browser.PinnedTileDrawnForReview(site), "the closed site lost its tile");
-            // Pressed again, it loads again at its pinned address.
             Check(browser.ClickPinnedTileForReview(site), "the tile offered no invoke");
             await browser.WaitAnswersForReviewAsync(site);
             Check(browser.Session.SelectedId == site && AtAddress(pinnedAddress), "the site did not load again at its pinned address");
@@ -482,7 +435,6 @@ internal static class GesturesWalk
         await browser.SelectAsync(first);
         await Task.Delay(300);
 
-        // ── The foot's and the address row's flyouts ─────────────────────
         await Gesture("downloads-flyout", async s =>
         {
             s.Mark();
@@ -500,7 +452,6 @@ internal static class GesturesWalk
         browser.HideSiteSettingsForReview();
         await Task.Delay(300);
 
-        // ── The notices: "Continue anyway" and "Reload" ──────────────────
         await Gesture("notice-continue-anyway", async s =>
         {
             s.Via = "control (the notice was shown by the window's method, as a failed upgrade shows it)";
@@ -525,7 +476,6 @@ internal static class GesturesWalk
             }
             catch (TimeoutException)
             {
-                // chrome://kill did not end the process on this page: the notice is shown by the window's method.
             }
             if (!crashed)
             {
@@ -546,7 +496,6 @@ internal static class GesturesWalk
             await WaitUntil(() => browser.CompletedNavigationsForReview > before, "the page loaded again");
         });
 
-        // ── The permission dialog's Block button ─────────────────────────
         browser.ForgetPermissionForReview(Origin, PermissionKind.Geolocation);
         await Gesture("permission-dialog-block-button", async s =>
         {

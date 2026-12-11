@@ -10,12 +10,6 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Browser.App;
 
-// The work the walks do on the interface thread that a user's browser would not
-// do: a capture, a memory measure, a heavy read. A walk wraps it in
-// `using (InstrumentWork.Begin())`; the probe sets a stall that overlaps such an
-// interval apart as the instrument's own. The presses, the waits and the
-// product's reaction are the browser's work and are never wrapped. Scopes nest;
-// the interval runs from the outermost Begin to its Dispose.
 internal static class InstrumentWork
 {
     private static readonly object Gate = new();
@@ -32,7 +26,6 @@ internal static class InstrumentWork
         return new Scope();
     }
 
-    // Whether [start, end] (Stopwatch ticks) overlaps an interval of instrument work.
     public static bool Overlaps(long start, long end)
     {
         lock (Gate)
@@ -44,13 +37,11 @@ internal static class InstrumentWork
         }
     }
 
-    // The intervals that ended before this tick are of no use to a later stall.
     public static void Forget(long before)
     {
         lock (Gate) Done.RemoveAll(i => i.End < before);
     }
 
-    // The walks' captures and reads, the same calls inside a scope.
     public static async Task<SelfCheckSurface> CaptureWindowFrameAsync(
         InterfaceCaptureRun run, Window window, string name, string? page, string? label,
         bool loaded, long ms, int closed = 0, int left = 0)
@@ -103,16 +94,6 @@ internal static class InstrumentWork
     }
 }
 
-// The interface thread's stalls, seen from outside it (rubric D2): a background
-// thread posts an item to the window's queue every 10 ms at high priority and
-// stamps the post; the item, run on the interface thread, records how late it
-// ran. A stall is one busy period of the thread: an item over 50 ms late starts
-// it at its post time, the items posted before its end belong to it, its length
-// is the largest (run time - post time of its first item). Each stall goes to
-// stalls.jsonl as {"startUtc", "ms", "instrument"}; at stop one summary line
-// carries the probe's active time, its posts and the counts. A stall that
-// overlaps an InstrumentWork interval is the instrument's, not the browser's.
-// Counts and durations only: no address, no title.
 internal sealed class UiStallProbe : IDisposable
 {
     public const string FileName = "stalls.jsonl";
@@ -129,7 +110,6 @@ internal sealed class UiStallProbe : IDisposable
     private volatile bool stopped;
     private bool disposed;
 
-    // Only the interface thread touches these.
     private double maxLatencyMs;
     private long browserStalls, instrumentStalls;
     private bool inStall;
@@ -145,7 +125,6 @@ internal sealed class UiStallProbe : IDisposable
         poster = new Thread(PostLoop) { IsBackground = true, Name = "ui-stall-probe", Priority = ThreadPriority.AboveNormal };
     }
 
-    // Started on the interface thread, right after the window is shown.
     public static UiStallProbe Start(Window window, string outputFolder)
     {
         var probe = new UiStallProbe(window, outputFolder);
@@ -157,9 +136,7 @@ internal sealed class UiStallProbe : IDisposable
 
     private void PostLoop()
     {
-        // A high-resolution timer waits the 10 ms to the millisecond: a plain Sleep
-        // would wake only every 15.6 ms and the probe would see too few posts.
-        IntPtr timer = CreateWaitableTimerExW(IntPtr.Zero, null, 0x2 /* HIGH_RESOLUTION */, 0x1F0003);
+        IntPtr timer = CreateWaitableTimerExW(IntPtr.Zero, null, 0x2, 0x1F0003);
         long next = Stopwatch.GetTimestamp();
         long period = Stopwatch.Frequency * PeriodMs / 1000;
         while (!stopped)
@@ -170,14 +147,14 @@ internal sealed class UiStallProbe : IDisposable
             {
                 if (timer != IntPtr.Zero)
                 {
-                    long due = -(long)(Ms(wait) * 10_000); // 100 ns units, relative
+                    long due = -(long)(Ms(wait) * 10_000);
                     if (SetWaitableTimer(timer, ref due, 0, IntPtr.Zero, IntPtr.Zero, false))
                         WaitForSingleObject(timer, 100);
                     else Thread.Sleep(PeriodMs);
                 }
                 else Thread.Sleep(PeriodMs);
             }
-            else if (-wait > period * 50) next = Stopwatch.GetTimestamp(); // thread starved: do not burst
+            else if (-wait > period * 50) next = Stopwatch.GetTimestamp();
             if (stopped) break;
             long post = Stopwatch.GetTimestamp();
             if (queue.TryEnqueue(DispatcherQueuePriority.High, () => OnRun(post)))
@@ -186,7 +163,6 @@ internal sealed class UiStallProbe : IDisposable
         if (timer != IntPtr.Zero) CloseHandle(timer);
     }
 
-    // Runs on the interface thread, in the order of the posts.
     private void OnRun(long post)
     {
         if (stopped) return;
@@ -223,7 +199,6 @@ internal sealed class UiStallProbe : IDisposable
         InstrumentWork.Forget(stallFirstPost - Stopwatch.Frequency * 5);
     }
 
-    // Stopped on the interface thread: the pending stall is closed and the file written.
     public void Dispose()
     {
         if (disposed) return;

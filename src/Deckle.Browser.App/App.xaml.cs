@@ -9,28 +9,8 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Browser.App;
 
-// ── Deckle Browser ───────────────────────────────────────────────────────────────
-//
-// The Browser window as an app of its own, built on the core libraries and the
-// host kit (Deckle.Hosting) the published Deckle is built on, so the
-// maintainer can try it without the published Deckle carrying any of it.
-//
-// What it is: the browser's window, and the windows of the sites installed as
-// apps (DeckleBrowser.exe --app <address>), in one process. The app owns its identity
-// ("browser": Program.cs), hence its own data root (<suite root>\appsrowser), its
-// own log folder (<suite root>\diagnosticsrowser) and its own resident mutex,
-// so it runs beside the maintainer's Deckle and touches none of its files.
-// One copy runs at a time: a second one hands its request to it (OpenRequests)
-// and exits. Closing the last window, the browser's or an app's, ends the app.
-//
-// What it does not have yet, on purpose, for a first cut: a tray icon, a
-// crash supervisor, the hand-off of a prod update, a Settings window (the
-// theme follows the system) and the Log window (the log is read from the
-// files). Started by hand, from its folder.
 public partial class App : Application
 {
-    // Long enough for a healthy disk to drain a full queue, short enough that
-    // a crash never looks like a hang.
     private static readonly TimeSpan FlushDeadline = TimeSpan.FromSeconds(5);
 
     private const string SecondInstanceFileName = "second-instance.txt";
@@ -42,8 +22,6 @@ public partial class App : Application
         "Release";
 #endif
 
-    // The crash detail is Verbose, so a level predicate alone would split a
-    // crash across files; the log allowlists it by name.
     private static readonly HashSet<string> CrashCompanions = [];
 
     private ResidentInstance? _resident;
@@ -58,10 +36,6 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        // As in the published Deckle, the UI framework's net marks the
-        // exception handled and the app goes on, degraded: it is reported as
-        // one incident per exception type and site. The AppDomain net is the
-        // one that ends the process, and it keeps its Error.
         this.UnhandledException += (_, e) =>
         {
             e.Handled = true;
@@ -77,8 +51,6 @@ public partial class App : Application
     {
         string[] cli = Environment.GetCommandLineArgs();
 
-        // The self-check is a separate mode, before the ownership below: it
-        // runs beside a resident Deckle Browser, on a data root of its own.
         if (IsSelfCheckMode(cli))
         {
             _ = RunSelfCheckModeAsync(cli);
@@ -87,9 +59,6 @@ public partial class App : Application
 
         Uri? app = WebApps.AddressFromArguments(cli);
 
-        // One copy at a time. The copy turned away hands its request to the
-        // running one; it has no sink (the resident one holds the log open),
-        // so it leaves a note beside it.
         _resident = ResidentInstance.TryAcquire(AppIdentity.Current, out string? residentFailure);
         if (_resident is null)
         {
@@ -115,28 +84,22 @@ public partial class App : Application
         else OpenApp(app);
     }
 
-    // A later copy's request: an empty line asks for the browser, an address
-    // for its app.
     private void OnRequest(string line)
     {
         if (line.Length == 0) ShowBrowser();
         else if (WebApps.IsAppAddress(line, out Uri? address) && address is not null) OpenApp(address);
     }
 
-    // The browser's window, opened and brought forward.
     private BrowserWindow? ShowBrowser()
     {
         ContributionHost host = EnsureHost();
         bool wasOpen = host.IsOpen("browser");
         Window window = host.Ensure("browser");
-        // The host forgets the window first (it hooked Closed when it made it).
         if (!wasOpen) window.Closed += (_, _) => QuitIfNoWindow();
         host.Open("browser");
         return window as BrowserWindow;
     }
 
-    // An app's window, or the one already open for the same site, brought
-    // forward. Its place on the screen is kept per site.
     private void OpenApp(Uri address)
     {
         string key = WebApps.Key(address);
@@ -171,7 +134,6 @@ public partial class App : Application
         if (_appWindows.Count == 0 && _host?.IsOpen("browser") != true) Quit();
     }
 
-    // The local log files and the boot record, before anything else logs.
     private void StartDiagnostics()
     {
         PathRedaction.AddRoot(PathRedaction.DataRootToken, AppPaths.UserDataRoot);
@@ -182,8 +144,6 @@ public partial class App : Application
         DiagnosticsHost.CompleteBoot();
     }
 
-    // The composition becomes a host on first use: a wrong composition refuses
-    // the start there, before any window exists.
     private ContributionHost EnsureHost() =>
         _host ??= new ContributionHost(Composition.All, new ContributionServices());
 
@@ -195,12 +155,6 @@ public partial class App : Application
         Exit();
     }
 
-    // Trap: an end written from AppDomain.ProcessExit did not reach the log. On
-    // 3 December no run's log held an AppEnded, the self-check's included,
-    // although its exit runs that handler and flushes: the runtime most likely
-    // turns its event listeners off as the process starts to exit. So the end is
-    // written on each way out, before the exit; ProcessExit stays as the net for
-    // an exit that took none of them. Written once.
     private void WriteAppEnded(string outcome)
     {
         if (!_diagnosticsStarted || Interlocked.Exchange(ref _ended, 1) == 1) return;
@@ -220,7 +174,6 @@ public partial class App : Application
             DeckleBrowserAppSource.Log.SurvivedExceptionRepeated(seen.Origin, seen.Type, seen.Site, seen.Occurrences);
             return;
         }
-        // An exception message can quote a path under the user's profile.
         DeckleBrowserAppSource.Log.SurvivedException(
             seen.Origin, seen.Type, seen.Site, PathRedaction.Redact(seen.Message));
         DeckleBrowserAppSource.Log.SurvivedStack(PathRedaction.Redact(exception.ToString()));
@@ -234,10 +187,6 @@ public partial class App : Application
         DiagnosticsHost.Flush(FlushDeadline);
     }
 
-    // What the host runner asks of this application: the window mechanics of
-    // the kit, over this app's own data root. There is no Settings window, no
-    // module presence choice and no developer mode here, so a window of the
-    // composition opens whatever those would say.
     private sealed class ContributionServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create)

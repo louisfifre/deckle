@@ -7,20 +7,6 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// D7.11 of the quality rubric: nothing typed in the address field leaves the machine before Enter.
-//
-// What it reads: the TCP and UDP endpoints (the system's own tables, GetExtendedTcpTable and
-// GetExtendedUdpTable, IPv4 and IPv6) owned by this process and by the engine's processes of this data root
-// (EngineProcesses, the command lines naming the root). Three readings: before anything; three seconds
-// later with nothing typed (the control: what the tree opens by itself in three seconds); and three
-// seconds after typing, with no Enter. The typing is the walks' own (BrowserWindow.TypeAddressForReview):
-// a long address, then words, then a long address again.
-//
-// A finding is an endpoint of the tree in the third reading and not in the second, that can reach beyond
-// the machine: a TCP connection whose remote address is neither loopback nor unspecified, or a UDP endpoint
-// bound to an address that is not loopback (a UDP endpoint has no remote address to read, so one that is not
-// bound to loopback is counted as one that could reach out). Only counts and booleans go in the check: never
-// an address, a port or what was typed.
 internal static class TypingWalk
 {
     public const string Slug = "typing";
@@ -33,8 +19,6 @@ internal static class TypingWalk
 
         HashSet<Endpoint> Read() => Endpoints.OfProcesses(OwnIds());
 
-        // The reading works: a loopback connection of this process, which the first reading must see (and
-        // which is never a finding, being on loopback).
         int canarySeen;
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -54,7 +38,6 @@ internal static class TypingWalk
         int controlNew = control.Count(e => !first.Contains(e));
         long requestsBefore = browser.RequestsSeenForReview;
 
-        // The long address and the words, as the walks type, and no Enter.
         string longAddress = "https://typed-before-enter.test/" + string.Concat(Enumerable.Repeat("segment-of-a-long-path/", 12)) + "?q=" + new string('x', 80);
         bool typed = browser.TypeAddressForReview(longAddress);
         await Task.Delay(300);
@@ -81,7 +64,6 @@ internal static class TypingWalk
 
     private static int EngineProcessCount;
 
-    // This process and the engine's processes of this data root.
     private static int[] OwnIds()
     {
         IReadOnlyList<EngineProcess> engine = EngineProcesses.OfThisRoot();
@@ -91,8 +73,6 @@ internal static class TypingWalk
 
     private readonly record struct Endpoint(bool Tcp, bool Listening, IPAddress Local, int LocalPort, IPAddress Remote, int RemotePort, int Pid)
     {
-        // Whether the endpoint can talk beyond the machine: a connection to a remote address that is not
-        // loopback nor unspecified, or a UDP endpoint not bound to loopback.
         public bool CanReachOut => Tcp
             ? !Listening && !IPAddress.IsLoopback(Remote) && !Remote.Equals(IPAddress.Any) && !Remote.Equals(IPAddress.IPv6Any)
             : !IPAddress.IsLoopback(Local);
@@ -127,7 +107,6 @@ internal static class TypingWalk
         private static void ReadTable(int family, bool tcp, HashSet<int> owners, HashSet<Endpoint> into)
         {
             bool v6 = family == AfInet6;
-            // The table is a count then rows; its size changes between the two calls, so it is asked again.
             int size = 0;
             IntPtr buffer = IntPtr.Zero;
             try
@@ -138,15 +117,12 @@ internal static class TypingWalk
                         ? GetExtendedTcpTable(buffer, ref size, false, family, TcpTableOwnerPidAll, 0)
                         : GetExtendedUdpTable(buffer, ref size, false, family, UdpTableOwnerPid, 0);
                     if (result == 0) break;
-                    if (result != 122) return; // not ERROR_INSUFFICIENT_BUFFER
+                    if (result != 122) return;
                     if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
                     buffer = Marshal.AllocHGlobal(size);
                 }
                 if (buffer == IntPtr.Zero) return;
                 int rows = Marshal.ReadInt32(buffer);
-                // Rows (TCP v4: state, local addr, local port, remote addr, remote port, pid = 6 DWORDs;
-                // v6: local addr 16 bytes, scope id, local port, remote addr 16, scope id, remote port, state, pid;
-                // UDP v4: local addr, local port, pid; v6: local addr 16, scope id, local port, pid).
                 int rowSize = (tcp, v6) switch
                 {
                     (true, false) => 24,
@@ -200,7 +176,6 @@ internal static class TypingWalk
             }
         }
 
-        // A port is kept in network byte order in the low 16 bits of a DWORD.
         private static int Port(int raw) => ((raw & 0xFF) << 8) | ((raw >> 8) & 0xFF);
 
         private static IPAddress Address6(IntPtr row, int offset, int scope)

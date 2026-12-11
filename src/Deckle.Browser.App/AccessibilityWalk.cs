@@ -18,41 +18,9 @@ using Color = Windows.UI.Color;
 
 namespace Deckle.Browser.App;
 
-// The accessibility gates of the quality rubric's D9, read from the window as a
-// person's tools would read it, on local pages only. In one off-screen launch:
-//
-//   D9.8   the shell's controls through their UI Automation peers (in process,
-//          FrameworkElementAutomationPeer): each has a name, a role (a control
-//          type other than Custom or Pane) and the state pattern its role needs
-//          (Toggle, SelectionItem, ExpandCollapse); and the selected tab line's
-//          name holds the shown page's title. Seen with the panel open, then in
-//          its rail. The failing controls go to uia-controls.json.
-//   D9.6   every element the peers expose as invokable, toggleable, selectable
-//          or editable has a layout size of at least 24 by 24 effective pixels
-//          (both states of the panel). The list goes to targets.json.
-//   D9.5   text at 4.5 to 1 and controls at 3 to 1, in dark then in light, read
-//          from RenderTargetBitmap's pixels of the window's content (never the
-//          screen): a text's foreground brush against the commonest other colour
-//          in its bounds; a control's fill and edge against the ring around it;
-//          an icon against its background. The render holds no backdrop, so what
-//          is transparent is flattened onto the theme's SolidBackgroundFillColorBase
-//          (the colour Mica falls back to), said in each detail. A disabled
-//          control is exempt and counted. The lists go to contrast.json.
-//   D9.10  a UI Automation client OUTSIDE this process (scripts/bench/
-//          browser-uia-client.ps1, started as a child) looks under the window for
-//          the heading, the link and the button of a local test page; its JSON is
-//          kept as uia-client.json.
-//   D9.1   Accessibility Insights is not installed, and nothing is installed:
-//          the Windows SDK's AccCheckConsole.exe, when it is on the machine, is
-//          run on this window by handle (the routines that only read; the two
-//          that send keys or points are not among them) and its errors counted.
-//
-// Names and titles of pages never reach a check's detail nor a json file: the
-// tab lines and the pinned tiles are written by their length.
 internal static class AccessibilityWalk
 {
     private const string PageFile = "accessibility-page.html";
-    // The title the page below carries (the scan of the walks' names reads it there).
     private const string PageTitle = "Accessibility probe page";
     private const string HeadingName = "Probe heading text";
     private const string LinkName = "Probe link text";
@@ -66,8 +34,6 @@ internal static class AccessibilityWalk
 
     private const string BackdropResource = "SolidBackgroundFillColorBase";
 
-    // The routines of AccCheckConsole that only read the tree. ScreenReader and
-    // TreeViewer are left out: they are for a person at a screen.
     private static readonly string[] AccRoutines =
         ["CheckTreeDepth", "CheckRole", "CheckState", "CheckName", "CheckParentChild", "CheckOrphanChildren", "CheckAccessKeys", "CheckBoundingRect"];
 
@@ -92,7 +58,6 @@ internal static class AccessibilityWalk
             context.Step($"browser/accessibility {name} done in {part.Elapsed.TotalSeconds:0.0} s");
         }
 
-        // The page, shown in a tab of its own.
         string pages = Path.Combine(folder, "pages");
         Directory.CreateDirectory(pages);
         string file = Path.Combine(pages, PageFile);
@@ -101,13 +66,10 @@ internal static class AccessibilityWalk
         await browser.OpenTabAsync(new Uri(file));
         await Task.Delay(1500);
 
-        // D9.10 first, while the page is the one shown.
         await Part("d9.10", () => PageReachedAsync(browser, folder));
 
-        // D9.8 and D9.6: the same controls, read with the panel open and in its rail.
         await Part("d9.8-d9.6", () => ControlsAsync(browser, root, folder));
 
-        // D9.5, in dark then in light.
         ElementTheme saved = root.RequestedTheme;
         try
         {
@@ -122,13 +84,10 @@ internal static class AccessibilityWalk
         await Part("d9.1", () => AccCheckAsync(browser, root, folder));
 
         context.Step($"browser/accessibility took {total.Elapsed.TotalSeconds:0.0} s");
-        // The window as the walk leaves it, which a run of this view alone needs to have walked something.
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "accessibility", "The window after the accessibility reads", failures.Count == 0, 0));
         if (failures.Count > 0) throw new InvalidOperationException("accessibility: " + string.Join("; ", failures));
     }
-
-    // ── The shell's controls ─────────────────────────────────────────────
 
     private sealed class Ctl
     {
@@ -148,10 +107,6 @@ internal static class AccessibilityWalk
         public required Rect Bounds { get; init; }
     }
 
-    // The visible elements of the tree, in the root's own coordinates. A
-    // collapsed or transparent element takes its subtree out, and so does what
-    // lies wholly outside the root. Popups are not in the visual tree: a flyout
-    // is not read.
     private static List<Seen> VisibleElements(FrameworkElement root)
     {
         var seen = new List<Seen>();
@@ -172,7 +127,7 @@ internal static class AccessibilityWalk
                         double h = Math.Min(b.Bottom, window.Bottom) - Math.Max(b.Top, window.Top);
                         if (w >= 1 && h >= 1) seen.Add(new Seen { Element = fe, InList = inList, Bounds = b });
                     }
-                    catch (Exception) { /* not in the tree: not seen */ }
+                    catch (Exception) { }
                 }
             }
             int n = VisualTreeHelper.GetChildrenCount(node);
@@ -187,10 +142,6 @@ internal static class AccessibilityWalk
         [PatternInterface.Invoke, PatternInterface.Toggle, PatternInterface.SelectionItem, PatternInterface.Value,
          PatternInterface.RangeValue, PatternInterface.ExpandCollapse, PatternInterface.Selection];
 
-    // The controls of the shell: a control the peers expose as a control element
-    // with a pattern a person acts on or reads a state from. The lines of a list
-    // are read as a client reads them, through the list's own peer: the peer of
-    // a line is the list's item peer, not the container's.
     private static List<Ctl> Controls(FrameworkElement root, string state)
     {
         var list = new List<Ctl>();
@@ -213,7 +164,6 @@ internal static class AccessibilityWalk
         }
         return list;
     }
-    // The state pattern the control's role needs, or null when its role has none.
     private static PatternInterface? NeededState(FrameworkElement el) => el switch
     {
         RadioButton => PatternInterface.SelectionItem,
@@ -224,15 +174,11 @@ internal static class AccessibilityWalk
         _ => null,
     };
 
-    // The name WinUI gives a content control whose content is not text and
-    // declares none: Object.ToString() of the content, which unless overridden
-    // is its type's namespace-qualified name, the spelling Type.ToString() gives.
     private static string DefaultName(object content) => content.GetType().ToString();
 
     private static string NameOf(Ctl c)
     {
         string name = c.Peer.GetName() ?? "";
-        // A line that names itself by its data class's name has no name a person can use.
         if (c.Element is ContentControl { Content: { } content } && name == DefaultName(content)) return "";
         return name.Trim();
     }
@@ -250,7 +196,6 @@ internal static class AccessibilityWalk
         browser.SetPaneOpen(true);
         await Task.Delay(500);
 
-        // ── D9.8 ──
         var failing = new List<object>();
         int unnamed = 0, noRole = 0, noState = 0;
         foreach (Ctl c in controls)
@@ -280,7 +225,6 @@ internal static class AccessibilityWalk
         WalkChecks.Write(folder, "d9.8-every-control-has-role", controls.Count > 0 && noRole == 0, $"value={noRole} {counts}");
         WalkChecks.Write(folder, "d9.8-every-control-has-state", controls.Count > 0 && noState == 0, $"value={noState} {counts}");
 
-        // The tab shown: its line is the selected item of the tab list.
         Ctl? shown = controls.FirstOrDefault(c => c.State == "panel-open" && c.InList && c.Element is ListViewItem { IsSelected: true });
         string shownName = shown is null ? "" : NameOf(shown);
         bool matches = shownName.Contains(PageTitle, StringComparison.Ordinal);
@@ -296,7 +240,6 @@ internal static class AccessibilityWalk
                 controls = controls.Select(c => new { state = c.State, type = c.Type, id = c.Id, role = c.Peer.GetAutomationControlType().ToString(), named = NameOf(c).Length > 0, nameChars = (c.Peer.GetName() ?? "").Length, nameIsDataClass = c.Element is ContentControl { Content: { } d } && c.Peer.GetName() == DefaultName(d), inList = c.InList }),
             }, Indented));
 
-        // ── D9.6 ──
         var targets = new List<(Ctl C, double W, double H)>();
         foreach (Ctl c in controls)
         {
@@ -329,8 +272,6 @@ internal static class AccessibilityWalk
                 }),
             }, Indented));
     }
-
-    // ── Contrast ─────────────────────────────────────────────────────────
 
     private sealed record Sample(string Kind, string Type, string Id, string Foreground, string Background, double Ratio, bool Passes, bool Exempt);
 
@@ -373,7 +314,6 @@ internal static class AccessibilityWalk
                     (isText ? texts : controls).Add(sample);
                 }
 
-                // A control's boundary: the fill and the edge against the ring around it.
                 if (el is Control ctl && IsActedOn(ctl))
                 {
                     Sample? boundary = BoundarySample(ctl, bgra, width, height, scale, x0, y0, x1, y1, exempt);
@@ -400,8 +340,6 @@ internal static class AccessibilityWalk
         await File.WriteAllTextAsync(Path.Combine(folder, "contrast.json"), JsonSerializer.Serialize(all, Indented));
     }
 
-    // A text or an icon: its brush (over the background where it is not opaque)
-    // against the commonest colour of its bounds that is not the brush's own.
     private static Sample? TextSample(string kind, FrameworkElement el, SolidColorBrush brush, byte[] px, int width, int x0, int y0, int x1, int y1, bool exempt)
     {
         Color c = brush.Color;
@@ -409,8 +347,6 @@ internal static class AccessibilityWalk
         uint own = Pack(c.R, c.G, c.B);
         var tally = new Dictionary<uint, int>();
         Tally(tally, px, width, x0, y0, x1, y1);
-        // The commonest colour that is not the brush's colour as drawn (the text
-        // when it is opaque, a blend of it when not).
         uint? background = null;
         foreach (KeyValuePair<uint, int> kv in tally.OrderByDescending(k => k.Value))
         {
@@ -425,7 +361,6 @@ internal static class AccessibilityWalk
         return new Sample(kind, el.GetType().Name, el.Name, Hex(fg), Hex(bg), Math.Round(ratio, 2), ratio >= (kind == "text" ? 4.5 : 3.0), exempt);
     }
 
-    // A glyph is drawn by a TextBlock inside its icon: that one is measured as the icon, once.
     private static bool InsideIcon(DependencyObject d)
     {
         for (DependencyObject? n = VisualTreeHelper.GetParent(d); n is not null; n = VisualTreeHelper.GetParent(n))
@@ -442,8 +377,6 @@ internal static class AccessibilityWalk
                 || peer.GetPattern(PatternInterface.SelectionItem) is not null || peer.GetPattern(PatternInterface.Value) is not null);
     }
 
-    // Null when the control draws no boundary: its fill and its edge are the
-    // colour around it (it is then known by its icon or its text, measured on their own).
     private static Sample? BoundarySample(Control c, byte[] px, int width, int height, double scale, int x0, int y0, int x1, int y1, bool exempt)
     {
         int edge = Math.Max(1, (int)Math.Round(scale));
@@ -459,7 +392,6 @@ internal static class AccessibilityWalk
         Tally(edges, px, width, x0, y0 + edge, x0 + edge, y1 - edge);
         Tally(edges, px, width, x1 - edge, y0 + edge, x1, y1 - edge);
 
-        // The ring just outside: three pixels wide.
         var ring = new Dictionary<uint, int>();
         const int Ring = 3;
         Tally(ring, px, width, Math.Max(0, x0 - Ring), Math.Max(0, y0 - Ring), Math.Min(width, x1 + Ring), y0);
@@ -489,8 +421,6 @@ internal static class AccessibilityWalk
         (Math.Clamp((int)Math.Floor(b.Left * scale), 0, width), Math.Clamp((int)Math.Floor(b.Top * scale), 0, height),
          Math.Clamp((int)Math.Ceiling(b.Right * scale), 0, width), Math.Clamp((int)Math.Ceiling(b.Bottom * scale), 0, height));
 
-    // The window's content as the framework draws it, opaque: what is not drawn
-    // (the backdrop) is the theme's SolidBackgroundFillColorBase.
     private static async Task<(byte[] Bgra, int Width, int Height, double TransparentShare, string Backdrop)> RenderAsync(FrameworkElement root, ElementTheme theme)
     {
         var bitmap = new RenderTargetBitmap();
@@ -540,8 +470,6 @@ internal static class AccessibilityWalk
         return Application.Current?.Resources is { } resources ? Search(resources) : null;
     }
 
-    // ── The pixel arithmetic ─────────────────────────────────────────────
-
     private static uint Pack(int r, int g, int b) => (uint)((r << 16) | (g << 8) | b);
 
     private static void Tally(Dictionary<uint, int> tally, byte[] px, int width, int x0, int y0, int x1, int y1)
@@ -569,7 +497,6 @@ internal static class AccessibilityWalk
 
     private static string Hex(uint c) => $"#{c:X6}";
 
-    // WCAG 2.2: relative luminance, then (lighter + 0.05) / (darker + 0.05).
     private static double Luminance(uint c)
     {
         static double Channel(int v)
@@ -586,8 +513,6 @@ internal static class AccessibilityWalk
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
-    // ── Outside this process ─────────────────────────────────────────────
-
     private static string? FindFileUp(string relative)
     {
         for (string? dir = AppContext.BaseDirectory; dir is not null; dir = Path.GetDirectoryName(dir.TrimEnd(Path.DirectorySeparatorChar)))
@@ -598,7 +523,6 @@ internal static class AccessibilityWalk
         return null;
     }
 
-    // Runs a child to its end, or kills it (it is ours) after the time; its output is returned.
     private static async Task<(int ExitCode, string Output, bool TimedOut)> RunChildAsync(ProcessStartInfo info, TimeSpan limit)
     {
         info.UseShellExecute = false;
@@ -668,13 +592,6 @@ internal static class AccessibilityWalk
         }
     }
 
-    // The Windows SDK's AccCheckConsole, on the window by handle, twice: as the
-    // window is, then with the name of one icon-only button taken off. The
-    // routines it runs only read the tree. It runs without a window on screen
-    // and without the focus (a child with no console window). What it finds is
-    // the errors count; that it can find anything in this window is shown by the
-    // second run, whose count must be higher than the first: a tool that does
-    // not report a fault the peers see (D9.8) would pass every window.
     private static async Task AccCheckAsync(BrowserWindow browser, FrameworkElement root, string folder)
     {
         string? tool = null;
@@ -698,7 +615,6 @@ internal static class AccessibilityWalk
             info.ArgumentList.Add("info");
             var clock = Stopwatch.StartNew();
             (int exit, string output, bool timedOut) = await RunChildAsync(info, TimeSpan.FromSeconds(25));
-            // Its own summary: "Error count : N". Exit codes: 0 clean, 2 errors, 3 errors and warnings, 4 warnings only.
             Match errors = Regex.Match(output, @"Error count\s*:\s*(\d+)");
             Match warnings = Regex.Match(output, @"Warning count\s*:\s*(\d+)");
             bool ran = !timedOut && errors.Success && exit is 0 or 2 or 3 or 4;
@@ -708,7 +624,6 @@ internal static class AccessibilityWalk
 
         var asIs = await Run();
 
-        // The planted fault, in this instance only: one icon-only button of the panel's row loses its name.
         FrameworkElement? button = VisibleElements(root).Select(s => s.Element).FirstOrDefault(e => e is Button && e.Name == "ReloadButton");
         (int Errors, int Warnings, int Exit, bool Ran, string Text, double Seconds) faulted = default;
         if (button is not null)

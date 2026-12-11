@@ -5,26 +5,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The tabs part of the Browser self-check, on local pages only: nine small
-// HTML files written into the output folder, each with its own ground colour,
-// title and icon (a data: address inside the page, so no site is reached).
-// Page 9 holds a link with target="_blank" to page 1.
-//
-// What it does, through the window's public methods:
-//   1. pins pages 1 to 8 (each opened as a tab, then pinned), selects each
-//      once, opens page 9 as a tab, and measures the private memory of the
-//      web view processes with the eight awake, then with the eight suspended;
-//   2. wakes three pinned sites and times how long until the page answers;
-//   3. photographs the window (tabs) and its rail (tabs-rail);
-//   4. saves the session and loads it back: it must hold the eight pinned and
-//      the tab, in order;
-//   5. runs the link of page 9 by script, which the engine counts as a click:
-//      exactly one tab of the session opens; then a window asked for by a timer
-//      after the activation expired opens none (D7.7, both written to
-//      checks.jsonl).
-//
-// Figures and checks go in measures.txt beside the report; a check that fails
-// stops the run with its words.
 internal static class TabsWalk
 {
     private const int PageCount = 9;
@@ -53,8 +33,6 @@ internal static class TabsWalk
 
         Task Note(string line) => File.AppendAllTextAsync(measures, line + Environment.NewLine);
 
-        // 1. Eight pinned sites and a tab. Suspension is held off while they
-        // load, so the awake figure is the awake one.
         browser.SuspendsHidden = false;
         var pinned = new List<Guid>();
         for (int i = 0; i < 8; i++)
@@ -79,7 +57,6 @@ internal static class TabsWalk
         if (browser.SuspendedCount != 8) failures.Add($"suspension: {browser.SuspendedCount} web views suspended, 8 expected");
         context.Step("browser/tabs measured");
 
-        // 2. Wake time of a suspended pinned site, over three of them.
         var wakes = new List<double>();
         for (int i = 0; i < 3; i++)
         {
@@ -92,7 +69,6 @@ internal static class TabsWalk
             $"wake one suspended pinned: {wakes.Average():0} ms (average of {string.Join(", ", wakes.Select(w => w.ToString("0", CultureInfo.InvariantCulture)))})"));
         context.Step("browser/tabs woken");
 
-        // 3. The window with the grid and the tabs, then in its rail.
         browser.SetPaneOpen(true);
         await Task.Delay(600);
         if (captureTabs)
@@ -101,8 +77,6 @@ internal static class TabsWalk
                 context.Run, browser, "browser", "tabs", "Pinned grid and tabs", loaded, 0));
             await WindowRender.WriteAsync(context.Run, browser, "tabs");
         }
-        // In the rail a tab's line is its icon alone: nothing of its title or
-        // of its close button is cut by the rail's edge.
         Guid[] lines = [.. browser.Session.Tabs.Select(t => t.Id)];
         int beyondOpen = lines.Count(browser.TabLineBeyondIconForReview);
         browser.SetPaneOpen(false);
@@ -123,7 +97,6 @@ internal static class TabsWalk
         }
         context.Step("browser/tabs captured");
 
-        // 4. The session, written and read back.
         browser.SaveSession();
         BrowserSession back = SessionStore.Load(browser.SessionPath);
         string[] pinnedBack = [.. back.Pinned.Select(i => FileOf(i.Url))];
@@ -134,20 +107,12 @@ internal static class TabsWalk
         if (!restart)
             failures.Add($"restart check: read back pinned [{string.Join(", ", pinnedBack)}] and tabs [{string.Join(", ", tabsBack)}]");
 
-        // 5. A page that opens a window by itself (a script, no click) gets none.
-        // ExecuteScriptAsync runs its script as if a person had acted (the link
-        // click below was seen to count as a click: seen in the run of
-        // 2026-11-28), so that click is only recorded. The check is a window
-        // asked for by a timer that fires after the page's transient user
-        // activation (about 5 s) has expired.
         int tabsBefore = browser.Session.Tabs.Count;
         await browser.SelectAsync(tab);
         await browser.ExecuteScriptAsync("document.querySelector('a').click()");
         await Task.Delay(1500);
         int clickOpened = browser.Session.Tabs.Count - tabsBefore;
         await Note($"link click by script (ExecuteScriptAsync counts as a click): {clickOpened} tab(s) opened");
-        // The second half of the gate (D7.7): the activated click opens exactly
-        // one tab of the session, and no window.
         bool opensOneTab = clickOpened == 1;
         WalkChecks.Write(outputFolder, "popup-after-gesture-opens-one-tab", opensOneTab,
             $"tabs of the session {tabsBefore} before, {browser.Session.Tabs.Count} after the click");
@@ -167,7 +132,6 @@ internal static class TabsWalk
         if (failures.Count > 0) throw new InvalidOperationException(string.Join("; ", failures));
     }
 
-    // The file name a page address ends in; numbers and names only reach the report.
     private static string FileOf(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? Path.GetFileName(uri.LocalPath) : "";
 

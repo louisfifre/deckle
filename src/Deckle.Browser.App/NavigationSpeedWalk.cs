@@ -6,31 +6,6 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// A one-off measure by hand, not a test, as AdblockProbe: it runs only when the
-// environment variable DECKLE_BROWSER_SPEED_PAGES names a file of addresses, one a
-// line (the merge gate never sets it). With the real lists loaded, it loads each
-// page in three modes of the blocker, interleaved:
-//   blocker         as in use: every request goes through the handler, the engine answers;
-//   intercept-only  every request still goes through the handler, but no engine is in
-//                   force (nothing blocked, no cosmetic script): the cost of the path alone;
-//   none            no request filter and no engine: WebView2 and the shell, no blocker.
-// Each page, in each mode, is loaded with the HTTP cache emptied (cold; DNS and open
-// connections stay warm) and then again from the cache (warm). Round 0 warms up and
-// is marked warmup=true; then DECKLE_BROWSER_SPEED_RUNS rounds (5 by default). The
-// order of the modes turns at each round, so that none always runs first.
-//
-// A load is timed from Navigate to NavigationCompleted (hostMs, on the app's clock),
-// and read in the page by Navigation Timing and the paint entries (ttfb, fcp, dcl,
-// load, lcp, in ms from the navigation's start; status, the document's HTTP status as
-// the page reads it (Navigation Timing's responseStatus), since a server's error page
-// still loads and paints; cosmeticSheets, the constructed sheets
-// of 400 rules or more that hide, which tells whether the cosmetic script ran): the same script the Edge and Zen
-// runs of scripts/bench/browser-speed-reference.ps1 evaluate. The handler's own cost on the
-// interface thread (all of it, the engine's question, the shield) and the requests it
-// saw are read before and after. ok is NavigationCompleted's IsSuccess, false for a
-// 4xx answer too (a page not found, a site's wall against robots): httpStatus and
-// webError say which. One line of speed.jsonl a load; the addresses stay
-// in that file, which is the maintainer's to read, never in the log.
 internal static class NavigationSpeedWalk
 {
     public const string PagesVariable = "DECKLE_BROWSER_SPEED_PAGES";
@@ -41,7 +16,6 @@ internal static class NavigationSpeedWalk
     private static readonly TimeSpan LoadLimit = TimeSpan.FromSeconds(30);
     private const int SettleMs = 1500;
 
-    // Kept identical to the one in browser-speed-reference.ps1: the three browsers are read alike.
     public const string MetricsScript = """
         new Promise(function(resolve){
           var nav=performance.getEntriesByType('navigation')[0]||{};

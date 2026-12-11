@@ -2,14 +2,6 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// Generic cosmetic hiding (rules keyed by a class, as ##.walk-generic-ad), on a
-// local page only. The engine in force holds, from AdblockWalk.LocalRule:
-//   ##.walk-generic-ad, ##.walk-late-ad, ##.walk-excepted and
-//   browser.test#@#.walk-excepted (an exception for this host).
-// generic.html (served at https://browser.test/) has divs of class
-// walk-generic-ad, walk-own and walk-excepted, and a script that adds a div of
-// class walk-late-ad 1000 ms after load. Expected: the class rule and the late
-// element are hidden, the page's own class and the excepted one stay shown.
 internal static class GenericCosmeticWalk
 {
     private const string Host = "browser.test";

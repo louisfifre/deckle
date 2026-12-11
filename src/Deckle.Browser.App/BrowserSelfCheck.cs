@@ -9,8 +9,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// What the self-check hands the Browser walk: the contract's three members,
-// plus the run's report and capture and the host that builds the window.
 internal sealed class BrowserWalkContext(
     ContributionHost host,
     SelfCheckReport report,
@@ -25,55 +23,18 @@ internal sealed class BrowserWalkContext(
     public string OutputFolder { get; } = outputFolder;
     public string? TargetView { get; } = targetView;
 
-    // What the whole walk measures, appended to the history at its end.
     public WalkMeasures Measures { get; } = new();
 
     public void Step(string state) => step(state);
 
-    // The walk of this process reaches its context through the contract.
     public static BrowserWalkContext From(IContributionWalkContext context) =>
         (BrowserWalkContext)context;
 }
 
-// The self-check's walk of the Browser window: opened off screen, it
-// navigates to a local page (a file this walk writes, never a real site),
-// waits for the navigation to complete, then photographs it and measures the
-// web view's memory.
-//
-//   window        the window as DWM composed it, panel open
-//   window-rail   the same with the panel in its rail
-//   page-xaml     the window's XAML content rendered by the framework
-//   page-preview  the web view's own drawing (CapturePreviewAsync)
-//   tabs          the window with eight pinned sites and a tab, panel open
-//   tabs-rail     the same with the panel in its rail
-//   permission    a site's question for the location, open
-//   downloads     the downloads flyout, empty
-//   adblock       a local page whose advertisement the blocker stopped
-//   find          the find bar over a page that holds a word three times
-//   media         the media card while a local tone plays
-//   caption       the caption buttons, shown under the pointer (WindowWalk.cs)
-//   fullscreen    the window in full screen (F11)
-//   tab-hover     a tab's line under the pointer, its grip drawn
-//   app           the local page as an installed app's window (AppWindowWalk.cs)
-//   capture       the page saved as PNG, WebP and PDF, by the command and the button (CaptureWalk.cs)
-//   settings      the settings page, shown in the page card (SettingsWalk.cs)
-//
-// The gestures walk (GesturesWalk.cs) presses the window's gestures through
-// their controls and times each; at the end of a full run the measures of every
-// walk are appended as one line to the history (WalkMeasures.cs).
-//
-// The tabs walk (TabsWalk.cs) then measures what eight suspended pinned sites
-// cost, how long one takes to wake, that the session survives a restart and
-// that a page cannot open a window by itself.
-//
-// The memory figure goes in measures.txt beside the report and in one Verbose
-// log event: a count and a number, no address.
 internal static class BrowserSelfCheck
 {
     public static readonly string[] Slugs = ["window", "window-rail", "page-xaml", "page-preview", "tabs", "tabs-rail", "permission", "downloads", "adblock", "find", "media", "smoke", "pinned-return", "timed", LaunchWalk.SeedSlug, LaunchWalk.LaunchSlug, LaunchWalk.DamagedSlug, RestWalk.Slug, TypingWalk.Slug, "accessibility", SettingsWalk.Slug, AppWindowWalk.Slug, CaptureWalk.Slug, .. WindowWalk.Slugs];
 
-    // The ground of the local page; the smoke looks for it in the web view's
-    // own drawing, so the page and the check read the one constant.
     private const string PageGround = "#2b7a78";
 
     private const string PageHtml =
@@ -99,7 +60,6 @@ internal static class BrowserSelfCheck
         }
         bool Wants(string slug) => only is null || only == slug;
 
-        // The real launch (LaunchWalk.cs): nothing of this walk runs before it.
         if (LaunchWalk.Handles(only))
         {
             Step("browser/" + only);
@@ -107,12 +67,7 @@ internal static class BrowserSelfCheck
             return;
         }
 
-        // The blocker's engine is built from one local rule, so the run reaches
-        // no list server; the probe by hand (AdblockProbe) is the one run that
-        // lets the real lists load. Pinned before the window exists, which
-        // would otherwise start loading them.
         string? probeUrl = AdblockProbe.Url;
-        // The navigation speed measure (NavigationSpeedWalk) needs the real lists too.
         string? speedPages = NavigationSpeedWalk.PagesFile;
         if (probeUrl is null && speedPages is null)
         {
@@ -128,8 +83,6 @@ internal static class BrowserSelfCheck
         browser.CopyText = WalkClipboard.Record;
         browser.SwitchPresenter = WindowWalk.Presenter.Record;
         OffscreenWindow.ShowInactive(browser);
-        // The interface thread's stalls, from here to the end of the target (UiStallProbe.cs). Not in the rest
-        // target: the probe posts to the interface thread every 10 ms, which is processor time in what it measures.
         using UiStallProbe? stallProbe = only == RestWalk.Slug || speedPages is not null ? null : UiStallProbe.Start(browser, outputFolder);
         bool loaded = await WaitUntilLoadedAsync(browser);
         using (Process self = Process.GetCurrentProcess())
@@ -137,7 +90,6 @@ internal static class BrowserSelfCheck
 
         if (speedPages is not null)
         {
-            // Only the speed measure: real sites, three modes of the blocker.
             Step("browser/" + NavigationSpeedWalk.Slug);
             await NavigationSpeedWalk.RunAsync(context, browser, speedPages);
             return;
@@ -145,13 +97,11 @@ internal static class BrowserSelfCheck
 
         if (probeUrl is not null)
         {
-            // Only the probe: the other walks expect the local rule's engine.
             Step("browser/probe");
             await AdblockProbe.RunAsync(context, browser, probeUrl, loaded);
             return;
         }
 
-        // A local page, in a folder under the output folder.
         string pages = Path.Combine(outputFolder, "pages");
         Directory.CreateDirectory(pages);
         string file = Path.Combine(pages, "index.html");
@@ -161,7 +111,6 @@ internal static class BrowserSelfCheck
         bool navigated = await browser.NavigateAsync(new Uri(file));
         long loadMs = clock.ElapsedMilliseconds;
         context.Measures.LocalPageMs = clock.Elapsed.TotalMilliseconds;
-        // The page reaches the screen on the frames after its completion.
         await Task.Delay(600);
         Step($"browser (navigated={navigated})");
 
@@ -181,7 +130,6 @@ internal static class BrowserSelfCheck
 
         if (only == RestWalk.Slug)
         {
-            // The browser at rest, a quarter of an hour (RestWalk.cs); never part of the full run.
             Step("browser/rest");
             await RestWalk.RunAsync(context, browser);
             return;
@@ -189,7 +137,6 @@ internal static class BrowserSelfCheck
 
         if (only == "timed")
         {
-            // The timed gestures of D1, in one launch (TimedWalk.cs).
             Step("browser/timed");
             await TimedWalk.RunAsync(context, browser);
             return;
@@ -219,10 +166,6 @@ internal static class BrowserSelfCheck
                 loaded, loadMs, null, 0, 0, "page-render");
             try
             {
-                // The window's whole content, not CapturePageAsync: that one
-                // looks for the first ScrollViewer under the element, which
-                // here is the NavigationView's own pane scroller, and renders
-                // that instead of the window.
                 ElementImage.Result image = await InstrumentWork.CaptureWindowContentAsync(
                     browser, Path.Combine(captures, "browser-page-xaml.png"));
                 string[] files = [.. image.Files.Select(f => Path.GetRelativePath(outputFolder, f))];
@@ -277,13 +220,8 @@ internal static class BrowserSelfCheck
                 $"web view private memory: {megabytes:0.0} MB in {processes} processes (local page loaded, navigation {loadMs} ms){Environment.NewLine}"));
         DeckleBrowserAppSource.Log.WebViewMeasured(processes, bytes);
 
-        // The walks after this one may fail on a check; the figures they got
-        // before it are kept all the same, with the outcome saying so.
         try
         {
-            // Each walk in its own try: a walk that throws must not hide the
-            // gates the walks after it decide, so one fault shows every other
-            // result. The failures are thrown together after the last walk.
             var walkFailures = new List<Exception>();
             async Task Isolated(string name, Func<Task> walk)
             {
@@ -385,7 +323,6 @@ internal static class BrowserSelfCheck
         }
         finally
         {
-            // A full run only: a run of one view has not measured the rest.
             if (only is null)
             {
                 (long stalls, long worst) = browser.UiStallsForReview;
@@ -398,10 +335,6 @@ internal static class BrowserSelfCheck
         }
     }
 
-    // The smoke of the quality rubric (point 20): the window opened and showed a
-    // local page (both done above), then the New Tab line pressed through its
-    // control and the added tab closed through its own close button. Each of the
-    // four steps is one line of checks.jsonl; a step that fails fails the run.
     private static async Task SmokeAsync(BrowserWalkContext context, BrowserWindow browser, bool loaded, bool navigated)
     {
         string folder = context.OutputFolder;
@@ -427,9 +360,6 @@ internal static class BrowserSelfCheck
         Record("smoke-window-opens", loaded, loaded ? "the window loaded" : "the window did not load");
         Record("smoke-local-page-shown", navigated, navigated ? "the local page navigation succeeded" : "the local page navigation failed");
 
-        // The page's own pixels, from the web view's drawing, which no system
-        // composition touches: that the window opened and the navigation
-        // completed does not say the page reached the screen.
         string pagePng = Path.Combine(folder, "captures", "browser-smoke-page.png");
         try
         {
@@ -463,8 +393,6 @@ internal static class BrowserSelfCheck
         if (added)
         {
             Guid tab = browser.Session.SelectedId ?? Guid.Empty;
-            // The new line's container and its button are realized on a later
-            // layout pass: the press is tried again until the button is there.
             bool closePressed = false;
             await WaitUntil(() => closePressed = browser.ClickCloseButtonOfTabForReview(tab));
             bool closed = closePressed && await WaitUntil(() => browser.Session.Tabs.Count == before);
@@ -475,14 +403,12 @@ internal static class BrowserSelfCheck
             Record("smoke-tab-close-button-closes-tab", false, "no tab was added to close");
         }
 
-        // The window as the walk leaves it: the local page, the added tab closed.
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "smoke", "The window with the local page, after the smoke", loaded && navigated && failures.Count == 0, 0));
 
         if (failures.Count > 0) throw new InvalidOperationException("smoke: " + string.Join("; ", failures));
     }
 
-    // The width and height an IHDR chunk gives, in the first 24 bytes of a PNG.
     private static (int Width, int Height) PngSize(string path)
     {
         Span<byte> head = stackalloc byte[24];

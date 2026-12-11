@@ -5,12 +5,6 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// The site button after a redirect, on local pages only. A server on the
-// loopback address (TcpListener, port 0) answers /hop on 127.0.0.1 with a 302
-// to http://localhost:<port>/landed.html. The site settings must name the site
-// the page landed on (localhost), not the one the navigation started on, and
-// the blocker switch must store its answer under that site, and the connection
-// line must read the final address (http here: not secure).
 internal static class RedirectWalk
 {
     private const string Landed = "<!doctype html><html><head><meta charset=\"utf-8\"><title>landed</title></head><body>landed</body></html>";
