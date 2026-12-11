@@ -4,17 +4,12 @@ using Xunit;
 
 namespace Deckle.Shell.Foreground.Tests;
 
-// Behaviour of FullscreenGeometry.CoversMonitor: a window reads as fullscreen
-// when its visual bounds reach or pass every edge of its monitor, and only
-// then — one pixel short on any side and it is an ordinary window.
 [Trait("Category", "unit")]
 public class FullscreenGeometryTests
 {
     private static NativeMethods.RECT Rect(int left, int top, int right, int bottom) =>
         new() { left = left, top = top, right = right, bottom = bottom };
 
-    // A secondary monitor placed right of a 2560-wide primary, so no edge
-    // sits at zero and a sign mistake cannot pass by accident.
     private static readonly NativeMethods.RECT Monitor = Rect(2560, 0, 4480, 1080);
 
     [Fact]
@@ -70,9 +65,6 @@ public class FullscreenGeometryTests
         Assert.True(FullscreenGeometry.ReadsAsFullscreen(drawn: true, Monitor, Monitor));
     }
 
-    // The Alt+Tab switcher: a transparent Explorer window the size of the
-    // monitor, already hidden when its foreground event is delivered. Read
-    // as fullscreen, it held the taskbar cover down after the switch.
     [Fact]
     [Trait("Category", "regression")]
     public void A_hidden_window_covering_the_monitor_never_reads_as_fullscreen()

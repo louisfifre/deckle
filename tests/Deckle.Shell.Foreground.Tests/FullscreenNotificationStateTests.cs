@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Foreground.Tests;
 
-// Behaviour of FullscreenNotificationState: only the answers that can belong
-// to the foreground window read as fullscreen.
 [Trait("Category", "unit")]
 public class FullscreenNotificationStateTests
 {
@@ -16,16 +14,12 @@ public class FullscreenNotificationStateTests
         Assert.True(FullscreenNotificationState.ReadsAsFullscreen(quns));
     }
 
-    // QUNS_BUSY says a fullscreen app runs somewhere in the session, not
-    // that the foreground window is one.
     [Fact]
     public void A_busy_session_alone_does_not_read_as_fullscreen()
     {
         Assert.False(FullscreenNotificationState.ReadsAsFullscreen(FullscreenNotificationState.QUNS_BUSY));
     }
 
-    // 1 is the screen saver or the lock screen, 5 an ordinary session,
-    // 6 quiet time.
     [Theory]
     [InlineData(1)]
     [InlineData(5)]
