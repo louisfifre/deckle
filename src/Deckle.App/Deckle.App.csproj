@@ -2,49 +2,19 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RootNamespace>Deckle.App</RootNamespace>
-    <!-- Pinned so the executable stays Deckle.exe: autostart entries, the tray
-         tooltip, the taskbar label and shell filters target that name. -->
     <AssemblyName>Deckle</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The mark embedded in Deckle.exe. AppWindow.SetIcon only dresses a
-         window once it exists; the taskbar group, a pinned button, the Start
-         shortcut (Deckle.Install points it at the exe's first icon) and
-         Explorer read the exe's own resource, and without one they show the
-         generic application icon. Same file as IconAssets.WindowIconFile at
-         rest. -->
     <ApplicationIcon>Assets\Icons\deckle--state--rest.ico</ApplicationIcon>
-    <!-- Neutral language for the MRT/PRI resource resolver. Without it no
-         fallback language is declared, which can leave x:Uid lookups empty when
-         the system display language is not en-US. -->
     <DefaultLanguage>en-US</DefaultLanguage>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <!-- No <Version> here: the ReadVersionFromGit target below reads it from
-         the version tag of the repository, so the tag, the changelog, the
-         update check and the assembly can never disagree. -->
-    <!-- The release stage the running build belongs to (Alpha, then Beta),
-         shown as the Settings title bar subtitle. Deliberately apart from the
-         version: the tag, the changelog and the update check all read the
-         bare number, so the stage never enters them. Maintained here and
-         nowhere else; the ItemGroup below bakes it into the assembly. -->
     <DeckleStage>Alpha</DeckleStage>
-    <!-- Forces the Publish pipeline to generate/copy Deckle.pri into PublishDir.
-         Without this, in unpackaged + WindowsAppSDK 1.8, the .pri didn't land in
-         publish\ and all compiled XAML resources (.xbf embedded in .pri since 1.8)
-         became unreachable. Cf. microsoft/WindowsAppSDK#3451. Observed on 1.8;
-         not re-checked on 2.5.1, so the property stays. -->
+    <!-- Without this, unpackaged WinAppSDK 1.8 publish omits Deckle.pri and compiled XAML resources are lost (#3451) -->
     <EnableMsixTooling>true</EnableMsixTooling>
-    <!-- Program.cs owns Main: the crash dump capture is decided before XAML
-         hosts anything. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <!-- The app keeps the commit id in its own informational version and its
-         Source Link, which Directory.Build.props drops for the libraries. -->
     <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
     <EnableSourceLink>true</EnableSourceLink>
-    <!-- The Anytype gateway is an executable this app ships but never loads: a
-         framework-dependent build output copied beside Deckle.exe. The SDK's
-         self-contained match check does not apply to it. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
 
@@ -53,15 +23,6 @@
     <InternalsVisibleTo Include="Deckle.App.Tests" />
   </ItemGroup>
 
-  <!-- The version of a build is the highest vX.Y.Z tag reachable from HEAD,
-       recorded at each merge into main by scripts/git/record-version.ps1; a
-       commit after the tag still belongs to that version, until the next one.
-       Nothing falls back: a checkout without a reachable version tag does not
-       build, and the error says what to record. Set inside a target because
-       the SDK's targets, evaluated after this file, give Version a 1.0.0
-       default; GetAssemblyVersion is the first consumer. A Version passed on
-       the command line is a global property, which this assignment leaves as
-       it is. -->
   <Target Name="ReadVersionFromGit" BeforeTargets="GetAssemblyVersion">
     <Exec Command="git -C &quot;$(MSBuildProjectDirectory)&quot; tag --merged HEAD --list &quot;v[0-9]*&quot; --sort=-v:refname"
           ConsoleToMSBuild="true"
@@ -82,22 +43,6 @@
     <Message Importance="normal" Text="Deckle version $(Version), from the git tag v$(Version)." />
   </Target>
 
-  <!-- Publish-only options, gated on _IsPublishing (set only by the Publish
-       target) so a plain Release build does not pay self-contained costs.
-
-       SelfContained with WindowsAppSDKSelfContained makes the publish output a
-       self-sufficient folder that xcopy-deploys as-is.
-
-       Folder, not single-file: unpackaged WinUI 3 single-file needs
-       IncludeAllContentForSelfExtract=true, which re-extracts the payload to
-       %TEMP% on each version's first launch and pollutes C:, the very thing the
-       install-location choice exists to avoid.
-
-       Speech models are not shipped: they live under the user
-       data root (models\), provisioned per user.
-
-       PublishTrimmed stays off: WinUI 3, XAML compilation and x:Bind generated
-       code rely on reflection paths the IL linker cannot prove safe. -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
     <SelfContained>true</SelfContained>
   </PropertyGroup>
@@ -107,18 +52,12 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
-    <!-- The HUD Rewriting stroke needs a true angular gradient around a rounded
-         rect; CompositionLinearGradientBrush only maps bbox-linear, so Win2D
-         paints it on a surface brush. -->
     <PackageReference Include="Microsoft.Graphics.Win2D" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Deckle.Anytype\Deckle.Anytype.csproj" />
     <ProjectReference Include="..\Deckle.Localization\Deckle.Localization.csproj" />
-    <!-- Built first and copied beside Deckle.exe, never referenced: the MCP host
-         and the Home client run in the gateway process (ADR-0008). Built
-         framework-dependent whatever the app's publish settings. -->
     <ProjectReference Include="..\Deckle.Anytype.Gateway\Deckle.Anytype.Gateway.csproj"
                       ReferenceOutputAssembly="false"
                       Private="false"
@@ -128,8 +67,6 @@
     <ProjectReference Include="..\Deckle.Audio\Deckle.Audio.csproj" />
     <ProjectReference Include="..\Deckle.Audio.Views\Deckle.Audio.Views.csproj" />
     <ProjectReference Include="..\Deckle.Catalog\Deckle.Catalog.csproj" />
-    <!-- Catalog's compiled XAML dictionaries (icons, page header brushes).
-         The host references them; Catalog and the modules name them by URI. -->
     <ProjectReference Include="..\Deckle.Catalog.Themes\Deckle.Catalog.Themes.csproj" />
     <ProjectReference Include="..\Deckle.Composition\Deckle.Composition.csproj" />
     <ProjectReference Include="..\Deckle.Core\Deckle.Core.csproj" />
@@ -175,37 +112,15 @@
     <Content Include="Assets\Fonts\**\*.ttf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- Warm-up audio: the engine's loader accepts only PCM 16-bit mono 16 kHz. -->
     <Content Include="Assets\Sounds\**\*.wav">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- The prod copy's update helper travels with the build that starts it;
-         scripts/deploy-prod.ps1 takes it from there (ProdUpdate.cs). -->
     <Content Include="Prod\apply-update.ps1">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
 
-  <!-- AppNotificationManager.Register() LoadLibrary's
-       Microsoft.WindowsAppRuntime.Insights.Resource.dll from beside the
-       executable (WindowsAppRuntimeInsights.h); without it Register() throws
-       "Unable to load resource dll", toasts are unavailable and
-       NotificationInvoked never fires. Windows App SDK 1.8 extracted the whole
-       runtime MSIX into the output of a self-contained app, which brought the DLL
-       along. 2.x only copies runtimes-framework\win-<platform>\native from its
-       component packages (AddMicrosoftWindowsAppSDKPayloadFilesFromComponents)
-       and never opens the MSIX, where this DLL is the one entry that lives at
-       the archive root. Upstream: microsoft/WindowsAppSDK#6774. Restore exactly
-       that entry; drop these targets once the SDK ships the DLL again.
-
-       The MSIX is located from the package itself: the Runtime package's props
-       expose its folder (MicrosoftWindowsAppSDKPackageDir), under which the
-       framework MSIX sits in tools\MSIX\win10-<platform>, so an SDK bump needs no
-       edit here. (WinAppSDKPackageName, which names it, is not set in
-       self-contained mode, hence the glob.) A missing MSIX or entry fails the
-       build, so a layout change can never silently drop the DLL again. The extraction is incremental on the MSIX, and the item is declared
-       before AssignTargetPaths like the SDK's own payload target so both build
-       and publish copy it. -->
+  <!-- AppNotificationManager.Register() needs Microsoft.WindowsAppRuntime.Insights.Resource.dll beside the exe; SDK 2.x omits it (#6774) -->
   <Target Name="ResolveWindowsAppRuntimeInsightsResource"
           DependsOnTargets="GetWindowsAppSDKNativePlatform">
     <PropertyGroup>
@@ -214,8 +129,6 @@
       <_InsightsExtractDir>$(IntermediateOutputPath)WindowsAppRuntimeInsights\</_InsightsExtractDir>
       <_InsightsResourcePath>$(_InsightsExtractDir)$(_InsightsResourceName)</_InsightsResourcePath>
     </PropertyGroup>
-    <!-- Next to the framework MSIX sit the Main, Singleton and DDLM ones; only
-         Microsoft.WindowsAppRuntime.<major>.msix holds the DLL. -->
     <ItemGroup>
       <_InsightsMsixCandidate Include="$(_InsightsMsixDir)Microsoft.WindowsAppRuntime.*.msix" />
       <_InsightsRuntimeMsixItem Include="@(_InsightsMsixCandidate)"
@@ -238,8 +151,6 @@
            OverwriteReadOnlyFiles="true" />
     <Error Condition="!Exists('$(_InsightsResourcePath)')"
            Text="$(_InsightsResourceName) is not an entry of '$(_InsightsRuntimeMsix)': toast notifications would fail to register. The Windows App SDK package layout changed." />
-    <!-- Unzip keeps the entry's own timestamp, older than the MSIX, which would
-         make the Outputs check above fail on every build. -->
     <Touch Files="$(_InsightsResourcePath)" />
   </Target>
 
@@ -254,15 +165,6 @@
     </ItemGroup>
   </Target>
 
-  <!-- The autocorrect lexicons must sit flat under Data/ beside the executable,
-       where App.Autocorrect loads them. While Deckle.Autocorrect set
-       EnableMsixTooling, its transitive Content landed under
-       "Deckle.Autocorrect\Data\" instead (the packaging prefixes a library's
-       content with its project name) and re-declaring it here lost to that
-       copy on source-path dedup, so the engine silently found nothing and
-       never armed. The engine no longer sets it and its Content now arrives
-       flat on its own; this copy stays as the guarantee, so a library that
-       turns the tooling back on cannot disarm autocorrect silently. -->
   <Target Name="FlattenAutocorrectLexicons" AfterTargets="Build">
     <ItemGroup>
       <_AutocorrectLexicon Include="..\Deckle.Autocorrect\Data\**\*" Exclude="..\Deckle.Autocorrect\Data\lexicon-en.tsv.gz" />
@@ -272,13 +174,6 @@
           SkipUnchangedFiles="true" />
   </Target>
 
-  <!-- The Anytype gateway's build output, copied whole into Gateway\ beside
-       Deckle.exe. GatewaySupervisor fingerprints this folder and runs a staged
-       copy of it, never this folder itself, so a running gateway never locks the
-       build. The folder is rebuilt from scratch each time: a file left over from
-       an earlier build would change the fingerprint and ship code that no longer
-       exists. Debug symbols are left out, as the fingerprint ignores them. The
-       release script publishes a self-contained gateway in its place. -->
   <Target Name="CopyAnytypeGatewayPayload" AfterTargets="Build" Condition="'@(DeckleGatewayTarget)' != ''">
     <PropertyGroup>
       <_DeckleGatewayOutDir>@(DeckleGatewayTarget->'%(RootDir)%(Directory)')</_DeckleGatewayOutDir>

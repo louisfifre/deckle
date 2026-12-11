@@ -12,8 +12,6 @@ namespace Deckle.App;
 
 public partial class App
 {
-    // Reached only once the module switch is on: a disabled module never opens
-    // the lexicons.
     private async Task<AutocorrectRuntime?> BuildAutocorrectRuntimeAsync()
     {
         AutocorrectEngine? engine = null;
@@ -21,7 +19,6 @@ public partial class App
 
         try
         {
-            // The process-shared Raw Input host, which InitializeInputHost creates first.
             var host = _keyboardMouseHost;
             if (host is null)
             {
@@ -45,13 +42,8 @@ public partial class App
                 DomainActivation.EffectiveLexiconKey(autocorrectSettings, systemLanguages);
             IReadOnlyList<DomainPack> activePacks =
                 DomainActivation.ActiveIn(autocorrectSettings, systemLanguages);
-            // Snapshot the register by reference alongside the packs: the
-            // settings service swaps the list rather than mutating it, so this
-            // stays the exact set the key above describes.
             IReadOnlyCollection<string> excludedWords = autocorrectSettings.ExcludedWords;
 
-            // The heavy step is pure CPU and IO with no UI affinity, so it runs on
-            // the thread pool.
             var loadStopwatch = Stopwatch.StartNew();
             var (french, english, index, context) = await Task.Run(() =>
             {
@@ -70,7 +62,6 @@ public partial class App
             DeckleAutocorrectSource.Log.LexiconLoadComplete(
                 loadStopwatch.ElapsedMilliseconds, french.Count);
 
-            // Persisted text, kept under the user data root: inspectable and removable.
             string dictPath = Path.Combine(
                 AppPaths.GetModuleDirectory("autocorrect"), "personal-dictionary.json");
             var personalWordAdmission = new PersonalWordAdmission(french, index, english);
@@ -80,17 +71,11 @@ public partial class App
             if (dictionary.RemovedOnLoad > 0)
                 DeckleAutocorrectSource.Log.PersonalDictionarySanitized(dictionary.RemovedOnLoad);
 
-            // Per-user records beside the dictionary, under the same discipline.
             var mistouchFamilies = MistouchFamilyStore.Load(Path.Combine(
                 AppPaths.GetModuleDirectory("autocorrect"), MistouchFamilyStore.FileName));
 
-            // The correctors see the dictionary plus the dictation lexicon, so a
-            // word the person declared for dictation is never corrected away
-            // when typed, and a typo can be corrected to it.
             var personal = new PersonalLexiconWithTerms(dictionary, DeclaredLexiconTerms);
 
-            // One shared production composition: the same policy order and
-            // optional lexical knowledge are exercised by the quality tests.
             AutocorrectPolicySet policies = AutocorrectPolicySet.Create(
                 french,
                 english,
@@ -113,8 +98,6 @@ public partial class App
                 mistouchFamilies: mistouchFamilies,
                 adopted: personal);
 
-            // Raised on the engine's input thread: the prompt is detached so it
-            // never blocks typing.
             engine.EnrollmentSuggested += p => _ = PromptAutocorrectEnrollmentAsync(p);
 
             var runtime = new AutocorrectRuntime(engine, dictionary, lexiconKey);
@@ -124,8 +107,6 @@ public partial class App
         }
         catch (Exception ex)
         {
-            // Data missing or malformed: the app continues without autocorrect
-            // rather than failing. Nothing else in the app depends on it.
             DeckleAppSource.Log.AutocorrectFailed("build", ex.GetType().Name, ex.Message);
             try
             {
@@ -139,12 +120,10 @@ public partial class App
         }
     }
 
-    // A null answer (ignored, dropped, or the toast expired) leaves the app
-    // undecided: it is offered again next run.
     private static async Task PromptAutocorrectEnrollmentAsync(string process)
     {
         var dispatcher = NotificationDispatcher.Instance;
-        if (dispatcher is null) return; // boot wiring not done — nothing to ask through
+        if (dispatcher is null) return;
 
         NotificationResponse? response;
         try
@@ -154,8 +133,6 @@ public partial class App
         }
         catch (Exception ex)
         {
-            // Channel failure (e.g. an elevated process drops toasts): best-effort,
-            // leave the app undecided so a later run can offer it again.
             DeckleAppSource.Log.AutocorrectEnrollmentPromptFailed(ex.GetType().Name, ex.Message);
             return;
         }
@@ -164,15 +141,9 @@ public partial class App
 
         bool enable = response.ActionId == AutocorrectNotifications.EnableAction;
 
-        // The module owns the write: SetDecision swaps the decision map by
-        // reference under its own lock, so the engine — reading Apps live on its
-        // input thread — never observes a half-updated map.
         AutocorrectSettingsService.Instance.SetDecision(process, enable);
     }
 
-    // The single table the correctors consult. A pack whose artifact is missing
-    // is skipped rather than failing the load: a pack extends the lexicon, it is
-    // never a prerequisite for correcting French.
     private static FrequencyLexicon ComposeEffectiveLexicon(
         string frenchPath,
         string dataDir,
@@ -187,8 +158,6 @@ public partial class App
             FrequencyLexicon? forms = pack.TryLoad(dataDir);
             if (forms is null)
             {
-                // The person switched this pack on; without its file the
-                // corrections fall back to the base lexicon for its domain.
                 DeckleAppSource.Log.AutocorrectAssetSkipped($"pack:{pack.Id}", "file_missing");
                 continue;
             }
@@ -199,8 +168,6 @@ public partial class App
         return EffectiveLexicon.Compose(baseLexicon, packLexicons, excludedWords);
     }
 
-    // The personal counterpart of the accent index. Rebuilt per lookup because
-    // adoption shifts with the decay clock, not only with mutations.
     private static Func<string, IReadOnlyList<AccentVariant>> BuildAutocorrectPersonalVariants(
         IPersonalLexicon personal)
     {

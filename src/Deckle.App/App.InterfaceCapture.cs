@@ -4,31 +4,8 @@ using WinRT.Interop;
 
 namespace Deckle.App;
 
-// ── Developer mode: the interface capture ─────────────────────────────────────
-//
-// Captures every open Deckle window to a PNG, then each settings page in turn,
-// into <UserDataRoot>\diagnostics\interface-captures\<date>_<time>\ with an
-// index.json, so a review agent can judge the interface from files without
-// driving it. Started from Settings > General > Developer > Capture the
-// interface, or from the developer tray menu; both doors pass through
-// InterfaceCaptureGate, which checks Developer mode at each start. The
-// self-check takes its own images through App.SelfCheck.cs, in its own data
-// root, and does not pass through the gate.
-//
-// The App is the one place that knows which window is which, so it names them:
-// the Log window "log", the HUD "hud". Any other
-// visible window of this process (the transcript panel, a rewrite offer, the
-// setup wizard, a taskbar cover) is captured too, named after its title. The
-// Settings window is captured once per page, by its own walk, rather than as
-// it happens to stand. How each image is taken, and why that way, is written
-// at the top of Deckle.Vision's WindowSnapshot.
-//
-// Only visible windows are captured: a hidden HUD between two takes has
-// nothing on screen. To capture the HUD, start a dictation and run the capture
-// while it shows (a script trigger would make that practical; none exists yet).
 public partial class App
 {
-    // The one gate both doors pass through; it holds the "running" flag.
     private InterfaceCaptureGate? _interfaceCaptureGate;
 
     private InterfaceCaptureGate InterfaceCapture => _interfaceCaptureGate ??= new InterfaceCaptureGate(
@@ -41,8 +18,6 @@ public partial class App
             UseShellExecute = true,
         }));
 
-    // Never throws: a failure of the run is logged as its end, and the outcome
-    // says what was written. Reached only through InterfaceCaptureGate.
     private async Task<InterfaceCaptureOutcome> RunInterfaceCaptureAsync()
     {
         InterfaceCaptureRun? run = null;
@@ -52,7 +27,6 @@ public partial class App
         }
         catch (Exception)
         {
-            // Begin logged the cause and closed the run.
             return new InterfaceCaptureOutcome(InterfaceCaptureRun.CapturesDirectory, 0, 1);
         }
 
@@ -86,10 +60,6 @@ public partial class App
         return new InterfaceCaptureOutcome(run.Directory, run.Captured, run.Failed);
     }
 
-    // From the developer tray menu. Settings is opened first, so its pages are
-    // part of the run whatever was on screen; the folder opens at the end, the
-    // menu having no place to show an outcome. A run that wrote nothing has
-    // logged why and opens nothing.
     private async void CaptureInterfaceFromTray()
     {
         try
@@ -98,12 +68,10 @@ public partial class App
         }
         catch (Exception ex)
         {
-            // An exception out of an async void handler would end the app.
             DeckleAppSource.Log.CaptureFolderOpenFailed(ex.GetType().Name, ex.Message);
         }
     }
 
-    // The windows the App holds, by the stable name their images take.
     private Dictionary<nint, string> NamedWindows()
     {
         var names = new Dictionary<nint, string>();

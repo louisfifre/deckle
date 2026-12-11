@@ -19,8 +19,6 @@ public partial class App
     {
         ApplyTheme(Settings.SettingsService.Instance.Current.Appearance.Theme);
 
-        // So the first recording's outline sits on the user's voice level, not
-        // the default, and follows it when the Microphone page changes it.
         ApplyVoiceLevel();
         Audio.CaptureSettingsService.Instance.Changed += ApplyVoiceLevel;
 
@@ -38,8 +36,6 @@ public partial class App
             ShowSettingsWindowLazy(pageTag);
         }
 
-        // Diagnostic-only repro of the HUD z-order bug: relaunches like
-        // --post-build, into a bounded self-test that shows the HUD once, then quits.
         int postBuildHudZOrderSelfTestIdx = Array.IndexOf(cliArgs, "--post-build-hud-zorder-selftest");
         if (postBuildHudZOrderSelfTestIdx >= 0)
         {
@@ -82,10 +78,7 @@ public partial class App
             showTimer.Start();
         }
 
-        // Passed by scripts/build-run.ps1. The first launch right after
-        // MSBuild can inherit a degraded foreground state that makes Windows
-        // defer WS_EX_TOPMOST on the HUD, so the first recording shows it behind
-        // every other window. A relaunch through ShellExecute starts clean.
+        // A first launch right after MSBuild can inherit a degraded foreground state that makes Windows defer WS_EX_TOPMOST.
         int postBuildIdx = Array.IndexOf(cliArgs, "--post-build");
         if (postBuildIdx >= 0)
         {

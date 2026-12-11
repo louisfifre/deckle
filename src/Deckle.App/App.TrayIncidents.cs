@@ -5,25 +5,12 @@ using Deckle.Localization;
 
 namespace Deckle.App;
 
-// The tray side of the user incidents: a dot on the icon while one is open, and
-// one line per module at the top of the left-click menu, "Problem · {module}",
-// that opens the Settings page carrying the fix. The dot is a state, not an
-// alert: it goes away when the incident closes, and nothing pops up.
 public partial class App
 {
-    // The left-click menu without its incident lines, kept to recompose it.
     private IReadOnlyList<TrayMenuEntry> _trayActionsBase = [];
 
-    // Set when the registry changed since the menu was last composed; read and
-    // cleared on the UI thread only. The menu is recomposed at its next open
-    // rather than at once, so an open menu never has its items swapped under
-    // the pointer.
     private bool _trayIncidentLinesStale;
 
-    // Called from InitializeStartupShell once the icon and the left-click menu
-    // exist, before the icon is registered. An incident opened before this
-    // point (the engine skipped at composition) is already in the registry and
-    // shows from the icon's first mark.
     private void InitializeTrayIncidents(IReadOnlyList<TrayMenuEntry> trayActionsBase)
     {
         _trayActionsBase = trayActionsBase;
@@ -32,10 +19,6 @@ public partial class App
         ApplyUserIncidents();
     }
 
-    // Raised on whatever thread opened or closed the incident. Every update
-    // runs on the UI thread, where each one reads the registry when it runs:
-    // the last one to run sees the latest state, so a burst from several
-    // threads cannot leave the dot behind it.
     private void OnUserIncidentsChanged()
         => _hudWindow?.DispatcherQueue.TryEnqueueOrLog(
             ApplyUserIncidents, "TRAY", "user incident change");

@@ -7,15 +7,11 @@ public partial class App
 {
     private readonly SemaphoreSlim _ambientLock = new(1, 1);
 
-    // The start-time settings the running engine started with; null while
-    // the app has not started it. Read and written under _ambientLock.
     private AmbientStartSettings? _ambientStartedWith;
 
     private void OnAmbientSettingsChanged()
         => _ = ApplyAmbientSettingsAsync();
 
-    // Starts or stops the engine on Enabled, and restarts a running engine
-    // when the monitor changed: the engine reads it only at start.
     private async Task ApplyAmbientSettingsAsync()
     {
         if (_ambientEngine is null) return;
@@ -52,9 +48,6 @@ public partial class App
         }
     }
 
-    // Records the start-time settings before StartAsync reads them: a change
-    // landing during the start then shows as a difference on the next
-    // Changed and restarts once more, rather than being missed.
     private async Task StartAmbientEngineAsync(AmbientStartSettings startSettings)
     {
         _ambientStartedWith = startSettings;
@@ -65,9 +58,6 @@ public partial class App
         catch (Exception ex)
         {
             DeckleAppSource.Log.AmbientStartFailed(ex.GetType().Name, ex.Message);
-            // The switch keeps the person's choice: a bridge that is
-            // unreachable for a second must not turn Ambient Light off and
-            // save it off. The next settings change tries the start again.
             _ambientStartedWith = null;
         }
     }

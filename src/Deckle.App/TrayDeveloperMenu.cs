@@ -2,13 +2,6 @@ using Deckle.Shell.TrayMenu;
 
 namespace Deckle.App;
 
-// The right-click tray menu, offered only while Developer mode is on: the
-// developer tools, then Logs and Restart at the bottom, where a tray menu keeps the
-// app's own commands. Everything a person uses every day is in the left-click
-// menu, which ends on Settings and Quit: the logs stay one click away from the
-// Settings footer, and a person who wants a fresh start quits and relaunches
-// (Louis, 2026-11-14). Composed here, apart from the App, so the rules can be
-// tested without a tray.
 internal static class TrayDeveloperMenu
 {
     internal const string CaptureInterfaceId = "capture-interface";

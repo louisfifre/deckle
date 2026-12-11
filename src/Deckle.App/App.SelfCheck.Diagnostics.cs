@@ -9,16 +9,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.App;
 
-// ── Self-check: the Diagnostics page with every fold open ────────────────────
-//
-// A fresh data root has every opt-in of the Diagnostics page off, and each
-// fold then hides what it holds: Detailed logs and its sources, the
-// options of each corpus. A review pass
-// would never see them. So, after the walk, the run turns them on in its own
-// root, opens every fold and photographs the page again
-// (settings-diagnostics-open). The values are written straight to the stores,
-// past the consent dialogs, which belong to a person's gesture. Only this
-// run's root is written, never the maintainer's.
 public partial class App
 {
     private static void SeedDiagnosticsSample()
@@ -41,8 +31,6 @@ public partial class App
         var clock = System.Diagnostics.Stopwatch.StartNew();
         bool loaded = await settings.ShowPageAsync(typeof(Diagnostics.Logging.Views.DiagnosticsPage));
         long elapsed = clock.ElapsedMilliseconds;
-        // The walk may have left this page current, so the navigation above
-        // did not reload it: reload, so it reads the seeded values.
         var diagnostics = settings.CurrentPage as Diagnostics.Logging.Views.DiagnosticsPage;
         diagnostics?.ViewModel.Load();
 
@@ -50,8 +38,6 @@ public partial class App
             "diagnostics-open", "Diagnostics (every fold open)");
     }
 
-    // act: gestures played on the page once its folds are open, before the
-    // picture, so the picture shows what they did.
     private static async Task CaptureOpenPageAsync(
         SelfCheckReport report, Settings.SettingsWindow settings, string outputFolder, string captures,
         bool loaded, long elapsedMs, string slug, string title, Func<FrameworkElement, Task>? act = null)
@@ -64,7 +50,6 @@ public partial class App
             {
                 foreach (SettingsExpander expander in Descendants<SettingsExpander>(page))
                     expander.IsExpanded = true;
-                // The folds open on the next frames.
                 await Task.Delay(600);
                 if (act is not null)
                 {

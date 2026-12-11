@@ -5,10 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // Work that does not happen says so, with its reason, tagged like a start:
-    // the saved "on" of the master switch is not honoured at boot. reason:
-    // boot_policy (the app never starts screen capture and Hue traffic on its
-    // own; explicit user action is required to enable it).
     [Event(EvtAmbientMasterForcedOff,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -19,9 +15,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAmbientMasterForcedOff, reason);
     }
 
-    // The engine's own PipelineStartFailed names the failing stage; this line
-    // records the App's answer to it, which the person sees: the switch went
-    // back to off and was saved. The lighting did not start, so this is an Error.
     [Event(EvtAmbientStartFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,

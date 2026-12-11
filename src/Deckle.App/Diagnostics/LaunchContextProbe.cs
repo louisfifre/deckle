@@ -6,19 +6,7 @@ using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// Records, once at startup, what decides whether this process may promote its
-// windows to the top. SetWindowPos(HWND_TOPMOST) on an existing window, which
-// is how the HUD and the other always-on-top WinUI windows get there, needs
-// SetForegroundWindow permission. Learn lists when a process has it: among
-// others, it was started by the foreground process, there is no foreground
-// window, or it received the last input event. How the process was started
-// (the launcher, a post-build relaunch, the logon task) changes which of these
-// hold, and nothing else in the log says how a session was started.
-//
-// Ancestry walks the parent chain because the process the shell starts is the
-// crash supervisor, so the direct parent of a running Deckle is always
-// Deckle.exe. Only image file names are kept: a full path can carry the
-// user's name.
+// SetWindowPos(HWND_TOPMOST) on an existing window needs SetForegroundWindow permission
 internal static class LaunchContextProbe
 {
     private const int MaxAncestors = 4;
@@ -59,21 +47,16 @@ internal static class LaunchContextProbe
         }
         catch
         {
-            // A diagnostic read never fails the boot.
         }
     }
 
     private static bool IsElevated()
     {
-        // With UAC, an administrator's filtered token does not hold the
-        // Administrators group, so this reads true only when elevated.
+        // With UAC an administrator's filtered token lacks the Administrators group, so the check is true only when elevated
         using var identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
-    // Stops at the first parent that has exited, cannot be opened, or was
-    // created after its child: Windows reuses process ids, so a later process
-    // under the same id is not the parent.
     private static List<(uint Pid, string Image)> ReadAncestors()
     {
         var chain = new List<(uint, string)>();

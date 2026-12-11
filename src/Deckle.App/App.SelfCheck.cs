@@ -9,32 +9,6 @@ using Deckle.Vision;
 
 namespace Deckle.App;
 
-// ── Self-check: the app opened for real, beside the resident one ──────────────
-//
-// `Deckle.exe --self-check <output-folder>` is a separate application mode, like
-// the install modes: OnLaunched gates it before the resident ownership, and
-// nothing of the normal boot runs after it. It exists because the unit suites
-// cannot see what only a running app shows (a settings page that overflows the
-// stack when it opens, a native library that landed in the wrong folder), and
-// the rules forbid an agent to stop or relaunch the maintainer's resident app.
-//
-// What it does: refuses to run unless DECKLE_DATA_ROOT names a root of its own;
-// composes a short, explicit list of pieces (below); probes the microphone once;
-// opens the Settings window and walks every page of the rail, then opens the Log
-// window, the Transcribe and rewrite and Paste to folder windows in each of
-// their states;
-// photographs each, then the icon each window and Deckle.exe give the taskbar;
-// writes report.json (the contract
-// with scripts/self-check.ps1) and exits 0 when all is well, 1 otherwise.
-//
-// `--only <target>` after the folder keeps the run to one window, or to one
-// view of a window that has several (SelfCheckTarget): the check
-// of a single change, in seconds.
-//
-// What it composes, in one place. Everything else of the boot is left out, and
-// each piece has its reason in LeftOutOfSelfCheck: a piece that acts on the
-// machine (a hook, a device, the network, the lights) has no business in a run
-// whose job is to look, and a second resident would act twice.
 public partial class App
 {
     internal const string SelfCheckFlag = "--self-check";
@@ -91,7 +65,6 @@ public partial class App
             "They act on the take or the data of a resident run."),
     ];
 
-    // True when the self-check mode owns the process and OnLaunched must stop.
     private bool TryEnterSelfCheckMode()
     {
         string[] args = Environment.GetCommandLineArgs();
@@ -101,23 +74,15 @@ public partial class App
         return true;
     }
 
-    // OnLaunched cannot await a mode, so the whole run sits in one net: whatever
-    // escapes becomes the report's Fatal and the exit code, and the process ends.
     private async Task RunSelfCheckModeAsync(string[] args)
     {
         int flag = Array.IndexOf(args, SelfCheckFlag);
         string? outputFolder = flag + 1 < args.Length ? args[flag + 1] : null;
 
-        // Before AppPaths is touched: its static constructor creates folders and
-        // moves files in whatever root it resolves, which on a refused run would
-        // be the maintainer's.
         SelfCheckGateResult gate = SelfCheckDataRootGate.Evaluate(
             Environment.GetEnvironmentVariable(AppPaths.DataRootEnvVar), DefaultDataRoot.Resolve());
 
-        // A target that names nothing refuses the run here, before a window
-        // opens: walking nothing must never read as a pass.
         string? only = SelfCheckTarget.ReadArgument(args);
-        // ` --capture render`: the walk's images are the framework's render, no system-composed pixel is read.
         SelfCheckCapture.UseArguments(args);
         string targetReason = "";
         SelfCheckTarget? target = only is null ? null : SelfCheckTarget.Parse(only, SelfCheckWindowCatalog.Published, out targetReason);
@@ -141,8 +106,6 @@ public partial class App
             Composed = [.. ComposedBySelfCheck],
             LeftOut = [.. LeftOutOfSelfCheck],
             Only = target?.Name,
-            // What a full run must have walked, and the probe it must have made:
-            // without them the verdict could not tell a short run from a whole one.
             RequiredWindows = SelfCheckWindowCatalog.Published.Windows,
             RequiresMicrophone = true,
         };
@@ -161,7 +124,6 @@ public partial class App
         }
         finally
         {
-            // The sinks write off the emitting thread: drain before reading.
             AppDiagnosticsBootstrap.Flush(ExitFlushDeadline);
             try
             {
@@ -181,9 +143,6 @@ public partial class App
         Environment.Exit(code);
     }
 
-    // The explicit list: the steps below are the whole composition of the mode.
-    // With a target (--only), the foundation is composed the same and only the
-    // named window is opened; the microphone probe is left out with the rest.
     private async Task RunSelfCheckAsync(SelfCheckReport report, string outputFolder, SelfCheckTarget? target)
     {
         void Step(string name)
@@ -209,8 +168,6 @@ public partial class App
         Step("settings_surface");
         WireSettingsSurface(context);
         ApplyTheme(Settings.SettingsService.Instance.Current.Appearance.Theme);
-        // Developer mode on, so the pages show the rows it adds. The setting
-        // is written in this run's own root, never the maintainer's.
         Settings.SettingsService.Instance.Current.Developer.DeveloperMode = true;
         Settings.SettingsService.Instance.Save();
 
@@ -229,27 +186,18 @@ public partial class App
             report.Save(outputFolder);
         }
 
-        // Images go beside the report: the data root is temporary.
         string captures = Path.Combine(outputFolder, "captures");
         InterfaceCaptureRun run = InterfaceCaptureRun.Begin(DateTimeOffset.Now, captures);
 
-        // Windows are shown off every monitor and never activated
-        // (OffscreenWindow), and each page is rendered whole by its own XAML
-        // (ElementImage), so nothing appears on the person's desktop and no
-        // image is cut at a window edge.
         if (Wants("settings"))
         {
-            // The Rewriting page with its dictation steps shown (App.SelfCheck.Rewriting.cs).
             SeedRewritingSample(whileSpeaking: true);
-            // The Autocorrect page with its switch on (App.SelfCheck.Autocorrect.cs).
             SeedAutocorrectOn();
 
             Step("settings");
             Settings.SettingsWindow settings = EnsureSettingsWindow();
             OffscreenWindow.ShowInactive(settings);
             await WaitUntilLoadedAsync(settings);
-            // A page target asks for that page alone: the window's own frame
-            // and the other pages are not its subject.
             string? onlyPage = target?.View;
             var offered = new List<string>();
             if (onlyPage is null)
@@ -293,8 +241,6 @@ public partial class App
                     currentLabel = label;
                     Step($"settings/{currentPage} ({currentLabel})");
                 },
-                // Every slug the rail offers is noted on the way, so a target
-                // that matches none is answered with the list (SelfCheckReport).
                 only: onlyPage is null ? null : tag =>
                 {
                     string slug = InterfaceCaptureNames.PageSlug(tag);
@@ -303,9 +249,6 @@ public partial class App
                 });
             if (onlyPage is not null && !offered.Contains(onlyPage)) report.Views = offered;
 
-            // The same page with the steps' fold open, "Rewrite while I
-            // speak" on then off, when the run walks every page or targets
-            // the Rewriting one.
             if (onlyPage is null or "llm")
             {
                 Step("settings/llm-open");
@@ -317,9 +260,6 @@ public partial class App
                     RemoveFirstStepThenAddOne);
             }
 
-            // The Diagnostics page again with every opt-in on and every fold
-            // open (App.SelfCheck.Diagnostics.cs), when the run walks every
-            // page or targets that one.
             if (onlyPage is null or "diagnostics")
             {
                 Step("settings/diagnostics-open");
@@ -332,27 +272,18 @@ public partial class App
             Step("log");
             await OpenAndCaptureAsync(report, run, outputFolder, "log", EnsureLogWindow);
 
-            // The same window scrolled to its last row, where a reader of a
-            // long session spends their time: what sits under the last entry
-            // only shows there.
             LogWindow log = EnsureLogWindow();
             log.ScrollToBottomForCapture();
             await Task.Delay(300);
             report.Surfaces.Add(await CaptureWindowFrameAsync(
                 run, log, "log", "end", null, loaded: true, ms: 0));
 
-            // The same two images with the detail shown: the window opens with
-            // it hidden, and only the full stream is long enough to scroll.
             log.SetDetailShownForCapture(true);
             await Task.Delay(300);
             report.Surfaces.Add(await CaptureWindowFrameAsync(
                 run, log, "log", "detail", null, loaded: true, ms: 0));
             log.ScrollToBottomForCapture();
             await Task.Delay(800);
-            // Again, just before the image: the window does not count as visible
-            // to the person here (it is never activated), so auto-scroll does not
-            // follow the rows this run writes in the meantime, and they would
-            // land under the view, the last row seen cut by the edge.
             log.ScrollToBottomForCapture();
             await Task.Delay(300);
             report.Surfaces.Add(await CaptureWindowFrameAsync(
@@ -362,8 +293,6 @@ public partial class App
 
         if (Wants("transcribe-rewrite"))
         {
-            // The window empty, then in each state its spec describes
-            // (TranscribeRewriteWindow.Capture.cs), back to empty after.
             Step("transcribe-rewrite");
             await OpenAndCaptureAsync(report, run, outputFolder, "transcribe-rewrite", EnsureTranscribeRewriteWindow);
             TranscribeRewriteWindow transcribe = EnsureTranscribeRewriteWindow();
@@ -382,8 +311,6 @@ public partial class App
                     report.Surfaces.Add(await CaptureWindowFrameAsync(
                         run, transcribe, "transcribe-rewrite", state, null, loaded: true, ms: 0));
                 }
-                // The field filled with three hours of transcript, appended
-                // utterance by utterance: the label carries the timing.
                 if (onlyState is null or "long")
                 {
                     Step("transcribe-rewrite/long");
@@ -400,11 +327,6 @@ public partial class App
 
         if (Wants("paste-to-folder"))
         {
-            // The window as it opens, then in each state of its inset's list
-            // (PasteWindow.CaptureStates: empty, a short list, a problem
-            // above a saved row, full enough to scroll), back to the first
-            // after. The window's folder store lives in this run's own data
-            // root; the states show an invented folder without storing it.
             Step("paste-to-folder");
             await OpenAndCaptureAsync(report, run, outputFolder, "paste-to-folder", EnsurePasteWindow);
             Paste.Views.PasteWindow paste = EnsurePasteWindow();
@@ -434,16 +356,12 @@ public partial class App
             await CaptureHudAsync(report, run, outputFolder);
         }
 
-        // What the taskbar is handed, once every window has been opened
-        // (App.SelfCheck.Icons.cs). A targeted run has opened one window only.
         if (target is null)
         {
             Step("icons");
             await CaptureTaskbarIconsAsync(report, captures, outputFolder);
         }
 
-        // The bench's figures: the footprint of the warm app, then, when asked,
-        // a dictation take and the footprint it leaves (App.SelfCheck.Perf.cs).
         report.Perf!.Footprint = SelfCheckFootprint.Read();
         if (target is null && Environment.GetEnvironmentVariable(BenchDictationEnvVar) is { Length: > 0 })
         {
@@ -456,9 +374,6 @@ public partial class App
         Settings.SettingsService.Instance.Flush();
     }
 
-    // One shared open and close of the default microphone. Off the UI thread:
-    // the probe blocks on the audio device. The native library failing to load
-    // is told apart from a device that is absent or busy (SelfCheckMicrophone).
     private static async Task<SelfCheckMicrophone> ProbeMicrophoneForSelfCheckAsync()
     {
         Audio.ProbeResult probe = await Task.Run(() => new Audio.MicrophoneCapture().Probe(""));
@@ -467,11 +382,6 @@ public partial class App
             Audio.MicrophoneCapture.ErrorName(probe.ErrorCode),
             Audio.MicrophoneCapture.FormatErrorCode(probe.ErrorCode));
 
-        // The probe already logs its refusal (MicrophoneCapture.Probe); a
-        // missing, busy or refusing device is then forgiven by the verdict
-        // (SelfCheckReport.Judge). A library that did not load is a fault of
-        // the build: it is logged once more here, under this purpose, so the
-        // report's error list names the self-check as the caller.
         if (outcome.Outcome is SelfCheckMicrophone.LoadFailed or SelfCheckMicrophone.InitializeFailed)
             Audio.DeckleAudioSource.Log.MicrophoneOpenFailed(
                 "self_check", probe.Stage ?? "open", outcome.ErrorCode, outcome.ErrorName, "", "");

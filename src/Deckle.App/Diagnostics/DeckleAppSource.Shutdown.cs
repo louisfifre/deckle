@@ -15,8 +15,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtShutdownRequested, work_id);
     }
 
-    // A second close or restart request while the first still waits for the
-    // work in flight (App.Lifetime.cs): only the first one is served.
     [Event(EvtShutdownRequestIgnored,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -26,8 +24,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtShutdownRequestIgnored);
     }
 
-    // One line per failing step, cause included: the log says which
-    // teardown broke, not only that one did.
     [Event(EvtShutdownStepFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -85,10 +81,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtPostBuildShellExecute, exe_path);
     }
 
-    // The process exits right after this line, so the user is left with no
-    // Deckle: the log must say why. Every restart path ends here when its
-    // successor cannot start (settings restart, tray restart, post-build), not
-    // only the post-build one the event was first written for.
     [Event(EvtRelaunchFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -109,8 +101,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtRestartSpawnSkipped, reason);
     }
 
-    // Ties the outgoing run to its successor, whose RunIdentity line carries
-    // the same pid. child_pid=0 when the shell started it without a handle.
     [Event(EvtRestartSpawned,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -140,10 +130,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtResidentMutexAbandoned);
     }
 
-    // The run marker found the previous run still marked in progress: that run
-    // never reached its orderly end (a kill, a power loss, a crash). Unlike
-    // ResidentMutexAbandoned, it also covers an end the mutex cannot see, and it
-    // names the run so its own lines can be found in the file.
     [Event(EvtPreviousRunEndedUncleanly,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -153,10 +139,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtPreviousRunEndedUncleanly, previous_session, previous_pid, previous_started);
     }
 
-    // A second instance is turned away before it may touch the log, so it
-    // leaves its fact in second-instance.txt (App.Lifetime.cs) and the resident
-    // run copies it here at its next start. noted_at is the time the second
-    // instance wrote it, not the time of this line; fact names its pid.
     [Event(EvtSecondInstanceRejected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -167,8 +149,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtSecondInstanceRejected, noted_at, fact);
     }
 
-    // The same facts when there are too many to read one by one (a launcher
-    // shortcut pressed over and over while Deckle runs): how many, and the span.
     [Event(EvtSecondInstancesRejected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -187,8 +167,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtResidentMutexReleaseFailed, ex_type, ex_message);
     }
 
-    // One line per swallowed teardown failure that changes nothing for the
-    // user: a dispose that threw on the way out.
     [Event(EvtCleanupFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

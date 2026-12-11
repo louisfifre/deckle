@@ -6,8 +6,6 @@ public partial class App
 {
     private static bool _firstThemeApplyDone;
 
-    // Anchors the HUD outline on the stored voice level: at boot, then on
-    // every change of the audio settings.
     private static void ApplyVoiceLevel()
         => Audio.AudioLevelMapper.Apply(Audio.CaptureSettingsService.Instance.Current.VoiceLevelDbfs);
 
@@ -15,8 +13,6 @@ public partial class App
     {
         var theme = WindowTheme.FromName(themeName);
 
-        // "System" is the only other name AppSettings writes; anything else is
-        // a hand-edited or corrupted settings file that silently falls back.
         if (themeName is not ("Light" or "Dark" or "System"))
             DeckleAppSource.Log.ThemeUnknown(themeName ?? "null");
 

@@ -1,6 +1,3 @@
-// LogWindow — bounded inbound queue, ring-buffer/filter engine and
-// ILogWindowSink marshalling.
-
 using System.Collections.Concurrent;
 using Deckle.Diagnostics;
 using Deckle.Diagnostics.Logging;
@@ -14,11 +11,6 @@ namespace Deckle.App;
 
 public sealed partial class LogWindow : Window, ILogWindowSink
 {
-    // The display ring keeps LogWindowSink's replay depth. The inbound queue
-    // adds one drain batch of headroom: the replay on first open fits whole
-    // with the live entries that land before the first drain, so a notice
-    // means the window really fell behind. An entry dropped beyond this depth
-    // would have left the display ring anyway.
     private const int MaxEntries = 5000;
     private const int EntryDrainBatchSize = 256;
     private const int PendingCapacity = MaxEntries + EntryDrainBatchSize;
@@ -29,14 +21,8 @@ public sealed partial class LogWindow : Window, ILogWindowSink
 
     public void Write(EventEntry entry)
     {
-        // Called on the EventSource origin thread, so the formatting happens
-        // here rather than on the UI thread.
         _pendingEntries.Enqueue(new LogEntry(entry));
 
-        // Drop the oldest instead of waiting: an emitter on
-        // the UI thread would block on a queue only the UI thread drains. The
-        // count and the queue move apart for an instant under contention, so
-        // the bound is approximate by a few entries, never open-ended.
         if (Interlocked.Increment(ref _pendingCount) > PendingCapacity
             && _pendingEntries.TryDequeue(out _))
         {
@@ -89,7 +75,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         if (DispatcherQueue.HasThreadAccess) ApplyRecordingState(isRecording);
         else
         {
-            // The engine raises StatusChanged on its worker thread.
             DispatcherQueue.TryEnqueueObserved(
                 "ui-update", "log-window",
                 () => ApplyRecordingState(isRecording),
@@ -110,16 +95,11 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         UpdateDetailNotice();
     }
 
-    // Entries in the buffer that the detail switch alone keeps out of view.
-    // Kept by AddEntrySafe and recounted by ApplyFilter, which every change of
-    // filter or search goes through.
     private int _hiddenDetailCount;
 
     private bool IsHiddenDetail(LogEntry e)
         => _filterSelection.IsHiddenDetail(e.Entry) && MatchesSearch(e);
 
-    // While the detail is hidden the filter row says so, with how many lines
-    // it keeps out of view, so a quiet window never reads as a quiet app.
     private void UpdateDetailNotice()
     {
         if (_filterSelection.ShowDetail)
@@ -127,7 +107,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
             FilterBar.Notice = null;
             return;
         }
-        // The count can lag a search typed but not yet applied; never below 0.
         int hidden = Math.Max(0, _hiddenDetailCount);
         FilterBar.Notice = hidden == 0
             ? Loc.Get("LogWindow_DetailHidden")
@@ -143,9 +122,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         {
             var removed = _entries.Dequeue();
             if (IsHiddenDetail(removed)) _hiddenDetailCount--;
-            // The visible projection preserves queue order. If the expired
-            // entry is visible it can only be at index 0, so avoid the linear
-            // IndexOf performed by ObservableCollection.Remove.
             if (_visible.Count > 0 && ReferenceEquals(_visible[0], removed))
                 _visible.RemoveAt(0);
         }
@@ -196,8 +172,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         if (!enqueued) _autoScrollPending = false;
     }
 
-    // The self-check's second image of this window, at its last row, whether
-    // or not the window counts as visible to the person.
     internal void ScrollToBottomForCapture() => ScrollToBottom();
 
     private void ScrollToBottom()
@@ -205,15 +179,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         if (_visible.Count == 0) return;
         try
         {
-            // The list is virtualized: it builds only the rows near the view and
-            // estimates the height of the others from the rows it has built. A
-            // Warning or Error row is two lines high, so that estimate runs short
-            // and ScrollableHeight read before the last rows exist stopped the view
-            // rows before the end, its bottom row cut by the edge. ScrollIntoView
-            // builds the last rows, which makes the extent at the end exact; it
-            // stops before ListView.Footer, so the view then moves to the full
-            // extent, tail included. disableAnimation keeps autoscroll independent
-            // of animation preferences.
             LogItems.ScrollIntoView(_visible[^1], ScrollIntoViewAlignment.Leading);
             LogItems.UpdateLayout();
             ScrollViewer? viewer = GetListViewScrollViewer();

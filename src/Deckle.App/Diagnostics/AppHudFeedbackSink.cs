@@ -1,9 +1,5 @@
 namespace Deckle.App;
 
-// Routes each FeedbackEntry by Role: 1 (Overlay) to a stacked card that leaves
-// the main HUD alone, anything else (Replacement) to the main HUD surface.
-// Called on the EventListener thread, which can be any business thread; each
-// target marshals to the UI thread itself.
 internal sealed class AppHudFeedbackSink : IHudFeedbackSink
 {
     private readonly System.Action<int, string, string> _onReplacement;

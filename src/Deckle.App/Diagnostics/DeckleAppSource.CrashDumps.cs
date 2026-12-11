@@ -61,8 +61,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtCrashDumpFoundDetail, path, size_bytes, written_at);
     }
 
-    // A process relaunch: log readers look for it to split one session
-    // into the run that crashed and the run that followed.
     [Event(EvtCrashRelaunched,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

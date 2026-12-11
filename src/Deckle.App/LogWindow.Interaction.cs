@@ -1,5 +1,3 @@
-// LogWindow — selection, transfer scopes, clipboard and save actions.
-
 using Deckle.Core;
 using Deckle.Diagnostics;
 using Deckle.Diagnostics.Logging;
@@ -15,7 +13,6 @@ namespace Deckle.App;
 
 public sealed partial class LogWindow : Window, ILogWindowSink
 {
-    // Hidden detail is a view filter like any other (LogFilterSelection.ShowDetail).
     private bool HasActiveFilter =>
         _filterSelection.Count > 0
         || !_filterSelection.ShowDetail
@@ -24,7 +21,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
     private bool CopyToClipboard(string text)
     {
         ClipboardWriteResult result = Win32Clipboard.TryCopyText(text);
-        // No exception on either path: the reason carries the clipboard status.
         if (!result.Landed)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
@@ -32,7 +28,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
             return false;
         }
 
-        // The text landed but the read-back disagrees: the copy may be partial.
         if (result.Status is ClipboardWriteStatus.VerifyMissing
             or ClipboardWriteStatus.VerifyLengthMismatch)
         {
@@ -68,12 +63,9 @@ public sealed partial class LogWindow : Window, ILogWindowSink
             CopyToClipboard(text);
     }
 
-    // The main button copies what the reader sees: everything, or the visible
-    // lines while a view filter is on, its label saying which.
     private void OnCopyAllClick(SplitButton sender, SplitButtonClickEventArgs e)
         => Copy(HasActiveFilter ? LogTransferScope.Filtered : LogTransferScope.All);
 
-    // Shown only while a view filter is on: the way to the whole buffer.
     private void OnCopyOtherClick(object sender, RoutedEventArgs e)
         => Copy(LogTransferScope.All);
 
@@ -93,8 +85,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         KeyboardAccelerator sender,
         KeyboardAcceleratorInvokedEventArgs e)
     {
-        // Ctrl+C is intentionally selection-only. With no selected row the
-        // resolver returns an empty snapshot and the clipboard is untouched.
         Copy(LogTransferScope.Selection);
         e.Handled = true;
     }
@@ -110,8 +100,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
 
     private async Task SaveAsync(LogTransferScope scope)
     {
-        // Snapshot before opening the picker: filter changes or incoming events
-        // while the modal UI is open cannot silently change what gets written.
         string text = BuildTransferText(scope);
         if (text.Length == 0) return;
 

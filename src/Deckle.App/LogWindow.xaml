@@ -11,8 +11,6 @@
     <Grid x:Name="RootGrid">
         <Grid.Resources>
             <ResourceDictionary>
-                <!-- Foreground comes from a ThemeResource so WinUI re-resolves it
-                     on a theme switch without recreating rows. -->
                 <DataTemplate x:Key="NoWrap_Verbose">
                     <local:LogEntryRow
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -55,8 +53,6 @@
                         MessageWrapping="Wrap" />
                 </DataTemplate>
 
-                <!-- Dataset rows carry measurements, not a severity: one neutral
-                     secondary text, one notch above Verbose, whatever their level. -->
                 <DataTemplate x:Key="NoWrap_Dataset">
                     <local:LogEntryRow
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -88,7 +84,6 @@
                                     Click="OnContextCopyClick" />
                 </MenuFlyout>
 
-                <!-- Reduced padding only: native hover and selection feedback stay. -->
                 <Style x:Key="LogItemContainerStyle" TargetType="ListViewItem">
                     <Setter Property="MinHeight" Value="0" />
                     <Setter Property="Padding" Value="4,1" />
@@ -112,8 +107,6 @@
                 <ImageIconSource x:Name="AppTitleBarIcon" />
             </TitleBar.IconSource>
             <TitleBar.Content>
-                <!-- Below the narrow threshold set in code-behind, SearchBox
-                     collapses and SearchIconButton takes over. -->
                 <Grid HorizontalAlignment="Right"
                       VerticalAlignment="Center"
                       Margin="8,0">
@@ -139,13 +132,6 @@
             </TitleBar.Content>
         </TitleBar>
 
-        <!-- One row, one form: every command is a standard button of the same
-             height on the same line. The actions on the log sit on the left,
-             the view toggles and the way to what is logged on the right. A
-             plain Grid rather than a CommandBar, whose Content slot and
-             primary commands lay out on two different baselines. Under
-             ToolbarCompactWidth the right-hand labels give way to their
-             icons (OnWindowSizeChanged). -->
         <Grid Grid.Row="1"
               x:Name="Toolbar"
               Margin="12,4,12,8"
@@ -161,8 +147,6 @@
                         <SplitButton.Content>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="{StaticResource Icon.Copy}" FontSize="16" />
-                                <!-- "Copy visible" while a view filter is on
-                                     (UpdateCopyCommand). -->
                                 <TextBlock x:Name="CopyAllText" x:Uid="LogWindowCopyAllText" />
                             </StackPanel>
                         </SplitButton.Content>
@@ -171,9 +155,6 @@
                                 <MenuFlyoutItem x:Uid="LogWindowCopySelectionMenuItem"
                                                 Icon="Copy"
                                                 Click="OnCopySelectionClick" />
-                                <!-- "Copy all" while a view filter is on, the main
-                                     button then copying what is visible; hidden
-                                     otherwise, when both would copy the same. -->
                                 <MenuFlyoutItem x:Name="CopyOtherMenuItem"
                                                 x:Uid="LogWindowCopyAllMenuItem"
                                                 Icon="Copy"
@@ -212,10 +193,6 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <!-- The one gesture for the per-step detail, the Verbose
-                         entries: off when the window opens, a view filter that
-                         destroys nothing. While it is off, the filter row says
-                         how many lines it hides (UpdateDetailNotice). -->
                     <ToggleButton x:Name="DetailToggle"
                                   x:Uid="LogWindowDetailToggle"
                                   IsChecked="False"
@@ -228,9 +205,6 @@
                                   x:Uid="LogWindowAutoScrollToggle"
                                   IsChecked="True"
                                   Click="OnAutoScrollToggleClick" />
-                    <!-- Opens Settings on the Diagnostics page, the editor of
-                         what this window may show. Labelled, because a bare
-                         gear in a log window does not say which settings. -->
                     <Button x:Name="SettingsButton"
                             x:Uid="LogWindowSettingsButton"
                             Click="OnSettingsButtonClick">
@@ -242,10 +216,6 @@
                 </StackPanel>
         </Grid>
 
-        <!-- The filters sit with the rows they filter, always shown: a filter
-             hidden behind a toggle could be on without the reader seeing it.
-             The selection lives outside the lazy window, for the whole
-             process. -->
         <loggingControls:LogFilterBar x:Name="FilterBar"
                                       Grid.Row="2"
                                       FilterChanged="OnFilterChanged" />
@@ -256,10 +226,6 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Pinned above the list rather than in ListView.Header, which
-                 scrolls away under auto-scroll. Each bar collapses while closed,
-                 so its margin only counts while it shows. Messages are set in
-                 LogWindow.Notices.cs, where they are formatted. -->
             <StackPanel Grid.Row="0">
                 <InfoBar x:Name="DroppedEntriesInfoBar"
                          Severity="Informational"
@@ -267,9 +233,6 @@
                          IsOpen="False"
                          catalog:InfoBarLayout.CollapseWhenClosed="True"
                          Margin="12,0,12,8">
-                    <!-- The same action as the toolbar's Log settings button: the
-                         bar tells that entries were skipped, and the Diagnostics
-                         page is where what this window may show is edited. -->
                     <InfoBar.ActionButton>
                         <Button x:Uid="LogWindowDroppedSettingsButton"
                                 Click="OnDroppedEntriesSettingsClick" />
@@ -293,9 +256,6 @@
                       ContextFlyout="{StaticResource LogContextFlyout}"
                       RightTapped="OnLogItemsRightTapped">
                 <ListView.Resources>
-                    <!-- Native ScrollBar templates stay; only their transparent
-                         rails and separator take the log surface brush, so text
-                         beneath them cannot bleed through in either theme. -->
                     <StaticResource x:Key="ScrollBarBackground" ResourceKey="LayerFillColorDefaultBrush" />
                     <StaticResource x:Key="ScrollBarBackgroundPointerOver" ResourceKey="LayerFillColorDefaultBrush" />
                     <StaticResource x:Key="ScrollBarBackgroundDisabled" ResourceKey="LayerFillColorDefaultBrush" />
@@ -304,13 +264,7 @@
                     <StaticResource x:Key="ScrollBarTrackFillDisabled" ResourceKey="LayerFillColorDefaultBrush" />
                     <StaticResource x:Key="ScrollViewerScrollBarSeparatorBackground" ResourceKey="LayerFillColorDefaultBrush" />
                 </ListView.Resources>
-                <!-- No transitions: a new row must not move the others. Once the
-                     log holds MaxEntries, each new row removes the first one,
-                     and the default transitions slide every row. The collection
-                     must be written out: an empty property element adds nothing
-                     to the style's default transitions and so keeps them, which
-                     showed only once Windows animations were turned back on
-                     (Louis, 2026-12-11). Do not remove. -->
+                <!-- An empty transitions property element keeps the style's default transitions; the collection must be written out -->
                 <ListView.ItemContainerTransitions>
                     <TransitionCollection />
                 </ListView.ItemContainerTransitions>
@@ -320,10 +274,6 @@
                                          Invoked="OnCopyKeyboardAcceleratorInvoked" />
                 </ListView.KeyboardAccelerators>
                 <ListView.Footer>
-                    <!-- One row height of tail space, outside ItemsSource so it
-                         cannot be selected, copied or exported: enough for the
-                         horizontal scroll bar to never sit over the last row.
-                         Five rows read as an empty band under the log. -->
                     <TextBlock Text=" "
                                FontFamily="Consolas"
                                FontSize="12"

@@ -9,29 +9,15 @@ using Deckle.Localization;
 
 namespace Deckle.App;
 
-// Where each user incident shows in the tray: the module line it folds into and
-// the Settings page a click on that line opens. The modules raise incidents by
-// id (UserIncidents) and know nothing of the tray; this table is the App's
-// answer to "under which name, and where is the fix".
-//
-// One line per module, not per id: Transcription has two sources (the speech
-// model and the speech-trim model) and Ambient Light two (the event stream and
-// the push), and the person fixes either from the same place. The order of
-// Sources is the order of the lines, and a module's line opens the page of its
-// first open source.
 internal static class TrayIncidentLines
 {
     internal sealed record Source(string IncidentId, string Module, string PageTag);
 
     internal sealed record Line(string Module, string PageTag);
 
-    // Modules without a ModuleIds entry: the microphone belongs to Recording
-    // (its page reads Microphone), the elevated toasts to Notifications.
     internal const string RecordingModule     = "recording";
     internal const string NotificationsModule = "notifications";
 
-    // Anytype has no page of its own yet, and the elevated toasts' explanation
-    // sits on General (its InfoBar).
     private const string GeneralPageTag = "Deckle.Settings.GeneralPage";
 
     internal static IReadOnlyList<Source> Sources { get; } =
@@ -47,9 +33,6 @@ internal static class TrayIncidentLines
         new(UserIncidents.ToastsElevated,  NotificationsModule,         GeneralPageTag),
     ];
 
-    // The module's name in the menu line, the same as its Settings page where
-    // it has one, so the line and the page it opens read alike. Anytype is a
-    // product name and stays out of the resources, as Loc requires.
     internal static IReadOnlyDictionary<string, string> LabelKeys { get; } =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -65,7 +48,6 @@ internal static class TrayIncidentLines
     internal static bool HasLabel(string module)
         => module == ModuleIds.Anytype || LabelKeys.ContainsKey(module);
 
-    // Reads the resources: called while the menu builds its items, never in a test.
     internal static string LabelOf(string module)
         => module == ModuleIds.Anytype ? AnytypeLabel : Loc.Get(LabelKeys[module]);
 
@@ -75,10 +57,6 @@ internal static class TrayIncidentLines
             registry.Declare(source.IncidentId, source.Module, source.PageTag);
     }
 
-    // The registry hands its open incidents in declaration order, so the first
-    // one met for a module is its highest-ranked open source. An incident no
-    // one declared has no module to show under and no page to open: it has no
-    // line, and a test keeps every id declared.
     internal static IReadOnlyList<Line> Fold(IReadOnlyList<UserIncident> open)
     {
         var lines = new List<Line>();
@@ -92,8 +70,6 @@ internal static class TrayIncidentLines
         return lines;
     }
 
-    // The lines go first, above the switches, behind a separator of their own;
-    // with no line the menu is exactly what it was.
     internal static IReadOnlyList<TrayMenuEntry> Compose(
         IReadOnlyList<TrayMenuEntry> lines, IReadOnlyList<TrayMenuEntry> rest)
         => lines.Count == 0 ? rest : [.. lines, new TrayMenuSeparator(), .. rest];

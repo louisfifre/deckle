@@ -4,13 +4,6 @@ using Microsoft.UI.Dispatching;
 
 namespace Deckle.App;
 
-// The transcript as it comes, grouped. One append to the RichEditBox costs
-// more as the text grows: the self-check's "long" view measured about 3 ms per
-// append in the first tenth of three hours of speech and about 32 ms in the
-// last (Debug build, 2026-11-14). The field therefore takes the utterances in
-// groups, at most four times a second, whatever pace the engine keeps: at the
-// end of a long file that is under a seventh of the UI thread, and the text
-// still visibly grows.
 public sealed partial class TranscribeRewriteWindow
 {
     private static readonly TimeSpan FeedInterval = TimeSpan.FromMilliseconds(250);
@@ -29,15 +22,12 @@ public sealed partial class TranscribeRewriteWindow
         _feedTimer.Start();
     }
 
-    // The last group goes in before the final text replaces it all, so
-    // nothing is lost if the run ends between two ticks.
     private void StopUtteranceFeed()
     {
         _feedTimer?.Stop();
         FlushUtterances();
     }
 
-    // On the UI thread (marshalled by the caller).
     private void QueueUtterance(TranscribedUtterance utterance)
     {
         if (!_running) return;

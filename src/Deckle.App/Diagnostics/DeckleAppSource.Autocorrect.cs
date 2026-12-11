@@ -3,13 +3,8 @@ using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// The App-side composition of the autocorrect runtime. The engine's own
-// lifecycle (arming, readiness) stays on Deckle-Autocorrect.
 public sealed partial class DeckleAppSource
 {
-    // The switch is on but the runtime was never built. reason:
-    // input_host_missing (the shared Raw Input host was not created) or
-    // lexicon_missing (the French lexicon file is absent from Data).
     [Event(EvtAutocorrectUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -19,9 +14,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAutocorrectUnavailable, reason);
     }
 
-    // phase: build (loading lexicons) or activate (publishing
-    // and arming the built runtime). Autocorrect stays off until the next
-    // settings change retries.
     [Event(EvtAutocorrectFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -31,8 +23,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAutocorrectFailed, phase, ex_type, ex_message);
     }
 
-    // An optional asset was left out and autocorrect runs without what it
-    // brings. asset: pair_bigrams or pack:<id>. reason: file_missing.
     [Event(EvtAutocorrectAssetSkipped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -42,7 +32,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAutocorrectAssetSkipped, asset, reason);
     }
 
-    // Best-effort: the app stays undecided and is offered again next run.
     [Event(EvtAutocorrectEnrollmentPromptFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

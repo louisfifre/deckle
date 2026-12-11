@@ -12,19 +12,12 @@ public partial class App
     private const string SecondInstanceFileName = "second-instance.txt";
     private ResidentInstance? _residentInstance;
 
-    // Read by ReportCrashDumpCapture: ownership is taken before any sink
-    // exists, so the line waits for the sinks.
     private static bool _residentMutexAbandoned;
 
-    // Why the gate refused, for NoteSecondInstanceRejected: a plain second
-    // launch, or a mutex that could not be created at all.
     private string? _residentRefusal;
 
     private bool TryAcquireResidentOwnership()
     {
-        // The identity is the suite's own app: Local\Deckle.Resident, as ever.
-        // A mutex that cannot be created refuses the launch like a second one
-        // (ResidentInstance), and the cause goes to second-instance.txt.
         ResidentInstance? instance = ResidentInstance.TryAcquire(AppIdentity.Current, out string? failure);
         if (instance is null)
         {
@@ -39,10 +32,6 @@ public partial class App
         return true;
     }
 
-    // A rejected second instance has no sink and may not install one: the
-    // resident run holds the log open for writing, so the fact goes to a
-    // small file of its own, beside the launcher's. The resident run copies it into
-    // the log at its next start (ReportRejectedSecondInstances).
     private void NoteSecondInstanceRejected() =>
         NoteFile.Append(
             Path.Combine(AppPaths.DiagnosticsDirectory, SecondInstanceFileName),
@@ -55,55 +44,19 @@ public partial class App
         _residentInstance = null;
         if (instance is null) return;
 
-        // ApplicationException: this thread does not own the mutex (QuitApp
-        // reached from another thread). The handle closes either way.
         if (instance.Release() is { } ex)
             DeckleAppSource.Log.ResidentMutexReleaseFailed(ex.GetType().Name, ex.Message);
     }
 
-    // How long a quit waits for the work in flight before it gives up on it.
-    //
-    // The wait covers what a dictation does after the stop: the transcription
-    // of the utterances still queued, then the optional
-    // LLM rewrite, which on a cold start also loads the model. That is a few
-    // seconds on a short take and tens of seconds on a long one with a rewrite.
-    // 60 s leaves room for the long case. Beyond it, the person is more likely
-    // to think Deckle froze than to wait on, and the recovery stores already
-    // hold the text and the audio (see TranscriptionEngine.Shutdown.cs), so
-    // giving up costs a "Recovered dictation" at the next launch, not the take.
-    // The figure is an estimate from the pipeline's stages, not a measure.
     private static readonly TimeSpan QuitWorkBound = TimeSpan.FromSeconds(60);
 
     private int _quitStarted;
 
-    // Read by the engine's status handler (App.Startup.Shell.cs) so the tray
-    // tooltip keeps saying that Deckle closes when the work ends.
     private volatile bool _quitPending;
 
     private string QuitPendingStatus(string status) =>
         Deckle.Localization.Loc.Format("Status_QuitPending_Format", status);
 
-    // Every path that ends the app arrives here: tray Quit, the three restarts,
-    // the update and the data move. Work in flight is finished first (the
-    // decision of 2026-11-07): a dictation is stopped as a hotkey release would
-    // and delivers its text, then Deckle exits as soon as the text is copied,
-    // with no pause to show "Copied" (decision of 2026-11-25). The wait runs
-    // off the UI thread, which stays free to paint the HUD; the teardown comes
-    // back to it, because the resident mutex and the foreground hook belong to it.
-    //
-    // Judged not to need a wait, with the reason:
-    //   - paragraph rewrite: only an offer the person has not accepted; nothing
-    //     is written to their text before they accept it.
-    //   - autocorrect: replaces a word at the keystroke, in milliseconds; the
-    //     personal dictionary is persisted by its own dispose.
-    //   - settings: written by the synchronous Flush below.
-    //   - Anytype / MCP: a call cut short returns an error to the agent that
-    //     made it, and Anytype's own backend commits or drops a write whole.
-    //   - model downloads: written to a .partial file and renamed at the end
-    //     (Downloader), run from a setup window the person watches.
-    // A Windows session end does not reach this method: SessionEndWatcher
-    // answers WM_ENDSESSION by draining the log only, and Windows grants
-    // seconds there, not a minute.
     private void QuitApp(Action? restart = null)
     {
         if (Interlocked.Exchange(ref _quitStarted, 1) != 0)
@@ -131,8 +84,6 @@ public partial class App
                 QuitPendingStatus(Deckle.Localization.Loc.Get(
                     wasRecording ? "Status_Recording" : "Status_Transcribing")),
                 isRecording: false);
-            // The same acknowledgement as the hotkey release: the next engine
-            // status only comes after the queued tail is decoded.
             if (wasRecording) _hudWindow?.SwitchToTranscribing();
         }
         catch (Exception ex)
@@ -158,8 +109,6 @@ public partial class App
     {
         int steps = 0;
         int failed = 0;
-        // One step failing never stops the next: each is logged where it
-        // breaks, with its cause, and the teardown goes on to the exit.
         void TryShutdown(string step, Action action)
         {
             steps++;
@@ -177,8 +126,6 @@ public partial class App
         TryShutdown("tray_dispose", () => _tray?.Dispose());
         TryShutdown("tray_menu_dispose", () => _trayDeveloperMenu?.Dispose());
         TryShutdown("tray_actions_dispose", () => _trayActions?.Dispose());
-        // Before _messageHost: the signal's subclass + Raw Input sink sit on the
-        // host's HWND, which _messageHost.Dispose destroys.
         TryShutdown("cursor_signal_dispose", () => _cursorSignal?.Dispose());
         TryShutdown("message_host_dispose", () => _messageHost?.Dispose());
         TryShutdown("overlay_manager_dispose", () => _overlayManager?.Dispose());
@@ -186,9 +133,6 @@ public partial class App
         TryShutdown("trackpad_shutdown", ShutdownTrackpad);
         TryShutdown("taskbar_cover_shutdown", ShutdownTaskbarCover);
         TryShutdown("taskbar_shutdown", ShutdownTaskbar);
-        // After the cover, which reads it. UnhookWinEvent only succeeds on the UI
-        // thread that started the watcher; from any other caller the hooks still
-        // die with the process at Environment.Exit.
         TryShutdown("foreground_watcher_dispose", () => _foregroundWatcher?.Dispose());
         TryShutdown("precision_scroll_shutdown", ShutdownPrecisionScroll);
         TryShutdown("orchestration_shutdown", ShutdownOrchestration);
@@ -205,18 +149,10 @@ public partial class App
             }
         });
 
-        // Restart only after every resident service has stopped and the ownership
-        // gate is released. Spawning earlier lets the successor reject itself
-        // against this still-running process, then leaves no Deckle behind.
-        // The run mark goes first: the successor writes its own once it owns
-        // the gate, and must not find this run's mark still there.
         MarkRunEnded();
         ReleaseResidentOwnership();
         if (restart is not null)
         {
-            // Not a TryShutdown step: a successor that cannot start leaves the
-            // user with no Deckle, which is an Error that says so, where a
-            // failed teardown step is only a Warning.
             steps++;
             try { restart(); }
             catch (Exception ex)
@@ -278,8 +214,6 @@ public partial class App
                     WorkingDirectory = Path.GetDirectoryName(exePath) ?? "",
                 };
                 DeckleAppSource.Log.PostBuildShellExecute(exePath);
-                // A start that throws reaches QuitApp, which reports it for
-                // every restart path alike.
                 var child = System.Diagnostics.Process.Start(psi);
                 DeckleAppSource.Log.RestartSpawned(child?.Id ?? 0);
             });
@@ -304,8 +238,6 @@ public partial class App
         });
     }
 
-    // The restart goes on regardless; a failed flush only means the last
-    // settings change may not survive it, which the Warning says.
     private static void FlushSettingsBeforeRestart()
     {
         try { Settings.SettingsService.Instance.Flush(); }

@@ -4,18 +4,11 @@ using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// The entry point WinUI would otherwise generate (DISABLE_XAML_GENERATED_MAIN
-// in the csproj), taken over for one reason: crash recovery has to be decided
-// before the runtime hosts any XAML. The process the shell starts supervises
-// the real Deckle (see CrashSupervisor), which also arms the crash dump capture
-// (see CrashDumpCapture for why the environment is the only lever).
 public static class Program
 {
     [STAThread]
     static void Main(string[] args)
     {
-        // Before the supervisor: a staged prod copy update replaces this very
-        // folder, so no Deckle may keep running from it (see ProdUpdate).
         if (ProdUpdate.TryHandOff(args)) return;
         if (CrashSupervisor.TryRun(args)) return;
 

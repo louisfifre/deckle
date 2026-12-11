@@ -1,5 +1,3 @@
-// LogWindow — responsive titlebar search, app icon/beacon, and theme tracing.
-
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -40,8 +38,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
     private void ApplyRecordingState(bool isRecording)
     {
         _isRecording = isRecording;
-        // Mutating ImageSource on the existing ImageIconSource never reaches the
-        // TitleBar; only a new ImageIconSource does.
         AppTitleBar.IconSource = new Microsoft.UI.Xaml.Controls.ImageIconSource
         {
             ImageSource = isRecording ? _iconRecording : _iconIdle,
@@ -50,8 +46,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         IconAssets.ApplyToWindow(AppWindow, isRecording);
     }
 
-    // The title bar shows the bare mark; the window's own icon, a tile, is
-    // IconAssets' to pick.
     private void LoadAppIcons()
     {
         string? idlePath      = IconAssets.ResolveImagePath(recording: false);
@@ -76,8 +70,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
 
     private void OnWindowSizeChanged(object sender, WindowSizeChangedEventArgs args)
     {
-        // The toolbar's two groups share one line; below this width the
-        // settings label gives way to its icon so they never overlap.
         SettingsButtonText.Visibility = args.Size.Width < ToolbarCompactWidth
             ? Visibility.Collapsed
             : Visibility.Visible;
@@ -97,7 +89,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
 
     private void OnSearchBoxLostFocus(object sender, RoutedEventArgs e)
     {
-        // A non-empty search stays visible so the user can still clear it.
         if (!_isSearchNarrow) return;
         if (!string.IsNullOrEmpty(SearchBox.Text)) return;
         ShowSearchIcon();

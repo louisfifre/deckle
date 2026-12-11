@@ -4,16 +4,12 @@ using Windows.Networking.Connectivity;
 
 namespace Deckle.App;
 
-// NetworkStatusChanged is a process-wide WinRT event, so a second subscription
-// would duplicate every event; Start ignores extra calls. The boot emission
-// matters: on a machine that stays connected, no transition ever comes.
 internal static class NetworkStatusEmitter
 {
     private static int _started;
 
     public static void Start()
     {
-        // Interlocked rather than a bool: one subscription whatever the calling thread.
         if (System.Threading.Interlocked.Exchange(ref _started, 1) != 0) return;
 
         NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
@@ -26,14 +22,6 @@ internal static class NetworkStatusEmitter
     {
         NetworkQueryIncidents incidents = NetworkQueryIncidents.Shared;
 
-        // The profile and its level are read on every broadcast, whatever the
-        // Network detail: the tracker writes the log's connectivity line,
-        // which must exist even when nobody asked for the Verbose snapshot.
-        //
-        // A query that throws is not an offline machine: it is a machine whose
-        // state could not be read. The tracker is then left alone, so the
-        // log never records a flip to "none" that nobody observed, and the
-        // incident says why the line is missing. The next broadcast re-reads.
         ConnectionProfile? profile;
         try
         {
@@ -53,16 +41,11 @@ internal static class NetworkStatusEmitter
             try
             {
                 state = NetworkConnectivityTracker.StateFromLevel((int)profile.GetNetworkConnectivityLevel());
-                // Compared by the tracker, never logged: a Wi-Fi name can
-                // identify a place.
                 profileName = profile.ProfileName;
                 incidents.Succeeded("connectivity_level");
             }
             catch (Exception ex)
             {
-                // The profile may be removed between Get and GetLevel. Reading
-                // that as "none" would be a guess; the broadcast that removed
-                // it is followed by a re-read on the next one.
                 incidents.Failed("connectivity_level", ex);
                 return;
             }
@@ -70,8 +53,6 @@ internal static class NetworkStatusEmitter
 
         NetworkConnectivityTracker.Shared.Observe(state, profileName);
 
-        // Checked before the medium and host-name queries: they cost COM round
-        // trips that the provider-side gate would not save.
         if (!DeckleNetworkSource.Log.IsEnabled(
                 System.Diagnostics.Tracing.EventLevel.Verbose,
                 (System.Diagnostics.Tracing.EventKeywords)Keywords.Network))
@@ -81,7 +62,6 @@ internal static class NetworkStatusEmitter
 
         string medium = profile is null ? NetworkMedium.None : ReadMedium(profile, incidents);
 
-        // -1 says the count is unknown; 0 would say the machine has no address.
         int ipv4 = 0, ipv6 = 0;
         try
         {
