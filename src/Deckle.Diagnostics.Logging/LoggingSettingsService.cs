@@ -6,19 +6,6 @@ using Deckle.Core;
 
 namespace Deckle.Diagnostics.Logging;
 
-// Module-local persistence for LoggingSettings. The on-disk path
-// (<UserDataRoot>/modules/logging/settings.json) is where existing user
-// settings live; changing it loses them.
-//
-// Main consumer: producer-side OperationalLogAdmission, wired at boot by App.
-// Uncached read: flipping the toggle in Settings takes effect on the next
-// emission. JsonSettingsStore keeps an in-memory snapshot, so access cost is
-// negligible.
-//
-// The store reports through DeckleDiagnosticsSource. A report made while the
-// store is still loading (a damaged file at boot) is handed to the thread pool:
-// the sinks read this service's Current, and reading it from inside its own
-// construction would re-enter the Lazy and fault it for good.
 public sealed class LoggingSettingsService
 {
     private static readonly Lazy<LoggingSettingsService> _instance =

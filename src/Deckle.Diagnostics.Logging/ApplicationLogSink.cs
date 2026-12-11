@@ -2,10 +2,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Diagnostics.Logging;
 
-// The optional on-disk mirror of the admitted operational stream. Its fixed
-// destination is diagnostics/trace.jsonl; telemetry datasets have their own
-// roots and sinks. The enabled reader and recording filter are evaluated for
-// every future entry so settings changes apply without rebuilding the sink.
 public sealed class ApplicationLogSink : IFlushableLogSink
 {
     private readonly JsonlSink _sink;
@@ -19,10 +15,6 @@ public sealed class ApplicationLogSink : IFlushableLogSink
         Func<int?>? maxArchives = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(diagnosticsDirectory);
-        // Read lazily, at each roll and at start. Developer mode lives in the
-        // Settings shell, which this module does not reference: the
-        // composition root hands its reader in, and a sink built without one
-        // keeps the normal cap.
         maxArchives ??= static () => TraceRetentionPolicy.MaxArchives(developerMode: false);
 
         _isEnabled = isEnabled
@@ -33,8 +25,6 @@ public sealed class ApplicationLogSink : IFlushableLogSink
             kindLabel: "log",
             predicate: static _ => true,
             schema: JsonlSchema.SelfDescribing,
-            // The cap, read at each roll (TraceRetentionPolicy): a lowered
-            // cap trims at the next roll.
             rotation: new JsonlRotationPolicy(TraceRetentionPolicy.LinesPerFile, maxArchives));
     }
 
@@ -43,9 +33,6 @@ public sealed class ApplicationLogSink : IFlushableLogSink
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.Kind != ObservationKind.Operational) return false;
 
-        // A reader or filter that throws is not "disabled": the dispatcher
-        // contains the exception and reports this sink as an incident, so a
-        // log that stopped recording says why instead of just going quiet.
         return _isEnabled() && _recordingFilter(entry);
     }
 
