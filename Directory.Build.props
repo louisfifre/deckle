@@ -1,67 +1,18 @@
 <Project>
 
-  <!-- ── Shared MSBuild properties for every Deckle project under src/ and tests/ ──
-       Centralizes the properties that were duplicated, byte-for-byte, across the
-       module csproj. A target-framework or platform bump now lives in one
-       place instead of every project file.
-
-       Only UNCONDITIONAL, universally-true properties belong here. Directory.Build.props
-       is imported very early (before the project body), so anything that depends on a
-       value the project sets later (RID, target-framework-conditional logic) would
-       evaluate wrong here — those stay in the project files.
-
-       Deliberately NOT centralized (legitimately per-project):
-         RootNamespace      — one per module.
-         UseWinUI           — only the modules that compile XAML.
-         DefaultLanguage    — only the modules that ship a .resw.
-         EnableMsixTooling  — only the modules that must emit their own .pri.
-         OutputType         — App is WinExe, test projects are Exe, libs are default.
-         Version            — read from the git version tag by Deckle.App.csproj at build.
- -->
+  <!-- Directory.Build.props is imported before the project body: it cannot use properties the project sets later (RID, TFM) -->
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
-    <!-- Windows 11 (22000): the installer refuses Windows 10 (MachineRequirements),
-         so no module promises to run below it. -->
     <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Platforms>x64</Platforms>
-    <!-- Permits `unsafe` / LibraryImport in any module without re-declaring it.
-         Permissive, not coercive — a module that never uses unsafe pays nothing,
-         and the interop-heavy modules stop hitting SYSLIB1062 / CS0227. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-    <!-- Artifacts output layout (.NET 8+). Pulls every bin/ + obj/ out of the
-         per-module folders into one root artifacts/ tree, so a module folder
-         holds only its source. Layout: artifacts/<bin|obj|publish>/<Project>/<pivot>,
-         pivot = configuration (TFM omitted — single-targeted; RID appended only
-         when published for a RID). The x64 platform is NOT a pivot, so it leaves
-         the path: src\Deckle.App\bin\x64\Debug\net10...\Deckle.exe collapses to
-         artifacts\bin\Deckle.App\debug\Deckle.exe.
-
-         ArtifactsPath, NOT the bare UseArtifactsOutput flag, is deliberate.
-         $(MSBuildThisFileDirectory) binds to THIS file's directory (the repo
-         root) regardless of who imports it — so tests/, which re-imports this
-         file (tests/Directory.Build.props), consolidates into the SAME root
-         artifacts/ instead of spawning its own tests/artifacts/.
-
-         Cohabits with the publish-staging artifacts/Deckle-v<X.Y.Z>/ produced by
-         scripts/release/publish-app.ps1 (distinct names; the whole artifacts/ tree is
-         git-ignored). publish-app.ps1 passes an explicit -o, so its output path
-         is unaffected by this property. -->
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
 
-    <!-- The SDK appends the commit id to every assembly's informational version
-         (1.0.0+<sha>), so each commit changes the bytes of every DLL even when
-         its code did not move. The Anytype gateway is replaced only when the
-         content of its build changes (ADR-0008, GatewayPayload), which needs
-         libraries whose bytes follow their code alone. Deckle.App sets both
-         back for its own assembly.
-
-         Source Link writes the same commit id into each PDB, and a DLL carries
-         its PDB's identity, so it goes too: the local PDBs still point at the
-         local sources, which is all a debugger here needs. -->
+    <!-- The SDK appends the commit id to the informational version and Source Link to the PDB, so DLL bytes change per commit -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
