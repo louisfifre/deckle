@@ -24,10 +24,6 @@ public static class WindowPlacement
 
     private static string PlacementPath => Path.Combine(AppPaths.UserDataRoot, "window-placement.json");
 
-    // keepSize: a window of fixed size (computed in DIPs and scaled, not
-    // resizable by the person) gets back its place only. Its saved pixel size
-    // belongs to the scale it was saved at, and reapplied after a scale or
-    // size change it would stick, since the person cannot resize it.
     public static void Restore(Window window, string key, bool keepSize = false)
     {
         try
@@ -125,8 +121,6 @@ public static class WindowPlacement
         }
         catch (Exception ex)
         {
-            // The store holds every window's placement, so no single window
-            // is named; each opens at its default position this run.
             DeckleWindowingSource.Log.WindowOperationFailed(
                 "all", "placement_load", "exception", ex.GetType().Name, ex.Message);
             return new Dictionary<string, PlacementDto>(StringComparer.Ordinal);
@@ -184,7 +178,6 @@ public static class WindowPlacement
         public int NormalRight { get; set; }
         public int NormalBottom { get; set; }
 
-        // The same place, the top-left corner kept, at another size in pixels.
         public PlacementDto WithSize(int width, int height) => new()
         {
             Flags = Flags,
