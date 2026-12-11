@@ -2,21 +2,8 @@ using Deckle.Catalog;
 
 namespace Deckle.Lighting.Ambient.Views;
 
-// ── Settings manifests ───────────────────────────────────────────────────────
-//
-// What the Settings AmbientPage composes, one manifest per page region (the page
-// hands each to a SettingsComposer over its own host panel, between the bespoke
-// cards the composer cannot express). Every leaf reads its default from a fresh
-// AmbientSettings, the single source the per-card and per-fold resets write back.
-// Headers, descriptions and option labels resolve from this module's .resw as
-// "<LabelKey>.Header" / ".Description" and "<OptionKey>.Content". No glyph on
-// any card: the rail carries the module's icon (2026-10-14).
-//
-// The setters are the view model's own properties, so the composed cards keep the
-// contracts of AmbientViewModel exactly.
 public partial class AmbientViewModel
 {
-    // State: the master switch.
     public IReadOnlyList<SettingDescriptor> StateSettings =>
     [
         Setting.Toggle(
@@ -26,12 +13,6 @@ public partial class AmbientViewModel
             defaultValue: () => new AmbientSettings().Enabled),
     ];
 
-    // Behaviour: the band shape of the per-zone colours. Colour per zone is
-    // Ambient's only mode (Louis, 2026-11-25), so the fold has no switch: it
-    // holds the band settings. The two band sliders share one place and show
-    // only the one the chosen band mode reads. The measure is a dropdown, not
-    // radio buttons: two options the eye need not compare at a glance, and
-    // their labels say what each does (Louis, 2026-10-15).
     public IReadOnlyList<SettingDescriptor> BehaviourSettings =>
     [
         Setting.Section(
@@ -63,15 +44,6 @@ public partial class AmbientViewModel
             ]),
     ];
 
-    // Fine tuning: flat cards, the brightness curve first at full width (the
-    // value the section is about, so it opens it: Louis, 2026-10-14, reversing
-    // the "instrument last" order for this page), then the
-    // brightness floor (its switch and its level, drawn on the curve as a guide
-    // while it is on), reaction speed, change threshold, exposure, saturation.
-    // The change threshold left the page at the triage of 2026-10-14 as an
-    // engine optimisation nobody tunes, and is back (Louis, 2026-12-06): it
-    // keeps the lamps still on a still picture. It sits after reaction speed,
-    // the other value that shapes how a change arrives.
     public IReadOnlyList<SettingDescriptor> TuningSettings =>
     [
         Setting.Curve(
@@ -82,11 +54,6 @@ public partial class AmbientViewModel
                 BrightnessCurveX1 = p.X1; BrightnessCurveY1 = p.Y1;
                 BrightnessCurveX2 = p.X2; BrightnessCurveY2 = p.Y2;
             },
-            // The same wide form as the dictation's cut curve, with axes: the
-            // screen's brightness along X, the light's along Y, both in percent,
-            // and the floor drawn in those units while it is on. The square
-            // unit box drew the same curve in a different component next to
-            // the Transcription one, which Louis refused (2026-10-14).
             new CurveArgs(
                 Frame: () => new CurveFrame(0, 0, 100, 100, 100, 100, Axes: true, XUnit: "%", YUnit: "%"),
                 Floor: () => MinBrightnessEnabled ? MinBrightness / HueMaxBrightness * 100.0 : null),
@@ -95,10 +62,6 @@ public partial class AmbientViewModel
                 var d = new AmbientSettings();
                 return new CurvePoints(d.BrightnessCurveX1, d.BrightnessCurveY1, d.BrightnessCurveX2, d.BrightnessCurveY2);
             }),
-        // The floor is a switch with one level behind it, so it is a fold
-        // governed by its switch. The level
-        // reads in percent like the curve it is drawn on; the Hue scale (0-254)
-        // stays the stored value and the engine's.
         Setting.Group(
             "AmbientMinBrightnessGroup",
             () => MinBrightnessEnabled,

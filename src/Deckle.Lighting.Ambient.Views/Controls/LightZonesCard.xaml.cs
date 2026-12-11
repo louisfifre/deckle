@@ -12,27 +12,9 @@ using Deckle.Localization;
 
 namespace Deckle.Lighting.Ambient.Views;
 
-// Per-light settings: for each light of the selected Entertainment area, the
-// screen edge it follows, its brightness (AmbientSettings.LightBrightness,
-// 1.0 when absent) and an Identify button that flashes it for three seconds.
-//
-// Visible while a bridge is paired and an area is selected (HueLastGroupId) —
-// hidden, never greyed, otherwise. The area's lights come from
-// LightPlacementResolver. A light the person never assigned shows the edge
-// its place in the Hue app's Entertainment setup suggests, which is the edge
-// the engine drives it on (LightZoneAssignment); opening the card writes
-// nothing, and only the person's pick, No zone included, is stored.
-//
-// Sync: AmbientSettingsService.Changed and HuePairingService.BridgeChanged
-// fire off the UI thread and are marshalled here. A new group (or bridge)
-// resolves and rebuilds the rows; any other change refreshes the existing
-// rows in place, so a slider being dragged is never torn down by the save
-// it just triggered.
 public sealed partial class LightZonesCard : UserControl
 {
-    // DropDownButton + MenuFlyout rather than ComboBox: a ComboBox built in
-    // code-behind misses its first click (popup measure / focus quirk); the
-    // flyout pair is deterministic.
+    // Use DropDownButton + MenuFlyout: a ComboBox built in code-behind misses its first click (WinUI popup quirk).
     private static readonly (LightZone Zone, string LabelKey)[] ZoneOptions =
     [
         (LightZone.None,   "AmbientLights_Zone_None"),
@@ -42,8 +24,6 @@ public sealed partial class LightZonesCard : UserControl
         (LightZone.Right,  "AmbientLights_Zone_Right"),
     ];
 
-    // The bridge's own identify flash (lselect) lasts 15 s; three are enough
-    // to spot the lamp, then StopIdentifyAsync cuts it short.
     private static readonly TimeSpan IdentifyFlashDuration = TimeSpan.FromSeconds(3);
 
     private sealed record LightRow(string LightId, DropDownButton ZoneButton, Slider BrightnessSlider);
@@ -73,8 +53,6 @@ public sealed partial class LightZonesCard : UserControl
         AmbientSettingsService.Instance.Changed  -= OnSettingsChanged;
         HuePairingService.Instance.BridgeChanged -= OnBridgeChanged;
         CancelResolve();
-        // Resolve again on the next Loaded: the group may have changed
-        // its lights while the page was away.
         _resolvedGroupId = null;
     }
 
@@ -135,7 +113,6 @@ public sealed partial class LightZonesCard : UserControl
         }
         catch (OperationCanceledException)
         {
-            // A newer group or an Unloaded took over.
         }
         finally
         {
@@ -145,7 +122,7 @@ public sealed partial class LightZonesCard : UserControl
 
     private void CancelResolve()
     {
-        try { _resolveCts?.Cancel(); } catch { /* best effort */ }
+        try { _resolveCts?.Cancel(); } catch { }
         _resolveCts?.Dispose();
         _resolveCts = null;
     }
@@ -169,9 +146,6 @@ public sealed partial class LightZonesCard : UserControl
 
         var settings = AmbientSettingsService.Instance.Current;
 
-        // Opening the card reads the store and never writes it: a light the
-        // person set to No zone stays out of Ambient Light on the next visit,
-        // and a light never assigned shows the edge its placement suggests.
         _syncingRows = true;
         try
         {
@@ -227,7 +201,6 @@ public sealed partial class LightZonesCard : UserControl
             Content   = Loc.Get("AmbientLights_Identify"),
             IsEnabled = light.IsReachable,
         };
-        // Named once, so it keeps the light's name while the content reads Flashing.
         AutomationProperties.SetName(identifyButton, Loc.Format("AmbientLights_IdentifyName_Format", light.Name));
         identifyButton.Click += (_, _) => _ = IdentifyAsync(identifyButton, light.Id);
 
@@ -247,8 +220,6 @@ public sealed partial class LightZonesCard : UserControl
         return card;
     }
 
-    // Reflects the store on the rows already built (an edit from another
-    // surface, a reset). Guarded so the slider does not write back.
     private void SyncRows()
     {
         var settings = AmbientSettingsService.Instance.Current;
@@ -273,11 +244,6 @@ public sealed partial class LightZonesCard : UserControl
     private LightZone ZoneOf(AmbientSettings settings, string lightId)
         => LightZoneAssignment.Resolve(lightId, settings.LightZones, _placement?.SuggestedZones);
 
-    // Writes replace the whole dictionary instead of mutating it: the push
-    // loop reads these maps on its own thread every tick, and swapping a
-    // reference is atomic where adding a key to a live Dictionary is not.
-    // No zone is stored like any edge: an absent key means "follow the
-    // placement", so removing it would bring the suggested edge back.
     private static void WriteZone(AmbientSettings settings, string lightId, LightZone zone)
     {
         settings.LightZones = new Dictionary<string, LightZone>(settings.LightZones)
@@ -294,7 +260,6 @@ public sealed partial class LightZonesCard : UserControl
         DeckleAmbientSource.Log.LightZoneUpdated();
         DeckleAmbientSource.Log.LightZoneUpdatedDetail(lightId, zone.ToString());
 
-        // Relabel at once; the debounced Changed refresh lands later.
         foreach (var row in _rows)
             if (row.LightId == lightId) row.ZoneButton.Content = LabelFor(zone);
     }
@@ -309,8 +274,6 @@ public sealed partial class LightZonesCard : UserControl
         {
             [lightId] = value,
         };
-        // Save is debounced by the store; the engine reads the live value on
-        // its next tick, so the drag is felt at the lamp as it happens.
         AmbientSettingsService.Instance.Save();
         DeckleAmbientSource.Log.LightBrightnessChanged(lightId, value);
     }
@@ -334,7 +297,7 @@ public sealed partial class LightZonesCard : UserControl
         finally
         {
             try { await bridge.StopIdentifyAsync(lightId).ConfigureAwait(true); }
-            catch { /* best effort: the bridge ends the flash on its own */ }
+            catch { }
 
             button.Content   = originalContent;
             button.IsEnabled = true;

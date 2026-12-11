@@ -5,22 +5,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The Ambient preview in the shared preview block, floating in the page's
-         pane: the sampled grid as the stage, the commands and the colours sent
-         on the row above it, the engine's readouts under it. The stage always
-         has the display's frame: the run's capture while Ambient Light runs,
-         the preview scan while it is off, the frame alone without a capture.
-         The block's empty text shows only when no display can be read. -->
     <Grid RowSpacing="12">
     <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- A problem with the picture, said in words: the stage alone would
-         stay grey (Louis, 2026-11-07, "no error message anywhere"). Title
-         and message are set by the code-behind per problem; the button
-         asks the scan again. -->
     <InfoBar x:Name="ProblemBar"
              Grid.Row="0"
              IsClosable="False"
@@ -39,15 +29,6 @@
                           Grid.Row="1"
                           x:Uid="AmbientPreviewBlock">
 
-        <!-- The readouts' two layouts, switched by the code-behind on the
-             control's own width (OnSizeChanged): AdaptiveTrigger watches the
-             window, not the pane, and the Toolkit's ControlSizeTrigger is in a
-             package this module does not reference. Wide, the four readouts
-             sit in two columns that share the width; narrow, they stack in
-             one column and the second column closes. The states move the
-             readouts between cells and give the one that changes row its top
-             gap: the grid carries no RowSpacing, because a Grid pays the
-             spacing for an empty row too, and the wide layout leaves two. -->
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="ReadoutLayouts">
                 <VisualState x:Name="WideReadouts" />
@@ -66,12 +47,6 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!-- Commands act on the preview itself, never on a setting: show the
-             zone bands over the grid, freeze the refresh to look at a frame.
-             The swatches share the row, one per light,
-             the colour the engine sends on the latest tick: beside the
-             commands, where the eye finds them (Louis, 2026-10-14, did not
-             find them under the stage). -->
         <catalog:PreviewBlock.Commands>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <ToggleButton x:Name="ZonesToggle"
@@ -94,9 +69,6 @@
             </StackPanel>
         </catalog:PreviewBlock.Commands>
 
-        <!-- Close belongs to the pane the page opens around this control; the
-             control only asks (CloseRequested). Subtle and icon-only, the way
-             a pane's dismiss looks; its .resw entry names it for narrators. -->
         <catalog:PreviewBlock.TrailingCommands>
             <Button x:Name="CloseButton"
                     x:Uid="AmbientPreviewCloseButton"
@@ -109,13 +81,6 @@
             </Button>
         </catalog:PreviewBlock.TrailingCommands>
 
-        <!-- The stage keeps the screen's ratio exactly: each cell is
-             sourceWidth / cols wide and sourceHeight / rows high in source
-             pixels, and the Viewbox scales the whole stage uniformly into the
-             room the layer gives it. The zone overlay shares those
-             coordinates. The backdrop is the display's frame under the cells:
-             it shows while no capture has filled them, so the stage keeps the
-             screen's shape with Ambient Light off (Louis, 2026-11-07). -->
         <Viewbox Stretch="Uniform">
             <Grid x:Name="Stage">
                 <Rectangle x:Name="ScreenBackdrop"
@@ -131,15 +96,6 @@
             </Grid>
         </Viewbox>
 
-        <!-- Readouts come from the engine, never typed: the captured format,
-             the sampling grid, the cadence the capture really holds and the
-             output transport. Two star columns that share the pane's width,
-             one column once the pane is narrow (the ReadoutLayouts states
-             above): a fixed row ran past the stage's edge at 240 px, and
-             fixed cells left the pane's width unused (Louis, 2026-10-15).
-             Four Auto rows so the narrow layout has its cells; the two the
-             wide layout leaves empty take no height. The 12 px top margin
-             is the row gap; see the states for why it is not RowSpacing. -->
         <catalog:PreviewBlock.Readouts>
             <Grid x:Name="ReadoutsGrid" ColumnSpacing="24">
                 <Grid.ColumnDefinitions>

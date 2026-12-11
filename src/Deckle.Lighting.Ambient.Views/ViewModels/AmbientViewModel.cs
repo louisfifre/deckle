@@ -2,25 +2,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Deckle.Lighting.Ambient.Views;
 
-// ─── Ambient lighting ViewModel ──────────────────────────────────────────────
-//
-// Mirrors GeneralViewModel in Deckle.Settings : partial-properties pattern
-// (MVVMTK0045 AOT-safe), _isSyncing guard around Load(), auto-save through
-// AmbientSettingsService.Save() on each property change.
-//
-// Owned by this module so the Settings AmbientPage composes its cards from
-// the manifests in AmbientViewModel.Settings.cs. Persistence lands in
-// <UserDataRoot>/modules/ambient/settings.json via AmbientSettingsService
-// — the same store the App-side AmbientEngine reads, so a slider drag applies
-// live on the next push tick.
-//
-// Only persisted settings live here : runtime state belongs to the engine
-// and to the controls that draw it.
 public partial class AmbientViewModel : ObservableObject
 {
     private bool _isSyncing;
-
-    // ── Tuning ───────────────────────────────────────────────────────────────
 
     [ObservableProperty]
     public partial double ExposureEv { get; set; }
@@ -46,17 +30,12 @@ public partial class AmbientViewModel : ObservableObject
     [ObservableProperty]
     public partial int ChangeThreshold { get; set; }
 
-    // ── Brightness floor ───────────────────────────────────────────────────
-
     [ObservableProperty]
     public partial int MinBrightness { get; set; }
 
     [ObservableProperty]
     public partial bool MinBrightnessEnabled { get; set; }
 
-    // Zone-sampling band thickness : a structural setup value (room and lamp
-    // layout), not a per-scene tuning. BorderDepth and BorderCells both keep their last value
-    // across mode flips, so a round-trip lands on the same setting.
     [ObservableProperty]
     public partial BorderThicknessMode BorderMode { get; set; }
 
@@ -64,8 +43,6 @@ public partial class AmbientViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(BorderDepthPercent))]
     public partial double BorderDepth { get; set; }
 
-    // BorderDepth as the percent the Settings slider shows (5..50). The store
-    // keeps the 0.05..0.5 fraction the sampler reads; this is only its face.
     public double BorderDepthPercent
     {
         get => BorderDepth * 100.0;
@@ -75,28 +52,11 @@ public partial class AmbientViewModel : ObservableObject
     [ObservableProperty]
     public partial int BorderCells { get; set; }
 
-    // ── Module switch ────────────────────────────────────────────────────────
-
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
-    // ── Command-enable flag ──────────────────────────────────────────────────
-    //
-    // Enabled only when the tuning surface (the eight tuning values, floor,
-    // zone sampling) differs from
-    // the shipping defaults — drives the Reset all button in the page's title
-    // row. Recomputed on every Load(), and every live-save edit round-trips
-    // through Load() via the AmbientSettingsService.Changed observer, so the
-    // button greys out the moment the surface is back at defaults.
     [ObservableProperty]
     public partial bool CanReset { get; set; }
-
-    // ── Setter side-effects ──────────────────────────────────────────────────
-    //
-    // The tuning setters write the store and save. The floor and the module
-    // switch write and save too. The store's Changed event
-    // re-fires Load() on the page so the VM observes the new values (the
-    // OnXxxChanged side-effects are suppressed by _isSyncing during Load).
 
     partial void OnExposureEvChanged(double value)
     {
@@ -209,14 +169,10 @@ public partial class AmbientViewModel : ObservableObject
         AmbientSettingsService.Instance.Save();
     }
 
-    // ── Sync with AmbientSettingsService ─────────────────────────────────────
-
     public AmbientViewModel()
     {
         _isSyncing = true;
 
-        // Seeds from the POCO initializers, the single source of the defaults;
-        // overwritten by Load().
         var d = new AmbientSettings();
         ExposureEv             = d.ExposureEv;
         SaturationBoost        = d.SaturationBoost;
@@ -232,8 +188,6 @@ public partial class AmbientViewModel : ObservableObject
         BorderDepth            = d.BorderDepth;
         BorderCells            = d.BorderCells;
         Enabled                = d.Enabled;
-
-        // _isSyncing stays true — Load() flips it to false.
     }
 
     public void Load()
@@ -265,16 +219,6 @@ public partial class AmbientViewModel : ObservableObject
         RecomputeCanReset();
     }
 
-    // ── Reset to defaults ────────────────────────────────────────────────────
-    //
-    // Snaps the tuning surface back to the shipping defaults: the eight
-    // tuning values, the floor and the zone-sampling band.
-    // Connection state (bridge pairing, last group, monitor), the per-light
-    // rows (LightZones, LightBrightness) and the pipeline on/off flag
-    // are deliberately preserved : a reset shouldn't unpair the lights, forget a
-    // per-light setup the user built light by light, or kill a running
-    // pipeline. It writes straight onto the store and saves once : the VM
-    // setters would save per field.
     public void ResetDefaults()
     {
         var service = AmbientSettingsService.Instance;
@@ -303,10 +247,6 @@ public partial class AmbientViewModel : ObservableObject
         cur.BorderCells = d.BorderCells;
     }
 
-    // Compares the persisted tuning surface against a fresh AmbientSettings
-    // (the compiled defaults). Exact equality is fine : the sliders snap to
-    // discrete steps and the defaults are literals, so any user edit lands a
-    // value the default never holds.
     private void RecomputeCanReset()
     {
         var service = AmbientSettingsService.Instance;
