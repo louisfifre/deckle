@@ -3,10 +3,6 @@ using Deckle.Localization;
 
 namespace Deckle.Autocorrect.Views;
 
-// One tab of the domain selector on LexicalDomainsPage. Immutable — a domain is
-// fixed by the build, only its rows carry state — so there is nothing to
-// observe here; the page binds through SelectedDomain, whose change swaps the
-// whole object.
 public sealed class LexicalDomainTab
 {
     public string DomainId { get; }

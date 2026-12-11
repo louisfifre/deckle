@@ -7,13 +7,6 @@
     xmlns:vm="using:Deckle.Autocorrect.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- Child page of the Autocorrect family. While the master switch is off the
-         domain section is collapsed and one line says why: the door on the
-         parent page and the rail entry stay, so the page must answer for itself.
-         No SettingsSection block: the page carries a single section. With several
-         domains the tabs name it; with one, a tab strip offers no choice, so the
-         bar gives way to the domain's name as a title. -->
-
     <ScrollViewer Padding="32,24,32,24"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -22,8 +15,6 @@
                         HorizontalAlignment="Stretch"
                         Spacing="{StaticResource SettingsCardSpacing}">
 
-                <!-- No Reset all: the page holds only per-language switches over a
-                     shipped catalogue, with no page-level default to return to. -->
                 <catalog:SettingsPageHeader x:Name="Header"
                                             x:Uid="LexicalDomainsPageHeader"
                                             HasResetAll="False" />
@@ -35,30 +26,19 @@
                            TextWrapping="Wrap"
                            Visibility="Collapsed" />
 
-                <!-- ── Domains ───────────────────────────────────────────────── -->
-                <!-- Tag is the search index's scroll-to handle for this bespoke
-                     section; it matches the SettingSearchEntry's LabelKey. -->
                 <StackPanel x:Name="DomainsSection"
                             Tag="LexicalDomainsPage_Section_Domains"
                             Spacing="{StaticResource SettingsCardSpacing}">
 
-                    <!-- Peer views, not a filter. Selection follows keyboard focus,
-                         the control's own behaviour, which is why the first domain
-                         is selected on load. No header above it: a "Categories"
-                         line would be a third title level. -->
                     <SelectorBar x:Name="DomainSelector"
                                  Margin="0,4,0,12"
                                  SelectionChanged="OnDomainChanged" />
 
-                    <!-- Stands in for the bar while a single domain ships. -->
                     <TextBlock x:Name="DomainTitle"
                                Style="{StaticResource BodyStrongTextBlockStyle}"
                                Margin="1,4,0,4"
                                Visibility="Collapsed" />
 
-                    <!-- Bespoke rather than composed: the rows are enumerated from
-                         DomainPack.Shipped and each carries its own term count,
-                         which no composer kind models. -->
                     <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedDomain.Languages, Mode=OneWay}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

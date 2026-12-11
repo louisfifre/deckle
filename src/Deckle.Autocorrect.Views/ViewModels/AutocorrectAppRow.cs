@@ -6,25 +6,17 @@ using Deckle.Localization;
 
 namespace Deckle.Autocorrect.Views;
 
-// One row of the per-app list on AppsEnrolledPage. The row never touches
-// persistence itself — toggling Enabled and invoking Forget call back into the
-// view-model (which routes to AutocorrectSettingsService), so the decision
-// write stays in one place. DisplayName is a UI-only label; the engine matches
-// on ProcessName.
 public sealed partial class AutocorrectAppRow : ObservableObject
 {
     private readonly Action<AutocorrectAppRow, bool> _onToggled;
     private readonly Action<AutocorrectAppRow> _onForgotten;
 
-    // Guards the seed assignment in the constructor so hydrating the row from
-    // the stored decision is not mistaken for a user toggle.
     private bool _syncing;
 
     public string ProcessName { get; }
 
     public string DisplayName { get; }
 
-    // Accessible name of the row's forget button: says which app it forgets.
     public string ForgetLabel { get; }
 
     [ObservableProperty]

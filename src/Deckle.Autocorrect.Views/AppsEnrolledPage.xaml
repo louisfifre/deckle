@@ -7,11 +7,6 @@
     xmlns:vm="using:Deckle.Autocorrect.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- Child page of the Autocorrect family: where correction is allowed to
-         run, app by app. While the master switch is off the section is collapsed
-         and one line says why: the door on the parent page and the rail entry
-         stay, so the page must answer for itself. -->
-
     <ScrollViewer Padding="32,24,32,24"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -20,8 +15,6 @@
                         HorizontalAlignment="Stretch"
                         Spacing="{StaticResource SettingsCardSpacing}">
 
-                <!-- No Reset all: the page is a list the user authors through their
-                     answers, with nothing to restore. -->
                 <catalog:SettingsPageHeader x:Name="Header"
                                             x:Uid="AppsEnrolledPageHeader"
                                             HasResetAll="False" />
@@ -33,16 +26,11 @@
                            TextWrapping="Wrap"
                            Visibility="Collapsed" />
 
-                <!-- Tag is the search index's scroll-to handle; it matches the
-                     SettingSearchEntry's LabelKey. It sits on the section block
-                     itself so hiding it hides the title with the cards. -->
                 <catalog:SettingsSection x:Name="AppsSection"
                                          x:Uid="AppsEnrolledPageAppsSection"
                                          Tag="AppsEnrolledPage_Section_Apps">
                     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
 
-                        <!-- Trades places with the list from code-behind, off
-                             Apps.CollectionChanged. -->
                         <TextBlock x:Name="EmptyState"
                                    x:Uid="AppsEnrolledPage_Empty"
                                    Style="{StaticResource BodyTextBlockStyle}"
@@ -50,8 +38,6 @@
                                    TextWrapping="Wrap"
                                    Visibility="Collapsed" />
 
-                        <!-- Bespoke, not composed: a live, runtime-enumerated list
-                             of cards, which no composer kind models. -->
                         <ItemsControl x:Name="AppsList"
                                       ItemsSource="{x:Bind ViewModel.Apps}">
                             <ItemsControl.ItemsPanel>

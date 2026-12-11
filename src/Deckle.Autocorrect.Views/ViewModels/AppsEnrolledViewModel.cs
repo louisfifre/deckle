@@ -5,21 +5,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Deckle.Autocorrect.Views;
 
-// ViewModel for AppsEnrolledPage — the per-app decision map, and nothing else.
-// Each user change routes back through AutocorrectSettingsService, which owns
-// the decision write (reference-swap under its lock).
-//
-// The list is rebuilt on every Load() — cheap (a handful of apps) and the
-// simplest way to reflect a decision the enrollment toast may have written while
-// the page sat cached.
 public sealed partial class AppsEnrolledViewModel : ObservableObject
 {
-    // Mirror of the module's master switch, read-only here.
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
-    // The apps the user has decided on (enabled or declined), ordered by
-    // display name so the list is stable across reloads.
     public ObservableCollection<AutocorrectAppRow> Apps { get; } = new();
 
     public AppsEnrolledViewModel() => Load();
@@ -48,8 +38,6 @@ public sealed partial class AppsEnrolledViewModel : ObservableObject
         Apps.Remove(row);
     }
 
-    // Decisions are keyed by process name only, so the label is that name
-    // title-cased: "anytype" -> "Anytype".
     private static string Humanize(string process)
     {
         if (string.IsNullOrWhiteSpace(process)) return process;
