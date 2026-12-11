@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Inference.Onnx.Tests;
 
-// OnnxModelSession on generated Identity graphs: each element type goes in and
-// comes out by name, the graph describes itself, and the CPU and DirectML targets
-// create sessions. The runtime is the real one, the models are tiny and in memory.
 [Trait("Category", "integration")]
 public class OnnxModelSessionTests : IDisposable
 {
@@ -126,7 +123,7 @@ public class OnnxModelSessionTests : IDisposable
         }
         catch (OnnxDeviceUnavailableException)
         {
-            return; // A machine without a DirectML adapter: the fallback signal is the contract.
+            return;
         }
 
         using (session)
