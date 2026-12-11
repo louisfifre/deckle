@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Deckle.Viewer</RootNamespace>
+    <NoWarn>$(NoWarn);IDE1006</NoWarn>
+  </PropertyGroup>
+
+  <!-- Deckle Viewer's logic: the door to the kit's picture bricks, and the
+       window's geometry. No XAML, so every rule is tested without a window. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Deckle.Diagnostics\Deckle.Diagnostics.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deckle.Viewer.Tests" />
+    <InternalsVisibleTo Include="DeckleViewer" />
+  </ItemGroup>
+
+  <!-- The door, mere_door.dll, is built by the mere-ui kit (crate mere-door,
+       ADR-0012) and taken ready: Deckle holds no Rust source for it. Its path
+       comes from the MereDoorDll property, or else from the MERE_DOOR_DLL
+       environment variable, set on the machine that builds; the DLL joins this
+       project's output and flows next to DeckleViewer.exe, where the runtime
+       looks for it. Without it the C# still builds in Debug and the viewer
+       says the door is missing; Release fails, since its output is deployed. -->
+  <PropertyGroup>
+    <MereDoorDll Condition="'$(MereDoorDll)' == ''">$(MERE_DOOR_DLL)</MereDoorDll>
+  </PropertyGroup>
+
+  <Target Name="TakeMereDoor" BeforeTargets="BeforeBuild">
+    <Warning Condition="!Exists('$(MereDoorDll)') and '$(Configuration)' != 'Release'"
+             Code="DECKLE003"
+             Text="The kit's door mere_door.dll was not found (MereDoorDll or MERE_DOOR_DLL: '$(MereDoorDll)'): Deckle Viewer will say it cannot read pictures. Build it in mere-ui with cargo build -p mere-door --release." />
+    <Error Condition="!Exists('$(MereDoorDll)') and '$(Configuration)' == 'Release'"
+           Code="DECKLE003"
+           Text="The kit's door mere_door.dll was not found (MereDoorDll or MERE_DOOR_DLL: '$(MereDoorDll)'): a Release of Deckle Viewer would read no picture." />
+    <ItemGroup Condition="Exists('$(MereDoorDll)')">
+      <None Include="$(MereDoorDll)" Link="mere_door.dll" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

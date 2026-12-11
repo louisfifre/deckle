@@ -2988,6 +2988,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SpeechSegment.cs
 │   │   ├── SpeechTrimResult.cs
 │   │   └── VadService.cs
+│   ├── Deckle.Viewer/
+│   │   ├── Door/
+│   │   │   ├── DoorTypes.cs
+│   │   │   └── PictureDoor.cs
+│   │   ├── Geometry/
+│   │   │   └── WindowFit.cs
+│   │   ├── Deckle.Viewer.csproj
+│   │   └── DeckleViewerSource.cs
 │   └── Deckle.Vision/
 │       ├── Shaders/
 │       │   ├── FrameReduce.cso
@@ -4476,6 +4484,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── VadObservabilityCollection.cs
 │   │   ├── VadPathRedactionTests.cs
 │   │   └── VadServiceSingleDownloadTests.cs
+│   ├── Deckle.Viewer.Tests/
+│   │   ├── Fixtures/
+│   │   │   └── red_then_half_blue.png
+│   │   ├── Deckle.Viewer.Tests.csproj
+│   │   ├── PictureDoorTests.cs
+│   │   └── WindowFitTests.cs
 │   ├── Deckle.Vision.Tests/
 │   │   ├── CaptureIncidentsBugNotes.md
 │   │   ├── CaptureIncidentsTests.cs
