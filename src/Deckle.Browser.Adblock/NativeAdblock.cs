@@ -2,10 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Browser.Adblock;
 
-// The C ABI of deckle_adblock.dll (native/Deckle.Browser.Adblock/src/lib.rs, whose header
-// states the contract). Strings go in as UTF-8 bytes with a length and no terminator; the
-// one buffer that comes out (the cosmetic JSON) is returned to the DLL with its length.
-// The engine is not thread-safe: AdblockEngine serialises the calls.
 internal static unsafe partial class NativeAdblock
 {
     private const string Dll = "deckle_adblock";

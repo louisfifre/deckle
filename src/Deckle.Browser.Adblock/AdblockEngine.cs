@@ -4,8 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace Deckle.Browser.Adblock;
 
-/// <summary>What a page needs besides the blocked requests: the CSS selectors to hide and
-/// the script of the scriptlets to run in it.</summary>
 public sealed class CosmeticResources
 {
     public static CosmeticResources Empty { get; } = new();
@@ -23,12 +21,6 @@ public sealed class CosmeticResources
     public IReadOnlyList<string> Exceptions { get; init; } = [];
 }
 
-/// <summary>
-/// A filter engine built from the text of filter lists. The native engine is not Sync (its
-/// resource storage is a boxed trait object), so every call takes one lock: reads queue, which
-/// costs microseconds a request. Disposing while another thread calls is safe: the call either
-/// finishes first or finds the engine gone and answers "do not block".
-/// </summary>
 public sealed class AdblockEngine : IDisposable
 {
     private readonly object _gate = new();
@@ -36,7 +28,6 @@ public sealed class AdblockEngine : IDisposable
 
     private AdblockEngine(nint engine) => _engine = engine;
 
-    /// <summary>Builds an engine from the concatenated text of filter lists.</summary>
     public static unsafe AdblockEngine Create(string rules)
     {
         ArgumentNullException.ThrowIfNull(rules);
@@ -47,8 +38,6 @@ public sealed class AdblockEngine : IDisposable
         return new AdblockEngine(engine);
     }
 
-    /// <summary>Builds an engine from two texts of rules: the second is trusted, so its rules may
-    /// inject the scriptlets that require trust (uBlock Origin's own lists); the first may not.</summary>
     public static unsafe AdblockEngine Create(string rules, string trustedRules)
     {
         ArgumentNullException.ThrowIfNull(rules);
@@ -62,8 +51,6 @@ public sealed class AdblockEngine : IDisposable
         return new AdblockEngine(engine);
     }
 
-    /// <summary>Loads the scriptlets and redirect resources (the crate's Resource JSON array).
-    /// False when the JSON is not that.</summary>
     public unsafe bool UseResources(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -75,8 +62,6 @@ public sealed class AdblockEngine : IDisposable
         }
     }
 
-    /// <summary>True when the request should be stopped. <paramref name="requestType"/> is one of
-    /// the blocker's types (see Deckle.Browser.RequestKind). An address that cannot be read is not blocked.</summary>
     public unsafe bool ShouldBlock(string url, string sourceUrl, string requestType)
     {
         byte[] u = Encoding.UTF8.GetBytes(url ?? "");
@@ -90,7 +75,6 @@ public sealed class AdblockEngine : IDisposable
         }
     }
 
-    /// <summary>The selectors to hide and the scriptlet script for a page.</summary>
     public unsafe CosmeticResources Cosmetic(string url)
     {
         byte[] u = Encoding.UTF8.GetBytes(url ?? "");
@@ -109,9 +93,6 @@ public sealed class AdblockEngine : IDisposable
         catch (JsonException) { return CosmeticResources.Empty; }
     }
 
-    /// <summary>The generic selectors (rules keyed by a class or an id) that apply to a page using
-    /// these class names and ids; <paramref name="exceptions"/> is the page's
-    /// <see cref="CosmeticResources.Exceptions"/>. Empty on any failure.</summary>
     public unsafe IReadOnlyList<string> HiddenClassIdSelectors(IEnumerable<string> classes, IEnumerable<string> ids, IEnumerable<string> exceptions)
     {
         ArgumentNullException.ThrowIfNull(classes);
