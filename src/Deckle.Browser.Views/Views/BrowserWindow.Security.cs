@@ -13,14 +13,6 @@ using WinRT.Interop;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: the shell security layer ────────────────────────────────
-//
-// The decisions are the domain's (HttpsFirst, SitePermissions, DownloadSafety,
-// WebEngine, RegistrableDomain); this file only wires WebView2's events to
-// them and puts the questions to the person through WinUI primitives (an
-// InfoBar, a ContentDialog, a Flyout), never a web page.
-//
-// Nothing a person visits is logged: no address, no host, no title.
 public sealed partial class BrowserWindow
 {
     private readonly HttpsFirst _https = new();
@@ -28,7 +20,6 @@ public sealed partial class BrowserWindow
     private readonly List<DownloadEntry> _downloads = [];
     private readonly List<(string Host, string Folder)> _hostMappings = [];
 
-    // One question at a time: a ContentDialog cannot be shown twice at once.
     private readonly SemaphoreSlim _dialogGate = new(1, 1);
     private ContentDialog? _permissionDialog;
     private PermissionDecision? _permissionOverride;
@@ -45,10 +36,6 @@ public sealed partial class BrowserWindow
         public CoreWebView2DownloadState State { get; set; } = CoreWebView2DownloadState.InProgress;
     }
 
-    // ── Wiring ───────────────────────────────────────────────────────────────
-
-    // Everything a web view of this window gets: the settings, the virtual
-    // hosts a self-check asked for, and the events the security layer answers.
     private void SecurityWire(PanelItem panel, CoreWebView2 core)
     {
         StrictTrackingApplied = WebViewSettings.Apply(core, _settings.StrictTracking) && _settings.StrictTracking;
@@ -62,11 +49,7 @@ public sealed partial class BrowserWindow
         core.ProcessFailed += (_, args) => OnProcessFailed(panel, args);
     }
 
-    /// <summary>Whether the last web view's strict tracking prevention was in
-    /// force when it was made.</summary>
     public bool StrictTrackingApplied { get; private set; }
-
-    // ── Private window ───────────────────────────────────────────────────────
 
     private void OpenPrivateWindow()
     {
@@ -74,14 +57,9 @@ public sealed partial class BrowserWindow
         new BrowserWindow(true).ShowAndActivate();
     }
 
-    /// <summary>Whether this is a private window.</summary>
     public bool IsPrivate => _isPrivate;
 
-    /// <summary>Whether the shown page's web view runs in the engine's in-private
-    /// mode (null while it has none).</summary>
     public bool? WebViewIsPrivate => ShownCore?.Profile.IsInPrivateModeEnabled;
-
-    // ── HTTPS first ──────────────────────────────────────────────────────────
 
     private void OnNavigationStarting(PanelItem panel, CoreWebView2 core, CoreWebView2NavigationStartingEventArgs args)
     {
@@ -102,8 +80,6 @@ public sealed partial class BrowserWindow
         NavigationBegan(panel, args.IsRedirected);
         AdblockNavigationStarting(panel, core, uri, args.IsRedirected);
 
-        // A navigation to anywhere but the upgraded address ends what the notice
-        // was about.
         bool sameSite = panel.UpgradedFrom is { } from
             && uri.Scheme == Uri.UriSchemeHttps
             && string.Equals(uri.IdnHost, from.IdnHost, StringComparison.OrdinalIgnoreCase);
@@ -132,9 +108,6 @@ public sealed partial class BrowserWindow
         or CoreWebView2WebErrorStatus.CannotConnect
         or CoreWebView2WebErrorStatus.HostNameNotResolved;
 
-    // A top-level navigation is lasting work: its start and its end carry one
-    // id. A redirect is part of the same navigation; one that began while the
-    // last had not ended replaces it, and the first ends as superseded.
     private static void NavigationBegan(PanelItem panel, bool redirected)
     {
         if (redirected && panel.NavigationWorkId is not null) return;
@@ -175,7 +148,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // The notice above the shown page, if it has one.
     private void UpdateNotice()
     {
         switch (_shown?.Notice ?? PageNotice.None)
@@ -215,8 +187,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // ── A page that crashes ──────────────────────────────────────────────────
-
     private void OnProcessFailed(PanelItem panel, CoreWebView2ProcessFailedEventArgs args)
     {
         DeckleBrowserViewsSource.Log.ProcessFailed(args.ProcessFailedKind.ToString());
@@ -227,7 +197,6 @@ public sealed partial class BrowserWindow
                 panel.Notice = PageNotice.Crashed;
                 break;
             case CoreWebView2ProcessFailedKind.BrowserProcessExited:
-                // Every web view of the generation died with it.
                 _environmentLost = true;
                 foreach (PanelItem each in AllItems.Where(p => p.View is not null && p.Generation == _environmentGeneration))
                     each.Notice = PageNotice.Crashed;
@@ -238,9 +207,6 @@ public sealed partial class BrowserWindow
         if (_shown is not null) UpdateNotice();
     }
 
-    // A render crash reloads the page in place. A browser process failure makes
-    // the environment again and every web view with it: the others start when
-    // they are next shown.
     private void ReloadAfterCrash(PanelItem panel)
     {
         panel.Notice = PageNotice.None;
@@ -266,11 +232,6 @@ public sealed partial class BrowserWindow
         ApplySelection();
     }
 
-    // ── Web engine ───────────────────────────────────────────────────────────
-
-    // The first time the window has an environment: its version is a machine
-    // fact and is logged; a version below the minimum is said at the top, and a
-    // newer one installed later is too.
     private void OnEnvironmentReady(CoreWebView2Environment environment)
     {
         if (_engineChecked) return;
@@ -296,7 +257,6 @@ public sealed partial class BrowserWindow
     private void OnNewBrowserVersionAvailable(CoreWebView2Environment sender, object args) =>
         DispatcherQueue.TryEnqueue(() => ShowEngineBar("Engine_Newer"));
 
-    // A closed bar gives its margin back to the page.
     private void OnEngineBarClosed(InfoBar sender, InfoBarClosedEventArgs args) => sender.Visibility = Visibility.Collapsed;
 
     private void ShowSessionBar()
@@ -314,11 +274,7 @@ public sealed partial class BrowserWindow
         EngineBar.IsOpen = true;
     }
 
-    /// <summary>The web engine's version string, once the window has started a
-    /// web view. A machine fact.</summary>
     public string EngineVersion { get; private set; } = "";
-
-    // ── Permissions ──────────────────────────────────────────────────────────
 
     private static PermissionKind KindOf(CoreWebView2PermissionKind kind) => kind switch
     {
@@ -334,8 +290,6 @@ public sealed partial class BrowserWindow
 
     private void OnPermissionRequested(CoreWebView2PermissionRequestedEventArgs args)
     {
-        // Never kept in the engine's profile: the answers are ours, in
-        // permissions.json.
         args.SavesInProfile = false;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri))
         {
@@ -375,15 +329,11 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // The question, in a ContentDialog naming the site's registrable domain and
-    // the permission in words. Allow and Block are stored; a dialog dismissed
-    // any other way blocks this once and is not stored, so the site asks again.
     private async Task<PermissionDecision> AskPermissionAsync(string origin, PermissionKind kind, string host)
     {
         await _dialogGate.WaitAsync();
         try
         {
-            // An earlier question may have answered this one.
             if (_permissions.Get(origin, kind) is { } already) return already;
 
             var dialog = new ContentDialog
@@ -435,8 +385,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // ── Site settings ────────────────────────────────────────────────────────
-
     private void OnSiteSettingsOpening(object sender, object e)
     {
         using var gesture = new GestureScope(BrowserGesture.SiteSettingsOpen);
@@ -455,10 +403,6 @@ public sealed partial class BrowserWindow
             Text = SiteName.Display(_current),
             Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
         });
-        // Whether the connection is secure, then the ad blocker of this site, on
-        // unless the person turned it off here. A page that is not a web site (a
-        // new tab) has neither. A page over https is secure: a certificate the
-        // engine refuses ends the navigation (IsConnectionFailure), never shows.
         if (_shown is { PageUrl.Length: > 0 } shown)
         {
             var connection = new TextBlock
@@ -520,11 +464,8 @@ public sealed partial class BrowserWindow
         SavePermissions();
     }
 
-    // ── Downloads ────────────────────────────────────────────────────────────
-
     private void OnDownloadStarting(CoreWebView2DownloadStartingEventArgs args)
     {
-        // No default dialog: where to save is asked here.
         args.Handled = true;
         Windows.Foundation.Deferral deferral = args.GetDeferral();
         _ = DecideDownloadAsync(args, deferral);
@@ -619,7 +560,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // Shows the file in Explorer; a file is never opened by the browser.
     private void OnOpenDownloadFolderClick(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).Tag is not DownloadEntry entry) return;
@@ -628,8 +568,6 @@ public sealed partial class BrowserWindow
         try { Process.Start(start)?.Dispose(); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
-
-    // ── Other apps ───────────────────────────────────────────────────────────
 
     private int _externalCancelled;
     private int _externalRaised;
@@ -719,7 +657,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // A yes or no in a ContentDialog, one at a time.
     private async Task<bool> ConfirmAsync(string? title, string body, string yes, string no)
     {
         await _dialogGate.WaitAsync();
@@ -742,10 +679,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // ── What the self-check uses ─────────────────────────────────────────────
-
-    /// <summary>Maps a host name to a folder for every web view of the window
-    /// (made already or later), so local pages load over https.</summary>
     public void MapVirtualHost(string host, string folder)
     {
         _hostMappings.Add((host, folder));
@@ -753,7 +686,6 @@ public sealed partial class BrowserWindow
             panel.View?.CoreWebView2?.SetVirtualHostNameToFolderMapping(host, folder, CoreWebView2HostResourceAccessKind.Allow);
     }
 
-    /// <summary>Waits until a permission question is on screen. False on timeout.</summary>
     public async Task<bool> WaitForPermissionQuestionAsync(TimeSpan timeout)
     {
         var clock = Stopwatch.StartNew();
@@ -765,23 +697,18 @@ public sealed partial class BrowserWindow
         return true;
     }
 
-    /// <summary>Answers the question on screen, as the buttons would.</summary>
     public void AnswerPermission(PermissionDecision decision)
     {
         _permissionOverride = decision;
         _permissionDialog?.Hide();
     }
 
-    /// <summary>The stored answer for an origin and a kind, if any.</summary>
     public PermissionDecision? StoredPermissionOf(string origin, PermissionKind kind) => _permissions.Get(origin, kind);
 
-    /// <summary>Opens the downloads flyout, as the foot's button does.</summary>
     public void ShowDownloads() => DownloadsFlyout.ShowAt(DownloadsButton);
 
-    /// <summary>Closes the downloads flyout.</summary>
     public void HideDownloads() => DownloadsFlyout.Hide();
 
-    /// <summary>How many downloads this run holds.</summary>
     public int DownloadCount => _downloads.Count;
 
     public int ExternalLaunchesCancelledForReview => _externalCancelled;

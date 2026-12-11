@@ -6,9 +6,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Browser.Views;
 
-// What the panel shows of one BrowserItem, and what the window keeps beside
-// it: the item's web view, made when the item is first selected (never ahead
-// of that), and the state the panel binds to.
 public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 {
     private ImageSource? _icon;
@@ -23,62 +20,35 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 
     public BrowserItem Item { get; } = item;
 
-    /// <summary>The item's web view; null until the item is first selected.</summary>
     public WebView2? View { get; set; }
 
-    /// <summary>True once the view has been given its core (or has been handed
-    /// one by the page that opened it), so a second selection never starts it
-    /// again.</summary>
     public bool Started { get; set; }
 
-    /// <summary>True while the page's video is in a picture-in-picture window the browser opened
-    /// (AutoPictureInPicture), so that coming back closes it; never set for a window the person opened.</summary>
     public bool PictureInPictureEntered { get; set; }
 
     public ReaderState Reader { get; set; }
 
-    /// <summary>What the page's card says above the page, if anything.</summary>
     public PageNotice Notice { get; set; }
 
-    /// <summary>The http address that was upgraded to https, while that
-    /// navigation may still fail: what "Continue anyway" allows over http.
-    /// Kept in memory for the window only; never logged.</summary>
     public Uri? UpgradedFrom { get; set; }
 
-    /// <summary>The address of the top-level page being loaded or shown, the
-    /// blocker's "source" for every request the page makes. Memory only.</summary>
     public string PageUrl { get; set; } = "";
 
-    /// <summary>Requests blocked since the page's navigation started.</summary>
     public int BlockedCount { get; set; }
 
-    /// <summary>The id of the script run at document creation for the cosmetic
-    /// filters of the current navigation, and the ticket that tells a stale
-    /// navigation's script from the current one's.</summary>
     public string? CosmeticScriptId { get; set; }
     public int CosmeticTicket { get; set; }
-    // The cosmetic script of the current navigation, run again in the page when it missed the document.
     public string? CosmeticScript { get; set; }
 
-    /// <summary>The engine's cosmetic answer for the current top-level navigation's target
-    /// (its exceptions and generichide decide the generic hiding passes); null when none.</summary>
     public Deckle.Browser.Adblock.CosmeticResources? CosmeticResources { get; set; }
 
-    /// <summary>The pairing id and the start of the navigation under way, for
-    /// the log's start and end of it; null while none is.</summary>
     public string? NavigationWorkId { get; set; }
     public long NavigationStartedAt { get; set; }
 
-    /// <summary>The environment generation the item's web view was made in: a
-    /// browser process failure invalidates the whole generation.</summary>
     public int Generation { get; set; }
 
-    /// <summary>Completes at the first completed navigation of the view (or
-    /// when a page-opened window is handed over). A pinned site that is closed
-    /// gets a fresh one, so its next load is waited on again.</summary>
     public TaskCompletionSource Loaded { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>What a caller waits on for the next navigation it started.</summary>
     public TaskCompletionSource<bool>? Navigation { get; set; }
 
     public string Title
@@ -90,13 +60,8 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         }
     }
 
-    // The tab's line and the tile's tooltip read the title, or the word for a
-    // page that has none yet.
     public string Tooltip => _title.Length > 0 ? _title : BrowserText.Get("Tab_Untitled");
 
-    /// <summary>The name a screen reader gives the item's line in the tab list:
-    /// the list item's automation peer reads its content's ToString(), which
-    /// would otherwise be this class's name.</summary>
     public override string ToString() => Tooltip;
 
     public ImageSource? Icon
@@ -124,7 +89,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         }
     }
 
-    // The selected tile shows an accent outline, 2 px.
     public Visibility SelectedVisibility => _isSelected ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsBeside
@@ -170,9 +134,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
         }
     }
 
-    /// <summary>True while the panel is a rail: a tab's line is its icon alone.
-    /// Its title and close button cut by the rail's edge left a stray
-    /// sliver of each beside the icon.</summary>
     public bool InRail
     {
         get => _inRail;
@@ -186,7 +147,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
 
     public Visibility TitleVisibility => _inRail ? Visibility.Collapsed : Visibility.Visible;
 
-    // The close button of a tab's line shows on hover and on the selected one.
     public Visibility CloseVisibility => !_inRail && (_isHovered || _isSelected) ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsPlaying
@@ -213,7 +173,6 @@ public sealed class PanelItem(BrowserItem item) : INotifyPropertyChanged
     private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>What a page's card says above the page.</summary>
 public enum PageNotice
 {
     None,

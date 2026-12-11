@@ -5,24 +5,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: a site installed as an app ─────────────────────────────
-//
-// « Install as app », on a tab or a pinned site, asks for the app's name and
-// writes a Start menu entry that runs DeckleBrowser.exe --app <address>; the
-// app opens at once. An app's window is this window in its app mode: the
-// site's page alone, without the panel, under Windows' own title bar with the
-// page's title and the site's icon, and its own button in the taskbar. It
-// shares the browser's engine, profile and security layer: the same sign-ins,
-// the same permissions, the same ad blocker. Its page is never suspended, its
-// session and history are not kept, and a window its page asks for opens as a
-// tab of the browser.
 public sealed partial class BrowserWindow
 {
-    // The site of an app's window; null for the browser's own window.
     private readonly Uri? _app;
 
-    /// <summary>Opens an app's window on an address; set by the application,
-    /// which owns its windows.</summary>
     public static Action<Uri>? OpenApp { get; set; }
 
     public static Action<Uri>? CloseApp { get; set; }
@@ -31,14 +17,10 @@ public sealed partial class BrowserWindow
 
     public static string? ProgramsFolderForReview { get; set; }
 
-    /// <summary>Shows the browser's window and returns it; set by the
-    /// application. An app's window opens there what its page asks to open.</summary>
     public static Func<BrowserWindow?>? ShowBrowser { get; set; }
 
-    /// <summary>The site this window is the app of, null for the browser.</summary>
     public Uri? AppAddress => _app;
 
-    // The session and the history are kept by the browser's own window alone.
     private bool KeepsSession => !_isPrivate && _app is null;
 
     private static string AppsDirectory => Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "Apps");
@@ -47,8 +29,6 @@ public sealed partial class BrowserWindow
 
     internal static string IconPathOf(Uri address) => Path.Combine(AppsDirectory, WebApps.Key(address) + ".ico");
 
-    // No panel and a page from edge to edge; the taskbar gives the window the
-    // app's button.
     private void ConfigureAsApp()
     {
         Nav.IsPaneVisible = false;
@@ -61,7 +41,6 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException)
         {
-            // The window still works; it shares Deckle Browser's taskbar button.
             DeckleBrowserViewsSource.Log.WebAppShellFailed("window", ex.GetType().Name);
         }
     }
@@ -71,12 +50,9 @@ public sealed partial class BrowserWindow
         try { WebAppShell.SetWindowAppId(_hwnd, null); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException)
         {
-            // The window is going anyway.
         }
     }
 
-    // The site's icon, kept as the app's: the window shows it now, the Start
-    // menu entry reads it from the file.
     private void KeepAppIcon(byte[] png)
     {
         if (WebApps.IcoFromPng(png) is not { } ico) return;
@@ -88,11 +64,8 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The icon is only a convenience.
         }
     }
-
-    // ── Installing ───────────────────────────────────────────────────────────
 
     private void OnInstallAppClick(object sender, RoutedEventArgs e)
     {
@@ -129,9 +102,6 @@ public sealed partial class BrowserWindow
         OpenApp?.Invoke(address);
     }
 
-    // The icon the site left in the cache becomes the app's, then the Start
-    // menu entry is written; an entry of the same name is replaced. Returns
-    // the entry's file.
     private static string InstallApp(Uri address, string name, string programsFolder)
     {
         string? iconPath = null;
@@ -149,8 +119,6 @@ public sealed partial class BrowserWindow
         return lnk;
     }
 
-    // The app's name, the Start menu entry's: the page's title to start with.
-    // Null when the person cancels or leaves no usable name.
     private async Task<string?> AskAppNameAsync(string suggested)
     {
         await _dialogGate.WaitAsync();
@@ -190,15 +158,8 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // ── What the self-check uses ─────────────────────────────────────────────
-
-    /// <summary>The identity the taskbar reads on this window; null when it
-    /// has none, as the browser's own window.</summary>
     public string? AppUserModelIdForReview => WebAppShell.GetWindowAppId(_hwnd);
 
-    /// <summary>Writes an app's Start menu entry as the menu does, without the
-    /// question, in <paramref name="programsFolder"/>: a walk never writes the
-    /// real Start menu.</summary>
     public static string InstallAppForReview(Uri address, string name, string programsFolder) =>
         InstallApp(address, WebApps.ShortcutName(name), programsFolder);
 }

@@ -12,13 +12,6 @@ using Windows.System;
 
 namespace Deckle.Browser.Views;
 
-// ─── Settings: the search engines ────────────────────────────────────────────
-//
-// The list lives in SearchEngines (the domain); this draws it and writes it
-// when a gesture ends. The default is a dropdown among the engines; an engine
-// added has a card with its address and a Remove button; the form below adds
-// one and says under the field why one is refused. Nothing a person types or
-// searches enters the log: the gestures are names.
 public sealed partial class SearchSettings : UserControl, ISettingsSection
 {
     private BrowserSettingsContext? _context;
@@ -43,7 +36,6 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         Rebuild();
     }
 
-    // The dropdown and the cards follow the list.
     private void Rebuild()
     {
         if (_context is null) return;
@@ -97,9 +89,6 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         if (_context.Engines.Remove(name)) _context.SaveEngines();
     }
 
-    // ── The form ─────────────────────────────────────────────────────────────
-
-    // Typing clears what was said of the last try; Add waits for both fields.
     private string? _refusedPair;
 
     private void OnAddTextChanged(object sender, TextChangedEventArgs e)
@@ -147,15 +136,11 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         return problem;
     }
 
-    // ── What the walk presses and reads ──────────────────────────────────────
-
-    /// <summary>Types the name and the address into the form and presses Add through its own
-    /// automation peer; what the form says of a refusal is <see cref="AddErrorForReview"/>.</summary>
     internal SearchEngineProblem AddForReview(string name, string address)
     {
         NameBox.Text = name;
         AddressBox.Text = address;
-        UpdateAddEnabled(); // TextChanged arrives later than this synchronous press
+        UpdateAddEnabled();
         SearchEngines engines = _context!.Engines;
         int before = engines.All.Count;
         if (new ButtonAutomationPeer(AddButton).GetPattern(PatternInterface.Invoke) is IInvokeProvider invoke && AddButton.IsEnabled)
@@ -163,10 +148,8 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         return engines.All.Count > before ? SearchEngineProblem.None : engines.Check(name, address);
     }
 
-    /// <summary>What is said under the form now, empty when nothing.</summary>
     internal string AddErrorForReview => AddError.Visibility == Visibility.Visible ? AddError.Text : "";
 
-    /// <summary>Chooses the engine in the dropdown, as a choice in its list does. False when there is none by that name.</summary>
     internal bool ChooseDefaultForReview(string name)
     {
         if (!DefaultBox.Items.Contains(name)) return false;
@@ -174,7 +157,6 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         return true;
     }
 
-    /// <summary>Presses the Remove button of an added engine through its own automation peer.</summary>
     internal bool RemoveForReview(string name)
     {
         if (!_removeButtons.TryGetValue(name, out Button? button)) return false;
@@ -183,7 +165,6 @@ public sealed partial class SearchSettings : UserControl, ISettingsSection
         return true;
     }
 
-    /// <summary>The names the cards and the dropdown show.</summary>
     internal (IReadOnlyList<string> Cards, IReadOnlyList<string> Choices, string? Selected) ShownForReview =>
         ([.. EngineCards.Children.OfType<SettingsCard>().Select(c => (string)c.Header)],
          [.. DefaultBox.Items.OfType<string>()],

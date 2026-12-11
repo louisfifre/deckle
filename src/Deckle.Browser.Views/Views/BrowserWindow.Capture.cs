@@ -9,36 +9,12 @@ using WinRT.Interop;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: capturing the page ──────────────────────────────────────
-//
-// Ctrl+Shift+S and the capture button save the whole page, beyond the visible
-// part (Louis, 2026-12-04). The format is chosen in the save dialog: PNG (the
-// default), WebP or PDF. The pure rules (the suggested name, the method of an
-// extension) are PageCapture in the domain.
-//
-// Images: the DevTools method Page.captureScreenshot, with captureBeyondViewport
-// and fromSurface. Without a clip it captures the viewport only, so the clip is
-// the page's whole content size (Page.getLayoutMetrics), as Puppeteer's full-page
-// screenshot does. The protocol's documentation gives `quality` (0 to 100) for
-// jpeg and webp only and has no lossless switch: quality 100 stays lossy in
-// Chromium, so it is not sent, and WebP is what the engine's default makes it. A
-// page too tall for one image makes the method fail or return nothing: the
-// visible part is saved instead and the confirmation says so, never a silent loss.
-//
-// PDF: CoreWebView2.PrintToPdfAsync, background graphics on.
-//
-// The dialog goes through a seam (PickCaptureFile), as the presenter switch does
-// (BrowserWindow.FullScreen): the self-check gives a path of its own output folder.
-// Neither the address nor the title of the page is logged, only the gesture.
 public sealed partial class BrowserWindow
 {
     private Flyout? _captureFlyout;
 
-    /// <summary>What the confirmation of the last capture said, for the self-check; empty before any.</summary>
     public string CaptureNoticeForReview { get; private set; } = "";
 
-    /// <summary>Asks where to save a capture: given the suggested name without extension, returns the chosen
-    /// path (its extension is the format), null when cancelled. The self-check replaces it.</summary>
     public Func<string, Task<string?>> PickCaptureFile { get; set; }
 
     private async Task<string?> PickCaptureFileOnScreenAsync(string suggestedName)
@@ -56,7 +32,6 @@ public sealed partial class BrowserWindow
         return file?.Path;
     }
 
-    /// <summary>Captures the shown page and saves it where the person chooses; nothing happens when the dialog is cancelled.</summary>
     public async Task CapturePageAsync()
     {
         using var gesture = new GestureScope(BrowserGesture.CapturePage);
@@ -88,7 +63,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // True when the whole page was captured, false when only the visible part could be.
     private static async Task<bool> SaveScreenshotAsync(CoreWebView2 core, string format, string path)
     {
         byte[]? image = null;
@@ -111,7 +85,6 @@ public sealed partial class BrowserWindow
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException
                                        or JsonException or KeyNotFoundException or FormatException)
         {
-            // Too tall for the engine, or no layout to measure: the visible part below.
         }
         bool wholePage = image is { Length: > 0 };
         image = wholePage ? image : await ScreenshotBytesAsync(core, JsonSerializer.Serialize(new { format, fromSurface = true }));
@@ -128,8 +101,6 @@ public sealed partial class BrowserWindow
         return string.IsNullOrEmpty(data) ? null : Convert.FromBase64String(data);
     }
 
-    // The engine's own print to PDF, background colours and images kept (a page
-    // printed without them loses its look).
     private static async Task SavePdfAsync(CoreWebView2 core, string path)
     {
         CoreWebView2PrintSettings settings = core.Environment.CreatePrintSettings();
@@ -137,10 +108,6 @@ public sealed partial class BrowserWindow
         if (!await core.PrintToPdfAsync(path, settings)) throw new InvalidOperationException("The engine could not print the page.");
     }
 
-    // ── The confirmation ─────────────────────────────────────────────────
-
-    // A small flyout at the capture button, with an action that shows the file
-    // in Explorer (a file is never opened by the browser). A failure has no action.
     private void ShowCaptureNotice(string message, string? path)
     {
         CaptureNoticeForReview = message;
@@ -163,11 +130,8 @@ public sealed partial class BrowserWindow
         _captureFlyout.ShowAt(CaptureAnchor);
     }
 
-    // The button when the row shows it; in full screen the panel is gone and the page card stands in.
-    /// <summary>The height of the page's area, in device-independent pixels.</summary>
     public double PageHeightForReview => PageHost.ActualHeight;
 
-    /// <summary>Closes the confirmation, so it does not stay over what the walk does next.</summary>
     public void DismissCaptureNoticeForReview() => _captureFlyout?.Hide();
 
     private FrameworkElement CaptureAnchor =>

@@ -4,28 +4,7 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
 
-// ─── The zoom keys, given to the engine ─────────────────────────────────────
-//
-// Ctrl+Plus, Ctrl+Minus and Ctrl+0 are the engine's own zoom, the one Ctrl+wheel
-// runs: its steps, its reset. The engine's shortcuts are off (WebViewSettings),
-// because they would also bring Ctrl+S, F7 and the rest; and the WinUI control
-// exposes neither a zoom factor nor the controller that holds one.
-//
-// The keys never reach the window's XAML while the page has the focus: they go
-// to the engine's input window, which the engine creates in this process, on
-// the interface thread (a "Chrome_WidgetWin_0" under the window). So the window
-// subclasses that input window and, for a zoom key only, turns the engine's
-// shortcuts on before the key passes, and off again at its release, at the next
-// other key, or when the focus leaves. The page still receives the key first,
-// as in Edge: a page that keeps Ctrl+Plus for itself still can.
-//
-// The same input window also tells the window of each character typed in the
-// page (WM_CHAR, without Ctrl or Alt, or with both: AltGr), after the page has received it: the
-// window then asks the page whether it went to no field (TypeToFind).
-//
-// The engine keeps Ctrl with PageUp and PageDown for itself, its accelerator
-// keys off or not, and never hands them to the window: Ctrl+Shift+PageUp and
-// PageDown, which move the tab, are taken here before the engine sees them.
+// While the page has focus, WebView2 keys go to its own Chrome_WidgetWin_0 input window, not to the window's XAML
 internal static class EngineZoomKeys
 {
     private const string EngineInputClass = "Chrome_WidgetWin_0";
@@ -36,21 +15,13 @@ internal static class EngineZoomKeys
 
     private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
-    // One procedure for every hooked window, kept alive here: the system holds
-    // only its address.
     private static readonly WndProc Proc = OnMessage;
     private static readonly IntPtr ProcAddress = Marshal.GetFunctionPointerForDelegate(Proc);
 
-    // Each hooked input window: its own procedure, how to reach the core of the
-    // page it serves (the shown one: only a shown page has the keyboard), and
-    // what its window does with a character typed in the page.
     private static readonly Dictionary<IntPtr, (IntPtr Original, Func<CoreWebView2?> Core, Action<char> Typed, Func<KeyGesture, bool> Shortcut)> Hooked = [];
 
-    // The core whose shortcuts a zoom key turned on, until they go off again.
     private static CoreWebView2? _armed;
 
-    /// <summary>Hooks every engine input window under a top-level window that is
-    /// not hooked yet. Called on the interface thread after a page's core is made.</summary>
     public static void HookAll(IntPtr topLevel, Func<CoreWebView2?> core, Action<char> typed, Func<KeyGesture, bool> shortcut)
     {
         EnumChildWindows(topLevel, (hwnd, _) =>
@@ -64,7 +35,6 @@ internal static class EngineZoomKeys
         }, IntPtr.Zero);
     }
 
-    /// <summary>How many input windows are hooked now: what a walk reads.</summary>
     public static int HookedCount => Hooked.Count;
 
     private static bool IsEngineInput(IntPtr hwnd)
@@ -79,7 +49,6 @@ internal static class EngineZoomKeys
         if (!Hooked.TryGetValue(hwnd, out var hook)) return DefWindowProc(hwnd, msg, wParam, lParam);
         int key = (int)wParam;
 
-        // The window says whether it took the key; a taken key never reaches the engine.
         if (msg == WM_KEYDOWN && key is VK_PRIOR or VK_NEXT && Down(VK_CONTROL) && Down(VK_SHIFT) && !Down(VK_MENU)
             && hook.Shortcut(new KeyGesture(key == VK_PRIOR ? "PageUp" : "PageDown", Ctrl: true, Shift: true)))
             return IntPtr.Zero;
@@ -113,7 +82,6 @@ internal static class EngineZoomKeys
         _armed = null;
     }
 
-    // A core closed with its tab refuses the call: nothing is left to change.
     private static bool Set(CoreWebView2 core, bool on)
     {
         try

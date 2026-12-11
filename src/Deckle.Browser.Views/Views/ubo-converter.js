@@ -1,12 +1,3 @@
-// Run by the browser's hidden converter web view (UboConverter.cs), once, in a page served
-// from the folder that holds uBlock Origin's modules. It does what Brave's packager does in
-// Node (brave-core-crx-packager, adBlockRustUtils.js): import scriptlets.js, and give each
-// entry of `builtinScriptlets` as an adblock-rust Resource, its function's source as base64
-// content. One addition of ours: `requiresTrust` becomes permission bit 1, which the
-// engine grants to uBlock Origin's own lists only.
-//
-// ExecuteScriptAsync does not await a promise, so the result is written to a global and the
-// caller polls it: a JSON text on success, "error:<name>" otherwise.
 (function () {
     window.__uboResult = null;
     const base64 = (text) => {

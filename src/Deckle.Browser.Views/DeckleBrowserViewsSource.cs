@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Browser.Views;
 
-// Browser window provider: the web view's start and its failure. No event
-// carries an address, a page title or a domain: what a person visits never
-// reaches the log (deckle-logging), so a line names a stage and a duration
-// only.
 [EventSource(Name = "Deckle-BrowserViews")]
 public sealed class DeckleBrowserViewsSource : DeckleEventSource
 {
@@ -14,8 +10,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
 
     private DeckleBrowserViewsSource() { }
 
-    // IDs are public in the ETW manifest; never reuse an id after deleting an
-    // event.
+    // Event ids are public in the ETW manifest; never reuse an id after deleting an event
     public const int EvtWebViewReady = 1;
     public const int EvtWebViewFailed = 2;
     public const int EvtSessionSaveFailed = 3;
@@ -33,7 +28,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtNavigationStarted = 15;
     public const int EvtNavigationEnded = 16;
     public const int EvtActivitySummary = 17;
-    // 18 retired (CosmeticScriptLate: the document is no longer held for its cosmetic script).
     public const int EvtUboReleaseChecked = 19;
     public const int EvtFullScreenChanged = 20;
     public const int EvtCosmeticScriptMissed = 21;
@@ -42,9 +36,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     public const int EvtBlockerOffListFailed = 24;
     public const int EvtBookmarksFileFailed = 25;
 
-    // The bookmarks file could not be read at launch: an empty list started
-    // (stage "load"), or a change could not be written (stage "save"). The
-    // exception's type only: never the path, an address or a name.
     [Event(EvtBookmarksFileFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -55,9 +46,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtBookmarksFileFailed, stage, ex_type);
     }
 
-    // The list of sites where the ad blocker is off could not be read
-    // (stage "load": it was dropped and the blocker is on everywhere) or
-    // written (stage "save"). Neither the path nor a site.
     [Event(EvtBlockerOffListFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -68,8 +56,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtBlockerOffListFailed, stage, ex_type);
     }
 
-    // The session file could not be read at launch: it was copied aside and an
-    // empty session started. Neither the path nor the content.
     [Event(EvtSessionFileSetAside,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -80,8 +66,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtSessionFileSetAside);
     }
 
-    // What Windows refused of an installed app: its taskbar identity on the
-    // window ("window") or its Start menu entry ("shortcut"). Never the site.
     [Event(EvtWebAppShellFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -102,7 +86,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtSessionSaveFailed, ex_type);
     }
 
-    // A hidden page was asked to suspend; the outcome only, never which page.
     [Event(EvtPageSuspended,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -133,7 +116,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtWebViewFailed, ex_type, ex_message);
     }
 
-    // The web engine's own version: a machine fact, not something visited.
     [Event(EvtEngineVersion,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -154,7 +136,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtTrackingPreventionFailed, ex_type);
     }
 
-    // A web view process ended badly: which kind of process, never which page.
     [Event(EvtProcessFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -165,7 +146,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtProcessFailed, process_kind);
     }
 
-    // The ad blocker's engine was built from the lists kept on disk: two numbers.
     [Event(EvtAdblockEngineBuilt,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -176,7 +156,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtAdblockEngineBuilt, rule_count, duration_ms);
     }
 
-    // A filter list could not be fetched: the list's own name (EasyList...), never a page.
     [Event(EvtAdblockListFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -197,7 +176,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtAdblockBuildFailed, ex_type);
     }
 
-    // uBlock Origin's scriptlets were converted to the engine's resources: two numbers.
     [Event(EvtUboResourcesConverted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -208,7 +186,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtUboResourcesConverted, resource_count, duration_ms);
     }
 
-    // The scriptlets could not be fetched or converted: fixed words, never an address.
     [Event(EvtUboResourcesFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -219,10 +196,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtUboResourcesFailed, stage, reason);
     }
 
-    // A gesture of the person (a click, a key, a drag) begins and ends in the
-    // window: gesture_kind is a BrowserGesture's name, never a page. The end's
-    // duration is the time the window spent on it, so a slow gesture reads
-    // in the file alone.
     [Event(EvtGestureStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -245,8 +218,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtGestureEnded, gesture_kind, outcome, duration_ms, work_id);
     }
 
-    // A top-level navigation of a page starts and ends: the outcome and the
-    // engine's error status name, never the address.
     [Event(EvtNavigationStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -269,13 +240,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtNavigationEnded, outcome, web_error, duration_ms, work_id);
     }
 
-    // What the pages did many times a second since the last summary, counted
-    // and never logged one by one: the requests they made, how many the blocker
-    // stopped, the changes of their label, source and icon, the navigations that
-    // began, the lists of suggestions, the finds and the reads of a playing page's
-    // media (the comfort's bursts), and the stalls of the window's UI thread (a tick of the 100 ms
-    // watch more than 200 ms late) with the worst lateness. Written every 10 s
-    // while any of it is not zero, and once more as a window closes.
     [Event(EvtActivitySummary,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -292,8 +256,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
                 ui_stalls_count, worst_stall_ms);
     }
 
-    // uBlock Origin's latest release was looked at: the tag in force (dotted numbers,
-    // empty when none) and which of current, refreshed, first or failed it came to.
     [Event(EvtUboReleaseChecked,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -304,8 +266,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtUboReleaseChecked, tag, outcome);
     }
 
-    // The window entered or left full screen, and whether the page asked for
-    // it (its Fullscreen API) rather than F11. Never which page.
     [Event(EvtFullScreenChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -316,9 +276,6 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
             WriteEvent(EvtFullScreenChanged, full_screen, by_page);
     }
 
-    // The cosmetic script added at a navigation's start missed its document (a page
-    // from the cache opens before the add completes), so the shell ran it in the
-    // page at its DOMContentLoaded. Never which page.
     [Event(EvtCosmeticScriptMissed,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

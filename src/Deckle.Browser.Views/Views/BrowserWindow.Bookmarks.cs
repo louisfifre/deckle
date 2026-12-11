@@ -7,22 +7,11 @@ using Windows.System;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: bookmarks ───────────────────────────────────────────────
-//
-// Ctrl+D keeps the shown page (http or https only: on an empty tab or any other
-// page nothing happens) and confirms it in place with a small flyout anchored at
-// the address field: the name in a text box (Enter, or the flyout closing, renames;
-// a blank name is refused by the store and the old one stays) and a Remove button.
-// The list is Ctrl+Shift+O (the second half of this file). The list is saved at
-// each change, in a file beside the history; a private window and an app's window
-// keep theirs in memory only. Nothing a bookmark shows (address, name) enters the
-// log: the gestures are names, the file's failures an exception type.
 public sealed partial class BrowserWindow
 {
     private readonly string _bookmarksPath = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "bookmarks.json");
     private Bookmarks _bookmarks = new();
 
-    // The bookmark the confirmation flyout is about, and where the focus was.
     private string _confirmedUrl = "";
     private bool _confirmedRemoved;
     private Control? _focusBeforeConfirmation;
@@ -48,10 +37,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // ── Ctrl+D ───────────────────────────────────────────────────────────────
-
-    // The page is kept and confirmed beside the address field, which is not there in the
-    // rail: the panel opens first, as for the address shortcut.
     private void AddBookmark()
     {
         using var gesture = new GestureScope(BrowserGesture.BookmarkAdd);
@@ -62,7 +47,6 @@ public sealed partial class BrowserWindow
         }
         string title = _shown.Title.Length > 0 ? _shown.Title : _shown.Item.Title;
         if (string.IsNullOrWhiteSpace(title)) title = SiteName.Display(new Uri(url));
-        // A page kept again keeps the name the person gave it: only a first keeping takes the page's title.
         if (_bookmarks.Find(url) is { Title.Length: > 0 } known) title = known.Title;
         _bookmarks.Add(url, title, DateTimeOffset.UtcNow, out bool added);
         _focusBeforeConfirmation = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
@@ -86,8 +70,6 @@ public sealed partial class BrowserWindow
         BookmarkNameBox.SelectAll();
     }
 
-    // The name in the box is kept when the flyout closes, however it closes (Enter, Escape, a click
-    // outside); the focus then goes back to where it was.
     private void OnBookmarkFlyoutClosed(object sender, object e)
     {
         _confirmationsClosed++;
@@ -123,15 +105,8 @@ public sealed partial class BrowserWindow
         HideBookmarkConfirmation();
     }
 
-    /// <summary>Closes the confirmation flyout.</summary>
     public void HideBookmarkConfirmation() => BookmarkFlyout.Hide();
 
-    // ── Ctrl+Shift+O ─────────────────────────────────────────────────────────
-    //
-    // The list flyout is built as the history one and anchored at the same button.
-    // A click on a line goes there in the shown tab, or in a new tab when none is shown,
-    // and closes the flyout. A line's menu (More options, right-click, the context-menu
-    // key) renames it (its name becomes a text box: Enter keeps, Escape cancels) or removes it.
     private readonly System.Collections.ObjectModel.ObservableCollection<BookmarkLine> _bookmarkLines = [];
     private Control? _focusBeforeList;
 
@@ -151,7 +126,6 @@ public sealed partial class BrowserWindow
         BookmarksList.Visibility = _bookmarkLines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // The focus goes back to where it was, however the flyout closes.
     private void OnBookmarksClosed(object sender, object e)
     {
         foreach (BookmarkLine line in _bookmarkLines) line.IsEditing = false;
@@ -175,7 +149,6 @@ public sealed partial class BrowserWindow
         else _shown.Item.Url = line.Url;
     }
 
-    // Escape in the list closes the flyout (a line's own box handles its Escape first).
     private void OnBookmarksKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != VirtualKey.Escape) return;
@@ -220,7 +193,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // Leaving the box any other way cancels, as Escape does.
     private void OnBookmarkLineNameLostFocus(object sender, RoutedEventArgs e)
     {
         if (sender is TextBox { Tag: BookmarkLine line }) line.IsEditing = false;
@@ -242,8 +214,6 @@ public sealed partial class BrowserWindow
         ShowBookmarksEmptyIfNone();
     }
 
-    // Ctrl+Shift+O: the list anchors at the downloads button, so the panel opens first in
-    // the rail, as for Ctrl+H.
     private void OpenBookmarks()
     {
         _focusBeforeList = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
@@ -256,9 +226,7 @@ public sealed partial class BrowserWindow
         ShowBookmarks();
     }
 
-    /// <summary>Opens the bookmarks flyout, anchored where the downloads one is.</summary>
     public void ShowBookmarks() => BookmarksFlyout.ShowAt(DownloadsButton);
 
-    /// <summary>Closes the bookmarks flyout.</summary>
     public void HideBookmarks() => BookmarksFlyout.Hide();
 }

@@ -5,9 +5,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Deckle.Browser.Views;
 
-/// <summary>A row of the bookmarks flyout: the site's icon (when the favicon cache holds one), the name and the
-/// domain. A row being renamed shows its name in a text box instead. The icon is read when the list realizes the
-/// row. Memory only, never logged.</summary>
 public sealed class BookmarkLine : INotifyPropertyChanged
 {
     private readonly string? _iconPath;

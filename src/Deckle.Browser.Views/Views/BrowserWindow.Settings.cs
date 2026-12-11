@@ -7,16 +7,6 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: the Settings ────────────────────────────────────────────
-//
-// The foot's settings button (and the rail's, the same button) shows the
-// settings page in the page card, in place of the web page, while the panel
-// stays; no second window. The button shows as selected while they show, and
-// no tab or pinned site does: choosing any of them leaves the settings. The web
-// pages are only hidden, never closed or navigated.
-//
-// The page is made on its first showing. A private window shows the same
-// settings and writes nothing to disk.
 public sealed partial class BrowserWindow
 {
     private BrowserSettingsPage? _settingsPage;
@@ -26,13 +16,10 @@ public sealed partial class BrowserWindow
 
     private BrowserSettingsContext? _settingsContext;
 
-    // The search engines: the person's, read from the module's folder. A private window reads
-    // them (its default engine is the person's) but keeps its own changes in memory.
     private static string EnginesPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "search-engines.json");
 
     private static string SettingsPath => Path.Combine(AppPaths.GetModuleDirectory("browser"), "settings.json");
 
-    // The person's settings are written when a gesture ends; a private window changes its own copy only.
     private void SaveSettings()
     {
         if (!KeepsSession) return;
@@ -43,7 +30,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // What a value of the settings changes in the window: history recorded or not.
     private void ApplySettings()
     {
         _history.IsRecording = _settings.KeepHistory;
@@ -51,8 +37,6 @@ public sealed partial class BrowserWindow
         ApplyScrollRules();
     }
 
-    // Tracking protection goes to the profile at once: one web view of it is enough, all follow.
-    // A view made later takes the level as it starts (WebViewSettings.Apply).
     private void ApplyTracking()
     {
         foreach (PanelItem panel in _byId.Values)
@@ -63,8 +47,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // Deletes the cookies of the window's profile: a private window's own, in memory, or the person's.
-    // False when no web view exists yet to ask the profile through.
     private async Task<bool> DeleteCookiesAsync()
     {
         CoreWebView2? core = _byId.Values.Select(p => p.View?.CoreWebView2).FirstOrDefault(c => c is not null);
@@ -92,7 +74,6 @@ public sealed partial class BrowserWindow
 
     private void OnSettingsClick(object sender, RoutedEventArgs e) => ShowSettings();
 
-    /// <summary>Shows the settings in the page card. Does nothing while they show.</summary>
     public void ShowSettings()
     {
         using var gesture = new GestureScope(BrowserGesture.SettingsOpen);
@@ -114,7 +95,6 @@ public sealed partial class BrowserWindow
         SyncSelectionUi();
     }
 
-    // The page behind comes back. Called wherever a tab or a pinned site is chosen.
     private void LeaveSettings()
     {
         if (!_settingsShown) return;

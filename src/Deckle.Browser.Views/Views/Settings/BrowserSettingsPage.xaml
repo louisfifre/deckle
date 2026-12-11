@@ -5,16 +5,8 @@
     xmlns:local="using:Deckle.Browser.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The browser's Settings: one scrolling page of sections, shown in the
-         page card in place of the web page. Each section is a file of its own
-         (Views/Settings/*Settings.xaml) and implements ISettingsSection; the
-         list below is the page's order, and adding a section is adding one
-         line to it. -->
     <ScrollViewer x:Name="Scroller" IsTabStop="False" VerticalScrollBarVisibility="Auto">
         <Grid>
-            <!-- The column of the page, at most 1000 wide inside its 32 px margins and
-                 held at the left as Mail holds it: a capped Grid column, not MaxWidth on
-                 a stretched panel. -->
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1064" /></Grid.ColumnDefinitions>
             <StackPanel x:Name="Sections"
                         HorizontalAlignment="Stretch"

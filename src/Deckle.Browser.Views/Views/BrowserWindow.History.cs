@@ -7,17 +7,8 @@ using Windows.System;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: the history flyout ──────────────────────────────────────
-//
-// Ctrl+H shows the pages visited, newest first, grouped by local day
-// (HistoryGroups, the domain's). The flyout is built as the downloads one is
-// and anchored at the same button. The rows are one flat list (a day's heading,
-// then its pages) so the ListView virtualizes it. A click on a page goes there
-// in the shown tab, or in a new tab when none is shown, and closes the flyout.
-// Escape closes it. Nothing a row shows enters the log: the gestures are names.
 public sealed partial class BrowserWindow
 {
-    // Whether the page had the keyboard focus when the flyout opened: it gets it back on close.
     private bool _historyTookPageFocus;
 
     private void OnHistoryClosed(object sender, object e)
@@ -63,7 +54,6 @@ public sealed partial class BrowserWindow
         else _shown.Item.Url = line.Url;
     }
 
-    // Escape in the list closes the flyout; the flyout also light-dismisses on it.
     private void OnHistoryKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != VirtualKey.Escape) return;
@@ -71,9 +61,7 @@ public sealed partial class BrowserWindow
         HideHistory();
     }
 
-    /// <summary>Opens the history flyout, anchored where the downloads one is.</summary>
     public void ShowHistory() => HistoryFlyout.ShowAt(DownloadsButton);
 
-    /// <summary>Closes the history flyout.</summary>
     public void HideHistory() => HistoryFlyout.Hide();
 }

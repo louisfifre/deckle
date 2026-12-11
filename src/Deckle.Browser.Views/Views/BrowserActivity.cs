@@ -4,8 +4,6 @@ using Microsoft.UI.Dispatching;
 
 namespace Deckle.Browser.Views;
 
-/// <summary>The gestures the window logs, by name: a person's click, key or
-/// drag on the panel or the page's card. The name is what the log carries.</summary>
 public enum BrowserGesture
 {
     AddressCommit,
@@ -89,24 +87,6 @@ public enum BrowserGesture
     AppRemove,
 }
 
-// ─── What the window observes of itself ──────────────────────────────────────
-//
-// Two kinds of observation, as deckle-logging asks:
-//   - a gesture and a top-level navigation are work with a start and an end,
-//     each pair carrying one work id and the end its duration (GestureScope,
-//     the navigation's pair in BrowserWindow);
-//   - what pages do many times a second (requests, blocks, label, source and
-//     icon changes) is only counted here, and a summary event carries the counts
-//     every 10 s while any is not zero, and once more as a window closes.
-//
-// The counters also hold the UI thread's stalls: a timer ticks every 100 ms
-// on the window's own dispatcher, and a tick that comes more than 200 ms late
-// is a stall. The summary carries their count and the worst lateness. The
-// watch runs only while something happens (a gesture, a page's navigation,
-// typing, a page that plays) and stops 5 s after the last of them: at rest the
-// window does no work more often than once a second (the quality rubric's D3.9).
-//
-// Numbers and names of kinds only: no address, no host, no title.
 internal static class BrowserActivity
 {
     private const int TickMs = 100;
@@ -131,7 +111,6 @@ internal static class BrowserActivity
         Interlocked.Increment(ref _requestsTotal);
     }
 
-    /// <summary>Every request the pages made since the process began (the summary's count restarts, this does not).</summary>
     public static long RequestsTotal => Interlocked.Read(ref _requestsTotal);
     public static void Blocked() => Interlocked.Increment(ref _blocked);
     public static void LabelChanged() => Interlocked.Increment(ref _labels);
@@ -143,16 +122,10 @@ internal static class BrowserActivity
         Wake();
     }
 
-    /// <summary>A person's gesture began or ended: the stall watch runs from
-    /// its start until 5 s after its end.</summary>
     public static void GestureSeen() => Wake();
 
-    /// <summary>Whether the UI thread's stall watch is running now.</summary>
     public static bool Watching => _watching;
 
-    // The comfort's bursts: a list of suggestions made per keystroke in the
-    // address field, a find started per keystroke in the find bar, a read of the
-    // playing page's media each second while the card shows.
     public static void SuggestionsMade()
     {
         Interlocked.Increment(ref _suggestions);
@@ -171,15 +144,11 @@ internal static class BrowserActivity
         Wake();
     }
 
-    /// <summary>The UI thread's stalls since the process began: how many ticks
-    /// came more than 200 ms late, and the worst lateness in milliseconds.</summary>
     public static (long Count, long WorstMs) Stalls
     {
         get { lock (Gate) return (_stallsTotal, _worstStallTotalMs); }
     }
 
-    /// <summary>Starts the watch and the summary on a window's dispatcher, once
-    /// for the process: the browser's windows share the UI thread.</summary>
     public static void Start(DispatcherQueue queue)
     {
         lock (Gate)
@@ -197,12 +166,9 @@ internal static class BrowserActivity
             _summary.Tick += (_, _) => Flush();
             _summary.Start();
         }
-        // The window's own opening is work: watched until it settles.
         Wake();
     }
 
-    // Starts the stall watch on the UI thread if it is not running, and notes
-    // the activity that keeps it running.
     private static void Wake()
     {
         Volatile.Write(ref _lastActivityTicks, Stopwatch.GetTimestamp());
@@ -238,16 +204,12 @@ internal static class BrowserActivity
         if (IdleMs(now) < WatchIdleAfterMs) return;
         _tick!.Stop();
         _watching = false;
-        // An activity noted by another thread between the read above and the
-        // stop found the watch still running and did not start it: start it now.
         if (IdleMs(Stopwatch.GetTimestamp()) < WatchIdleAfterMs) Wake();
     }
 
     private static long IdleMs(long now) =>
         (now - Volatile.Read(ref _lastActivityTicks)) * 1000 / Stopwatch.Frequency;
 
-    /// <summary>Writes the summary of what was counted since the last one, if
-    /// anything was, and starts counting again.</summary>
     public static void Flush()
     {
         long requests = Interlocked.Exchange(ref _requests, 0);
@@ -278,9 +240,6 @@ internal static class BrowserActivity
     }
 }
 
-/// <summary>One gesture, from its start to its end in the log: the same work
-/// id on both, the duration on the end. Disposed when the window has done
-/// what the gesture asked; an outcome other than "done" says it did less.</summary>
 internal sealed class GestureScope : IDisposable
 {
     private readonly BrowserGesture _kind;
@@ -294,7 +253,6 @@ internal sealed class GestureScope : IDisposable
         DeckleBrowserViewsSource.Log.GestureStarted(kind.ToString(), _workId);
     }
 
-    /// <summary>"done" unless the gesture changed nothing ("refused").</summary>
     public string Outcome { get; set; } = "done";
 
     public void Dispose()
