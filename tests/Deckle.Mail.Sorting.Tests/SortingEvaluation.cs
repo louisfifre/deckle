@@ -9,15 +9,6 @@ using Xunit;
 
 namespace Deckle.Mail.Sorting.Tests;
 
-/// <summary>
-/// A measurement, not a test: sorts the whole corpus with a real model and writes a report.
-/// DECKLE_MAIL_EVAL picks the engine: claude:&lt;model&gt;, openai:&lt;endpoint&gt;|&lt;model&gt;,
-/// ollama:&lt;endpoint&gt;|&lt;model&gt;, dump:&lt;folder&gt;, replay:&lt;folder&gt;.
-/// claude: calls through the Claude provider of Deckle's settings, with the key
-/// Deckle stores for it, as a rewrite does; with no key stored the measure is skipped.
-/// DECKLE_MAIL_EVAL_SET picks the set: Corpus (the default, the set the prompt was tuned on) or HeldOut.
-/// DECKLE_MAIL_EVAL_OUT is the path of the Markdown report.
-/// </summary>
 [Trait("Category", "evaluation")]
 public class SortingEvaluation
 {
@@ -36,7 +27,6 @@ public class SortingEvaluation
         var argument = colon < 0 ? "" : setting[(colon + 1)..];
 
         var masker = CorpusOwner.Masker();
-        // One set per measure: the two are never mixed, or the tuned set would flatter the held-out one.
         var set = Environment.GetEnvironmentVariable("DECKLE_MAIL_EVAL_SET") is { Length: > 0 } named ? named.Trim() : Corpus.First;
         if (set is not (Corpus.First or Corpus.HeldOut))
         {
@@ -111,8 +101,6 @@ public class SortingEvaluation
         TestContext.Current.SendDiagnosticMessage("Sorting evaluation written to " + path);
     }
 
-    // The real call to Claude is played only once the owner has stored a key in
-    // Deckle: the engine comes from the provider list and the vault a rewrite uses.
     private static IGenerationEngine StoredClaude()
     {
         var providers = LlmSettingsService.Instance.Current.Providers;
@@ -180,7 +168,6 @@ public class SortingEvaluation
         text.Append($"- Set-aside reason correct among expected SetAside: {Percent(expectedSetAside.Count(r => r.Reason == r.Case.Expected.SetAsideReason), expectedSetAside.Count)}\n");
         text.Append($"- Deadline: exact {rows.Count(r => r.DeadlineKind == "exact")}, wrong {rows.Count(r => r.DeadlineKind == "wrong")}, invented {rows.Count(r => r.DeadlineKind == "invented")}, missed {rows.Count(r => r.DeadlineKind == "missed")}\n");
         text.Append($"- Matter numbers recall: {Percent(rows.Sum(r => r.NumbersFound), numbersExpected)}\n");
-        // An unreadable mail has no title to judge.
         var titled = rows.Where(r => r.Outcome.Judgment.Unreadable is null).ToList();
         text.Append($"- Title mentions one of titleMentionsAny (readable mails): {Percent(titled.Count(r => r.TitleOk), titled.Count)}\n");
         text.Append($"- Failures (engine error or unparsable reply): {failures.Count}{(failures.Count == 0 ? "" : " — " + string.Join("; ", failures.Select(r => r.Case.Id + ": " + r.Outcome.Failure)))}\n");

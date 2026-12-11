@@ -4,12 +4,6 @@ using Xunit;
 
 namespace Deckle.Mail.Sorting.Tests;
 
-/// <summary>
-/// The synthetic mails beside the test assembly, each with what a correct sort must find.
-/// Two sets that are never mixed in a measure: <c>Corpus</c>, the first set, on which the
-/// sorting prompt was tuned, and <c>HeldOut</c>, written later by authors who never saw the
-/// prompt, so that a measure on it is honest. The reading and masking tests run on both.
-/// </summary>
 internal static class Corpus
 {
     public const string First = "Corpus";
@@ -25,7 +19,6 @@ internal static class Corpus
 
     private static string Folder(string set) => Path.Combine(AppContext.BaseDirectory, set);
 
-    /// <summary>The ids of one set, or of both when <paramref name="set"/> is null.</summary>
     public static IReadOnlyList<string> AllIds(string? set = null) =>
         (set is null ? Sets : [set])
             .Where(name => Directory.Exists(Folder(name)))
@@ -36,7 +29,6 @@ internal static class Corpus
 
     public static IReadOnlyList<CorpusCase> All(string? set = null) => AllIds(set).Select(Load).ToList();
 
-    /// <summary>The ids of both sets as theory data, one test per mail.</summary>
     public static TheoryData<string> Ids()
     {
         var data = new TheoryData<string>();
