@@ -628,6 +628,12 @@
   <data name="TranscribeRewrite_RewriteFailed_Body" xml:space="preserve">
     <value>Your text is unchanged. Check the profile's provider on the Rewriting page.</value>
   </data>
+  <data name="TranscribeRewrite_RewriteCut_Title" xml:space="preserve">
+    <value>The rewrite is cut</value>
+  </data>
+  <data name="TranscribeRewrite_RewriteCut_Body" xml:space="preserve">
+    <value>The model stopped before the end of the text, so the end of the rewrite is missing. Undo brings back the text before the rewrite.</value>
+  </data>
   <data name="TranscribeRewrite_DefaultFileName" xml:space="preserve">
     <value>Text</value>
   </data>

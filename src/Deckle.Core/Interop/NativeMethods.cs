@@ -37,4 +37,9 @@ public static partial class NativeMethods
     [DllImport("user32.dll")]
     public static extern IntPtr GetKeyboardLayout(uint idThread);
 
+    // The time the message being handled was posted, in GetTickCount's
+    // milliseconds (the same clock as Environment.TickCount).
+    [DllImport("user32.dll")]
+    public static extern int GetMessageTime();
+
 }

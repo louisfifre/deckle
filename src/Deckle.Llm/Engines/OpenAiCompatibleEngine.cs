@@ -161,7 +161,8 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
             PromptEvalMs: 0,
             EvalMs:       sw.ElapsedMilliseconds,
             PromptTokens: promptTokens,
-            EvalTokens:   evalTokens);
+            EvalTokens:   evalTokens,
+            StoppedForLength: finishReason == "length");
     }
 
     // A text request keeps the plain string content it always sent. A

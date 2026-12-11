@@ -119,7 +119,8 @@ public sealed partial class OllamaEngine : IGenerationEngine
                 PromptEvalMs: m.PromptEvalMs,
                 EvalMs:       m.EvalMs,
                 PromptTokens: m.PromptTokens,
-                EvalTokens:   m.EvalTokens);
+                EvalTokens:   m.EvalTokens,
+                StoppedForLength: stopReason == "length");
         }
     }
 

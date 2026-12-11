@@ -139,7 +139,11 @@ public sealed partial class TranscribeRewriteWindow
 
             _history.Record(before);
             WriteText(result.Text);
-            HideNotice();
+            if (result.StoppedForLength)
+                ShowNotice(InfoBarSeverity.Warning,
+                    "TranscribeRewrite_RewriteCut_Title", "TranscribeRewrite_RewriteCut_Body");
+            else
+                HideNotice();
         }
         catch (Exception ex)
         {

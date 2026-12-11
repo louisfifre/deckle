@@ -19,16 +19,23 @@ namespace Deckle.Llm;
 // cost near the floor. A level, when the request names one, is mapped by
 // ReasoningFor below; Low sends exactly the request without one.
 //
+// Deckle puts no cap of its own on the length of a reply: max_tokens is the
+// request's own cap when it names one (mail sorting does), else the model's own
+// output cap, read from the Models API. The reply is streamed, so a very long
+// one does not meet an HTTP timeout; a reply the provider still stops for
+// length comes back flagged (StoppedForLength), never silently.
+//
 // Transport only: the provider lookup, the hard cap and the human-facing
 // failure outcomes live above the seam in the consumer. This engine throws
 // and lets the caller decide.
 
 public sealed class ClaudeEngine : IGenerationEngine
 {
-    // The rewrite's default: a rewrite is never longer than its input, but the
-    // cap must still leave room for a long dictation: 16 K output tokens
-    // covers an hour of speech. A request may name its own cap.
-    const int DefaultMaxOutputTokens = 16_000;
+    // The output cap of every current Claude model in Anthropic's model table
+    // (2026-11), used when the Models API lookup of a model's own cap fails.
+    const int FallbackMaxOutputTokens = 128_000;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _outputCaps = new();
 
     // Public so the consumer that words the failure for the user can tell a
     // missing key from any other InvalidOperationException by exact match.
@@ -66,13 +73,52 @@ public sealed class ClaudeEngine : IGenerationEngine
         DeckleLlmSource.Log.GenerationStartedDetail(
             request.UserText.Length, request.Model, request.Label, "claude", reasoning.Detail);
 
-        MessageCreateParams parameters = BuildParameters(request, reasoning);
+        int maxTokens = request.MaxOutputTokens ?? ModelOutputCap(client, request.Model, cancellationToken);
+        MessageCreateParams parameters = BuildParameters(request, reasoning, maxTokens);
 
-        Message response;
+        var text = new System.Text.StringBuilder();
+        string? stopReason = null;
+        // Compared on the SDK's typed value, as before streaming: its text
+        // form is JSON and carries quotes ("\"max_tokens\"").
+        bool refused = false, stoppedForLength = false;
+        int promptTokens = 0, evalTokens = 0, cacheWriteTokens = 0, cacheReadTokens = 0;
         try
         {
-            response = client.Messages.Create(parameters, cancellationToken: cancellationToken)
-                .GetAwaiter().GetResult();
+            // Consumed to the end on this background thread, one event at a time.
+            var events = client.Messages.CreateStreaming(parameters, cancellationToken: cancellationToken)
+                .GetAsyncEnumerator(cancellationToken);
+            try
+            {
+                while (events.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                {
+                    RawMessageStreamEvent e = events.Current;
+                    if (e.TryPickStart(out var start))
+                    {
+                        promptTokens     = (int)start.Message.Usage.InputTokens;
+                        cacheWriteTokens = (int)(start.Message.Usage.CacheCreationInputTokens ?? 0);
+                        cacheReadTokens  = (int)(start.Message.Usage.CacheReadInputTokens ?? 0);
+                    }
+                    else if (e.TryPickContentBlockDelta(out var blockDelta))
+                    {
+                        if (blockDelta.Delta.TryPickText(out var textDelta))
+                            text.Append(textDelta.Text);
+                    }
+                    else if (e.TryPickDelta(out var messageDelta))
+                    {
+                        if (messageDelta.Delta.StopReason is { } reason)
+                        {
+                            stopReason       = $"{reason}";
+                            refused          = reason == "refusal";
+                            stoppedForLength = reason == "max_tokens";
+                        }
+                        evalTokens = (int)messageDelta.Usage.OutputTokens;
+                    }
+                }
+            }
+            finally
+            {
+                events.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
         }
         catch (AnthropicApiException ex)
         {
@@ -84,20 +130,8 @@ public sealed class ClaudeEngine : IGenerationEngine
             throw new HttpRequestException(ex.Message, inner: ex, statusCode: ex.StatusCode);
         }
 
-        if (response.StopReason == "refusal")
+        if (refused)
             throw new InvalidOperationException(RefusalMessage);
-
-        var text = new System.Text.StringBuilder();
-        foreach (var block in response.Content)
-        {
-            if (block.TryPickText(out TextBlock? textBlock))
-                text.Append(textBlock.Text);
-        }
-
-        int promptTokens     = (int)response.Usage.InputTokens;
-        int evalTokens       = (int)response.Usage.OutputTokens;
-        int cacheWriteTokens = (int)(response.Usage.CacheCreationInputTokens ?? 0);
-        int cacheReadTokens  = (int)(response.Usage.CacheReadInputTokens ?? 0);
 
         sw.Stop();
         string trimmed = text.ToString().Trim();
@@ -106,7 +140,7 @@ public sealed class ClaudeEngine : IGenerationEngine
         // Messages API reports no load or prompt-evaluation timing.
         DeckleLlmSource.Log.GenerationResponseDetail(
             sw.ElapsedMilliseconds, request.UserText.Length, trimmed.Length, request.Label,
-            0, 0, sw.ElapsedMilliseconds, promptTokens, evalTokens, $"{response.StopReason}",
+            0, 0, sw.ElapsedMilliseconds, promptTokens, evalTokens, stopReason ?? "",
             cacheWriteTokens, cacheReadTokens);
 
         return new GenerationResult(
@@ -118,17 +152,39 @@ public sealed class ClaudeEngine : IGenerationEngine
             PromptTokens: promptTokens,
             EvalTokens:   evalTokens,
             CacheWriteTokens: cacheWriteTokens,
-            CacheReadTokens:  cacheReadTokens);
+            CacheReadTokens:  cacheReadTokens,
+            StoppedForLength: stoppedForLength);
+    }
+
+    // The model's own output cap, read once per model id from the Models API.
+    // A failed lookup (anything but cancellation) falls back to the cap of every
+    // current model and is not cached, so the next call asks again.
+    private long ModelOutputCapLookup(AnthropicClient client, string model, CancellationToken cancellationToken)
+        => client.Models.Retrieve(model, cancellationToken: cancellationToken).GetAwaiter().GetResult().MaxTokens ?? 0;
+
+    private int ModelOutputCap(AnthropicClient client, string model, CancellationToken cancellationToken)
+    {
+        if (_outputCaps.TryGetValue(model, out int cached)) return cached;
+        try
+        {
+            long cap = ModelOutputCapLookup(client, model, cancellationToken);
+            if (cap <= 0) return FallbackMaxOutputTokens;
+            return _outputCaps[model] = (int)Math.Min(cap, int.MaxValue);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return FallbackMaxOutputTokens;
+        }
     }
 
     // The request as the Messages API receives it. Apart from Generate so a
     // test can read where the cache marker sits without a network call.
-    internal static MessageCreateParams BuildParameters(GenerationRequest request, ClaudeReasoning reasoning)
+    internal static MessageCreateParams BuildParameters(GenerationRequest request, ClaudeReasoning reasoning, int maxTokens)
     {
         var parameters = new MessageCreateParams
         {
             Model = request.Model,
-            MaxTokens = request.MaxOutputTokens ?? DefaultMaxOutputTokens,
+            MaxTokens = maxTokens,
             System = request.SystemPrompt,
             OutputConfig = new OutputConfig { Effort = reasoning.Effort },
             Messages = [new() { Role = Role.User, Content = request.UserText }],
@@ -227,7 +283,7 @@ public sealed class ClaudeEngine : IGenerationEngine
         {
             if (_client is null || _clientKey != key)
             {
-                _client = new AnthropicClient { ApiKey = key };
+                _client = new AnthropicClient { ApiKey = key, Timeout = GenerationDeadline.HardCap };
                 _clientKey = key;
             }
             return _client;

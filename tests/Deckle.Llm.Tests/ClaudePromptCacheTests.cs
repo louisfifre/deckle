@@ -14,7 +14,7 @@ public sealed class ClaudePromptCacheTests
     {
         var request = new GenerationRequest(
             Model: "claude-sonnet-5-5", SystemPrompt: "prompt", UserText: "text", Label: "test", Cache: scope);
-        return ClaudeEngine.BuildParameters(request, ClaudeEngine.ReasoningFor(request.Model, request.Reasoning));
+        return ClaudeEngine.BuildParameters(request, ClaudeEngine.ReasoningFor(request.Model, request.Reasoning), 1_000);
     }
 
     [Fact]

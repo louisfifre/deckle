@@ -166,6 +166,14 @@
     <value>Over {0} min. Raw transcript copied.</value>
     <comment>{0} is the hard time cap in minutes.</comment>
   </data>
+  <data name="RewriteCut_Title" xml:space="preserve">
+    <value>The rewrite is cut</value>
+    <comment>Title of the overlay card shown when the model stopped a transcript rewrite at its length cap.</comment>
+  </data>
+  <data name="RewriteCut_Body" xml:space="preserve">
+    <value>The model stopped before the end of the text, so the end of the rewrite is missing.</value>
+    <comment>Body of the overlay card shown when the model stopped a transcript rewrite at its length cap.</comment>
+  </data>
 
   <!-- ─── Consent dialogs ────────────────────────────────────────────
        Opt-in prompts for local data capture. Each dialog follows the
