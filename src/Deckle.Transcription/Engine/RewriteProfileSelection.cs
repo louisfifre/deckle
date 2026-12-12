@@ -9,7 +9,7 @@ namespace Deckle.Transcription;
 //
 // Forced: a profile whose own shortcut started the take. It rewrites the
 // whole raw text at Stop, whatever the length and the steps, and even with
-// rewriting switched off: the press asked for that rewrite.
+// "Rewrite dictations" off: the press asked for that rewrite.
 //
 // Steps: in order, each with where it starts, its profile (null when the one
 // it names no longer exists: the step is then skipped) and its block size.
@@ -95,7 +95,7 @@ internal static class RewriteProfileSelection
             return new RewriteStepPlan(forced, []);
 
         DictationRewriteSettings? dictation = settings.Dictation;
-        if (!settings.Enabled || dictation is not { Enabled: true } || dictation.Steps is not { Count: > 0 } steps)
+        if (dictation is not { Enabled: true } || dictation.Steps is not { Count: > 0 } steps)
             return RewriteStepPlan.None;
 
         var planned = new List<PlannedStep>(steps.Count);

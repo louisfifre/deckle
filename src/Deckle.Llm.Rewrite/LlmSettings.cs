@@ -112,8 +112,9 @@ public sealed class DictationRewriteSettings
     public const int MaxBlockChars = 12000;
     public const int DefaultBlockChars = 600;
 
-    // "Rewrite dictations". Off, a dictation arrives as said; a profile's own
-    // shortcut still rewrites (RewriteProfile.HotkeyEnabled).
+    // "Rewrite dictations", the first switch of the Rewriting page. Off, a
+    // dictation arrives as said; a profile's own shortcut still rewrites
+    // (RewriteProfile.HotkeyEnabled).
     public bool Enabled { get; set; }
 
     // "Rewrite while I speak", for the whole list of steps. On, the highest
@@ -167,7 +168,13 @@ public sealed class DictationRewriteSettings
 
 public sealed class LlmSettings
 {
-    public bool Enabled { get; set; } = true;
+    // The old master switch of the Rewriting page, read once from a file
+    // written before it went (2026-12-11): each kind of text now has its own
+    // switch, "Rewrite dictations" here and "Rewrite typed text" in
+    // Autocorrect. The normalizer folds an "off" into "Rewrite dictations"
+    // (FoldMasterSwitch) and clears it, so it is never written again.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Enabled { get; set; }
 
     // The steps that choose the profile of a dictation and its moment.
     public DictationRewriteSettings Dictation { get; set; } = new();

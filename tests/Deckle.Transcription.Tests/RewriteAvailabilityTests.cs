@@ -16,18 +16,18 @@ public sealed class RewriteAvailabilityTests
             () =>
             {
                 reads++;
-                return new LlmSettings { Enabled = true };
+                return new LlmSettings { Dictation = { Enabled = true } };
             });
 
         Assert.Equal(0, reads);
-        Assert.False(settings.Enabled);
+        Assert.False(settings.Dictation.Enabled);
         Assert.Empty(settings.Profiles);
     }
 
     [Fact]
     public void PresenceReturnsTheLiveSettingsInstance()
     {
-        var live = new LlmSettings { Enabled = true };
+        var live = new LlmSettings();
 
         LlmSettings settings = RewriteAvailability.Settings(true, () => live);
 

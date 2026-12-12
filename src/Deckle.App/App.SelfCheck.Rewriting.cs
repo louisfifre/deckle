@@ -16,10 +16,9 @@ namespace Deckle.App;
 // never be seen by a review pass. So the run writes example settings of the
 // dictation steps (specs/dictation/deckle-dictation.md) into its own root
 // before the walk, with "Rewrite while I speak" on, which the walk
-// photographs with the steps' fold closed; then it photographs the page with
-// the fold open (settings-llm-open), and again with the mode off after two
-// gestures on the steps (settings-llm-at-stop): the first step removed, then
-// a step added. Only this run's root is written, never the maintainer's.
+// photographs; then it photographs the page again (settings-llm-open), and
+// with the mode off after two gestures on the steps (settings-llm-at-stop):
+// the first step removed, then a step added. Only this run's root is written, never the maintainer's.
 public partial class App
 {
     // The spec's example: a first step from 1,000 in blocks of 600, a second

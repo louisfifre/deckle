@@ -8,5 +8,5 @@ public static class RewriteAvailability
     public static LlmSettings Settings(bool present, Func<LlmSettings> current) =>
         present
             ? current()
-            : new LlmSettings { Enabled = false, Profiles = [] };
+            : new LlmSettings { Profiles = [] };
 }
