@@ -3073,6 +3073,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ApiFailureIncidentTests.cs
 │   │   ├── AssemblyInfo.cs
 │   │   ├── BackendEndpointTrustTests.cs
+│   │   ├── BackendHealthProbeLogTests.cs
 │   │   ├── BackendListenerOwnerTests.cs
 │   │   ├── BackendOwnerPathTests.cs
 │   │   ├── BackendProviderStoreBugNotes.md

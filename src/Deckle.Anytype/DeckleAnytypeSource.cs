@@ -386,7 +386,8 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     }
 
     // reason: ok, http_status, timeout, refused or unreachable. Status 0 marks
-    // "no HTTP response"; the reason says why there was none.
+    // "no HTTP response"; the reason says why there was none. The probe writes
+    // it when its outcome changes, not at every probe (BackendHealthProbe).
     [Event(EvtBackendHealthProbed,
            Level = EventLevel.Verbose,
            Keywords = Lifecycle,
