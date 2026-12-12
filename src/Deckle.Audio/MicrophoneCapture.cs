@@ -280,14 +280,15 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 _                   => "stop_requested",
             }, totalSec, workId);
 
-        if (host.RetainsAudio && OperationalLogAdmission.IsScopedDetailEnabled(
+        if (host.RetainsAudio && OperationalLogAdmission.IsScopedSummaryEnabled(
                 OperationalLogActivity.Transcription,
                 DeckleAudioSource.Log,
                 EventLevel.Verbose,
                 (EventKeywords)Keywords.Capture))
         {
-            // Full-buffer aggregate exists only for the operational detail.
-            // Refuse it before the O(n) pass when details are disabled.
+            // The take's capture figures are its summary, gated as the event
+            // itself is. The full-buffer pass runs once per take, and only
+            // when that summary is admitted.
             double aggSumSq = 0;
             double aggPeak  = 0;
             for (int i = 0; i < pcm.Length; i++)

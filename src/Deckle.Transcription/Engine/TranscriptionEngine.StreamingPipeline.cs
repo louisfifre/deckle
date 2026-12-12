@@ -235,7 +235,9 @@ public sealed partial class TranscriptionEngine
         RaiseStatus(StatusPhase.Transcribing, Loc.Get("Status_Transcribing"));
 
         DeckleWhispSource.Log.StreamingDrained();
-        if (OperationalLogAdmission.IsDetailEnabled(
+        // The take's utterance totals are its summary: gated as the event
+        // itself is, or the Summary verbosity would never write them.
+        if (OperationalLogAdmission.IsSummaryEnabled(
                 OperationalLogActivity.Transcription,
                 DeckleWhispSource.Log,
                 EventLevel.Verbose,
