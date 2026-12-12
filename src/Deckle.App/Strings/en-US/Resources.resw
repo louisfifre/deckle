@@ -1687,4 +1687,10 @@
   <data name="Key_Escape" xml:space="preserve">
     <value>Esc</value>
   </data>
+  <data name="Picture_Unreadable_Format" xml:space="preserve">
+    <value>{0} cannot be shown: the file cannot be read, or it is damaged, or Deckle Viewer does not read its format.</value>
+  </data>
+  <data name="Viewer_NoFile" xml:space="preserve">
+    <value>Open an image with Deckle Viewer to see it here.</value>
+  </data>
 </root>
