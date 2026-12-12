@@ -16,7 +16,6 @@ public sealed class SummaryTagTests
     [InlineData(nameof(DeckleWhispSource.PipelineOutputs))]
     [InlineData(nameof(DeckleWhispSource.StopWait))]
     [InlineData(nameof(DeckleWhispSource.StreamingDrainedDetail))]
-    [InlineData(nameof(DeckleWhispSource.StreamingHeartbeat))]
     public void ATakeSummaryCarriesTheSummaryTag(string eventName)
     {
         MethodInfo method = typeof(DeckleWhispSource).GetMethod(eventName)!;

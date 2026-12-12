@@ -119,17 +119,19 @@ public sealed partial class DeckleWhispSource
     }
 
     // Once per second during streaming capture, instead of one event per frame:
-    // the take's heartbeat, so the Summary verbosity admits it. rms_dbfs is the
-    // energy mean of the second and rms_max_dbfs its loudest 50 ms frame; state
-    // is the segmenter's at the tick. A table row (DictationTableTemplateTests).
+    // per-step detail, admitted by Details only. As a summary it wrote one line
+    // per second of every take into the always-on log, most of that file; the
+    // take's summary is its totals, StreamingDrainedDetail and the capture's
+    // CaptureCompleted. rms_dbfs is the energy mean of the second and
+    // rms_max_dbfs its loudest 50 ms frame; state is the segmenter's at the
+    // tick. A table row (DictationTableTemplateTests).
     [Event(EvtStreamingHeartbeat,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,
-           Tags = ObservationTags.Summary,
            Message = "state={0,-8} | rms_dbfs={1,6:F1} | rms_max_dbfs={2,6:F1} | utterance_ms={3,6} | hangover_required_ms={4,5} | backlog={5,3} | emitted={6,3} | recording_s={7,5}")]
     public void StreamingHeartbeat(string state, double rms_dbfs, double rms_max_dbfs, int utterance_ms, int hangover_required_ms, int backlog, int emitted, int recording_s)
     {
-        if (OperationalLogAdmission.IsSummaryEnabled(
+        if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Heartbeat))
             WriteEvent(EvtStreamingHeartbeat, state, rms_dbfs, rms_max_dbfs, utterance_ms, hangover_required_ms, backlog, emitted, recording_s);

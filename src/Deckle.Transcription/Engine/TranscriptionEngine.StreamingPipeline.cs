@@ -89,7 +89,7 @@ public sealed partial class TranscriptionEngine
                 HotLoops.WhispStreamingHeartbeat.Tick();
             }
 
-            if (!OperationalLogAdmission.IsSummaryEnabled(
+            if (!OperationalLogAdmission.IsDetailEnabled(
                     OperationalLogActivity.Transcription,
                     DeckleWhispSource.Log,
                     EventLevel.Verbose,

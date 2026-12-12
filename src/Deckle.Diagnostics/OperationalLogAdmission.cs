@@ -23,9 +23,10 @@ public enum OperationalLogActivity
 //   Summary   plus one record per unit of work or per period: a take's
 //             figures, a loop's heartbeat or rollup. A loop never writes one
 //             line per frame at any value; a frame-by-frame series is a
-//             telemetry dataset.
-//   Details   plus the per-step detail: per utterance, per segment, per push,
-//             per probe.
+//             telemetry dataset. A record per second is not a summary: it
+//             fills the always-on log for as long as the work lasts.
+//   Details   plus the per-step detail: per second, per utterance, per
+//             segment, per push, per probe.
 public enum OperationalLogVerbosity
 {
     Off,
