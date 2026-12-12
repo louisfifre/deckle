@@ -11,13 +11,17 @@ public enum SearchRoute
     // (its x-cmdpal:// links run a command or a settings page, after a
     // confirmation), so the app does not open it itself.
     CommandPalette,
+    // The probe threw: nothing is known. The panel makes the same offer as
+    // for InstallPowerToys, but does not claim the palette is absent.
+    CouldNotCheck,
 }
 
 public static class SearchRouting
 {
-    // A probe that fails reads as absent: offering PowerToys' page costs the
-    // person one look at the Store, while a shortcut that does nothing would
-    // leave them with no way to search.
+    // A probe that fails is its own route: the offer of PowerToys' page stays
+    // (it costs the person one look at the Store, while a shortcut that does
+    // nothing would leave them with no way to search), but the panel must not
+    // say "not installed" about something it could not check.
     public static SearchRoute Choose(ICommandPaletteProbe probe)
     {
         SearchRoute route;
@@ -28,9 +32,14 @@ public static class SearchRouting
         catch (Exception ex)
         {
             DeckleFoldersSource.Log.CommandPaletteProbeFailed(ex.GetType().Name);
-            route = SearchRoute.InstallPowerToys;
+            route = SearchRoute.CouldNotCheck;
         }
-        DeckleFoldersSource.Log.SearchRouted(route == SearchRoute.CommandPalette ? "command-palette" : "install-powertoys");
+        DeckleFoldersSource.Log.SearchRouted(route switch
+        {
+            SearchRoute.CommandPalette => "command-palette",
+            SearchRoute.CouldNotCheck => "could-not-check",
+            _ => "install-powertoys",
+        });
         return route;
     }
 }

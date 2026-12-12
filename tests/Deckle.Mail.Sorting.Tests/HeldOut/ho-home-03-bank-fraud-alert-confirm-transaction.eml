@@ -1,0 +1,26 @@
+Return-Path: <alertes@mail.banque-horizon.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.banque-horizon.example.net; dkim=pass header.d=banque-horizon.example.net; dmarc=pass header.from=banque-horizon.example.net
+From: Banque Horizon <alertes@mail.banque-horizon.example.net>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?B?T3DDqXJhdGlvbiDDoCBjb25maXJtZXIgYXZhbnQgMjBoMDA=?=
+Date: Wed, 2 Dec 2026 09:12:00 +0100
+Message-ID: <fraud-alert-5520817@mail.banque-horizon.example.net>
+Auto-Submitted: auto-generated
+X-Mailer: HorizonAlert 4.2
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: base64
+
+Qm9uam91ciBDYW1pbGxlIE1hcnRpbiwKClVuZSBvcMOpcmF0aW9uIHBhciBjYXJ0ZSBhIMOpdMOp
+IGTDqXRlY3TDqWUgc3VyIHZvdHJlIGNvbXB0ZSBldCBub3VzIHNlbWJsZSBpbmhhYml0dWVsbGUg
+OgoKICBNb250YW50IDogMzg5LDkwIEVVUgogIENvbW1lcsOnYW50IDogRUxFQ1RST1pPTkUgT05M
+SU5FIChMaXNib25uZSkKICBEYXRlIDogMWVyIGTDqWNlbWJyZSAyMDI2LCAyMWg0NwoKUG91ciB2
+b3RyZSBzw6ljdXJpdMOpLCBjZXR0ZSBvcMOpcmF0aW9uIGVzdCBtaXNlIGVuIGF0dGVudGUuIE1l
+cmNpIGRlIGxhIGNvbmZpcm1lciBvdSBkZSBsYSByZWZ1c2VyIGF2YW50IGNlIHNvaXIgMjBoMDAg
+ZGVwdWlzIGwnYXBwbGljYXRpb24gQmFucXVlIEhvcml6b24gKHJ1YnJpcXVlIMKrIEFsZXJ0ZXMg
+wrspIG91IGVuIGFwcGVsYW50IGxlIDAxIDk5IDAwIDEyIDM0IChhcHBlbCBncmF0dWl0LCA3ai83
+KS4KClNhbnMgcsOpcG9uc2UgZGUgdm90cmUgcGFydCwgdm90cmUgY2FydGUgcG91cnJhIMOqdHJl
+IGJsb3F1w6llIHBhciBwcsOpY2F1dGlvbi4KCk5vdXMgbmUgdm91cyBkZW1hbmRvbnMgamFtYWlz
+IHZvdHJlIGNvZGUgY29uZmlkZW50aWVsIG5pIHZvcyBpZGVudGlmaWFudHMgcGFyIGUtbWFpbC4K
+CkJhbnF1ZSBIb3Jpem9uIC0gU8OpY3VyaXTDqSBkZXMgcGFpZW1lbnRzCg==

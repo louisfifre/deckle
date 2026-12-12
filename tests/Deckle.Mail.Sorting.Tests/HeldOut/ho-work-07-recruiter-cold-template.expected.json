@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "recruiter",
+  "why": "A templated cold recruiter message with opt-out headers: personal tone but optional, mass-sent offer.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["opportunity", "designer", "recruiter"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "Senior UX Designer for one of our"
+  }
+}

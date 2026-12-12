@@ -101,6 +101,34 @@ public class SelfCheckTests
         Assert.Empty(report.Failures);
     }
 
+    [Fact]
+    [Trait("Category", "unit")]
+    public void Verdict_IsVoidWhenASurfaceHoldsAValueThatCannotBeTrue()
+    {
+        SelfCheckReport report = PassingReport();
+        report.Surfaces[1] = report.Surfaces[1] with
+        {
+            Void = "the system's capture is one colour (#FFFFFF) on 99.99 % of its interior, a value that cannot be true",
+        };
+
+        report.Judge();
+
+        Assert.Equal("void", report.Outcome);
+        Assert.Contains(report.Failures, f => f.StartsWith("log: void: ") && f.Contains("#FFFFFF"));
+    }
+
+    [Fact]
+    [Trait("Category", "unit")]
+    public void Verdict_IsFailedNotVoidWhenAFailureComesWithoutAVoidSurface()
+    {
+        SelfCheckReport report = PassingReport();
+        report.Completed = false;
+
+        report.Judge();
+
+        Assert.Equal("failed", report.Outcome);
+    }
+
     // ── The bench's figures ──────────────────────────────────────────────────
 
     // A machine without the runtime or a model is a fact about it: the take the

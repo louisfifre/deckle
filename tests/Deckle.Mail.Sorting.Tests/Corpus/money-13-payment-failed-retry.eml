@@ -1,0 +1,30 @@
+Return-Path: <bounce@mail.vaultly.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.vaultly.example.com; dkim=pass header.d=mail.vaultly.example.com; dmarc=pass header.from=mail.vaultly.example.com
+From: Vaultly Support <support@mail.vaultly.example.com>
+To: Camille Martin <camille@example.com>
+Subject: Payment failed - retry before 6 December
+Date: Wed, 2 Dec 2026 12:48:09 +0100
+Message-ID: <money-13-payment-failed-retry@mail.vaultly.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+We could not process your last payment of 19.00 USD for your Vaultly accoun=
+t (attempt 1 of 3). The bank answered: "insufficient funds or card declined=
+".
+
+Please retry the payment before 6 December 2026, 23:59 (Paris time), from y=
+our billing page:
+https://app.vaultly.example.com/billing/retry
+
+After that date your account will be suspended and your stored items will b=
+e frozen.
+
+For your safety, we will never ask for your password or recovery phrase by =
+email. This message was sent to the address on your account.
+
+Vaultly Support
+Ticket: VL-662031

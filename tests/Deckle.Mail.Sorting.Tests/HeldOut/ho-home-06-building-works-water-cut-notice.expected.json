@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "housing",
+  "why": "Building works notice sent to a group address (owner in Bcc): water off on a stated date, asks nothing but changes her day.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["coupure", "eau", "travaux"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "L'eau sera coupée dans tout l'immeuble"
+  }
+}

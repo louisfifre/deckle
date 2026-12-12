@@ -228,6 +228,10 @@ public sealed class McpHttpHost : IAsyncDisposable
             return;
         }
 
+        // Refused on the announced length, the body unread: Kestrel then closes
+        // the connection rather than drain it. A client still streaming that
+        // body may read a reset instead of this 413; only one that awaits
+        // 100-continue is sure to see it (McpHostBugNotes.md).
         if (context.Request.ContentLength is > MaxRequestBodyBytes)
         {
             Reject("body-too-large", StatusCodes.Status413PayloadTooLarge);

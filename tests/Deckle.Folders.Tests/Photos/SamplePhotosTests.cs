@@ -4,7 +4,7 @@ namespace Deckle.Folders.Tests;
 
 // The self-check's shoot must read as a shoot: photos the tool lists, with
 // the capture data the panel shows, and one scan that holds none.
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class SamplePhotosTests
 {
@@ -15,7 +15,8 @@ public sealed class SamplePhotosTests
         string shoot = SamplePhotos.Write(scratch.Path);
 
         PhotoFolderResult listing = PhotoFolder.List(shoot);
-        Assert.Equal(SamplePhotos.Names.Count, listing.Photos.Count);
+        Assert.Equal(SamplePhotos.Names.Count + 1, listing.Photos.Count);
+        Assert.Equal([SamplePhotos.VideoName], listing.Photos.Where(p => p.IsVideo).Select(p => p.Name));
         Assert.Equal(2, listing.Photos.Count(p => p.IsRaw));
 
         CaptureReading first = CaptureDataReader.Read(Path.Combine(shoot, "DSC_0201.JPG"));
@@ -27,6 +28,18 @@ public sealed class SamplePhotosTests
         CaptureReading raw = CaptureDataReader.Read(Path.Combine(shoot, "DSC_0217.NEF"));
         Assert.True(raw.Succeeded);
         Assert.Equal(400, raw.Data.Iso);
+    }
+
+    [Fact]
+    public void TheSampleVideoIsAnAviWhoseSizesAddUp()
+    {
+        using var scratch = new ScratchFolder();
+        string shoot = SamplePhotos.Write(scratch.Path);
+        byte[] bytes = File.ReadAllBytes(Path.Combine(shoot, SamplePhotos.VideoName));
+
+        Assert.Equal("RIFF"u8.ToArray(), bytes[..4]);
+        Assert.Equal("AVI "u8.ToArray(), bytes[8..12]);
+        Assert.Equal(bytes.Length - 8, BitConverter.ToInt32(bytes, 4));
     }
 
     [Fact]

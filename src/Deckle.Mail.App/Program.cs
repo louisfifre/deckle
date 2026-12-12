@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Hosting;
 
 namespace Deckle.Mail.App;
 
@@ -14,6 +15,9 @@ public static class Program
     static void Main()
     {
         AppIdentity.Use(AppIdentity.Create(AppId));
+        // A build staged by deploy-prod.ps1 takes this folder's place before
+        // anything opens: the helper swaps it in and starts it (StagedUpdate).
+        if (StagedUpdate.TryHandOff()) return;
 
         global::WinRT.ComWrappersSupport.InitializeComWrappers();
         global::Microsoft.UI.Xaml.Application.Start((p) =>

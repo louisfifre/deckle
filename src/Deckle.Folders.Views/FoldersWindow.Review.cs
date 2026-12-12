@@ -13,6 +13,10 @@ public sealed partial class FoldersWindow
 
     public bool HasAddedFolders => _folders.Folders.Count > 0;
 
+    // The name of the folder the window shows, for a step that checks a click
+    // opened one.
+    public string? CurrentFolderNameForReview => Place is null ? null : System.IO.Path.GetFileName(Place.Path);
+
     public IReadOnlyList<string> ToolIds => [.. _tools.Select(t => t.Id)];
 
     public async Task AddFolderForReviewAsync(string path)
@@ -20,6 +24,15 @@ public sealed partial class FoldersWindow
         LastToolFailure = null;
         await AddAndOpen(path);
         ThrowIfToolFailed("files");
+    }
+
+    // A drop on the empty state of these items, files and folders alike, as
+    // the drop handler takes it once it has read them; true when the "Only
+    // folders can be added" message is shown afterwards.
+    public async Task<bool> DropForReviewAsync(params string[] paths)
+    {
+        await AddDroppedAsync([.. paths.Where(Directory.Exists)], paths.Length);
+        return DropFoldersOnly.Visibility == Visibility.Visible;
     }
 
     public async Task ShowToolForReviewAsync(string toolId)
@@ -48,6 +61,9 @@ public sealed partial class FoldersWindow
         await ShowCurrentToolAsync();
     }
 
+    // The titles of the sections the details panel holds now, top to bottom.
+    internal IReadOnlyList<string> DetailsSectionTitlesForReview() => DetailsSheet.SectionTitles(DetailsHost.Content as UIElement);
+
     // The details toggle as a click sets it.
     public void SetDetailsOnForReview(bool on)
     {
@@ -75,8 +91,11 @@ public sealed partial class FoldersWindow
         await NavigateTo(place);
     }
 
-    // The address field's full form as a click on it opens it, and a chevron's
-    // list in it, by the index of the segment it follows.
+    // Whether the address field shows the whole path now; its full form as a
+    // click on a narrow window's field opens it; and a chevron's list in it,
+    // by the index of the segment it follows.
+    public bool AddressShowsFullPathForReview => Address.IsFull;
+
     public bool OpenAddressFullForReview()
     {
         Address.OpenFull();

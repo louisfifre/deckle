@@ -7,7 +7,7 @@ namespace Deckle.Folders.Tests;
 
 // The Sizes engine on folders made for each test: totals, links, unreadable
 // folders, cancelling, running again, the heaviest files and moving down.
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class SizeScanTests
 {
@@ -42,6 +42,33 @@ public sealed class SizeScanTests
         Assert.Equal(0, report.UnreadableFolders);
     }
 
+    // A folder of thousands of small files (the sizes list must stay usable on
+    // one): the totals of every level add up exactly, and the scan reports each
+    // folder once, whatever the number of workers.
+    [Fact]
+    public async Task AGeneratedTreeOfThousandsOfSmallFilesAddsUpExactly()
+    {
+        using var scratch = new ScratchFolder();
+        const int looseFiles = 3000;
+        const int folders = 20;
+        const int filesPerFolder = 150;
+        for (int i = 0; i < looseFiles; i++) scratch.File(Bytes(1 + i % 7), $"loose{i:D5}.txt");
+        long loose = Enumerable.Range(0, looseFiles).Sum(i => (long)(1 + i % 7));
+        for (int f = 0; f < folders; f++)
+            for (int i = 0; i < filesPerFolder; i++) scratch.File(Bytes(3), $"Folder{f:D2}", i % 2 == 0 ? "a" : "b", $"f{i:D3}.bin");
+        long perFolder = filesPerFolder * 3L;
+
+        SizeReport report = await ScanAsync(scratch.Path);
+
+        Assert.Equal(SizeScanState.Completed, report.State);
+        Assert.Equal(looseFiles, report.LooseFileCount);
+        Assert.Equal(loose, report.LooseFilesBytes);
+        Assert.Equal(folders, report.Folders.Count);
+        Assert.All(report.Folders, f => Assert.Equal(perFolder, f.Bytes));
+        Assert.Equal(loose + folders * perFolder, report.TotalBytes);
+        Assert.Equal(report.Folders.Count, report.MeasuredFolders);
+    }
+
     [Fact]
     public async Task HiddenAndSystemFilesCountBecauseTheyTakeRoomOnTheDisk()
     {
@@ -68,7 +95,48 @@ public sealed class SizeScanTests
         Assert.Equal(1000, report.TotalBytes);
         Assert.DoesNotContain(report.Folders, f => f.Name == "Link");
         Assert.Equal(1, scan.Progress.LinksSkipped);
+        Assert.Equal(1, report.LinksSkipped);
         Assert.Single(report.Heaviest);
+    }
+
+    // The cloud placeholders carry the recall attributes, which cannot be set
+    // by hand; FILE_ATTRIBUTE_OFFLINE can, and takes the same path in the reader.
+    [Fact]
+    [Trait("Category", "regression")]
+    public async Task AnOnlineOnlyFileIsNotCountedInTheSizesAndIsCountedApart()
+    {
+        using var scratch = new ScratchFolder();
+        scratch.File(Bytes(10), "Sub", "local.bin");
+        string cloud = scratch.File(Bytes(500), "Sub", "cloud.bin");
+        File.SetAttributes(cloud, FileAttributes.Offline);
+        string looseCloud = scratch.File(Bytes(300), "loose-cloud.bin");
+        File.SetAttributes(looseCloud, FileAttributes.Offline);
+
+        SizeReport report = await ScanAsync(scratch.Path);
+
+        Assert.Equal(10, report.TotalBytes);
+        Assert.Equal(0, report.LooseFilesBytes);
+        Assert.Equal(0, report.LooseFileCount);
+        Assert.Equal(["local.bin"], report.Heaviest.Select(f => f.Name));
+        Assert.Equal(2, report.OnlineOnlyFiles);
+        Assert.Equal(800, report.OnlineOnlyBytes);
+        SizeReport sub = report.ForFolder(Path.Combine(scratch.Path, "Sub"))!;
+        Assert.Equal(1, sub.OnlineOnlyFiles);
+        Assert.Equal(500, sub.OnlineOnlyBytes);
+    }
+
+    [Fact]
+    public async Task ASizesViewFollowsTheScanItLeftOnlyOnTheSamePlaceAndNotAfterARefresh()
+    {
+        using var scratch = new ScratchFolder();
+        scratch.File(Bytes(10), "a.bin");
+        SizeScan scan = SizeScan.Start(scratch.Path);
+        await scan.Completion.WaitAsync(Patience);
+
+        Assert.True(SizeReportReuse.Follows(scratch.Path, refresh: false, scan));
+        Assert.False(SizeReportReuse.Follows(scratch.Path, refresh: true, scan));
+        Assert.False(SizeReportReuse.Follows(Path.Combine(scratch.Path, "Other"), refresh: false, scan));
+        Assert.False(SizeReportReuse.Follows(scratch.Path, refresh: false, null));
     }
 
     [Fact]

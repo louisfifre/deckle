@@ -3,8 +3,8 @@ using System.Text;
 
 namespace Deckle.Inference.Onnx.Tests;
 
-// Writes the smallest valid ONNX model by hand (protobuf wire format): one Identity
-// node from input "x" to output "y" of a given element type and shape. It lets the
+// Writes the smallest valid ONNX model by hand (protobuf wire format): one node from
+// input "x" to output "y", an Identity of a given element type and shape. It lets the
 // session be tested on real graphs without a model file or a Python generator.
 // Field numbers come from onnx.proto (ModelProto, GraphProto, NodeProto,
 // ValueInfoProto, TypeProto.Tensor, TensorShapeProto).
@@ -16,17 +16,24 @@ internal static class IdentityModelFile
     public const int Float16 = 10;
 
     // A dimension is a fixed size, or -1 for a symbolic one named "n".
-    public static string Write(int elementType, params int[] dims)
+    public static string Write(int elementType, params int[] dims) =>
+        Save(Build("Identity", elementType, dims, elementType, dims));
+
+    // One ConstantOfShape node: "x" is an int64 [1] holding a length, "y" is that many float
+    // zeros. A tiny input makes a large output, so the only large buffer is the runtime's own.
+    public static string WriteZerosOfLength() => Save(Build("ConstantOfShape", Int64, [1], Float, [-1]));
+
+    private static string Save(byte[] model)
     {
         string path = Path.Combine(Path.GetTempPath(), $"deckle-identity-{Guid.NewGuid():N}.onnx");
-        File.WriteAllBytes(path, Build(elementType, dims));
+        File.WriteAllBytes(path, model);
         return path;
     }
 
-    private static byte[] Build(int elementType, int[] dims)
+    private static byte[] Build(string opType, int inputType, int[] inputDims, int outputType, int[] outputDims)
     {
-        byte[] node = Cat(Str(1, "x"), Str(2, "y"), Str(4, "Identity"));
-        byte[] graph = Cat(Msg(1, node), Str(2, "g"), Msg(11, ValueInfo("x", elementType, dims)), Msg(12, ValueInfo("y", elementType, dims)));
+        byte[] node = Cat(Str(1, "x"), Str(2, "y"), Str(4, opType));
+        byte[] graph = Cat(Msg(1, node), Str(2, "g"), Msg(11, ValueInfo("x", inputType, inputDims)), Msg(12, ValueInfo("y", outputType, outputDims)));
         byte[] opset = Cat(Str(1, ""), Varint(2, 13));
         return Cat(Varint(1, 8), Msg(8, opset), Msg(7, graph));
     }

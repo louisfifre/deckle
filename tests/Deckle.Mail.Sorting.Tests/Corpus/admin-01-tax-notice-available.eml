@@ -1,0 +1,40 @@
+Return-Path: <ne-pas-repondre@impots.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=impots.example.org; dkim=pass header.d=impots.example.org; dmarc=pass header.from=impots.example.org
+From: Direction des finances publiques (exemple) <ne-pas-repondre@impots.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Votre_avis_d=27imp=C3=B4t_est_disponible_dans_votre_espace_particu?=
+ =?utf-8?q?lier?=
+Date: Mon, 23 Nov 2026 08:12:40 +0100
+Message-ID: <admin-01-tax-notice-available@impots.example.org>
+Auto-Submitted: auto-generated
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Madame, Monsieur,
+
+Votre avis d'imp=C3=B4t sur le revenu 2026 est d=C3=A9sormais disponible da=
+ns votre espace particulier.
+
+Num=C3=A9ro d'avis : 26-0045871
+Montant =C3=A0 payer : 1 284 =E2=82=AC
+
+Le solde est =C3=A0 r=C3=A9gler au plus tard le 15 d=C3=A9cembre 2026, par =
+pr=C3=A9l=C3=A8vement =C3=A0 l'=C3=A9ch=C3=A9ance si vous avez opt=C3=A9 po=
+ur le pr=C3=A9l=C3=A8vement mensuel, sinon par paiement en ligne ou par vir=
+ement.
+
+Pour consulter et r=C3=A9gler votre avis :
+https://impots.example.org/espace-particulier/avis
+
+Vous disposez d'un d=C3=A9lai pour contester ; les modalit=C3=A9s figurent =
+sur l'avis.
+
+Cordialement,
+Le service des imp=C3=B4ts des particuliers
+
+--
+Ce message est envoy=C3=A9 automatiquement, merci de ne pas y r=C3=A9pondre=
+ directement.

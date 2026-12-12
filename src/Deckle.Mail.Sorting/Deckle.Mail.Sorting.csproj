@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sorting of Deckle Mail (specs/mail/deckle-mail.md): reads one raw mail
+       into the facts the deterministic core takes as given (Deckle.Mail), then asks
+       a model, through the seam of Deckle.Llm, what only a model can tell.
+       It reads no network: what it is given is all it sees. -->
+  <PropertyGroup>
+    <RootNamespace>Deckle.Mail.Sorting</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Deckle.Mail\Deckle.Mail.csproj" />
+    <ProjectReference Include="..\Deckle.Llm\Deckle.Llm.csproj" />
+    <PackageReference Include="MimeKit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deckle.Mail.Sorting.Tests" />
+  </ItemGroup>
+</Project>

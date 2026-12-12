@@ -1,0 +1,40 @@
+Return-Path: <billets@railo.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=railo.example.com; dkim=pass header.d=railo.example.com; dmarc=pass header.from=railo.example.com
+From: Railo <billets@railo.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Votre billet Paris-Lyon du 9 decembre - dossier RLQX7K
+Date: Mon, 30 Nov 2026 12:03:44 +0100
+Message-ID: <billet-RLQX7K-2026@railo.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="railo-mix-33"
+
+--railo-mix-33
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Votre réservation est confirmée. Votre billet est joint à ce message au format PDF ; il est aussi disponible dans l'application Railo.
+
+Dossier de voyage : RLQX7K
+
+Aller : mercredi 9 décembre 2026
+Paris Gare de Lyon 07h42 -> Lyon Part-Dieu 09h41
+Train 6603 - voiture 5, place 42 - 2de classe
+
+Total payé : 49,00 EUR
+
+Présentez le QR code du billet (sur téléphone ou imprimé) au contrôle. Échange et annulation possibles jusqu'à la veille du départ, selon conditions tarifaires.
+
+Bon voyage !
+Railo - SA au capital de 1 000 000 EUR - 5 rue de la Gare, 75010 Paris
+
+--railo-mix-33
+Content-Type: application/pdf; name="billet-RLQX7K.pdf"
+Content-Disposition: attachment; filename="billet-RLQX7K.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBiaWxsZXQ=
+
+--railo-mix-33--

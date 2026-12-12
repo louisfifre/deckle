@@ -1,0 +1,46 @@
+Return-Path: <bounce+8812@sign.docuseal.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=sign.docuseal.example.net; dkim=pass header.d=docuseal.example.net; dmarc=pass header.from=docuseal.example.net
+From: "Northwind Studio via SignDesk" <no-reply@docuseal.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Please sign: Freelance Services Agreement - Northwind Studio
+Date: Wed, 25 Nov 2026 11:05:31 +0100
+Message-ID: <envelope-5f2a91c4@docuseal.example.net>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_alt_5f2a91"
+
+--=_alt_5f2a91
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello Camille,
+
+Hannah Cole from Northwind Studio has sent you a document to review and sign.
+
+Document: Freelance Services Agreement (12 pages)
+Envelope ID: ENV-5F2A91C4
+
+REVIEW AND SIGN: https://sign.docuseal.example.net/s/5f2a91c4
+
+This request expires on December 4, 2026 at 18:00 (CET). After that date the
+document can no longer be signed and Northwind Studio will need to send a new one.
+
+Do not forward this email: the link is personal.
+
+SignDesk - 8 Quay Street, Dublin
+--=_alt_5f2a91
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<table width="600"><tr><td>
+<h2>Please sign</h2>
+<p>Hello Camille,</p>
+<p>Hannah Cole from Northwind Studio has sent you a document to review and sign.</p>
+<p>Document: Freelance Services Agreement (12 pages)<br>Envelope ID: ENV-5F2A91C4</p>
+<p><a href="https://sign.docuseal.example.net/s/5f2a91c4">REVIEW AND SIGN</a></p>
+<p>This request expires on December 4, 2026 at 18:00 (CET).</p>
+</td></tr></table>
+</body></html>
+--=_alt_5f2a91--

@@ -1,0 +1,30 @@
+Return-Path: <contact@caf.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=caf.example.org; dkim=pass header.d=caf.example.org; dmarc=pass header.from=caf.example.org
+From: Caisse d'allocations familiales du Val-Example <contact@caf.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Dossier_4829175_=3A_pi=C3=A8ce_justificative_=C3=A0_transmettre?=
+Date: Tue, 24 Nov 2026 10:31:05 +0100
+Message-ID: <admin-02-family-allowance-document@caf.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Pour poursuivre l'examen de votre dossier n=C2=B0 4829175, nous avons besoi=
+n d'un justificatif de domicile de moins de 3 mois.
+
+Merci de nous le transmettre avant le 10 d=C3=A9cembre 2026 depuis votre es=
+pace en ligne (rubrique =C2=AB Mes d=C3=A9marches =C2=BB, puis =C2=AB Envoy=
+er un document =C2=BB), ou par courrier =C3=A0 l'adresse ci-dessous.
+
+Sans r=C3=A9ponse de votre part =C3=A0 cette date, le versement de votre al=
+location pourra =C3=AAtre suspendu.
+
+Caisse d'allocations familiales du Val-Example
+BP 100 - 75000 Paris
+T=C3=A9l=C3=A9phone : 01 99 00 12 34 (du lundi au vendredi, 9h-16h)
+
+Cordialement,
+Votre conseiller

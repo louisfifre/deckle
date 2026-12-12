@@ -1,0 +1,31 @@
+Return-Path: <bounce@parisgestion.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=parisgestion.example.org; dkim=pass header.d=parisgestion.example.org; dmarc=pass header.from=parisgestion.example.org
+From: Agence Paris Gestion <locatif@parisgestion.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?R=C3=A9vision_de_votre_loyer_au_1er_janvier_2027?=
+Date: Mon, 30 Nov 2026 10:15:00 +0100
+Message-ID: <money-12-rent-increase-notice@parisgestion.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Madame,
+
+Conform=C3=A9ment =C3=A0 l'indice de r=C3=A9f=C3=A9rence des loyers publi=
+=C3=A9 par l'INSEE, nous vous informons que le loyer de votre logement situ=
+=C3=A9 12 rue des Exemples, 75011 Paris (bail n=C2=B0 B-2019-0457) sera r=
+=C3=A9vis=C3=A9 =C3=A0 compter du 1er janvier 2027.
+
+Ancien loyer hors charges : 912,00 =E2=82=AC
+Nouveau loyer hors charges : 925,50 =E2=82=AC
+Charges : inchang=C3=A9es (110,00 =E2=82=AC)
+
+Cette r=C3=A9vision est appliqu=C3=A9e de plein droit ; elle ne n=C3=A9cess=
+ite aucune r=C3=A9ponse de votre part. Merci d'ajuster votre ordre de virem=
+ent permanent =C3=A0 partir de l'=C3=A9ch=C3=A9ance de janvier.
+
+Veuillez agr=C3=A9er, Madame, nos salutations distingu=C3=A9es.
+
+Agence Paris Gestion =E2=80=94 Service locatif
+Agence Paris Gestion, 8 rue du Test, 75003 Paris. 01 99 00 45 67

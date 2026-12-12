@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "thread",
+  "why": "Inline answers interleaved with quoted questions; the only request to Camille (choose a train and tell Tom by Friday) sits in the middle of answer 3.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-27", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["train", "lille", "departure"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Which departure you prefer"
+  }
+}

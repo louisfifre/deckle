@@ -1,0 +1,27 @@
+Return-Path: <loans@library.exampleton.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=library.exampleton.example.org; dkim=pass header.d=library.exampleton.example.org; dmarc=pass header.from=library.exampleton.example.org
+From: Exampleton Public Library <loans@library.exampleton.example.org>
+To: Camille Martin <camille@example.com>
+Subject: Reminder: 1 item due in 3 days
+Date: Mon, 30 Nov 2026 07:30:00 +0100
+Message-ID: <admin-12-library-book-due@library.exampleton.example.org>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Dear Camille Martin,
+
+This is a friendly reminder that the following item is due back on Thursday=
+ 3 December 2026:
+
+  "The Quiet Orchard" by M. Ellison (barcode 31000284117)
+
+You can renew it online up to two times at https://library.exampleton.examp=
+le.org/account unless another reader has reserved it. Late items cost 0.30 =
+per day.
+
+Thank you,
+Exampleton Public Library
+Opening hours: Tue-Sat 10:00-18:00

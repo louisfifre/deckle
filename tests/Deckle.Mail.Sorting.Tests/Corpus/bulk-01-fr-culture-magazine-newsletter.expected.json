@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "newsletter",
+  "why": "A cultural magazine's weekly letter with full list headers must be set aside as a Newsletter.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Newsletter",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "pavé",
+    "lettre",
+    "reliure",
+    "cinéma"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "la couture à la main"
+  }
+}

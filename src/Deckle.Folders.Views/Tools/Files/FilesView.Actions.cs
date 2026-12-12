@@ -3,8 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// What the file tool asks of Windows for one item: open a file in its
-// application, show an item in File Explorer, send it to the Recycle Bin.
+// What the file tool asks of Windows for one item, from its menu: open a file
+// in its application, show an item in File Explorer, send it to the Recycle Bin.
 // Each runs off the UI thread, since the shell blocks, and says in a bar
 // above the list what Windows did not do, in a sentence that names the item.
 // What went as asked says nothing, as File Explorer says nothing.
@@ -14,21 +14,12 @@ namespace Deckle.Folders.Views;
 internal sealed partial class FilesView
 {
     private readonly IRecycleBin _bin;
-    private readonly IFileLauncher _launcher;
+    private IFileLauncher _launcher;
 
     // Rows whose item is on its way to the bin, so a second press on the same
     // row while the shell works asks for nothing more.
     private readonly HashSet<FileRow> _recycling = [];
 
-    private void OnRowShowInFolderClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is FileRow row) _ = ShowInFolderAsync(row);
-    }
-
-    private void OnRowRecycleClick(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is FileRow row) _ = RecycleAsync(row);
-    }
 
     private async Task OpenAsync(FileRow row)
     {
@@ -123,15 +114,18 @@ internal sealed partial class FilesView
             foreach (FileRow row in rows)
             {
                 row.Release(Display);
-                _rows.Remove(row);
+                while (_rows.Remove(row)) { }
+                _all.Remove(row);
             }
+            // The sections' counts follow: grouped, the items are given again.
+            if (_groups is not null) ApplyArrangement(items, [.. selected.Except(rows)]);
         }
         finally
         {
             _filling = false;
         }
         if (selectionChanged) _ = ShowSelectionAsync();
-        if (_rows.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
+        if (_all.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
 
         // The focus moves the way it came: a key press keeps a keyboard focus,
         // so the next row shows its actions; a click does not.
@@ -161,6 +155,7 @@ internal sealed partial class FilesView
     private void ShowNotice(InfoBarSeverity severity, string message)
     {
         Notice.Severity = severity;
+        Notice.Title = "";
         Notice.Message = message;
         Notice.IsOpen = true;
     }

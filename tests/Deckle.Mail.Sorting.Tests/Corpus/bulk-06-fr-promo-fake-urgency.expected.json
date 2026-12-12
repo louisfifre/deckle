@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "promotion",
+  "why": "A promotion written to look urgent ('dernier jour !') still asks nothing of the owner, so it is a Promotion; a sales end is not a task deadline.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "séjours",
+    "offre",
+    "voyages",
+    "dernier"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "jusqu'à -40 % sur 300 séjours"
+  }
+}

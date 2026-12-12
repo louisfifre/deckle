@@ -1,0 +1,33 @@
+Return-Path: <notifications@notifications.codeforge.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=notifications.codeforge.example.com; dkim=pass header.d=notifications.codeforge.example.com; dmarc=pass header.from=notifications.codeforge.example.com
+From: =?utf-8?q?Tom=C3=A1s_Ibarra?= <notifications@notifications.codeforge.example.com>
+To: camille@example.com
+Subject: Re: [camille-m/notes-sync] Final newline dropped on CRLF files (#412)
+Date: Wed, 2 Dec 2026 14:22:50 +0100
+Message-ID: <bulk-08-en-code-hosting-comment@notifications.codeforge.example.com>
+MIME-Version: 1.0
+List-Id: <notes-sync.camille-m.notifications.codeforge.example.com>
+List-Unsubscribe: <https://example.com/codeforge/notifications/unsubscribe?t=ab12>
+In-Reply-To: <notes-sync-412@notifications.codeforge.example.com>
+References: <notes-sync-412@notifications.codeforge.example.com>
+Precedence: list
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Tom=C3=A1s Ibarra commented on this issue.
+
+> The tokenizer still drops the final newline on Windows line endings. I ca=
+n reproduce it with the sample from the first comment, using version 0.9.3.
+
+I will look at it after the release.
+
+--
+Reply to this email directly or view it on Codeforge:
+https://example.com/codeforge/camille-m/notes-sync/issues/412#comment-55391=
+20
+
+You are receiving this because you are subscribed to this thread (Notes Syn=
+c, issue #412).
+Unsubscribe: https://example.com/codeforge/notifications/unsubscribe?t=3Dab=
+12

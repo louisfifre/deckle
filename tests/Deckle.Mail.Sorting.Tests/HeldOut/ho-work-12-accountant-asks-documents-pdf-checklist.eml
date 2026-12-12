@@ -1,0 +1,37 @@
+Return-Path: <c.lemaire@cabinet-lemaire.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=cabinet-lemaire.example.com; dkim=pass header.d=cabinet-lemaire.example.com; dmarc=pass header.from=cabinet-lemaire.example.com
+From: Claire Lemaire <c.lemaire@cabinet-lemaire.example.com>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?Q?Cl=C3=B4ture_2026_=3A_pi=C3=A8ces_=C3=A0_nous_transmettre?=
+Date: Wed, 2 Dec 2026 09:30:00 +0100
+Message-ID: <clot2026-0142@cabinet-lemaire.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix_lemaire_0142"
+
+--mix_lemaire_0142
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Pour préparer la clôture de votre exercice, pourriez-vous nous transmettre
+avant le 11 décembre :
+
+- les relevés bancaires de novembre et décembre ;
+- les factures d'achats non encore envoyées ;
+- l'état de vos factures clients en attente de règlement.
+
+La liste complète figure dans la check-list jointe (dossier 2026-CM-0142).
+
+Bien cordialement,
+Claire Lemaire
+Cabinet Lemaire, expert-comptable
+02 61 91 33 08
+--mix_lemaire_0142
+Content-Type: application/pdf; name="checklist-cloture-2026.pdf"
+Content-Disposition: attachment; filename="checklist-cloture-2026.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBjaGVja2xpc3Q=
+--mix_lemaire_0142--

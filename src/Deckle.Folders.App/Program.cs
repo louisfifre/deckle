@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Hosting;
 
 namespace Deckle.Folders.App;
 
@@ -19,6 +20,9 @@ public static class Program
     static void Main()
     {
         AppIdentity.Use(AppIdentity.Create(AppId));
+        // A build staged by deploy-prod.ps1 takes this folder's place before
+        // anything opens: the helper swaps it in and starts it (StagedUpdate).
+        if (StagedUpdate.TryHandOff()) return;
 
         // Before anything reads AppPaths, which creates the new data root. The
         // self-check runs on a temporary root of its own and never migrates.

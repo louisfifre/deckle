@@ -1,0 +1,36 @@
+Return-Path: <bureau@quartier-vivant.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass
+ smtp.mailfrom=quartier-vivant.example.org; dkim=pass
+ header.d=quartier-vivant.example.org; dmarc=pass
+ header.from=quartier-vivant.example.org
+From: Association Quartier Vivant <bureau@quartier-vivant.example.org>
+To: adherents@quartier-vivant.example.org
+Subject: [Quartier Vivant] Vote : budget 2027, =?utf-8?q?=C3=A0?= faire avant
+ le 6 =?utf-8?q?d=C3=A9cembre?=
+Date: Mon, 30 Nov 2026 09:00:12 +0100
+Message-ID:
+ <people-14-association-vote-request@lists.quartier-vivant.example.org>
+List-Id: Association Quartier Vivant <adherents.quartier-vivant.example.org>
+List-Unsubscribe:
+ <https://lists.quartier-vivant.example.org/unsub?l=adherents>,
+ <mailto:adherents-unsubscribe@quartier-vivant.example.org>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+Precedence: list
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Chers adh=C3=A9rents,
+
+Le bureau soumet au vote le budget pr=C3=A9visionnel 2027 de l'association. C=
+haque adh=C3=A9rent est invit=C3=A9 =C3=A0 voter avant le dimanche 6 d=C3=A9c=
+embre =C3=A0 18 h, en cliquant sur le lien personnel ci-dessous :
+
+https://vote.quartier-vivant.example.org/budget-2027
+
+Le vote est ouvert =C3=A0 tous les adh=C3=A9rents =C3=A0 jour de cotisation. =
+Sans r=C3=A9ponse de votre part, votre voix ne sera pas compt=C3=A9e.
+
+Merci de votre participation,
+Le bureau de l'association Quartier Vivant

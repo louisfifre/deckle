@@ -6,60 +6,38 @@ namespace Deckle.Lighting.Ambient.Tests;
 [Trait("Category", "unit")]
 public sealed class AmbientPushGateTests
 {
-    private const int Threshold = 6;
+    private static readonly LightColor Previous = new(10, 10, 10);
 
     [Fact]
-    public void PersistentOutputsStillDropChangesUnderTheThreshold()
+    public void PersistentOutputsDropAnUnchangedColour()
     {
-        var decision = AmbientPushGate.Decide(
-            new LightColor(11, 10, 10),
-            (10, 10, 10),
-            Threshold,
-            requiresContinuousColorUpdates: false);
+        var decision = AmbientPushGate.Decide(Previous, Previous, requiresContinuousColorUpdates: false);
 
         Assert.Equal(AmbientPushDecision.Drop, decision);
     }
 
     [Fact]
     [Trait("Category", "regression")]
-    public void ContinuousOutputsHoldThePreviousColourUnderTheThreshold()
+    public void ContinuousOutputsHoldAnUnchangedColour()
     {
-        var previous = (R: 10, G: 10, B: 10);
-
-        var decision = AmbientPushGate.Decide(
-            new LightColor(12, 11, 10),
-            previous,
-            Threshold,
-            requiresContinuousColorUpdates: true);
+        var decision = AmbientPushGate.Decide(Previous, Previous, requiresContinuousColorUpdates: true);
 
         Assert.Equal(AmbientPushDecision.HoldPrevious, decision);
-        Assert.Equal(new LightColor(10, 10, 10), AmbientPushGate.PreviousColor(previous));
     }
 
+    // The change threshold acts before the smoothing (AmbientColorSmoother):
+    // the smallest change the colours can carry goes out, far under one byte
+    // step, so a fade reaches the lamps on every tick.
     [Theory]
+    [Trait("Category", "regression")]
     [InlineData(false)]
     [InlineData(true)]
-    public void ChangesAtTheThresholdPushTheNewColour(bool continuous)
+    public void TheSmallestChangeGoesOut(bool continuous)
     {
-        var decision = AmbientPushGate.Decide(
-            new LightColor(10 + Threshold, 10, 10),
-            (10, 10, 10),
-            Threshold,
-            continuous);
+        var oneUnitBrighter = LightColor.From16Bit(
+            (ushort)(Previous.R16 + 1), Previous.G16, Previous.B16);
 
-        Assert.Equal(AmbientPushDecision.PushNew, decision);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AnExactBlackTargetAlwaysPasses(bool continuous)
-    {
-        var decision = AmbientPushGate.Decide(
-            LightColor.Black,
-            (1, 1, 0),
-            threshold: 50,
-            continuous);
+        var decision = AmbientPushGate.Decide(oneUnitBrighter, Previous, continuous);
 
         Assert.Equal(AmbientPushDecision.PushNew, decision);
     }
@@ -69,11 +47,7 @@ public sealed class AmbientPushGateTests
     [InlineData(true)]
     public void TheFirstPushAfterStartAlwaysPasses(bool continuous)
     {
-        var decision = AmbientPushGate.Decide(
-            new LightColor(10, 10, 10),
-            (-1, -1, -1),
-            Threshold,
-            continuous);
+        var decision = AmbientPushGate.Decide(Previous, previous: null, continuous);
 
         Assert.Equal(AmbientPushDecision.PushNew, decision);
     }

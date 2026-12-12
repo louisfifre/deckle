@@ -1,0 +1,53 @@
+Return-Path: <>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mx.example.com; dkim=pass header.d=example.com
+From: Mail Delivery System <MAILER-DAEMON@mx.example.com>
+To: camille@example.com
+Subject: Delivery Status Notification (Delay)
+Date: Tue, 1 Dec 2026 09:14:36 +0100
+Message-ID: <20261201091436.A41C2@mx.example.com>
+Auto-Submitted: auto-replied
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status; boundary="DSN-BOUNDARY-3391"
+
+--DSN-BOUNDARY-3391
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+This is a delay notice, not a failure.
+
+Delivery of your message to the following recipient has been delayed:
+
+    m.garnier@partner.example.org
+
+The remote server partner.example.org (203.0.113.25) did not answer in
+time. Your message is still queued and the system will keep trying for
+another 48 hours. You do not need to resend it.
+
+If the message cannot be delivered by then, you will receive a final
+failure notice.
+
+Subject of the delayed message: Devis cuisine - version finale
+
+--DSN-BOUNDARY-3391
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mx.example.com
+Arrival-Date: Mon, 30 Nov 2026 17:02:11 +0100
+
+Final-Recipient: rfc822; m.garnier@partner.example.org
+Action: delayed
+Status: 4.4.1
+Diagnostic-Code: smtp; 421 4.4.1 connection timed out
+Will-Retry-Until: Thu, 3 Dec 2026 09:14:36 +0100
+
+--DSN-BOUNDARY-3391
+Content-Type: text/rfc822-headers
+
+From: Camille Martin <camille@example.com>
+To: m.garnier@partner.example.org
+Subject: Devis cuisine - version finale
+Date: Mon, 30 Nov 2026 17:02:08 +0100
+Message-ID: <20261130170208.19d@example.com>
+
+--DSN-BOUNDARY-3391--

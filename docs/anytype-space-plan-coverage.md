@@ -18,7 +18,7 @@ The space plan engine is `src/Deckle.Anytype/Plan/` plus the schema stage in `sr
 | 2 | Properties | yes | create, rename | yes (prune) | Changing a property's format is refused as a conflict. On a space a person created, renaming a native property is refused to the bot (403): the run says it and goes on, and the owner renames it in the app. |
 | 3 | Options of a select: name, colour | yes | create; recolour an existing one (v1) | yes (prune, v1) | — |
 | 4 | Options of a select: order | no | no | n/a | Not rendered by the API. |
-| 5 | Types: name, plural, icon, description | yes | create, rename; icon and description only when empty | yes (prune) | Layout cannot change after creation. An icon that exists is not replaced. Native types removed from a space cannot be recreated under their key. |
+| 5 | Types: name, plural, icon, description | yes | create, rename; icon and description when empty; with prune, also replaced when they differ | yes (prune) | Layout cannot change after creation. Without prune, an icon or description that exists is left as it is and reported. A refusal on a native type (editor) is reported and skipped. Native types removed from a space cannot be recreated under their key. |
 | 6 | Type panel: header, plain list, hidden | yes | yes | yes | — |
 | 7 | Type display: header in a list or inline, page width | yes (`display`) | yes | n/a | — |
 | 8 | Views of a type: kind, columns, sorts, filters, grouping | yes | yes | yes, views missing from the plan are deleted | Every `insert_view` adds a « last opened » column the API cannot hide. Sorts and filters need an `id` or they collapse after a reload. |
@@ -38,6 +38,18 @@ The space plan engine is `src/Deckle.Anytype/Plan/` plus the schema stage in `sr
 ## A removal the server refuses
 
 `DELETE objects/{id}` bins only objects the deleting key created. Templates, collections and queries made in the app, or before the API recorded a creator, answer 403. The prune reports each refusal (403, 404 or 409) and goes on with the others, and the next preview lists it again: the space still holds it, so a check keeps reporting a difference until it is archived in the app. Any other failure (a 5xx, a dropped connection) stops the run like any write. A removal targets an object by its kind and name, so a query and a collection of the same name are never confused.
+
+## Cleaning a fresh space
+
+The prune above never touches what Anytype ships. A separate pair of tools on the schema-admin surface does: `space_clean_preview` lists the example templates the app made (recognised by their `import_type`), the type `note` and the example properties (camera, aperture, exposure, album, artist, assignee, linked projects, status, due date…); `space_clean_apply`, on that preview id and `confirm: true`, removes them and reads the space again. It names only keys a proof saw leave, so it cannot remove what a plan or a person created. It keeps `project`, `task` and `tag` unless `keep` says otherwise: Deckle's plans use them, and their key never comes back once removed.
+
+What the proof of 2026-12-02 established, on a throwaway space the bot owned (the Anytype document « Preuve : ce que le propriétaire d'un espace Anytype neuf peut supprimer »):
+
+- Only the owner removes them; the server keeps 11 types (page, collection, set, template, participant, the media types, bookmark, chat) and 22 system properties, and answers 200 all the same. A dry run does not tell either, so the apply reads the space again and names what stayed.
+- A removed type or property is not restored through the API (400, "restore it from the Bin in the Anytype app"; the app was not seen). A removed type's key is reserved for ever (`task` comes back as `task_2`). `status` and `due_date` come back under their key; `tag` does not.
+- The PM plan builds on a cleaned space; the server reorders the task view « To do » after the schema stage re-creates `status`, so one apply runs a second pass by itself and ends with nothing left to do.
+
+Not covered: example objects a space made in the app or from a gallery template may hold; neither was seen.
 
 ## The proof
 

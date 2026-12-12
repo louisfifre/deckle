@@ -7,5 +7,8 @@ namespace Deckle.Llm;
 // it.
 public static class GenerationDeadline
 {
-    public static readonly TimeSpan HardCap = TimeSpan.FromMinutes(15);
+    // The longest reply the current Claude models allow (128,000 tokens) takes
+    // close to 55 minutes at a slow 40 tokens a second, so a shorter deadline
+    // would cut a long rewrite in its turn.
+    public static readonly TimeSpan HardCap = TimeSpan.FromMinutes(60);
 }

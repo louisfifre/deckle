@@ -1,0 +1,29 @@
+{
+  "language": "fr",
+  "kind": "appointment",
+  "why": "An appointment the owner must attend (ID card) with documents to bring: Triage with the start time as deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-10",
+    "time": "10:15"
+  },
+  "matterNumbers": [
+    "CNI-2026-03318"
+  ],
+  "titleMentionsAny": [
+    "rendez-vous",
+    "carte",
+    "identité",
+    "mairie"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "jeudi 10 décembre 2026"
+  }
+}

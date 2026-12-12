@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "thread",
+  "why": "Camille is only in Cc of a reply that approves the minutes; the quoted text mentions her but nothing is asked of her now and nothing new is stated.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "NoActionNeeded",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["minutes", "committee", "garden"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "they are perfect as they are"
+  }
+}

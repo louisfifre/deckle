@@ -1,0 +1,27 @@
+{
+  "language": "en",
+  "kind": "delivery",
+  "why": "HTML-only transactional mail with tracking pixels and links announcing a new delivery date, no action: Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "55-20931",
+    "TRK905512"
+  ],
+  "titleMentionsAny": [
+    "shipment",
+    "delayed",
+    "order",
+    "parcel"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Your shipment is delayed"
+  }
+}

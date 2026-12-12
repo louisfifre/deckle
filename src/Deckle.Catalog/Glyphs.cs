@@ -86,6 +86,9 @@ public static class Glyphs
     public static class Transport
     {
         public const string Pause = "";
+        public const string Play = "\uE768";
+        public const string Previous = "\uE892";
+        public const string Next = "\uE893";
     }
 
     public static class Badge
@@ -94,6 +97,43 @@ public static class Glyphs
         public const string Critical = "";
         public const string Warning = "";
         public const string Info = "";
+    }
+
+    // The Browser panel's button row (Icons.xaml, Browser cluster).
+    public static class Browser
+    {
+        public const string Back = "";
+        public const string Forward = "";
+        public const string Pane = "";
+        // Segoe Fluent "FullScreen" (E740), the full-screen button.
+        public const string FullScreen = "";
+        // Segoe Fluent "Camera" (E722), the capture button.
+        public const string Capture = "";
+        // The site settings button.
+        public const string SiteSettings = "\uE72E";
+        // The blocker's state shield.
+        public const string Shield = "\uEA18";
+        // A page without its own icon.
+        public const string Globe = "\uE774";
+        // The speaker: a tab playing sound, the mute button.
+        public const string Volume = "\uE767";
+        // The speaker crossed out: the muted state.
+        public const string Mute = "\uE74F";
+        // The plus: a new tab.
+        public const string NewTab = "\uE710";
+        // Picture in picture.
+        public const string PictureInPicture = "\uEE49";
+        // The downloads button.
+        public const string Downloads = "\uE896";
+        // Chevron up: previous match.
+        public const string FindPrevious = "\uE70E";
+        // Chevron down: next match.
+        public const string FindNext = "\uE70D";
+        public const string Camera = "\uE722";
+        public const string Microphone = "\uE720";
+        public const string Location = "\uE81D";
+        public const string Notifications = "\uEA8F";
+        public const string Clipboard = "\uE77F";
     }
 
     // The Mail window (Icons.xaml, Mail cluster). Written as escapes: the

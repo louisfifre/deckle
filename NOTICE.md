@@ -16,6 +16,21 @@ Deckle depends on the following third-party components and data sources. This fi
 - License : MIT, Copyright (c) 2025 Ilya Stupakov. The license text ships beside the file, as `parakeet-onnx-asr.LICENSE.txt`.
 - Used as : `nemo128.onnx`, the mel-spectrogram graph bundled in onnx-asr 0.12.0, copied unchanged from the package (138,824 bytes, SHA-256 `5B4A84C52EEAA615DC46D781CC7E4598F9B432184831D57493C48ADCD01371A9`) into `src/Deckle.Transcription.Parakeet/MelFrontEnd` and run as the Parakeet backend's front end, so that its features match the reference implementation the backend is measured against.
 
+### adblock-rust (Deckle Browser's ad blocker)
+
+- Repository : https://github.com/brave/adblock-rust
+- License : MPL-2.0, Copyright Brave Software. Not modified: it is the `adblock` crate 0.13.6, a dependency of the small Rust library `native/Deckle.Browser.Adblock`, which exposes it through a C ABI and is built into `deckle_adblock.dll` by `src/Deckle.Browser.Adblock`.
+- Used as : the engine that parses filter lists and decides which requests a page makes are blocked and which elements it hides. The other Rust crates it pulls in are listed with their versions in `native/Deckle.Browser.Adblock/Cargo.lock`; their licenses are those of each crate.
+
+### Filter lists and resources (downloaded, not shipped)
+
+Deckle Browser downloads these at run time into its own data folder (`FilterLists` in `src/Deckle.Browser`); no list is committed to this repository or bundled in a build.
+
+- adblock-resources, https://github.com/brave/adblock-resources, MPL-2.0 (its `LICENSE`), Brave Software. The scriptlets and redirect resources (`resources.json`) the engine runs for `##+js(...)` rules.
+- EasyList and EasyPrivacy, https://easylist.to, dual licensed under GPL-3.0-or-later and Creative Commons Attribution-ShareAlike 3.0 Unported (https://easylist.to/pages/licence.html), the EasyList authors.
+- uBlock Origin's uAssets lists (`filters`, `quick-fixes`, `privacy`), https://github.com/uBlockOrigin/uAssets, GPL-3.0 (its `LICENSE`), Raymond Hill and contributors.
+- uBlock Origin's scriptlets, https://github.com/gorhill/uBlock (`src/js/resources`, at the release tag named in `FilterLists`), GPL-3.0 (its `LICENSE.txt`), Raymond Hill. Downloaded at run time like the lists, converted to the engine's resources by the browser's own web view and kept in its data folder; not shipped in the repository or a build.
+
 ## Referenced implementations
 
 ### RawInput.Touchpad
@@ -40,8 +55,10 @@ The taskbar module's native half (`native/Deckle.Shell.Taskbar.Native`) is adapt
 - The same Windows 11 Taskbar Styler mod, for the rule engine (`xamldiag/rules/`). Adapted: the selector syntax and its parser (`ElementMatcherFromString`, `AdjustTypeName`, `xamldiag/rules/selector.cpp`), the ancestor matching with backtracking over `*` (`xamldiag/rules/element_matcher.cpp`), the conversion of a property and a value through a throw-away `<Style><Setter/></Style>` read by the XAML parser, with the fallback type for classes that have no XAML type (`xamldiag/rules/style_resolver.cpp`), and the apply, watch and restore cycle: `ReadLocalValue` to remember, `SetValue` to apply, `RegisterPropertyChangedCallback` with a re-entrancy guard to hold the value against Explorer's code (`xamldiag/rules/property_override.cpp`).
 - Windhawk's Taskbar notification icon spacing mod, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-notification-icon-spacing.wh.cpp, GPL-3.0. Studied for which elements of the vertical tray to size (`NotifyItemIcon` height and width, the quick-settings stack); the rules themselves are Deckle's and live in `src/Deckle.Shell.Taskbar/Native/TaskbarDocumentBuilder.cs`.
 - Windhawk's Taskbar clock customization mod, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/taskbar-clock-customization.wh.cpp, GPL-3.0. Studied for the clock's element names, its two text lines and its style settings, and for the formatting with `GetTimeFormatEx` and `GetDateFormatEx` (`xamldiag/behaviors/clock.cpp`). The mod gets its text in through symbol hooks; Deckle writes the `TextBlock` text from the XAML side instead.
+- Windhawk's Start menu size mod, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp, GPL-3.0, "redesigned" Start menu branch. Adapted: setting FrameRoot's Height, MinHeight and MaxHeight and re-applying them when the Start window becomes visible, on the next LayoutUpdated (`xamldiag/behaviors/start_menu_height.cpp`). The height is the window's own, read live, and not a setting of pixels. Also adapted: setting MainMenu's Width to the wanted width less the room FrameRoot keeps around it (`xamldiag/behaviors/start_menu_width.cpp`), held to the room the Start window has.
 
 Both projects are cited for the technique; Deckle's code is its own rewrite around a named-pipe channel, without their third-party libraries.
+
 ## .NET / NuGet packages
 
 The following third-party packages are referenced across the projects under `src/`. Versions are pinned centrally in `Directory.Packages.props`. Each package ships under its own license. Every license below was read from the package's `.nuspec` (its `license` element, or its `licenseUrl` when no element is present) and, where the nuspec names a license file, from that file, in the local NuGet cache at the pinned version. The package's own files carry the authoritative text.
@@ -82,6 +99,12 @@ Other third-party packages pulled in transitively by `Deckle.App`, read from its
 - Project : https://github.com/petrvanblokland/TYPETR-Bitcount
 - License : SIL Open Font License 1.1 — Copyright 2024 The Bitcount Project Authors.
 - Used as : the bundled `BitcountSingle.ttf` display font.
+
+### Public Suffix List
+
+- Project : https://publicsuffix.org
+- License : MPL-2.0 (the data). The file's own header carries the notice and the instruction to pull it only from https://publicsuffix.org/list/public_suffix_list.dat.
+- Used as : `public_suffix_list.dat`, copied into `src/Deckle.Browser/Data` (the contact email addresses in its comments removed, no rule changed) and embedded in `Deckle.Browser`, read by `RegistrableDomain` so the address field shows the registrable domain of a page.
 
 ## Lexical data
 
@@ -152,4 +175,11 @@ The autocorrect module (`Deckle.Autocorrect`) ships compact derived lexicons und
 - Repository : https://github.com/snakers4/silero-vad
 - License : MIT — Copyright (c) 2020-present Silero Team.
 - Used as : the `silero_vad.onnx` v6.2 model, downloaded on demand to the models directory and run by `Deckle.Inference.Onnx` for external voice activity detection. Not redistributed in this repository.
-- Windhawk's Start menu size mod, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp, GPL-3.0, "redesigned" Start menu branch. Adapted: setting FrameRoot's Height, MinHeight and MaxHeight and re-applying them when the Start window becomes visible, on the next LayoutUpdated (`xamldiag/behaviors/start_menu_height.cpp`). The height is the window's own, read live, and not a setting of pixels. Also adapted: setting MainMenu's Width to the wanted width less the room FrameRoot keeps around it (`xamldiag/behaviors/start_menu_width.cpp`), held to the room the Start window has.
+
+## Downloaded at run time
+
+### anytype-cli
+
+- Repository : https://github.com/anyproto/anytype-cli
+- License : MIT — Copyright (c) 2023 Any Association. Read from the upstream `LICENSE.md`. The binary embeds anytype-heart as its server, whose own license was not checked.
+- Used as : the headless Anytype backend that the Anytype gateway supervises. The official Windows release asset is downloaded on demand from the GitHub release pinned in `src/Deckle.Anytype/Backend/BackendInstallation.cs` and run unchanged. Not redistributed in this repository or in Deckle's release.

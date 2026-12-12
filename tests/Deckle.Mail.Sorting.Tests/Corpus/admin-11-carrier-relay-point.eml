@@ -1,0 +1,29 @@
+Return-Path: <avis@noreply.parcelexpress.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=parcelexpress.example.com; dkim=pass header.d=parcelexpress.example.com; dmarc=pass header.from=parcelexpress.example.com
+From: ParcelExpress <avis@noreply.parcelexpress.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Votre colis PX7740192836 est disponible en point relais
+Date: Thu, 3 Dec 2026 15:42:31 +0100
+Message-ID: <admin-11-carrier-relay-point@parcelexpress.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+Nous n'avons pas pu vous remettre votre colis PX7740192836 ce matin. Il a =
+=C3=A9t=C3=A9 d=C3=A9pos=C3=A9 au point relais suivant :
+
+Tabac-Presse de l'Exemple
+5 rue du Test, 75011 Paris
+Ouvert du lundi au samedi, 8h-19h30
+
+Vous disposez de 10 jours pour le retirer, soit jusqu'au 13 d=C3=A9cembre 2=
+026. Au-del=C3=A0, il sera retourn=C3=A9 =C3=A0 l'exp=C3=A9diteur.
+
+Pr=C3=A9sentez une pi=C3=A8ce d'identit=C3=A9 et le code de retrait : 48291=
+3.
+
+ParcelExpress - Service livraison

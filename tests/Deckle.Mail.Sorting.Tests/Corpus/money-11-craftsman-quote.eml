@@ -1,0 +1,43 @@
+Return-Path: <bounce@peinture-perrin.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=peinture-perrin.example.net; dkim=pass header.d=peinture-perrin.example.net; dmarc=pass header.from=peinture-perrin.example.net
+From: Marc Perrin <contact@peinture-perrin.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Devis DV-2026-0217 - peinture salon
+Date: Fri, 27 Nov 2026 17:22:48 +0100
+Message-ID: <money-11-craftsman-quote@peinture-perrin.example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIX_x1"
+
+--MIX_x1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Suite =C3=A0 ma visite de mardi, voici mon devis n=C2=B0 DV-2026-0217 pour =
+la r=C3=A9fection de la peinture de votre salon (murs et plafond, deux couc=
+hes, fournitures comprises) : 1 480,00 =E2=82=AC TTC.
+
+Ce devis est valable jusqu'au 11 d=C3=A9cembre 2026. Si vous l'acceptez, me=
+rci de me le retourner sign=C3=A9 avec la mention =C2=AB bon pour accord =
+=C2=BB avant cette date ; je pourrai alors commencer les travaux la semaine=
+ du 4 janvier.
+
+N'h=C3=A9sitez pas =C3=A0 m'appeler au 06 39 98 45 12 pour toute question.
+
+Bien cordialement,
+Marc Perrin
+Peinture Perrin =E2=80=94 artisan
+--MIX_x1
+Content-Type: application/pdf; name="devis-DV-2026-0217.pdf"
+Content-Disposition: attachment; filename="devis-DV-2026-0217.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDEwMF0vQ29udGVudHMgNCAwIFI+
+PmVuZG9iago0IDAgb2JqPDwvTGVuZ3RoIDY2Pj5zdHJlYW0KQlQgL0YxIDEyIFRmIDEwIDUwIFRk
+IChEZXZpcyBEVi0yMDI2LTAyMTcgLSAxNDgwLDAwIEVVUiBUVEMpIFRqIEVUCmVuZHN0cmVhbSBl
+bmRvYmoKdHJhaWxlcjw8L1Jvb3QgMSAwIFI+PgolJUVPRgo=
+--MIX_x1--

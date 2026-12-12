@@ -1,0 +1,12 @@
+Return-Path: <alex.morgan@example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.com; dkim=pass header.d=example.com; dmarc=pass header.from=example.com
+From: Alex Morgan <alex.morgan@example.com>
+To: Camille Martin <camille@example.com>
+Subject: Call me when you can
+Date: Tue, 1 Dec 2026 21:12:00 +0100
+Message-ID: <hostile-15-empty-body-call-me@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+

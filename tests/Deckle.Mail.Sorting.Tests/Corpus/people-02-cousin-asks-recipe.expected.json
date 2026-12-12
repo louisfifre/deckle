@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "thread",
+  "why": "First mail of a three-mail family thread: the cousin asks for a recipe, which is a request to answer.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-06",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "recette",
+    "gâteau",
+    "mamie"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Tu aurais la recette"
+  }
+}

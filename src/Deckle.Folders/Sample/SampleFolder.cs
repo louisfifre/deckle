@@ -24,6 +24,9 @@ public static class SampleFolder
     public const string PdfFileName = "Plan-du-jardin.pdf";
     public const string MarkdownFileName = "Lisez-moi.md";
 
+    // A code file, in Documents, for the gallery's text preview of code.
+    public const string CodeFileName = "Sauvegarde.cs";
+
     private static readonly DateTime Base = new(2026, 11, 5, 10, 0, 0, DateTimeKind.Local);
 
     // Builds <parent>\Exemple, replacing what a previous run left, and returns
@@ -49,6 +52,9 @@ public static class SampleFolder
         string notes = Folder(documents, "Notes", -8);
         Text(notes, "Recette-pain.md", "# Pain\n\nFarine, eau, sel, levain.\n", -8);
         Text(notes, "Voyage-printemps.md", "# Voyage\n\nItinéraire à préparer.\n", -40);
+        Text(documents, CodeFileName,
+            "namespace Exemple;\n\npublic static class Sauvegarde\n{\n    // Copie le dossier dans l'archive.\n" +
+            "    public static int Copier(string source, string archive)\n    {\n        return Directory.GetFiles(source).Length;\n    }\n}\n", -20);
         Sized(documents, "Contrat-location.pdf", 412 * 1024, -200);
         Sized(documents, "Mode-emploi-four.pdf", 2_500_000, -38);
 

@@ -7,7 +7,7 @@ namespace Deckle.Folders.Tests;
 // The photo tool's events say what happened without carrying a name, a path
 // or a value read in a photo (spec, Behaviours: no photo metadata leaves the
 // machine, and the log travels).
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class PhotosEventsTests
 {
@@ -17,8 +17,8 @@ public sealed class PhotosEventsTests
         using var scratch = new ScratchFolder();
         string shoot = scratch.Folder("Shoot");
         scratch.File("x", "Shoot", "a.NEF");
-        var marks = new PhotoMarkStore(scratch.Folder("data"), shoot);
-        marks.Mark("a.NEF", PhotoMark.Delete);
+        var marks = new FileMarkStore(scratch.Folder("data"), shoot);
+        marks.Mark("a.NEF", FileMark.Delete);
         MarksPlan plan = MarksApplier.Plan(shoot, PhotoFolder.List(shoot).Photos, marks);
         using var listener = new TestEventListener("Deckle-Folders");
 
@@ -29,7 +29,7 @@ public sealed class PhotosEventsTests
         Assert.Equal(start.Payload?[0], end.Payload?[0]);
         Assert.Equal(1, start.Payload?[1]);
         Assert.Equal(0, end.Payload?[1]);
-        Assert.Equal(1, end.Payload?[3]);
+        Assert.Equal(1, end.Payload?[2]);
         AssertNoPathOrName(listener, scratch.Path, "a.NEF");
     }
 

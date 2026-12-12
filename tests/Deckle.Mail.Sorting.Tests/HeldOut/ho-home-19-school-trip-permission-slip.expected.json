@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "school",
+  "why": "Group mail with owner in Bcc and an attached permission slip: the deadline is 'avant vendredi' read from the Monday Date header, not the trip date of 17 Dec.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-04", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["autorisation", "sortie", "musée"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "avant vendredi. Sans autorisation signée"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "bounce",
+  "why": "A delivery status notification (multipart/report) says that a mail Camille sent was not delivered: a fact that changes something, so Information.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "undelivered",
+    "delivery",
+    "failed",
+    "returned"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "User unknown in"
+  }
+}

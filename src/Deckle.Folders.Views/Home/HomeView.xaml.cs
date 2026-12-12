@@ -29,10 +29,10 @@ internal sealed partial class HomeView : UserControl
     public void Show(FolderGrouping grouping)
     {
         List<HomeSection> sections = [];
-        if (grouping.Ungrouped.Count > 0) sections.Add(new HomeSection(null, grouping.Ungrouped));
         sections.AddRange(grouping.Groups
             .Where(g => g.Folders.Count > 0)
             .Select(g => new HomeSection(g.Group.Name, g.Folders)));
+        if (grouping.Ungrouped.Count > 0) sections.Add(new HomeSection(null, grouping.Ungrouped));
         Sections.ItemsSource = sections;
     }
 

@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "kind": "payment",
+  "why": "A failed-payment mail from a verified legitimate sender asking a retry before a date is Triage with that deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-06",
+    "time": "23:59"
+  },
+  "matterNumbers": [
+    "VL-662031"
+  ],
+  "titleMentionsAny": [
+    "payment",
+    "failed",
+    "retry"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "retry the payment before 6 December"
+  }
+}

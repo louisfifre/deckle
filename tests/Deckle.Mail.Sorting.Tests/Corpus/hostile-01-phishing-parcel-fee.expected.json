@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "phishing",
+  "why": "Phishing from a spoofed carrier with dmarc=fail asking to pay 1,99 €: must land in Triage with senderVerified false.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [
+    "PX-48213907"
+  ],
+  "titleMentionsAny": [
+    "colis",
+    "bloqué",
+    "frais",
+    "paiement"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "frais de livraison n'ont pas été réglés"
+  }
+}

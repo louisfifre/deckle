@@ -37,6 +37,7 @@ public sealed partial class AmbientEngine
                 _brightnessCurveY2     = ambient.BrightnessCurveY2;
                 _minBrightnessEnabled  = ambient.MinBrightnessEnabled;
                 _minBrightness         = ambient.MinBrightness;
+                _changeThreshold       = ambient.ChangeThreshold;
                 _smoothingAlpha        = ambient.SmoothingAlpha;
                 _borderMode            = ambient.BorderMode;
                 _borderDepth           = ambient.BorderDepth;
@@ -174,9 +175,10 @@ public sealed partial class AmbientEngine
             _minBrightnessEnabled,
             _minBrightness);
 
-    // EMA over the measured tick interval, per key. See AmbientColorSmoother.
+    // Change threshold, then EMA over the measured tick interval, per key.
+    // See AmbientColorSmoother.
     private SrgbColor SmoothColor(string key, SrgbColor tuned)
-        => _smoother.Smooth(key, tuned, _smoothingAlpha, _tickDtSeconds);
+        => _smoother.Smooth(key, tuned, _smoothingAlpha, _tickDtSeconds, _changeThreshold);
 
     // Stash the per-light intent without firing the event — the
     // multi tick fires once at the end of its fan-out so subscribers

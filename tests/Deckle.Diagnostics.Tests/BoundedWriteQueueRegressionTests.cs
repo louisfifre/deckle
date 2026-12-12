@@ -144,15 +144,24 @@ public sealed class BoundedWriteQueueRegressionTests
             flush: () => ValueTask.CompletedTask,
             close: () => { });
 
-        queue.Enqueue("first");
-        Assert.True(writeStarted.Wait(TimeSpan.FromSeconds(5)));
-        queue.Enqueue("second");
-        Task waiting = Task.Run(() => queue.Enqueue("third"));
+        // A failed assertion before the disk is released must still release
+        // it: otherwise the worker stays blocked in write and disposing the
+        // queue waits for it forever, which hangs the whole test host.
+        Task waiting;
+        try
+        {
+            queue.Enqueue("first");
+            Assert.True(writeStarted.Wait(TimeSpan.FromSeconds(5)));
+            queue.Enqueue("second");
+            waiting = Task.Run(() => queue.Enqueue("third"));
 
-        await Task.Delay(200);
-        Assert.False(waiting.IsCompleted, "The producer did not wait for room.");
-
-        diskReleased.Set();
+            await Task.Delay(200);
+            Assert.False(waiting.IsCompleted, "The producer did not wait for room.");
+        }
+        finally
+        {
+            diskReleased.Set();
+        }
         await waiting.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(queue.TryFlush(TimeSpan.FromSeconds(5)));
 

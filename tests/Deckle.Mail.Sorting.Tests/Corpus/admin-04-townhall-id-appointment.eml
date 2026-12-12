@@ -1,0 +1,36 @@
+Return-Path: <rdv@mairie.exempleville.example.org>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mairie.exempleville.example.org; dkim=pass header.d=mairie.exempleville.example.org; dmarc=pass header.from=mairie.exempleville.example.org
+From: =?utf-8?q?Mairie_de_Exempleville_-_Service_=C3=A9tat_civil?= <rdv@mairie.exempleville.example.org>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Confirmation_de_votre_rendez-vous_-_carte_d=27identit=C3=A9_=28dos?=
+ =?utf-8?q?sier_CNI-2026-03318=29?=
+Date: Wed, 25 Nov 2026 09:20:11 +0100
+Message-ID: <admin-04-townhall-id-appointment@mairie.exempleville.example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Nous vous confirmons votre rendez-vous pour le d=C3=A9p=C3=B4t de votre dem=
+ande de carte nationale d'identit=C3=A9 :
+
+  Date : jeudi 10 d=C3=A9cembre 2026
+  Heure : 10h15
+  Lieu : Mairie de Exempleville, guichet 4, 1 place de l'Exemple
+  Num=C3=A9ro de dossier : CNI-2026-03318
+
+Documents =C3=A0 apporter, en original :
+- votre pr=C3=A9-demande (num=C3=A9ro ci-dessus) ou le formulaire rempli ;
+- 1 photo d'identit=C3=A9 r=C3=A9cente ;
+- un justificatif de domicile de moins d'un an ;
+- votre ancienne carte d'identit=C3=A9 ou, =C3=A0 d=C3=A9faut, un acte de n=
+aissance.
+
+Merci de vous pr=C3=A9senter 5 minutes =C3=A0 l'avance. En cas d'emp=C3=AAc=
+hement, vous pouvez annuler ou d=C3=A9placer ce rendez-vous depuis le lien =
+de votre confirmation.
+
+Le service =C3=A9tat civil
+Mairie de Exempleville - 04 65 71 00 00

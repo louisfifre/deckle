@@ -13,6 +13,13 @@ internal sealed class MapRowGroup : List<MapRow>
         CountText = MapKindText.Count(section.Count);
     }
 
+    // A section of rows grouped by a label (or by none): its own title.
+    public MapRowGroup(string title, IEnumerable<MapRow> rows) : base(rows)
+    {
+        Title = title;
+        CountText = MapKindText.Count(Count);
+    }
+
     public string Title { get; }
     public string CountText { get; }
 }

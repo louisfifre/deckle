@@ -1,0 +1,23 @@
+Return-Path: <garantie@brewmaster.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=brewmaster.example.com; dkim=pass header.d=brewmaster.example.com; dmarc=pass header.from=brewmaster.example.com
+From: Brewmaster Warranty <garantie@brewmaster.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Your Brewmaster warranty is registered
+Date: Mon, 30 Nov 2026 19:22:48 +0100
+Message-ID: <WR-90214@brewmaster.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hello Camille,
+
+Thank you for registering your Brewmaster Espresso 300 machine.
+
+Registration number: WR-90214
+Purchase date: 21 November 2026
+Warranty: 2 years, valid until 21 November 2028
+
+Keep your proof of purchase: it will be asked if you ever need to use the warranty. Nothing else is needed from you.
+
+Brewmaster France - 3 allee des Moulins, 69002 Lyon

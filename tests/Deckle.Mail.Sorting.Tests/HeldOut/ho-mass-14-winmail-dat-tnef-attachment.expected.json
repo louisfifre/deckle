@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "work",
+  "why": "An Outlook mail whose only attachment is an opaque winmail.dat (TNEF) file, with a request to confirm dates before Thursday.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-26", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["planning", "travaux", "confirmer"],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Merci de me confirmer avant jeudi"
+  }
+}

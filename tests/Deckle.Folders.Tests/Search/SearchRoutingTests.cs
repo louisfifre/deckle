@@ -7,7 +7,7 @@ namespace Deckle.Folders.Tests;
 // What a click on the search button offers, behind a probe the test answers
 // for: Command Palette present, absent, or a package list that cannot be
 // read.
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class SearchRoutingTests
 {
@@ -42,13 +42,14 @@ public sealed class SearchRoutingTests
     }
 
     [Fact]
-    public void AProbeThatFailsOffersPowerToysAndSaysWhy()
+    [Trait("Category", "regression")]
+    public void AProbeThatFailsRoutesToCouldNotCheckNotToNotInstalled()
     {
         using var listener = new TestEventListener("Deckle-Folders");
 
         SearchRoute route = SearchRouting.Choose(new FixedProbe(() => throw new UnauthorizedAccessException()));
 
-        Assert.Equal(SearchRoute.InstallPowerToys, route);
+        Assert.Equal(SearchRoute.CouldNotCheck, route);
         EventWrittenEventArgs failed = Assert.Single(listener.Events, e => e.EventId == DeckleFoldersSource.EvtCommandPaletteProbeFailed);
         Assert.Equal(EventLevel.Warning, failed.Level);
         Assert.Equal(["UnauthorizedAccessException"], failed.Payload);

@@ -23,11 +23,17 @@ internal static class SelectionDetails
     public static UIElement For(IReadOnlyList<FolderEntry> entries, string folder)
     {
         SelectionWording wording = SelectionSummary.Of(entries).Describe(Texts.Value, FoldersText.Culture);
-        return new DetailsSheet(wording.Kinds, wording.Title)
+        DetailsSheet sheet = new DetailsSheet(wording.Kinds, wording.Title)
             .Section(
                 FoldersText.Get("Details_Section"),
                 (FoldersText.Get("Details_Size"), wording.Size),
-                (FoldersText.Get("Details_Location"), folder))
-            .Element;
+                (FoldersText.Get("Details_Location"), folder));
+
+        // Edit applies the labels and the marks to every item selected.
+        var editor = new PropertiesEditor(FoldersToolCatalog.ItemProperties, FoldersToolCatalog.MarkQueue, [.. entries.Select(e => e.Path)]);
+        editor.Attach(sheet);
+        editor.PlaceSection(sheet);
+        _ = editor.LoadAsync();
+        return sheet.Element;
     }
 }

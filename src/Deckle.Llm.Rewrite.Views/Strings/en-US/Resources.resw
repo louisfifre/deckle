@@ -166,6 +166,14 @@
     <value>Over {0} min. Raw transcript copied.</value>
     <comment>{0} is the hard time cap in minutes.</comment>
   </data>
+  <data name="RewriteCut_Title" xml:space="preserve">
+    <value>The rewrite is cut</value>
+    <comment>Title of the overlay card shown when the model stopped a transcript rewrite at its length cap.</comment>
+  </data>
+  <data name="RewriteCut_Body" xml:space="preserve">
+    <value>The model stopped before the end of the text, so the end of the rewrite is missing.</value>
+    <comment>Body of the overlay card shown when the model stopped a transcript rewrite at its length cap.</comment>
+  </data>
 
   <!-- ─── Consent dialogs ────────────────────────────────────────────
        Opt-in prompts for local data capture. Each dialog follows the
@@ -234,9 +242,8 @@
        tooltip in the Page resources). -->
 
   <!-- ─── LlmPage + sections ─────────────────────────────────────────
-       Third page in the Settings nav. Hosts six sections rendered as
-       UserControls (General, ActiveProfile, Dictation, Profiles,
-       Providers, Models).
+       Third page in the Settings nav. Hosts its sections as UserControls
+       (Dictation, Autocorrect, Profiles, Providers, Models, Photos).
        The Ollama and provider InfoBars are inline on the page. -->
   <data name="LlmPage_OllamaStatusBar.Title" xml:space="preserve">
     <value>Ollama is not answering</value>
@@ -245,9 +252,17 @@
     <value>A provider is not answering</value>
   </data>
 
-  <!-- LlmGeneralSection -->
-  <data name="LlmEnableCard.Header" xml:space="preserve">
-    <value>Rewriting</value>
+  <!-- LlmTypedTextSection: Autocorrect's paragraph correction, the same
+       switch as on the Autocorrect page. -->
+  <data name="LlmTypedTextBlock.Title" xml:space="preserve">
+    <value>Autocorrect</value>
+  </data>
+  <data name="LlmTypedTextEnableCard.Header" xml:space="preserve">
+    <value>Rewrite typed text</value>
+  </data>
+  <data name="LlmTypedTextEnableCard_Description_Format" xml:space="preserve">
+    <value>In apps where Autocorrect is on, Shift+Enter shows a corrected version of the paragraph, written by {0} on {1}.</value>
+    <comment>{0} a model name, {1} the name of the provider that serves it.</comment>
   </data>
 
   <!-- LlmModelsSection -->

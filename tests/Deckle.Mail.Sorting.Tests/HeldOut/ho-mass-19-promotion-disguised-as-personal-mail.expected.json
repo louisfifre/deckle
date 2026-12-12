@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "promotion",
+  "why": "A shop's marketing written like a personal follow-up (first name, 'tu', no bulk headers, reply-OUI prompt) that is still only selling a discount.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["lunettes", "offre", "promotion"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "je t'offre 30 % sur ta prochaine paire"
+  }
+}

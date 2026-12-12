@@ -137,11 +137,12 @@ public sealed partial class AmbientEngine
             // first frame, the whole desktop, is the only one a still screen
             // delivers. OnFrameArrived builds the sampler if that frame comes
             // before the EnsureSampler below (AmbientEngine.FirstFrame.cs).
-            // FrameArrived fires on the capture service's worker thread (the
-            // DXGI AcquireNextFrame loop) ; FrameSampler.Process is
-            // thread-safe internally (lock + Volatile.Write on
-            // _latestSample).
+            // FrameArrived and FrameWaitTimedOut fire on the capture
+            // service's worker thread (the DXGI AcquireNextFrame loop), the
+            // only thread the sampler lets into the device context; every
+            // other reader takes LatestSample, a volatile read.
             _capture.FrameArrived += OnFrameArrived;
+            _capture.FrameWaitTimedOut += OnFrameWaitTimedOut;
             _capture.FrameProcessingFailed += OnFrameProcessingFailed;
 
             // Stopped fires only when capture ends on its own (device lost,
@@ -177,7 +178,7 @@ public sealed partial class AmbientEngine
                     $"{_output.GetType().Name} cannot address single lights.");
             _multiLights = await multi.ListLightsAsync(ct).ConfigureAwait(false);
             ThrowIfStartAbortRequested();
-            _multiLastPushed = new Dictionary<string, (int, int, int)>(_multiLights.Count);
+            _multiLastPushed = new Dictionary<string, LightColor>(_multiLights.Count);
             _suggestedZones = LightPlacementResolver.SuggestZones(
                 area, _multiLights.Select(l => l.Id).ToArray());
 
@@ -332,6 +333,7 @@ public sealed partial class AmbientEngine
     private void DetachCaptureHandlers(ScreenCaptureService capture)
     {
         capture.FrameArrived -= OnFrameArrived;
+        capture.FrameWaitTimedOut -= OnFrameWaitTimedOut;
         capture.FrameProcessingFailed -= OnFrameProcessingFailed;
         capture.Stopped -= OnCaptureStopped;
         capture.FormatChanged -= OnCaptureFormatChanged;

@@ -51,6 +51,13 @@ internal static class MailSelfCheck
         // A view that the walk does not have is answered with the ones it
         // has, and nothing is walked.
         string? onlyView = context.TargetView;
+        if (onlyView == MailRestWalk.Slug)
+        {
+            // The window at rest for a minute (MailRestWalk.cs): the Browser rubric's D3.3 reads it from outside.
+            Step("mail/rest");
+            await MailRestWalk.RunAsync(context, mail);
+            return;
+        }
         if (onlyView is not null && !MailWindow.CaptureSlugs.Contains(onlyView))
             report.Views = [.. MailWindow.CaptureSlugs];
         else await mail.WalkCapturesAsync(

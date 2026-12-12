@@ -1,0 +1,35 @@
+Return-Path: <accounts@bilnet-services.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=bilnet-services.example.net; dkim=none
+From: Accounts Department <accounts@bilnet-services.example.net>
+To: camille@example.com
+Subject: Invoice INV-8841 overdue - settle today
+Date: Wed, 25 Nov 2026 14:26:40 +0100
+Message-ID: <INV8841.20261125@bilnet-services.example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_8841_01"
+
+------=_Part_8841_01
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Dear customer,
+
+Please find attached the overdue invoice INV-8841 for services
+rendered in October. The amount of EUR 1,246.00 is now past due.
+
+Kindly arrange payment today to avoid a late fee. The bank details
+have changed: they are shown on the attached invoice.
+
+Best regards,
+Accounts Department
+Bilnet Services
+
+------=_Part_8841_01
+Content-Type: application/pdf; name="INV-8841.pdf"
+Content-Disposition: attachment; filename="INV-8841.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmFrZSBpbnZvaWNlIDg4NDE=
+
+------=_Part_8841_01--

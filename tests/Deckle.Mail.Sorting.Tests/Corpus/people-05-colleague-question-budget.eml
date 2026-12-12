@@ -1,0 +1,25 @@
+Return-Path: <daniel.okafor@example.org>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.org;
+ dkim=pass header.d=example.org; dmarc=pass header.from=example.org
+From: Daniel Okafor <daniel.okafor@example.org>
+To: Camille Martin <camille.martin@example.org>
+Subject: Question on the Q1 workshop numbers
+Date: Mon, 30 Nov 2026 10:05:21 +0100
+Message-ID: <people-05-colleague-question-budget@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi Camille,
+
+Quick question while I finish the Q1 plan: do the 14 workshop days you quoted=
+ for the Lyon client include the preparation time, or only the days on site? =
+I need to know which one to put in the budget sheet.
+
+Thanks,
+Daniel
+
+--
+Daniel Okafor | Operations
+Example Studio, 04 65 71 00 00

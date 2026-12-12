@@ -39,10 +39,14 @@ public sealed record RenameResult(PhotoFile Photo, string NewName, RenameStatus 
 // Renames photos by the date they were taken (PhotoRenameRule), in two steps
 // like the application of the marks: a plan the person can read, then its
 // execution with one result per photo. Several files in one step (spec,
-// Behaviours); the same entry point serves the apply step and a command for
-// agents.
+// Behaviours, "Sorting photos" 10); nothing changes on the disk before the
+// person has seen the plan and confirmed it.
 public static class PhotoRenamer
 {
+    // The plan with each date read from the photo's own capture data.
+    public static RenamePlan Plan(string folder, IEnumerable<PhotoFile> photos) =>
+        Plan(folder, photos, p => CaptureDataReader.Read(p.Path).Data.Taken);
+
     // takenOf gives each photo's date taken, null when the file holds none.
     // Collisions are resolved against every name in the folder and every name
     // the plan already gave, sidecars included.
@@ -93,9 +97,16 @@ public static class PhotoRenamer
 
     // Runs the plan in order. A photo moves first, then its sidecars; if a
     // sidecar cannot follow, what moved is put back, so a photo is never
-    // parted from its darktable edits. A photo's mark follows its new name.
-    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, PhotoMarkStore? marks, IProgress<int>? progress = null, CancellationToken cancel = default)
+    // parted from its darktable edits. A photo's mark and description follow
+    // its new name, and so do its labels and the person's own properties, in
+    // the stores given.
+    public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, ItemDescriptionStore? descriptions = null,
+                                                      IProgress<int>? progress = null, CancellationToken cancel = default,
+                                                      ItemPropertyStore? properties = null)
     {
+        string runId = Guid.NewGuid().ToString("N")[..8];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        DeckleFoldersSource.Log.PhotoRenameStarted(runId, plan.Renames.Count);
         var results = new List<RenameResult>(plan.Renames.Count);
         var moved = new List<(string From, string To)>();
         foreach (PlannedRename rename in plan.Renames)
@@ -106,6 +117,11 @@ public static class PhotoRenamer
             progress?.Report(results.Count);
         }
         marks?.Settle([], moved);
+        descriptions?.Settle([], moved);
+        properties?.Renamed(plan.Renames
+            .Where((_, i) => results[i].Status == RenameStatus.Renamed)
+            .Select(r => (r.Photo.Path, Path.Combine(Path.GetDirectoryName(r.Photo.Path)!, r.NewName))));
+        DeckleFoldersSource.Log.PhotoRenameEnded(runId, moved.Count, results.Count - moved.Count, clock.ElapsedMilliseconds);
         return results;
     }
 

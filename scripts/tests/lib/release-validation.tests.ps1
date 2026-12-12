@@ -1,4 +1,9 @@
 $ErrorActionPreference = 'Stop'
+# Keep the machine's global git configuration (and any hook it declares) and an
+# identity set in the environment out of the scratch repositories, so their
+# commits are the same on every machine.
+$env:GIT_CONFIG_GLOBAL = '/dev/null'
+foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $LibDir = Join-Path $ScriptsDir 'lib'
 Import-Module (Join-Path $LibDir 'release-validation.psm1') -Force
@@ -175,6 +180,26 @@ try {
     Assert-Throws {
         Assert-DeckleReleaseArchive -ZipPath $zip -RequiredEntries @('DeckleFolders.exe', 'DeckleFolders.pri')
     } 'missing required root entry DeckleFolders.exe'
+
+    # vswhere is found where Visual Studio installs it, for this process only.
+    $savedPath = $env:PATH
+    try {
+        $vsInstaller = Join-Path $root 'vs-installer'
+        $null = New-Item -ItemType Directory -Path $vsInstaller
+        $env:PATH = (@($env:PATH -split ';' | Where-Object {
+            $_ -and -not (Test-Path -LiteralPath (Join-Path $_ 'vswhere.exe'))
+        }) -join ';')
+        Assert-Throws { Add-VsWhereToProcessPath -InstallerDir $vsInstaller } 'vswhere.exe is not on PATH'
+        Copy-Item -LiteralPath (Get-Command 'cmd.exe').Source -Destination (Join-Path $vsInstaller 'vswhere.exe')
+        $resolved = Add-VsWhereToProcessPath -InstallerDir $vsInstaller
+        if ($resolved -ne (Join-Path $vsInstaller 'vswhere.exe')) { throw "vswhere resolved to '$resolved'" }
+        if ((Get-Command 'vswhere.exe').Source -ne (Join-Path $vsInstaller 'vswhere.exe')) { throw 'vswhere is not on the process PATH' }
+        $before = $env:PATH
+        $null = Add-VsWhereToProcessPath -InstallerDir $vsInstaller
+        if ($env:PATH -ne $before) { throw 'A second call changed PATH although vswhere was found' }
+    } finally {
+        $env:PATH = $savedPath
+    }
 
     Write-Host 'release-validation.tests.ps1 passed' -ForegroundColor Green
 } finally {

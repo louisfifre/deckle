@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "subscription",
+  "why": "Bulk-header machine mail that is nonetheless actionable: the card will be charged on 30 November unless she cancels first.",
+  "place": "Triage",
+  "acceptablePlaces": ["Information"],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-30", "time": null },
+  "matterNumbers": ["SUB-48213"],
+  "titleMentionsAny": ["trial", "cancel", "charged"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": true,
+    "textContains": "the card on file will be charged"
+  }
+}

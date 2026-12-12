@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "scam",
+  "why": "Spoofed co-ownership manager asking for payment to new bank details: the topmost Authentication-Results has dmarc=fail, so the sender is unverified and it lands in Triage.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-12-05", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["appel", "fonds", "coordonnées"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": false,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "effectuer le virement avant le 5 décembre 2026"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "invitation",
+  "why": "Sentences alternate between French and English; the request (is the 12th free for lunch) has a stated reply date, Monday 30 November.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-30", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["déjeuner", "lunch", "paris"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Tu serais libre pour un déjeuner ?"
+  }
+}

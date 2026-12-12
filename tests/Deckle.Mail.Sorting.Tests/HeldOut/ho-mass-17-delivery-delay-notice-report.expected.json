@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "delivery-report",
+  "why": "A delay notice (not a failure) as multipart/report: the owner's mail is not yet delivered but no action is needed; parts of the report are not attachments.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["delayed", "delivery", "delay"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "This is a delay notice, not a failure."
+  }
+}

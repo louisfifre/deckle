@@ -1,0 +1,24 @@
+Return-Path: <accueil@clinique-lilas.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=clinique-lilas.example.net; dkim=pass header.d=clinique-lilas.example.net; dmarc=pass header.from=clinique-lilas.example.net
+From: Clinique veterinaire des Lilas <accueil@clinique-lilas.example.net>
+To: Camille Martin <camille@example.com>
+Subject: Vaccine reminder for Miso
+Date: Thu, 26 Nov 2026 09:40:02 +0100
+Message-ID: <rappel-miso-1126@clinique-lilas.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello Ms Martin,
+
+Our records show that Miso's annual vaccination (typhus-coryza) is due: the last booster was given on 15 December 2025, so the current vaccine certificate expires on 15 December 2026.
+
+To keep it valid without a new primary course, please book an appointment before 15 December 2026 by calling 01 99 00 38 70 or via our website.
+
+If you plan to board Miso over the holidays, remember that most catteries require an up-to-date certificate.
+
+Kind regards,
+Dr Lefort and the team
+Clinique vétérinaire des Lilas - 4 rue des Lilas, 75020 Paris
+Open Monday to Saturday, 9:00-19:00

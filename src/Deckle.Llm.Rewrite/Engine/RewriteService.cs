@@ -189,6 +189,18 @@ public class RewriteService : IRewriteService
             GenerationResult result = engine.Generate(request, cts.Token);
             sw.Stop();
             DeckleLlmSource.Log.TranscriptRewriteCompleted(profile.ProviderId, sw.ElapsedMilliseconds, workId);
+            if (result.StoppedForLength)
+            {
+                // The text is kept: the person is told its end is missing.
+                DeckleLlmSource.Log.RewriteStoppedForLength(
+                    TranscriptCaller, profile.ProviderId, profile.Model,
+                    result.Text?.Length ?? 0, workId);
+                DeckleLlmSource.Log.UserFeedbackEmitted(
+                    severity: 1,
+                    title:    Loc.GetFrom(Module, "RewriteCut_Title"),
+                    body:     Loc.GetFrom(Module, "RewriteCut_Body"),
+                    role:     1);
+            }
             return result;
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)

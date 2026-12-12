@@ -31,6 +31,10 @@ internal static class MapKindText
         _ => "",
     };
 
+    // The "Read" value is one short word or two (Always, When needed, Never);
+    // the sentence that says what it means is its tooltip.
+    public static string LoadingTip(MapLoading loading) => FoldersText.Get($"Map_Loading_{loading}_Tip");
+
     public static string Loading(MapLoading loading) => FoldersText.Get($"Map_Loading_{loading}");
 
     // Product names, the same in every language.

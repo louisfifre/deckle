@@ -118,7 +118,7 @@
 
   <!-- AmbientPage strings consumed via x:Uid. Master state +
        Behaviour (colour per zone) + Fine tuning (Brightness
-       curve / floor / Reaction speed / Exposure /
+       curve / floor / Reaction speed / Change threshold / Exposure /
        Saturation) + Configuration (display, Hue bridge
        pairing). The live preview and the per-light rows (zone,
        brightness, Identify) follow further down. -->
@@ -192,14 +192,34 @@
   <data name="AmbientMinBrightnessCard.Header" xml:space="preserve">
     <value>Level</value>
   </data>
+  <!-- Each of the four sliders says in one plain sentence what it does to
+       the lights: their numbers mean nothing on their own (Louis, 2026-12-06,
+       after the descriptions were cut on 2026-11-13). A first version that
+       described the mechanics, more and less, was refused the same day as
+       meaningless. -->
   <data name="AmbientSmoothingCard.Header" xml:space="preserve">
     <value>Reaction speed</value>
+  </data>
+  <data name="AmbientSmoothingCard.Description" xml:space="preserve">
+    <value>How quickly the lights catch up with the screen. Lower is smoother.</value>
+  </data>
+  <data name="AmbientChangeThresholdCard.Header" xml:space="preserve">
+    <value>Change threshold</value>
+  </data>
+  <data name="AmbientChangeThresholdCard.Description" xml:space="preserve">
+    <value>The lights ignore smaller changes in the picture. Raise it if they flicker on a still picture.</value>
   </data>
   <data name="AmbientExposureCard.Header" xml:space="preserve">
     <value>Exposure</value>
   </data>
+  <data name="AmbientExposureCard.Description" xml:space="preserve">
+    <value>Makes the lights brighter or darker than the screen.</value>
+  </data>
   <data name="AmbientSaturationCard.Header" xml:space="preserve">
     <value>Saturation</value>
+  </data>
+  <data name="AmbientSaturationCard.Description" xml:space="preserve">
+    <value>Makes the colours of the lights stronger or paler than the screen.</value>
   </data>
 
   <!-- ── Configuration : capture and Hue bridge pairing ────── -->

@@ -69,7 +69,7 @@ public class McpToolsetTests
     }
 
     static readonly string[] SpacePlanTools =
-        ["space_plan_preview", "space_plan_apply", "space_plan_read", "create_type_preview", "create_type"];
+        ["space_plan_preview", "space_plan_apply", "space_plan_read", "create_type_preview", "create_type", "space_clean_preview", "space_clean_apply"];
 
     [Fact]
     public void SchemaAdminMountsTheSpacePlanToolsWithUniqueNames()

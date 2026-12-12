@@ -62,9 +62,16 @@ public sealed partial class OllamaEngine : IGenerationEngine
         string generateUrl = NormalizeGenerateUrl(_endpoint);
         var options = BuildOptions(request, stops);
 
-        // RewriteService opens and closes the rewrite milestone; the engine
-        // adds only what its transport sees.
-        DeckleLlmSource.Log.RewriteStartedDetail(request.UserText.Length, request.Model, request.Label, family, FormatOptions(options));
+        // RewriteService opens and closes the milestone of a rewrite (other
+        // callers have none); the engine adds only what its transport sees.
+        DeckleLlmSource.Log.GenerationStartedDetail(request.UserText.Length, request.Model, request.Label, family, FormatOptions(options));
+
+        // A schema goes as an object in `format`, which makes Ollama constrain
+        // the reply to it; null is dropped by the serializer, so a request
+        // without one sends the body it always sent.
+        JsonElement? format = request.JsonSchema is { } schema
+            ? JsonDocument.Parse(schema).RootElement.Clone()
+            : null;
 
         var body = new
         {
@@ -73,6 +80,7 @@ public sealed partial class OllamaEngine : IGenerationEngine
             raw        = true,
             stream     = false,
             keep_alive = request.KeepAlive,
+            format,
             options
         };
 
@@ -100,7 +108,7 @@ public sealed partial class OllamaEngine : IGenerationEngine
             string stopReason = doc.RootElement.TryGetProperty("done_reason", out var dr) && dr.ValueKind == JsonValueKind.String
                 ? dr.GetString() ?? ""
                 : "";
-            DeckleLlmSource.Log.RewriteResponseDetail(
+            DeckleLlmSource.Log.GenerationResponseDetail(
                 sw.ElapsedMilliseconds, request.UserText.Length, trimmed.Length, request.Label,
                 m.LoadMs, m.PromptEvalMs, m.EvalMs, m.PromptTokens, m.EvalTokens, stopReason);
 
@@ -111,7 +119,8 @@ public sealed partial class OllamaEngine : IGenerationEngine
                 PromptEvalMs: m.PromptEvalMs,
                 EvalMs:       m.EvalMs,
                 PromptTokens: m.PromptTokens,
-                EvalTokens:   m.EvalTokens);
+                EvalTokens:   m.EvalTokens,
+                StoppedForLength: stopReason == "length");
         }
     }
 
@@ -142,6 +151,7 @@ public sealed partial class OllamaEngine : IGenerationEngine
                 "num_ctx"        => "ctx",
                 "top_p"          => "top_p",
                 "repeat_penalty" => "rep",
+                "num_predict"    => "max_out",
                 _                => kv.Key
             };
             parts.Add($"{key}={kv.Value}");
@@ -195,6 +205,8 @@ public sealed partial class OllamaEngine : IGenerationEngine
         if (request.NumCtx.HasValue)        Add("num_ctx",        request.NumCtx.Value);
         if (request.TopP.HasValue)          Add("top_p",          request.TopP.Value);
         if (request.RepeatPenalty.HasValue) Add("repeat_penalty", request.RepeatPenalty.Value);
+        // Ollama's name for the cap on the reply.
+        if (request.MaxOutputTokens.HasValue) Add("num_predict",  request.MaxOutputTokens.Value);
 
         if (stops.Length > 0) Add("stop", stops);
 

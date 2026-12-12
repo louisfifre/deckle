@@ -56,6 +56,7 @@ public sealed partial class TranscriptionEngine
             // run at most once per recording. It starts at the press, so the
             // stop-to-pipeline time the log reports is counted from the gesture.
             _stopToPipelineSw = System.Diagnostics.Stopwatch.StartNew();
+            _stopTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
 
             // The press ends the recording at once: the capture token is
             // cancelled here, and nothing said after the gesture is kept. The
@@ -190,6 +191,7 @@ public sealed partial class TranscriptionEngine
             _recordingSw         = null;
             _recordDrainDuration = System.TimeSpan.Zero;
             _stopToPipelineSw    = null;
+            _stopTimestamp       = 0;
 
             // A file batch never rewrites. Delivery is carried explicitly by each
             // prepared item rather than hidden in engine-wide mutable state.
@@ -276,6 +278,7 @@ public sealed partial class TranscriptionEngine
             _hotkeySw = System.Diagnostics.Stopwatch.StartNew();
             _recordDrainDuration = System.TimeSpan.Zero;
             _stopToPipelineSw = null;
+            _stopTimestamp = 0;
 
             // Probe the audio device BEFORE "Recording" can fire. If the mic is
             // absent or busy, short-circuit the entire pipeline: no HUD chrono,
@@ -380,6 +383,12 @@ public sealed partial class TranscriptionEngine
     // success path.
     private void WorkerRun()
     {
+        // The computer does not go to sleep by itself while the dictation runs:
+        // held from the worker's first line to its last, so every end of the
+        // take, a stop, an error, a lost microphone or Dispose joining the
+        // worker, lets it go, after SettleWorkerToIdle. A file batch holds it
+        // the same way on FileWorkerRun.
+        using var awake = _systemAwake.Hold();
         using var activity = TranscriptionActivityScope.Open();
         // Paired with WorkerStopped in SettleWorkerToIdle, which every exit reaches.
         DeckleWhispSource.Log.WorkerStarted("dictation");

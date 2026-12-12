@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "warranty",
+  "why": "Warranty registration confirmation: confirms something already done; the only advice (keep the proof) is not a request.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Receipt",
+  "deadline": null,
+  "matterNumbers": ["WR-90214"],
+  "titleMentionsAny": ["warranty", "registered", "brewmaster"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "Warranty: 2 years, valid until"
+  }
+}

@@ -38,7 +38,7 @@ public sealed class AddedFolderStore
     // In the order they were added: a folder just added appears last (12.20).
     public IReadOnlyList<AddedFolder> Folders => _folders;
 
-    // In the order they were made.
+    // In the order they were made; the window shows them by name (FolderGrouping).
     public IReadOnlyList<FolderGroup> Groups => _groups;
 
     public event Action? Changed;
@@ -51,9 +51,13 @@ public sealed class AddedFolderStore
         AddedFolder? known = _folders.FirstOrDefault(f => FolderPaths.Comparer.Equals(f.Path, normalized));
         if (known is not null) return known;
 
-        // The plain folder in the accent colour, with the symbol the rule reads
-        // from its name and its top level.
-        var icon = IconChoice.Default with { Symbol = FolderIconRule.Pick(normalized) };
+        // The symbol the rule reads from its name and its top level, in the
+        // colour the fewest added folders wear (FolderTintPick).
+        var icon = IconChoice.Default with
+        {
+            Symbol = FolderIconRule.Pick(normalized),
+            Tint = FolderTintPick.For(_folders),
+        };
         var folder = new AddedFolder(normalized, _clock.GetUtcNow(), icon);
         _folders.Add(folder);
         Save();
@@ -328,8 +332,11 @@ public sealed class AddedFolderStore
             Group = folder.GroupId,
         };
 
+        // "Bug" is the name Web had before the globe took the insect's place
+        // (IconSymbol): a folder that wore it keeps its place in the picker.
         public IconChoice ToIcon() => new(
-            Enum.TryParse(Icon, ignoreCase: false, out IconSymbol symbol) && Enum.IsDefined(symbol) ? symbol : IconChoice.Default.Symbol,
+            Icon == "Bug" ? IconSymbol.Web
+            : Enum.TryParse(Icon, ignoreCase: false, out IconSymbol symbol) && Enum.IsDefined(symbol) ? symbol : IconChoice.Default.Symbol,
             Enum.TryParse(Tint, ignoreCase: false, out IconTint tint) && Enum.IsDefined(tint) ? tint : IconChoice.Default.Tint,
             IconBackground);
     }

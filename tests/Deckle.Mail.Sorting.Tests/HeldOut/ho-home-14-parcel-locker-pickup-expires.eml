@@ -1,0 +1,20 @@
+Return-Path: <no-reply@lockers.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=lockers.example.com; dkim=pass header.d=lockers.example.com; dmarc=pass header.from=lockers.example.com
+From: Railo Box <no-reply@lockers.example.com>
+To: Camille Martin <achats@example.com>
+Subject: Votre colis est dans la consigne Railo Box
+Date: Wed, 25 Nov 2026 14:05:00 +0100
+Message-ID: <locker-LK88402917@lockers.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=windows-1252
+Content-Transfer-Encoding: base64
+
+Qm9uam91ciwKClZvdHJlIGNvbGlzIG6wIExLLTg4NDAyOTE3IGEg6XTpIGTpcG9z6SBkYW5zIGxh
+IGNvbnNpZ25lIFJhaWxvIEJveCBkZSBsYSBnYXJlIGRlIFBhcmlzLUVzdCAoY2FzaWVyIDIxNCku
+CgpQb3VyIGwnb3V2cmlyLCBwculzZW50ZXogbGUgUVIgY29kZSBkaXNwb25pYmxlIGRhbnMgdm90
+cmUgYXBwbGljYXRpb24gUmFpbG8uCgpSZXRpcmV6LWxlIGF2YW50IGxlIHNhbWVkaSAyOCBub3Zl
+bWJyZSAyMDI2IOAgMThoMDAuIFBhc3PpIGNlIGTpbGFpLCBsZSBjYXNpZXIgc2VyYSBvdXZlcnQg
+cGFyIG5vdHJlIOlxdWlwZSBldCBsZSBjb2xpcyByZXRvdXJu6SDgIGwnZXhw6WRpdGV1ci4KCkNv
+cmRpYWxlbWVudCwKTCfpcXVpcGUgUmFpbG8gQm94Cg==

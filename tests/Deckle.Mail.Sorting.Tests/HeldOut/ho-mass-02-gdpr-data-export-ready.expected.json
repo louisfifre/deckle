@@ -1,0 +1,19 @@
+{
+  "language": "en",
+  "kind": "notification",
+  "why": "A requested GDPR export is now available for a limited time: a document she may want, with an expiry but no explicit demand.",
+  "place": "Information",
+  "acceptablePlaces": ["Triage"],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": ["EXP-77120"],
+  "titleMentionsAny": ["export", "data"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": true,
+    "textContains": "stays available for 7 days"
+  }
+}

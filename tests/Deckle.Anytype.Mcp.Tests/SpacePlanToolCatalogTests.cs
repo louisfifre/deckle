@@ -15,13 +15,13 @@ public class SpacePlanToolCatalogTests
         {
             ["dev"] = "dummy-space",
         });
-        return SpacePlanToolCatalog.Build(new SpacePlanGestures(client, aliases));
+        return SpacePlanToolCatalog.Build(new SpacePlanGestures(client, aliases), new SpaceCleanGestures(client, aliases));
     }
 
     [Fact]
     public void ExposesPlanToolsAndTypeCreation() =>
         Assert.Equal(
-            new[] { "create_type", "create_type_preview", "space_plan_apply", "space_plan_preview", "space_plan_read" },
+            new[] { "create_type", "create_type_preview", "space_clean_apply", "space_clean_preview", "space_plan_apply", "space_plan_preview", "space_plan_read" },
             BuildCatalog().Select(t => t.Name).OrderBy(n => n).ToArray());
 
     [Fact]

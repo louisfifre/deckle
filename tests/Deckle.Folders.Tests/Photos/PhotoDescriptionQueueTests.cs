@@ -7,7 +7,7 @@ namespace Deckle.Folders.Tests;
 // already described, counts "n of total", can be stopped and counts a photo
 // that failed without stopping. A photo asked alone waits in the same line
 // and goes before the run's next photo.
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PhotoDescriptionQueueTests
 {
@@ -17,7 +17,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task ARunSkipsWhatIsDescribedAndDescribesTheRest()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
         store.Set("b.JPG", Description("B before"));
         var describer = new ScriptedDescriber();
         using var queue = new PhotoDescriptionQueue(describer);
@@ -32,14 +32,14 @@ public sealed class PhotoDescriptionQueueTests
         Assert.Equal(3, run.Described);
         Assert.Equal(1, run.Skipped);
         Assert.Equal("B before", store.DescriptionOf("b.JPG")?.Text);
-        Assert.Equal("description of c.JPG", new PhotoDescriptionStore(scratch.Path, store.Folder).DescriptionOf("c.JPG")?.Text);
+        Assert.Equal("description of c.JPG", new ItemDescriptionStore(scratch.Path, store.Folder).DescriptionOf("c.JPG")?.Text);
     }
 
     [Fact]
     public async Task APhotoThatFailsIsCountedAndTheRunGoesOn()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
         var describer = new ScriptedDescriber();
         describer.Fail("a.JPG", PhotoDescriptionFailure.PhotoUnreadable);
         describer.Fail("b.JPG", PhotoDescriptionFailure.Other);
@@ -62,7 +62,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task AFailureThatHoldsForEveryPhotoEndsTheRunAndSaysWhich(PhotoDescriptionFailure failure)
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
         var describer = new ScriptedDescriber();
         describer.Fail("a.JPG", failure);
         using var queue = new PhotoDescriptionQueue(describer);
@@ -80,7 +80,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task StoppingARunStopsThePhotoUnderWayAndLeavesTheRest()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
         var describer = new ScriptedDescriber();
         describer.Hold("b.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -101,7 +101,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task APhotoAskedAloneGoesBeforeTheRunsNextPhoto()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG", "c.JPG");
         var describer = new ScriptedDescriber();
         describer.Hold("a.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -124,7 +124,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task AFolderRunCanStartWhileOnePhotoIsBeingDescribed()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG");
         var describer = new ScriptedDescriber();
         describer.Hold("a.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -145,7 +145,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task APhotoAskedAloneCanBeStopped()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, _) = Shoot(scratch, "a.JPG");
+        (ItemDescriptionStore store, _) = Shoot(scratch, "a.JPG");
         var describer = new ScriptedDescriber();
         describer.Hold("a.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -164,7 +164,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task DescribingAgainReplacesTheDescription()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, _) = Shoot(scratch, "a.JPG");
+        (ItemDescriptionStore store, _) = Shoot(scratch, "a.JPG");
         store.Set("a.JPG", Description("old"));
         using var queue = new PhotoDescriptionQueue(new ScriptedDescriber());
 
@@ -178,7 +178,7 @@ public sealed class PhotoDescriptionQueueTests
     public async Task ADescriberThatThrowsCountsAsAFailedPhoto()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG", "b.JPG");
         var describer = new ScriptedDescriber();
         describer.Throw("a.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -194,7 +194,7 @@ public sealed class PhotoDescriptionQueueTests
     public void AFolderWithARunGoingGetsThatRunBack()
     {
         using var scratch = new ScratchFolder();
-        (PhotoDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG");
+        (ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos) = Shoot(scratch, "a.JPG");
         var describer = new ScriptedDescriber();
         describer.Hold("a.JPG");
         using var queue = new PhotoDescriptionQueue(describer);
@@ -206,11 +206,11 @@ public sealed class PhotoDescriptionQueueTests
         first.Stop();
     }
 
-    internal static (PhotoDescriptionStore Store, IReadOnlyList<PhotoFile> Photos) Shoot(ScratchFolder scratch, params string[] names)
+    internal static (ItemDescriptionStore Store, IReadOnlyList<PhotoFile> Photos) Shoot(ScratchFolder scratch, params string[] names)
     {
         string shoot = scratch.Folder("Shoot");
         foreach (string name in names) scratch.File("x", "Shoot", name);
-        return (new PhotoDescriptionStore(scratch.Path, shoot), PhotoFolder.List(shoot).Photos);
+        return (new ItemDescriptionStore(scratch.Path, shoot), PhotoFolder.List(shoot).Photos);
     }
 
     static PhotoDescription Description(string text) => new(text, "test-model", DateTimeOffset.Now);

@@ -51,13 +51,14 @@ internal static class HueEntertainmentFrameBuilder
                 if (c.ChannelId is < 0 or > 255)
                     throw new ArgumentOutOfRangeException(nameof(colors), "Hue Entertainment channel ids must fit in one byte.");
 
+                // Each channel is 16 bits, most significant byte first.
                 frame[cursor++] = (byte)c.ChannelId;
-                frame[cursor++] = c.Color.R;
-                frame[cursor++] = c.Color.R;
-                frame[cursor++] = c.Color.G;
-                frame[cursor++] = c.Color.G;
-                frame[cursor++] = c.Color.B;
-                frame[cursor++] = c.Color.B;
+                frame[cursor++] = (byte)(c.Color.R16 >> 8);
+                frame[cursor++] = (byte)c.Color.R16;
+                frame[cursor++] = (byte)(c.Color.G16 >> 8);
+                frame[cursor++] = (byte)c.Color.G16;
+                frame[cursor++] = (byte)(c.Color.B16 >> 8);
+                frame[cursor++] = (byte)c.Color.B16;
             }
 
             frames.Add(frame);

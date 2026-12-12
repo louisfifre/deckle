@@ -35,6 +35,11 @@ public sealed partial class AmbientEngine
         }
     }
 
+    // Capture thread, the screen still: the frame the sampler left in flight
+    // is finished here, on the one thread allowed into the device context,
+    // and the preview and the push loop only read what it published.
+    private void OnFrameWaitTimedOut() => _sampler?.CompletePending();
+
     private void OnFrameProcessingFailed()
     {
         EnsureFrameProcessingEpisodeSession();

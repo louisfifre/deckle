@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "note",
+  "why": "A note Camille sent to herself from her old address, with no Authentication-Results header; the to-do items include 'jeudi', read from the Monday Date.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": { "day": "2026-11-26", "time": null },
+  "matterNumbers": [],
+  "titleMentionsAny": ["plombier", "faire", "formulaire"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "appeler le plombier jeudi"
+  }
+}

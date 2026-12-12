@@ -43,6 +43,25 @@ public sealed partial class FoldersWindow
 
     private int _placeRequest;
 
+    // Whether the window's grey shapes were on screen when the tool took the
+    // centre: the tool's own then show at once (IFoldersToolHost.ReadingShownBefore).
+    public bool ReadingShownBefore { get; private set; }
+
+    // The window's shapes while the folder's reach is checked: those of the
+    // display the tool shows (Sizes and Map show a list), over the room the
+    // tool's rows will take, under the list's heading row.
+    private void BeginCentreReading()
+    {
+        ReadingShownBefore = false;
+        string tool = ActiveTool.Id;
+        FileListDisplay display = tool is "files" or "photos" ? Bar.Display : FileListDisplay.List;
+        CentreReading.Margin = new Thickness(12, display == FileListDisplay.List && tool == "files" ? 40 : 8, 12, 0);
+        CentreReading.Begin(display);
+    }
+
+    // The folder the centre was last made for; null at Home.
+    private string? _centreFolder;
+
     // Before the tool, the added folder itself is asked whether it is still
     // there: one that vanished or cannot be read shows its message in place
     // of the tool (FoldersWindow.Folders.cs), and no tool runs on it.
@@ -55,12 +74,25 @@ public sealed partial class FoldersWindow
         _unreachableShown = null;
         EmptyState.Visibility = Visibility.Collapsed;
         CentreHost.Visibility = Visibility.Visible;
+        // Another folder: the centre empties at once and says it is waiting,
+        // rather than keep the old folder's rows up beside the new address.
+        // The same folder (F5) keeps what it shows. The view is hidden, not
+        // taken out of the centre: leaving the tree would unload it, and the
+        // sizes view reads an unload as coming back to the tool, which serves
+        // a stopped report to the next Refresh instead of measuring.
+        if (_centreFolder is null || !FolderPaths.Comparer.Equals(_centreFolder, place.Path))
+        {
+            CentreHost.Visibility = Visibility.Collapsed;
+            BeginCentreReading();
+        }
+        _centreFolder = place.Path;
         MarkActiveTool();
         SetTopRowEnabled(true);
         BackButton.IsEnabled = _history.CanGoBack;
         ForwardButton.IsEnabled = _history.CanGoForward;
         UpButton.IsEnabled = place.Parent is not null;
         SelectFolderItem(place.Root);
+        _treeShown = ShowFolderTreeAsync(place);
         _ = Address.ShowAsync(place);
 
         AddedFolderReachability reach = await Task.Run(() => AddedFolderReach.Check(place.Root.Path));
@@ -87,10 +119,13 @@ public sealed partial class FoldersWindow
         _showing?.Cancel();
         _unreachableShown = null;
         _showingFolder = false;
+        _centreFolder = null;
+        CentreReading.End();
         Select(null, null);
         MarkActiveTool();
         SetTopRowEnabled(false);
         SelectHomeItem();
+        _treeShown = ShowFolderTreeAsync(null);
         Address.ShowHome();
 
         if (_folders.Folders.Count == 0)
@@ -228,7 +263,15 @@ public sealed partial class FoldersWindow
 
     public void NavigateHomeForReview() => NavigateHome();
 
+    // Types into the address field as a person does and returns the folders it
+    // lists to complete the text; then chooses one of them, which opens it.
+    public Task<IReadOnlyList<string>> TypeAddressForReviewAsync(string text) => Address.TypeForReviewAsync(text);
+
+    public Task ChooseAddressSuggestionForReviewAsync(string suggestion) => Address.ChooseSuggestionForReviewAsync(suggestion);
+
     public bool AddressCutsASegmentForReview => Address.HasTrimmedSegment;
+
+    public bool AddressShowsLastSegmentForReview => Address.ShowsLastSegment;
 
     private void OnAddressAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {

@@ -5,8 +5,9 @@
     xmlns:local="using:Deckle.Folders.Views">
 
     <!-- The map's inventory as a details list, flat as board 12.8b draws it or
-         by sections as 12.8a does: the filter boxes and the display's choice,
-         a header row, then one row per item. The header,
+         by sections as 12.8a does: a header row, then one row per item, under
+         the window's content bar, whose slot holds the filter boxes and the
+         display's choice. The header,
          the rows and the total share their column widths and sit 12 px in
          from the item's rounded fill, as in the file tool, so each label
          stands over its column and the last value ends the row. -->
@@ -16,6 +17,8 @@
         <GridLength x:Key="MapLinesColumnWidth">52</GridLength>
         <GridLength x:Key="MapTokensColumnWidth">96</GridLength>
         <GridLength x:Key="MapModifiedColumnWidth">80</GridLength>
+        <!-- The place of the button of three dots (ItemMenuButton), the same on every row. -->
+        <GridLength x:Key="MapMenuColumnWidth">32</GridLength>
         <!-- Explorer's compact rows, not ListView's touch-sized default. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
         <Style x:Key="MapHeaderTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
@@ -29,95 +32,71 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Padding="12,8,12,0" KeyDown="OnKeyDown">
+    <Grid x:Name="Root" Padding="12,8,12,0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="Toolbar" Margin="16,0,4,4" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- The map's own commands, which the window puts in the slot on the
+             right of its content bar (IFoldersToolHost.SetBarCommands); the
+             constructor takes them out of this tree. First "Show", which
+             holds "Toujours lu par un LLM" and one box per kind present in
+             the folder, all ticked (12.8b, 12.8c). Flat or by sections (spec,
+             Open 11: both drawn) is the bar's Group, and the file types and
+             marks are the bar's own Filter. -->
+        <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="8">
+            <DropDownButton x:Name="ShowButton">
+                <DropDownButton.Flyout>
+                    <Flyout>
+                        <StackPanel x:Name="Filters" Spacing="4">
+                            <CheckBox x:Name="AlwaysReadBox" x:Uid="MapAlwaysRead" MinWidth="0" Click="OnFilterClick" />
+                            <Rectangle Height="1"
+                                       Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        </StackPanel>
+                    </Flyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+        </StackPanel>
 
-            <!-- "Toujours lu par un LLM" first, then one box per kind present in
-                 the folder, all ticked (12.8b, 12.8c). The boxes go on to a
-                 second line when the panel narrows the list, rather than cut
-                 a label. The code adds the kinds' boxes after the divider. -->
-            <local:MapFilterPanel x:Name="Filters"
-                                  ColumnSpacing="24"
-                                  RowSpacing="4">
-                <CheckBox x:Name="AlwaysReadBox" x:Uid="MapAlwaysRead" MinWidth="0" Click="OnFilterClick" />
-                <Rectangle Width="1"
-                           Height="16"
-                           Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            </local:MapFilterPanel>
-
-            <!-- The two displays of the same rows (spec, Open 11: both drawn),
-                 at the end of the filters' line, as the file tool's pressed
-                 button names its display. Flat first, the default. -->
-            <StackPanel x:Name="DisplayChoice"
-                        Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Top"
-                        Spacing="2">
-                <StackPanel.Resources>
-                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
-                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
-                </StackPanel.Resources>
-                <ToggleButton x:Name="FlatButton" Width="36" Height="32" Padding="0" IsChecked="True" Click="OnDisplayClick">
-                    <FontIcon Glyph="&#xE8FD;" FontSize="16" />
-                </ToggleButton>
-                <ToggleButton x:Name="SectionsButton" Width="36" Height="32" Padding="0" Click="OnDisplayClick">
-                    <FontIcon Glyph="&#xF168;" FontSize="16" />
-                </ToggleButton>
-            </StackPanel>
-
-            <!-- In the large graph (12.9), the display's place holds the
-                 choice between 2D and 3D, 3D disabled until it is built, then
-                 at the top right the way out. The filters stay as they are:
-                 the list and the graph share them. -->
-            <StackPanel x:Name="LargeGraphCommands"
-                        Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Top"
-                        Spacing="12"
-                        Visibility="Collapsed">
-                <StackPanel x:Name="DimensionChoice" Orientation="Horizontal" Spacing="2">
-                    <StackPanel.Resources>
-                        <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
-                        <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
-                        <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
-                        <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="Transparent" />
-                    </StackPanel.Resources>
-                    <ToggleButton x:Name="TwoDButton" x:Uid="MapLargeGraph2D" Height="32" IsChecked="True" Click="OnTwoDClick" />
-                    <ToggleButton x:Name="ThreeDButton" x:Uid="MapLargeGraph3D" Height="32" IsEnabled="False" />
-                </StackPanel>
-                <Button x:Name="LeaveLargeGraphButton"
-                        Height="32"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        Click="OnLeaveLargeGraphClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE73F;" FontSize="16" />
-                        <TextBlock x:Name="LeaveLargeGraphText" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
-        </Grid>
-
-        <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
-        <InfoBar x:Name="Truncated"
-                 Grid.Row="1"
-                 Margin="4,0,4,8"
-                 Severity="Informational"
-                 IsClosable="False"
-                 IsOpen="False" />
+        <StackPanel Grid.Row="0">
+            <!-- While the folder is read: how many files are read so far, and
+                 Stop, which keeps what was read (as the sizes tool's line). -->
+            <Grid x:Name="ReadingLine" Margin="16,0,4,4" MinHeight="32" ColumnSpacing="12" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ReadingText"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           VerticalAlignment="Center" />
+                <Button x:Name="StopButton" Grid.Column="1" Click="OnStopClick" />
+            </Grid>
+            <!-- The person stopped the reading: the list is partial. -->
+            <InfoBar x:Name="Stopped"
+                     Margin="4,0,4,8"
+                     Severity="Informational"
+                     IsClosable="False"
+                     IsOpen="False" />
+            <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
+            <InfoBar x:Name="Truncated"
+                     Margin="4,0,4,8"
+                     Severity="Informational"
+                     IsClosable="False"
+                     IsOpen="False" />
+            <!-- What Windows did not do when an item was opened. -->
+            <InfoBar x:Name="Notice"
+                     Margin="4,0,4,8"
+                     Severity="Warning"
+                     IsOpen="False" />
+        </StackPanel>
 
         <Grid x:Name="Header"
-              Grid.Row="2"
+              Grid.Row="1"
               Height="32"
               Margin="4,0"
               Padding="12,0"
@@ -131,6 +110,7 @@
                 <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                 <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Uid="MapHeaderName" Style="{StaticResource MapHeaderTextStyle}" />
             <TextBlock x:Name="HeaderKind" x:Uid="MapHeaderKind" Grid.Column="1" Style="{StaticResource MapHeaderTextStyle}" />
@@ -140,22 +120,32 @@
             <TextBlock x:Uid="MapHeaderModified" Grid.Column="5" Style="{StaticResource MapFigureTextStyle}" />
         </Grid>
 
-        <ProgressBar x:Name="Progress"
-                     Grid.Row="3"
-                     Margin="4,0"
-                     VerticalAlignment="Top"
-                     IsIndeterminate="True"
-                     Visibility="Collapsed" />
+        <!-- While the folder is read and no row is up yet: the grey shapes
+             of the other views, in the list's own layout (the rows' height
+             and inset), which the rows replace in place (spec, Window 9). -->
+        <local:ReadingPlaceholder x:Name="Reading"
+                                  Grid.Row="2"
+                                  Margin="4,0,4,0" />
 
         <!-- Top-aligned so the list is as tall as its rows and the total
              follows the last one; past the window's height it scrolls. -->
         <ListView x:Name="Rows"
-                  Grid.Row="3"
+                  Grid.Row="2"
                   Margin="0,4,0,0"
                   VerticalAlignment="Top"
-                  SelectionMode="Single"
+                  SelectionMode="Extended"
                   IsItemClickEnabled="False"
-                  SelectionChanged="OnSelectionChanged">
+                  SelectionChanged="OnSelectionChanged"
+                  DoubleTapped="OnRowsDoubleTapped"
+                  Tapped="OnRowsTapped"
+                  KeyDown="OnRowsKeyDown"
+                  ContextRequested="OnRowsContextRequested">
+            <!-- No transitions: entering a folder or a new list shows its rows at
+                 once, as File Explorer does, without the rows' fold and rise
+                 (Louis, 2026-12-02). -->
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
             <!-- Group titles scroll with their rows, as in File Explorer: a
                  title held at the top would pass over the rows under it. -->
             <ListView.ItemsPanel>
@@ -213,10 +203,12 @@
                             <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                             <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                            <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
@@ -228,7 +220,18 @@
                                        Text="{x:Bind Name}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2"
+                            <!-- The mark: a sign and its word; nothing without one. -->
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        VerticalAlignment="Center"
+                                        Visibility="{x:Bind MarkVisibility}">
+                                <FontIcon Glyph="{x:Bind MarkGlyph}" FontSize="12" />
+                                <TextBlock Text="{x:Bind MarkWord}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3"
                                        Text="{x:Bind Folder}"
                                        Visibility="{x:Bind FolderVisibility}"
                                        Style="{StaticResource MapHeaderTextStyle}" />
@@ -238,6 +241,10 @@
                         <TextBlock Grid.Column="3" Text="{x:Bind Lines}" Style="{StaticResource MapFigureTextStyle}" />
                         <TextBlock Grid.Column="4" Text="{x:Bind Tokens}" Style="{StaticResource MapFigureTextStyle}" />
                         <TextBlock Grid.Column="5" Text="{x:Bind Modified}" Style="{StaticResource MapFigureTextStyle}" />
+                        <local:ItemMenuButton Grid.Column="6"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              MenuClick="OnRowMenuClick" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -261,12 +268,14 @@
                         <ColumnDefinition Width="{StaticResource MapLinesColumnWidth}" />
                         <ColumnDefinition Width="{StaticResource MapTokensColumnWidth}" />
                         <ColumnDefinition Width="{StaticResource MapModifiedColumnWidth}" />
+                        <ColumnDefinition Width="{StaticResource MapMenuColumnWidth}" />
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="TotalLabel"
                                Style="{StaticResource BodyStrongTextBlockStyle}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="TotalTokens"
-                               Grid.Column="4"
+                               Grid.Column="3"
+                               Grid.ColumnSpan="2"
                                Style="{StaticResource BodyStrongTextBlockStyle}"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center" />
@@ -274,19 +283,11 @@
             </ListView.Footer>
         </ListView>
 
-        <!-- The large graph takes the place of the header and the rows
-             (spec, Map); the code puts its drawing here. -->
-        <Border x:Name="LargeGraph"
-                Grid.Row="2"
-                Grid.RowSpan="2"
-                Margin="4,8,4,12"
-                Visibility="Collapsed" />
-
         <!-- A filter that leaves no row, or a folder gone or unreadable (spec,
              Open 33: Windows' conventions, the sentence in the middle of the
              list as File Explorer writes it). -->
         <TextBlock x:Name="Message"
-                   Grid.Row="3"
+                   Grid.Row="2"
                    Margin="0,24,0,0"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Top"
@@ -296,7 +297,7 @@
         <!-- A folder with nothing of the kind: it says so, then what was
              looked for (12.14). No header and no boxes: nothing to filter. -->
         <StackPanel x:Name="EmptyState"
-                    Grid.RowSpan="4"
+                    Grid.RowSpan="3"
                     MaxWidth="480"
                     Padding="24"
                     HorizontalAlignment="Center"

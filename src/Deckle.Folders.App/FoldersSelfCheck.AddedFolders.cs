@@ -114,6 +114,8 @@ internal static partial class FoldersSelfCheck
             await window.RefreshForReviewAsync();
             Check(window.ShowsUnreachableForReview(vanished), "The centre does not say the folder is missing.");
             Check(await window.IsMarkedUnreachableForReviewAsync(vanished), "The pane does not mark the missing folder.");
+            await Task.Delay(300);
+            Check(window.UnreachableBadgeAtIconCornerForReview(vanished), "The badge of the missing folder is not at its icon's corner in the reduced pane.");
         });
         await Capture("folder-missing-pane", () =>
         {

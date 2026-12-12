@@ -50,9 +50,11 @@ public partial class App
             "diagnostics-open", "Diagnostics (every fold open)");
     }
 
+    // act: gestures played on the page once its folds are open, before the
+    // picture, so the picture shows what they did.
     private static async Task CaptureOpenPageAsync(
         SelfCheckReport report, Settings.SettingsWindow settings, string outputFolder, string captures,
-        bool loaded, long elapsedMs, string slug, string title)
+        bool loaded, long elapsedMs, string slug, string title, Func<FrameworkElement, Task>? act = null)
     {
         SelfCheckSurface surface = new("settings", slug, title, loaded,
             elapsedMs, null, 0, 0, "page-render");
@@ -64,6 +66,11 @@ public partial class App
                     expander.IsExpanded = true;
                 // The folds open on the next frames.
                 await Task.Delay(600);
+                if (act is not null)
+                {
+                    await act(page);
+                    await Task.Delay(300);
+                }
                 ElementImage.Result image = await ElementImage.CapturePageAsync(
                     page, Path.Combine(captures, $"settings-{slug}"));
                 string[] files = [.. image.Files.Select(f => Path.GetRelativePath(outputFolder, f))];

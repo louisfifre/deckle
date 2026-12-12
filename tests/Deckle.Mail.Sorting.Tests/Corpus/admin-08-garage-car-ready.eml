@@ -1,0 +1,28 @@
+Return-Path: <atelier@garagedupont.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=garagedupont.example.net; dkim=pass header.d=garagedupont.example.net; dmarc=pass header.from=garagedupont.example.net
+From: Garage du Pont <atelier@garagedupont.example.net>
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Votre_v=C3=A9hicule_est_pr=C3=AAt_-_OR-2026-1187?=
+Date: Wed, 2 Dec 2026 17:05:44 +0100
+Message-ID: <admin-08-garage-car-ready@garagedupont.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Madame Martin,
+
+Bonne nouvelle : les travaux sur votre voiture (r=C3=A9vision et remplaceme=
+nt des plaquettes de frein, ordre de r=C3=A9paration OR-2026-1187) sont ter=
+min=C3=A9s.
+
+Merci de venir la r=C3=A9cup=C3=A9rer avant samedi 5 d=C3=A9cembre =C3=A0 1=
+2h, heure de fermeture de l'atelier ; pass=C3=A9 ce d=C3=A9lai, des frais d=
+e gardiennage pourront s'appliquer. Le r=C3=A8glement se fait sur place : 2=
+36,40 =E2=82=AC.
+
+Horaires : du lundi au vendredi 8h-18h, samedi 8h-12h.
+T=C3=A9l=C3=A9phone : 04 65 71 00 00
+
+=C3=80 bient=C3=B4t,
+L'atelier du Garage du Pont

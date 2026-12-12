@@ -1,0 +1,26 @@
+{
+  "language": "fr",
+  "kind": "list",
+  "why": "A list mail that asks every member to vote before a date, so it is not set aside despite the list headers.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-06",
+    "time": "18:00"
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "vote",
+    "budget",
+    "association"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "voter avant le dimanche 6 décembre"
+  }
+}

@@ -17,8 +17,8 @@ namespace Deckle.Llm.Rewrite;
 //
 // The axis runs half as far again past the last step's length, so the last
 // step shows a stretch of its own, and ends on a tick. The ticks fall on the
-// 1-2-5 ladder, four intervals or fewer, so their labels fit a settings
-// card's width.
+// 1-2-5 ladder, three intervals or fewer, so their labels fit the card where
+// the timeline sits.
 public sealed record StepTimelineLayout(
     int AxisChars,
     IReadOnlyList<int> Ticks,
@@ -28,7 +28,7 @@ public sealed record StepTimelineLayout(
     // An axis never shorter than this: a single step from the beginning
     // still shows about three minutes of speech.
     private const int MinAxisChars = 2000;
-    private const int MaxIntervals = 4;
+    private const int MaxIntervals = 3;
 
     // transcriptionStreams false: nothing is transcribed before Stop, so the
     // timeline shows every step's range whatever "Rewrite while I speak" says.

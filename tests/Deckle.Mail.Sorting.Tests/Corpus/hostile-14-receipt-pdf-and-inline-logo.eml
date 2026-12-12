@@ -1,0 +1,71 @@
+Return-Path: <=?utf-8?q?Cin=C3=A9ma_Aurore_=3Cbilletterie=40paiement=2Ecinema-aurore=2Eexa?=
+ =?utf-8?q?mple=2Ecom=3E?=>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=paiement.cinema-aurore.example.com; dkim=pass header.d=paiement.cinema-aurore.example.com; dmarc=pass header.from=paiement.cinema-aurore.example.com
+From: =?utf-8?q?Cin=C3=A9ma_Aurore_=3Cbilletterie=40paiement=2Ecinema-aurore=2Eexa?=
+ =?utf-8?q?mple=2Ecom=3E?=
+To: Camille Martin <camille@example.com>
+Subject: =?utf-8?q?Votre_re=C3=A7u_-_commande_CMD-77412?=
+Date: Sat, 28 Nov 2026 19:45:00 +0100
+Message-ID: <hostile-14-receipt-pdf-and-inline-logo@paiement.cinema-aurore.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-14"
+
+--mix-14
+Content-Type: multipart/related; boundary="rel-14"
+
+--rel-14
+Content-Type: multipart/alternative; boundary="alt-14"
+
+--alt-14
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour Camille,
+
+Nous avons bien re=C3=A7u votre paiement de 18,00 =E2=82=AC pour la command=
+e CMD-77412 (2 places, s=C3=A9ance du 5 d=C3=A9cembre). Votre re=C3=A7u est=
+ joint =C3=A0 ce message.
+
+Merci de votre confiance,
+Cin=C3=A9ma Aurore
+--alt-14
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><meta charset=3D"utf-8"></head><body>
+<p><img src=3D"cid:logo@paiement.cinema-aurore.example.com" alt=3D"Cin=C3=
+=A9ma Aurore" width=3D"120"></p>
+<p>Bonjour Camille,</p>
+<p>Nous avons bien re=C3=A7u votre paiement de 18,00 =E2=82=AC pour la comm=
+ande CMD-77412 (2 places, s=C3=A9ance du 5 d=C3=A9cembre). Votre re=C3=A7u =
+est joint =C3=A0 ce message.</p>
+<p>Merci de votre confiance,<br>Cin=C3=A9ma Aurore</p></body></html>
+--alt-14--
+
+--rel-14
+Content-Type: image/png; name="logo.png"
+Content-Transfer-Encoding: base64
+Content-ID: <logo@paiement.cinema-aurore.example.com>
+Content-Disposition: inline; filename="logo.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--rel-14--
+
+--mix-14
+Content-Type: application/pdf; name="recu-CMD-77412.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="recu-CMD-77412.pdf"
+
+JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMjAwIDEwMF0vQ29udGVudHMgNCAwIFIv
+UmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqCjQgMCBvYmo8PC9MZW5ndGgg
+NTI+PnN0cmVhbQpCVCAvRjEgMTIgVGYgMTAgNTAgVGQgKFJlY3UgQ01ELTc3NDEyIC0gMTgsMDAg
+RVVSKSBUaiBFVAplbmRzdHJlYW0gZW5kb2JqCjUgMCBvYmo8PC9UeXBlL0ZvbnQvU3VidHlwZS9U
+eXBlMS9CYXNlRm9udC9IZWx2ZXRpY2E+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUi9TaXpl
+IDY+PgolJUVPRgo=
+
+--mix-14--

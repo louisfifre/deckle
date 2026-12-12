@@ -1,0 +1,19 @@
+{
+  "language": "fr",
+  "kind": "list",
+  "why": "Building mailing list (List-Id, Precedence: list) with no List-Unsubscribe, so bulkHeaders is false; a neighbour reports a lift outage, a fact that changes daily life.",
+  "place": "Information",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": ["ascenseur", "panne", "bâtiment"],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "ne sera pas remis en service avant jeudi"
+  }
+}

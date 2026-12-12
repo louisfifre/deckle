@@ -51,7 +51,7 @@ public sealed partial class AmbientEngine
                 // The engine stops driving this light : forget its trail
                 // so a later remap starts from the new zone's colour
                 // instead of fading from a stale one, and its first
-                // push goes out whatever the threshold.
+                // push goes out at once.
                 _smoother.Reset(light.Id);
                 _blackLatch.Reset(light.Id);
                 _multiLastPushed.Remove(light.Id);
@@ -106,11 +106,10 @@ public sealed partial class AmbientEngine
             // batched event fires once at the end of the loop.
             PublishMultiEmitted(light.Id, targetColor);
 
-            var prev = _multiLastPushed.TryGetValue(light.Id, out var last) ? last : (-1, -1, -1);
+            LightColor? prev = _multiLastPushed.TryGetValue(light.Id, out var last) ? last : null;
             var decision = AmbientPushGate.Decide(
                 targetColor,
                 prev,
-                AmbientPushGate.ChangeThreshold,
                 _requiresContinuousColorUpdates);
 
             if (decision == AmbientPushDecision.Drop)
@@ -122,7 +121,7 @@ public sealed partial class AmbientEngine
             // A hold re-sends the light's last pushed colour so every
             // mapped light stays in the streamed frame.
             toPush[light.Id] = decision == AmbientPushDecision.HoldPrevious
-                ? AmbientPushGate.PreviousColor(prev)
+                ? prev!.Value
                 : targetColor;
         }
 
@@ -155,7 +154,7 @@ public sealed partial class AmbientEngine
                 (_hbPushDurationsMs ??= new List<double>(128)).Add(pushMs);
 
             foreach (var (id, pushedColor) in toPush)
-                _multiLastPushed[id] = (pushedColor.R, pushedColor.G, pushedColor.B);
+                _multiLastPushed[id] = pushedColor;
             _pushedCount++;
             if (heartbeatDetailEnabled) _hbPushed++;
             if (pushDetailEnabled)

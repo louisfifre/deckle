@@ -1,0 +1,66 @@
+Return-Path: <aurelie.martin@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net;
+ dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: =?utf-8?q?Aur=C3=A9lie?= Martin <aurelie.martin@example.net>
+To: Camille Martin <camille@example.com>
+Subject: Des nouvelles de la petite famille
+Date: Sat, 28 Nov 2026 11:37:48 +0100
+Message-ID: <people-15-family-news-photos-inline@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============0519864391895091402=="
+
+--===============0519864391895091402==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Coucou Camille,
+
+Quelques nouvelles : Lina a fait ses premiers pas cette semaine ! Voici deux =
+photos (en HTML seulement).
+
+On pense bien =C3=A0 toi,
+Aur=C3=A9lie
+
+--===============0519864391895091402==
+MIME-Version: 1.0
+Content-Type: multipart/related;
+ boundary="===============4101631023710526566=="
+
+--===============4101631023710526566==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Coucou Camille,</p>
+<p>Quelques nouvelles : Lina a fait ses premiers pas cette semaine ! Voici de=
+ux photos.</p>
+<p><img src=3D"cid:photo1@example.net" width=3D"300"> <img src=3D"cid:photo2@=
+example.net" width=3D"300"></p>
+<p>On pense bien =C3=A0 toi,<br>Aur=C3=A9lie</p></body></html>
+
+--===============4101631023710526566==
+Content-Type: image/jpeg
+Content-Transfer-Encoding: base64
+Content-Disposition: inline
+Content-ID: <photo1@example.net>
+MIME-Version: 1.0
+
+/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////
+////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAA
+AAAAAAAAAAAAAP/aAAgBAQABPxA=
+
+--===============4101631023710526566==
+Content-Type: image/jpeg
+Content-Transfer-Encoding: base64
+Content-Disposition: inline
+Content-ID: <photo2@example.net>
+MIME-Version: 1.0
+
+/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////
+////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAA
+AAAAAAAAAAAAAP/aAAgBAQABPxA=
+
+--===============4101631023710526566==--
+
+--===============0519864391895091402==--

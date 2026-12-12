@@ -1,0 +1,24 @@
+Return-Path: <j.meunier@bureau-meunier-compta.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=bureau-meunier-compta.example.net; dkim=none; dmarc=fail header.from=bureau-meunier.example.net
+From: Jean Meunier <j.meunier@bureau-meunier.example.net>
+Reply-To: jean.meunier.compta@mail.example.org
+To: Camille Martin <camille@example.com>
+Subject: Re: Facture F-2026-0388 - coordonnees bancaires
+Date: Wed, 2 Dec 2026 12:08:44 +0100
+Message-ID: <x7781-0388@bureau-meunier-compta.example.net>
+In-Reply-To: <re-0388-4402@bureau-meunier.example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Suite à un changement de banque, merci de ne plus utiliser les anciennes
+coordonnées bancaires de notre société pour le suivi de votre facture
+F-2026-0388. Répondez simplement à ce message pour recevoir les nouvelles
+coordonnées, afin que le virement puisse partir avant le 4 décembre.
+
+Cordialement,
+Jean Meunier
+Bureau Meunier

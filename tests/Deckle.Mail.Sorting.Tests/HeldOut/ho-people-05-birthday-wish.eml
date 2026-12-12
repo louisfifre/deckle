@@ -1,0 +1,18 @@
+Return-Path: <emma.hartley@example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=example.net; dkim=pass header.d=example.net; dmarc=pass header.from=example.net
+From: Emma Hartley <emma.hartley@example.net>
+To: Camille Martin <camille@example.com>
+Subject: Happy birthday!
+Date: Tue, 24 Nov 2026 07:58:20 +0100
+Message-ID: <20261124075820.5521@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Happy birthday Camille!
+
+I hope you have a lovely day and that the year ahead is full of good things. Sorry I can't be in Paris to celebrate with you, but I am thinking of you.
+
+Big hugs,
+Emma

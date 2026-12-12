@@ -4,13 +4,14 @@
 .DESCRIPTION
     The one way a branch enters main. Runs the merge gate on the branch's last
     commit, in the worktree that holds it, on this machine: it builds
-    Deckle.Tests.sln, runs every C# test and every PowerShell test, then the
-    self-check of each app the branch changes. On a green gate it merges the
-    branch into main with a merge commit; on a red or unstable result it
-    refuses. It ends with a table of what it checked, each check green, red or
-    never seen. It never records the version, pushes or deploys: those stay
+    Deckle.Tests.sln, runs every C# test and every PowerShell test, then
+    cargo test in each Rust crate under native/ the branch changes or that
+    depends on one it changes, then the self-check of each app the branch
+    changes. On a green gate it merges the branch into main with a merge
+    commit; on a red, unstable or not measured result it refuses. It ends with a table of what it checked, each check green, red, not
+    measured or never seen. It never records the version, pushes or deploys: those stay
     the next steps AGENTS.md names, and the script prints them. Exit code: 0
-    green (merged, or not asked to merge), 1 refused (red or unstable), 2 not
+    green (merged, or not asked to merge), 1 refused (red, unstable or not measured), 2 not
     run (the branch, the worktree or main was not ready).
 .PARAMETER Branch
     The branch to merge. The branch checked out in -Target by default.
@@ -43,6 +44,10 @@
 #      repository's git folder (deckle-merge-gate\history.jsonl, shared by the
 #      worktrees, never committed). A check that failed once and passed once on
 #      the same tree is unstable, and the gate refuses until the tree changes.
+#   4. A self-check whose captures are blank saw nothing (the screen off, the
+#      session locked), and one that fails while the session is locked says
+#      nothing of the code: it is "not measured", stays out of that record,
+#      and still refuses the merge, saying to turn the screen on and unlock.
 
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -127,6 +132,8 @@ $ran = [System.Collections.Generic.List[string]]::new()
 $failed = [System.Collections.Generic.List[string]]::new()
 $details = [System.Collections.Generic.List[string]]::new()
 $red = $null
+# The self-check that could not see its windows (see Get-GateSelfCheckState).
+$unmeasured = $null
 
 function Add-Row([string]$Check, [string]$Proof, [string]$State) {
     $rows.Add([pscustomobject]@{ Check = $Check; Proof = $Proof; State = $State })
@@ -222,23 +229,50 @@ if (-not $red) {
 }
 else { Add-Row 'Every PowerShell test (scripts/tests)' "not run: $red was red" 'never seen' }
 
-# --- Self-check of each app the branch changes -----------------------------
+# --- Rust tests of each crate the branch changes ----------------------------
 $base = if ($originMain) { "$(Invoke-Git $repo @('merge-base', $originMain, $sha))".Trim() } else { '' }
 $changed = if ($base) { @(Invoke-Git $repo @('diff', '--name-only', $base, $sha)) } else { @() }
+$crates = @(Get-GateTouchedCrates -RepoRoot $repo -ChangedPaths $changed)
+$cargo = if ($crates.Count -gt 0) { (Get-Command cargo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+foreach ($crate in $crates) {
+    if ($red) { Add-Row "Rust tests of $($crate.Crate) (reached by $($crate.Because))" "not run: $red was red" 'never seen'; continue }
+    $step = "rust $($crate.Crate)"
+    Write-Host "merge gate: running the Rust tests of $($crate.Crate)..."
+    $result = Invoke-GateCrateTests -RepoRoot $repo -Crate $crate -Cargo $cargo -Log (Join-Path $runDir "rust-$($crate.Crate).log")
+    if ($result.Ran) { $ran.Add($step) }
+    foreach ($name in $result.Failed) { $failed.Add("${step}: $name") }
+    foreach ($line in $result.Details) { $details.Add($line) }
+    Add-Row $result.Check $result.Proof $result.State
+    if ($result.State -eq 'red') { $red = $step }
+}
+
+# --- Self-check of each app the branch changes -----------------------------
 $apps = @(Get-GateTouchedApps -RepoRoot $repo -ChangedPaths $changed)
 if ($apps.Count -eq 0) { Write-Host 'merge gate: the branch changes no app, so no self-check runs.' }
 foreach ($app in $apps) {
     $check = "Self-check of $($app.App) (reached by $($app.Because))"
     if ($red) { Add-Row $check "not run: $red was red" 'never seen'; continue }
+    if ($unmeasured) { Add-Row $check "not run: $unmeasured was not measured" 'never seen'; continue }
     $stepStart = Get-Date
     $step = "self-check $($app.App)"
     $ran.Add($step)
     Write-Host "merge gate: self-check of $($app.App)..."
     $out = Join-Path $runDir "self-check-$($app.App)"
     $log = Join-Path $runDir "self-check-$($app.App).log"
+    $lockedBefore = Test-GateDesktopHidden
     $code = Invoke-Logged $log @('-File', (Join-Path $repo 'scripts\self-check.ps1'), '-App', $app.App, '-Target', $repo, '-OutputFolder', $out)
+    $locked = $lockedBefore -or (Test-GateDesktopHidden)
     $proof = "self-check.ps1 -App $($app.App), $(Get-Seconds $stepStart) s, captures in $out"
-    if ($code -ne 0) {
+    $state = Get-GateSelfCheckState -ExitCode $code -Log @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue) -DesktopHidden:$locked
+    if ($state -eq 'not measured') {
+        # Neither red nor green: it leaves the stability record, as a step never reached.
+        [void]$ran.Remove($step)
+        $unmeasured = $step
+        $why = if ($locked) { 'the session was locked or had no desktop' } else { 'its captures were blank' }
+        Add-Row $check "$proof, $why, log $log" 'not measured'
+        Get-Content -LiteralPath $log | Where-Object { $_ -match '^FAILED' } | Select-Object -First 3 | ForEach-Object { $details.Add("  $($_.Trim())") }
+    }
+    elseif ($state -eq 'red') {
         $red = $step
         $failed.Add("${step}: the walk")
         Add-Row $check "$proof, log $log" 'red'
@@ -272,10 +306,19 @@ $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
 Write-Host ''
 Format-GateTable -Rows $rows | ForEach-Object { Write-Host $_ }
 Write-Host ''
-if ($red -or $unstable.Count -gt 0) {
-    $why = if ($red) { "$red is red" } else { 'a check is unstable: a flaky test blocks every merge until it is fixed' }
+if ($red -or $unmeasured -or $unstable.Count -gt 0) {
+    $why = if ($red) { "$red is red" }
+    elseif ($unstable.Count -gt 0) { 'a check is unstable: a flaky test blocks every merge until it is fixed' }
+    else { "$unmeasured was not measured: the screen was off or the session locked, so the app's windows were not seen" }
     Write-Host "REFUSED  $Branch at $short ($why; $minutes min)" -ForegroundColor Red
     $details | ForEach-Object { Write-Host $_ }
+    if ($unstable.Count -gt 0) {
+        Write-Host '         A test that counts events may race: read tests/process-wide-events.md'
+    }
+    if ($unmeasured -and -not $red -and $unstable.Count -eq 0) {
+        Write-Host '         The screen was off, the session locked or without a desktop: turn the screen on, unlock the session and run the gate from it again.'
+        Write-Host '         This run does not count against the tree in the stability record.'
+    }
     Write-Host "         Logs: $runDir"
     exit 1
 }

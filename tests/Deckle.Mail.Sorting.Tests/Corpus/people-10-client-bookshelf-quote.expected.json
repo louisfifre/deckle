@@ -1,0 +1,23 @@
+{
+  "language": "fr",
+  "kind": "request",
+  "why": "A client asks an independent for a quote and attaches a photo as a real file.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "devis",
+    "bibliothèque",
+    "mesure"
+  ],
+  "reading": {
+    "hasAttachment": true,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "bibliothèque sur mesure"
+  }
+}

@@ -1,0 +1,893 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+
+  <!-- Capturing the page -->
+  <data name="Capture_PngType" xml:space="preserve">
+    <value>PNG image</value>
+  </data>
+  <data name="Capture_WebpType" xml:space="preserve">
+    <value>WebP image</value>
+  </data>
+  <data name="Capture_PdfType" xml:space="preserve">
+    <value>PDF document</value>
+  </data>
+  <data name="Capture_Saved" xml:space="preserve">
+    <value>Page saved</value>
+  </data>
+  <data name="Capture_SavedVisible" xml:space="preserve">
+    <value>Only the visible part is saved: the page is too tall to capture whole</value>
+  </data>
+  <data name="Capture_Failed" xml:space="preserve">
+    <value>The page could not be captured</value>
+  </data>
+  <data name="Capture_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+
+  <!-- The window and its panel -->
+  <data name="Window_Title" xml:space="preserve">
+    <value>Deckle Browser</value>
+  </data>
+  <data name="BrowserPaneToggleButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="BrowserPaneToggleButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="BrowserFullScreenButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Full screen (F11)</value>
+  </data>
+  <data name="BrowserFullScreenButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Full screen (F11)</value>
+  </data>
+  <data name="BrowserCaptureButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
+  </data>
+  <data name="BrowserCaptureButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Capture the page (Ctrl+Shift+S)</value>
+  </data>
+  <data name="BrowserReaderButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Reader view (F9)</value>
+  </data>
+  <data name="BrowserReaderButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Reader view (F9)</value>
+  </data>
+  <data name="BrowserBackButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BrowserBackButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BrowserForwardButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="BrowserForwardButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="BrowserReloadButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="BrowserReloadButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="BrowserAddressBox.PlaceholderText" xml:space="preserve">
+    <value>Search or enter address</value>
+  </data>
+  <data name="BrowserAddressBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="BrowserNewTabText.Text" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserNavigation.AutomationProperties.Name" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="BrowserTabList.AutomationProperties.Name" xml:space="preserve">
+    <value>Tabs</value>
+  </data>
+  <data name="BrowserNewTabButton.AutomationProperties.Name" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserUnpinItem.Text" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="BrowserPinItem.Text" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="BrowserInstallAppItem.Text" xml:space="preserve">
+    <value>Install as app</value>
+  </data>
+  <data name="InstallApp_Title" xml:space="preserve">
+    <value>Install as app</value>
+  </data>
+  <data name="InstallApp_Explanation" xml:space="preserve">
+    <value>The site opens in a window of its own, from its entry in the Start menu.</value>
+  </data>
+  <data name="InstallApp_NameHeader" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="InstallApp_Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="InstallApp_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="BrowserCloseItem.Text" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="BrowserShowBesideItem.Text" xml:space="preserve">
+    <value>Show beside this tab</value>
+  </data>
+  <data name="BrowserCloseSplitItem.Text" xml:space="preserve">
+    <value>Close split view</value>
+  </data>
+  <data name="BrowserSplitDivider.AutomationProperties.Name" xml:space="preserve">
+    <value>Split divider</value>
+  </data>
+  <data name="BrowserCloseTabButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="BrowserCloseTabButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="Tab_Untitled" xml:space="preserve">
+    <value>New Tab</value>
+  </data>
+  <data name="BrowserSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="BrowserSettingsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+
+  <!-- Security: permissions, downloads, other apps, the web engine -->
+  <data name="BrowserPrivateLabel.Text" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="BrowserSiteSettingsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Site settings</value>
+  </data>
+  <data name="BrowserSiteSettingsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Site settings</value>
+  </data>
+  <data name="BrowserDownloadsButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="BrowserDownloadsButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Adblock_OffForSite" xml:space="preserve">
+    <value>The ad blocker is off on this site</value>
+  </data>
+  <data name="SiteSettings_Button" xml:space="preserve">
+    <value>Site settings</value>
+  </data>
+  <data name="Not_Secure" xml:space="preserve">
+    <value>Not secure</value>
+  </data>
+  <data name="Notice_NoHttps" xml:space="preserve">
+    <value>This site does not offer a secure connection.</value>
+  </data>
+  <data name="Notice_ContinueAnyway" xml:space="preserve">
+    <value>Continue anyway</value>
+  </data>
+  <data name="Notice_Crashed" xml:space="preserve">
+    <value>This page stopped working.</value>
+  </data>
+  <data name="Notice_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Engine_OutOfDate" xml:space="preserve">
+    <value>The web engine is out of date.</value>
+  </data>
+  <data name="Engine_Newer" xml:space="preserve">
+    <value>A newer web engine is installed. Restart Deckle Browser to use it.</value>
+  </data>
+  <data name="SessionDamaged_Message" xml:space="preserve">
+    <value>Your previous tabs couldn't be restored, so a new session started. The damaged session file was kept.</value>
+  </data>
+  <data name="Permission_Title" xml:space="preserve">
+    <value>Permission request</value>
+  </data>
+  <data name="Permission_Question" xml:space="preserve">
+    <value>{0} wants to {1}.</value>
+  </data>
+  <data name="Permission_Do_Camera" xml:space="preserve">
+    <value>use your camera</value>
+  </data>
+  <data name="Permission_Do_Microphone" xml:space="preserve">
+    <value>use your microphone</value>
+  </data>
+  <data name="Permission_Do_Geolocation" xml:space="preserve">
+    <value>know your location</value>
+  </data>
+  <data name="Permission_Do_Notifications" xml:space="preserve">
+    <value>send you notifications</value>
+  </data>
+  <data name="Permission_Do_ClipboardRead" xml:space="preserve">
+    <value>read your clipboard</value>
+  </data>
+  <data name="Permission_Do_Other" xml:space="preserve">
+    <value>use a feature of your browser</value>
+  </data>
+  <data name="Permission_Name_Camera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Permission_Name_Microphone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="Permission_Name_Geolocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Permission_Name_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Permission_Name_ClipboardRead" xml:space="preserve">
+    <value>Clipboard</value>
+  </data>
+  <data name="Permission_Name_ExternalApp" xml:space="preserve">
+    <value>Open {0} app</value>
+  </data>
+  <data name="Permission_Name_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Permission_Allow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="Permission_Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Permission_Allowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="Permission_Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="Permission_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SiteSettings_Secure" xml:space="preserve">
+    <value>Connection is secure</value>
+  </data>
+  <data name="SiteSettings_NotSecure" xml:space="preserve">
+    <value>Connection is not secure</value>
+  </data>
+  <data name="SiteSettings_Blocker" xml:space="preserve">
+    <value>Ad blocker</value>
+  </data>
+  <data name="SiteSettings_Empty" xml:space="preserve">
+    <value>No permission saved for this site.</value>
+  </data>
+  <data name="Download_ExecutableTitle" xml:space="preserve">
+    <value>Download this file?</value>
+  </data>
+  <data name="Download_ExecutableBody" xml:space="preserve">
+    <value>This file can run programs on your computer. Download it?</value>
+  </data>
+  <data name="Download_Confirm" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Download_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Download_AllFiles" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="Download_InProgress" xml:space="preserve">
+    <value>Downloading</value>
+  </data>
+  <data name="Download_Completed" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Download_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Download_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="BrowserHistoryEmpty.Text" xml:space="preserve">
+    <value>No history yet.</value>
+  </data>
+  <data name="BrowserHistoryList.AutomationProperties.Name" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="History_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="History_Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Bookmark_Added" xml:space="preserve">
+    <value>Bookmark added</value>
+  </data>
+  <data name="Bookmark_Already" xml:space="preserve">
+    <value>Already in your bookmarks</value>
+  </data>
+  <data name="BrowserBookmarksEmpty.Text" xml:space="preserve">
+    <value>No bookmarks yet. Press Ctrl+D to keep a page.</value>
+  </data>
+  <data name="BrowserBookmarksList.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmarks</value>
+  </data>
+  <data name="BrowserBookmarkMoreButton.AutomationProperties.Name" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="BrowserBookmarkMoreButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="BrowserBookmarkRenameItem.Text" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="BrowserBookmarkRemoveItem.Text" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="BrowserBookmarkLineNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmark name</value>
+  </data>
+  <data name="BrowserBookmarkNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Bookmark name</value>
+  </data>
+  <data name="BrowserBookmarkNameBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="BrowserBookmarkRemoveButton.Content" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="BrowserBookmarkRemoveButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Remove bookmark</value>
+  </data>
+  <data name="Downloads_Empty" xml:space="preserve">
+    <value>No downloads yet.</value>
+  </data>
+  <data name="External_Title" xml:space="preserve">
+    <value>Open {0} from {1}?</value>
+  </data>
+  <data name="External_Always" xml:space="preserve">
+    <value>Always allow this site to open this app</value>
+  </data>
+  <data name="External_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="External_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="BrowserMediaTitleButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Show the page that plays</value>
+  </data>
+  <data name="BrowserMediaCloseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Stop and hide</value>
+  </data>
+  <data name="BrowserMediaCloseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Stop and hide</value>
+  </data>
+  <data name="BrowserMediaRailShowItem.Text" xml:space="preserve">
+    <value>Show the tab</value>
+  </data>
+  <data name="BrowserMediaSeekSlider.AutomationProperties.Name" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="BrowserMediaPreviousButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="BrowserMediaPreviousButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="BrowserMediaPlayPauseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="BrowserMediaPlayPauseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="BrowserMediaNextButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="BrowserMediaNextButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="BrowserMediaMuteButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="BrowserMediaMuteButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="BrowserMediaPipButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="BrowserMediaPipButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="BrowserFindPreviousButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="BrowserFindPreviousButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="BrowserFindNextButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="BrowserFindNextButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="BrowserFindCloseButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Close find</value>
+  </data>
+  <data name="BrowserFindCloseButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Close find</value>
+  </data>
+  <data name="BrowserFindBox.PlaceholderText" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="BrowserFindBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="Find_Count" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Find_None" xml:space="preserve">
+    <value>No match</value>
+  </data>
+  <data name="Media_Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Media_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Media_Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Media_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Media_Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Media_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+
+  <!-- Settings -->
+  <data name="BrowserSettingsHeader.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="BrowserSettingsHeader.Description" xml:space="preserve">
+    <value>Search, history, cookies and tracking protection.</value>
+  </data>
+
+  <!-- Settings: search -->
+  <data name="SearchSettingsSection.Title" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchSettingsDefault.Header" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsDefault.Description" xml:space="preserve">
+    <value>The address field searches with it when what you type is not an address.</value>
+  </data>
+  <data name="SearchSettingsDefaultBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Default search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Header" xml:space="preserve">
+    <value>Add a search engine</value>
+  </data>
+  <data name="SearchSettingsAdd.Description" xml:space="preserve">
+    <value>Give its name and its search address, with %s where the words go.</value>
+  </data>
+  <data name="SearchSettingsNameBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SearchSettingsNameBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine name</value>
+  </data>
+  <data name="SearchSettingsAddressBox.PlaceholderText" xml:space="preserve">
+    <value>https://example.com/search?q=%s</value>
+  </data>
+  <data name="SearchSettingsAddressBox.AutomationProperties.Name" xml:space="preserve">
+    <value>Search engine address</value>
+  </data>
+  <data name="SearchSettingsAddButton.Content" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SearchSettingsAddButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Add search engine</value>
+  </data>
+  <data name="SearchSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SearchSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="SearchSettings_ResetDefault" xml:space="preserve">
+    <value>Reset to Google</value>
+  </data>
+  <data name="SearchSettings_NameMissing" xml:space="preserve">
+    <value>Give the engine a name.</value>
+  </data>
+  <data name="SearchSettings_NameTaken" xml:space="preserve">
+    <value>An engine already has this name.</value>
+  </data>
+  <data name="SearchSettings_AddressNotHttps" xml:space="preserve">
+    <value>The address must start with https://.</value>
+  </data>
+  <data name="SearchSettings_AddressWithoutWords" xml:space="preserve">
+    <value>The address needs %s where the words go.</value>
+  </data>
+
+  <!-- Settings: history -->
+  <data name="HistorySettingsSection.Title" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistorySettingsKeep.Header" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsKeep.Description" xml:space="preserve">
+    <value>Pages you visit are remembered for the address field and the history list.</value>
+  </data>
+  <data name="HistorySettingsKeepSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="HistorySettingsClear.Header" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClear.Description" xml:space="preserve">
+    <value>Forget every page you visited.</value>
+  </data>
+  <data name="HistorySettingsClearButton.Content" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsClearButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+  <data name="HistorySettingsCleared.Text" xml:space="preserve">
+    <value>History cleared.</value>
+  </data>
+  <data name="HistorySettings_ResetKeep" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="HistorySettings_ClearTitle" xml:space="preserve">
+    <value>Clear history?</value>
+  </data>
+  <data name="HistorySettings_ClearBody" xml:space="preserve">
+    <value>Every page you visited is forgotten, in the address field and in the history list. This cannot be undone.</value>
+  </data>
+  <data name="HistorySettings_ClearVerb" xml:space="preserve">
+    <value>Clear history</value>
+  </data>
+
+  <!-- Settings: tracking protection and cookies -->
+  <data name="PrivacySettingsSection.Title" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="PrivacySettingsTracking.Header" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsTracking.Description" xml:space="preserve">
+    <value>Blocks the trackers that follow you from site to site. Off, the engine's standard level applies.</value>
+  </data>
+  <data name="PrivacySettingsTrackingSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Tracking protection</value>
+  </data>
+  <data name="PrivacySettingsCookies.Header" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookies.Description" xml:space="preserve">
+    <value>Sites forget you, and you are signed out of them.</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.Content" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettingsCookiesButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_ResetTracking" xml:space="preserve">
+    <value>Reset to on</value>
+  </data>
+  <data name="PrivacySettings_CookiesTitle" xml:space="preserve">
+    <value>Delete cookies?</value>
+  </data>
+  <data name="PrivacySettings_CookiesBody" xml:space="preserve">
+    <value>Every site forgets you and you are signed out of them. This cannot be undone.</value>
+  </data>
+  <data name="PrivacySettings_CookiesVerb" xml:space="preserve">
+    <value>Delete cookies</value>
+  </data>
+  <data name="PrivacySettings_CookiesDeleted" xml:space="preserve">
+    <value>Cookies deleted.</value>
+  </data>
+  <data name="PrivacySettings_CookiesFailed" xml:space="preserve">
+    <value>Cookies could not be deleted.</value>
+  </data>
+  <data name="SitesSettingsSection.Title" xml:space="preserve">
+    <value>Sites</value>
+  </data>
+  <data name="SitesSettingsSmooth.Header" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettingsSmooth.Description" xml:space="preserve">
+    <value>Off, pages scroll the way you asked, without an animation of their own. Also off whenever Windows animation effects are off.</value>
+  </data>
+  <data name="SitesSettingsSmoothSwitch.AutomationProperties.Name" xml:space="preserve">
+    <value>Let sites scroll smoothly</value>
+  </data>
+  <data name="SitesSettings_ResetSmooth" xml:space="preserve">
+    <value>Reset to off</value>
+  </data>
+  <data name="SettingsPage_ResetDetail" xml:space="preserve">
+    <value>The search engines you added stay.</value>
+  </data>
+  <data name="PageMenu_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PageMenu_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="PageMenu_SavePage" xml:space="preserve">
+    <value>Save page as…</value>
+  </data>
+  <data name="PageMenu_Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="PageMenu_OpenLinkInNewTab" xml:space="preserve">
+    <value>Open link in new tab</value>
+  </data>
+  <data name="PageMenu_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="PageMenu_Cut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="PageMenu_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="PageMenu_Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PageMenu_SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="PageMenu_CopyImage" xml:space="preserve">
+    <value>Copy image</value>
+  </data>
+  <data name="PageMenu_SaveImage" xml:space="preserve">
+    <value>Save image as…</value>
+  </data>
+  <data name="PageMenu_LoopVideo" xml:space="preserve">
+    <value>Loop</value>
+  </data>
+  <data name="PageMenu_ShowVideoControls" xml:space="preserve">
+    <value>Show controls</value>
+  </data>
+  <data name="PageMenu_SaveVideoFrame" xml:space="preserve">
+    <value>Save video frame as…</value>
+  </data>
+  <data name="PageMenu_CopyVideoFrame" xml:space="preserve">
+    <value>Copy video frame</value>
+  </data>
+  <data name="PageMenu_PictureInPicture" xml:space="preserve">
+    <value>Picture in picture</value>
+  </data>
+  <data name="VideoFrame_PngType" xml:space="preserve">
+    <value>PNG image</value>
+  </data>
+
+  <data name="PermissionsSettingsSection.Title" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="PermissionsSettingsEmpty.Text" xml:space="preserve">
+    <value>No site has asked for a permission yet.</value>
+  </data>
+  <data name="PermissionsSettings_CountOne" xml:space="preserve">
+    <value>1 site</value>
+  </data>
+  <data name="PermissionsSettings_CountMany" xml:space="preserve">
+    <value>{0} sites</value>
+  </data>
+  <data name="PermissionsSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0} for {1}</value>
+  </data>
+  <data name="ShortcutsSettingsSection.Title" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="ShortcutsSettings_Or" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="ShortcutGroup_TabsAndSites" xml:space="preserve">
+    <value>Tabs and sites</value>
+  </data>
+  <data name="ShortcutGroup_Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="ShortcutGroup_Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Shortcut_NewTab" xml:space="preserve">
+    <value>New tab</value>
+  </data>
+  <data name="Shortcut_CloseTab" xml:space="preserve">
+    <value>Close tab</value>
+  </data>
+  <data name="Shortcut_ReopenClosedTab" xml:space="preserve">
+    <value>Reopen closed tab</value>
+  </data>
+  <data name="Shortcut_ShowItems" xml:space="preserve">
+    <value>Show item 1 to 9</value>
+  </data>
+  <data name="Shortcut_NextTab" xml:space="preserve">
+    <value>Next tab</value>
+  </data>
+  <data name="Shortcut_PreviousTab" xml:space="preserve">
+    <value>Previous tab</value>
+  </data>
+  <data name="Shortcut_MoveTabUp" xml:space="preserve">
+    <value>Move tab up</value>
+  </data>
+  <data name="Shortcut_MoveTabDown" xml:space="preserve">
+    <value>Move tab down</value>
+  </data>
+  <data name="Shortcut_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Shortcut_Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="Shortcut_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Shortcut_Find" xml:space="preserve">
+    <value>Find in page</value>
+  </data>
+  <data name="Shortcut_ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="Shortcut_ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
+  <data name="Shortcut_ZoomReset" xml:space="preserve">
+    <value>Actual size</value>
+  </data>
+  <data name="Shortcut_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Shortcut_CapturePage" xml:space="preserve">
+    <value>Capture the page</value>
+  </data>
+  <data name="Shortcut_SavePage" xml:space="preserve">
+    <value>Save page</value>
+  </data>
+  <data name="Shortcut_ReaderView" xml:space="preserve">
+    <value>Reader view</value>
+  </data>
+  <data name="Shortcut_CopyAddress" xml:space="preserve">
+    <value>Copy address</value>
+  </data>
+  <data name="Shortcut_FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="Shortcut_ShowHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Shortcut_AddBookmark" xml:space="preserve">
+    <value>Add bookmark</value>
+  </data>
+  <data name="Shortcut_ShowBookmarks" xml:space="preserve">
+    <value>Bookmarks</value>
+  </data>
+  <data name="Shortcut_ShowDownloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Shortcut_FocusAddress" xml:space="preserve">
+    <value>Go to the address field</value>
+  </data>
+  <data name="Shortcut_TogglePanel" xml:space="preserve">
+    <value>Show or hide the panel</value>
+  </data>
+  <data name="Shortcut_NextPane" xml:space="preserve">
+    <value>Next pane</value>
+  </data>
+  <data name="Shortcut_PreviousPane" xml:space="preserve">
+    <value>Previous pane</value>
+  </data>
+  <data name="Shortcut_PrivateWindow" xml:space="preserve">
+    <value>New private window</value>
+  </data>
+  <data name="Shortcut_Quit" xml:space="preserve">
+    <value>Quit</value>
+  </data>
+  <data name="AppsSettingsSection.Title" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="AppsSettingsEmpty.Text" xml:space="preserve">
+    <value>No app installed. Use Install as app on a tab or a pinned site.</value>
+  </data>
+  <data name="AppsSettings_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AppsSettings_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="AppsSettings_Open_Format" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="AppsSettings_NameRefused" xml:space="preserve">
+    <value>Enter a name Windows accepts.</value>
+  </data>
+  <data name="AppsSettings_NameTaken" xml:space="preserve">
+    <value>Another entry in the Start menu has this name.</value>
+  </data>
+  <data name="AppsSettings_RenameFailed" xml:space="preserve">
+    <value>Windows refused this name.</value>
+  </data>
+  <data name="AppsSettings_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AppsSettings_Remove_Format" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="AppsSettings_RemoveFailed" xml:space="preserve">
+    <value>Windows could not remove the app.</value>
+  </data>
+  <data name="AppsSettings_RemoveTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="AppsSettings_RemoveBody" xml:space="preserve">
+    <value>Its entry leaves the Start menu and its icon is deleted. The site stays available in the browser.</value>
+  </data>
+</root>

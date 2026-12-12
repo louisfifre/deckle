@@ -1,0 +1,33 @@
+Return-Path: <notifications@ci.codeforge.example.net>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=ci.codeforge.example.net; dkim=pass header.d=codeforge.example.net; dmarc=pass header.from=codeforge.example.net
+From: CodeForge CI <notifications@ci.codeforge.example.net>
+To: camille-martin/portfolio-site <portfolio-site@noreply.codeforge.example.net>
+Cc: Camille Martin <camille@example.com>
+Subject: [camille-martin/portfolio-site] Build #214 failed (main - 3e9a1c7)
+Date: Thu, 26 Nov 2026 22:14:57 +0100
+Message-ID: <camille-martin/portfolio-site/build/214@ci.codeforge.example.net>
+Auto-Submitted: auto-generated
+X-CodeForge-Project: camille-martin/portfolio-site
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Build #214 of camille-martin/portfolio-site failed.
+
+Branch:  main
+Commit:  3e9a1c7 "Update contact form handler"
+Author:  Camille Martin
+Stage:   deploy-preview
+Error:   Step 'npm run build' exited with code 1
+
+Last log lines:
+  ERROR in ./src/contact.js
+  Module not found: Error: Can't resolve './mailer' in '/build/src'
+
+The production site was not updated. Client preview at
+https://preview.portfolio.example.com is still on build #213.
+
+View build: https://ci.codeforge.example.net/camille-martin/portfolio-site/builds/214
+
+You are receiving this because you pushed the commit.

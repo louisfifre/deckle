@@ -1,0 +1,50 @@
+<Page
+    x:Class="Deckle.Movies.Views.FilmSheetPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- What the file of one film declares, read-only, in the manner of a
+         Windows Settings page that shows specifications (System > About):
+         a heading, then one card per section. The cards are built in code from
+         the FilmSheet, so nothing binds by reflection. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="36,20,36,0">
+            <TextBlock x:Name="HeadingText"
+                       Style="{StaticResource TitleTextBlockStyle}"
+                       TextWrapping="Wrap"
+                       IsTextSelectionEnabled="True" />
+            <TextBlock x:Name="SubheadingText"
+                       Style="{StaticResource BodyTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       IsTextSelectionEnabled="True"
+                       Visibility="Collapsed" />
+            <TextBlock x:Uid="SheetReadOnly"
+                       Style="{StaticResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Margin="0,8,0,0"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <InfoBar x:Name="FailureBar"
+                 x:Uid="SheetFailureBar"
+                 Grid.Row="1"
+                 Margin="36,12,36,0"
+                 Severity="Error"
+                 IsClosable="False"
+                 IsOpen="False" />
+
+        <ScrollViewer Grid.Row="2">
+            <StackPanel x:Name="SectionsPanel"
+                        MaxWidth="1000"
+                        HorizontalAlignment="Left"
+                        Margin="36,0,36,36" />
+        </ScrollViewer>
+    </Grid>
+</Page>

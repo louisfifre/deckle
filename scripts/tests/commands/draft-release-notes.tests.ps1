@@ -1,4 +1,9 @@
 $ErrorActionPreference = 'Stop'
+# Keep the machine's global git configuration (and any hook it declares) and an
+# identity set in the environment out of the scratch repositories, so their
+# commits are the same on every machine.
+$env:GIT_CONFIG_GLOBAL = '/dev/null'
+foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $LibDir = Join-Path $ScriptsDir 'lib'
 
@@ -104,7 +109,9 @@ exit 0
     }
     # Nothing but the given lines: no merge body, no repository address, no
     # path of this machine, no address.
-    foreach ($forbidden in 'Secret.cs', 'Conflicts', 'github.com', $root, [Environment]::UserName, '@', '## [0.2.0]') {
+    # The profile folder, not the bare user name: a name such as "main" is
+    # also an ordinary word of the prompt.
+    foreach ($forbidden in 'Secret.cs', 'Conflicts', 'github.com', $root, [Environment]::GetFolderPath('UserProfile'), '@', '## [0.2.0]') {
         if ($prompt -like "*$forbidden*") { throw "The prompt holds '$forbidden'." }
     }
     $cwd = (Get-Content -Raw -LiteralPath (Join-Path $recordDir 'cwd.txt')).Trim()

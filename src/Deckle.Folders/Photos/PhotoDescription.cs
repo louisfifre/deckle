@@ -4,7 +4,12 @@ namespace Deckle.Folders;
 // the model that wrote it, and when. "A model on this computer wrote it" is
 // the panel's own sentence; the model's name is kept so a later description
 // by another model can be told apart.
-public sealed record PhotoDescription(string Text, string Model, DateTimeOffset WrittenAt);
+public sealed record PhotoDescription(string Text, string Model, DateTimeOffset WrittenAt)
+{
+    // A description a model wrote keeps saying so; one the person typed has
+    // no model and is the person's.
+    public bool WrittenByModel => Model.Length > 0;
+}
 
 // Why a photo got no description, in words a view turns into a sentence. The
 // first four are about the setup and say the same thing for every photo; the

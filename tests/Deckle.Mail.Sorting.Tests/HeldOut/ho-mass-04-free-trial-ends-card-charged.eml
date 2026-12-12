@@ -1,0 +1,32 @@
+Return-Path: <billing@mail.streamnest.example.com>
+Delivered-To: achats@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.streamnest.example.com; dkim=pass header.d=streamnest.example.com; dmarc=pass header.from=streamnest.example.com
+From: StreamNest Billing <billing@streamnest.example.com>
+To: achats@example.com
+Subject: Your free trial ends in 3 days
+Date: Fri, 27 Nov 2026 09:05:31 +0100
+Message-ID: <trial-SUB-48213-3d@mail.streamnest.example.com>
+Auto-Submitted: auto-generated
+List-Unsubscribe: <mailto:unsubscribe@mail.streamnest.example.com?subject=SUB-48213>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi Camille,
+
+Your 30-day StreamNest Premium trial ends on Monday 30 November 2026.
+
+Unless you cancel before then, the card on file will be charged
+EUR 11.99 on 30 November and every month after that.
+
+To cancel without being charged, go to:
+https://www.streamnest.example.com/account/subscription
+and choose "End my subscription".
+
+Subscription: SUB-48213
+Plan: Premium (monthly)
+
+You are receiving this message because you started a free trial.
+Manage your email preferences: https://www.streamnest.example.com/prefs
+
+StreamNest Ltd - 14 Example Street, London EC1 0AA

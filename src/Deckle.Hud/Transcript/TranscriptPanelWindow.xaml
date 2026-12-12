@@ -11,8 +11,7 @@
          the newest line sits at the bottom and older lines leave through the
          top. The bars are Hidden, not Disabled: Disabled would constrain the
          TextBlock to the viewport height and leave nothing to scroll. -->
-    <Grid x:Name="RootGrid"
-          Background="{ThemeResource LayerFillColorDefaultBrush}">
+    <Grid x:Name="RootGrid">
         <!-- Start of the "more above" fade: the primary text colour with zero
              alpha, so the gradient only ramps alpha and never shifts hue
              mid-way. High Contrast keeps the text solid: no fade there. -->
@@ -31,9 +30,6 @@
                 </ResourceDictionary.ThemeDictionaries>
             </ResourceDictionary>
         </Grid.Resources>
-
-        <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                CornerRadius="{ThemeResource OverlayCornerRadius}" />
 
         <Grid Padding="16,12,16,12">
             <ScrollViewer x:Name="TranscriptScroller"
@@ -68,21 +64,35 @@
                      of its own. The window alpha belongs to the proximity
                      fade and stays out of it. -->
                 <Grid x:Name="TranscriptContent">
-                    <TextBlock x:Name="TranscriptText"
-                               Style="{StaticResource BodyTextBlockStyle}"
-                               TextWrapping="Wrap"
-                               IsTextSelectionEnabled="False" />
-                    <TextBlock x:Name="TranscriptFadeText"
-                               Style="{StaticResource BodyTextBlockStyle}"
-                               TextWrapping="Wrap"
-                               IsTextSelectionEnabled="False">
-                        <TextBlock.Foreground>
+                    <!-- Foreground is set, not left to the style: the fade copy's
+                         ramp is built from this brush as a SolidColorBrush
+                         (ApplyFadeBrush), and a RichTextBlock's default is not
+                         promised to be one. -->
+                    <RichTextBlock x:Name="TranscriptText"
+                                   Style="{StaticResource BodyRichTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                   TextWrapping="Wrap"
+                                   IsTextSelectionEnabled="False" />
+                    <RichTextBlock x:Name="TranscriptFadeText"
+                                   Style="{StaticResource BodyRichTextBlockStyle}"
+                                   TextWrapping="Wrap"
+                                   IsTextSelectionEnabled="False">
+                        <RichTextBlock.Foreground>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Offset="0" Color="{ThemeResource TranscriptFadeStartColor}" />
                                 <GradientStop Offset="1" Color="{ThemeResource TextFillColorPrimary}" />
                             </LinearGradientBrush>
-                        </TextBlock.Foreground>
-                    </TextBlock>
+                        </RichTextBlock.Foreground>
+                    </RichTextBlock>
+                    <!-- Carries the secondary text brush for the subject
+                         separator's dots: a Run's Foreground is set in code,
+                         where a ThemeResource cannot be written, and an
+                         Application-level lookup follows the application
+                         theme, not the one this window's root wears. Read in
+                         ApplyBlocks; never shown. -->
+                    <TextBlock x:Name="SeparatorBrushSource"
+                               Visibility="Collapsed"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Grid>
             </ScrollViewer>
         </Grid>

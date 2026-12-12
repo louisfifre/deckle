@@ -1,0 +1,27 @@
+{
+  "language": "fr",
+  "kind": "format",
+  "why": "RFC 2047 windows-1252 Subject with € and é plus a raw 8bit windows-1252 body that asks for a payment: Triage with deadline.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": {
+    "day": "2026-12-10",
+    "time": null
+  },
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "régularisation",
+    "solde",
+    "régler",
+    "paiement"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "solde de 48,50 € reste à régler"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "kind": "promotion",
+  "why": "An abandoned-cart reminder with a discount code is marketing, so a Promotion, even though it speaks of an unfinished order.",
+  "place": "SetAside",
+  "acceptablePlaces": [],
+  "setAsideReason": "Promotion",
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "cart",
+    "order",
+    "discount",
+    "books"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": true,
+    "autoReply": false,
+    "textContains": "You left something in your cart"
+  }
+}

@@ -4,7 +4,7 @@ namespace Deckle.FolderMap.Tests;
 
 // The map of a folder: what it finds, what an agent always reads, the links
 // both ways, and how it behaves on an empty, missing or huge folder.
-[Collection("folders provider singleton")]
+[Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapInventoryTests
 {
@@ -355,6 +355,18 @@ public sealed class MapInventoryTests
     }
 
     [Fact]
+    public void AnItemHasTheSizeOfItsFileAndAServerHasNone()
+    {
+        using var scratch = new ScratchFolder();
+        MapInventory map = Sample(scratch);
+
+        Assert.All(map.Items.Where(i => i.Kind != MapItemKind.McpServer),
+            i => Assert.Equal(new FileInfo(i.Path).Length, i.Size));
+        Assert.All(map.Items.Where(i => i.Kind == MapItemKind.McpServer), i => Assert.Null(i.Size));
+        Assert.Contains(map.Items, i => i.Size > 0);
+    }
+
+    [Fact]
     public void ACancelledMapStops()
     {
         using var scratch = new ScratchFolder();
@@ -363,5 +375,62 @@ public sealed class MapInventoryTests
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => MapInventory.Build(scratch.Path, cancellation.Token));
+    }
+
+    [Fact]
+    public void AStoppedReadingKeepsWhatItFoundAndSaysSo()
+    {
+        using var scratch = new ScratchFolder();
+        MapSampleRepository.Write(scratch);
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+
+        MapInventory map = MapInventory.Read(scratch.Path, null, stop.Token);
+
+        Assert.True(map.IsStopped);
+        Assert.True(map.Succeeded);
+        Assert.Empty(map.Links);
+    }
+
+    [Fact]
+    public void StoppingDuringTheReadingKeepsTheItemsAlreadyFound()
+    {
+        using var scratch = new ScratchFolder();
+        for (int i = 0; i < 250; i++) scratch.File("x", "files", $"f{i}.txt");
+        scratch.File("Hello.", "AGENTS.md");
+        using var stop = new CancellationTokenSource();
+        var reports = new List<int>();
+        var progress = new SyncProgress(count =>
+        {
+            reports.Add(count);
+            stop.Cancel();
+        });
+
+        MapInventory map = MapInventory.Read(scratch.Path, progress, stop.Token);
+
+        Assert.True(map.IsStopped);
+        Assert.NotEmpty(reports);
+        Assert.True(reports[0] >= 100);
+    }
+
+    [Fact]
+    public void AReadingNobodyStopsReportsItsCountAndIsComplete()
+    {
+        using var scratch = new ScratchFolder();
+        MapSampleRepository.Write(scratch);
+        var reports = new List<int>();
+
+        MapInventory map = MapInventory.Read(scratch.Path, new SyncProgress(reports.Add), CancellationToken.None);
+
+        Assert.False(map.IsStopped);
+        Assert.NotEmpty(map.Links);
+        Assert.True(reports[^1] > 0);
+        Assert.Equal(reports.Order(), reports);
+    }
+
+    // Progress<T> posts to a context; the tests want the report where it is made.
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
     }
 }

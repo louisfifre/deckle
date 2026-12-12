@@ -63,6 +63,8 @@ public sealed class SelfCheckReport
 
     public List<string> Failures { get; set; } = [];
     public List<string> Warnings { get; set; } = [];
+    // passed, failed, or void when a surface holds a value that cannot be true
+    // (the exit code is non-zero for void as for failed).
     public string Outcome { get; set; } = "failed";
 
     // The one window or view a targeted run was asked for (SelfCheckTarget's
@@ -167,9 +169,19 @@ public sealed class SelfCheckReport
             failures.Add($"{failing.Count} log event(s) at Error or Critical during the run: "
                 + string.Join(", ", failing.Select(e => e.Event).Distinct()));
 
+        // A value that cannot be true is not a failure of the app but a run that
+        // measured nothing: it says so apart, and the verdict is void.
+        foreach (SelfCheckSurface surface in Surfaces)
+        {
+            if (surface.Void is not null)
+                failures.Add($"{surface.Name}: void: {surface.Void}");
+        }
+
         Failures = failures;
         Warnings = warnings;
-        Outcome = failures.Count == 0 ? "passed" : "failed";
+        Outcome = failures.Count == 0 ? "passed"
+            : Surfaces.Any(s => s.Void is not null) ? "void"
+            : "failed";
     }
 
     public string ToJson()
@@ -210,11 +222,15 @@ public sealed class SelfCheckReport
 //   Width, Height   the image's size in pixels; 0 when the technique does not say.
 //   Parts           the files, in order, when a page was too tall for one image.
 //   Error           why an image could not be made, when it threw.
+//   Void            why the image cannot be true (the system's capture is one
+//                   colour over its interior, CaptureFlatness) or could not be
+//                   read back to be measured; null otherwise. The image is kept
+//                   as evidence. A void surface makes the run void, not failed.
 public sealed record SelfCheckSurface(
     string Window, string? Page, string? Label, bool Loaded, long Ms, string? Png,
     int PopupsClosed = 0, int PopupsStillOpen = 0,
     string? Technique = null, int Width = 0, int Height = 0,
-    string[]? Parts = null, string? Error = null)
+    string[]? Parts = null, string? Error = null, string? Void = null)
 {
     [JsonIgnore]
     public string Name => Page is null ? Window : $"{Window}/{Page}";

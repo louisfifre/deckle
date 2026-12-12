@@ -1,0 +1,31 @@
+Return-Path: <bounce@compte.cloudbox.example.com>
+Delivered-To: camille.martin@example.org
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=compte.cloudbox.example.com; dkim=pass header.d=cloudbox.example.com; dmarc=pass header.from=cloudbox.example.com
+From: CloudBox <no-reply@cloudbox.example.com>
+To: camille.martin@example.org
+Subject: =?utf-8?Q?Votre_compte_CloudBox_sera_supprim=C3=A9_le_15_d=C3=A9cembre?=
+Date: Thu, 26 Nov 2026 07:30:02 +0100
+Message-ID: <inactif-9920417@compte.cloudbox.example.com>
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Bonjour Camille,
+
+Nous constatons que votre compte CloudBox associé à l'adresse
+camille.martin@example.org n'a pas été utilisé depuis plus de 24 mois.
+
+Conformément à nos conditions d'utilisation, il sera définitivement
+supprimé le 15 décembre 2026, avec les 3,2 Go de fichiers qu'il contient.
+Cette suppression est irréversible.
+
+Pour conserver votre compte et vos fichiers, il vous suffit de vous
+connecter une fois avant cette date :
+
+https://compte.cloudbox.example.com/connexion
+
+Si vous ne souhaitez pas conserver ce compte, vous n'avez rien à faire.
+
+L'équipe CloudBox
+CloudBox SARL - 3 rue du Modèle, 31000 Toulouse

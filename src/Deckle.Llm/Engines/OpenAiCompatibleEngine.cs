@@ -59,9 +59,9 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
         LocalEndpoint.RequireForImage(request, url);
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
-        // RewriteService opens and closes the rewrite milestone; the engine
-        // adds only what its transport sees.
-        DeckleLlmSource.Log.RewriteStartedDetail(
+        // RewriteService opens and closes the milestone of a rewrite (other
+        // callers have none); the engine adds only what its transport sees.
+        DeckleLlmSource.Log.GenerationStartedDetail(
             request.UserText.Length, request.Model, request.Label, "chat-completions", FormatOptions(request));
 
         var messages = new List<object>(2);
@@ -69,13 +69,26 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
             messages.Add(new { role = "system", content = request.SystemPrompt });
         messages.Add(new { role = "user", content = UserContent(request) });
 
+        // Strict structured output, the shape OpenAI published and the servers
+        // above copy; a server that ignores response_format leaves the reply
+        // free text, which the caller validates anyway.
+        object? responseFormat = request.JsonSchema is { } schema
+            ? new
+            {
+                type = "json_schema",
+                json_schema = new { name = "reply", strict = true, schema = JsonDocument.Parse(schema).RootElement.Clone() },
+            }
+            : null;
+
         var body = new
         {
-            model       = request.Model,
+            model           = request.Model,
             messages,
-            stream      = false,
-            temperature = request.Temperature,
-            top_p       = request.TopP,
+            stream          = false,
+            temperature     = request.Temperature,
+            top_p           = request.TopP,
+            response_format = responseFormat,
+            max_tokens      = request.MaxOutputTokens,
         };
 
         string json = JsonSerializer.Serialize(body, _jsonOpts);
@@ -137,7 +150,7 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
         string trimmed = text.Trim();
         // The protocol reports no load or prompt-evaluation timing: those stay
         // 0, as in the GenerationResult below.
-        DeckleLlmSource.Log.RewriteResponseDetail(
+        DeckleLlmSource.Log.GenerationResponseDetail(
             sw.ElapsedMilliseconds, request.UserText.Length, trimmed.Length, request.Label,
             0, 0, sw.ElapsedMilliseconds, promptTokens, evalTokens, finishReason);
 
@@ -148,7 +161,8 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
             PromptEvalMs: 0,
             EvalMs:       sw.ElapsedMilliseconds,
             PromptTokens: promptTokens,
-            EvalTokens:   evalTokens);
+            EvalTokens:   evalTokens,
+            StoppedForLength: finishReason == "length");
     }
 
     // A text request keeps the plain string content it always sent. A
@@ -197,6 +211,7 @@ public sealed class OpenAiCompatibleEngine : IGenerationEngine
         var parts = new List<string>(2);
         if (request.Temperature.HasValue) parts.Add($"temp={request.Temperature.Value}");
         if (request.TopP.HasValue)        parts.Add($"top_p={request.TopP.Value}");
+        if (request.MaxOutputTokens.HasValue) parts.Add($"max_out={request.MaxOutputTokens.Value}");
         return parts.Count == 0 ? "defaults" : string.Join(" ", parts);
     }
 

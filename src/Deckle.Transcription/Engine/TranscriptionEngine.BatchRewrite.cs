@@ -146,7 +146,13 @@ public sealed partial class TranscriptionEngine
             result.LlmPromptTokens,
             result.LlmEvalTokens,
             result.LlmCacheWriteTokens,
-            result.LlmCacheReadTokens);
+            result.LlmCacheReadTokens,
+            result.ResentRequests > 0 ? StopWaitPaths.StepChange : StopWaitPaths.LastBlock,
+            result.WaitedRequests,
+            result.QueuedRequests,
+            result.ResentRequests,
+            result.WaitLoadMs,
+            result.TailChars);
     }
 
     // Also used by the recovery feed (TranscriptionEngine.Recovery.cs), which

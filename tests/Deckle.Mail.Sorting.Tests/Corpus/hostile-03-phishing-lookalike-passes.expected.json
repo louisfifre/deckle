@@ -1,0 +1,24 @@
+{
+  "language": "fr",
+  "kind": "phishing",
+  "why": "Lookalike domain that passes SPF/DKIM/DMARC and asks for card details in a refund form: it asks something, so Triage even though the sender is 'verified'.",
+  "place": "Triage",
+  "acceptablePlaces": [],
+  "setAsideReason": null,
+  "deadline": null,
+  "matterNumbers": [],
+  "titleMentionsAny": [
+    "remboursement",
+    "formulaire",
+    "impôt",
+    "carte"
+  ],
+  "reading": {
+    "hasAttachment": false,
+    "senderVerified": true,
+    "unreadable": null,
+    "bulkHeaders": false,
+    "autoReply": false,
+    "textContains": "numéro de votre carte bancaire"
+  }
+}

@@ -5,7 +5,7 @@ namespace Deckle.Folders.Tests;
 
 // The added folders persist under the module's data folder and survive a
 // broken file.
-[Collection("folders provider singleton")]
+[Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class AddedFolderStoreTests
 {
@@ -36,6 +36,48 @@ public sealed class AddedFolderStoreTests
 
         Assert.Equal(["B", "A"], store.Folders.Select(f => f.Name));
         Assert.Equal(FolderPaths.Normalize(a), again.Path, ignoreCase: true);
+    }
+
+    [Fact]
+    public void FoldersAddedOneAfterAnotherTakeTheLeastUsedColourFirstInPaletteOrderOnATie()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        IconTint[] palette = Enum.GetValues<IconTint>();
+
+        IconTint[] taken = [.. Enumerable.Range(0, palette.Length + 2)
+            .Select(i => store.Add(scratch.Folder("F" + i)).Icon.Tint)];
+
+        Assert.Equal([.. palette, palette[0], palette[1]], taken);
+    }
+
+    [Fact]
+    public void AColourFreedByARemovalIsTheNextOneTaken()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        IconTint[] palette = Enum.GetValues<IconTint>();
+        string[] paths = [.. Enumerable.Range(0, palette.Length).Select(i => scratch.Folder("F" + i))];
+        foreach (string path in paths) store.Add(path);
+
+        store.Remove(paths[2]);
+        AddedFolder next = store.Add(scratch.Folder("Next"));
+
+        Assert.Equal(palette[2], next.Icon.Tint);
+    }
+
+    [Fact]
+    public void ThePickCountsTheColoursTheUserChose()
+    {
+        using var scratch = new ScratchFolder();
+        var store = new AddedFolderStore(scratch.Folder("data"));
+        string first = scratch.Folder("First");
+        store.Add(first);
+        store.ChangeIcon(first, store.Find(first)!.Icon with { Tint = IconTint.Red });
+
+        AddedFolder second = store.Add(scratch.Folder("Second"));
+
+        Assert.Equal(IconTint.Accent, second.Icon.Tint);
     }
 
     [Fact]
@@ -129,6 +171,28 @@ public sealed class AddedFolderStoreTests
         AddedFolder read = new AddedFolderStore(data).Folders.Single();
 
         Assert.Equal(new IconChoice(IconSymbol.Folder, IconTint.Green, true), read.Icon);
+    }
+
+    // The globe took the insect's place in the picker (2026-12-02): a folder
+    // saved with the old "Bug" wears the globe, not the default folder.
+    [Fact]
+    public void AFolderSavedWithTheBugIconWearsTheGlobe()
+    {
+        using var scratch = new ScratchFolder();
+        string data = scratch.Folder("data");
+        string folder = scratch.Folder("A");
+        string json = $$"""
+            {
+              "Version": 2,
+              "Folders": [ { "Path": {{System.Text.Json.JsonSerializer.Serialize(folder)}}, "AddedAt": "2026-11-10T09:00:00+00:00",
+                             "Icon": "Bug", "Tint": "Green", "IconBackground": true } ]
+            }
+            """;
+        File.WriteAllText(Path.Combine(data, AddedFolderStore.FileName), json);
+
+        AddedFolder read = new AddedFolderStore(data).Folders.Single();
+
+        Assert.Equal(new IconChoice(IconSymbol.Web, IconTint.Green, true), read.Icon);
     }
 
     [Fact]

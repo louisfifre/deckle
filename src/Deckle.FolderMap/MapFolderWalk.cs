@@ -11,7 +11,8 @@ internal sealed record MapWalkResult(
     IReadOnlyList<string> Files,
     IReadOnlyList<MapSkip> Skipped,
     bool Truncated,
-    MapWalkFailure Failure);
+    MapWalkFailure Failure,
+    bool Stopped = false);
 
 // Goes through a folder and its sub-folders, leaving out the folders that
 // MapConventions names and every junction or symbolic link, and stops at
@@ -27,7 +28,11 @@ internal static class MapFolderWalk
         ReturnSpecialDirectories = false,
     };
 
-    public static MapWalkResult Walk(string root, MapLimits limits, CancellationToken cancellation)
+    // With keepOnStop, a cancelled token ends the walk with the files found so
+    // far (Stopped) instead of throwing. progress gets the number of files
+    // found, every ProgressStep files and once at the end.
+    public static MapWalkResult Walk(string root, MapLimits limits, CancellationToken cancellation,
+        IProgress<int>? progress = null, bool keepOnStop = false)
     {
         var files = new List<string>();
         var skipped = new List<MapSkip>();
@@ -39,6 +44,7 @@ internal static class MapFolderWalk
         bool first = true;
         while (pending.Count > 0)
         {
+            if (keepOnStop && cancellation.IsCancellationRequested) return Stopped();
             cancellation.ThrowIfCancellationRequested();
             string folder = pending.Pop();
             List<FileSystemInfo> children;
@@ -59,11 +65,14 @@ internal static class MapFolderWalk
                 if (++entries > limits.MaxEntries)
                 {
                     skipped.Add(new MapSkip(MapPaths.Relative(root, folder), MapSkipReason.EntryLimit));
+                    progress?.Report(files.Count);
                     return new(files, skipped, true, MapWalkFailure.None);
                 }
+                if (keepOnStop && entries % ProgressStep == 0 && cancellation.IsCancellationRequested) return Stopped();
                 if (child is FileInfo)
                 {
                     files.Add(child.FullName);
+                    if (files.Count % ProgressStep == 0) progress?.Report(files.Count);
                     continue;
                 }
                 if (MapConventions.SkippedFolders.TryGetValue(child.Name, out MapSkipReason reason))
@@ -80,8 +89,17 @@ internal static class MapFolderWalk
                 }
             }
         }
+        progress?.Report(files.Count);
         return new(files, skipped, false, MapWalkFailure.None);
+
+        MapWalkResult Stopped()
+        {
+            progress?.Report(files.Count);
+            return new(files, skipped, false, MapWalkFailure.None, Stopped: true);
+        }
     }
+
+    private const int ProgressStep = 100;
 }
 
 // Paths inside the map: relative to the folder looked at, "/" between segments.

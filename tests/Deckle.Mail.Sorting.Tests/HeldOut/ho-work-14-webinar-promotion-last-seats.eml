@@ -1,0 +1,43 @@
+Return-Path: <events@mail.designhub.example.com>
+Delivered-To: camille@example.com
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=mail.designhub.example.com; dkim=pass header.d=designhub.example.com; dmarc=pass header.from=designhub.example.com
+From: DesignHub Events <events@designhub.example.com>
+To: camille@example.com
+Subject: Last seats: Pricing your design work (live webinar, Dec 3)
+Date: Tue, 1 Dec 2026 10:00:00 +0100
+Message-ID: <evt-3321.20261201@mail.designhub.example.com>
+List-Unsubscribe: <https://mail.designhub.example.com/u/abc123>
+List-Id: <events.designhub.example.com>
+Precedence: bulk
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="dh_alt_3321"
+
+--dh_alt_3321
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Only 12 seats left!
+
+Join our live webinar "Pricing your design work" on Thursday, December 3 at
+6 PM CET. Learn how to quote with confidence and stop undercharging.
+
+Reserve your free seat: https://designhub.example.com/webinar/pricing
+
+Can't make it? Register anyway and we will send you the replay.
+
+DesignHub, 55 Market Street, Dublin
+Unsubscribe: https://mail.designhub.example.com/u/abc123
+--dh_alt_3321
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<table width="600" align="center"><tr><td>
+<h1>Only 12 seats left!</h1>
+<p>Join our live webinar "Pricing your design work" on Thursday, December 3 at 6 PM CET. Learn how to quote with confidence and stop undercharging.</p>
+<p><a href="https://designhub.example.com/webinar/pricing">Reserve your free seat</a></p>
+<p>Can't make it? Register anyway and we will send you the replay.</p>
+<p style="font-size:11px">DesignHub, 55 Market Street, Dublin - <a href="https://mail.designhub.example.com/u/abc123">Unsubscribe</a></p>
+</td></tr></table>
+</body></html>
+--dh_alt_3321--

@@ -7,8 +7,7 @@ namespace Deckle.Folders.Views;
 // "Describe the folder" (spec, Photos; boards 12.4, 12.19): a model on this
 // computer goes through the folder's photos and describes each one that has
 // none. While it runs, the command gives way to "126 of 412 described", a
-// progress bar and a way to stop; "Apply marks…" and "Open in
-// darktable" stay usable, and so does "Describe this photo" in the panel
+// progress bar and a way to stop; "Apply marks…" stays usable, and so does "Describe this photo" in the panel
 // (Open 27, drawn: the queue puts that photo first).
 //
 // The run belongs to the app (PhotoDescriptions): leaving the folder or
@@ -27,13 +26,23 @@ internal sealed partial class PhotosView
     // view shows another folder.
     private string? _resultFolder;
 
+    // Runs the person left while they were going, and the ones that ended
+    // while the view was not following them, by folder: the end of a run is
+    // said when the person comes back to its folder, never in another one,
+    // where it would speak of photos that are not on screen. An end is taken
+    // out of here when it is said (or when a newer run of the folder takes
+    // over), so a bar the person has closed does not come back.
+    private readonly Dictionary<string, PhotoDescriptionRun> _endedAway = new(FolderPaths.Comparer);
+
     private async void OnDescribeClick(object sender, RoutedEventArgs e) => await DescribeFolderAsync();
 
     internal async Task DescribeFolderAsync()
     {
         if (_descriptions is null || _place is not { } place || _tiles.Count == 0) return;
         DescribeResult.IsOpen = false;
-        List<PhotoFile> photos = [.. _tiles.Select(t => t.Photo)];
+        // A model describes photos; the videos of the folder are left out.
+        List<PhotoFile> photos = [.. _tiles.Select(t => t.Photo).Where(p => !p.IsVideo)];
+        if (photos.Count == 0) return;
         (PhotoDescriptionRun? run, PhotoDescriptionFailure? notReady) = await _descriptions.StartFolderAsync(place.Path, photos);
         if (_place is null || !FolderPaths.Comparer.Equals(_place.Path, place.Path)) return;
         if (notReady is { } failure)
@@ -53,17 +62,49 @@ internal sealed partial class PhotosView
         if (_place is not { } place || !FolderPaths.Comparer.Equals(_resultFolder ?? "", place.Path))
             DescribeResult.IsOpen = false;
         Follow(_place is { } p ? _descriptions?.RunOf(p.Path) : null);
+
+        if (_run is null && _place is { } here && _endedAway.Remove(FolderPaths.Normalize(here.Path), out PhotoDescriptionRun? ended))
+            ShowRunEnd(ended);
     }
 
     private void Follow(PhotoDescriptionRun? run)
     {
         if (!ReferenceEquals(_run, run))
         {
-            if (_run is not null) _run.Changed -= OnRunChanged;
+            if (_run is { } left) Leave(left);
             _run = run;
-            if (run is not null) run.Changed += OnRunChanged;
+            if (run is not null)
+            {
+                // Back on a run that was being watched from afar, or a newer
+                // run of a folder whose last end was waiting: this one speaks.
+                run.Changed -= OnAwayRunChanged;
+                _endedAway.Remove(run.Folder);
+                run.Changed += OnRunChanged;
+            }
         }
         ShowRun();
+    }
+
+    // The view stops following a run (another folder, another tool, the
+    // window closing). A run still going is watched on, so its end is kept
+    // for its folder; one already over is kept at once.
+    private void Leave(PhotoDescriptionRun run)
+    {
+        run.Changed -= OnRunChanged;
+        if (run.IsRunning) run.Changed += OnAwayRunChanged;
+        else _endedAway[run.Folder] = run;
+    }
+
+    // Raised on the queue's thread, like OnRunChanged.
+    private void OnAwayRunChanged(PhotoDescriptionRun run)
+    {
+        if (run.IsRunning) return;
+        run.Changed -= OnAwayRunChanged;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(run, _run)) return;
+            _endedAway[run.Folder] = run;
+        });
     }
 
     // Raised on the queue's thread; the view may have moved to another
@@ -77,7 +118,7 @@ internal sealed partial class PhotosView
 
     private void ShowRun()
     {
-        bool hasPhotos = _descriptions is not null && _tiles.Count > 0;
+        bool hasPhotos = _descriptions is not null && _tiles.Any(t => !t.IsVideo);
         if (_run is { IsRunning: true } run)
         {
             int described = run.Described;

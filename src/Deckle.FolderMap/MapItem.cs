@@ -60,6 +60,11 @@ public sealed record MapItem
 
     public required DateTime Modified { get; init; }
 
+    // The size of the file that holds the item, in bytes. Null for a server,
+    // which is a few lines of a shared file and not a file of its own, and
+    // for a file that could not be measured.
+    public long? Size { get; init; }
+
     public required MapLoading Loading { get; init; }
 
     public MapReaders ReadAtStartBy { get; init; }
@@ -73,5 +78,12 @@ public sealed record MapItem
     // the command that starts a server. Never written by a model.
     public string? Summary { get; init; }
 
+    // What the file declares of itself at its top; null for a server and for
+    // a file that declares nothing.
+    public MapHeader? Header { get; init; }
+
     public bool IsAlwaysRead => Loading == MapLoading.AtSessionStart;
+
+    // The family of the file that holds the item, by its extension.
+    public MapFileFamily Family => MapFileFamilies.Of(Path);
 }

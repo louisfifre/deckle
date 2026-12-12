@@ -17,7 +17,9 @@ namespace Deckle.Llm;
 //
 // Rewrite milestones belong to RewriteService, which sees every exit path;
 // the engines only add the Verbose request and response detail of their
-// transport. Only the transcript rewrite of a take is lasting work: it writes
+// transport (GenerationStartedDetail, GenerationResponseDetail), for every
+// caller of the generation seam, not only a rewrite. Only the transcript
+// rewrite of a take is lasting work: it writes
 // TranscriptRewriteStarted, then TranscriptRewriteCompleted, RewriteTimeout or
 // RewriteUnavailable, all carrying one work_id, and the first and last are in
 // the log. The paragraph rewrite runs on every pause in
@@ -35,7 +37,7 @@ public sealed partial class DeckleLlmSource : DeckleEventSource
     // IDs are public in the ETW manifest; never reuse an id.
     public const int EvtRewriteSkippedNoModel       = 1;
     // 2 retired.
-    public const int EvtRewriteStartedDetail        = 3;
+    public const int EvtGenerationStartedDetail     = 3;
     // 4 retired.
     // 5 retired.
     // 6 retired.
@@ -89,7 +91,7 @@ public sealed partial class DeckleLlmSource : DeckleEventSource
     public const int EvtRewriteStarted               = 54;
     public const int EvtRewriteCompleted             = 55;
     public const int EvtRewriteCancelled             = 56;
-    public const int EvtRewriteResponseDetail        = 57;
+    public const int EvtGenerationResponseDetail      = 57;
     public const int EvtRewriteTimeout               = 58;
     public const int EvtRewriteUnavailable           = 59;
     public const int EvtRewriteAttemptFailed         = 60;
@@ -123,5 +125,6 @@ public sealed partial class DeckleLlmSource : DeckleEventSource
     // 88 retired.
     // 89 retired.
     public const int EvtParagraphRewriteAvailabilityChanged = 90;
+    public const int EvtRewriteStoppedForLength      = 91;
 
 }

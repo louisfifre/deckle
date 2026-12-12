@@ -67,7 +67,8 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
 
         if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
         {
-            SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+            SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                space, plan.ManifestNode, ct, replaceDiffering: stages.HasFlag(SpacePlanStages.Prune)).ConfigureAwait(false);
             actions.AddRange(schema.Actions);
             conflicts.AddRange(schema.Conflicts);
             notes.AddRange(schema.SkippedConflicts);
@@ -119,16 +120,18 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
         {
             if (stages.HasFlag(SpacePlanStages.Schema) && HasSchema(plan))
             {
-                SchemaPreviewResult schema = await _schema.PreviewResultAsync(space, plan.ManifestNode, ct).ConfigureAwait(false);
+                bool replaceDiffering = stages.HasFlag(SpacePlanStages.Prune);
+                SchemaPreviewResult schema = await _schema.PreviewResultAsync(
+                    space, plan.ManifestNode, ct, replaceDiffering).ConfigureAwait(false);
                 if (schema.Actions.Count > 0)
-                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct).ConfigureAwait(false))
+                    log.Add((await _schema.ApplyAsync(space, schema.PreviewId, plan.ManifestNode, confirm: true, ct, replaceDiffering).ConfigureAwait(false))
                         .Replace("\n", " "));
             }
 
             using IDisposable _ = await api.AcquireWriteScopeAsync("space_plan_apply", spaceId, ct).ConfigureAwait(false);
             (IReadOnlyList<PlanStep> steps, SpacePlanRead live) =
                 await StepsAsync(spaceId, plan, stages, ct).ConfigureAwait(false);
-            var executor = new SpacePlanExecutor(api, new PlanApi(api.V2, spaceId), live);
+            var executor = new SpacePlanExecutor(api, new PlanApi(api.V2, spaceId), live, plan);
             await executor.RunAsync(steps, log, ct).ConfigureAwait(false);
 
             // The search index lags a few seconds behind a write (runbook, 2026-11-12), and
@@ -136,6 +139,17 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
             // anyone reads the space again, or a created page reads as missing.
             if (steps.Any(s => s.Kind is "page_create" or "collection_create" or "query_create" or "object_create"))
                 await Task.Delay(SearchIndexSettle, ct).ConfigureAwait(false);
+
+            // One convergence pass: the server reorders a native type's view after the
+            // schema stage re-creates a property (seen 2026-12-02 and 2026-12-09).
+            (IReadOnlyList<PlanStep> again, SpacePlanRead liveAgain) =
+                await StepsAsync(spaceId, plan, stages, ct).ConfigureAwait(false);
+            if (again.Count > 0)
+            {
+                var second = new SpacePlanExecutor(api, new PlanApi(api.V2, spaceId), liveAgain, plan);
+                await second.RunAsync(again, log, ct).ConfigureAwait(false);
+                log.Add($"Second passage : {again.Count} étape(s) restaient après le premier.");
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -212,24 +226,42 @@ public sealed class SpacePlanGestures(AnytypeApiClient api, AnytypeSpaceAliases 
     private static bool HasSchema(SpacePlan plan) =>
         plan.Manifest.Types.Count > 0 || plan.Manifest.Properties.Count > 0 || plan.Manifest.Sections.Count > 0;
 
+    // The plan objects the space already holds, as « type|name » keys; their ids are
+    // recorded in live.Refs so a later object that points at one still resolves.
+    // A note keeps no name in Anytype (its name is its first paragraph, written by
+    // the executor), so a row of a note type with an empty name, found by the
+    // full-text search on the name, counts as the object.
+    internal static async Task<HashSet<string>> FindExistingObjectsAsync(
+        AnytypeApiClient api, string spaceId, SpacePlan plan, SpacePlanRead live, CancellationToken ct)
+    {
+        var existing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonObject obj in plan.Objects)
+        {
+            string type = obj["type"]?.GetValue<string>() ?? "";
+            string name = obj["name"]?.GetValue<string>() ?? "";
+            // A type the plan has yet to create holds no object, and a search on it is refused.
+            if (!live.TypeIds.ContainsKey(type)) continue;
+            IReadOnlyList<AnytypeV2SearchRow> hits = await new AnytypeV2Searcher(api.V2, spaceId)
+                .SearchAllAsync(new AnytypeV2SearchRequest { Type = type, Query = name }, ct).ConfigureAwait(false);
+            bool note = SpacePlanExecutor.IsNoteType(plan, type);
+            if (hits.FirstOrDefault(h => h.Name == name || (note && h.Name.Length == 0)) is { } hit)
+            {
+                existing.Add(type + "|" + name);
+                live.Refs.SetObject(name, hit.Id);
+            }
+        }
+        return existing;
+    }
+
     private async Task<(IReadOnlyList<PlanStep> Steps, SpacePlanRead Live)> StepsAsync(
         string spaceId, SpacePlan plan, SpacePlanStages stages, CancellationToken ct)
     {
         var pageNames = plan.Pages.Select(p => p["name"]?.GetValue<string>() ?? "").Where(n => n.Length > 0).ToList();
         SpacePlanRead live = await new SpacePlanReader(api).ReadAsync(spaceId, pageNames, ct).ConfigureAwait(false);
 
-        var existingObjects = new HashSet<string>(StringComparer.Ordinal);
-        if (stages.HasFlag(SpacePlanStages.Objects))
-            foreach (JsonObject obj in plan.Objects)
-            {
-                string type = obj["type"]?.GetValue<string>() ?? "";
-                string name = obj["name"]?.GetValue<string>() ?? "";
-                // A type the plan has yet to create holds no object, and a search on it is refused.
-                if (!live.TypeIds.ContainsKey(type)) continue;
-                IReadOnlyList<AnytypeV2SearchRow> hits = await new AnytypeV2Searcher(api.V2, spaceId)
-                    .SearchAllAsync(new AnytypeV2SearchRequest { Type = type, Query = name }, ct).ConfigureAwait(false);
-                if (hits.Any(h => h.Name == name)) existingObjects.Add(type + "|" + name);
-            }
+        HashSet<string> existingObjects = stages.HasFlag(SpacePlanStages.Objects)
+            ? await FindExistingObjectsAsync(api, spaceId, plan, live, ct).ConfigureAwait(false)
+            : new HashSet<string>(StringComparer.Ordinal);
 
         IReadOnlyList<PlanStep> steps = SpacePlanPlanner.Plan(
             plan, live.Plan, existingObjects,

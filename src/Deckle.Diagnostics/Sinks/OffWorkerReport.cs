@@ -7,8 +7,15 @@ namespace Deckle.Diagnostics;
 // that cycle. The catch is there because nothing awaits the task: an exception
 // left in it would surface later as an unobserved task fault and be reported as
 // a crash, for a line that only failed to be written.
+//
+// The reports run one after the other, in the order they were asked for: an
+// incident's closing line must never reach the log before its opening one,
+// which two independent pool tasks allowed (JsonlSinkBugNotes.md).
 internal static class OffWorkerReport
 {
+    private static readonly object Gate = new();
+    private static Task _tail = Task.CompletedTask;
+
     // onWorker is false while a constructor runs: no worker exists yet, so the
     // report can be written in place.
     public static void Run(bool onWorker, Action report)
@@ -19,10 +26,17 @@ internal static class OffWorkerReport
             return;
         }
 
-        _ = Task.Run(() =>
+        lock (Gate)
         {
-            try { report(); }
-            catch { }
-        });
+            _tail = _tail.ContinueWith(
+                _ =>
+                {
+                    try { report(); }
+                    catch { }
+                },
+                CancellationToken.None,
+                TaskContinuationOptions.None,
+                TaskScheduler.Default);
+        }
     }
 }
