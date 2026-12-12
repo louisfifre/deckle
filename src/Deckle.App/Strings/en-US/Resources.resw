@@ -1676,4 +1676,15 @@
   <data name="LogWindowDroppedSettingsButton.AutomationProperties.HelpText" xml:space="preserve">
     <value>Shows the controls that decide what this window can show.</value>
   </data>
+  <!-- Deckle Viewer's context menu (Loc.Get) — mirrored from
+       src/Deckle.Viewer.App/Strings/en-US/Resources.resw. -->
+  <data name="Key_Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Key_Right" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Key_Escape" xml:space="preserve">
+    <value>Esc</value>
+  </data>
 </root>

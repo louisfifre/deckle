@@ -2040,15 +2040,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Strings/
 │   │   │   └── en-US/
 │   │   │       └── Resources.resw
-│   │   ├── ViewModels/
-│   │   │   ├── LlmGeneralViewModel.cs
-│   │   │   └── LlmGeneralViewModel.Settings.cs
 │   │   ├── BoolToVisibilityConverter.cs
 │   │   ├── Deckle.Llm.Rewrite.Views.csproj
 │   │   ├── LlmDictationSection.xaml
 │   │   ├── LlmDictationSection.xaml.cs
-│   │   ├── LlmGeneralSection.xaml
-│   │   ├── LlmGeneralSection.xaml.cs
 │   │   ├── LlmModelsSection.xaml
 │   │   ├── LlmModelsSection.xaml.cs
 │   │   ├── LlmOllamaContext.cs
@@ -2063,6 +2058,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── LlmProvidersSection.xaml
 │   │   ├── LlmProvidersSection.xaml.cs
 │   │   ├── LlmSettingsModule.cs
+│   │   ├── LlmTypedTextSection.xaml
+│   │   ├── LlmTypedTextSection.xaml.cs
 │   │   ├── PhotoDescriptionModelSetting.cs
 │   │   ├── ProfileViewModel.cs
 │   │   ├── ProviderViewModel.cs
@@ -2070,7 +2067,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RewriteOfferWindow.xaml
 │   │   ├── RewriteOfferWindow.xaml.cs
 │   │   ├── RewriteStepTimeline.cs
-│   │   └── SettingsSearch.cs
+│   │   ├── SettingsSearch.cs
+│   │   └── TypedTextRewriteSetting.cs
 │   ├── Deckle.Localization/
 │   │   ├── Deckle.Localization.csproj
 │   │   └── Loc.cs
