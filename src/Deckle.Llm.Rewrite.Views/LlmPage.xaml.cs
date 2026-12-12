@@ -41,9 +41,8 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         Header.ResetDetail = Loc.Get("Settings_ResetLlmDialog_Detail");
 
         // The reset spans profiles, providers and steps that no composer
-        // models, so a dirty check cannot be computed from the page's one
-        // composer (inside LlmGeneralSection, the module switch alone).
-        // Reset all stays enabled, as it was before the shared header.
+        // models, so no dirty check can be computed: Reset all stays enabled,
+        // as it was before the shared header.
         Header.IsResetAllEnabled = true;
 
         IsTabStop = true;
@@ -54,7 +53,6 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         // Named handlers, not inline async lambdas: such a lambda compiles as
         // async void and any unhandled exception bubbles to the dispatcher.
         // The named methods below carry their try/catch.
-        GeneralSection.ViewModel.PropertyChanged += OnGeneralChanged;
         ProvidersSection.ProviderNamesChanged += OnProviderNamesChanged;
         ProvidersSection.ProvidersChanged += OnProvidersChanged;
         ProfilesSection.ProfilesChanged += OnProfilesChanged;
@@ -91,21 +89,12 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
     }
 
-    // The Models section hides with the rest when rewriting is off, and also
-    // when no Ollama provider is on, so it follows the switch from code rather
-    // than from the page's x:Bind.
-    private void OnGeneralChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(LlmGeneralViewModel.Enabled))
-        {
-            GateModelsSection();
-        }
-    }
-
     private void OnProviderNamesChanged(object? sender, EventArgs e)
     {
-        // Synchronous and in-memory, like OnProfilesChanged.
+        // Synchronous and in-memory, like OnProfilesChanged. The typed-text
+        // switch names the Ollama provider, renamed or not.
         ProfilesSection.SetProviders();
+        TypedTextSection.Reload();
     }
 
     private async void OnProvidersChanged(object? sender, EventArgs e)
@@ -140,10 +129,10 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
 
     private void Hydrate()
     {
-        GeneralSection.Reload();
         ProvidersSection.Reload();
         ProfilesSection.Reload();
         DictationSection.Reload();
+        TypedTextSection.Reload();
         PhotoDescriptionSection.Reload();
     }
 
@@ -300,7 +289,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
 
     private void GateModelsSection()
     {
-        bool shown = GeneralSection.IsRewritingEnabled && _context.Service is not null && _context.Available;
+        bool shown = _context.Service is not null && _context.Available;
         ModelsSection.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
     }
 

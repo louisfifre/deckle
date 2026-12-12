@@ -5,13 +5,16 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
+    // press_wait_ms: how long the press waited in the message queue before
+    // the take started. The capture opens right after (CaptureStarted), so
+    // the two timestamps and this wait give the speech lost at the start.
     [Event(EvtHotkeyStart,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
            Message = "Dictation started")]
-    public void HotkeyStart()
+    public void HotkeyStart(int press_wait_ms)
     {
-        if (IsEnabled()) WriteEvent(EvtHotkeyStart);
+        if (IsEnabled()) WriteEvent(EvtHotkeyStart, press_wait_ms);
     }
 
     [Event(EvtHotkeyStartDetail,

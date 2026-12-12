@@ -14,7 +14,6 @@ public sealed class RewriteProfileSelectionTests
     {
         var settings = new LlmSettings
         {
-            Enabled = true,
             Profiles =
             [
                 new RewriteProfile { Id = "aff", Name = "Affinage" },
@@ -100,25 +99,22 @@ public sealed class RewriteProfileSelectionTests
         Assert.Equal("lis", plan.Highest(5000)?.Profile?.Id);
     }
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void RewritingOrRewritingDictationsOffLeavesNoStep(bool rewriting, bool dictations)
+    [Fact]
+    public void RewriteDictationsOffLeavesNoStep()
     {
         LlmSettings settings = Settings();
-        settings.Enabled = rewriting;
-        settings.Dictation.Enabled = dictations;
+        settings.Dictation.Enabled = false;
 
         Assert.Same(RewriteStepPlan.None, Plan(settings));
     }
 
     // A profile's own shortcut asked for that rewrite: it holds even with
-    // rewriting switched off, and the steps play no part.
+    // "Rewrite dictations" off, and the steps play no part.
     [Fact]
     public void AProfileShortcutRewritesWithItsProfileWhateverTheSteps()
     {
         LlmSettings settings = Settings();
-        settings.Enabled = false;
+        settings.Dictation.Enabled = false;
 
         RewriteStepPlan plan = Plan(settings, forced: "arr");
 
@@ -147,7 +143,7 @@ public sealed class RewriteProfileSelectionTests
     [Fact]
     public void SettingsWithoutStepsLeaveNoStep()
     {
-        var settings = new LlmSettings { Enabled = true };
+        var settings = new LlmSettings();
         settings.Dictation.Enabled = true;
 
         Assert.Same(RewriteStepPlan.None, Plan(settings));

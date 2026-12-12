@@ -174,6 +174,17 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtRewriteTimeout, new object[] { caller, provider, model, elapsed_ms, cap_s, work_id });
     }
 
+    // The provider stopped the reply at its length cap: the text is kept, its
+    // end is missing. Written whenever the source is enabled, like the timeout.
+    [Event(EvtRewriteStoppedForLength,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "The model stopped the rewrite at its length cap, so its end is missing\ncaller={0} | provider={1} | model={2} | out_chars={3} | work_id={4}")]
+    public void RewriteStoppedForLength(string caller, string provider, string model, int out_chars, string work_id)
+    {
+        if (IsEnabled()) WriteEvent(EvtRewriteStoppedForLength, new object[] { caller, provider, model, out_chars, work_id });
+    }
+
     // reason is the failure class RewriteFailureMessage.ReasonOf derives,
     // the same reading the overlay card words for the user. status is the
     // HTTP status when the server answered, 0 when it never did. work_id pairs

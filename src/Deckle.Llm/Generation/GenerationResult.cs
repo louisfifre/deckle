@@ -23,4 +23,6 @@ public readonly record struct GenerationResult(
     int     PromptTokens,
     int     EvalTokens,
     int     CacheWriteTokens = 0,
-    int     CacheReadTokens = 0);
+    int     CacheReadTokens = 0,
+    // True when the provider stopped the reply because it reached its length cap, so the text is cut.
+    bool    StoppedForLength = false);

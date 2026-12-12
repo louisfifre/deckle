@@ -96,12 +96,54 @@ internal static class PlanLocalizer
                 }
             }
 
-        foreach (string section in (string[])["templates", "collections", "queries", "pages", "widgets", "objects"])
+        foreach (string section in (string[])["templates", "collections", "queries", "pages", "widgets"])
             if (result[section] is JsonArray entries)
                 foreach (JsonObject entry in entries.OfType<JsonObject>())
                     Walk(entry, null, EntryContext(section, entry), words, optionNames);
 
+        if (result["objects"] is JsonArray objects)
+            foreach (JsonObject entry in objects.OfType<JsonObject>())
+                LocalizeObject(entry, words, optionNames);
+
         return result;
+    }
+
+    // A demo object keeps its type and icon; its template follows the template
+    // entry it names, its name follows `object:<name>` references, its option
+    // values follow the options, its blocks read like a page's. Free-text
+    // property values stay as written.
+    private static void LocalizeObject(
+        JsonObject entry, Words words,
+        IReadOnlyDictionary<string, Dictionary<string, string>> optionNames)
+    {
+        string type = Str(entry["type"]);
+        if (entry["template"] is JsonValue template && template.TryGetValue(out string? templateName)
+            && templateName != "none")
+            entry["template"] = words.Text(templateName, TypePrefix + type);
+        if (entry["name"] is JsonValue name && name.TryGetValue(out string? objectName))
+            entry["name"] = words.Text(objectName, CollectionContext);
+        if (entry["properties"] is JsonObject properties)
+            foreach ((string key, JsonNode? value) in properties.ToList())
+            {
+                optionNames.TryGetValue(key, out Dictionary<string, string>? options);
+                properties[key] = value switch
+                {
+                    JsonValue v when v.TryGetValue(out string? s) => ObjectValue(s, options, words) ?? v.DeepClone(),
+                    JsonArray a => new JsonArray(a.Select(n => n is JsonValue v && v.TryGetValue(out string? s)
+                        ? ObjectValue(s, options, words) ?? v.DeepClone()
+                        : n?.DeepClone()).ToArray()),
+                    _ => value?.DeepClone(),
+                };
+            }
+        if (entry["blocks"] is JsonNode blocks)
+            Walk(blocks, "blocks", null, words, optionNames);
+    }
+
+    private static JsonNode? ObjectValue(string text, Dictionary<string, string>? options, Words words)
+    {
+        if (text.StartsWith(ObjectPrefix, StringComparison.Ordinal))
+            return ObjectPrefix + words.Text(text[ObjectPrefix.Length..], CollectionContext);
+        return options is not null && options.TryGetValue(text, out string? mapped) ? mapped : null;
     }
 
     private static string OptionContext(string propertyKey) => "property:" + propertyKey;

@@ -112,9 +112,23 @@ internal static class SpacePlanValidator
                 problems.Add("un widget n'a pas de « target ».");
         }
 
+        // An object points only at one made before it: the objects in plan order, or a page.
+        var madeBefore = new HashSet<string>(plan.Pages.Select(Name), StringComparer.Ordinal);
         foreach (JsonObject obj in plan.Objects)
         {
             string type = Str(obj, "type");
+            string objLabel = $"objet « {Name(obj)} »";
+            if (obj["properties"] is JsonObject given)
+                foreach ((string key, JsonNode? value) in given)
+                {
+                    if (!KnownProperty(key))
+                        problems.Add($"{objLabel} : la propriété « {key} » n'est ni déclarée ni connue.");
+                    foreach (string reference in References(value))
+                        if (!madeBefore.Contains(reference))
+                            problems.Add($"{objLabel} : la référence « object:{reference} » de « {key} » ne nomme ni un objet déclaré plus haut dans « objects », ni une page du plan.");
+                }
+            ValidateBody(problems, objLabel, obj["blocks"] as JsonArray, KnownProperty, tags, typeKeys, plan);
+            madeBefore.Add(Name(obj));
             if (!typeKeys.Contains(type)) problems.Add($"objet « {Name(obj)} » : le type « {type} » n'est pas déclaré.");
             if (Name(obj).Length == 0) problems.Add("un objet n'a pas de « name ».");
             if (Str(obj, "template") is { Length: > 0 } t and not "none"
@@ -208,6 +222,19 @@ internal static class SpacePlanValidator
                             problems.Add($"{viewLabel} : l'option « {name} » n'existe pas pour la propriété « {property} » dans le plan.");
             }
         }
+    }
+
+    // The names behind the « object:<Name> » strings of a property value, alone or in an array.
+    private static IEnumerable<string> References(JsonNode? value)
+    {
+        if (value is JsonArray array)
+        {
+            foreach (JsonNode? item in array)
+                foreach (string name in References(item)) yield return name;
+        }
+        else if (value is JsonValue scalar && scalar.TryGetValue<string>(out string? text)
+            && text.StartsWith("object:", StringComparison.Ordinal))
+            yield return text["object:".Length..];
     }
 
     private static IEnumerable<string> OptionNames(JsonNode? value)

@@ -22,7 +22,8 @@ internal static class SchemaPlanner
         string spaceId,
         SchemaManifest manifest,
         SchemaSnapshot snapshot,
-        IReadOnlyList<SchemaCollectionObjectInfo> collectionObjects)
+        IReadOnlyList<SchemaCollectionObjectInfo> collectionObjects,
+        bool replaceDiffering = false)
     {
         var actions = new List<SchemaAction>();
         var conflicts = new List<string>();
@@ -71,7 +72,8 @@ internal static class SchemaPlanner
 
             if (type.Icon is not null)
             {
-                if (!exists || existingType!.Icon is null)
+                if (!exists || existingType!.Icon is null
+                    || (replaceDiffering && !type.Icon.Matches(existingType.Icon)))
                     actions.Add(new SchemaAction("set_icon", type.Key, type.Icon.Display));
                 else if (!type.Icon.Matches(existingType.Icon))
                     skippedConflicts.Add(
@@ -82,7 +84,8 @@ internal static class SchemaPlanner
             if (type.Description is not null)
             {
                 string liveDescription = exists ? existingType!.Description ?? "" : "";
-                if (liveDescription.Length == 0)
+                if (liveDescription.Length == 0
+                    || (replaceDiffering && !string.Equals(liveDescription, type.Description, StringComparison.Ordinal)))
                     actions.Add(new SchemaAction("set_description", type.Key, type.Description));
                 else if (!string.Equals(liveDescription, type.Description, StringComparison.Ordinal))
                     skippedConflicts.Add(

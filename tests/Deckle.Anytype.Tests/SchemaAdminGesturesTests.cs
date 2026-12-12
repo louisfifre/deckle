@@ -1139,6 +1139,68 @@ public class SchemaAdminGesturesTests
     }
 
     [Fact]
+    public async Task ApplyReplacesADifferingIconWhenTheRunReplacesWhatDiffers()
+    {
+        using var server = new FakeAnytypeServer();
+        JsonObject live = ExistingType(icon: new JsonObject
+        {
+            ["format"] = "icon",
+            ["name"] = "hammer",
+            ["color"] = "orange",
+        });
+        server.OnListTypes(Page(new JsonArray { live.DeepClone() }));
+        server.OnListTypes(Page(new JsonArray { live.DeepClone() }));
+        server.OnListProperties(EmptyList());
+        server.OnListProperties(EmptyList());
+        server.OnPatchType("bafyreitypepieceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", live.DeepClone().AsObject());
+
+        var gestures = NewGestures(server);
+        JsonObject manifest = TypeManifest(new JsonObject { ["format"] = "icon", ["name"] = "bed" });
+        SchemaPreviewResult preview = await gestures.PreviewResultAsync("home", manifest, Ct, replaceDiffering: true);
+
+        string digest = await gestures.ApplyAsync(
+            "home", preview.PreviewId, manifest, confirm: true, Ct, replaceDiffering: true);
+
+        Assert.Contains("icône définie piece · icon:bed", digest);
+        JsonObject icon = Assert.IsType<JsonObject>(server.LastBodyFor("PATCH")["icon"]);
+        Assert.Equal("bed", icon["name"]!.GetValue<string>());
+        Assert.Single(server.Requests, request => request.Method == "PATCH");
+    }
+
+    [Fact]
+    public async Task PreviewListsADifferingIconAndDescriptionAsActionsOnlyWhenTheRunReplacesWhatDiffers()
+    {
+        static FakeAnytypeServer Server()
+        {
+            var server = new FakeAnytypeServer();
+            server.OnListTypes(Page(new JsonArray
+            {
+                ExistingType(icon: new JsonObject { ["format"] = "icon", ["name"] = "home", ["color"] = "grey" }),
+            }));
+            server.OnListProperties(EmptyList());
+            server.OnGetObject("bafyreitypepieceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", TypeObjectFace("Ancien texte"));
+            return server;
+        }
+        JsonObject manifest = TypeManifest(new JsonObject { ["format"] = "icon", ["name"] = "bed" });
+        manifest["types"]![0]!["description"] = "Nouveau texte";
+
+        using (FakeAnytypeServer server = Server())
+        {
+            SchemaPreviewResult kept = await NewGestures(server).PreviewResultAsync("home", manifest, Ct);
+            Assert.DoesNotContain(kept.Actions, a => a.Kind is "set_icon" or "set_description");
+            Assert.Equal(2, kept.SkippedConflicts.Count);
+        }
+        using (FakeAnytypeServer server = Server())
+        {
+            SchemaPreviewResult replaced = await NewGestures(server).PreviewResultAsync(
+                "home", manifest, Ct, replaceDiffering: true);
+            Assert.Contains(replaced.Actions, a => a.Kind == "set_icon" && a.Key == "piece");
+            Assert.Contains(replaced.Actions, a => a.Kind == "set_description" && a.Key == "piece");
+            Assert.Empty(replaced.SkippedConflicts);
+        }
+    }
+
+    [Fact]
     public async Task ApplyRefusesWhenTheLivePlanChangedAfterPreview()
     {
         using var server = new FakeAnytypeServer();

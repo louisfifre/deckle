@@ -549,7 +549,7 @@ public sealed class LiveTranscriptionPipelineTests
     }
 
     // The profile's own shortcut wins over the steps, and holds even with
-    // rewriting switched off: the press asked for that rewrite.
+    // "Rewrite dictations" off: the press asked for that rewrite.
     [Fact]
     public async Task AProfileShortcutRewritesTheTakeWithThatProfile()
     {
@@ -559,7 +559,7 @@ public sealed class LiveTranscriptionPipelineTests
         var clipboard = new RecordingClipboardWriter();
         var rewrite = new BracketingRewriteService();
         StreamingHost host = RewritingHost(batchRewriting: false);
-        host.Llm.Enabled = false;
+        host.Llm.Dictation.Enabled = false;
         host.Llm.Profiles[1].Id = "shortcut";
         using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite);
 
@@ -765,7 +765,6 @@ public sealed class LiveTranscriptionPipelineTests
     {
         var host = new StreamingHost();
         LlmSettings llm = host.Llm;
-        llm.Enabled = true;
         RewriteProfile profile = llm.Profiles[0];
         profile.Id = "test-profile";
         llm.Dictation = new DictationRewriteSettings
@@ -825,7 +824,6 @@ public sealed class LiveTranscriptionPipelineTests
             Transcription.Streaming.Segmenter.HangoverRampEndMs = 50;
             Transcription.Streaming.Segmenter.MarginMs = 0;
             Transcription.Streaming.MinSpeechMs = 250;
-            Llm.Enabled = false;
         }
 
         public TranscriptionSettings Transcription { get; } = new();

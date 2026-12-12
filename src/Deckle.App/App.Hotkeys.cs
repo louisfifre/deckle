@@ -25,10 +25,17 @@ public partial class App
     {
         // Taken first: the HUD times its first frame from this instant.
         _hotkeyPressTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        // How long the press waited in the window's message queue before
+        // reaching here: the microphone opens only after this wait, so a busy
+        // interface thread is speech lost at the start of a take. Measured
+        // from the message's own posting time; a click on the tray's Record
+        // button measures its click message the same way.
+        _hotkeyPressWaitMs = Math.Max(0, unchecked(Environment.TickCount - NativeMethods.GetMessageTime()));
         AllHotkeyActions().FirstOrDefault(action => action.Id == hotkeyId)?.Invoke();
     }
 
     private long _hotkeyPressTimestamp;
+    private int _hotkeyPressWaitMs;
 
     private void ToggleRecordingFromHotkey() => ToggleRecordingFromHotkey(rewriteProfileId: null);
 
@@ -51,7 +58,7 @@ public partial class App
         switch (result)
         {
             case ToggleResult.Started:
-                DeckleAppSource.Log.HotkeyStart();
+                DeckleAppSource.Log.HotkeyStart(_hotkeyPressWaitMs);
                 if (OperationalLogAdmission.IsDetailEnabled(
                         OperationalLogActivity.Transcription,
                         DeckleAppSource.Log,

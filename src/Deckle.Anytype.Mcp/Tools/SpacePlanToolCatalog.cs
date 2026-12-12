@@ -212,7 +212,7 @@ public static class SpacePlanToolCatalog
     {
         ["type"] = "object",
         ["description"] =
-            "A space plan: the schema manifest's `properties`, `types` (each may add `panel` {featured, hidden}, `display` {header: list|inline, width: 0 automatic to 1}, `default_template` and `views`) and `sections`, plus `templates`, `collections`, `queries`, `pages`, `widgets` and `objects`. Keys are snake_case ASCII; nothing holds an Anytype id; references are `type:<key>`, `object:<name>`, and `$self` for the object a view lives in (a filter value). A select option is its name, and may carry a `key`.",
+            "A space plan: the schema manifest's `properties`, `types` (each may add `panel` {featured, hidden}, `display` {header: list|inline, width: 0 automatic to 1}, `default_template` and `views`) and `sections`, plus `templates`, `collections`, `queries`, `pages`, `widgets` and `objects`. Keys are snake_case ASCII; nothing holds an Anytype id; references are `type:<key>`, `object:<name>`, and `$self` for the object a view lives in (a filter value). A select option is its name, and may carry a `key`. An `objects` entry is {type, name, template?, icon?, properties?, blocks?}, made in plan order: `object:<name>` in its `properties` (alone or in an array) is an object declared earlier in `objects`, or a page.",
     };
 
     // The same shape schema_preview returns (kind, key, name per action; conflicts;

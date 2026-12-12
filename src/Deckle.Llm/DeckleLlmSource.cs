@@ -125,5 +125,6 @@ public sealed partial class DeckleLlmSource : DeckleEventSource
     // 88 retired.
     // 89 retired.
     public const int EvtParagraphRewriteAvailabilityChanged = 90;
+    public const int EvtRewriteStoppedForLength      = 91;
 
 }
