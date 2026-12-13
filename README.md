@@ -121,10 +121,6 @@ The scripts and their switches are documented in [scripts/README.md](scripts/REA
 
 The code is split into `src/Deckle.*` modules behind one `Deckle.App` host, with tests in `tests/` and documentation in `docs/`.
 
-## Contributing
-
-Bug reports, reasoned proposals, and focused contributions are welcome. Ideas for extending the French-first corrector to other languages are especially useful; see [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-
 ## About
 
 Deckle is built by one product designer, with the help of language models for architecture, native Windows work, and shipping discipline. It stays local, and it belongs to its user.

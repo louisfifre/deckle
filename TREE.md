@@ -4499,7 +4499,6 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── AGENTS.md  — Root agent-instructions for Deckle — identity, hard rules, posture, and where t…
 ├── CHANGELOG.md
 ├── CLAUDE.md
-├── CONTRIBUTING.md
 ├── Deckle.Tests.sln
 ├── Directory.Build.props
 ├── Directory.Build.rsp
