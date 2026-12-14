@@ -1,23 +1,22 @@
 namespace Deckle.Transcription;
 
-// One unit emitted by the EnergySegmenter: a speech span bounded by detected
-// silence or by the end of capture, handed to the ASR backend as ONE
+// One unit emitted by the SpeechSegmenter: a speech span bounded by a silence
+// of the cut length or by the end of capture, handed to the ASR backend as ONE
 // transcription call. Distinct from the backend's output "segment"
 // (TranscriptionSegment).
 //
-//   Samples  — mono 16 kHz float[-1, 1], the concatenation of the kept 50 ms
-//              frames (voiced span + the trailing margin), trailing silence
-//              beyond the margin already dropped.
+//   Samples  — mono 16 kHz float[-1, 1], from one window before the first voice
+//              to the cut margin after the last voice; the rest of the silence
+//              is dropped.
 //   Index    — 0-based emission order within one recording.
-//   StartSec — onset of the utterance relative to the start of capture.
+//   StartSec — onset of the kept span relative to the start of capture.
 //   EndSec   — end of the kept span (StartSec + kept duration).
-//   EndedOnSilence — true when the segmenter cut on a detected silence (a real
-//              pause the speaker made), false when the span was closed by the
-//              end-of-capture Flush. A silence cut marks a paragraph boundary
-//              in the assembled text; a Flush cut does not.
+//   StartsParagraph — true when the pause from the previous utterance's last
+//              voice to this one's first voice reached the paragraph length:
+//              the assembled text puts a paragraph break before it.
 public sealed record Utterance(
     float[] Samples,
     int Index,
     double StartSec,
     double EndSec,
-    bool EndedOnSilence);
+    bool StartsParagraph);

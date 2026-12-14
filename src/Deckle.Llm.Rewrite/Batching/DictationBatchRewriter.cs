@@ -96,13 +96,13 @@ public sealed class DictationBatchRewriter
     // what the document reads, after Snapshot already reflects it.
     public event Action? BatchReturned;
 
-    public void Push(string text, bool endedOnSilence)
+    public void Push(string text, bool startsParagraph)
     {
         lock (_gate)
         {
-            DictationBatch? batch = _batcher.Push(text, endedOnSilence);
+            DictationBatch? batch = _batcher.Push(text, startsParagraph);
             if (batch is not null) Close(batch, flushed: false);
-            _document.SetOpen(_batcher.OpenText);
+            _document.SetOpen(_batcher.OpenText, _batcher.OpenStartsParagraph);
         }
     }
 
@@ -145,7 +145,7 @@ public sealed class DictationBatchRewriter
             DictationBatch? batch = _batcher.Flush();
             _flushedChars = batch?.Text.Length ?? 0;
             if (batch is not null) Close(batch, flushed: true);
-            _document.SetOpen("");
+            _document.SetOpen("", false);
         }
     }
 
@@ -239,7 +239,7 @@ public sealed class DictationBatchRewriter
     // taken from BatchReturned always sees the block the event is about.
     void Close(DictationBatch batch, bool flushed)
     {
-        DictationDocument.Block block = _document.Add(batch.Text, batch.EndsOnPause);
+        DictationDocument.Block block = _document.Add(batch.Text, batch.StartsParagraph);
         if (_profile is not null) Send(block, flushed ? SendReason.Flushed : SendReason.Closed);
     }
 

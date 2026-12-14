@@ -29,16 +29,7 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             Directory.Delete(_root, recursive: true);
     }
 
-    private static float[] Utterances(int count)
-    {
-        var audio = new List<float>();
-        for (int utterance = 0; utterance < count; utterance++)
-        {
-            audio.AddRange(Enumerable.Repeat(0.1f, 6 * 800));
-            audio.AddRange(new float[800]);
-        }
-        return audio.ToArray();
-    }
+    private static float[] Utterances(int count) => ScriptedMicrophoneCapture.TakeAudio(count);
 
     [Fact]
     public async Task TheRecoveredTextGoesToTheClipboardAndTheCallerAnnouncesIt()
@@ -49,7 +40,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var textStore = new DictationRecoveryStore(Path.Combine(_root, "dictation.dat"));
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard, recovery: textStore, takeAudio: takeAudio);
+            clipboard, recovery: textStore, takeAudio: takeAudio,
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var finished = new ConcurrentQueue<TranscriptionOutcome>();
         engine.StatusChanged += statuses.Enqueue;
@@ -77,6 +69,41 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         Assert.False(textStore.Exists);
     }
 
+    // A paragraph the segmenter put before an utterance that gives no text
+    // belongs to the next utterance that does: the second utterance follows a
+    // paragraph pause and transcribes to nothing, the third follows a short
+    // pause, and the paragraph still separates the first and the third.
+    [Fact]
+    public async Task AParagraphBeforeADroppedUtteranceReachesTheNextText()
+    {
+        static float[] Silence(int ms) => new float[ms * 16];
+        static float[] Sound(int ms) => Enumerable.Repeat(0.1f, ms * 16).ToArray();
+        float[] audio =
+        [
+            .. Silence(800), .. Sound(800),
+            .. Silence(5_600), .. Sound(800),
+            .. Silence(800), .. Sound(800),
+            .. Silence(800),
+        ];
+        var backend = new SequencedBackend([TestInference, "bonjour", "", "Deckle"]);
+        var clipboard = new RecordingClipboardWriter();
+        using var engine = new TranscriptionEngine(
+            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
+        var published = new ConcurrentQueue<TranscribedUtterance>();
+        engine.UtteranceTranscribed += published.Enqueue;
+
+        RecoveredTake result = await engine.RecoverTakeFromAudioAsync(audio)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(RecoveredTakeStatus.Delivered, result.Status);
+        Assert.Equal(4, backend.CallCount);
+        Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
+        Assert.Equal(
+            [new TranscribedUtterance(0, "bonjour", false), new TranscribedUtterance(2, "Deckle", true)],
+            published.ToArray());
+    }
+
     // The HUD bridge used to read the phase out of the localized sentence
     // (StartsWith "Transcribing"), which a translation or a rewording would
     // break silently. The phase is its own signal now, whatever the text says.
@@ -86,7 +113,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var phases = new ConcurrentQueue<StatusPhase>();
         engine.StatusChanged += statuses.Enqueue;
@@ -107,7 +135,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"], modelLoaded: false);
         var clipboard = new RecordingClipboardWriter();
         using var engine = new TranscriptionEngine(
-            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard);
+            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -123,7 +152,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         ToggleResult? hotkey = null;
         RecoveredTake? second = null;
         engine.StatusChanged += status =>
@@ -147,7 +177,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(
             TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -164,7 +195,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var clipboard = new RecordingClipboardWriter();
         using var engine = new TranscriptionEngine(
             new StreamingHost(), new SequencedBackend([TestInference]),
-            new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard);
+            new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(new float[16_000])
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -182,7 +214,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([], modelLoaded: false, loadFails: true),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         try
         {
             RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
@@ -212,7 +245,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -244,7 +278,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "Deckle"]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RefusingClipboardWriter());
+            new RefusingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);

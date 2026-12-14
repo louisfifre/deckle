@@ -15,7 +15,7 @@ public sealed partial class TranscriptionEngine
 {
     // ── StreamingPipeline partial — producer/consumer over utterances ──────────
     //
-    // An energy segmenter cuts the live capture stream into utterances on the
+    // The speech segmenter cuts the live capture stream into utterances on the
     // worker thread (via the capture Frame event); a Channel hands them to a
     // consumer task that transcribes each one as it arrives. At Stop the
     // producer flushes the open utterance and completes the channel; the
@@ -298,24 +298,21 @@ public sealed partial class TranscriptionEngine
         CancellationToken drainCt,
         Task<bool> primeTask)
     {
-        var segCfg = _host.Transcription.Streaming.Segmenter;
-        double voiceLevelDbfs = _host.Audio.VoiceLevelDbfs;
-        int minSpeechMs = _host.Transcription.Streaming.MinSpeechMs;
+        SegmenterSettings segCfg = _host.Transcription.Streaming.Segmenter;
         DeckleWhispSource.Log.StreamingPipelineStarted();
-        DeckleWhispSource.Log.SegmenterSettingsSnapshot(
-            voiceLevelDbfs,
-            segCfg.HangoverMaxMs, segCfg.HangoverMinMs,
-            segCfg.HangoverRampStartMs, segCfg.HangoverRampEndMs,
-            segCfg.HangoverCurveX1, segCfg.HangoverCurveY1,
-            segCfg.HangoverCurveX2, segCfg.HangoverCurveY2,
-            segCfg.MarginMs, minSpeechMs);
 
         (SileroVad? vad, SileroVadOptions vadOptions) = PrepareSpeechTrim();
+        VoiceJudge? judge = _voiceJudges();
+        if (judge is null)
+            DeckleWhispSource.Log.SegmenterUncut();
+        DeckleWhispSource.Log.SegmenterSettingsSnapshot(
+            segCfg.EffectiveCutSilenceMs, segCfg.EffectiveParagraphPauseMs,
+            SpeechSegmenter.CutMarginMs, SpeechSegmenter.MinSpeechMs, vadOptions.Threshold);
 
         return new SegmentedTranscriptionSession<StreamingConsumeResult>(
             segCfg,
-            voiceLevelDbfs,
-            minSpeechMs,
+            vadOptions.Threshold,
+            judge,
             (reader, onDequeue) => Task.Run(() => ConsumeUtterancesAsync(
                 reader,
                 drainCt,
@@ -326,21 +323,26 @@ public sealed partial class TranscriptionEngine
                 policy)));
     }
 
+    // A session's own Silero judge, beside the shared VAD the trim runs on the
+    // consumer task, or null when the model is not ready.
+    private VoiceJudge? CreateSileroJudge()
+        => _vadService?.CreateInstance() is { } vad ? new VoiceJudge(vad.SpeechProbability, vad) : null;
+
     // The Silero trim of one take, shared by the segmented session and the
-    // monolithic take: the VAD when the trim is on and the model is ready (null
-    // otherwise, the take then runs untrimmed), and the options built from the
-    // settings, with the shared minimum speech as Silero's span floor.
+    // monolithic take: the VAD when its model is ready (null otherwise, the take
+    // then runs untrimmed), and the options built from the settings, with the
+    // segmenter's fixed minimum speech as Silero's span floor.
     private (SileroVad? Vad, SileroVadOptions Options) PrepareSpeechTrim()
     {
         var trimCfg = _host.Transcription.Streaming.SpeechTrim;
-        SileroVad? vad = trimCfg.Enabled ? _vadService.EnsureReady() : null;
-        if (trimCfg.Enabled && vad is null)
+        SileroVad? vad = _vadService?.EnsureReady();
+        if (_vadService is not null && vad is null)
             DeckleVadSource.Log.SpeechTrimNotReady();
 
         var vadOptions = new SileroVadOptions
         {
             Threshold            = trimCfg.Threshold,
-            MinSpeechDurationMs  = _host.Transcription.Streaming.MinSpeechMs,
+            MinSpeechDurationMs  = SpeechSegmenter.MinSpeechMs,
             MinSilenceDurationMs = trimCfg.MinSilenceDurationMs,
             SpeechPadMs          = trimCfg.SpeechPadMs,
         };
@@ -378,7 +380,7 @@ public sealed partial class TranscriptionEngine
             }
             // A trim that ran, with or without speech found, closes an earlier
             // take's trim-failure incident.
-            _vadService.ReportTrimSucceeded();
+            _vadService?.ReportTrimSucceeded();
             return trim.Samples;
         }
         catch (OperationCanceledException)
@@ -387,7 +389,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            _vadService.ReportTrimFailure(utteranceIndex, ex);
+            _vadService?.ReportTrimFailure(utteranceIndex, ex);
             return null;
         }
     }
@@ -426,7 +428,7 @@ public sealed partial class TranscriptionEngine
                     utteranceIndex, inMs, keptMs, leadingMs, trailingMs,
                     Math.Max(0, inMs - keptMs - leadingMs - trailingMs));
             }
-            _vadService.ReportTrimSucceeded();
+            _vadService?.ReportTrimSucceeded();
             return kept;
         }
         catch (OperationCanceledException)
@@ -435,7 +437,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            _vadService.ReportTrimFailure(utteranceIndex, ex);
+            _vadService?.ReportTrimFailure(utteranceIndex, ex);
             return null;
         }
     }
@@ -482,11 +484,11 @@ public sealed partial class TranscriptionEngine
         long totalMs = 0, initMs = 0;
         int nSeg = 0, nUtt = 0;
 
-        // A silence cut is a real pause the speaker made — render it as a
-        // paragraph break in the assembled text instead of flattening it into a
-        // space. Pending until the NEXT utterance that contributes text, so a
-        // dropped or empty utterance in between does not swallow the break.
-        bool pendingParagraphBreak = false;
+        // A paragraph the segmenter put before an utterance that adds no text
+        // (no speech after the trim, a phantom, an empty result, a failure)
+        // goes to the next utterance that does, so the break is never lost.
+        // The take's first text starts no paragraph.
+        bool pendingParagraph = false;
 
         string? previousTail = null;
         bool incomplete = false;
@@ -511,6 +513,7 @@ public sealed partial class TranscriptionEngine
             // Deterministic Dispose stop — see the method remark.
             drainCt.ThrowIfCancellationRequested();
             nUtt++;
+            pendingParagraph |= u.StartsParagraph;
             // Decrement now, so heartbeat readings count the in-flight utterance
             // as dequeued whether or not the backend call succeeds.
             int backlogAfter = onDequeue();
@@ -553,7 +556,7 @@ public sealed partial class TranscriptionEngine
                 }
                 else if (trimmed.Length == 0)
                 {
-                    // No speech — an energy false positive on noise/silence. Drop it
+                    // No speech in the kept span: noise. Drop it
                     // rather than feed near-silence to the model, which can write text over
                     // it. The previous tail is left intact: a dropped utterance adds
                     // no text and must not sever the continuity of the real ones.
@@ -683,10 +686,11 @@ public sealed partial class TranscriptionEngine
 
             if (text.Length > 0)
             {
-                if (sb.Length > 0) sb.Append(pendingParagraphBreak ? "\n\n" : " ");
+                bool startsParagraph = pendingParagraph && sb.Length > 0;
+                pendingParagraph = false;
+                if (sb.Length > 0) sb.Append(startsParagraph ? "\n\n" : " ");
                 sb.Append(text);
-                pendingParagraphBreak = u.EndedOnSilence;
-                UtteranceTranscribed?.Invoke(new TranscribedUtterance(u.Index, text, u.EndedOnSilence));
+                UtteranceTranscribed?.Invoke(new TranscribedUtterance(u.Index, text, startsParagraph));
                 // After the utterance feeds: with a batch run, the delivered
                 // text is the rewriter's view (batches already rewritten, this
                 // utterance in its open batch), not the raw assembly.

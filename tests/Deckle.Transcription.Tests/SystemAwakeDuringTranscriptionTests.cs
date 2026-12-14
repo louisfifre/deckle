@@ -36,7 +36,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(0, awake.Active);
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
@@ -61,7 +62,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "Deckle"]),
             new ScriptedMicrophoneCapture(utteranceCount: 2, CaptureOutcome.MicError),
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await awake.HeldOnce.Task.WaitAsync(Wait, ct);
@@ -81,7 +83,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "Deckle"]),
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await awake.HeldOnce.Task.WaitAsync(Wait, ct);
@@ -99,7 +102,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 2) { ProbeFails = true },
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
 
@@ -117,7 +121,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "deux", "trois"]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
         int activeWhileTranscribing = -1;
 
         string? text = await engine
@@ -140,7 +145,8 @@ public sealed class SystemAwakeDuringTranscriptionTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter(), systemAwake: awake);
+            new RecordingClipboardWriter(), systemAwake: awake,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         string? text = await engine
             .TranscribeFileToTextAsync(Path.Combine(_root, "missing.wav"))

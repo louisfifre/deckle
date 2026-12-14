@@ -32,6 +32,7 @@ public sealed class DictationDocument
     readonly object _gate = new();
     readonly List<Block> _blocks = new();
     string _open = "";
+    bool _openStartsParagraph;
     int _nextIndex;
 
     // The blocks of the current cut, the one the last step that took over
@@ -42,26 +43,31 @@ public sealed class DictationDocument
     }
 
     // Appends a passage the batcher closed and returns it as a block.
-    internal Block Add(string text, bool endsOnPause)
+    internal Block Add(string text, bool startsParagraph)
     {
         lock (_gate)
         {
-            var block = new Block(_nextIndex++, text, endsOnPause, []);
+            var block = new Block(_nextIndex++, text, startsParagraph, []);
             _blocks.Add(block);
             return block;
         }
     }
 
-    // The text after the last closed block, as said.
-    internal void SetOpen(string text)
+    // The text after the last closed block, as said, and whether a paragraph
+    // break sits before it.
+    internal void SetOpen(string text, bool startsParagraph)
     {
-        lock (_gate) _open = text;
+        lock (_gate)
+        {
+            _open = text;
+            _openStartsParagraph = startsParagraph;
+        }
     }
 
     // Cuts the closed text into blocks of at least blockChars: consecutive
     // blocks join until their raw text reaches the size, the way the batcher
     // closes a passage once it reaches it, and the seam stays where a block
-    // already ended, at a pause or on the batcher's hard cap. What is left at
+    // already ended. What is left at
     // the end, shorter than the size, is a block too: it was closed, and the
     // step that takes over rewrites everything already closed at once. A
     // group of one is the block itself. Returns the new cut, every block of
@@ -75,7 +81,7 @@ public sealed class DictationDocument
             int length = 0;
             foreach (Block block in _blocks)
             {
-                if (group.Count > 0) length += Separator(group[^1]).Length;
+                if (group.Count > 0) length += Separator(block.StartsParagraph).Length;
                 group.Add(block);
                 length += block.Raw.Length;
                 if (length < blockChars) continue;
@@ -93,7 +99,7 @@ public sealed class DictationDocument
         Block Group(List<Block> group) =>
             group.Count == 1
                 ? group[0]
-                : new Block(_nextIndex++, Join(group, block => block.Raw), group[^1].EndsOnPause, group.ToArray());
+                : new Block(_nextIndex++, Join(group, block => block.Raw), group[0].StartsParagraph, group.ToArray());
     }
 
     // The blocks of the current cut, in order.
@@ -126,7 +132,7 @@ public sealed class DictationDocument
 
     // The take as it reads right now: each block's reading in order (its
     // children's, or its raw text, until a rewrite came back), then the open
-    // text. A paragraph break after a block that ended on a pause, a space
+    // text. A paragraph break before a block that starts one, a space
     // otherwise, the way the take's raw text is joined.
     public string Snapshot()
     {
@@ -135,7 +141,7 @@ public sealed class DictationDocument
             string closed = Join(_blocks, Shown);
             if (_open.Length == 0) return closed;
             if (_blocks.Count == 0) return _open;
-            return closed + Separator(_blocks[^1]) + _open;
+            return closed + Separator(_openStartsParagraph) + _open;
         }
 
         static string Shown(Block block) =>
@@ -147,22 +153,22 @@ public sealed class DictationDocument
         var joined = new StringBuilder();
         for (int i = 0; i < blocks.Count; i++)
         {
-            if (i > 0) joined.Append(Separator(blocks[i - 1]));
+            if (i > 0) joined.Append(Separator(blocks[i].StartsParagraph));
             joined.Append(text(blocks[i]));
         }
         return joined.ToString();
     }
 
-    static string Separator(Block before) => before.EndsOnPause ? "\n\n" : " ";
+    static string Separator(bool startsParagraph) => startsParagraph ? "\n\n" : " ";
 
     // One block. Index numbers the blocks of a take in the order they were
-    // made, for the log; Raw, EndsOnPause and Children never change. Reading
+    // made, for the log; Raw, StartsParagraph and Children never change. Reading
     // and Generation are guarded by the document's lock.
-    internal sealed class Block(int index, string raw, bool endsOnPause, Block[] children)
+    internal sealed class Block(int index, string raw, bool startsParagraph, Block[] children)
     {
         public int Index { get; } = index;
         public string Raw { get; } = raw;
-        public bool EndsOnPause { get; } = endsOnPause;
+        public bool StartsParagraph { get; } = startsParagraph;
         public Block[] Children { get; } = children;
         public string? Reading;
         public int Generation;

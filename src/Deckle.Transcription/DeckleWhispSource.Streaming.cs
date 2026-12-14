@@ -106,8 +106,8 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtUtteranceSentToBackend, index, audio_ms, rms_dbfs, peak_dbfs, pad_ms);
     }
 
-    // hangover_used_ms is the silence the segmenter actually waited before
-    // closing the utterance; below the configured max, the dynamic ramp is acting.
+    // hangover_used_ms is the silence the segmenter waited before closing the
+    // utterance, 0 when the end of capture closed it. Frames are 50 ms.
     [Event(EvtSegmenterUtteranceEmitted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -146,43 +146,46 @@ public sealed partial class DeckleWhispSource
 
     // Logs the effective segmenter parameters at the start of each segmented
     // session, so a log is reproducible whether the values come from the
-    // defaults or a settings.json override.
+    // defaults or a settings.json override (a value out of its range is logged
+    // clamped, as the segmenter uses it). Version 2: version 1 carried the
+    // voice level, the hangover ramp and its curve.
     [Event(EvtSegmenterSettingsSnapshot,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "voice_level_dbfs={0:F1} | hangover_max_ms={1} | hangover_min_ms={2} | ramp_start_ms={3} | ramp_end_ms={4} | curve=({5:F2},{6:F2},{7:F2},{8:F2}) | margin_ms={9} | min_speech_ms={10}")]
+           Version = 2,
+           Message = "cut_silence_ms={0} | paragraph_pause_ms={1} | margin_ms={2} | min_speech_ms={3} | threshold={4:F2}")]
     public void SegmenterSettingsSnapshot(
-        double voice_level_dbfs,
-        int hangover_max_ms,
-        int hangover_min_ms,
-        int ramp_start_ms,
-        int ramp_end_ms,
-        double curve_x1,
-        double curve_y1,
-        double curve_x2,
-        double curve_y2,
+        int cut_silence_ms,
+        int paragraph_pause_ms,
         int margin_ms,
-        int min_speech_ms)
+        int min_speech_ms,
+        double threshold)
     {
         if (IsTakeDetailEnabled((EventKeywords)Keywords.Pipeline))
             WriteEvent(
                 EvtSegmenterSettingsSnapshot,
-                voice_level_dbfs,
-                hangover_max_ms,
-                hangover_min_ms,
-                ramp_start_ms,
-                ramp_end_ms,
-                curve_x1,
-                curve_y1,
-                curve_x2,
-                curve_y2,
+                cut_silence_ms,
+                paragraph_pause_ms,
                 margin_ms,
-                min_speech_ms);
+                min_speech_ms,
+                threshold);
     }
 
-    // A voiced span shorter than the minimum speech (StreamingSettings.MinSpeechMs),
-    // discarded as a noise blip. A flurry of blips says the voice level is too
-    // low for the room.
+    // The voice detection model is not ready, so the session is not cut: the
+    // whole take reaches the backend as one utterance at its end. Once per
+    // session; the cause is the Deckle-Vad incident (SpeechTrimUnavailable).
+    [Event(EvtSegmenterUncut,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Tags = ObservationTags.Milestone,
+           Message = "A take is not cut into utterances because voice detection is not ready")]
+    public void SegmenterUncut()
+    {
+        if (IsEnabled()) WriteEvent(EvtSegmenterUncut);
+    }
+
+    // A voiced span shorter than the fixed minimum speech
+    // (SpeechSegmenter.MinSpeechMs), discarded as a noise blip.
     [Event(EvtSegmenterBlipDropped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

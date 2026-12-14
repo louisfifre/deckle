@@ -8,10 +8,6 @@ namespace Deckle.Transcription.Tests;
 public sealed class SegmentedTranscriptionSessionTests
 {
     private const int FrameSamples = 800;
-    private static readonly double VoiceLevel = new CaptureSettings().VoiceLevelDbfs;
-
-    // Five voiced frames: exactly the 250 ms floor, so each burst is kept.
-    private const int MinSpeechMs = 250;
 
     [Fact]
     public async Task AnyCaptureFrameProducerReachesTheSameOrderedConsumer()
@@ -21,8 +17,8 @@ public sealed class SegmentedTranscriptionSessionTests
         var consumed = new List<int>();
         var session = new SegmentedTranscriptionSession<int>(
             Settings(),
-            VoiceLevel,
-            MinSpeechMs,
+            0.5f,
+            new VoiceJudge(Loudest),
             async (reader, onDequeue) =>
             {
                 await releaseConsumer.Task;
@@ -54,8 +50,8 @@ public sealed class SegmentedTranscriptionSessionTests
         var consumed = new List<Utterance>();
         var session = new SegmentedTranscriptionSession<int>(
             Settings(),
-            VoiceLevel,
-            MinSpeechMs,
+            0.5f,
+            new VoiceJudge(Loudest),
             async (reader, onDequeue) =>
             {
                 await foreach (Utterance utterance in reader.ReadAllAsync())
@@ -66,7 +62,7 @@ public sealed class SegmentedTranscriptionSessionTests
                 return consumed.Count;
             });
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
             session.Push(Frame(voiced: true));
 
         session.Complete();
@@ -75,23 +71,58 @@ public sealed class SegmentedTranscriptionSessionTests
         Assert.Single(consumed);
     }
 
+    [Fact]
+    public async Task CompleteReleasesTheSessionsVoiceJudge()
+    {
+        var owner = new DisposalProbe();
+        var session = new SegmentedTranscriptionSession<int>(
+            Settings(),
+            0.5f,
+            new VoiceJudge(Loudest, owner),
+            async (reader, onDequeue) =>
+            {
+                await foreach (Utterance _ in reader.ReadAllAsync())
+                    onDequeue();
+                return 0;
+            });
+
+        EmitUtterance(session);
+        Assert.False(owner.Disposed);
+
+        session.Complete();
+        await session.Completion;
+
+        Assert.True(owner.Disposed);
+    }
+
+    private sealed class DisposalProbe : IDisposable
+    {
+        public bool Disposed { get; private set; }
+        public void Dispose() => Disposed = true;
+    }
+
     private static void EmitUtterance(
         SegmentedTranscriptionSession<int> session)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
             session.Push(Frame(voiced: true));
-        session.Push(Frame(voiced: false));
+        for (int i = 0; i < 12; i++)
+            session.Push(Frame(voiced: false));
     }
 
-    private static CaptureFrame Frame(bool voiced) =>
-        new(new float[FrameSamples], voiced ? 0.1f : 0f);
-
-    private static EnergySegmenterSettings Settings() => new()
+    private static CaptureFrame Frame(bool voiced)
     {
-        HangoverMaxMs = 50,
-        HangoverMinMs = 50,
-        HangoverRampStartMs = 50,
-        HangoverRampEndMs = 50,
-        MarginMs = 0,
-    };
+        var samples = new float[FrameSamples];
+        if (voiced) Array.Fill(samples, 0.9f);
+        return new(samples, voiced ? 0.9f : 0f);
+    }
+
+    private static float Loudest(ReadOnlySpan<float> window)
+    {
+        float max = 0f;
+        foreach (float sample in window) max = Math.Max(max, sample);
+        return max;
+    }
+
+    private static SegmenterSettings Settings() => new() { CutSilenceMs = 500 };
 }

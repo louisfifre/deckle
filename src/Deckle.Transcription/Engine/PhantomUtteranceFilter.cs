@@ -3,8 +3,8 @@ namespace Deckle.Transcription;
 // ── PhantomUtteranceFilter ───────────────────────────────────────────────────
 //
 // Rejects the decoded result of a short noise blip that Whisper turned into
-// words. The energy segmenter and the VAD both let such a blip through (it is
-// loud enough and long enough to be an utterance), the preprocessor then lifts
+// words. The segmenter and the trim both let such a blip through (Silero
+// heard voice in it, long enough to be an utterance), the preprocessor then lifts
 // it to the target level, and Whisper, handed 0.5 s of loud non-speech,
 // decodes a dozen low-confidence tokens. Nothing downstream asks whether the
 // decode is plausible for the audio it came from; this does.
