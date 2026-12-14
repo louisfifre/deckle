@@ -230,6 +230,11 @@ public sealed class HudOverlayManager : IDisposable
         return (mainRect.X, y);
     }
 
+    public void KeepOnTop()
+    {
+        foreach (var entry in _entries) entry.Window.KeepOnTop();
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

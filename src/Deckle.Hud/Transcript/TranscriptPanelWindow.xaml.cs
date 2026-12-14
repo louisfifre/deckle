@@ -238,6 +238,8 @@ public sealed partial class TranscriptPanelWindow : Window
 
     // ── Show / hide (UI thread) ──────────────────────────────────────────────
 
+    public void KeepOnTop() => TopmostReassert.Apply(_hwnd);
+
     private void ShowFirst()
     {
         // The side is read once per show, so a settings change applies to the

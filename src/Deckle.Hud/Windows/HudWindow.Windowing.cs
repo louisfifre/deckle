@@ -92,6 +92,8 @@ public sealed partial class HudWindow : Window
         WindowingProbe.EmitWindowPositioned(_hwnd, "hud", anchor);
     }
 
+    public void KeepOnTop() => TopmostReassert.Apply(_hwnd);
+
     private void EmitDelayedZOrderState(string stage, int delayMs, int generation, bool setposOk, int setposError)
     {
         var timer = DispatcherQueue.CreateTimer();

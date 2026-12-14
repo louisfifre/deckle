@@ -181,6 +181,7 @@ public partial class App
         // host's HWND, which _messageHost.Dispose destroys.
         TryShutdown("cursor_signal_dispose", () => _cursorSignal?.Dispose());
         TryShutdown("message_host_dispose", () => _messageHost?.Dispose());
+        TryShutdown("hud_topmost_guard_dispose", () => _hudTopmostGuard?.Dispose());
         TryShutdown("overlay_manager_dispose", () => _overlayManager?.Dispose());
         TryShutdown("engine_dispose", () => _engine?.Dispose());
         TryShutdown("trackpad_shutdown", ShutdownTrackpad);
