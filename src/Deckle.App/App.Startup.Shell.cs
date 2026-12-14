@@ -16,6 +16,8 @@ namespace Deckle.App;
 
 public partial class App
 {
+    private TopmostGuard? _hudTopmostGuard;
+
     private void InitializeStartupShell(StartupContext context)
     {
         // Before the HUD: the cursor signal's Raw Input sink must target this
@@ -34,6 +36,8 @@ public partial class App
 
         // Needs the HUD, the cursor signal and the engine.
         InitializeTranscriptPanel();
+
+        _hudTopmostGuard = new TopmostGuard(KeepHudSurfacesOnTop);
 
         AppDiagnosticsBootstrap.AttachHudFeedbackSink(
             new AppHudFeedbackSink(
@@ -265,6 +269,13 @@ public partial class App
         // exception is a take that died with its audio on disk: the recovery
         // above then loads the model at launch, because that audio is the only
         // copy of what was said.
+    }
+
+    private void KeepHudSurfacesOnTop()
+    {
+        _hudWindow?.KeepOnTop();
+        _transcriptPanel?.KeepOnTop();
+        _overlayManager?.KeepOnTop();
     }
 }
 
