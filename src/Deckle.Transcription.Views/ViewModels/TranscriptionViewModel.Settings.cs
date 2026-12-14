@@ -119,11 +119,12 @@ public partial class TranscriptionViewModel
             defaultValue: () => new TranscriptionSettings().ModelsDirectory),
     ];
 
-    // The guard against text from silence and noise: the Silero trim's
-    // parameters, one fold with no master in the Segmentation section at the
-    // foot of Dictation > General (developer mode only), collapsed. The trim
-    // runs on every recording whenever its model is ready (the streaming
-    // dictation, the monolithic take, a file, a recovered take).
+    // The guard against text from silence and noise: the Silero parameters,
+    // one fold with no master, alone in the Segmentation section at the foot of
+    // Dictation > General (developer mode only), collapsed. Silero runs on
+    // every recording whenever its model is ready (the streaming dictation,
+    // the monolithic take, a file, a recovered take), and its threshold also
+    // decides where a dictation is cut.
     public IReadOnlyList<SettingDescriptor> SilenceGuardSettings =>
     [
         Setting.Section("TranscriptionSilenceGuardsFold",
@@ -151,8 +152,9 @@ public partial class TranscriptionViewModel
     // Transcribe as you speak — the streaming pipeline. The switch is StreamingEnabled
     // (the user-facing on/off projected onto PipelineStrategyKind), a plain card
     // first in the "While you speak" section. It chooses the dictation pipeline
-    // only: the Segmentation section stays as it is while streaming is off, since
-    // files and recovered takes are always cut and trimmed with its values.
+    // only: the cut lengths and the Segmentation section stay as they are while
+    // streaming is off, since files and recovered takes are always cut and
+    // trimmed with their values.
     //
     // The switch's default mirrors the VM's own projection of the segmenter Strategy
     // onto the bool (Load/Push: StreamingEnabled = Strategy == Streaming), read off a
@@ -166,10 +168,23 @@ public partial class TranscriptionViewModel
             defaultValue: () => new StreamingSettings().Strategy == PipelineStrategyKind.Streaming),
     ];
 
-    // The segmentation section of Dictation > General (developer mode only),
-    // above the silence guards' fold. Its cards come with the cut silence and
-    // the paragraph pause (Streaming.Segmenter).
-    public IReadOnlyList<SettingDescriptor> SegmentationSettings => [];
+    // The two lengths that cut a dictation, in "While you speak" after the
+    // streaming switch, shown whatever it says: files and recovered takes are
+    // cut with them too. 0.5..2 s grains at 0.05 s and 3..15 s at 0.5 s, so
+    // both defaults (1 s, 5 s) land on a detent.
+    public IReadOnlyList<SettingDescriptor> CutSettings =>
+    [
+        Setting.Magnitude("TranscriptionCutSilenceCard",
+            () => Seconds(CutSilenceMs),
+            value => CutSilenceMs = Milliseconds(value),
+            new MagnitudeArgs(Seconds(SegmenterSettings.MinCutSilenceMs), Seconds(SegmenterSettings.MaxCutSilenceMs), Unit: "s"),
+            defaultValue: () => Seconds(new SegmenterSettings().CutSilenceMs)),
+        Setting.Magnitude("TranscriptionParagraphPauseCard",
+            () => Seconds(ParagraphPauseMs),
+            value => ParagraphPauseMs = Milliseconds(value),
+            new MagnitudeArgs(Seconds(SegmenterSettings.MinParagraphPauseMs), Seconds(SegmenterSettings.MaxParagraphPauseMs), Unit: "s"),
+            defaultValue: () => Seconds(new SegmenterSettings().ParagraphPauseMs)),
+    ];
 
     // The durations are stored and held in milliseconds (the settings file, the
     // POCOs and the view model keep their unit, so a saved file loads unchanged)

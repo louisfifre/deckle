@@ -18,6 +18,7 @@ public class DictationGeneralPageTests
     {
         var vm = new TranscriptionViewModel();
         return vm.StreamingSwitch
+            .Concat(vm.CutSettings)
             .Concat(vm.BehaviourSettings)
             .Concat(vm.RecordingLimitSettings)
             .Concat(vm.SpeechEngineSettings)
@@ -30,7 +31,7 @@ public class DictationGeneralPageTests
     private static IEnumerable<string> SegmentationCards()
     {
         var vm = new TranscriptionViewModel();
-        return vm.SegmentationSettings.Concat(vm.SilenceGuardSettings).Select(d => d.LabelKey);
+        return vm.SilenceGuardSettings.Select(d => d.LabelKey);
     }
 
     [Fact]
@@ -51,7 +52,6 @@ public class DictationGeneralPageTests
 
         foreach (string card in SegmentationCards())
             Assert.DoesNotContain(card, searched);
-        Assert.DoesNotContain("TranscriptionCutCurveCard", searched);
         Assert.DoesNotContain("TranscriptionSilenceGuardsFold", searched);
     }
 
@@ -107,7 +107,7 @@ public class DictationGeneralPageTests
         Assert.Equal("While you speak", resw["TranscriptionPageWhileYouSpeakSection.Title"]);
         Assert.Equal("Segmentation", resw["TranscriptionPageSegmentationSection.Title"]);
         Assert.Equal(
-            "Shown in developer mode only.",
+            "Voice detection, shown in developer mode only.",
             resw["TranscriptionPageSegmentationSection.Caption"]);
     }
 

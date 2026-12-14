@@ -106,6 +106,7 @@ public sealed partial class TranscriptionPage : Page
     // only while the section is shown (developer mode on at navigation).
     private readonly List<SettingsComposer> _segmentationComposers = new();
     private SettingsComposer? _switchComposer;
+    private SettingsComposer? _cutComposer;
     private SettingsComposer? _overlayComposer;
     private SettingsComposer? _recordingLimitComposer;
     private bool _segmentationShown;
@@ -115,6 +116,7 @@ public sealed partial class TranscriptionPage : Page
         _switchComposer = new SettingsComposer(StreamingSwitchHost, ViewModel);
         _switchComposer.Compose(ViewModel.StreamingSwitch);
 
+        _cutComposer = ComposeRegion(CutHost, ViewModel.CutSettings);
         _overlayComposer = ComposeRegion(BehaviourHost, ViewModel.BehaviourSettings);
         _recordingLimitComposer = ComposeRegion(RecordingLimitHost, ViewModel.RecordingLimitSettings);
 
@@ -122,7 +124,6 @@ public sealed partial class TranscriptionPage : Page
         ComposeRegion(ModelsDirectoryHost, ViewModel.ModelsDirectorySettingsManifest);
         ComposeRegion(UseGpuHost, ViewModel.UseGpuSettingsManifest);
 
-        ComposeRegion(SegmentationHost, ViewModel.SegmentationSettings, _segmentationComposers);
         ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _segmentationComposers);
         // The lexicon manifest composes on LexiconPage, this module's other
         // page; the dataset consents compose on the Diagnostics page
@@ -155,9 +156,11 @@ public sealed partial class TranscriptionPage : Page
     private void GateResetAll()
     {
         Header.IsResetAllEnabled = ResettableComposers().Any(c => c.IsDirty());
-        // The section's own wheel follows its two composed regions, not the switch.
+        // The section's own wheel follows its composed regions, not the switch.
         WhileYouSpeakSection.IsResetEnabled =
-            (_overlayComposer?.IsDirty() ?? false) || (_recordingLimitComposer?.IsDirty() ?? false);
+            (_cutComposer?.IsDirty() ?? false)
+            || (_overlayComposer?.IsDirty() ?? false)
+            || (_recordingLimitComposer?.IsDirty() ?? false);
     }
 
     // NavigationCacheMode.Required reuses the page instance. On every navigation
@@ -239,10 +242,11 @@ public sealed partial class TranscriptionPage : Page
 
     // ── Reset handlers ──────────────────────────────────────────────────────
 
-    // The section's reset covers the overlay and the recording length, never the
-    // streaming switch.
+    // The section's reset covers the cut lengths, the overlay and the recording
+    // length, never the streaming switch.
     private void ResetWhileYouSpeak_Click(object sender, RoutedEventArgs e)
     {
+        _cutComposer?.ResetAll();
         _overlayComposer?.ResetAll();
         _recordingLimitComposer?.ResetAll();
         DeckleSettingsUxSource.Log.SectionReset();

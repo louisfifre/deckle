@@ -35,10 +35,10 @@ namespace Deckle.Transcription.Views;
 public static class SettingsSearch
 {
     // The module's General page, the Dictation node's first: the streaming
-    // switch, the overlay and the recording length ("While you speak"), then
-    // engine and models folder. The segmentation cards (the cut curve and the
-    // silence and noise filtering fold) are in no list: they show in developer
-    // mode only, so a search never offers them.
+    // switch, the two cut lengths, the overlay and the recording length ("While
+    // you speak"), then engine and models folder. The Segmentation section (the
+    // silence and noise filtering fold) is in no list: it shows in developer
+    // mode only, so a search never offers it.
     public static IReadOnlyList<SettingSearchEntry> Entries { get; } =
     [
         // "Transcribe as you speak" — the streaming switch. The words of the
@@ -48,6 +48,18 @@ public static class SettingsSearch
         {
             LabelKey = "TranscriptionStreamingEnabledCard",
             Keywords = ["transcription", "streaming", "realtime", "live", "segmenter", "utterance"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionCutSilenceCard",
+            Keywords = ["silence", "pause", "cut", "send", "delay", "utterance", "segmenter"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParagraphPauseCard",
+            Keywords = ["paragraph", "pause", "line break", "new line", "silence"],
         },
 
         // "Show the overlay while recording" — the overlay group (fade / position

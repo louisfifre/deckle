@@ -35,6 +35,10 @@ public partial class TranscriptionViewModel : ObservableObject
         VadMinSilenceDurationMs = speechTrim.MinSilenceDurationMs;
         VadSpeechPadMs = speechTrim.SpeechPadMs;
 
+        var segmenter = new SegmenterSettings();
+        CutSilenceMs = segmenter.CutSilenceMs;
+        ParagraphPauseMs = segmenter.ParagraphPauseMs;
+
         SeedLexicon();
 
         // Dictation-experience seeds from the shell POCO initializers (the single
@@ -64,6 +68,8 @@ public partial class TranscriptionViewModel : ObservableObject
             VadThreshold = s.Streaming.SpeechTrim.Threshold;
             VadMinSilenceDurationMs = s.Streaming.SpeechTrim.MinSilenceDurationMs;
             VadSpeechPadMs = s.Streaming.SpeechTrim.SpeechPadMs;
+            CutSilenceMs = s.Streaming.Segmenter.CutSilenceMs;
+            ParagraphPauseMs = s.Streaming.Segmenter.ParagraphPauseMs;
 
             StreamingEnabled = s.Streaming.Strategy == PipelineStrategyKind.Streaming;
             LoadLexicon(s);
@@ -96,7 +102,8 @@ public partial class TranscriptionViewModel : ObservableObject
         s.Streaming.SpeechTrim.Threshold = (float)VadThreshold;
         s.Streaming.SpeechTrim.MinSilenceDurationMs = (int)VadMinSilenceDurationMs;
         s.Streaming.SpeechTrim.SpeechPadMs = (int)VadSpeechPadMs;
-
+        if (!double.IsNaN(CutSilenceMs)) s.Streaming.Segmenter.CutSilenceMs = (int)Math.Round(CutSilenceMs);
+        if (!double.IsNaN(ParagraphPauseMs)) s.Streaming.Segmenter.ParagraphPauseMs = (int)Math.Round(ParagraphPauseMs);
 
         s.Streaming.Strategy = StreamingEnabled
             ? PipelineStrategyKind.Streaming
