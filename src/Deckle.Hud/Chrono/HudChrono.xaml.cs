@@ -38,11 +38,6 @@ public sealed partial class HudChrono : UserControl
 
         ChronoRoot.ActualThemeChanged += (_, _) =>
         {
-            // The face's background tone is mutated onto Foreground in code
-            // (ApplyRestTone), which drops the {ThemeResource} binding — so a
-            // live theme switch must re-push the current phase's tone. The
-            // accent twins keep their XAML accent brush and need no refresh.
-            ReapplyRestToneForState();
             RebuildCountdownVisual();
 
             // The grey material has one lightness per theme, and any state
@@ -219,27 +214,15 @@ public sealed partial class HudChrono : UserControl
     private const string ToneStopped   = "TextFillColorTertiaryBrush";   // frozen, reveal shown
 
     // The accent twins are left alone: their Opacity is reveal-driven.
-    // Mutating Foreground in code drops the XAML {ThemeResource} binding, so a
-    // live theme switch is re-pushed by ReapplyRestToneForState.
+    // The tones are the ThemeResource brushes of ChronoRoot.Resources, so they
+    // follow a theme switch by themselves.
     private void ApplyRestTone(string brushKey)
     {
-        if (Application.Current.Resources[brushKey] is not Brush tone) return;
+        if (ChronoRoot.Resources[brushKey] is not Brush tone) return;
         Min1.Foreground = tone; Min2.Foreground = tone;
         Sec1.Foreground = tone; Sec2.Foreground = tone;
         Cs1.Foreground  = tone; Cs2.Foreground  = tone;
         DotA.Foreground = tone; DotB.Foreground = tone;
-    }
-
-    private void ReapplyRestToneForState()
-    {
-        switch (_state)
-        {
-            case HudState.Charging:     ApplyRestTone(ToneCharging);  break;
-            case HudState.Recording:    ApplyRestTone(ToneRecording); break;
-            case HudState.Transcribing:
-            case HudState.Rewriting:    ApplyRestTone(ToneStopped);   break;
-            // Hidden / Message: face not shown, nothing to refresh.
-        }
     }
 
     private void HookRendering()
