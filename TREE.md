@@ -447,6 +447,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── deckle-projects.md
 │   │   └── GLOSSARY.md
 │   ├── transcribe-and-rewrite/
+│   │   ├── prompts/
+│   │   │   ├── structured-arrangement.en.md
+│   │   │   └── structured-arrangement.fr.md
 │   │   ├── deckle-transcribe-and-rewrite.md
 │   │   └── GLOSSARY.md
 │   ├── deckle.md
@@ -3573,6 +3576,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HudMessageFitTests.cs
 │   │   ├── HudObservabilityCollection.cs
 │   │   ├── HudShippedValuesTests.cs
+│   │   ├── HudThemeBugNotes.md
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── OverlayCardBugNotes.md

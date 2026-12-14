@@ -12,6 +12,14 @@
                  literal accent the user picked in Windows. -->
             <SolidColorBrush x:Key="ChronoAccentBrush" Color="{ThemeResource SystemAccentColor}" />
 
+            <!-- The face's rest tones, set on the digits in code. Declared here
+                 so each brush keeps its ThemeResource colour and follows a
+                 theme switch by itself; a brush read from the application's
+                 resources in code stays frozen to the application's theme. -->
+            <SolidColorBrush x:Key="TextFillColorDisabledBrush"  Color="{ThemeResource TextFillColorDisabled}" />
+            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="{ThemeResource TextFillColorSecondary}" />
+            <SolidColorBrush x:Key="TextFillColorTertiaryBrush"  Color="{ThemeResource TextFillColorTertiary}" />
+
             <!-- Shared style for the 8 clock TextBlocks. Each character is its
                  own TextBlock because each digit cell carries its own
                  Composition reveal visual. Code-behind overrides Foreground
