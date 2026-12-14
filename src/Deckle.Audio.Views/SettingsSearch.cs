@@ -53,7 +53,7 @@ public static class SettingsSearch
         new SettingSearchEntry
         {
             LabelKey = "RecordingVoiceLevelCard",
-            Keywords = ["threshold", "dbfs", "speech", "sensitivity", "noise", "segmenter", "meter", "listen"],
+            Keywords = ["threshold", "dbfs", "speech", "sensitivity", "noise", "meter", "listen"],
         },
 
         // Transcription pre-processing toggle (composed).
