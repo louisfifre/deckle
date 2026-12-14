@@ -122,7 +122,10 @@ Otherwise:
 
 1. The [listening](GLOSSARY.md#listening) ends only on the [gesture](../GLOSSARY.md#gesture) that stops it: no length of time and no [silence](GLOSSARY.md#silence) ends it.
 2. The [product](../GLOSSARY.md#product) [transcribes](../GLOSSARY.md#transcribe) the [voice](GLOSSARY.md#voice) [utterance](GLOSSARY.md#utterance) by utterance while the [user](../GLOSSARY.md#user) speaks; a silence ends an utterance, and the listening goes on.
-3. A [hesitation](GLOSSARY.md#hesitation) inside a sentence does not end an utterance: the product waits for a longer silence, between two sentences, before it ends one.
+3. Only Silero, the voice detection model, judges what is [voice](GLOSSARY.md#voice); the sound level never does.
+4. A silence of the cut length ends an utterance, 1 s unless the user sets another: its text joins the text before it with a space. The cut length is the same however long the utterance has lasted.
+5. When the voice resumes after a [pause](GLOSSARY.md#pause) of the paragraph length, 5 s unless the user sets another, its text starts a new paragraph. The paragraph length is always longer than the cut length. This paragraph is the only structure the transcription gives the text; the rest belongs to the [rewrite](../GLOSSARY.md#rewrite).
+6. An utterance that reaches the most audio the speech model takes at once is cut at its quietest moment and joined with a space, with no trace in the text; a device whose model needs no such cut does not make it.
 
 ### 1.3.5 Nothing of what they said is lost
 
