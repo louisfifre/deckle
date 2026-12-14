@@ -95,8 +95,8 @@
                             BorderThickness="1"
                             CornerRadius="{ThemeResource ControlCornerRadius}">
                         <StackPanel>
-                            <!-- Voice level, composed: the level the segmenter,
-                                 the low-audio warning and the HUD outline read. -->
+                            <!-- Voice level, composed: the level the low-audio
+                                 warning and the HUD outline read. -->
                             <StackPanel x:Name="VoiceLevelHost" />
 
                             <!-- Its instrument: the live meter with the voice
