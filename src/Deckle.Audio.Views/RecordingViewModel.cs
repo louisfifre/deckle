@@ -45,7 +45,7 @@ public partial class RecordingViewModel : ObservableObject
     // ── Voice level ─────────────────────────────────────────────────────────
     //
     // dBFS, the POCO's unit: the level above which Deckle hears voice, read by
-    // the segmenter, the low-audio warning and the HUD outline. A cleared
+    // the low-audio warning and the HUD outline. A cleared
     // number field gives NaN, which is not pushed.
 
     [ObservableProperty]

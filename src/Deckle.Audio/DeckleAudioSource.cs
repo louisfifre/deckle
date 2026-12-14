@@ -614,9 +614,8 @@ public sealed class DeckleAudioSource : DeckleEventSource
 
     // The values a recording will read: the chosen microphone's endpoint id (empty
     // is the system default), the duration cap (0 is none), the opt-in DSP switch and the
-    // voice level. The voice level is here because a monolithic take writes
-    // no segmenter snapshot: this line is the only trace of the level its
-    // low-audio warning read. Emitted at load and after each change, at the
+    // voice level. The voice level is here because no other line carries it:
+    // this line is the only trace of the level the low-audio warning read. Emitted at load and after each change, at the
     // rate a person edits them, so the object-array WriteEvent costs nothing
     // that matters.
     [Event(EvtCaptureSettingsResolved,
