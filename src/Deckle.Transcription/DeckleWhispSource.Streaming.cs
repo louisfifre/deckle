@@ -184,6 +184,17 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtSegmenterUncut);
     }
 
+    // Voice detection threw during a take: the rest of the take is not cut and
+    // reaches the backend as one utterance at its end.
+    [Event(EvtSegmenterJudgeFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "Voice detection failed during a take, so the rest of it is not cut\nex_type={0} | ex_message={1}")]
+    public void SegmenterJudgeFailed(string ex_type, string ex_message)
+    {
+        if (IsEnabled()) WriteEvent(EvtSegmenterJudgeFailed, ex_type, ex_message);
+    }
+
     // A voiced span shorter than the fixed minimum speech
     // (SpeechSegmenter.MinSpeechMs), discarded as a noise blip.
     [Event(EvtSegmenterBlipDropped,

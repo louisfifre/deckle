@@ -22,7 +22,8 @@ internal readonly record struct SegmenterSnapshot(
 // threshold and stays in voice down to 0.15 below it.
 //
 // Without a judge (the model is not ready) every window is voice: the take is
-// one utterance, emitted at Flush.
+// one utterance, emitted at Flush. A judge that throws is dropped for the rest
+// of the take the same way, so a model failure never loses what was said.
 //
 // Single-threaded: Push and Flush run on the one producer thread.
 internal sealed class SpeechSegmenter
@@ -38,7 +39,7 @@ internal sealed class SpeechSegmenter
     private const int MinSpeechSamples = MinSpeechMs * SamplesPerMs;
 
     private readonly Action<Utterance> _onUtterance;
-    private readonly Func<ReadOnlySpan<float>, float>? _judge;
+    private Func<ReadOnlySpan<float>, float>? _judge;
     private readonly float _threshold;
     private readonly float _releaseThreshold;
     private readonly int _cutSilenceMs;
@@ -145,7 +146,17 @@ internal sealed class SpeechSegmenter
     private bool IsVoiced()
     {
         if (_judge is null) return true;
-        float probability = _judge(_window);
+        float probability;
+        try
+        {
+            probability = _judge(_window);
+        }
+        catch (Exception ex)
+        {
+            _judge = null;
+            DeckleWhispSource.Log.SegmenterJudgeFailed(ex.GetType().Name, ex.Message);
+            return true;
+        }
         _inVoice = probability >= (_inVoice ? _releaseThreshold : _threshold);
         return _inVoice;
     }

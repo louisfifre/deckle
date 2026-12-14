@@ -258,4 +258,26 @@ public sealed class SpeechSegmenterTests
 
         Assert.Single(got);
     }
+
+    [Fact]
+    public void AJudgeThatThrowsLeavesTheRestOfTheTakeUncutAndLosesNothing()
+    {
+        var got = new List<Utterance>();
+        int calls = 0;
+        var segmenter = Segmenter(got, judge: window =>
+        {
+            if (++calls > 20) throw new InvalidOperationException("model failed");
+            return Loudest(window);
+        });
+
+        Feed(segmenter, Voice, 800);
+        Feed(segmenter, 0f, 2_000);
+        Feed(segmenter, Voice, 800);
+        Assert.Empty(got);
+
+        segmenter.Flush();
+
+        Assert.Single(got);
+        Assert.Equal(3_600 * 16, got[0].Samples.Length);
+    }
 }
