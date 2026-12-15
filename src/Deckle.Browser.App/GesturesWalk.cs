@@ -131,6 +131,7 @@ internal static class GesturesWalk
             s.Mark();
             browser.PressEnterInAddressForReview();
             await WaitUntil(() => browser.ShownTitleForReview == "Gesture two", "the typed page's title");
+            await WaitUntil(() => !browser.AddressHasFocusForReview, "the focus on the page");
         });
 
         string shownAddress = browser.AddressTextForReview;
@@ -140,7 +141,14 @@ internal static class GesturesWalk
             Check(browser.TypeAddressForReview("something typed and then given up"), $"the field did not take the text ({browser.TypeAddressNote})");
             s.Mark();
             browser.PressEscapeInAddressForReview();
-            await WaitUntil(() => browser.AddressTextForReview == shownAddress, "the address back in the field");
+            try
+            {
+                await WaitUntil(() => browser.AddressTextForReview == shownAddress && !browser.AddressHasFocusForReview, "the address back in the field");
+            }
+            catch (TimeoutException)
+            {
+                throw new TimeoutException($"the address back in the field: \"{browser.AddressTextForReview}\" shown, \"{shownAddress}\" expected, focus in the field={browser.AddressHasFocusForReview}");
+            }
         });
 
         // ── Back, forward, reload ────────────────────────────────────────
