@@ -200,7 +200,7 @@ public sealed class TrayCarrierWindow : IDisposable
 
         int width = Math.Max(1, anchor.right - anchor.left);
         int height = Math.Max(1, anchor.bottom - anchor.top);
-        _pinned = anchor;
+        _pinned = new NativeMethods.RECT { left = anchor.left, top = anchor.top, right = anchor.left + width, bottom = anchor.top + height };
         AppWindow.MoveAndResize(new Windows.Graphics.RectInt32
         {
             X = anchor.left,
