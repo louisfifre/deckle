@@ -9,7 +9,7 @@ using RECT = Deckle.Core.NativeMethods.RECT;
 
 namespace Deckle.App;
 
-// Where the tray menu lands beside an anchor on the taskbar edge; on demand only, since it shows a menu on the real desktop and takes the foreground.
+// Where the tray menu lands beside an anchor on the taskbar edge, once the anchor is pushed onto the work area's edge as Windows did on activation, and whether the anchor stays on the icon; on demand only, since it shows a menu on the real desktop and takes the foreground.
 public partial class App
 {
     private const int TrayMenuOpenings = 20;
@@ -55,26 +55,39 @@ public partial class App
         string log = Path.Combine(outputFolder, "tray-menu.txt");
         var misplaced = new List<string>();
         string? png = null;
+        int anchorWidth = requested.right - requested.left, anchorHeight = requested.bottom - requested.top;
+        (int pushX, int pushY) = side switch
+        {
+            'L' => (work.X, requested.top),
+            'R' => (workRight - anchorWidth, requested.top),
+            'T' => (requested.left, work.Y),
+            _ => (requested.left, workBottom - anchorHeight),
+        };
         for (int i = 1; i <= TrayMenuOpenings; i++)
         {
-            menu.Show();
-            await Task.Delay(400);
+            ShowWithForeground(menu);
+            await Task.Delay(150);
+            NativeMethods.SetWindowPos(menu.AnchorHwnd, IntPtr.Zero, pushX, pushY, 0, 0,
+                NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+            await Task.Delay(300);
             NativeMethods.GetWindowRect(menu.AnchorHwnd, out RECT anchor);
             RECT? found = FindTrayMenuWindow(menu.AnchorHwnd);
-            bool ok = found is { } m && SameRect(anchor, requested) && BesideAnchor(side, anchor, m, t);
-            string menuText = found is { } f ? Box(f) : "menu window not found";
-            if (!ok) misplaced.Add($"#{i} anchor={Box(anchor)} menu={menuText}");
+            FrameworkElement? presenter = menu.AnchorXamlRoot is { } root
+                ? VisualTreeHelper.GetOpenPopupsForXamlRoot(root).FirstOrDefault()?.Child as FrameworkElement
+                : null;
+            RECT? visible = found is not null && presenter is not null ? VisibleRect(presenter, anchor) : null;
+            bool ok = visible is { } m && SameRect(anchor, requested) && BesideAnchor(side, anchor, m, t);
+            string menuText = $"menu_window={(found is { } f ? Box(f) : "not found")} menu_visible={(visible is { } v ? Box(v) : "not found")}";
+            if (!ok) misplaced.Add($"#{i} after_move={Box(anchor)} {menuText}");
 
-            if (found is not null
-                && menu.AnchorXamlRoot is { } root
-                && VisualTreeHelper.GetOpenPopupsForXamlRoot(root).FirstOrDefault()?.Child is FrameworkElement presenter)
+            if (found is not null && presenter is not null)
             {
                 ElementImage.Result image = await ElementImage.CapturePageAsync(presenter, Path.Combine(outputFolder, "tray-menu"));
                 png = Path.GetRelativePath(outputFolder, image.Files[0]);
             }
 
             menu.Hide();
-            File.AppendAllLines(log, [$"#{i} requested={Box(requested)} anchor={Box(anchor)} menu={menuText} ok={(ok ? "true" : "false")}"]);
+            File.AppendAllLines(log, [$"#{i} requested={Box(requested)} after_move={Box(anchor)} {menuText} ok={(ok ? "true" : "false")}"]);
             await Task.Delay(400);
         }
 
@@ -103,6 +116,38 @@ public partial class App
     }
 
     private static string Box(RECT r) => $"({r.left},{r.top},{r.right},{r.bottom})";
+
+    // The self-check process does not hold the foreground the shell grants on an icon click; sharing the foreground thread's input state lets SetForegroundWindow succeed.
+    private static void ShowWithForeground(TrayMenuHost menu)
+    {
+        uint current = GetCurrentThreadId();
+        uint foreground = NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out _);
+        bool attached = foreground != 0 && foreground != current && AttachThreadInput(current, foreground, true);
+        try
+        {
+            menu.Show();
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(current, foreground, false);
+        }
+    }
+
+    // The menu's popup shares the anchor's XamlRoot, so its offset is relative to the anchor window, not to the popup's own HWND.
+    private static RECT VisibleRect(FrameworkElement presenter, RECT anchor)
+    {
+        Windows.Foundation.Point offset = presenter.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+        double scale = presenter.XamlRoot.RasterizationScale;
+        int left = anchor.left + (int)Math.Round(offset.X * scale);
+        int top = anchor.top + (int)Math.Round(offset.Y * scale);
+        return new RECT
+        {
+            left = left,
+            top = top,
+            right = left + (int)Math.Round(presenter.ActualWidth * scale),
+            bottom = top + (int)Math.Round(presenter.ActualHeight * scale),
+        };
+    }
 
     private static RECT? FindTrayMenuWindow(IntPtr anchor)
     {
@@ -133,4 +178,7 @@ public partial class App
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]
     private static extern uint GetCurrentThreadId();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
 }
