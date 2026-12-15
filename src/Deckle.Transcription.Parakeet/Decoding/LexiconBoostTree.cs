@@ -116,7 +116,10 @@ internal sealed class LexiconBoostTree
 
                     // The bonus is measured where the token lands; a term completed with nothing
                     // after it sends the match back to the root, ready for the next one.
-                    float bonus = strength * trie.Depth(landing) / trie.ShortestTermThrough(landing);
+                    // The bare word-start token covers only the leading space every term shares: a
+                    // bonus there would push a word break at every step, a space before "?" or a
+                    // split word, without bringing any term closer.
+                    float bonus = trie.Depth(landing) <= 1 ? 0f : strength * trie.Depth(landing) / trie.ShortestTermThrough(landing);
                     int next = trie.IsTerminal(landing) && trie.Children(landing).Count == 0 ? Root : landing;
                     steps.Add(new Transition(id, next, bonus));
                 }
