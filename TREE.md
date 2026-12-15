@@ -684,6 +684,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── App.SelfCheck.Icons.cs
 │   │   ├── App.SelfCheck.Perf.cs
 │   │   ├── App.SelfCheck.Rewriting.cs
+│   │   ├── App.SelfCheck.TrayMenu.cs
 │   │   ├── App.Startup.CommandLine.cs
 │   │   ├── App.Startup.CrashDumps.cs
 │   │   ├── App.Startup.DictationRecovery.cs

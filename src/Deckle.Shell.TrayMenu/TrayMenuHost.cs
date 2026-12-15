@@ -74,6 +74,12 @@ public sealed partial class TrayMenuHost : IDisposable
     /// </summary>
     public Func<NativeMethods.RECT?>? GetIconRect { get; set; }
 
+    /// <summary>The anchor window's HWND; the self-check reads where it landed.</summary>
+    public IntPtr AnchorHwnd => _carrier.Hwnd;
+
+    /// <summary>The anchor window's XamlRoot; the self-check finds the open menu through it.</summary>
+    public Microsoft.UI.Xaml.XamlRoot? AnchorXamlRoot => _carrier.Frame.XamlRoot;
+
     /// <param name="ownerHwnd">The tray message-only host HWND.</param>
     /// <param name="windowName">Logical name from DeckleWindowingSource's
     /// closed <c>window</c> vocabulary ("tray-popup", "tray-actions").</param>

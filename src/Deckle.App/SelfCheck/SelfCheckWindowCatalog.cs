@@ -12,5 +12,7 @@ internal static class SelfCheckWindowCatalog
             ["settings", "log", "transcribe-rewrite", "paste-to-folder", "hud"],
         // The windows whose walk shows more than one view.
         WithViews:
-            ["settings", "transcribe-rewrite", "paste-to-folder", "hud"]);
+            ["settings", "transcribe-rewrite", "paste-to-folder", "hud"],
+        OnDemand:
+            ["tray-menu"]);
 }
