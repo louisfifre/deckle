@@ -40,7 +40,11 @@ internal static partial class FoldersSelfCheck
         RequireBar(buttons.Shown == 4, $"The top row shows {buttons.Shown} of Back, Forward, Up and Refresh, not 4, in the wide window.");
         RequireBar(buttons.LargestSide <= 32, $"A navigation button is {buttons.LargestSide} wide or high, over 32.");
         RequireBar(buttons.GlyphSize == 12, $"The navigation glyphs are {buttons.GlyphSize} high, not File Explorer's 12.");
-        RequireBar(buttons.LargestGap <= 2, $"The navigation buttons are {buttons.LargestGap} apart, over 2.");
+        // Layout rounding lands each button on a whole physical pixel: at 125 %
+        // the 2 DIP spacing is drawn as 3 px, measured 2.4 DIP.
+        double scale = window.Content.XamlRoot?.RasterizationScale ?? 1.0;
+        double gapBar = Math.Ceiling(2 * scale - 0.001) / scale + 0.001;
+        RequireBar(buttons.LargestGap <= gapBar, $"The navigation buttons are {buttons.LargestGap} apart, over 2 rounded to the pixel ({gapBar}).");
 
         // The cards: the content and the details panel, one fill, one radius,
         // apart by the gap that frames them on the window's right and bottom
