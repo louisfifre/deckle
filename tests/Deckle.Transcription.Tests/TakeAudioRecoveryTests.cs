@@ -307,16 +307,9 @@ public sealed class TakeAudioRecoveryTests : IDisposable
     [Fact]
     public async Task ARealEngineTurnsTheSavedAudioIntoClipboardText()
     {
-        // Same shape as the scripted capture: two utterances, each ended by a
-        // silent frame.
-        var audio = new List<float>();
-        for (int utterance = 0; utterance < 2; utterance++)
-        {
-            audio.AddRange(Enumerable.Repeat(0.1f, 6 * 800));
-            audio.AddRange(new float[800]);
-        }
+        // Same shape as the scripted capture: two utterances between silences.
         Assert.True(_audio.TryBegin());
-        Assert.True(_audio.TryAppend(audio.ToArray()));
+        Assert.True(_audio.TryAppend(LiveTranscriptionPipelineTests.ScriptedMicrophoneCapture.TakeAudio(2)));
         _audio.Close();
         Assert.True(_text.TryWrite("Only the first words."));
         var clipboard = new RecordingClipboardWriter();
@@ -324,7 +317,8 @@ public sealed class TakeAudioRecoveryTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "Deckle"]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TakeAudioRecoveryResult result = await new TakeAudioRecovery(
                 _audio, _text, engine.RecoverTakeFromAudioAsync)
@@ -354,7 +348,8 @@ public sealed class TakeAudioRecoveryTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TakeAudioRecoveryResult result = await new TakeAudioRecovery(
                 _audio, _text, engine.RecoverTakeFromAudioAsync)

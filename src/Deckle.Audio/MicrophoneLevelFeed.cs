@@ -13,7 +13,7 @@ namespace Deckle.Audio;
 // each device packet (about 10 ms), as soon as the device delivers it: it is
 // what a meter paints, so the bar moves with the voice instead of a frame late.
 // It decides nothing; the 50 ms level stays the one a "voice or not" reading
-// uses, the one the segmenter cuts on. onSource receives what the capture
+// uses. onSource receives what the capture
 // obtained (device, raw or default mode, rate, period) once the device is open.
 //
 // Threading.

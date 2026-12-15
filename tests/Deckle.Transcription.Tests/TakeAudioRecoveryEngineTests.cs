@@ -11,8 +11,9 @@ namespace Deckle.Transcription.Tests;
 
 // The engine writes the audio of a dictation take to a real sealed file in a
 // temporary directory, so these are integration tests. They reuse the fakes of
-// the live pipeline tests. The scripted capture emits 7 frames of 800 samples
-// per utterance (5 600 samples), whatever the text.
+// the live pipeline tests. The scripted capture records the same audio for a
+// given number of utterances (ScriptedMicrophoneCapture.TakeSamples), whatever
+// the text.
 //
 // In the observability collection because the engine writes Whisp events and
 // the take-log tests listen to the provider process-wide.
@@ -20,7 +21,7 @@ namespace Deckle.Transcription.Tests;
 [Trait("Category", "integration")]
 public sealed class TakeAudioRecoveryEngineTests : IDisposable
 {
-    private const int SamplesPerUtterance = 7 * 800;
+    private static readonly int TwoUtteranceTake = ScriptedMicrophoneCapture.TakeSamples(2);
 
     private readonly string _root =
         Path.Combine(AppContext.BaseDirectory, $"take-audio-engine-{Guid.NewGuid():N}");
@@ -44,23 +45,26 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 3),
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
-        // The third utterance made 16 800 samples: one whole second is sealed
-        // and written by the writer task, the rest waits in memory.
+        // Every frame of the take is out and the take still runs: each whole
+        // second is sealed and written by the writer task, the rest waits in
+        // memory.
+        int seconds = ScriptedMicrophoneCapture.TakeSamples(3) / 16_000;
         TakeAudioRead read = default;
-        for (int i = 0; i < 100 && read.Records == 0; i++)
+        for (int i = 0; i < 100 && read.Records < seconds; i++)
         {
             read = store.TryRead();
-            if (read.Records == 0) await Task.Delay(50, testCancellation);
+            if (read.Records < seconds) await Task.Delay(50, testCancellation);
         }
 
         Assert.True(store.Exists);
-        Assert.Equal(1, read.Records);
-        Assert.Equal(16_000, read.Samples.Length);
+        Assert.Equal(seconds, read.Records);
+        Assert.Equal(seconds * 16_000, read.Samples.Length);
 
         Assert.Equal(ToggleResult.Stopped, engine.RequestToggle());
     }
@@ -76,7 +80,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -93,7 +98,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TranscriptionOutcome outcome = await RunTakeAsync(engine, calls: null, testCancellation);
 
@@ -114,7 +120,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2, CaptureOutcome.MicError),
             clipboard,
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TranscriptionOutcome outcome = await RunTakeAsync(engine, backend.AllCallsCompleted.Task, testCancellation);
 
@@ -125,9 +132,9 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         TakeAudioRead read = store.TryRead();
         Assert.Equal(TakeAudioReadStatus.Restored, read.Status);
         Assert.False(read.TailLost);
-        Assert.Equal(2 * SamplesPerUtterance, read.Samples.Length);
-        Assert.Equal(0.1f, read.Samples[0], precision: 4);
-        Assert.Equal(0f, read.Samples[6 * 800]);
+        Assert.Equal(TwoUtteranceTake, read.Samples.Length);
+        Assert.Equal(0f, read.Samples[0]);
+        Assert.Equal(0.1f, read.Samples[5_600 * 16], precision: 4);
     }
 
     // The model loads while the capture runs, and a failed load makes the engine
@@ -162,7 +169,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             capture,
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -199,7 +207,7 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
                 listener.Events, e => e.EventName == nameof(DeckleWhispSource.TakeEnded));
             Assert.Equal(TakeOutcomes.Failed, PayloadOf(ended, "outcome"));
             Assert.Equal(TakeEndReasons.ModelNotLoaded, PayloadOf(ended, "reason"));
-            Assert.Equal(2 * SamplesPerUtterance, store.TryRead().Samples.Length);
+            Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
         }
         finally
         {
@@ -229,7 +237,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             new SequencedBackend([]),
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             clipboard,
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += result => finished.TrySetResult(result);
@@ -243,7 +252,7 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(TranscriptionOutcome.None, outcome);
         Assert.Equal(0, clipboard.WriteCount);
         Assert.True(store.Exists);
-        Assert.Equal(2 * SamplesPerUtterance, store.TryRead().Samples.Length);
+        Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
     // Regression: a backend that fails every utterance left the take with no
@@ -262,13 +271,14 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             clipboard,
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TranscriptionOutcome outcome = await RunTakeAsync(engine, calls: null, testCancellation);
 
         Assert.Equal(TranscriptionOutcome.None, outcome);
         Assert.Equal(0, clipboard.WriteCount);
-        Assert.Equal(2 * SamplesPerUtterance, store.TryRead().Samples.Length);
+        Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
     // Weakness (b): one utterance fails, the other is delivered. The person gets
@@ -294,14 +304,15 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             new SequencedBackend([TestInference, "bonjour"]),
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             clipboard,
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         TranscriptionOutcome outcome = await RunTakeAsync(engine, calls: null, testCancellation);
 
         Assert.NotEqual(TranscriptionOutcome.None, outcome);
         Assert.Equal(1, clipboard.WriteCount);
         Assert.True(store.Exists);
-        Assert.Equal(2 * SamplesPerUtterance, store.TryRead().Samples.Length);
+        Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
     [Fact]
@@ -316,7 +327,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
@@ -324,7 +336,7 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         engine.Dispose();
 
         Assert.True(store.Exists);
-        Assert.Equal(2 * SamplesPerUtterance, store.TryRead().Samples.Length);
+        Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
     [Fact]
@@ -340,7 +352,8 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 0),
             new RecordingClipboardWriter(),
-            takeAudio: store);
+            takeAudio: store,
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += result => finished.TrySetResult(result);

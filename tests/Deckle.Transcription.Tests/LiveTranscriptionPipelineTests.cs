@@ -30,7 +30,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var segments = new ConcurrentQueue<string>();
         var snapshots = new ConcurrentQueue<TranscriptSnapshot>();
@@ -92,7 +93,7 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(3, backend.CallCount);
         Assert.Equal(1, backend.MaxConcurrentCalls);
         Assert.All(backend.SampleCounts.Skip(1), count =>
-            Assert.Equal(6 * 800 + TrailingNoisePad.PadSamples, count));
+            Assert.Equal(ScriptedMicrophoneCapture.UtteranceSamples + TrailingNoisePad.PadSamples, count));
         // The first utterance has nothing to continue; the second is primed with the first's tail.
         Assert.Equal("", backend.Contexts[1].PrimingText);
         Assert.Equal("bonjour", backend.Contexts[2].PrimingText);
@@ -114,7 +115,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
 
@@ -146,7 +148,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += outcome => finished.TrySetResult(outcome);
@@ -181,7 +184,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += outcome => finished.TrySetResult(outcome);
@@ -221,8 +225,9 @@ public sealed class LiveTranscriptionPipelineTests
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             backend,
-            new ScriptedMicrophoneCapture(utteranceCount: 2),
-            clipboard);
+            new ScriptedMicrophoneCapture(utteranceCount: 2, voiceMs: 400),
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -241,7 +246,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -266,7 +272,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var utterances = new ConcurrentQueue<TranscribedUtterance>();
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -297,9 +304,10 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(2, published.Length);
         Assert.Equal(0, published[0].Index);
         Assert.Equal("bonjour", published[0].Text);
-        Assert.True(published[0].EndedOnSilence);
+        Assert.False(published[0].StartsParagraph);
         Assert.Equal(1, published[1].Index);
         Assert.Equal("Deckle", published[1].Text);
+        Assert.True(published[1].StartsParagraph);
     }
 
     [Fact]
@@ -317,7 +325,8 @@ public sealed class LiveTranscriptionPipelineTests
                 backend,
                 capture,
                 new RecordingClipboardWriter(),
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
             var finished = new TaskCompletionSource<TranscriptionOutcome>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -372,7 +381,8 @@ public sealed class LiveTranscriptionPipelineTests
                 new SequencedBackend([TestInference, "bonjour", "Deckle"]),
                 new ScriptedMicrophoneCapture(utteranceCount: 2, CaptureOutcome.MicError),
                 clipboard,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
 
             await RunTakeToIdleAsync(engine, store, "bonjour\n\nDeckle", testCancellation);
 
@@ -405,7 +415,8 @@ public sealed class LiveTranscriptionPipelineTests
                 new ScriptedMicrophoneCapture(utteranceCount: 2),
                 clipboard,
                 rewrite,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
 
             await RunTakeToIdleAsync(engine, store, "bonjour\n\nDeckle", testCancellation);
 
@@ -479,7 +490,8 @@ public sealed class LiveTranscriptionPipelineTests
             backend,
             capture,
             clipboard,
-            rewrite);
+            rewrite,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -512,7 +524,8 @@ public sealed class LiveTranscriptionPipelineTests
             backend,
             capture,
             clipboard,
-            rewrite);
+            rewrite,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -540,7 +553,7 @@ public sealed class LiveTranscriptionPipelineTests
         RewriteProfile byLength = host.Llm.Profiles[1];
         byLength.Id = "by-length";
         host.Llm.Dictation.Steps = [new RewriteStep { FromChars = fromChars, ProfileId = "by-length" }];
-        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite);
+        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite, voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -561,7 +574,7 @@ public sealed class LiveTranscriptionPipelineTests
         StreamingHost host = RewritingHost(batchRewriting: false);
         host.Llm.Dictation.Enabled = false;
         host.Llm.Profiles[1].Id = "shortcut";
-        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite);
+        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite, voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation, rewriteProfileId: "shortcut");
 
@@ -579,7 +592,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -606,7 +620,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var ready = new TaskCompletionSource(
@@ -655,7 +670,8 @@ public sealed class LiveTranscriptionPipelineTests
                 new SequencedBackend([TestInference, "bonjour", "Deckle"]),
                 new ScriptedMicrophoneCapture(utteranceCount: 2),
                 clipboard,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
             var outcomes = new ConcurrentQueue<TranscriptionOutcome>();
             engine.TranscriptionFinished += outcomes.Enqueue;
 
@@ -691,7 +707,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2, lowAudioAfterStart: true),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -817,13 +834,7 @@ public sealed class LiveTranscriptionPipelineTests
         public StreamingHost()
         {
             Transcription.Streaming.Strategy = PipelineStrategyKind.Streaming;
-            Transcription.Streaming.SpeechTrim.Enabled = false;
-            Transcription.Streaming.Segmenter.HangoverMaxMs = 50;
-            Transcription.Streaming.Segmenter.HangoverMinMs = 50;
-            Transcription.Streaming.Segmenter.HangoverRampStartMs = 50;
-            Transcription.Streaming.Segmenter.HangoverRampEndMs = 50;
-            Transcription.Streaming.Segmenter.MarginMs = 0;
-            Transcription.Streaming.MinSpeechMs = 250;
+            Transcription.Streaming.Segmenter.CutSilenceMs = SegmenterSettings.MinCutSilenceMs;
         }
 
         public TranscriptionSettings Transcription { get; } = new();
@@ -844,21 +855,56 @@ public sealed class LiveTranscriptionPipelineTests
     internal sealed class ScriptedMicrophoneCapture : IMicrophoneCapture
     {
         private const int FrameSamples = 800;
+
+        // Each utterance is a sound between two silences, so the cut falls in
+        // the silence after it. At the default 800 ms, a whole number of
+        // 512-sample windows, every utterance has the same length: one window
+        // before the voice, the voice, the cut margin after it.
+        internal const int UtteranceSamples = 512 + 16 * FrameSamples + SpeechSegmenter.CutMarginMs * 16;
+
+        // The samples the capture records for a take of the default shape: a
+        // silence before each utterance and one after the last.
+        internal static int TakeSamples(int utteranceCount)
+            => utteranceCount == 0 ? 0 : (utteranceCount * (5_600 + 800) + 5_600) * 16;
+
+        // The audio of such a take, for a test that hands it to the engine as a
+        // file or a recovered take.
+        internal static float[] TakeAudio(int utteranceCount)
+        {
+            var audio = new List<float>();
+            for (int utterance = 0; utterance < utteranceCount; utterance++)
+            {
+                audio.AddRange(new float[5_600 * 16]);
+                audio.AddRange(Enumerable.Repeat(0.1f, 800 * 16));
+            }
+            if (utteranceCount > 0)
+                audio.AddRange(new float[5_600 * 16]);
+            return audio.ToArray();
+        }
+
         private readonly int _utteranceCount;
         private readonly CaptureOutcome _outcome;
         private readonly bool _lowAudioAfterStart;
+        private readonly int _pauseFrames;
+        private readonly int _voiceFrames;
 
         // lowAudioAfterStart makes the fake raise LowAudioDetected once, right
         // after the capture starts: the mic the real capture reports as heard
-        // too quiet in its first seconds.
+        // too quiet in its first seconds. pauseMs is the silence around each
+        // utterance, a multiple of 800 ms; the default is longer than the
+        // paragraph pause, so each utterance after the first starts a paragraph.
         public ScriptedMicrophoneCapture(
             int utteranceCount,
             CaptureOutcome outcome = CaptureOutcome.Completed,
-            bool lowAudioAfterStart = false)
+            bool lowAudioAfterStart = false,
+            int pauseMs = 5_600,
+            int voiceMs = 800)
         {
             _utteranceCount = utteranceCount;
             _outcome = outcome;
             _lowAudioAfterStart = lowAudioAfterStart;
+            _pauseFrames = pauseMs / 50;
+            _voiceFrames = voiceMs / 50;
         }
 
         public event Action<float>? AudioLevel { add { } remove { } }
@@ -894,20 +940,23 @@ public sealed class LiveTranscriptionPipelineTests
             if (_lowAudioAfterStart)
                 LowAudioDetected?.Invoke();
             var captured = new List<float>();
-            for (int utterance = 0; utterance < _utteranceCount; utterance++)
+            void Emit(float level, int frames)
             {
-                for (int frameIndex = 0; frameIndex < 6; frameIndex++)
+                for (int frameIndex = 0; frameIndex < frames; frameIndex++)
                 {
                     var samples = new float[FrameSamples];
-                    Array.Fill(samples, 0.1f);
+                    Array.Fill(samples, level);
                     captured.AddRange(samples);
-                    Frame?.Invoke(new CaptureFrame(samples, 0.1f));
+                    Frame?.Invoke(new CaptureFrame(samples, level));
                 }
-
-                var silence = new float[FrameSamples];
-                captured.AddRange(silence);
-                Frame?.Invoke(new CaptureFrame(silence, 0f));
             }
+            for (int utterance = 0; utterance < _utteranceCount; utterance++)
+            {
+                Emit(0f, _pauseFrames);
+                Emit(0.1f, _voiceFrames);
+            }
+            if (_utteranceCount > 0)
+                Emit(0f, _pauseFrames);
 
             if (!cancellationToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(5)))
                 throw new TimeoutException("The scripted live capture was not stopped.");

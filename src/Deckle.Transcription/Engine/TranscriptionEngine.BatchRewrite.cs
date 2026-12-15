@@ -59,7 +59,6 @@ public sealed partial class TranscriptionEngine
     private sealed class StreamingRewriteTake(RewriteStepPlan plan, DictationBatchRewriter? rewriter)
     {
         int _rawChars;
-        bool _pendingParagraphBreak;
 
         public RewriteStepPlan Plan => plan;
         public DictationBatchRewriter? Rewriter => rewriter;
@@ -68,22 +67,21 @@ public sealed partial class TranscriptionEngine
         // stream (the raw assembly is then the delivered text).
         public string? Snapshot() => rewriter?.Snapshot();
 
-        public void OnUtterance(string text, bool endedOnSilence)
+        public void OnUtterance(string text, bool startsParagraph)
         {
             if (rewriter is null) return;
 
             // The count follows the raw assembly of the take (a space or a
             // paragraph break between utterances), the text the steps are
             // measured on at Stop.
-            if (_rawChars > 0) _rawChars += _pendingParagraphBreak ? 2 : 1;
+            if (_rawChars > 0) _rawChars += startsParagraph ? 2 : 1;
             _rawChars += text.Length;
-            _pendingParagraphBreak = endedOnSilence;
 
             // Before the push: a block this utterance closes leaves with the
             // step the utterance reached, at that step's size.
             if (plan.Highest(_rawChars) is { Profile: { } profile } step)
                 rewriter.Use(profile, step.BlockChars);
-            rewriter.Push(text, endedOnSilence);
+            rewriter.Push(text, startsParagraph);
         }
     }
 
@@ -102,7 +100,7 @@ public sealed partial class TranscriptionEngine
         Action onReturned = () => RaiseTranscriptChanged(rewriter.Snapshot(), TranscriptChangeKind.Revised);
         rewriter.BatchReturned += onReturned;
 
-        Action<TranscribedUtterance> handler = u => take.OnUtterance(u.Text, u.EndedOnSilence);
+        Action<TranscribedUtterance> handler = u => take.OnUtterance(u.Text, u.StartsParagraph);
         UtteranceTranscribed += handler;
         return new UtteranceSubscription(this, handler, () => rewriter.BatchReturned -= onReturned);
     }

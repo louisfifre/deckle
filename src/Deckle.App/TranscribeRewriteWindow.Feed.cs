@@ -18,13 +18,11 @@ public sealed partial class TranscribeRewriteWindow
     private readonly StringBuilder _pendingUtterances = new();
     private DispatcherQueueTimer? _feedTimer;
     private bool _feedStarted;
-    private bool _feedParagraph;
 
     private void StartUtteranceFeed()
     {
         _pendingUtterances.Clear();
         _feedStarted = false;
-        _feedParagraph = false;
         _feedTimer ??= CreateFeedTimer();
         _feedTimer.Start();
     }
@@ -41,10 +39,9 @@ public sealed partial class TranscribeRewriteWindow
     private void QueueUtterance(TranscribedUtterance utterance)
     {
         if (!_running) return;
-        if (_feedStarted) _pendingUtterances.Append(_feedParagraph ? "\r\r" : " ");
+        if (_feedStarted) _pendingUtterances.Append(utterance.StartsParagraph ? "\r\r" : " ");
         _pendingUtterances.Append(utterance.Text);
         _feedStarted = true;
-        _feedParagraph = utterance.EndedOnSilence;
     }
 
     private void FlushUtterances()

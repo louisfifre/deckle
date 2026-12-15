@@ -38,44 +38,36 @@ public sealed class LexiconSettings
 }
 
 // Which pipeline runs a dictation. Monolithic captures the whole take, then one
-// backend call does its own internal windowing. Streaming has the energy
+// backend call does its own internal windowing. Streaming has the speech
 // segmenter cut utterances on the live stream, each transcribed as it arrives.
 public enum PipelineStrategyKind { Monolithic, Streaming }
 
 // Strategy selects the dictation pipeline. Segmenter and SpeechTrim drive the
 // segmented session, which streaming dictation and file transcription share.
+// An older file may still carry minSpeechMs, speechTrim.enabled and the
+// segmenter's hangover, curve and margin keys: the serializer ignores them and
+// the next save drops them.
 public sealed class StreamingSettings
 {
-    public PipelineStrategyKind    Strategy   { get; set; } = PipelineStrategyKind.Streaming;
-    public EnergySegmenterSettings Segmenter  { get; set; } = new();
-    public SpeechTrimSettings      SpeechTrim { get; set; } = new();
-
-    // The floor under which a sound is not speech. One value, two scopes: the
-    // energy segmenter drops an utterance whose whole voiced extent is shorter,
-    // and Silero drops each speech span inside an utterance that is shorter.
-    // The segmenter's floor is the only guard when Silero is off or its model
-    // is missing.
-    public int MinSpeechMs { get; set; } = 250;
+    public PipelineStrategyKind Strategy   { get; set; } = PipelineStrategyKind.Streaming;
+    public SegmenterSettings    Segmenter  { get; set; } = new();
+    public SpeechTrimSettings   SpeechTrim { get; set; } = new();
 }
 
 // External Silero VAD pre-trim (Deckle.Vad), applied to each utterance of the
-// segmented session and, once, to the whole take of a monolithic dictation.
-// It cleans each chunk the energy segmenter cut, keeping only the speech spans
-// (so a mid-utterance pause the voice level didn't split is removed) and
-// dropping an utterance with no speech at all (an energy false positive on
-// noise/silence) — the main guard against the model writing text over near-silence.
-// The model (silero_vad.onnx) is provisioned on demand; until it is present the
-// trim is a silent no-op (the first take after enabling triggers a one-time
-// background download and runs untrimmed). The three parameters default to the
-// Silero reference values (SileroVadOptions) and map straight onto a
-// SileroVadOptions built per take; its minimum speech duration is the shared
-// StreamingSettings.MinSpeechMs.
+// segmented session and, once, to the whole take of a monolithic dictation,
+// whenever the model is ready. It keeps only the speech spans of each chunk
+// and drops a chunk with no speech at all, the main guard against the model
+// writing text over near-silence. The model (silero_vad.onnx) is provisioned
+// on demand; until it is present the take runs untrimmed (the first take
+// triggers a one-time background download). The parameters default to the
+// Silero reference values (SileroVadOptions); the minimum speech is the
+// segmenter's fixed one (SpeechSegmenter.MinSpeechMs).
 public sealed class SpeechTrimSettings
 {
-    public bool Enabled { get; set; } = true;
-
-    // Speech probability at/above which a window counts as speech. Higher trims more
-    // aggressively (risks clipping soft speech); the release threshold is derived
+    // Speech probability at/above which a window counts as speech, for the
+    // trim and for the segmenter's cuts alike. Higher trims more aggressively
+    // (risks clipping soft speech); the release threshold is derived
     // (Threshold - 0.15, hysteresis).
     public float Threshold { get; set; } = 0.5f;
 

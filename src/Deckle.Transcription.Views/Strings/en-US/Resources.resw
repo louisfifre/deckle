@@ -410,14 +410,11 @@
   <data name="TranscriptionUseGpuCard.Description" xml:space="preserve">
     <value>Turn off if you see instability or crashes.</value>
   </data>
-  <data name="TranscriptionVadEnabledCard.Header" xml:space="preserve">
-    <value>Trim silence around speech</value>
-  </data>
   <data name="TranscriptionVadThresholdCard.Header" xml:space="preserve">
     <value>Detector confidence</value>
   </data>
   <data name="TranscriptionVadThresholdCard.Description" xml:space="preserve">
-    <value>Higher trims more and may clip soft speech.</value>
+    <value>Higher trims more and may clip soft speech. It also sets where a dictation is cut.</value>
   </data>
   <data name="TranscriptionVadMinSilenceCard.Header" xml:space="preserve">
     <value>Minimum silence</value>
@@ -494,13 +491,13 @@
   <data name="TranscriptionPageHeader.Description" xml:space="preserve">
     <value>How you dictate, and how Deckle transcribes it.</value>
   </data>
-  <!-- The developer-only section at the foot of Dictation > General: the cut
-       curve and the silence and noise filtering, once the Streaming page. -->
+  <!-- The developer-only section at the foot of Dictation > General: the
+       silence and noise filtering alone, once the Streaming page. -->
   <data name="TranscriptionPageSegmentationSection.Title" xml:space="preserve">
     <value>Segmentation</value>
   </data>
   <data name="TranscriptionPageSegmentationSection.Caption" xml:space="preserve">
-    <value>Shown in developer mode only.</value>
+    <value>Voice detection, shown in developer mode only.</value>
   </data>
   <!-- The maximum recording length, hosted in "While you speak" (composed
        group: switch + length field), stored in the capture settings. -->
@@ -551,86 +548,38 @@
        The XAML Title="..." attribute is overridden in code-behind
        through AppWindow.Title in each window's ConfigureWindow. -->
 
-  <!-- ─── TranscriptionPage — Streaming pipeline (experimental) ─────────────
-       Strategy selector + energy-segmenter parameters. -->
+  <!-- ─── TranscriptionPage — Streaming pipeline ─────────────────────────────
+       The streaming switch, then the two cut lengths (TranscriptionViewModel
+       .CutSettings) and the words of the timeline under them (CutTimeline). -->
   <data name="TranscriptionStreamingEnabledCard.Header" xml:space="preserve">
     <value>Transcribe as you speak</value>
   </data>
   <data name="TranscriptionStreamingEnabledCard.Description" xml:space="preserve">
     <value>Off transcribes in one pass once you stop.</value>
   </data>
-  <!-- The cut margin and the minimum speech: once two cards, now the two
-       values of the cut curve's pause strip (TranscriptionViewModel.SegmentationSettings,
-       CurveArgs.Pause). Header is the caption of each one's field under the plot
-       and the accessible name of its handle on the strip, with the unit as the
-       other fields' captions carry it; Description is the field's tooltip. -->
-  <data name="TranscriptionSegMarginCard.Header" xml:space="preserve">
-    <value>Cut margin, s</value>
+  <data name="TranscriptionCutSilenceCard.Header" xml:space="preserve">
+    <value>Send the text after a silence of</value>
   </data>
-  <data name="TranscriptionSegMarginCard.Description" xml:space="preserve">
-    <value>Too short can clip a soft ending.</value>
+  <data name="TranscriptionCutSilenceCard.Description" xml:space="preserve">
+    <value>Shorter shows the text sooner.</value>
   </data>
-  <data name="TranscriptionMinSpeechCard.Header" xml:space="preserve">
-    <value>Minimum speech, s</value>
+  <data name="TranscriptionParagraphPauseCard.Header" xml:space="preserve">
+    <value>Start a paragraph after a pause of</value>
   </data>
-  <data name="TranscriptionMinSpeechCard.Description" xml:space="preserve">
-    <value>Too long drops a short word said alone.</value>
+  <data name="TranscriptionCutTimelineTextSent.Text" xml:space="preserve">
+    <value>Text sent</value>
   </data>
-  <!-- The pause strip under the cut curve: its caption, then the words drawn on
-       it. Read by the Catalog composer (PauseStripArgs.LabelKey); no element
-       carries this name as an x:Uid. -->
-  <data name="TranscriptionCutPauseStrip.Header" xml:space="preserve">
-    <value>One pause, zoomed</value>
+  <data name="TranscriptionCutTimelineNewParagraph.Text" xml:space="preserve">
+    <value>New paragraph</value>
   </data>
-  <data name="TranscriptionCutPauseStrip.MinimumSpeech" xml:space="preserve">
-    <value>minimum speech</value>
+  <!-- {0} a number of seconds, written on a silence of the timeline. -->
+  <data name="TranscriptionCutTimeline_Duration_Format" xml:space="preserve">
+    <value>{0:0.##} s</value>
   </data>
-  <data name="TranscriptionCutPauseStrip.Kept" xml:space="preserve">
-    <value>kept</value>
-  </data>
-  <data name="TranscriptionCutPauseStrip.Dropped" xml:space="preserve">
-    <value>dropped</value>
-  </data>
-  <data name="TranscriptionCutPauseStrip.Cut" xml:space="preserve">
-    <value>cut</value>
-  </data>
-  <!-- The cut curve: the card shows no header or description of its own; the
-       sentence that reads the current values (TranscriptionViewModel.CutCurveSentence)
-       sits under the plot, and Header is the editor's accessible name;
-       the four anchor entries are the legend fields under the plot, their
-       Header the field's caption (and, joined two by two, the accessible name
-       of the curve's corner handles) and their Description its tooltip. -->
-  <data name="TranscriptionCutCurveCard.Header" xml:space="preserve">
-    <value>Pause before cutting</value>
-  </data>
-  <!-- {0} the maximum wait, {1} the ramp start, {2} the minimum wait, {3} the
-       ramp end, all in seconds (TranscriptionViewModel.CutCurveSentence). -->
-  <data name="TranscriptionCutCurveSentence_Format" xml:space="preserve">
-    <value>Deckle cuts after {0:F1} s of silence, for speech up to {1:F0} s long. The longer you speak, the shorter the wait: it falls to {2:F1} s at {3:F0} s.</value>
-  </data>
-  <data name="TranscriptionSegHangoverMaxCard.Header" xml:space="preserve">
-    <value>Max wait, s</value>
-  </data>
-  <data name="TranscriptionSegHangoverMaxCard.Description" xml:space="preserve">
-    <value>The silence that ends a short utterance.</value>
-  </data>
-  <data name="TranscriptionSegHangoverMinCard.Header" xml:space="preserve">
-    <value>Min wait, s</value>
-  </data>
-  <data name="TranscriptionSegHangoverMinCard.Description" xml:space="preserve">
-    <value>The silence that ends a long utterance.</value>
-  </data>
-  <data name="TranscriptionSegHangoverRampStartCard.Header" xml:space="preserve">
-    <value>Ramp start, s</value>
-  </data>
-  <data name="TranscriptionSegHangoverRampStartCard.Description" xml:space="preserve">
-    <value>Utterance length where the wait starts shrinking.</value>
-  </data>
-  <data name="TranscriptionSegHangoverRampEndCard.Header" xml:space="preserve">
-    <value>Ramp end, s</value>
-  </data>
-  <data name="TranscriptionSegHangoverRampEndCard.Description" xml:space="preserve">
-    <value>Utterance length where the wait reaches its minimum.</value>
+  <!-- The timeline's accessible name: {0} the cut silence, {1} the paragraph
+       pause, each already written by TranscriptionCutTimeline_Duration_Format. -->
+  <data name="TranscriptionCutTimeline_Name_Format" xml:space="preserve">
+    <value>Text is sent after {0} of silence; a new paragraph starts after a {1} pause.</value>
   </data>
 
   <!-- ─── Dataset consents (Settings > Diagnostics) ───────────────────

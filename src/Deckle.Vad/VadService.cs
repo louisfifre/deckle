@@ -26,7 +26,8 @@ public sealed class VadService : IDisposable
     private readonly Func<string, Task<ProvisioningResult>> _provisionModel;
 
     private SileroVad? _vad;
-    private bool _downloadKicked;   // a background download is in flight or done
+    private string? _verifiedModelPath;
+    private bool _downloadKicked;  // a background download is in flight or done
     private Task? _downloadTask;    // that download, kept so a test can await its end
     private bool _loadFailed;       // constructing the session threw — don't retry
 
@@ -82,6 +83,7 @@ public sealed class VadService : IDisposable
                 try
                 {
                     _vad = new SileroVad(modelPath);
+                    _verifiedModelPath = modelPath;
                     sw.Stop();
                     DeckleVadSource.Log.SpeechTrimVadLoaded();
                     DeckleVadSource.Log.SpeechTrimVadLoadedDetail(modelPath);
@@ -120,6 +122,24 @@ public sealed class VadService : IDisposable
             _downloadTask = DownloadModelAsync(modelPath);
         }
         return null;
+    }
+
+    // A second VAD on the model EnsureReady verified, for a caller that runs
+    // beside the shared one (a SileroVad is not thread-safe), or null when
+    // EnsureReady returns null or the session cannot be built. The caller owns
+    // it and disposes it. Same thread as EnsureReady.
+    public SileroVad? CreateInstance()
+    {
+        if (EnsureReady() is null || _verifiedModelPath is not { } modelPath) return null;
+        try
+        {
+            return new SileroVad(modelPath);
+        }
+        catch (Exception ex)
+        {
+            OpenIncident("load_failed", modelPath, ex.GetType().Name, ex.Message, inTray: true);
+            return null;
+        }
     }
 
     // The caller runs the loaded VAD itself, so it reports each trim's outcome

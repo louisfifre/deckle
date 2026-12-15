@@ -327,8 +327,13 @@ public sealed partial class TranscriptionEngine : IDisposable
     private readonly ISystemAwakeRequest _systemAwake;
 
     // Silero VAD lifecycle, owned by Deckle.Vad. Resolved lazily per segmented
-    // session.
-    private readonly VadService _vadService;
+    // session. Null runs every take without voice detection: untrimmed, and
+    // one utterance per take.
+    private readonly VadService? _vadService;
+
+    // One voice judge per segmented session, its own SileroVad in production
+    // (a SileroVad is not thread-safe, and the trim runs beside the segmenter).
+    private readonly Func<VoiceJudge?> _voiceJudges;
 
     public TranscriptionEngine(
         ITranscriptionEngineHost host,
@@ -344,7 +349,8 @@ public sealed partial class TranscriptionEngine : IDisposable
             rewrite,
             recovery,
             takeAudio,
-            PowerSystemAwakeRequest.Instance)
+            PowerSystemAwakeRequest.Instance,
+            new VadService(() => host.ResolveModelsDirectory()))
     {
     }
 
@@ -356,7 +362,9 @@ public sealed partial class TranscriptionEngine : IDisposable
         IRewriteService? rewrite = null,
         DictationRecoveryStore? recovery = null,
         TakeAudioRecoveryStore? takeAudio = null,
-        ISystemAwakeRequest? systemAwake = null)
+        ISystemAwakeRequest? systemAwake = null,
+        VadService? vadService = null,
+        Func<VoiceJudge?>? voiceJudges = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(backend);
@@ -370,7 +378,8 @@ public sealed partial class TranscriptionEngine : IDisposable
         _recovery = recovery;
         _takeAudio = takeAudio;
         _systemAwake = systemAwake ?? NoSystemAwakeRequest.Instance;
-        _vadService = new VadService(_host.ResolveModelsDirectory);
+        _vadService = vadService;
+        _voiceJudges = voiceJudges ?? CreateSileroJudge;
 
         _rewrite = rewrite ?? new RewriteService();
 
@@ -487,6 +496,6 @@ public sealed partial class TranscriptionEngine : IDisposable
 
         _capture.Dispose();
 
-        _vadService.Dispose();
+        _vadService?.Dispose();
     }
 }

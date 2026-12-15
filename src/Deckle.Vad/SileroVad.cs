@@ -7,7 +7,8 @@ namespace Deckle.Vad;
 // Silero VAD over ONNX Runtime (CPU). Wraps a long-lived OnnxModelSession and the
 // recurrent state Silero threads window-to-window. Loaded once and reused across
 // utterances; Reset() (called at the start of every detection) clears the
-// recurrent state so each buffer is independent.
+// recurrent state so each buffer is independent. Not thread-safe: one instance
+// serves one caller at a time.
 //
 // Runs at 16 kHz over 512-sample windows, each fed with a 64-sample context prefix
 // carried from the previous window (the reference OnnxWrapper behaviour).
@@ -30,6 +31,7 @@ public sealed class SileroVad : IDisposable
     private readonly float[] _context = new float[ContextSamples];
     private readonly float[] _input   = new float[ContextSamples + WindowSamples];
     private readonly long[]  _sr      = new long[] { SampleRate };
+    private readonly float[] _padded  = new float[WindowSamples];
 
     // Hoisted to fields so RunWindow allocates nothing.
     private readonly float[] _prob1 = new float[1];
@@ -59,19 +61,33 @@ public sealed class SileroVad : IDisposable
         {
             int offset = w * WindowSamples;
             int len = Math.Min(WindowSamples, samples.Length - offset);
+            if (len == WindowSamples)
+            {
+                probs[w] = SpeechProbability(samples.Slice(offset, WindowSamples));
+                continue;
+            }
 
-            // Build [context | window]; right-zero-pad a short final window.
-            _context.AsSpan().CopyTo(_input);
-            samples.Slice(offset, len).CopyTo(_input.AsSpan(ContextSamples));
-            if (len < WindowSamples)
-                _input.AsSpan(ContextSamples + len).Clear();
-
-            probs[w] = RunWindow();
-
-            // Next window's context = the last 64 samples of what we just fed.
-            _input.AsSpan(_input.Length - ContextSamples).CopyTo(_context);
+            // A short final window is right-zero-padded.
+            samples.Slice(offset, len).CopyTo(_padded);
+            _padded.AsSpan(len).Clear();
+            probs[w] = SpeechProbability(_padded);
         }
         return SileroSpeechTimestamps.Compute(probs, samples.Length, options);
+    }
+
+    // The streaming entry: the speech probability of exactly one 512-sample
+    // window at 16 kHz, following the windows fed before it since the last
+    // Reset (the context prefix and the recurrent state carry over).
+    public float SpeechProbability(ReadOnlySpan<float> window)
+    {
+        if (window.Length != WindowSamples)
+            throw new ArgumentException($"A window holds {WindowSamples} samples.", nameof(window));
+
+        _context.AsSpan().CopyTo(_input);
+        window.CopyTo(_input.AsSpan(ContextSamples));
+        float probability = RunWindow();
+        _input.AsSpan(_input.Length - ContextSamples).CopyTo(_context);
+        return probability;
     }
 
     // Trims a 16 kHz mono buffer to its speech, concatenating the detected spans.

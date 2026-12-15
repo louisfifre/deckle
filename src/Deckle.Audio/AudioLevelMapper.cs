@@ -10,8 +10,8 @@ namespace Deckle.Audio;
 // wants.
 //
 // The dBFS window is anchored on the user's voice level
-// (CaptureSettings.VoiceLevelDbfs), the same level the segmenter cuts on: the
-// outline is dark at the voice detector's exit level and full 20 dB above it.
+// (CaptureSettings.VoiceLevelDbfs), the same level the low-audio warning reads:
+// the outline is dark at the voice detector's exit level and full 20 dB above it.
 // The app calls Apply at startup and whenever the capture settings change;
 // until then the window sits on the shipped default level.
 //
