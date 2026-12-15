@@ -78,6 +78,7 @@ public sealed partial class HudWindow : Window
         // The z-order probe below is governed detail, off by default; the
         // incident is what leaves a trace when the HUD fails to come on top.
         WindowingProbe.ReportShow("hud", "setwindowpos_topmost", setposOk, setposError);
+        _themeCheck.Schedule();
         WindowingProbe.EmitWindowZOrderState(
             _hwnd, "hud", "after_setwindowpos_topmost",
             setposOk, setposError);

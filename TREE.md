@@ -1738,6 +1738,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HudWindow.xaml
 │   │   │   ├── HudWindow.xaml.cs
 │   │   │   ├── ProximityFade.cs
+│   │   │   ├── ThemeFollowCheck.cs
 │   │   │   ├── TopmostGuard.cs
 │   │   │   ├── TopmostReassert.cs
 │   │   │   └── WindowSlideAnimator.cs
@@ -3588,6 +3589,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ProximityRollupAggregatorTests.cs
 │   │   ├── RecordingLevelStepTests.cs
 │   │   ├── RecordingOutlineBugNotes.md
+│   │   ├── ThemeFollowTests.cs
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
 │   │   ├── TranscriptSubjectBreaksTests.cs

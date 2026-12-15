@@ -141,8 +141,8 @@ public sealed class BackendRealProcessTests
         }
 
         // Windows lists a process's modules only once its loader has run, so
-        // Process.MainModule is null (no throw) for about the first millisecond
-        // of its life, and BackendProcessHost.Open then reads the process as
+        // Process.MainModule is null, or throws ERROR_PARTIAL_COPY (299), early
+        // in its life, and BackendProcessHost.Open then reads the process as
         // gone. A serve the supervisor asks to replace has been alive for
         // minutes, never for under a millisecond; this wait restores that
         // precondition, which a warm JIT otherwise defeats (observed: the
@@ -153,7 +153,11 @@ public sealed class BackendRealProcessTests
             while (sw.Elapsed < TimeSpan.FromSeconds(2))
             {
                 using var live = System.Diagnostics.Process.GetProcessById(processId);
-                if (live.MainModule?.FileName is not null) return;
+                try
+                {
+                    if (live.MainModule?.FileName is not null) return;
+                }
+                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 299) { }
                 Thread.Sleep(5);
             }
             throw new InvalidOperationException("the dummy process never listed its main module");

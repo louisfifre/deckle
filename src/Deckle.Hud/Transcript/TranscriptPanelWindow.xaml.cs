@@ -261,6 +261,7 @@ public sealed partial class TranscriptPanelWindow : Window
             "transcript-panel", "setwindowpos_topmost",
             setposOk, setposOk ? 0 : Marshal.GetLastWin32Error());
         _shown = true;
+        _themeCheck?.Schedule();
 
         // Fade in to wherever the cursor puts the panel right now, then follow
         // the cursor. FadeTo cancels a fade-out still in flight, and with it

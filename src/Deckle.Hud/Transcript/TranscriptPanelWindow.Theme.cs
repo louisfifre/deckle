@@ -10,10 +10,12 @@ namespace Deckle.Hud;
 public sealed partial class TranscriptPanelWindow
 {
     private ElementTheme _lastTheme;
+    private ThemeFollowCheck? _themeCheck;
 
     // Called once from the constructor, after InitializeComponent.
     private void WireThemeTracking()
     {
+        _themeCheck = new ThemeFollowCheck(this, "transcript");
         if (Content is not FrameworkElement root) return;
         _lastTheme = root.ActualTheme;
         root.ActualThemeChanged += OnRootActualThemeChanged;
