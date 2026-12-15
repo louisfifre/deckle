@@ -461,6 +461,20 @@ public class SelfCheckTests
         Assert.Equal(view, target.View);
     }
 
+    // A target a full run never walks is still one --only reaches.
+    [Fact]
+    [Trait("Category", "unit")]
+    public void Target_NamesAnOnDemandTarget()
+    {
+        var catalog = Catalog with { OnDemand = ["tray-menu"] };
+
+        SelfCheckTarget? target = SelfCheckTarget.Parse("tray-menu", catalog, out _);
+
+        Assert.NotNull(target);
+        Assert.Equal("tray-menu", target.Window);
+        Assert.Null(target.View);
+    }
+
     // A mistyped target must refuse the run, and say what it could have been.
     [Theory]
     [InlineData("")]
