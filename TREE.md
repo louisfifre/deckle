@@ -1737,6 +1737,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HudWindow.xaml
 │   │   │   ├── HudWindow.xaml.cs
 │   │   │   ├── ProximityFade.cs
+│   │   │   ├── ThemeFollowCheck.cs
 │   │   │   ├── TopmostGuard.cs
 │   │   │   ├── TopmostReassert.cs
 │   │   │   └── WindowSlideAnimator.cs

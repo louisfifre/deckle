@@ -172,6 +172,7 @@ public sealed partial class HudWindow : Window
             _lastTheme = root.ActualTheme;
             root.ActualThemeChanged += OnRootActualThemeChanged;
         }
+        _themeCheck = new ThemeFollowCheck(this, "hud");
 
         // Never destroyed — only path out is the tray Quit menu.
         AppWindow.Closing += (_, args) =>
@@ -183,6 +184,7 @@ public sealed partial class HudWindow : Window
 
     // ── Theme tracing ────────────────────────────────────────────────────────
     private Microsoft.UI.Xaml.ElementTheme _lastTheme;
+    private readonly ThemeFollowCheck _themeCheck;
 
     private void OnRootActualThemeChanged(Microsoft.UI.Xaml.FrameworkElement sender, object args)
     {

@@ -49,6 +49,8 @@ public sealed class DeckleHudSource : DeckleEventSource
     // 27, 28 retired: the HUD settings store, removed with the Playground.
     public const int EvtHudFirstFramePresented    = 29;
     public const int EvtBackdropThemeCopyFailed   = 30;
+    public const int EvtThemeMissRepaired         = 31;
+    public const int EvtThemeMissPersisted        = 32;
 
     // Callers test this before any measurement made only for the log.
     [NonEvent]
@@ -199,6 +201,24 @@ public sealed class DeckleHudSource : DeckleEventSource
     public void BackdropThemeCopyFailed(string ex_type, int hresult, string fallback_theme)
     {
         if (IsEnabled()) WriteEvent(EvtBackdropThemeCopyFailed, ex_type, hresult, fallback_theme);
+    }
+
+    [Event(EvtThemeMissRepaired,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A HUD surface missed a theme switch and was brought back to the expected theme\nsurface={0} | expected={1} | root_theme={2} | material_theme={3}")]
+    public void ThemeMissRepaired(string surface, string expected, string root_theme, string material_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtThemeMissRepaired, surface, expected, root_theme, material_theme);
+    }
+
+    [Event(EvtThemeMissPersisted,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A HUD surface missed a theme switch and still shows the wrong theme after a repair\nsurface={0} | expected={1} | root_theme={2} | material_theme={3}")]
+    public void ThemeMissPersisted(string surface, string expected, string root_theme, string material_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtThemeMissPersisted, surface, expected, root_theme, material_theme);
     }
 
     // ─── State machine transitions ──────────────────────────────────────
