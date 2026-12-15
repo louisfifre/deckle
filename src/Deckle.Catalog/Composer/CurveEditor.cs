@@ -21,18 +21,17 @@ namespace Deckle.Catalog;
 // The one curve component of the settings surfaces: a plot of a two-point
 // cubic Bézier with its two draggable control points, taking the width it is
 // given, and a legend: the frame's own values when the owner fills the Legend
-// slot (the cut's four anchors), then the four control points as fields in a
+// slot, then the four control points as fields in a
 // two-by-two grid, then the
 // owner's LegendAfter values and its LegendTrailing slot (the reset).
 //
 // Two layouts from one frame (CurveFrame). With axes, the plot spans the data
 // space (rulers on "nice" steps, unit labels, dashed guides at the box's edges),
-// the unit square sits where the frame puts it — the dictation's decay from the
-// ramp start to the ramp end — and the plot is compact (a 360 px column) with
+// the unit square sits where the frame puts it, and the plot is compact (a 360 px column) with
 // the owner's sentence (Summary) under it, and its values beside it while the
 // width allows, under it when it does not. An optional PlotFooter view at
-// another scale (the pause strip) sits in a frame of its own under both, with
-// the values that belong to it (LegendAfter). With EndpointLimits the square's two
+// another scale sits in a frame of its own under both, with the values that
+// belong to it (LegendAfter). With EndpointLimits the square's two
 // fixed corners get handles of their own that move the frame (the endpoints
 // partial). Without axes, the plot is the unit square alone, square, the
 // Ambient brightness response, with the legend beside it, or under it below a
@@ -106,7 +105,7 @@ public sealed partial class CurveEditor : UserControl
     private readonly StackPanel _legend = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly StackPanel _legendAfter = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly StackPanel _trailing = new() { Orientation = Orientation.Horizontal, Spacing = 4, Visibility = Visibility.Collapsed };
-    // The pause view's own frame: a bordered surface under the curve block, so the
+    // The footer view's own frame: a bordered surface under the curve block, so the
     // zoomed view reads as a second instrument and not as part of the main plot.
     // It holds the owner's footer view, then the values that belong to it.
     private readonly Border _footer = new() { Visibility = Visibility.Collapsed };
@@ -382,16 +381,15 @@ public sealed partial class CurveEditor : UserControl
     public Panel Legend => _legend;
 
     // The slot after the control points, for the owner's values that belong to
-    // a view under the plot (the pause strip's two durations). Empty takes no
-    // room.
+    // a view under the plot. Empty takes no room.
     public Panel LegendAfter => _legendAfter;
 
     // The slot that ends the legend's row, at its trailing edge (the composer's
     // reset, beside the values it restores). Empty takes no room.
     public Panel LegendTrailing => _trailing;
 
-    // A view under the plot at another scale, between the plot and the legend
-    // (the pause strip). Null takes no room. The owner builds and wires it.
+    // A view under the plot at another scale, between the plot and the legend.
+    // Null takes no room. The owner builds and wires it.
     public UIElement? PlotFooter
     {
         get => _footerContent;
@@ -541,7 +539,7 @@ public sealed partial class CurveEditor : UserControl
         return stack;
     }
 
-    // Three layouts. With axes (the cut curve), the plot takes the full width,
+    // Three layouts. With axes, the plot takes the full width,
     // the footer view sits under it, and the legend under both: its blocks side
     // by side when they fit the width, stacked when they do not, the trailing
     // slot at the row's end. Without axes (the square), the legend sits beside

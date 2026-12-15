@@ -27,10 +27,9 @@ public sealed partial class SettingsComposer
     // and dirtiness, so the one wheel restores the curve and its frame.
     //
     // On an axes frame the curve is its page's instrument (2026-11-07): the plot
-    // takes the card's full width and half the page's visible height, the pause
-    // strip (CurveArgs.Pause) sits under it with its two durations, whose fields
-    // follow the control points, and the reset ends the legend's row instead of
-    // a column beside the plot, so the drawing has even margins.
+    // takes the card's full width and half the page's visible height, and the
+    // reset ends the legend's row instead of a column beside the plot, so the
+    // drawing has even margins.
     private void BuildCurve(SettingsCard card, SettingDescriptor s)
     {
         var args = (CurveArgs)s.Args!;
@@ -78,25 +77,6 @@ public sealed partial class SettingsComposer
             }
             editor.Legend.Children.Add(CurveEditor.FieldGrid(fields));
             BindEndpoints(editor, anchors);
-        }
-
-        if (args.Pause is { } pause && frame.Axes)
-        {
-            PauseStrip strip = BuildPauseStrip(pause);
-            editor.PlotFooter = strip;
-            editor.LegendAfter.Children.Add(CurveEditor.FieldGrid(
-            [
-                BuildAnchorField(pause.MinimumSpeech, anchorRefreshers),
-                BuildAnchorField(pause.Margin, anchorRefreshers),
-            ]));
-            foreach (CurveAnchor value in new[] { pause.MinimumSpeech, pause.Margin })
-                if (value.Default is not null) defaultedAnchors.Add(value);
-            anchorRefreshers.Add(() =>
-            {
-                strip.MinimumSpeech = pause.MinimumSpeech.Get();
-                strip.CutMargin = pause.Margin.Get();
-                strip.CutAfter = pause.CutAfter();
-            });
         }
 
         bool AnchorsDirty()
@@ -224,51 +204,10 @@ public sealed partial class SettingsComposer
         }
     }
 
-    // The pause strip and its two handles, each bounded and grained as its
-    // field, each writing at its release or arrow key.
-    private PauseStrip BuildPauseStrip(PauseStripArgs pause)
-    {
-        var strip = new PauseStrip(new PauseStripText(
-            Caption: ResolveHeader(pause.LabelKey),
-            MinimumSpeech: ResolveEntry(pause.LabelKey, "MinimumSpeech"),
-            Kept: ResolveEntry(pause.LabelKey, "Kept"),
-            Dropped: ResolveEntry(pause.LabelKey, "Dropped"),
-            Cut: ResolveEntry(pause.LabelKey, "Cut"),
-            MinimumSpeechName: ResolveHeader(pause.MinimumSpeech.LabelKey),
-            MarginName: ResolveHeader(pause.Margin.LabelKey)))
-        {
-            // The strip has a frame of its own now, so it no longer shares the
-            // curve's edges; the insets leave room for the ruler's end labels.
-            LeftInset = 24,
-            RightInset = 24,
-            MinimumSpeechLimit = Limit(pause.MinimumSpeech)!,
-            CutMarginLimit = Limit(pause.Margin)!,
-            MinimumSpeech = pause.MinimumSpeech.Get(),
-            CutMargin = pause.Margin.Get(),
-            CutAfter = pause.CutAfter(),
-        };
-        strip.MinimumSpeechCommitted += (_, value) =>
-        {
-            if (_syncingFromModel) return;
-            pause.MinimumSpeech.Set(Math.Clamp(value, pause.MinimumSpeech.Minimum, pause.MinimumSpeech.Maximum));
-        };
-        strip.CutMarginCommitted += (_, value) =>
-        {
-            if (_syncingFromModel) return;
-            pause.Margin.Set(Math.Clamp(value, pause.Margin.Minimum, pause.Margin.Maximum));
-        };
-        return strip;
-    }
-
     // An anchor's bounds with its field's grain, the step a handle lands on.
     private static AxisLimit? Limit(CurveAnchor? anchor) => anchor is null
         ? null
         : new AxisLimit(anchor.Minimum, anchor.Maximum, MagnitudeGrain.StepFor(anchor.Minimum, anchor.Maximum, anchor.Integer));
-
-    // A named entry of a module's strings beside a label's Header, such as
-    // "<LabelKey>/Kept"; the composer's own strings when no module is set.
-    private string ResolveEntry(string labelKey, string entry)
-        => _module is null ? Loc.Get($"{labelKey}/{entry}") : Loc.GetFrom(_module, $"{labelKey}/{entry}");
 
     private static CurvePoints AsPoints(object? value)
         => value as CurvePoints ?? new CurvePoints(0.42, 0.0, 0.58, 1.0);

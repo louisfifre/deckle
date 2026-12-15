@@ -46,15 +46,14 @@ public sealed partial class TranscriptionEngine
         if (store is null) return null;
 
         // Mirrors the join rule of the consumer loop: a space, or a paragraph
-        // break after a silence cut. It is rebuilt here, not read from the
-        // loop, so the file always holds the raw text the clipboard receives.
+        // break before an utterance that starts one. It is rebuilt here, not
+        // read from the loop, so the file always holds the raw text the
+        // clipboard receives.
         var buffer = new StringBuilder();
-        bool pendingParagraphBreak = false;
         Action<TranscribedUtterance> handler = u =>
         {
-            if (buffer.Length > 0) buffer.Append(pendingParagraphBreak ? "\n\n" : " ");
+            if (buffer.Length > 0) buffer.Append(u.StartsParagraph ? "\n\n" : " ");
             buffer.Append(u.Text);
-            pendingParagraphBreak = u.EndedOnSilence;
             // Blank text would only replace a kept file from an earlier take
             // with nothing worth restoring.
             string text = buffer.ToString();

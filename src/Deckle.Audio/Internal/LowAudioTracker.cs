@@ -3,8 +3,7 @@ namespace Deckle.Audio.Internal;
 // The live low-audio tracker of a dictation take. The question is "did anything
 // cross the voice level for 200 ms in the first 5 s?". The warning fires once
 // per recording if the answer is no, which is true both for a broken, muted or
-// distant microphone and for a voice level set too high: in either case the
-// segmenter would cut nothing.
+// distant microphone and for a voice level set too high.
 //
 // Why not just count silent duration: a short peak (finger snap, breath hit)
 // crosses the level for 50-100 ms, which would reset a naive consecutive
@@ -14,10 +13,9 @@ namespace Deckle.Audio.Internal;
 // locked off for the rest of the recording. Peaks are too short to clear 200 ms
 // consecutively, so they cannot fake a pass.
 //
-// The detector is the segmenter's own kind, on the same level
-// (host.VoiceLevelDbfs) and the same per-window RMS, so "voice" means the same
-// thing here and in the cut. It asks Push, not Resume: the question here is
-// whether voice opens, which is what Push answers.
+// The detector reads the voice level (host.VoiceLevelDbfs) on the per-window
+// RMS, as the HUD outline and the meter do. It asks Push, not Resume: the
+// question here is whether voice opens, which is what Push answers.
 internal sealed class LowAudioTracker(double voiceLevelDbfs)
 {
     public const int NormalVoiceSustainedMs = 200;

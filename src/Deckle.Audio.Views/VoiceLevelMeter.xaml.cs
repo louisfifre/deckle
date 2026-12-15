@@ -28,8 +28,8 @@ namespace Deckle.Audio.Views;
 // The bar follows each device packet (CaptureLevel, about 10 ms), with a fast
 // rise and a slow fall (VoiceLevelMeterScale.Ballistic), so it moves with the
 // voice as it is spoken. The fill takes the accent while the meter's own
-// VoiceDetector says voiced, fed the same 50 ms RMS sequence the segmenter
-// would be fed, so the colour is the exact decision a dictation would take;
+// VoiceDetector says voiced, fed the same 50 ms RMS sequence the low-audio
+// warning reads, so the colour is the decision that warning would take;
 // the peak tick and the Loudest readout read those same 50 ms values, the
 // quantity the voice level is compared with. The Signal readout says what
 // Windows granted: the raw signal, or its default processing. The marks follow the field as it is
@@ -372,7 +372,7 @@ public sealed partial class VoiceLevelMeter : UserControl
 
     // ── Capture thread ────────────────────────────────────────────────────────
 
-    // Each 50 ms frame: the decision and the peak, on the segmenter's quantity.
+    // Each 50 ms frame: the decision and the peak, on the voice level's quantity.
     private void OnLevel(float rms)
     {
         double dbfs = VoiceLevelMeterScale.RmsToDbfs(rms);

@@ -6,9 +6,9 @@ namespace Deckle.Composition;
 // this curve before it reaches the mask, so the light can start slow and
 // speed up to the cut without the capture knowing.
 //
-// Same arithmetic as Deckle.Transcription's UnitBezier and the Catalog's
-// CubicBezier (Newton-Raphson, bisection fallback, WebKit's UnitBezier
-// scheme), copied rather than shared: Composition sits below both.
+// Same arithmetic as the Catalog's CubicBezier (Newton-Raphson, bisection
+// fallback, WebKit's UnitBezier scheme), copied rather than shared:
+// Composition sits below it.
 public readonly struct UtteranceCountdownCourse
 {
     private readonly double _ax, _bx, _cx;

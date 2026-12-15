@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Threshold 20 throughout, so the hard cap is 40.
+// Threshold 20 throughout.
 [Trait("Category", "unit")]
 public sealed class DictationBatchRewriterTests
 {
@@ -23,9 +23,9 @@ public sealed class DictationBatchRewriterTests
     {
         var rewriter = Streaming(new FakeRewriteService(text => $"  {text.ToUpperInvariant()}  "));
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);                         // closes on the pause
-        rewriter.Push("Deuxième phrase assez longue pour le cap.", endedOnSilence: false);   // closes on the cap
-        rewriter.Push("Fin.", endedOnSilence: true);                                         // flushed
+        rewriter.Push("Première phrase ici.", startsParagraph: false);   // closes at the threshold
+        rewriter.Push("Deuxième phrase assez longue pour le cap.", startsParagraph: true);    // closes at the threshold
+        rewriter.Push("Fin.", startsParagraph: false);   // flushed
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal(
@@ -40,8 +40,8 @@ public sealed class DictationBatchRewriterTests
     {
         var rewriter = Streaming(new FakeRewriteService(text => text.StartsWith("Brut") ? "  " : text.ToUpperInvariant()));
 
-        rewriter.Push("Brut texte qui reste.", endedOnSilence: true);
-        rewriter.Push("Suite.", endedOnSilence: true);
+        rewriter.Push("Brut texte qui reste.", startsParagraph: false);
+        rewriter.Push("Suite.", startsParagraph: true);
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal("Brut texte qui reste.\n\nSUITE.", result.Text);
@@ -53,7 +53,7 @@ public sealed class DictationBatchRewriterTests
     {
         var rewriter = Streaming(new FakeRewriteService(_ => throw new InvalidOperationException()));
 
-        rewriter.Push("Texte gardé tel quel.", endedOnSilence: true);
+        rewriter.Push("Texte gardé tel quel.", startsParagraph: false);
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal("Texte gardé tel quel.", result.Text);
@@ -66,8 +66,8 @@ public sealed class DictationBatchRewriterTests
         var service = new FakeRewriteService(text => text, delayMs: 20);
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Seconde.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Seconde.", startsParagraph: true);
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal(2, result.BatchCount);
@@ -89,8 +89,8 @@ public sealed class DictationBatchRewriterTests
         var returned = new ManualResetEventSlim();
         rewriter.BatchReturned += returned.Set;
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);   // closes on the pause
-        rewriter.Push("Suite ouverte", endedOnSilence: false);          // stays open
+        rewriter.Push("Première phrase ici.", startsParagraph: false);   // closes at the threshold
+        rewriter.Push("Suite ouverte", startsParagraph: true);          // stays open
 
         // The rewrite is still running: the closed batch reads raw.
         Assert.Equal("Première phrase ici.\n\nSuite ouverte", rewriter.Snapshot());
@@ -110,7 +110,7 @@ public sealed class DictationBatchRewriterTests
         int returned = 0;
         rewriter.BatchReturned += () => Interlocked.Increment(ref returned);
 
-        rewriter.Push("Brut texte qui reste.", endedOnSilence: true);
+        rewriter.Push("Brut texte qui reste.", startsParagraph: false);
         rewriter.Assemble();
 
         Assert.Equal("Brut texte qui reste.", rewriter.Snapshot());
@@ -123,7 +123,7 @@ public sealed class DictationBatchRewriterTests
     {
         var service = new FakeRewriteService(text => text);
         var rewriter = Streaming(service);
-        rewriter.Push("Reste.", endedOnSilence: false);
+        rewriter.Push("Reste.", startsParagraph: false);
 
         rewriter.Complete();
         rewriter.Complete();
@@ -137,7 +137,7 @@ public sealed class DictationBatchRewriterTests
     public void AssembleCompletesTheOpenBatch()
     {
         var rewriter = Streaming(new FakeRewriteService(text => text.ToUpperInvariant()));
-        rewriter.Push("Reste.", endedOnSilence: false);
+        rewriter.Push("Reste.", startsParagraph: false);
 
         DictationBatchResult result = rewriter.Assemble();
 
@@ -153,7 +153,7 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService();
         var rewriter = Streaming(service);
 
-        rewriter.Push("Reste.", endedOnSilence: false);
+        rewriter.Push("Reste.", startsParagraph: false);
         rewriter.Assemble();
 
         Assert.Equal(["Reste."], service.Plain);
@@ -166,8 +166,8 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService();
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);   // closes on the pause
-        rewriter.Push("Fin.", endedOnSilence: true);                    // flushed
+        rewriter.Push("Première phrase ici.", startsParagraph: false);   // closes at the threshold
+        rewriter.Push("Fin.", startsParagraph: true);                    // flushed
         rewriter.Assemble();
 
         Assert.Equal(["Fin.", "Première phrase ici."], service.Cached.Order());
@@ -181,9 +181,9 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService(holdFirstCallUntil: firstAnswer);
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
-        rewriter.Push("Troisième phrase là.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
+        rewriter.Push("Troisième phrase là.", startsParagraph: true);
 
         Assert.True(SpinWait.SpinUntil(() => service.Started == 1, TimeSpan.FromSeconds(5)));
         // Long enough for a batch that did not wait to have reached the service.
@@ -205,8 +205,8 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService(holdFirstCallUntil: firstAnswer);
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Fin.", endedOnSilence: false);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Fin.", startsParagraph: true);
         Assert.True(SpinWait.SpinUntil(() => service.Started == 1, TimeSpan.FromSeconds(5)));
 
         rewriter.Complete();
@@ -224,8 +224,8 @@ public sealed class DictationBatchRewriterTests
         var service = new CacheAwareRewriteService(failFirstCall: true);
         var rewriter = Streaming(service);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         DictationBatchResult result = rewriter.Assemble();
 
         Assert.Equal("Première phrase ici.\n\nDEUXIÈME PHRASE ICI.", result.Text);
@@ -243,8 +243,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Suite ouverte", endedOnSilence: false);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Suite ouverte", startsParagraph: true);
 
         Assert.Empty(service.Calls);
         Assert.Equal(1, rewriter.BatchCount);
@@ -256,8 +256,8 @@ public sealed class DictationBatchRewriterTests
     {
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
 
         rewriter.Use(Light);
         DictationBatchResult result = rewriter.Assemble();
@@ -272,8 +272,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         Assert.True(SpinWait.SpinUntil(() => service.Calls.Length == 2, TimeSpan.FromSeconds(5)));
 
         rewriter.Use(Strong);
@@ -293,7 +293,7 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(hold: profile => profile.Id == "strong" ? strongAnswers : null);
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
         Assert.True(SpinWait.SpinUntil(
             () => rewriter.Snapshot() == "Light(Première phrase ici.)", TimeSpan.FromSeconds(5)));
 
@@ -314,7 +314,7 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(hold: profile => profile.Id == "light" ? lightAnswers : null);
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
 
         rewriter.Use(Strong);
         Assert.Equal("Strong(Première phrase ici.)", rewriter.Assemble().Text);
@@ -332,7 +332,7 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(fail: profile => profile.Id == "strong");
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
         Assert.True(SpinWait.SpinUntil(
             () => rewriter.Snapshot() == "Light(Première phrase ici.)", TimeSpan.FromSeconds(5)));
 
@@ -351,9 +351,9 @@ public sealed class DictationBatchRewriterTests
         using var firstStrong = new ManualResetEventSlim();
         var service = new ProfileRewriteService(holdFirstOf: "strong", holdUntil: firstStrong);
         var rewriter = new DictationBatchRewriter(service, 20);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
-        rewriter.Push("Troisième phrase là.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
+        rewriter.Push("Troisième phrase là.", startsParagraph: true);
 
         rewriter.Use(Strong);
         Assert.True(SpinWait.SpinUntil(() => service.Calls.Length == 1, TimeSpan.FromSeconds(5)));
@@ -371,7 +371,7 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
 
         rewriter.Use(Light);
         rewriter.Assemble();
@@ -389,9 +389,9 @@ public sealed class DictationBatchRewriterTests
     {
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
-        rewriter.Push("Troisième phrase là.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
+        rewriter.Push("Troisième phrase là.", startsParagraph: true);
 
         rewriter.Use(Strong, blockChars: 40);
         DictationBatchResult result = rewriter.Assemble();
@@ -416,8 +416,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(hold: profile => profile.Id == "strong" ? strongAnswers : null);
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         const string light = "Light(Première phrase ici.)\n\nLight(Deuxième phrase ici.)";
         Assert.True(SpinWait.SpinUntil(() => rewriter.Snapshot() == light, TimeSpan.FromSeconds(5)));
 
@@ -436,8 +436,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(fail: profile => profile.Id == "strong");
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         Assert.True(SpinWait.SpinUntil(() => service.Answered == 2, TimeSpan.FromSeconds(5)));
 
         rewriter.Use(Strong, blockChars: 40);
@@ -456,10 +456,10 @@ public sealed class DictationBatchRewriterTests
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Strong, blockChars: 40);
 
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
         Assert.Equal(0, rewriter.BatchCount);
 
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         Assert.Equal(1, rewriter.BatchCount);
     }
 
@@ -470,8 +470,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService();
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         // Assemble waits for the current cut only: the two blocks' own calls
         // are let finish first, so the count does not race them.
         Assert.True(SpinWait.SpinUntil(() => service.Answered == 2, TimeSpan.FromSeconds(5)));
@@ -496,10 +496,10 @@ public sealed class DictationBatchRewriterTests
             return text.ToUpperInvariant();
         });
         var rewriter = Streaming(service);
-        rewriter.Push(closed, endedOnSilence: true);
+        rewriter.Push(closed, startsParagraph: false);
         Assert.True(SpinWait.SpinUntil(
             () => rewriter.Snapshot() == closed.ToUpperInvariant(), TimeSpan.FromSeconds(5)));
-        rewriter.Push(tail, endedOnSilence: false);
+        rewriter.Push(tail, startsParagraph: true);
 
         Task<DictationBatchResult> assembling = Task.Run(rewriter.Assemble);
         // The tail is held: Assemble has taken its figures by the time the
@@ -520,8 +520,8 @@ public sealed class DictationBatchRewriterTests
         var service = new ProfileRewriteService(hold: profile => profile.Id == "strong" ? strongAnswers : null);
         var rewriter = new DictationBatchRewriter(service, 20);
         rewriter.Use(Light);
-        rewriter.Push("Première phrase ici.", endedOnSilence: true);
-        rewriter.Push("Deuxième phrase ici.", endedOnSilence: true);
+        rewriter.Push("Première phrase ici.", startsParagraph: false);
+        rewriter.Push("Deuxième phrase ici.", startsParagraph: true);
         Assert.True(SpinWait.SpinUntil(() => service.Answered == 2, TimeSpan.FromSeconds(5)));
 
         rewriter.Use(Strong);
@@ -544,7 +544,7 @@ public sealed class DictationBatchRewriterTests
     {
         const string closed = "Première phrase ici.";
         var rewriter = Streaming(new FakeRewriteService(text => text.ToUpperInvariant()));
-        rewriter.Push(closed, endedOnSilence: true);
+        rewriter.Push(closed, startsParagraph: false);
         Assert.True(SpinWait.SpinUntil(
             () => rewriter.Snapshot() == closed.ToUpperInvariant(), TimeSpan.FromSeconds(5)));
         // The request has answered; give its task the moment it needs to end.

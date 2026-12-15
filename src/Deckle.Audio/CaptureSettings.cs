@@ -29,13 +29,10 @@ public sealed class CaptureSettings
     // user's own limit is the bound.
     public int MaxRecordingDurationSeconds { get; set; } = 0;
 
-    // The voice level, in dBFS: the one level above which Deckle calls a 50 ms
-    // frame "voice" (VoiceDetector treats it as its exit level). Read by the
-    // energy segmenter for every cut (dictation, file transcription, recovery
-    // of a take), by the low-audio warning of the capture loop and by the HUD
-    // outline (AudioLevelMapper). It also governs the cuts of file
-    // transcription, whose gain chain is not the microphone's: known and
-    // accepted for now.
+    // The voice level, in dBFS: the level above which a 50 ms frame reads as
+    // voice (VoiceDetector treats it as its exit level). Read by the low-audio
+    // warning of the capture loop and by the HUD outline (AudioLevelMapper).
+    // It decides no cut: Silero alone judges voice for the segmenter.
     public double VoiceLevelDbfs { get; set; } = -45.0;
 
     // Transcription pre-processing DSP: a terminal float[] → float[] signal

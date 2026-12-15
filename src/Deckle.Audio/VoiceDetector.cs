@@ -11,16 +11,13 @@ namespace Deckle.Audio;
 // entryMarginDb above it. With the default margin of 0 the two coincide and
 // the detector is the plain level test that existed before it.
 //
-// The cut behaviour from before the detector (everything below the level is
-// silence, everything at or above it is voice once speech has started) is
-// kept only when the consumer that is still inside speech it has not closed
-// asks Resume, not Push: Push from a silent state applies the entry level,
-// which would make a frame between the two levels count as pause. That is why
-// the segmenter calls Resume in its Hangover; the low-audio warning of the
-// capture loop keeps Push, since it looks for an opening of voice.
+// A consumer still inside speech it has not closed asks Resume, not Push:
+// Push from a silent state applies the entry level, which would make a frame
+// between the two levels count as pause. The low-audio warning of the capture
+// loop keeps Push, since it looks for an opening of voice.
 //
-// One detector per consumer (the segmenter, the low-audio warning of the
-// capture loop), each fed the same RMS sequence. Deterministic,
+// One detector per consumer (the low-audio warning of the capture loop, the
+// voice level meter), each fed the same RMS sequence. Deterministic,
 // allocation-free, no logging. Single-threaded by construction: Push, Resume
 // and Reset run on the one thread that owns the instance, so there is no lock.
 public sealed class VoiceDetector
@@ -62,7 +59,7 @@ public sealed class VoiceDetector
     }
 
     // The test a consumer applies while it is still inside speech it has not
-    // closed (the segmenter's Hangover): the exit level, never the entry.
+    // closed: the exit level, never the entry.
     public bool Resume(float rms)
     {
         IsVoiced = rms >= _exitRms;

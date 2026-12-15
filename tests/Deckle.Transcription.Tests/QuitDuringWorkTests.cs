@@ -34,7 +34,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var outcomes = new List<TranscriptionOutcome>();
         engine.TranscriptionFinished += outcome => { lock (outcomes) outcomes.Add(outcome); };
 
@@ -60,7 +61,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         DrainResult result = await Task.Run(
             () => engine.FinishInFlightWork("test", TimeSpan.FromSeconds(10)), testCancellation);
@@ -83,7 +85,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             clipboard,
-            recovery: recovery);
+            recovery: recovery,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
@@ -113,7 +116,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await Task.Run(
             () => engine.FinishInFlightWork("test", TimeSpan.FromSeconds(1)), testCancellation);

@@ -5,8 +5,8 @@ namespace Deckle.Audio;
 // ── MicFrameLevels ─────────────────────────────────────────────────────────
 //
 // The per-frame reading of a mic-check capture, set against the voice level.
-// The voice level applies to each 50 ms frame (the segmenter and the HUD test
-// one frame at a time), so the check reads the capture frame by frame too: an
+// The voice level applies to each 50 ms frame (the low-audio warning and the
+// HUD test one frame at a time), so the check reads the capture frame by frame too: an
 // average over the whole capture counts the pauses between words and reads a
 // voice at -35 per frame as -50, well below a level it clears.
 //

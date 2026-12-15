@@ -55,7 +55,7 @@ public sealed record CurveFrame(
 // a bisection fallback, WebKit's UnitBezier scheme — then reading y(t). X1 and X2
 // are clamped to [0,1] so x(t) stays monotone and the inversion single-valued; Y
 // is left free, so an overshooting handle draws what it does. The engines keep
-// their own copies of this arithmetic (UnitBezier, AmbientBrightnessCurve); this
+// their own copies of this arithmetic (AmbientBrightnessCurve); this
 // one serves the shared editor and its tests.
 public readonly struct CubicBezier
 {
