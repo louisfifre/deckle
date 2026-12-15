@@ -48,6 +48,7 @@ public sealed class DeckleHudSource : DeckleEventSource
     public const int EvtFadeInEnded               = 26;
     // 27, 28 retired: the HUD settings store, removed with the Playground.
     public const int EvtHudFirstFramePresented    = 29;
+    public const int EvtBackdropThemeCopyFailed   = 30;
 
     // Callers test this before any measurement made only for the log.
     [NonEvent]
@@ -189,6 +190,15 @@ public sealed class DeckleHudSource : DeckleEventSource
     public void CleanupFailed(string what, string ex_type, string ex_message)
     {
         if (IsEnabled()) WriteEvent(EvtCleanupFailed, what, ex_type, ex_message);
+    }
+
+    [Event(EvtBackdropThemeCopyFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The HUD material could not read its window's theme and took its content's theme\nex_type={0} | hresult={1} | fallback_theme={2}")]
+    public void BackdropThemeCopyFailed(string ex_type, int hresult, string fallback_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtBackdropThemeCopyFailed, ex_type, hresult, fallback_theme);
     }
 
     // ─── State machine transitions ──────────────────────────────────────
