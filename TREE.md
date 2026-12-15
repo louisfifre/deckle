@@ -1127,8 +1127,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── InfoBarLayout.cs
 │   │   │   ├── IPathControl.cs
 │   │   │   ├── MagnitudeGrain.cs
-│   │   │   ├── PauseScale.cs
-│   │   │   ├── PauseStrip.cs
 │   │   │   ├── PreviewBlock.cs
 │   │   │   ├── Readout.cs
 │   │   │   ├── ResetAllWording.cs
@@ -2854,8 +2852,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── CorpusTier.cs
 │   │   │   ├── PromptTemplateHash.cs
 │   │   │   └── WavCorpusWriter.cs
-│   │   ├── Curves/
-│   │   │   └── UnitBezier.cs
 │   │   ├── Engine/
 │   │   │   ├── FileTranscriptionQueue.cs
 │   │   │   ├── IAsrBackend.cs
@@ -2897,13 +2893,14 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TakeAudioRecovery.cs
 │   │   │   └── TakeAudioRecoveryStore.cs
 │   │   ├── Streaming/
-│   │   │   ├── EnergySegmenter.cs
-│   │   │   ├── EnergySegmenterSettings.cs
 │   │   │   ├── SegmentedTranscriptionSession.cs
+│   │   │   ├── SegmenterSettings.cs
+│   │   │   ├── SpeechSegmenter.cs
 │   │   │   ├── TranscribedUtterance.cs
 │   │   │   ├── TranscriptSnapshot.cs
 │   │   │   ├── Utterance.cs
-│   │   │   └── UtteranceProgress.cs
+│   │   │   ├── UtteranceProgress.cs
+│   │   │   └── VoiceJudge.cs
 │   │   ├── Deckle.Transcription.csproj
 │   │   ├── DeckleWhispSource.cs
 │   │   ├── DeckleWhispSource.Decode.cs
@@ -2973,6 +2970,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── TranscriptionViewModel.Settings.cs
 │   │   │   ├── TranscriptionViewModel.SpeechEngine.cs
 │   │   │   └── TranscriptionViewModel.Streaming.cs
+│   │   ├── CutTimeline.xaml
+│   │   ├── CutTimeline.xaml.cs
 │   │   ├── Deckle.Transcription.Views.csproj
 │   │   ├── LexiconPage.xaml
 │   │   ├── LexiconPage.xaml.cs
@@ -3335,7 +3334,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MagnitudeGrainBugNotes.md
 │   │   ├── MagnitudeGrainIntegerTests.cs
 │   │   ├── MagnitudeGrainTests.cs
-│   │   ├── PauseScaleTests.cs
 │   │   ├── ResetAllWordingTests.cs
 │   │   ├── ResetWheelBugNotes.md
 │   │   ├── SentinelNumberFormatterTests.cs
@@ -4425,7 +4423,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DictationRecoveryBugNotes.md
 │   │   ├── DictationRecoveryStoreTests.cs
 │   │   ├── DictationTableTemplateTests.cs
-│   │   ├── EnergySegmenterTests.cs
 │   │   ├── EngineChoiceSettingsTests.cs
 │   │   ├── FileBatchLifecycleTests.cs
 │   │   ├── FileDecodeFailureLogTests.cs
@@ -4444,6 +4441,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RewriteAvailabilityTests.cs
 │   │   ├── RewriteProfileSelectionTests.cs
 │   │   ├── SegmentedTranscriptionSessionTests.cs
+│   │   ├── SpeechSegmenterTests.cs
 │   │   ├── StopWaitTests.cs
 │   │   ├── StreamingBackendAudioTests.cs
 │   │   ├── StreamingStepsRewriteTests.cs
@@ -4455,21 +4453,23 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TakeAudioRecoveryTests.cs
 │   │   ├── TakeStartCheckBugNotes.md
 │   │   ├── TakeStartCheckTests.cs
+│   │   ├── TestVoiceJudges.cs
 │   │   ├── TrailingNoisePadTests.cs
 │   │   ├── TranscriptFileWriterDiskTests.cs
 │   │   ├── TranscriptFileWriterTests.cs
 │   │   ├── TranscriptionAppNameTests.cs
 │   │   ├── TranscriptionDeliveryTests.cs
 │   │   ├── TranscriptionObservabilityContractTests.cs
-│   │   ├── UnitBezierTests.cs
 │   │   ├── UtteranceProgressTests.cs
 │   │   ├── VadServiceIncidentTests.cs
 │   │   ├── WhispEventIdBugNotes.md
 │   │   ├── WhispModelLifecycleBugNotes.md
 │   │   └── WhispModelLifecycleTests.cs
 │   ├── Deckle.Transcription.Views.Tests/
+│   │   ├── CutLengthsTests.cs
 │   │   ├── Deckle.Transcription.Views.Tests.csproj
 │   │   ├── DictationGeneralPageTests.cs
+│   │   ├── IsolatedDataRoot.cs
 │   │   └── RecordingLimitTests.cs
 │   ├── Deckle.Vad.Tests/
 │   │   ├── Deckle.Vad.Tests.csproj
