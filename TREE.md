@@ -3587,6 +3587,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ProximityRollupAggregatorTests.cs
 │   │   ├── RecordingLevelStepTests.cs
 │   │   ├── RecordingOutlineBugNotes.md
+│   │   ├── ThemeFollowTests.cs
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
 │   │   ├── TranscriptSubjectBreaksTests.cs

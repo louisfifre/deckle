@@ -38,8 +38,10 @@ public partial class App
         WindowTheme.Apply(hud);
         WindowTheme.Apply(panel);
 
+        // Past the theme check every show schedules (ThemeFollowCheck), which
+        // would put back the theme this step forces.
         hud.ShowRecording();
-        await Task.Delay(600);
+        await Task.Delay(1500);
         var chrono = (Microsoft.UI.Xaml.FrameworkElement)hud.Content;
         var tones = new List<Windows.UI.Color>();
         foreach (var theme in new[] { Microsoft.UI.Xaml.ElementTheme.Light, Microsoft.UI.Xaml.ElementTheme.Dark })
@@ -65,6 +67,75 @@ public partial class App
 
         panel.Hide();
         hud.Hide();
+        await Task.Delay(1500);
+
+        // A target wrapper nothing holds is gone before the switches, as in a
+        // resident run long after the windows were created.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        using var survived = new SurvivedExceptionWatch();
+        await AssertThemeFollowsAsync(hud, "hud, hidden", survived);
+        await AssertThemeFollowsAsync(panel, "transcript panel, hidden", survived);
+        hud.ShowRecording();
+        panel.BeginTake();
+        panel.SetText(HudSampleText, revised: false);
+        await Task.Delay(1500);
+        await AssertThemeFollowsAsync(hud, "hud, shown", survived);
+        await AssertThemeFollowsAsync(panel, "transcript panel, shown", survived);
+        panel.Hide();
+        hud.Hide();
+    }
+
+    private static async Task AssertThemeFollowsAsync(Microsoft.UI.Xaml.Window window, string surface, SurvivedExceptionWatch survived)
+    {
+        var root = (Microsoft.UI.Xaml.FrameworkElement)window.Content;
+        var backdrop = (ActiveMicaBackdrop)window.SystemBackdrop;
+        int changes = 0;
+        void Count(Microsoft.UI.Xaml.FrameworkElement sender, object args) => changes++;
+        root.ActualThemeChanged += Count;
+        try
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var to = root.ActualTheme == Microsoft.UI.Xaml.ElementTheme.Light
+                    ? Microsoft.UI.Xaml.ElementTheme.Dark
+                    : Microsoft.UI.Xaml.ElementTheme.Light;
+                int before = changes;
+                root.RequestedTheme = to;
+                await Task.Delay(300);
+                string material = backdrop.Theme.ToString();
+                if (changes == before)
+                    throw new InvalidOperationException($"{surface}: no ActualThemeChanged after switching to {to}.");
+                if (material != root.ActualTheme.ToString())
+                    throw new InvalidOperationException($"{surface}: the material stayed {material} under content in {root.ActualTheme}.");
+                if (survived.Count > 0)
+                    throw new InvalidOperationException($"{surface}: {survived.Count} survived exception(s) during the switch to {to}.");
+            }
+        }
+        finally
+        {
+            root.ActualThemeChanged -= Count;
+            root.RequestedTheme = WindowTheme.Current;
+        }
+    }
+
+    private sealed class SurvivedExceptionWatch : System.Diagnostics.Tracing.EventListener
+    {
+        private int _count;
+        public int Count => Volatile.Read(ref _count);
+
+        protected override void OnEventSourceCreated(System.Diagnostics.Tracing.EventSource source)
+        {
+            if (source.Name == DeckleAppSource.Log.Name)
+                EnableEvents(source, System.Diagnostics.Tracing.EventLevel.Verbose);
+        }
+
+        protected override void OnEventWritten(System.Diagnostics.Tracing.EventWrittenEventArgs e)
+        {
+            if (e.EventId is DeckleAppSource.EvtSurvivedException or DeckleAppSource.EvtSurvivedExceptionRepeated)
+                Interlocked.Increment(ref _count);
+        }
     }
 
     private static Windows.UI.Color ClockDigitColor(Microsoft.UI.Xaml.DependencyObject node)
