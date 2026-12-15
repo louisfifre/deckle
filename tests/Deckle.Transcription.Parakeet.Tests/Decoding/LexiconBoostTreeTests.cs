@@ -96,6 +96,15 @@ public sealed class LexiconBoostTreeTests
     }
 
     [Fact]
+    public void TheBareWordStartEarnsNothingButKeepsTheMatchOpen()
+    {
+        var tree = Tree("Deckle");
+
+        Assert.Equal(0f, tree.BonusOf(LexiconBoostTree.Root, Space));
+        Assert.NotEqual(LexiconBoostTree.Root, tree.Advance(LexiconBoostTree.Root, Space));
+    }
+
+    [Fact]
     public void ACommonFirstPieceGetsLessThanTheWholeStrength()
     {
         // " de" is a frequent French word: starting "Deckle" with it must stay a small push.
