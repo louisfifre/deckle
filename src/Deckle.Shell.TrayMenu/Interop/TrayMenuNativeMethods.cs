@@ -29,4 +29,18 @@ internal static class TrayMenuNativeMethods
     // dismiss on a click outside.
 
     public const int SW_SHOWNORMAL = 1;
+
+    public const uint WM_WINDOWPOSCHANGING = 0x0046;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct WINDOWPOS
+    {
+        public nint hwnd;
+        public nint hwndInsertAfter;
+        public int x;
+        public int y;
+        public int cx;
+        public int cy;
+        public uint flags;
+    }
 }

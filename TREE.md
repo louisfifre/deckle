@@ -2832,6 +2832,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── Generic.xaml
 │   │   ├── Deckle.Shell.TrayMenu.csproj
 │   │   ├── DeckleShellTrayMenuSource.cs
+│   │   ├── TrayAnchorPin.cs
 │   │   ├── TrayCarrierWindow.cs
 │   │   ├── TrayMenuEntry.cs
 │   │   ├── TrayMenuHost.cs
@@ -4369,6 +4370,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Shell.TrayMenu.Tests/
 │   │   ├── Deckle.Shell.TrayMenu.Tests.csproj
 │   │   ├── MessageTemplateDoctrineTests.cs
+│   │   ├── TrayAnchorPinTests.cs
 │   │   ├── TrayMenuBugNotes.md
 │   │   ├── TrayMenuPlacementTests.cs
 │   │   └── TrayWindowOwnershipTests.cs

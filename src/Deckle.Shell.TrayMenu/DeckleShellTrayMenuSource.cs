@@ -52,6 +52,7 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
     public const int EvtActivationMovedToOwnedPopup  = 36;
     public const int EvtFlyoutShownAtDetail          = 46;
     public const int EvtSwitcherExclusionRefused     = 47;
+    public const int EvtAnchorMoveRefused            = 48;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -138,6 +139,19 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
     public void SwitcherExclusionRefused(string window, int hresult)
     {
         if (IsEnabled()) WriteEvent(EvtSwitcherExclusionRefused, window, hresult);
+    }
+
+    // Windows proposed moving the shown anchor off the icon (onto the work
+    // area's edge on activation) and the anchor was put back on it. window:
+    // the Windowing vocabulary; proposed and pinned in physical pixels.
+    [Event(EvtAnchorMoveRefused,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "window={0} | proposed_x={1} | proposed_y={2} | pinned_x={3} | pinned_y={4}")]
+    public void AnchorMoveRefused(string window, int proposed_x, int proposed_y, int pinned_x, int pinned_y)
+    {
+        if (IsDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle))
+            WriteEvent(EvtAnchorMoveRefused, window, proposed_x, proposed_y, pinned_x, pinned_y);
     }
 
     // The anchor lost activation to a window it owns (the menu's popup took
