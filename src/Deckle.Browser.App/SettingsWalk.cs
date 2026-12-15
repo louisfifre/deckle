@@ -57,8 +57,7 @@ internal static class SettingsWalk
             + "<button id=\"b\" style=\"position:fixed;top:0;left:0\" onclick=\"window.scrollTo({top:2000,behavior:'smooth'});window.__after=window.scrollY;\">Scroll</button></body></html>");
         await File.WriteAllTextAsync(Path.Combine(pages, "settings-external.html"),
             "<!doctype html><html><head><meta charset=\"utf-8\"><title>Settings external</title></head>"
-            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a>"
-            + "<script>setTimeout(function(){document.getElementById('m').click();},300);</script></body></html>");
+            + "<body><a id=\"m\" href=\"mailto:someone@example.com\">Write</a></body></html>");
         browser.MapVirtualHost(Host, pages);
 
         var failures = new List<string>();
@@ -183,6 +182,10 @@ internal static class SettingsWalk
         int askedBefore = browser.ExternalQuestionsAskedForReview;
         int openedBefore = browser.ExternalLaunchesOpenedForReview;
         navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
+        // The click comes from ExecuteScriptAsync, which counts as a person's click (TabsWalk.cs): a click
+        // from the page's own timer carried only what was left of an earlier activation, which expires
+        // after about 5 s, so on a loaded machine the engine cancelled the launch without a question.
+        if (navigated) await browser.ExecuteScriptAsync("document.getElementById('m').click()");
         bool questionShown = navigated && await WaitUntil(() => browser.ExternalQuestionOnScreenForReview, 5000);
         int raised = browser.ExternalLaunchesRaisedForReview - raisedBefore;
         int externalAsked = browser.ExternalQuestionsAskedForReview - askedBefore;
