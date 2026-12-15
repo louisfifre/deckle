@@ -2497,6 +2497,7 @@
           "name": "All",
           "type": "gallery",
           "card_size": "large",
+          "cover_property": "plant_photo",
           "filters": [],
           "sorts": [
             {
