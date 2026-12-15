@@ -47,7 +47,10 @@
     Projects view is a state reached from the ones before it, so the walk is
     played up to it without pictures and stops there. The other windows and the microphone probe are left out, and
     "passed" then speaks of that target alone. A target that names nothing
-    fails the run, with the names it could have been.
+    fails the run, with the names it could have been. One target is on
+    demand only, never part of a full run: tray-menu opens the tray menu on
+    the real desktop, with the foreground, and measures where it lands; the
+    run then does not fail on its windows being seen or focused.
 .PARAMETER Capture
     How the windows are photographed: system (the default), the pixels the
     system composed for each window (Windows.Graphics.Capture), or render, the
@@ -324,8 +327,10 @@ $crashNames = @{
 $failures = [System.Collections.Generic.List[string]]::new()
 $warnings = [System.Collections.Generic.List[string]]::new()
 
-foreach ($violation in @($guardViolations | Select-Object -Unique)) {
-    $failures.Add("seen or focused: $violation.")
+if ($Only -ne 'tray-menu') {
+    foreach ($violation in @($guardViolations | Select-Object -Unique)) {
+        $failures.Add("seen or focused: $violation.")
+    }
 }
 
 $ReportPath = Join-Path $OutputFolder 'report.json'

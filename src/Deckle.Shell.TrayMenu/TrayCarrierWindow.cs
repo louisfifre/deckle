@@ -1,6 +1,7 @@
 // TrayCarrierWindow — the invisible anchor window a tray menu opens from.
 
 using System;
+using System.Runtime.InteropServices;
 using Deckle.Core;
 using Deckle.Diagnostics;
 using Microsoft.UI.Windowing;
@@ -56,6 +57,8 @@ public sealed class TrayCarrierWindow : IDisposable
     // The window activation last left for (WM_ACTIVATE lParam on WA_INACTIVE),
     // read once by the Deactivated that follows. Zero when Windows named none.
     private IntPtr _activationTarget;
+
+    private NativeMethods.RECT? _pinned;
 
     /// <summary>The anchor WinUI window. Invisible (layered alpha 0).</summary>
     public Window Window { get; }
@@ -165,6 +168,22 @@ public sealed class TrayCarrierWindow : IDisposable
         {
             _activationTarget = lParam;
         }
+        // Windows moved the activated anchor onto the work area's edge when the icon straddles the taskbar band (x=-16 to 64 at 200 %, 2026-12-15), and the menu opened 80 px from the icon: the anchor stays on the icon while shown.
+        else if (uMsg == TrayMenuNativeMethods.WM_WINDOWPOSCHANGING && _pinned is { } pin)
+        {
+            var pos = Marshal.PtrToStructure<TrayMenuNativeMethods.WINDOWPOS>(lParam);
+            var held = TrayAnchorPin.Hold(
+                (pos.x, pos.y, pos.cx, pos.cy, pos.flags), (pin.left, pin.top, pin.right, pin.bottom));
+            if (held.Changed)
+            {
+                DeckleShellTrayMenuSource.Log.AnchorMoveRefused(_windowName, pos.x, pos.y, pin.left, pin.top);
+                pos.x = held.X;
+                pos.y = held.Y;
+                pos.cx = held.Cx;
+                pos.cy = held.Cy;
+                Marshal.StructureToPtr(pos, lParam, false);
+            }
+        }
         return NativeMethods.DefSubclassProc(hWnd, uMsg, wParam, lParam);
     }
 
@@ -181,6 +200,7 @@ public sealed class TrayCarrierWindow : IDisposable
 
         int width = Math.Max(1, anchor.right - anchor.left);
         int height = Math.Max(1, anchor.bottom - anchor.top);
+        _pinned = new NativeMethods.RECT { left = anchor.left, top = anchor.top, right = anchor.left + width, bottom = anchor.top + height };
         AppWindow.MoveAndResize(new Windows.Graphics.RectInt32
         {
             X = anchor.left,
@@ -211,6 +231,7 @@ public sealed class TrayCarrierWindow : IDisposable
     public void Hide()
     {
         IsVisible = false;
+        _pinned = null;
         if (Hwnd != IntPtr.Zero)
             NativeMethods.ShowWindow(Hwnd, NativeMethods.SW_HIDE);
     }

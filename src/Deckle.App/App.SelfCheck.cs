@@ -49,6 +49,7 @@ public partial class App
         "theme from the settings of the run's own root",
         "windows: Settings, Log, Transcribe and rewrite, Paste to folder, created by the same lazy paths the tray uses",
         "HUD and transcript panel, placed off every monitor, with a message-only host and a cursor signal of their own (App.SelfCheck.Hud.cs)",
+        "tray menu (on demand, --only tray-menu): a tray menu host of its own, opened 20 times on an anchor straddling the primary monitor's taskbar edge, on the real desktop (App.SelfCheck.TrayMenu.cs)",
         "microphone: one shared open and close through MicrophoneCapture.Probe",
         "interface capture: the walk and the WindowSnapshot of the interface capture",
     ];
@@ -432,6 +433,12 @@ public partial class App
         {
             Step("hud");
             await CaptureHudAsync(report, run, outputFolder);
+        }
+
+        if (target?.Window == "tray-menu")
+        {
+            Step("tray-menu");
+            await MeasureTrayMenuAsync(report, outputFolder);
         }
 
         // What the taskbar is handed, once every window has been opened

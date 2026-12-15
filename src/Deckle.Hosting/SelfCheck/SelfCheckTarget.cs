@@ -2,8 +2,13 @@ namespace Deckle.Hosting.SelfCheck;
 
 // The windows an executable's full run walks, in walk order (the verdict
 // requires each of them of a full run, and the one named of a targeted run),
-// and the subset whose walk shows more than one view.
-public sealed record SelfCheckWindows(IReadOnlyList<string> Windows, IReadOnlyList<string> WithViews);
+// and the subset whose walk shows more than one view. OnDemand names targets
+// only --only reaches: a full run never walks them.
+public sealed record SelfCheckWindows(
+    IReadOnlyList<string> Windows, IReadOnlyList<string> WithViews, IReadOnlyList<string>? OnDemand = null)
+{
+    public IReadOnlyList<string> OnDemand { get; init; } = OnDemand ?? [];
+}
 
 // What a run was asked to look at when it must not walk everything:
 // `--self-check <folder> --only <target>`. A target is a window ("mail") or one
@@ -46,10 +51,10 @@ public sealed record SelfCheckTarget(string Window, string? View)
         reason = "";
         string[] parts = text.Trim().ToLowerInvariant().Split('/');
         string window = parts[0];
-        if (parts.Length > 2 || !catalog.Windows.Contains(window))
+        if (parts.Length > 2 || !(catalog.Windows.Contains(window) || catalog.OnDemand.Contains(window)))
         {
             reason = $"'{text}' names no window of the self-check. A target is one of "
-                + $"{string.Join(", ", catalog.Windows)}, or <window>/<view> in {string.Join(", ", catalog.WithViews)}.";
+                + $"{string.Join(", ", catalog.Windows.Concat(catalog.OnDemand))}, or <window>/<view> in {string.Join(", ", catalog.WithViews)}.";
             return null;
         }
         if (parts.Length == 1) return new SelfCheckTarget(window, null);
