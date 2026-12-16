@@ -219,7 +219,7 @@ public sealed partial class HudOverlayWindow : Window
         WindowingProbe.EmitWindowPositioned(_hwnd, "hud-overlay", "absolute");
     }
 
-    public void KeepOnTop() => TopmostReassert.Apply(_hwnd);
+    public void KeepOnTop() => TopmostReassert.Apply(_hwnd, "hud-overlay");
 
     // ── Fade: public entry points driven by HudOverlayManager ────────────────
 

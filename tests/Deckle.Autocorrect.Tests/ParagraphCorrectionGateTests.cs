@@ -93,14 +93,21 @@ public sealed class ParagraphCorrectionGateTests
     }
 
     [Fact]
-    public void ASettingsFileWrittenBeforeTheSwitchExistedKeepsItOn()
+    public void ASettingsFileWithoutTheSwitchLeavesItOff()
     {
-        var s = JsonSerializer.Deserialize<AutocorrectSettings>(
-            """{"enabled":true,"apps":{"notepad":true}}""",
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
-
-        Assert.True(s.ParagraphCorrection);
+        Assert.False(Load("""{"enabled":true,"apps":{"notepad":true}}""").ParagraphCorrection);
+        Assert.False(new AutocorrectSettings().ParagraphCorrection);
     }
+
+    [Fact]
+    public void ASettingsFileSavedWithTheSwitchOnKeepsItOn()
+    {
+        Assert.True(Load("""{"enabled":true,"paragraphCorrection":true}""").ParagraphCorrection);
+    }
+
+    private static AutocorrectSettings Load(string json) =>
+        JsonSerializer.Deserialize<AutocorrectSettings>(
+            json, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
 
     [Fact]
     public void TheEnginesPerAppDecisionIsTheSettingsOwn()

@@ -68,9 +68,7 @@ public partial class App
                 // localized status text.
                 bool isRecording = _engine.IsRecording;
                 DeckleAppSource.Log.StatusChanged(status, isRecording);
-                // A quit waiting for the work keeps saying so in the tooltip.
-                _tray.UpdateStatus(
-                    _quitPending ? QuitPendingStatus(status) : status, isRecording);
+                _tray.UpdateStatus(isRecording);
                 _lastRecordingState = isRecording;
                 ApplyRecordingStateToWindows(isRecording);
 
@@ -118,12 +116,7 @@ public partial class App
                     progress.IsActive, progress.Fraction, progress.CompletedUtterances);
         }
 
-        // A present module without an engine means speech is not provisioned. A
-        // module absent by choice is not a missing setup: the tooltip stays quiet.
-        string initialStatus = _engine is not null || !context.TranscriptionPresent
-            ? Deckle.Localization.Loc.Get("Status_Ready")
-            : Deckle.Localization.Loc.Get("Feedback_SpeechNotSetUp_Title");
-        _tray.UpdateStatus(initialStatus, isRecording: false);
+        _tray.UpdateStatus(isRecording: false);
 
         // Ambient starts OFF at every boot: the app never starts screen capture
         // and Hue traffic on its own. The observer subscribes after the force-off

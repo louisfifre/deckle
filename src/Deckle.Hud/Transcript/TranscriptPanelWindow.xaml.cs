@@ -238,7 +238,7 @@ public sealed partial class TranscriptPanelWindow : Window
 
     // ── Show / hide (UI thread) ──────────────────────────────────────────────
 
-    public void KeepOnTop() => TopmostReassert.Apply(_hwnd);
+    public void KeepOnTop() => TopmostReassert.Apply(_hwnd, "transcript-panel");
 
     private void ShowFirst()
     {
@@ -370,27 +370,28 @@ public sealed partial class TranscriptPanelWindow : Window
         }
     }
 
-    // Three bullets separated by em spaces: the panel's rendering of a change
-    // of subject (a line of `---`, see TranscriptSubjectBreaks). A glyph, not
-    // words, so it has no entry in the string catalogue.
-    private const string SeparatorGlyphs = "• • •";
+    // Three middle dots, two em spaces apart: the panel's rendering of a
+    // change of subject (a line of `---`, see TranscriptSubjectBreaks). A
+    // glyph, not words, so it has no entry in the string catalogue.
+    private const string SeparatorGlyphs = "·  ·  ·";
 
     // Builds both copies from the text: a text block is one left-aligned
     // paragraph whose lines are Runs joined by LineBreaks (blank lines kept, so
     // the line count is the text's own); a subject break is one centred
-    // paragraph of dots, one line tall. The solid copy dots wear the secondary
-    // text brush; the faded copy's dots keep the inherited gradient. Also
-    // called on a theme change, since a Run's Foreground set in code is not
-    // re-resolved by it.
+    // paragraph of dots, one line tall with half a line of air above and
+    // below, two lines in all, so the height stays whole lines. The solid copy
+    // dots wear the secondary text brush; the faded copy's dots keep the
+    // inherited gradient. Also called on a theme change, since a Run's
+    // Foreground set in code is not re-resolved by it.
     private void ApplyBlocks()
     {
         var blocks = TranscriptSubjectBreaks.Split(_text);
-        FillBlocks(TranscriptText, blocks, SeparatorBrushSource.Foreground);
-        FillBlocks(TranscriptFadeText, blocks, null);
+        FillBlocks(TranscriptText, blocks, SeparatorBrushSource.Foreground, _lineHeightDip);
+        FillBlocks(TranscriptFadeText, blocks, null, _lineHeightDip);
     }
 
     private static void FillBlocks(
-        RichTextBlock target, IReadOnlyList<TranscriptBlock> blocks, Brush? separatorBrush)
+        RichTextBlock target, IReadOnlyList<TranscriptBlock> blocks, Brush? separatorBrush, double lineHeightDip)
     {
         target.Blocks.Clear();
         foreach (TranscriptBlock block in blocks)
@@ -398,6 +399,7 @@ public sealed partial class TranscriptPanelWindow : Window
             var paragraph = new Paragraph { Margin = new Thickness(0) };
             if (block.IsBreak)
             {
+                paragraph.Margin = new Thickness(0, lineHeightDip / 2, 0, lineHeightDip / 2);
                 paragraph.TextAlignment = TextAlignment.Center;
                 var dots = new Run { Text = SeparatorGlyphs };
                 if (separatorBrush is not null) dots.Foreground = separatorBrush;

@@ -14,8 +14,7 @@
          the bridge is asked for the group's lights. -->
     <controls:SettingsExpander x:Name="LightsExpander"
                                x:Uid="AmbientLightsExpander"
-                               Tag="AmbientLightsExpander"
-                               IsExpanded="True">
+                               Tag="AmbientLightsExpander">
         <ProgressRing x:Name="ResolvingRing"
                       Width="20"
                       Height="20"

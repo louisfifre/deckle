@@ -76,13 +76,6 @@ public partial class App
 
     private int _quitStarted;
 
-    // Read by the engine's status handler (App.Startup.Shell.cs) so the tray
-    // tooltip keeps saying that Deckle closes when the work ends.
-    private volatile bool _quitPending;
-
-    private string QuitPendingStatus(string status) =>
-        Deckle.Localization.Loc.Format("Status_QuitPending_Format", status);
-
     // Every path that ends the app arrives here: tray Quit, the three restarts,
     // the update and the data move. Work in flight is finished first (the
     // decision of 2026-11-07): a dictation is stopped as a hotkey release would
@@ -124,13 +117,9 @@ public partial class App
         }
 
         bool wasRecording = engine.IsRecording;
-        _quitPending = true;
         try
         {
-            _tray?.UpdateStatus(
-                QuitPendingStatus(Deckle.Localization.Loc.Get(
-                    wasRecording ? "Status_Recording" : "Status_Transcribing")),
-                isRecording: false);
+            _tray?.UpdateStatus(isRecording: false);
             // The same acknowledgement as the hotkey release: the next engine
             // status only comes after the queued tail is decoded.
             if (wasRecording) _hudWindow?.SwitchToTranscribing();

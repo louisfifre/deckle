@@ -52,6 +52,7 @@ public static partial class NativeMethods
     public const uint WM_ACTIVATE = 0x0006;
     public const int  WA_INACTIVE = 0;
 
+    public const uint GW_HWNDPREV = 3;
     public const uint GW_OWNER = 4;
 
     [DllImport("user32.dll", SetLastError = true)]

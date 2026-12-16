@@ -67,6 +67,8 @@
     <x:String x:Key="Icon.Refresh">&#xE72C;</x:String>
     <x:String x:Key="Icon.OpenExternal">&#xE8A7;</x:String>
     <x:String x:Key="Icon.Cancel">&#xE711;</x:String>
+    <!-- Segoe Fluent "ChevronRight" (E76C): a link that opens something beside. -->
+    <x:String x:Key="Icon.ChevronRight">&#xE76C;</x:String>
 
     <!-- ─── Browser cluster (the panel's button row) ────────────── -->
     <x:String x:Key="Icon.Browser.Back">&#xE72B;</x:String>

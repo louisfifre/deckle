@@ -82,10 +82,7 @@ public partial class App
                 // The tray and the windows leave Recording at the press too:
                 // the microphone closes here, while the next engine status
                 // waits for the drain and can come seconds later.
-                string transcribing = Deckle.Localization.Loc.Get("Status_Transcribing");
-                _tray?.UpdateStatus(
-                    _quitPending ? QuitPendingStatus(transcribing) : transcribing,
-                    isRecording: false);
+                _tray?.UpdateStatus(isRecording: false);
                 _lastRecordingState = false;
                 ApplyRecordingStateToWindows(false);
                 break;

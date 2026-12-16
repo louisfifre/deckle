@@ -10,9 +10,9 @@ public sealed class AutocorrectSettings : IJsonOnDeserialized
     // "Offer to correct a paragraph": Shift+Enter after a paragraph offers its
     // corrected form (the Rewrite module's local model). It is this module that
     // decides when paragraph correction acts, so the switch lives here; it acts
-    // only where autocorrect itself does (ParagraphCorrectionGate). On by
-    // default: until Ollama and its model are there, nothing is offered.
-    public bool ParagraphCorrection { get; set; } = true;
+    // only where autocorrect itself does (ParagraphCorrectionGate). Off by
+    // default: the feature is not ready to offer unasked (2026-12-11).
+    public bool ParagraphCorrection { get; set; }
 
     // Process name (no extension, matched case-insensitively) → corrections on.
     //   absent = never met: never corrected, a candidate for the enrollment prompt.
