@@ -3,12 +3,9 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests.Lexicon;
 
-// The lexicon as the settings file stores it. Version 0.144 wrote a boost
-// strength the settings no longer carry; such a file must keep its words.
 [Trait("Category", "unit")]
 public sealed class LexiconSettingsFileTests
 {
-    // The options the settings service persists with.
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

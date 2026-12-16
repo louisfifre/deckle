@@ -9,13 +9,6 @@ namespace Deckle.Autocorrect.Lab;
 
 public static partial class LexiconBuilder
 {
-    // ── French: Lexique 3.83 ───────────────────────────────────────────────
-    //
-    // The header names the columns; we resolve ortho/freqfilms2/freqlivres by
-    // name so a column reorder upstream cannot silently misread. Per ortho we
-    // sum the film and book frequencies separately across its rows (the same
-    // surface appears once per lemma/POS), then take the max of the two sums —
-    // the more generous of the two registers.
     private static void BuildFrench(string sourcePath, string morphalouPath, string outPath)
     {
         using var reader = new StreamReader(sourcePath, Encoding.UTF8);
@@ -64,15 +57,6 @@ public static partial class LexiconBuilder
             : "        Morphalou source not present — French lexicon is Lexique-only.");
     }
 
-    // Overlays Morphalou inflected forms onto the Lexique map, but ONLY the ones
-    // that bring unambiguous new coverage. A form is added at epsilon iff it is
-    // the SOLE accented candidate of a fold Lexique leaves empty: then a bare
-    // typing has one deterministic restoration the lexical gate fires on. A form
-    // folding onto an EXISTING Lexique fold would demote that fold's clean
-    // gate/dominance restoration into a contested slot the conservative gate
-    // abstains on; a fold carrying TWO Morphalou forms (enlèves vs enlevés) is
-    // genuinely ambiguous, and adding both only makes a slot it abstains on too. Returns the count added, or -1 when no Morphalou source
-    // is present.
     private static int OverlayMorphalou(Dictionary<string, double> french, string morphalouPath)
     {
         if (!File.Exists(morphalouPath))
@@ -82,8 +66,6 @@ public static partial class LexiconBuilder
         foreach (string form in french.Keys)
             lexiqueFolds.Add(AccentFolding.Fold(form));
 
-        // fold → its sole candidate form, or null once a second distinct form
-        // proves the fold ambiguous.
         var byFold = new Dictionary<string, string?>(StringComparer.Ordinal);
         using (var reader = new StreamReader(morphalouPath, Encoding.UTF8))
         {
@@ -99,7 +81,7 @@ public static partial class LexiconBuilder
                 if (byFold.TryGetValue(fold, out string? sole))
                 {
                     if (sole is not null && sole != form)
-                        byFold[fold] = null; // a second distinct form — ambiguous
+                        byFold[fold] = null;
                 }
                 else
                 {

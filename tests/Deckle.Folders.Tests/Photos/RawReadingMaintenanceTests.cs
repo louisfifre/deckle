@@ -2,24 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// For the maintainer, on his own photos: how well the capture data reader
-// reads each format he shoots. The suite's tests run on generated files only,
-// and the raw formats that are not TIFF-based (CR3, RAF, ORF, RW2 headers)
-// cannot be generated in code, so this is where they are checked.
-//
-// It walks the folder named by DECKLE_FOLDERS_RAW_PROBE (sub-folders
-// included), reads every photo the photo tool would list, and prints one line
-// per extension: how many files were read with a date taken, how many were
-// not. It prints no name, no path and no value read in a file, and writes
-// nothing anywhere. A photo whose data reads without a date taken counts as
-// not read: the date is what the renaming and the panel need first.
-//
-// Explicit, and silent without the variable, so it never runs on an ordinary
-// test run, nor in a session that is not the maintainer's:
-//   $env:DECKLE_FOLDERS_RAW_PROBE = '<a folder of RAW photos>'
-//   artifacts\bin\Deckle.Folders.Tests\debug\Deckle.Folders.Tests.exe
-//     -method Deckle.Folders.Tests.RawReadingMaintenanceTests.CountReadsPerExtension
-//     -explicit only -showliveoutput
 [Trait("Category", "maintenance")]
 public sealed class RawReadingMaintenanceTests(ITestOutputHelper output)
 {

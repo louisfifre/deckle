@@ -3,10 +3,6 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Contributions.Tests.Fakes;
 
-// A contribution a test composes by hand. Its windows are inert stand-ins:
-// the host never touches a window's members, it hands the object to the
-// services and to the contribution's own delegates, so identity is all a test
-// needs of one.
 internal sealed class FakeContribution : IContribution
 {
     public required string Id { get; init; }
@@ -35,13 +31,10 @@ internal sealed class FakeContribution : IContribution
         DependsOn = dependsOn,
     };
 
-    // A window object with no WinUI behind it: WinUI cannot be started in a
-    // test process, and the host only passes the window around.
+    // WinUI cannot be started in a test process.
     public static Window NewWindow() =>
         (Window)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Window));
 
-    // Window overrides Equals over its native pointer, which a stand-in lacks:
-    // windows are compared by reference only.
     public static void AssertSame(IEnumerable<Window> expected, IEnumerable<Window> actual)
     {
         Window[] e = expected.ToArray(), a = actual.ToArray();
@@ -49,8 +42,6 @@ internal sealed class FakeContribution : IContribution
         for (int i = 0; i < e.Length; i++) Xunit.Assert.Same(e[i], a[i]);
     }
 
-    // A window that builds a fresh stand-in on each Create, counting its
-    // builds, and records what was shown.
     public sealed class Probe
     {
         public int Created { get; private set; }

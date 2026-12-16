@@ -7,22 +7,11 @@ using Anthropic.Models.Models;
 
 namespace Deckle.Llm;
 
-/// <summary>What a provider answered to the model listing: its model names,
-/// and the exception when it did not answer. An empty list with no failure
-/// is a provider that answered nothing, such as Claude without a key.</summary>
 public readonly record struct ProviderListing(IReadOnlyList<string> Names, Exception? Failure)
 {
     public static readonly ProviderListing Empty = new(Array.Empty<string>(), null);
 }
 
-// ─── The models a provider serves ────────────────────────────────────────────
-//
-// Administration, not generation: the Settings page asks each provider what
-// it can serve so a profile's model box can suggest names instead of asking
-// the user to type one from memory. Each kind has its own listing call. A
-// provider that cannot answer (down, key refused) yields an empty list and
-// the exception that says why: the box stays free text, and the page tells
-// the person which provider is not answering, the way it does for Ollama.
 public static class ProviderModelCatalog
 {
     static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
@@ -43,8 +32,6 @@ public static class ProviderModelCatalog
         }
         catch (Exception ex)
         {
-            // A cancelled listing (the page's own timeout) is a failure like
-            // any other here: the box stays free text either way.
             DeckleLlmSource.Log.ProviderListModelsFailed(provider.Name, ex.GetType().Name, ex.Message);
             return new ProviderListing(Array.Empty<string>(), ex);
         }
@@ -58,8 +45,6 @@ public static class ProviderModelCatalog
         return names;
     }
 
-    // GET /v1/models, the listing every chat-completions server exposes:
-    // { "data": [ { "id": "..." }, ... ] }.
     static async Task<IReadOnlyList<string>> ChatCompletionsAsync(string endpoint, string? apiKey, CancellationToken ct)
     {
         string url = OpenAiCompatibleEngine.NormalizeUrl(endpoint, "models");
@@ -87,8 +72,6 @@ public static class ProviderModelCatalog
         return names;
     }
 
-    // The Models API needs the key; without one the box stays free text and
-    // the key caption in Settings already says so, so it is not a failure.
     static async Task<IReadOnlyList<string>> ClaudeAsync(string? apiKey, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(apiKey)) return Array.Empty<string>();
@@ -103,9 +86,6 @@ public static class ProviderModelCatalog
         }
         catch (AnthropicApiException ex)
         {
-            // Same seam shape as ClaudeEngine: a refusal is an
-            // HttpRequestException carrying the status, so the page reads
-            // "key rejected" from the same code as the rewrite failure card.
             throw new HttpRequestException(ex.Message, inner: ex, statusCode: ex.StatusCode);
         }
     }

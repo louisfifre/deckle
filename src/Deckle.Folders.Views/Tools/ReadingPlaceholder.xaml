@@ -5,11 +5,6 @@
     IsHitTestVisible="False"
     Visibility="Collapsed">
 
-    <!-- What stands in the centre while a folder is read and takes longer than
-         a moment (spec, Window 9): grey shapes where the rows or the tiles will
-         be, in the layout of the display shown, as Sizes' cells are grey until
-         the size comes. Still, with no animation; the items replace them in
-         place. Not announced: a screen reader has nothing to read in them. -->
     <UserControl.Resources>
         <Style x:Key="ShapeStyle" TargetType="Border">
             <Setter Property="CornerRadius" Value="2" />

@@ -3,9 +3,6 @@ using System.Net.Http;
 
 namespace Deckle.Anytype.Tests;
 
-// Stands in for the Anytype backend behind AnytypeV2Client's HttpMessageHandler
-// seam: it answers from a queue and records what reached the wire. The request
-// is copied while it is alive, because the client disposes it after sending.
 internal sealed class FakeV2Handler : HttpMessageHandler
 {
     internal sealed record Seen(
@@ -41,8 +38,6 @@ internal sealed class FakeV2Handler : HttpMessageHandler
         return this;
     }
 
-    // A transport failure in place of an answer, raised as HttpClient raises
-    // it: its own timeout is a TaskCanceledException the caller did not ask for.
     public FakeV2Handler Fail(Exception error)
     {
         _responses.Enqueue(() => throw error);

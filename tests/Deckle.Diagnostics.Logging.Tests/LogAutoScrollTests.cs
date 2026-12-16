@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Logging.Tests;
 
-// The follow-the-end rule of the LogWindow, on scroll observations alone:
-// offset, scrollable height and extent, in DIPs.
 [Trait("Category", "unit")]
 public sealed class LogAutoScrollTests
 {
@@ -41,8 +39,6 @@ public sealed class LogAutoScrollTests
     [Fact]
     public void NewRowsBelowTheViewDoNotPauseIt()
     {
-        // A row lands: the extent grows, the offset stays until the window
-        // scrolls to the new end.
         var scroll = new LogAutoScroll();
         scroll.Observe(1000, 1000, 1500);
 
@@ -53,8 +49,6 @@ public sealed class LogAutoScrollTests
     [Fact]
     public void TheRingDroppingItsOldestRowsDoesNotPauseIt()
     {
-        // The oldest row leaves: the extent shrinks and the offset moves up
-        // with it, which is not the reader scrolling.
         var scroll = new LogAutoScroll();
         scroll.Observe(1000, 1000, 1500);
 

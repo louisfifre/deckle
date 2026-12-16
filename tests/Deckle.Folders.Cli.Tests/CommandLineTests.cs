@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// How the command line is read, and the help it prints.
 [Trait("Category", "unit")]
 public sealed class CommandLineTests
 {

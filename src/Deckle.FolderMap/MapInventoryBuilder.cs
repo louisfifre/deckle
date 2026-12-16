@@ -4,10 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.FolderMap;
 
-// Builds a MapInventory in four passes: walk the folder, recognise each file
-// by MapConventions, follow the @imports of instruction files (an imported
-// file loads with its importer, so it becomes a context file read as often),
-// then read every item's text for its links.
 internal static class MapInventoryBuilder
 {
     private sealed class Draft
@@ -91,8 +87,6 @@ internal static class MapInventoryBuilder
             };
         }
 
-        // Stopped, the person keeps the items found and no links: the links
-        // need every file read, and the person asked not to wait for it.
         List<MapLink> links = [];
         if (!stopped)
         {
@@ -170,9 +164,6 @@ internal static class MapInventoryBuilder
             ? [.. MapLinkReader.Read(text, draft.Kind == MapItemKind.Script, draft.ExpandsImports)]
             : [];
 
-    // An import carries its importer's loading to the target: a file that
-    // CLAUDE.md imports is read at every start by Claude Code, up to
-    // MapConventions.MaxImportHops away from the file that started the chain.
     private static void FollowImports(string root, Dictionary<string, Draft> drafts, Func<string, bool> exists,
         Func<string, MapFileFacts> facts, CancellationToken cancellation)
     {
@@ -209,10 +200,6 @@ internal static class MapInventoryBuilder
                     imported.ImportHops = importer.ImportHops + 1;
                     changed = true;
                 }
-                // Read at start by an agent that expands imports: so is the
-                // target. Read at start only by one that does not (Codex reads
-                // AGENTS.md as plain text): nothing loads the target. Read on
-                // demand: the target comes with it.
                 MapReaders carried = importer.Readers & MapConventions.ImportExpanding;
                 MapLoading loading = importer.Loading switch
                 {
@@ -242,9 +229,6 @@ internal static class MapInventoryBuilder
     private static List<MapLink> ReadLinks(string root, Dictionary<string, Draft> drafts, Dictionary<string, string> fullPaths,
         Func<string, MapFileFacts> facts, CancellationToken cancellation)
     {
-        // How a hit finds its item: by path for files (a skill also by its
-        // folder), by file name for a script written without its folder, by
-        // name for skills and servers.
         var byPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var scriptsByFileName = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var byName = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -259,7 +243,6 @@ internal static class MapInventoryBuilder
             if (d.Kind is MapItemKind.Skill or MapItemKind.McpServer) Add(byName, d.Name, d.Id);
         }
 
-        // The Markdown files inside a skill's folder speak for the skill.
         var documents = new List<(Draft From, MapFileFacts File, List<MapHit> Hits)>();
         foreach (Draft d in drafts.Values.Where(d => d.Facts is not null))
             documents.Add((d, d.Facts!, HitsOf(d)));
@@ -314,14 +297,11 @@ internal static class MapInventoryBuilder
                     case MapHitKind.Name:
                         if (byName.TryGetValue(hit.Value, out List<string>? named))
                             foreach (string n in named) yield return n;
-                        // `scripts/README.md` in code: an item's path, written out.
                         else if (hit.Value.Contains('/') && ItemByPath(hit.Value) is { } written) yield return written;
                         break;
                 }
             }
 
-            // A path is tried from the document's folder, then from the root;
-            // a bare file name links only when one script carries it.
             string? ItemByPath(string raw)
             {
                 foreach (string basis in (string[])[file.Folder, ""])
@@ -381,9 +361,6 @@ internal static class MapInventoryBuilder
             else if (f.Unreadable) skipped.Add(new MapSkip(d.RelativePath, MapSkipReason.Unreadable));
         }
 
-        // Always read: the whole file. Chosen on demand from a description
-        // (skills, subagents, rules that describe themselves): the name and
-        // the description, which sit in the context from the start.
         int? startup = d.Loading switch
         {
             MapLoading.AtSessionStart => tokens,

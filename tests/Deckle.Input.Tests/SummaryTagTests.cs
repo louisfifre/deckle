@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Input.Tests;
 
-// The input rollups are summaries the always-on log keeps: log.jsonl admits a
-// Verbose event only through its tag, so a rollup that loses the tag drops out
-// of the file without any other test noticing.
 [Trait("Category", "observability")]
 public sealed class SummaryTagTests
 {

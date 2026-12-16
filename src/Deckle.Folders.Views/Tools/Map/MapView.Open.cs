@@ -7,22 +7,13 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// Opening an item of the map, as the file tool opens one (ClickToOpen): a
-// click when Windows is set to single click, otherwise a double-click on its
-// row, or Enter on the row selected, hands its file to Windows, which opens it in its default
-// application, as the file tool does with a file (Louis, 2026-12-02: on the
-// map "je ne peux pas l'ouvrir"). A server opens the configuration file that
-// declares it. What Windows could not do is said in the bar above the list.
 internal sealed partial class MapView
 {
     private IFileLauncher _launcher;
 
-    // With one click set in Windows the first click already opened the item:
-    // opening again would start the application twice.
     private void OnRowsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         if (ClickToOpen.IsSingleClick(SingleClickForReview)) return;
-        // Ctrl and Shift keep selecting (spec, "Moving among folders" 9).
         if (ClickToOpen.IsDown(VirtualKey.Control) || ClickToOpen.IsDown(VirtualKey.Shift)) return;
         if (ClickToOpen.IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is MapRow row) _ = OpenAsync(row);
@@ -34,7 +25,6 @@ internal sealed partial class MapView
         TapRow(e.OriginalSource as DependencyObject, (DependencyObject)sender);
     }
 
-    // The row is the source's own, unless the caller (the self-check) names it.
     private void TapRow(DependencyObject? source, DependencyObject items, MapRow? row = null)
     {
         if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
@@ -42,12 +32,8 @@ internal sealed partial class MapView
         if (row is not null) _ = OpenAsync(row);
     }
 
-    // Windows' click mode forced for the walk (null: as Windows is set).
     internal bool? SingleClickForReview { get; set; }
 
-    // A plain click on the selected row, through the handler a click takes,
-    // and through this launcher. False when no row is selected, or its
-    // container is not realized.
     internal bool ClickSelectedForReview(IFileLauncher launcher)
     {
         if (Rows.SelectedItem is not MapRow row) return false;
@@ -69,7 +55,6 @@ internal sealed partial class MapView
 
     private void OnRowsKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        // With several items selected Enter opens none, as in the file tool.
         if (e.Key != VirtualKey.Enter || e.OriginalSource is ButtonBase || SelectedRows() is not [MapRow row]) return;
         _ = OpenAsync(row);
         e.Handled = true;
@@ -94,7 +79,6 @@ internal sealed partial class MapView
         Notice.IsOpen = true;
     }
 
-    // The self-check's Enter on the selected row, through its own launcher.
     internal bool OpenSelectedForReview(IFileLauncher launcher)
     {
         if (Rows.SelectedItem is not MapRow row) return false;

@@ -4,9 +4,6 @@ using Deckle.Shell;
 
 namespace Deckle.Settings;
 
-// Explains what the Start elevated switch could not do: a refused UAC prompt,
-// a failed task, or an old task that starts another exe. The view model holds
-// the issue; this only words it.
 public sealed partial class GeneralPage
 {
     private void WireElevatedStartupInfoBar()

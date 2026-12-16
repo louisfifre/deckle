@@ -1,9 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// rename plan, rename apply: the photos of a folder renamed by the date they
-// were taken (the app's own rule, PhotoRenamer): the plan first, then, only
-// with --confirm, the renaming. Sidecars, marks, descriptions and labels
-// follow each renamed photo.
 internal static class RenameCommands
 {
     public static object Plan(CommandContext context)

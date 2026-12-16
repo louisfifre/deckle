@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// The scale is the promise (Louis, 2026-10-16): seven named steps, 4 to 256,
-// each twice the one before. The numbers are pinned here so a change is a
-// decision and not a slip; every consumer compares against the step by name.
 [Trait("Category", "unit")]
 public sealed class SpacingTests
 {

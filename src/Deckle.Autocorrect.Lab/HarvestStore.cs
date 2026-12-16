@@ -5,16 +5,6 @@ using System.Text.Json;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Encrypted persistence for the observation harvest. Unlike the personal
-// dictionary (plaintext, inspectable by doctrine), the harvest is a raw,
-// higher-volume capture of real typed words, so it is sealed at rest with DPAPI
-// (CurrentUser scope: only this Windows account can decrypt). The file on disk
-// is ciphertext; reads decrypt in memory.
-//
-// Writes are debounced (a burst of typing collapses to one flush) and atomic
-// (temp + Move); a synchronous Flush on stop bounds loss to the debounce
-// window. One writer is assumed; concurrent instances would last-writer-win,
-// never tear the file.
 internal sealed class HarvestStore : IDisposable
 {
     private const int DebounceMs = 1000;
@@ -25,12 +15,12 @@ internal sealed class HarvestStore : IDisposable
     };
 
     private readonly string _path;
-    private readonly object _lock = new();       // guards _data and _dirty
-    private readonly object _flushLock = new();  // serializes overlapping flushes
+    private readonly object _lock = new();
+    private readonly object _flushLock = new();
     private readonly Func<DateTimeOffset> _clock;
     private readonly System.Threading.Timer _debounce;
     private readonly HarvestData _data;
-    private bool _dirty;                          // unsaved mutation pending
+    private bool _dirty;
 
     public HarvestStore(string path, Func<DateTimeOffset>? clock = null)
     {
@@ -86,9 +76,6 @@ internal sealed class HarvestStore : IDisposable
 
     private void Save() => _debounce.Change(DebounceMs, System.Threading.Timeout.Infinite);
 
-    // Writes only when a mutation is unsaved, so a read-only session never
-    // creates or rewrites the file. _flushLock serializes the debounce timer and
-    // the shutdown flush so they never collide on the temp path.
     public void Flush()
     {
         lock (_flushLock)
@@ -106,23 +93,18 @@ internal sealed class HarvestStore : IDisposable
                 byte[] plain = Encoding.UTF8.GetBytes(json);
                 byte[] cipher = ProtectedData.Protect(plain, optionalEntropy: null, DataProtectionScope.CurrentUser);
 
-                // Atomic write: temp then Move, so a kill mid-write never leaves a
-                // truncated (and thus undecryptable) file behind.
                 string tmp = _path + ".tmp";
                 File.WriteAllBytes(tmp, cipher);
                 File.Move(tmp, _path, overwrite: true);
             }
             catch (Exception ex)
             {
-                lock (_lock) _dirty = true; // failed write: let a later flush retry
+                lock (_lock) _dirty = true;
                 Console.Error.WriteLine($"harvest: save failed: {ex.GetType().Name}: {ex.Message}");
             }
         }
     }
 
-    // Reads and decrypts the harvest. A missing, corrupt, or undecryptable file
-    // falls back to an empty harvest — capture simply starts fresh rather than
-    // crashing on a file written under another account or a partial write.
     private static HarvestData Load(string path)
     {
         try

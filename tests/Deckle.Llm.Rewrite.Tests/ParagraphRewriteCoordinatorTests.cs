@@ -29,10 +29,6 @@ public sealed class ParagraphRewriteCoordinatorTests
         Assert.Equal("Ça marche.", observed.Rewritten);
     }
 
-    // A silent outcome cannot be awaited on OfferReady, which never fires. The
-    // coordinator logs one ParagraphOfferSettled line per request whatever
-    // became of it, so the test waits for that line (a positive signal) and
-    // only then checks that no offer went out, instead of sleeping and hoping.
     [Theory]
     [InlineData("Ca marche", "Ca marche", "identity")]
     [InlineData("Ca marche", "Le système fonctionne", "gate_rejected")]
@@ -70,8 +66,6 @@ public sealed class ParagraphRewriteCoordinatorTests
         Assert.False(offered.IsSet);
     }
 
-    // Option B of the trim plan: a proposal has no time limit. The model here
-    // answers after more than the old 3 s limit and the offer still shows.
     [Fact]
     public void ProposalArrivingAfterMoreThanThreeSecondsIsStillOffered()
     {
@@ -93,8 +87,6 @@ public sealed class ParagraphRewriteCoordinatorTests
         Assert.Equal("Ça marche.", observed.Rewritten);
     }
 
-    // Typing again cancels the request in flight: the service sees its token
-    // cancelled, and the answer it gives afterwards is never offered.
     [Fact]
     public void TypingAgainCancelsTheRequestAndNothingIsOffered()
     {
@@ -141,8 +133,6 @@ public sealed class ParagraphRewriteCoordinatorTests
             => new(rewritten, 1, 0, 0, 0, 0, 0);
     }
 
-    // Answers only after a delay, and stops waiting early when its token is
-    // cancelled, as a real engine does: a cancelled call returns no text.
     private sealed class DelayedRewriteService(string rewritten, TimeSpan delay)
         : IRewriteService, IDisposable
     {

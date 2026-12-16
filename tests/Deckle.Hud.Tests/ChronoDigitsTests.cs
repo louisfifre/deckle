@@ -18,8 +18,6 @@ public class ChronoDigitsTests
     [Fact]
     public void DecomposeReturnsExpectedComponentsForMixedDuration()
     {
-        // 1h 23m 45s 670ms: covers minutes above 60, non-zero seconds,
-        // centiseconds = milliseconds / 10 (670ms → 67cs).
         var elapsed = new TimeSpan(0, 1, 23, 45, 670);
 
         var d = ChronoDigits.Decompose(elapsed);
@@ -32,7 +30,6 @@ public class ChronoDigitsTests
     [Fact]
     public void DecomposeWrapsMinutesPastOneHundred()
     {
-        // Keeps the two-digit slot, and the HUD's width, stable for long sessions.
         var elapsed = TimeSpan.FromMinutes(105);
 
         var d = ChronoDigits.Decompose(elapsed);

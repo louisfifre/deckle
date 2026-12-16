@@ -1,27 +1,14 @@
 using System.Runtime.InteropServices;
 
-// Native libraries load from beside the assembly (portaudio.dll) or from
-// System32 (winmm, ole32), never from the current directory or the PATH,
-// where another portaudio.dll could stand.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.System32)]
 
 namespace Deckle.Audio.Internal;
 
-// The P/Invoke surface of portaudio.dll, the one native library the capture
-// goes through. The DLL is built by scripts/setup/build-portaudio.ps1 from a
-// pinned commit and ships in Native/win-x64 beside this module; every struct
-// below mirrors the headers of that commit (include/portaudio.h and
-// include/pa_win_wasapi.h). A struct that drifts from the DLL by one byte
-// makes Pa_OpenStream refuse the stream, so PortAudioInteropTests pins the
-// sizes and offsets.
-//
-// Only the calls the capture uses are declared. Strings come back as UTF-8:
-// the WASAPI host API converts device names with CP_UTF8.
+// Structs must match the pinned PortAudio headers byte for byte or Pa_OpenStream refuses; WASAPI names are UTF-8.
 internal static unsafe partial class PortAudioInterop
 {
     public const string Library = "portaudio";
 
-    // PaErrorCode (portaudio.h): consecutive values from -10000.
     public const int NoError                    = 0;
     public const int NotInitialized             = -10000;
     public const int UnanticipatedHostError     = -9999;
@@ -46,21 +33,12 @@ internal static unsafe partial class PortAudioInterop
 
     public const int NoDevice = -1;
 
-    // PaHostApiTypeId.paWASAPI.
     public const int HostApiWasapi = 13;
 
-    // PaSampleFormat.paFloat32: the only format the capture asks for. The
-    // shared-mode engine mixes in float32 already; in exclusive mode
-    // PortAudio widens the device's integer samples to it, which loses
-    // nothing.
     public const uint SampleFormatFloat32 = 0x00000001;
 
-    // PaStreamFlags.paClipOff: input never clips in PortAudio, but saying so
-    // spares its converter the check.
     public const uint StreamFlagClipOff = 0x00000001;
 
-    // paFramesPerBufferUnspecified: a blocking stream reads whatever the
-    // caller asks; the host API keeps its own period.
     public const uint FramesPerBufferUnspecified = 0;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -99,10 +77,6 @@ internal static unsafe partial class PortAudioInterop
         public void* HostApiSpecificStreamInfo;
     }
 
-    // PaHostErrorInfo: the last error the host API reported. The WASAPI host
-    // API records the HRESULT of every refused call here (LogHostError in
-    // pa_win_wasapi.c), so after a failed open ErrorCode says why Windows
-    // refused, where the PaError alone often says only paInvalidDevice.
     [StructLayout(LayoutKind.Sequential)]
     public struct PaHostErrorInfo
     {
@@ -111,22 +85,12 @@ internal static unsafe partial class PortAudioInterop
         public byte* ErrorText;
     }
 
-    // PaWasapiFlags (pa_win_wasapi.h).
     public const uint WasapiFlagExclusive = 1 << 0;
 
-    // PaWasapiStreamOption.eStreamOptionRaw: asks Windows for the raw
-    // processing mode, without the driver's effects (APOs). PortAudio applies
-    // it through IAudioClient2::SetClientProperties before Initialize; a
-    // device that does not offer raw then refuses Initialize, and the open
-    // fails with paInvalidDevice and AUDCLNT_E_RAW_MODE_UNSUPPORTED as the
-    // host error.
+    // Raw mode on a device without it fails Initialize: paInvalidDevice with host error AUDCLNT_E_RAW_MODE_UNSUPPORTED.
     public const int WasapiStreamOptionNone = 0;
     public const int WasapiStreamOptionRaw  = 1;
 
-    // PaWasapiStreamInfo, as of the pinned commit: 72 bytes on x64. The
-    // trailing passthrough block appeared after v19.7.0 (56 bytes there);
-    // Size must equal the DLL's own sizeof or the open is refused with
-    // paIncompatibleHostApiSpecificStreamInfo.
     [StructLayout(LayoutKind.Sequential)]
     public struct PaWasapiStreamInfo
     {
@@ -170,8 +134,6 @@ internal static unsafe partial class PortAudioInterop
     [LibraryImport(Library)]
     public static partial int Pa_HostApiTypeIdToHostApiIndex(int type);
 
-    // Devices across all host APIs, as the front end counted them at
-    // Pa_Initialize: an index at or past it is refused by Pa_OpenStream.
     [LibraryImport(Library)]
     public static partial int Pa_GetDeviceCount();
 
@@ -207,15 +169,10 @@ internal static unsafe partial class PortAudioInterop
     [LibraryImport(Library)]
     public static partial int Pa_CloseStream(nint stream);
 
-    // Blocks until frames frames are read. The capture never lets it block:
-    // it reads only what Pa_GetStreamReadAvailable reports, so a device that
-    // stops delivering cannot hang the thread past a stop request.
     [LibraryImport(Library)]
     public static partial int Pa_ReadStream(nint stream, void* buffer, uint frames);
 
-    // Frames ready to read without blocking, or a negative PaError when the
-    // device is gone (AUDCLNT_E_DEVICE_INVALIDATED from GetCurrentPadding).
-    // C `signed long`, 32 bits on Windows.
+    // Returns frames readable without blocking, or a negative PaError when the device is gone; C long is 32 bits on Windows.
     [LibraryImport(Library)]
     public static partial int Pa_GetStreamReadAvailable(nint stream);
 
@@ -231,22 +188,12 @@ internal static unsafe partial class PortAudioInterop
         public double SampleRate;
     }
 
-    // Rebuilds the WASAPI device list so a microphone plugged in after
-    // Pa_Initialize appears, and one unplugged disappears. Available because
-    // the DLL is built with PA_WASAPI_MAX_CONST_DEVICE_COUNT; it frees the
-    // previous list, so it runs only while no stream is open.
     [LibraryImport(Library)]
     public static partial int PaWasapi_UpdateDeviceList();
 
-    // The IMMDevice behind a PortAudio device, borrowed (no AddRef): valid
-    // until the next device-list update. Its GetId is the endpoint id Deckle
-    // persists, stable across plugs and reboots, where the PortAudio index
-    // and the friendly name are not.
     [LibraryImport(Library)]
     public static partial int PaWasapi_GetIMMDevice(int device, nint* immDevice);
 
-    // 1 when the device is a loopback capture of an output (what the speakers
-    // play), 0 for a real input, a negative PaError when the index is invalid.
     [LibraryImport(Library)]
     public static partial int PaWasapi_IsLoopback(int device);
 
@@ -255,9 +202,7 @@ internal static unsafe partial class PortAudioInterop
 
     public static string? Utf8(byte* text) => Marshal.PtrToStringUTF8((nint)text);
 
-    // IMMDevice::GetId through the vtable: IUnknown's three slots, then
-    // Activate (3), OpenPropertyStore (4), GetId (5). The string is
-    // CoTaskMem-allocated by the device and freed here.
+    // IMMDevice vtable: 3 IUnknown slots, Activate 3, OpenPropertyStore 4, GetId 5; the id string is CoTaskMem-allocated.
     private const int ImmDevice_GetId = 5;
 
     public static string? EndpointIdOf(nint immDevice)

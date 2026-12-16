@@ -5,26 +5,13 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The lexical gate end to end: the skip chain that protects the literal by
-// default and only corrects on unambiguous evidence. Conservativity is the
-// product — a wrongly corrected valid word is the worst outcome — so most of
-// these assert that a word is LEFT ALONE.
 public class DiacriticsRestorerTests
 {
-    // The shared French fixture (frequencies per million, Lexique scale).
-    // étant/êtant are the synthetic dominance pair: both fold to "etant",
-    // 100 vs 1 clears the 20× ratio.
     private const string FrenchTsv =
         "français\t400\nécole\t200\nélève\t30\nélevé\t25\n" +
         "côte\t60\ncote\t50\nà\t9000\na\t10000\n" +
         "aujourd'hui\t80\ndéjà\t150\nmarché\t90\nmarche\t85\ncafé\t120\n" +
         "étant\t100\nêtant\t1\nvoila\t35\nvoilà\t700\n" +
-        // Rarity-gate fixture. "mais" (valid, 500) hides maïs (3): ratio 0.006,
-        // under the 0.01 floor. "taches" (40) hides tâches (20): ratio 0.5, above.
-        // "cotes" (50) hides côtes (40, kept) and cotés (0.1, dropped). "ete" and
-        // "ca" are NOT valid literals — their slots exercise the fallback
-        // reference (the most frequent lexicon variant): été (500) anchors
-        // against êté (1), ça (9000) against çà (20).
         "mais\t500\nmaïs\t3\ntaches\t40\ntâches\t20\n" +
         "cotes\t50\ncôtes\t40\ncotés\t0.1\nété\t500\nêté\t1\n" +
         "ça\t9000\nçà\t20\n";
@@ -46,8 +33,6 @@ public class DiacriticsRestorerTests
             french, includeEnglish ? English() : null, index,
             context: context, personal: personal, personalVariants: personalVariants);
     }
-
-    // ── Single-candidate lexical gate ──────────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
@@ -98,8 +83,6 @@ public class DiacriticsRestorerTests
         Assert.Equal(CorrectionReason.LexicalGate, d.Reason);
     }
 
-    // ── Literal protection: the guards that leave the word alone ────────────
-
     [Fact]
     [Trait("Category", "unit")]
     public void ValidFrenchFormIsNeverTouched()
@@ -118,7 +101,6 @@ public class DiacriticsRestorerTests
     [Trait("Category", "unit")]
     public void SingleLetterFormIsLeftAlone()
     {
-        // "a" is a valid French form AND below MinWordLength — left alone either way.
         Assert.Null(Restorer().Evaluate("a", []));
     }
 
@@ -126,9 +108,6 @@ public class DiacriticsRestorerTests
     [Trait("Category", "unit")]
     public void ValidEnglishWordIsNeverFrenchified()
     {
-        // The bilingual guard protects a seed English literal even when an
-        // accented French candidate exists. Its frequency is deliberately low:
-        // membership is the contract.
         Assert.Null(Restorer().Evaluate("cafe", []));
     }
 
@@ -172,7 +151,6 @@ public class DiacriticsRestorerTests
     [Trait("Category", "unit")]
     public void AmbiguousPairWithoutDominanceIsLeftAlone()
     {
-        // "eleve" → élève (30) vs élevé (25): ratio 1.2, far under 20, no context.
         Assert.Null(Restorer().Evaluate("eleve", []));
     }
 
@@ -180,7 +158,6 @@ public class DiacriticsRestorerTests
     [Trait("Category", "unit")]
     public void AlreadyAccentedWordIsNeverSecondGuessed()
     {
-        // The user typed the accent deliberately.
         Assert.Null(Restorer().Evaluate("déja", []));
     }
 
@@ -205,8 +182,6 @@ public class DiacriticsRestorerTests
         Assert.Null(Restorer().Evaluate("fooBar", []));
     }
 
-    // ── Frequency dominance ────────────────────────────────────────────────
-
     [Fact]
     [Trait("Category", "unit")]
     public void DominantVariantWinsWithoutContext()
@@ -217,8 +192,6 @@ public class DiacriticsRestorerTests
         Assert.Equal("étant", d!.Replacement);
         Assert.Equal(CorrectionReason.FrequencyDominance, d.Reason);
     }
-
-    // ── Context disambiguation ──────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
@@ -241,8 +214,6 @@ public class DiacriticsRestorerTests
 
         Assert.Equal("bon", ctx.LastPrevious);
     }
-
-    // ── Personal dictionary ─────────────────────────────────────────────────
 
     [Fact]
     [Trait("Category", "unit")]
@@ -275,14 +246,10 @@ public class DiacriticsRestorerTests
         Assert.Equal(CorrectionReason.PersonalWord, d.Reason);
     }
 
-    // ── Miniature end-to-end ────────────────────────────────────────────────
-
     [Fact]
     [Trait("Category", "unit")]
     public void SentenceCorrectsOnlyTheRestorableWord()
     {
-        // « j'ai marche vers l'ecole »: "j'ai"/"vers" are unknown literals (no
-        // variant), "marche" is a valid form, "l'" is an elision token.
         var r = Restorer();
 
         Assert.Null(r.Evaluate("j'ai", []));
@@ -295,8 +262,6 @@ public class DiacriticsRestorerTests
         Assert.Equal("école", ecole!.Replacement);
         Assert.Equal(CorrectionReason.LexicalGate, ecole.Reason);
     }
-
-    // ── Stubs ───────────────────────────────────────────────────────────────
 
     private sealed class StubDisambiguator(string? chosen) : IPairDisambiguator
     {

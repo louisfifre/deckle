@@ -21,8 +21,6 @@ internal interface IBackendListenerOwner
     BackendListenerSnapshot Inspect();
 }
 
-// Positive identity for the fixed Anytype REST endpoint. A health response says
-// what is serving; the TCP owner table says which process performed the bind.
 internal sealed class BackendListenerOwner(int port = 31012) : IBackendListenerOwner
 {
     private const int AddressFamilyInet = 2;

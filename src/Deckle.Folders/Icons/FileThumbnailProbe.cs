@@ -1,8 +1,5 @@
 namespace Deckle.Folders;
 
-// What a thumbnail request needs to know of the file before it asks the
-// shell: whether it still exists, when it was last written (the cache key),
-// and whether its content is on this disk.
 public sealed record FileThumbnailProbe(DateTime LastWriteUtc, bool IsLocal)
 {
     public static FileThumbnailProbe? Read(string path)

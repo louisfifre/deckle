@@ -1,11 +1,3 @@
-//! HEIF, the container behind .heic photos.
-//!
-//! A photo is a list of items (a picture, a tile of a picture, a thumbnail,
-//! the camera's Exif data), each with its bytes somewhere in the file and
-//! properties (size, rotation, colour, decoder configuration) attached. This
-//! reader finds the primary item, the one a viewer shows, and returns its
-//! compressed tiles without decoding any pixel.
-
 mod reader;
 
 use std::path::Path;
@@ -13,59 +5,40 @@ use std::path::Path;
 use crate::{Codec, Error, KeyFrame, Result};
 use reader::{BoxRef, Cursor};
 
-/// The picture an HEIC photo shows, still compressed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeifPicture {
-    /// The size of the whole picture, before rotation (`ispe` of the primary
-    /// item).
     pub width: u32,
     pub height: u32,
-    /// Anticlockwise rotation to apply for display, in degrees: 0, 90, 180 or
-    /// 270 (`irot`).
     pub rotation_degrees: u16,
     pub colour: Option<Colour>,
-    /// The tiles, row by row. A photo stored in one piece is a grid of one row
-    /// and one column.
     pub rows: u32,
     pub columns: u32,
     pub tiles: Vec<KeyFrame>,
 }
 
-/// How the colours of a picture are to be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Colour {
-    /// Colour described by code points (ITU-T H.273): primaries, transfer,
-    /// matrix.
     Nclx { primaries: u16, transfer: u16, matrix: u16, full_range: bool },
-    /// An ICC profile.
     Icc(Vec<u8>),
 }
 
-/// Where the bytes of an item are: pieces ("extents") of the file, or of the
-/// `idat` box, joined in order.
 struct Location {
     item: u32,
-    /// 0: offsets are in the file. 1: offsets are in `idat`.
     method: u16,
-    /// (offset, length) of each extent, the base offset already added.
     extents: Vec<(u64, u64)>,
 }
 
-/// What the `meta` box says of the items.
 struct Meta<'a> {
     offset: u64,
     primary: Option<u32>,
     types: Vec<(u32, [u8; 4])>,
     locations: Vec<Location>,
     idat: Option<BoxRef<'a>>,
-    /// (item, the items it is made of) for each `dimg` reference.
     tiles: Vec<(u32, Vec<u32>)>,
     properties: Vec<BoxRef<'a>>,
-    /// (item, 1-based indexes in `properties`).
     associations: Vec<(u32, Vec<u16>)>,
 }
 
-/// Reads the primary picture of an HEIC photo.
 pub fn primary_picture(bytes: &[u8]) -> Result<HeifPicture> {
     let meta = read_meta(bytes)?;
     let missing = |reason| Error::Malformed { offset: meta.offset, reason };
@@ -79,7 +52,7 @@ pub fn primary_picture(bytes: &[u8]) -> Result<HeifPicture> {
             if grid.u8()? != 0 {
                 return Err(grid.malformed("the grid has a version this reader does not know"));
             }
-            grid.u8()?; // flags: only the size of the output depends on them
+            grid.u8()?;
             let rows = grid.u8()? as u32 + 1;
             let columns = grid.u8()? as u32 + 1;
             let ids = meta
@@ -123,8 +96,6 @@ pub fn primary_picture(bytes: &[u8]) -> Result<HeifPicture> {
     Ok(HeifPicture { width, height, rotation_degrees, colour, rows, columns, tiles })
 }
 
-/// Reads the primary picture of an HEIC file. The whole file is read into
-/// memory: a photo takes a few megabytes.
 pub fn primary_picture_file(path: &Path) -> Result<HeifPicture> {
     primary_picture(&std::fs::read(path)?)
 }
@@ -148,7 +119,6 @@ impl<'a> Meta<'a> {
         self.types.iter().find(|(id, _)| *id == item).map(|(_, kind)| kind)
     }
 
-    /// The first property of `kind` attached to `item`.
     fn property(&self, item: u32, kind: &[u8; 4]) -> Option<BoxRef<'a>> {
         self.associations
             .iter()
@@ -159,7 +129,6 @@ impl<'a> Meta<'a> {
             .copied()
     }
 
-    /// The bytes of an item, and the offset in the file where they start.
     fn item_data(&self, file: &[u8], item: u32) -> Result<(u64, Vec<u8>)> {
         let missing = |reason| Error::Malformed { offset: self.offset, reason };
         let location = self
@@ -201,7 +170,6 @@ impl<'a> Meta<'a> {
         Ok((first, data))
     }
 
-    /// An `hvc1` item as a key frame.
     fn tile(&self, file: &[u8], item: u32) -> Result<KeyFrame> {
         let hvcc = self
             .property(item, b"hvcC")
@@ -211,7 +179,6 @@ impl<'a> Meta<'a> {
     }
 }
 
-/// Checks the file declares an HEIF brand, then reads its `meta` box.
 fn read_meta(file: &[u8]) -> Result<Meta<'_>> {
     let mut top = Cursor::new(file, 0);
     let ftyp = match top.next_box() {
@@ -291,10 +258,9 @@ fn read_iinf(iinf: BoxRef, meta: &mut Meta) -> Result<()> {
     while let Some(infe) = c.next_box()? {
         let mut e = infe.cursor();
         let (version, _) = e.full()?;
-        // Versions 0 and 1 have no item type.
         if &infe.kind == b"infe" && version >= 2 {
             let id = e.id(version >= 3)?;
-            e.u16()?; // item_protection_index
+            e.u16()?;
             meta.types.push((id, e.kind()?));
         }
     }
@@ -313,7 +279,7 @@ fn read_iloc(iloc: BoxRef, meta: &mut Meta) -> Result<()> {
     for _ in 0..count {
         let item = c.id(version >= 2)?;
         let method = if version >= 1 { c.u16()? & 15 } else { 0 };
-        c.u16()?; // data_reference_index: 0, the data is in this file
+        c.u16()?;
         let base = c.uint(base_size)?;
         let mut extents = Vec::new();
         for _ in 0..c.u16()? {
@@ -355,7 +321,6 @@ fn read_ipma(ipma: BoxRef, meta: &mut Meta) -> Result<()> {
         let item = c.id(version != 0)?;
         let mut indexes = Vec::new();
         for _ in 0..c.u8()? {
-            // The top bit says the property is essential: not needed here.
             indexes.push(if flags & 1 != 0 { c.u16()? & 0x7fff } else { (c.u8()? & 0x7f) as u16 });
         }
         meta.associations.push((item, indexes));

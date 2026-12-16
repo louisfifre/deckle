@@ -17,11 +17,6 @@ public sealed class AutocorrectSettingsService
 
     private readonly JsonSettingsStore<AutocorrectSettings> _store;
 
-    // Serializes the read-modify-write of the decision map and the master
-    // switch. Two writers race otherwise — the enrollment toast (fire-and-
-    // forget off the engine thread) and the settings page (UI thread) — and a
-    // plain read-copy-write would lose an update. The engine never takes this
-    // lock: it only reads Current.Apps, and reads the reference atomically.
     private readonly object _writeLock = new();
 
     public AutocorrectSettings Current => _store.Current;
@@ -49,11 +44,6 @@ public sealed class AutocorrectSettingsService
             logError:    DeckleAutocorrectSource.Log.SettingsLoadError);
     }
 
-    // The first run writes the file the language-dependent defaults describe,
-    // so the store then loads it like any saved setting: from then on the file
-    // wins, and a later change of Windows language does not flip the switch
-    // under the person. Returns whether it wrote. A failed write leaves the
-    // store to fall back to its own defaults, as for any unwritable file.
     public static bool SeedIfMissing(string path, IReadOnlySet<string> systemLanguages)
     {
         if (File.Exists(path)) return false;
@@ -74,8 +64,6 @@ public sealed class AutocorrectSettingsService
     public void Flush()                           => _store.Flush();
     public void Reload()                          => _store.Reload();
     public void Replace(AutocorrectSettings next) => _store.Replace(next);
-
-    // ── Decision writes ──────────────────────────────────────────────────
 
     public void SetEnabled(bool enabled)
     {
@@ -106,10 +94,6 @@ public sealed class AutocorrectSettingsService
         }
     }
 
-    /// <summary>
-    /// The effective lexicon is merged at engine build, so the App rebuilds its
-    /// runtime when the resulting EffectiveLexiconKey changes.
-    /// </summary>
     public void SetDomainPackActive(string packId, bool active)
     {
         if (string.IsNullOrEmpty(packId)) return;
@@ -121,10 +105,6 @@ public sealed class AutocorrectSettingsService
         }
     }
 
-    /// <summary>
-    /// Returns the normalized form actually registered, or null when the text
-    /// cannot name a single lexicon form.
-    /// </summary>
     public string? ExcludeWord(string? word)
     {
         string? normalized = AutocorrectSettings.NormalizeExcludedWord(word);
@@ -153,9 +133,6 @@ public sealed class AutocorrectSettingsService
         }
     }
 
-    /// <summary>
-    /// The app returns to "never met" and can be offered enrollment again.
-    /// </summary>
     public void RemoveDecision(string process)
     {
         if (string.IsNullOrEmpty(process)) return;

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The rules that cross the parts, with a terminal that is not one, a reader of
-// folders that answers what the test says and a menu reader that starts no shell.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ProjectsWorkspaceTests : IDisposable
@@ -273,7 +271,6 @@ public sealed class ProjectsWorkspaceTests : IDisposable
         Assert.NotNull(menus.Cached(project.Id));
     }
 
-    // Answers when the test says so, and only if its own token was not cancelled.
     private sealed class GatedMenuReader : IScriptMenuReader
     {
         private readonly TaskCompletionSource<ScriptMenuListing> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);

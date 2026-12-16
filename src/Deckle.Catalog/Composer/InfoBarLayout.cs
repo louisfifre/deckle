@@ -3,15 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Catalog;
 
-// ── InfoBarLayout ─────────────────────────────────────────────────────────────
-//
-// `catalog:InfoBarLayout.CollapseWhenClosed="True"` on an InfoBar collapses
-// it while IsOpen is false. A closed InfoBar takes no height but stays
-// Visible, and a StackPanel's Spacing counts every Visible child: each closed
-// bar between two cards added one 4 px gap, five in a row on the Recording
-// page, which read as a hole in the section (2026-10-14). Visibility follows
-// IsOpen both ways through a property-changed callback, so a bar opened from
-// code or from a bind reappears in the flow.
 public static class InfoBarLayout
 {
     public static readonly DependencyProperty CollapseWhenClosedProperty = DependencyProperty.RegisterAttached(

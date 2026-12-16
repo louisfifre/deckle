@@ -1,13 +1,3 @@
-//! Prints what a Matroska file declares about itself.
-//!
-//!     describe [--tsv] <file.mkv>
-//!
-//! A value the file did not write, and that the format fills in, is shown
-//! with a star: it is what a player applies, not what the file says.
-//!
-//! `--tsv` prints one line per track with tabs between the fields, for a
-//! script that compares this reading with another tool's.
-
 use std::env;
 use std::path::Path;
 use std::process::ExitCode;
@@ -69,10 +59,6 @@ fn print_description(description: &FileDescription) {
     println!("* not written in the file: the value the format gives by default");
 }
 
-/// One line per track: number, kind, format, language, default, forced,
-/// whether each of the last three was written (1) or filled in (0), then
-/// channels, sampling frequency, bit depth, width and height, empty when the
-/// track has none.
 fn print_tab_separated(description: &FileDescription) {
     for track in &description.tracks {
         let number = |value: Option<u64>| value.map(|value| value.to_string()).unwrap_or_default();
@@ -127,8 +113,6 @@ fn details(track: &Track) -> String {
             &format!("{} ch", audio.channels()),
             audio.written_channels.is_none(),
         ));
-        // The output frequency, when written, decides the played one: the
-        // value is filled in only when the file wrote neither.
         parts.push(starred(
             &format!("{} Hz", audio.played_sampling_frequency()),
             audio.output_sampling_frequency.is_none() && audio.written_sampling_frequency.is_none(),

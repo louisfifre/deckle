@@ -15,10 +15,6 @@ internal static class HomeObjectJson
         string name = String(value, "name").Trim();
         if (name.Length > 0 || TypeKey(value) != HomeSchema.Types.Idea) return name;
 
-        // A note-layout object has no name. List/search responses expose its
-        // beginning as snippet, while a detailed read exposes the full body as
-        // markdown. This fallback is only a compact display excerpt: the body
-        // remains the idea and no title is synthesized on the Anytype object.
         string content = String(value, "snippet");
         if (string.IsNullOrWhiteSpace(content)) content = String(value, "markdown");
         if (string.IsNullOrWhiteSpace(content)) return "";
@@ -46,8 +42,6 @@ internal static class HomeObjectJson
         return null;
     }
 
-    // The title is the human name; the immutable identity code lives only in
-    // the `code` property, never in the title.
     public static string Code(JsonObject value)
     {
         JsonObject? property = Property(value, HomeSchema.Properties.Code);
@@ -57,10 +51,6 @@ internal static class HomeObjectJson
                 : "";
     }
 
-    // Anytype's own objects-format properties: the link graph and the audit
-    // trail. They are not domain relations: a reference scan that counts
-    // them makes a todo and its worksite hold each other undeletable
-    // through links/backlinks.
     private static readonly IReadOnlyCollection<string> SystemObjectProperties =
         new HashSet<string>(StringComparer.Ordinal)
         { "links", "backlinks", "creator", "last_modified_by" };
@@ -153,11 +143,6 @@ internal sealed class HomeObjectIndex
                         objects.Add(HomeObjectJson.Unwrap(value));
                 }
 
-            // The next page starts after the rows the server actually served,
-            // not after the limit asked for: a server may cap a page below it,
-            // and a stride of PageLimit would then skip the rows in between.
-            // An empty page ends the loop whatever has_more claims, so a server
-            // that lost its place cannot hold the read forever.
             bool hasMore = root["pagination"]?["has_more"]?.GetValue<bool>() ?? false;
             if (!hasMore || returned == 0) break;
             offset += returned;
@@ -187,10 +172,6 @@ internal sealed class HomeObjectIndex
     public bool ContainsCode(string code) =>
         _objects.Any(value => string.Equals(HomeObjectJson.Code(value), code, StringComparison.OrdinalIgnoreCase));
 
-    // A read (Tolerant) takes the one object a selector partly matches. A write
-    // (Exact) never does: it resolves an id, a code or a name given in full, and
-    // lists the nearest objects by id when only a part matched, so the caller
-    // retries with the id instead of changing an object that was guessed.
     public JsonObject Resolve(string selector, NameMatch match, IReadOnlyCollection<string>? allowedTypes = null)
     {
         if (string.IsNullOrWhiteSpace(selector))
@@ -220,9 +201,6 @@ internal sealed class HomeObjectIndex
         return partial.Length == 1 ? partial[0] : throw Ambiguous(selector, partial);
     }
 
-    // A selector that matches nothing among the allowed types may still name an
-    // object of another type, so the refusal says which types were searched:
-    // the caller then reads "wrong type" instead of "unknown object".
     private static string NotFoundMessage(string selector, IReadOnlyCollection<string>? allowedTypes) =>
         allowedTypes is null
             ? $"Aucun objet Home trouvé pour « {selector} »."

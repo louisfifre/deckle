@@ -6,29 +6,13 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: uBlock Origin's scriptlets, converted by the web engine ──
-//
-// adblock-rust reads uBlock Origin's scriptlets as resources, and current uBO
-// keeps them as ES modules. The conversion Brave does in Node is done here by
-// the JavaScript runtime the browser already has: a web view that is never
-// shown, on the shared environment, with the folder of the modules mapped to a
-// virtual host (Deny: no other origin may read it) and a page of our own in that
-// folder. A fixed script (ubo-converter.js) imports scriptlets.js there and
-// builds the resources; ExecuteScriptAsync does not await a promise, so the
-// script writes its result to a global and this code polls it. Web messages
-// stay off, and every request the view makes that is not for the virtual host
-// is refused. The view is closed at the end.
 public sealed partial class BrowserWindow
 {
-    /// <summary>The virtual host the modules are served from (the self-check's pages use another).</summary>
     internal const string UboHost = "ubo-resources.test";
 
     private const string UboPage = "converter.html";
     private static readonly TimeSpan UboTimeout = TimeSpan.FromSeconds(90);
 
-    /// <summary>Converts the modules found under <paramref name="folder"/> (js/resources/scriptlets.js
-    /// and what it imports) to the engine's resources, as a JSON array; null when it could not.
-    /// Runs on the window's thread, whichever thread calls.</summary>
     public Task<string?> ConvertUboResourcesAsync(string folder)
     {
         var done = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -110,7 +94,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>The resource count and the duration in milliseconds of the last conversion this window made.</summary>
     public (int Resources, long Milliseconds) LastUboConversion { get; private set; }
 
     private static string ReadConverterScript()

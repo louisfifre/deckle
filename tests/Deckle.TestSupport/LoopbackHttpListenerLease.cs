@@ -2,11 +2,6 @@ using System.Net;
 
 namespace Deckle.TestSupport;
 
-/// <summary>
-/// Owns an <see cref="HttpListener"/> bound directly to an available ephemeral
-/// loopback port. Binding is retried without pre-reserving and releasing the port,
-/// so parallel test processes cannot steal it between discovery and use.
-/// </summary>
 public sealed class LoopbackHttpListenerLease : IDisposable
 {
     private const int FirstEphemeralPort = 49152;

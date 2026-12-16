@@ -42,8 +42,6 @@ public sealed class NativeMessageTests
         Assert.Equal(Enum.Parse<NativeLogLevel>(expected), NativeLogLevelNames.Parse(name));
     }
 
-    // A 64-bit handle is a string on the wire; a bare number in a field still
-    // reads, as its raw text, rather than being dropped.
     [Fact]
     public void AFieldThatIsNotAStringKeepsItsRawText()
     {

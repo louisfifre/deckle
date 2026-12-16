@@ -3,15 +3,9 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Pure unit tests on the frozen DevSpace schema map. No I/O: these assert the
-// vocabulary lookups the gestures rely on to translate user-facing names and the
-// space's wire keys. That DevSpace says what the manifest says is held by
-// PmSchemaManifestTests.
 [Trait("Category", "unit")]
 public class DevSpaceTests
 {
-    // ── Priority round-trip ───────────────────────────────────────────────────
-
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -21,7 +15,6 @@ public class DevSpaceTests
     [InlineData(5)]
     public void PriorityKeyForLevelForRoundTripsEveryLevel(int level)
     {
-        // Covers the opaque-id levels (0 and 4) alongside the bare-integer ones.
         string key = DevSpace.Priority.KeyFor(level);
 
         Assert.Equal(level, DevSpace.Priority.LevelFor(key));
@@ -41,8 +34,6 @@ public class DevSpaceTests
         Assert.Null(DevSpace.Priority.LevelFor("not-a-priority-key"));
     }
 
-    // ── Vocabulary Resolve ────────────────────────────────────────────────────
-
     [Fact]
     public void StatusResolveAcceptsExactKeyAndDisplayName()
     {
@@ -58,8 +49,6 @@ public class DevSpaceTests
     [InlineData("en_attente")]
     public void StatusRefusesTheStatesOfTheV5Space(string old)
     {
-        // A finished or abandoned project is archived, not a state; the other
-        // old keys were renamed.
         Assert.Null(DevSpace.Status.Resolve(old));
     }
 
@@ -75,18 +64,13 @@ public class DevSpaceTests
     [Fact]
     public void PriorityResolveAcceptsTheIntegerString()
     {
-        // For Priority the user can pass the bare level digit; "2" maps to the
-        // level-2 wire key.
         Assert.Equal("p_2", DevSpace.Priority.Resolve("2"));
         Assert.Equal("p_2", DevSpace.Priority.Resolve("p_2"));
     }
 
-    // ── ResolveTag on closed vs open vocabularies ─────────────────────────────
-
     [Fact]
     public void ResolveTagOnClosedVocabularyThrowsListingValidOptions()
     {
-        // The listed options are the model-facing affordance.
         var ex = Assert.Throws<ArgumentException>(
             () => DevSpace.ResolveTag(DevSpace.Props.Status, "inexistant"));
 
@@ -97,9 +81,6 @@ public class DevSpaceTests
     [Fact]
     public void ResolveTagOnFreeVocabularyThrowsRatherThanPassingThrough()
     {
-        // « tag » is a free multi_select with no frozen vocabulary. Passing an
-        // arbitrary value through could let the API auto-create an option, so
-        // reaching ResolveTag for it is a routing error.
         Assert.Throws<InvalidOperationException>(
             () => DevSpace.ResolveTag(DevSpace.Props.Tag, "anything-goes"));
     }
@@ -117,8 +98,6 @@ public class DevSpaceTests
     {
         Assert.Equal("production", DevSpace.ResolveTag(DevSpace.Props.TaskType, "Produire"));
     }
-
-    // ── TryResolveProperty: label and raw key ─────────────────────────────────
 
     [Fact]
     public void TryResolvePropertyResolvesByDisplayLabel()
@@ -145,8 +124,6 @@ public class DevSpaceTests
     [Fact]
     public void ChargeAndTimeAreOnePropertyPerType()
     {
-        // A project measures effort; a task measures time. Same label family,
-        // two keys, each on the types that use it.
         Assert.True(DevSpace.TryResolveProperty(DevSpace.Types.Project, "Charge réelle", out string effort, out _));
         Assert.Equal("effort_actual", effort);
 

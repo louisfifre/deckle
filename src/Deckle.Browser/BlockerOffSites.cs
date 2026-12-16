@@ -2,23 +2,14 @@ using System.Text.Json;
 
 namespace Deckle.Browser;
 
-// The sites where the person turned the ad blocker off, from the site settings,
-// because a site broke with it. A site is its registrable domain, so turning it
-// off on www.example.com also covers m.example.com: the same people run both.
-// Kept as a JSON list of domains in a file; a missing or corrupt file is an
-// empty list, never an exception. Nothing here is logged.
 public sealed class BlockerOffSites
 {
     private readonly HashSet<string> _sites = [];
 
     public int Count => _sites.Count;
 
-    /// <summary>Whether the blocker is off for the site of this page address. An address
-    /// that is not http(s) has no site: the blocker stays as it is.</summary>
     public bool IsOff(string pageUrl) => SiteOf(pageUrl) is { } site && _sites.Contains(site);
 
-    /// <summary>Turns the blocker off or back on for the site of this page address.
-    /// False when the address has no site.</summary>
     public bool Set(string pageUrl, bool off)
     {
         if (SiteOf(pageUrl) is not { } site) return false;
@@ -42,8 +33,6 @@ public sealed class BlockerOffSites
 
     public static BlockerOffSites Load(string path) => Load(path, out _);
 
-    // failure names the exception that made an existing list unreadable, so
-    // the window can log it; null when the list was read or did not exist.
     public static BlockerOffSites Load(string path, out string? failure)
     {
         failure = null;

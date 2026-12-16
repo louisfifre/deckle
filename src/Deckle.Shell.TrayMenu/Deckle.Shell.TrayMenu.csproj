@@ -1,9 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Deckle.Shell.TrayMenu</RootNamespace>
-    <!-- WinUI 3 XAML compilation in a class library: required so MenuFlyout
-         theme resources resolve at runtime and the MainResourceMap merges
-         this assembly's PRI into the host process map (cf. WindowsAppSDK#3451). -->
+    <!-- MenuFlyout theme resources and the MainResourceMap PRI merge need XAML compilation in this library (WindowsAppSDK#3451). -->
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
     <EnableMsixTooling>true</EnableMsixTooling>
@@ -21,7 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- TrayMenuPlacement (internal) is unit-tested through this. -->
     <InternalsVisibleTo Include="Deckle.Shell.TrayMenu.Tests" />
   </ItemGroup>
 </Project>

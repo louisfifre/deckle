@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// Which manifests are looked at and how many are listed, on a scratch folder.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ManifestVersionsTests

@@ -5,20 +5,8 @@ using Deckle.Vision;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the added folders' removal and of the states no
-// board draws (spec, Open 33), called last from WalkFoldersAsync, once the
-// folder icons' walk has added the sample's folders. It photographs the pane
-// opened with a folder's remove button shown; a folder that vanished, in the
-// rail and in the opened pane, with its message in the centre; and a folder
-// whose name is too long for the address bar, at the window's minimum width.
-//
-// Everything it adds, deletes or removes lives under the walk's own
-// self-check-sample folder: the folder that vanishes is one it made there a
-// moment before. Removing a folder only forgets its entry; nothing presses a
-// button that opens an application.
 internal static partial class FoldersSelfCheck
 {
-    // The size the window is drawn at, in DIPs.
     private const int FoldersDrawnWidth = 1280;
     private const int FoldersDrawnHeight = 800;
 
@@ -68,8 +56,6 @@ internal static partial class FoldersSelfCheck
         });
         window.HideMoreButtonsForReview();
 
-        // The folder's menu, the same under "..." and at a right click, in the
-        // opened pane and in the pane reduced to icons.
         foreach (bool paneOpen in (bool[])[true, false])
         {
             await Capture(paneOpen ? "folders-menu" : "folders-menu-reduced", async () =>
@@ -84,17 +70,12 @@ internal static partial class FoldersSelfCheck
         }
         window.SetPaneOpenForReview(true);
 
-        // The folder the window stands in goes; the window moves to the one
-        // that takes its place in the pane, and Back no longer leads into it.
         await Capture("folders-removed-current", async () =>
         {
             await window.AddFolderForReviewAsync(documents);
             await window.RemoveFolderForReviewAsync(documents);
             Check(window.CurrentFolderForReview is { } now && !string.Equals(now, documents, StringComparison.OrdinalIgnoreCase),
                 "The window still stands in the removed folder.");
-            // The removed item is out of the pane and the garbage collector
-            // runs right behind: the pane still closes and opens
-            // (FolderPaneBugNotes.md).
             await Task.Delay(60);
             CollectGarbageNow();
             window.SetPaneOpenForReview(false);
@@ -102,8 +83,6 @@ internal static partial class FoldersSelfCheck
         });
         window.SetPaneOpenForReview(false);
 
-        // A folder made for the walk, added, then deleted from the disk: the
-        // window is refreshed as F5 does.
         string samples = Path.GetDirectoryName(sample)!;
         string vanished = Path.Combine(samples, "Dossier disparu");
         await Capture("folder-missing", async () =>
@@ -125,8 +104,6 @@ internal static partial class FoldersSelfCheck
         window.SetPaneOpenForReview(false);
         await window.RemoveFolderForReviewAsync(vanished);
 
-        // A name longer than the field, in the file tool, in the field's full
-        // form.
         string longName = Path.Combine(samples,
             "Un dossier au nom vraiment très long, bien plus long que la barre d'adresse ne peut le montrer");
         await Capture("address-long-name", async () =>
@@ -135,7 +112,6 @@ internal static partial class FoldersSelfCheck
             await window.AddFolderForReviewAsync(longName);
             ResizeFolders(window, LongNameWidth, FoldersDrawnHeight);
             await Task.Delay(400);
-            // The segments show in the full form, where a long one is cut.
             Check(window.OpenAddressFullForReview(), "The address field did not open its full form.");
             await Task.Delay(400);
             Check(window.AddressCutsASegmentForReview, "The long segment of the address bar is not cut.");
@@ -143,9 +119,6 @@ internal static partial class FoldersSelfCheck
         ResizeFolders(window, FoldersDrawnWidth, FoldersDrawnHeight);
     }
 
-    // Narrow enough that the long name does not fit, wide enough for the
-    // drive and the icon to leave it room: the window's narrow layouts are
-    // photographed by their own states.
     private const int LongNameWidth = 1000;
 
     private static void ResizeFolders(FoldersWindow window, int widthDip, int heightDip)

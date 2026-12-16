@@ -1,29 +1,8 @@
-<!--
-    Icons.xaml — Deckle's centralized Segoe Fluent Icons catalog.
-
-    Merged into App.xaml so every page resolves these keys via StaticResource.
-    XAML usage : Glyph="{StaticResource Icon.Microphone}"
-    Inside a markup extension : HeaderIcon="{ui:FontIcon Glyph={StaticResource Icon.Microphone}}"
-    C# usage   : Glyphs.Microphone (kept in sync manually in Deckle.Catalog's
-                 Glyphs.cs).
-
-    Naming convention :
-      - Generic concepts : Icon.<Concept> (PascalCase, single dot)
-      - Clusters         : Icon.<Cluster>.<Item> (Badge, Transport)
-      - Same glyph code may back several semantic keys when the same icon
-        is used in semantically distinct contexts (e.g. E7F4 → Overlay
-        and Model). Each key documents the design intent at its site.
-
-    Adding an icon : declare the key here AND mirror it in Glyphs.cs.
-    Never hardcode &#xE…; outside this file.
--->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ─── Navigation / Section headers ─────────────────────────── -->
     <x:String x:Key="Icon.Home">&#xE80F;</x:String>
-    <!-- Segoe Fluent "Setting" (E713) — the General node of the rail. -->
     <x:String x:Key="Icon.Settings">&#xE713;</x:String>
     <x:String x:Key="Icon.Microphone">&#xE720;</x:String>
     <x:String x:Key="Icon.Speech">&#xF61F;</x:String>
@@ -31,18 +10,12 @@
     <x:String x:Key="Icon.Lightbulb">&#xEA80;</x:String>
     <x:String x:Key="Icon.Trackpad">&#xEFA5;</x:String>
     <x:String x:Key="Icon.Mouse">&#xE962;</x:String>
-    <!-- Segoe Fluent "Spelling" (F87B) — proofing / autocorrect, the Windows
-         icon for spell-check. Not a keyboard: autocorrect is a text-correction
-         concern, not an input-device one. -->
     <x:String x:Key="Icon.Autocorrect">&#xF87B;</x:String>
-    <!-- Segoe Fluent "Game" (E7FC) — the apps and games registry. -->
     <x:String x:Key="Icon.Games">&#xE7FC;</x:String>
-    <!-- Segoe Fluent "DockBottom" (E90E) — the taskbar cover. -->
     <x:String x:Key="Icon.Taskbar">&#xE90E;</x:String>
     <x:String x:Key="Icon.Diagnostics">&#xE9D9;</x:String>
     <x:String x:Key="Icon.Logs">&#xEC7A;</x:String>
 
-    <!-- ─── Common semantic concepts ─────────────────────────────── -->
     <x:String x:Key="Icon.Shortcut">&#xE765;</x:String>
     <x:String x:Key="Icon.Theme">&#xE790;</x:String>
     <x:String x:Key="Icon.Overlay">&#xE7F4;</x:String>
@@ -55,7 +28,6 @@
     <x:String x:Key="Icon.Speaker">&#xE916;</x:String>
     <x:String x:Key="Icon.Latency">&#xE916;</x:String>
 
-    <!-- ─── Common actions ───────────────────────────────────────── -->
     <x:String x:Key="Icon.Reset">&#xE777;</x:String>
     <x:String x:Key="Icon.Search">&#xE721;</x:String>
     <x:String x:Key="Icon.Copy">&#xE8C8;</x:String>
@@ -68,93 +40,60 @@
     <x:String x:Key="Icon.OpenExternal">&#xE8A7;</x:String>
     <x:String x:Key="Icon.Cancel">&#xE711;</x:String>
 
-    <!-- ─── Browser cluster (the panel's button row) ────────────── -->
     <x:String x:Key="Icon.Browser.Back">&#xE72B;</x:String>
     <x:String x:Key="Icon.Browser.Forward">&#xE72A;</x:String>
-    <!-- Segoe Fluent "GlobalNavigationButton" (E700), the pane toggle. -->
     <x:String x:Key="Icon.Browser.Pane">&#xE700;</x:String>
-    <!-- Segoe Fluent "FullScreen" (E740), the full-screen button. -->
     <x:String x:Key="Icon.Browser.FullScreen">&#xE740;</x:String>
-    <!-- Segoe Fluent "Camera" (E722), the capture button. -->
     <x:String x:Key="Icon.Browser.Capture">&#xE722;</x:String>
-    <!-- The site settings button. -->
     <x:String x:Key="Icon.Browser.SiteSettings">&#xE72E;</x:String>
-    <!-- The blocker's state shield. -->
     <x:String x:Key="Icon.Browser.Shield">&#xEA18;</x:String>
-    <!-- A page without its own icon. -->
     <x:String x:Key="Icon.Browser.Globe">&#xE774;</x:String>
-    <!-- The speaker: a tab playing sound, the mute button. -->
     <x:String x:Key="Icon.Browser.Volume">&#xE767;</x:String>
-    <!-- The speaker crossed out: the muted state. -->
     <x:String x:Key="Icon.Browser.Mute">&#xE74F;</x:String>
-    <!-- The plus: a new tab. -->
     <x:String x:Key="Icon.Browser.NewTab">&#xE710;</x:String>
-    <!-- Picture in picture. -->
     <x:String x:Key="Icon.Browser.PictureInPicture">&#xEE49;</x:String>
-    <!-- The downloads button. -->
     <x:String x:Key="Icon.Browser.Downloads">&#xE896;</x:String>
-    <!-- Chevron up: previous match. -->
     <x:String x:Key="Icon.Browser.FindPrevious">&#xE70E;</x:String>
-    <!-- Chevron down: next match. -->
     <x:String x:Key="Icon.Browser.FindNext">&#xE70D;</x:String>
     <x:String x:Key="Icon.Browser.Camera">&#xE722;</x:String>
     <x:String x:Key="Icon.Browser.Microphone">&#xE720;</x:String>
     <x:String x:Key="Icon.Browser.Location">&#xE81D;</x:String>
     <x:String x:Key="Icon.Browser.Notifications">&#xEA8F;</x:String>
     <x:String x:Key="Icon.Browser.Clipboard">&#xE77F;</x:String>
-    <!-- Three dots: a line's more options. -->
     <x:String x:Key="Icon.Browser.More">&#xE712;</x:String>
     <x:String x:Key="Icon.Browser.Reader">&#xE736;</x:String>
 
-    <!-- ─── Transcription specifics ──────────────────────── -->
     <x:String x:Key="Icon.Tokens">&#xE8B2;</x:String>
     <x:String x:Key="Icon.Tuning">&#xE9CA;</x:String>
 
-    <!-- ─── Diagnostics specifics ────────────────────────────────── -->
     <x:String x:Key="Icon.AppLog">&#xE9A4;</x:String>
     <x:String x:Key="Icon.AudioRecording">&#xEFA9;</x:String>
     <x:String x:Key="Icon.VoiceLevel">&#xE993;</x:String>
-    <!-- Segoe Fluent "NewWindow" (E78B) — the windowing-activity log gate:
-         placement / sizing / z-order of every app window. -->
     <x:String x:Key="Icon.Window">&#xE78B;</x:String>
-    <!-- Segoe Fluent "View" (E890), the eye — the tile that opens a live
-         preview beside a settings page. -->
     <x:String x:Key="Icon.Preview">&#xE890;</x:String>
 
-    <!-- ─── Ambient / Hue specifics ──────────────────────────────── -->
     <x:String x:Key="Icon.Bridge">&#xE839;</x:String>
     <x:String x:Key="Icon.Endpoint">&#xE968;</x:String>
     <x:String x:Key="Icon.Link">&#xE71B;</x:String>
     <x:String x:Key="Icon.List">&#xE71D;</x:String>
 
-    <!-- ─── Transport (the Ambient preview's freeze, the browser's media bar) ─────────────── -->
     <x:String x:Key="Icon.Transport.Pause">&#xE769;</x:String>
     <x:String x:Key="Icon.Transport.Play">&#xE768;</x:String>
     <x:String x:Key="Icon.Transport.Previous">&#xE892;</x:String>
     <x:String x:Key="Icon.Transport.Next">&#xE893;</x:String>
 
-    <!-- ─── Badge cluster (HudPalette mirror, MessageKind) ───────── -->
     <x:String x:Key="Icon.Badge.Success">&#xE73E;</x:String>
     <x:String x:Key="Icon.Badge.Critical">&#xE783;</x:String>
     <x:String x:Key="Icon.Badge.Warning">&#xE7BA;</x:String>
     <x:String x:Key="Icon.Badge.Info">&#xE946;</x:String>
 
-    <!-- ─── Mail cluster (Deckle Mail window) ────────────────────── -->
-    <!-- History (E81C): Activity, what was done. -->
     <x:String x:Key="Icon.Mail.Activity">&#xE81C;</x:String>
-    <!-- Attach (E723): the paperclip of a subject carrying a real file. -->
     <x:String x:Key="Icon.Mail.Attachment">&#xE723;</x:String>
     <x:String x:Key="Icon.Mail.Undo">&#xE7A7;</x:String>
     <x:String x:Key="Icon.Mail.Rename">&#xE70F;</x:String>
-    <!-- ChevronRight (E76C): an Activity line that opens its subject. -->
     <x:String x:Key="Icon.Mail.Open">&#xE76C;</x:String>
-    <!-- The outlined circle with an exclamation mark (E783), the problems
-         button: something needs a look, without the alarm of a triangle or
-         the bell of a notification (spec Open 50, the proposal drawn). Same
-         code point as Icon.Badge.Critical, kept apart for its own intent. -->
     <x:String x:Key="Icon.Mail.Problems">&#xE783;</x:String>
     <x:String x:Key="Icon.Mail.Add">&#xE710;</x:String>
-    <!-- Document (E8A5): an attached file's tile. -->
     <x:String x:Key="Icon.Mail.File">&#xE8A5;</x:String>
 
 </ResourceDictionary>

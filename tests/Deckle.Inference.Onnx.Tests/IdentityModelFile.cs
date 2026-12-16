@@ -3,11 +3,6 @@ using System.Text;
 
 namespace Deckle.Inference.Onnx.Tests;
 
-// Writes the smallest valid ONNX model by hand (protobuf wire format): one node from
-// input "x" to output "y", an Identity of a given element type and shape. It lets the
-// session be tested on real graphs without a model file or a Python generator.
-// Field numbers come from onnx.proto (ModelProto, GraphProto, NodeProto,
-// ValueInfoProto, TypeProto.Tensor, TensorShapeProto).
 internal static class IdentityModelFile
 {
     public const int Float = 1;
@@ -15,12 +10,9 @@ internal static class IdentityModelFile
     public const int Int64 = 7;
     public const int Float16 = 10;
 
-    // A dimension is a fixed size, or -1 for a symbolic one named "n".
     public static string Write(int elementType, params int[] dims) =>
         Save(Build("Identity", elementType, dims, elementType, dims));
 
-    // One ConstantOfShape node: "x" is an int64 [1] holding a length, "y" is that many float
-    // zeros. A tiny input makes a large output, so the only large buffer is the runtime's own.
     public static string WriteZerosOfLength() => Save(Build("ConstantOfShape", Int64, [1], Float, [-1]));
 
     private static string Save(byte[] model)

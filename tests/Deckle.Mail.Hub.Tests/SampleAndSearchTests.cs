@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// The sample presents each situation the window must be seen in, and the
-// search finds a mail by its sender, its sentence or its text.
 [Trait("Category", "unit")]
 public sealed class SampleAndSearchTests
 {
@@ -18,8 +16,6 @@ public sealed class SampleAndSearchTests
         Assert.Empty(session.Problems);
     }
 
-    // Frame 2.5: a row the sorting could not read and a row whose sender
-    // failed the checks, both waiting in Triage, each with its mark.
     [Fact]
     public void TheMarksDayHasOneWaitingSubjectOfEachMark()
     {

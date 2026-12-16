@@ -6,10 +6,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Browser.Views;
 
-/// <summary>A button that opens its Flyout, whose state a screen reader can
-/// read: collapsed, or expanded while the flyout shows. WinUI's own button
-/// peer offers no expand-collapse pattern, so Narrator could not tell that the
-/// button opens anything nor whether it is open.</summary>
 public sealed partial class FlyoutButton : Button
 {
     public FlyoutButton()
@@ -46,7 +42,6 @@ public sealed partial class FlyoutButton : Button
 
         public void Collapse() => _owner.Flyout?.Hide();
 
-        // The state change is told to a listening client as the flyout opens and closes.
         private void Watch(FlyoutBase flyout)
         {
             if (ReferenceEquals(_watched, flyout)) return;

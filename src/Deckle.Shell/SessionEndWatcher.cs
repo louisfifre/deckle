@@ -3,18 +3,7 @@ using Deckle.Core;
 
 namespace Deckle.Shell;
 
-// Writes the end of a Windows session (logoff, shutdown, restart) into the log
-// and drains the sinks, so a log that stops there says why.
-//
-// Why a window of its own: WM_QUERYENDSESSION and WM_ENDSESSION are broadcast
-// to top-level windows only, and MessageOnlyHost is message-only, which never
-// receives a broadcast. This one is a hidden WS_POPUP, like the tray's owner
-// window, and sits on the UI thread's pump.
-//
-// It never objects: the answer to the question is always TRUE, so Deckle does
-// not hold the session up. QuitApp is not involved; whether an orderly quit
-// should run at a session end is a separate decision, and until then the flush
-// below is what keeps the last lines.
+// WM_QUERYENDSESSION and WM_ENDSESSION are broadcast to top-level windows only, never to message-only windows.
 public sealed class SessionEndWatcher : IDisposable
 {
     private const string ClassName = "WhispSessionEndWatcher";
@@ -24,14 +13,11 @@ public sealed class SessionEndWatcher : IDisposable
     private readonly ushort _classAtom;
     private readonly IntPtr _hwnd;
 
-    // Held in a field so the GC does not collect it while native code holds
-    // the function pointer.
+    // Keep the delegate in a field: the GC would collect it while native code holds the function pointer.
     private readonly NativeMethods.WndProc _wndProcDelegate;
 
     private bool _disposed;
 
-    // flushSinks drains the log writers within a deadline of its own; it runs
-    // on the UI thread, inside Windows' wait for the answer.
     public SessionEndWatcher(Action flushSinks)
     {
         ArgumentNullException.ThrowIfNull(flushSinks);
@@ -84,15 +70,13 @@ public sealed class SessionEndWatcher : IDisposable
         {
             case SessionEndStep.Asked:
                 DeckleShellSource.Log.SessionEndAsked(signal.Reason, signal.Critical);
-                return (IntPtr)1; // TRUE: Deckle does not hold the session up.
+                return (IntPtr)1;
 
             case SessionEndStep.Ending:
                 DeckleShellSource.Log.SessionEnding(signal.Reason, signal.Critical);
                 try { _flushSinks(); }
                 catch (Exception ex)
                 {
-                    // The window procedure must not throw into native code, and
-                    // the session ends whatever the drain did.
                     DeckleShellSource.Log.SessionEndFlushFailed(ex.GetType().Name, ex.Message);
                 }
                 return IntPtr.Zero;

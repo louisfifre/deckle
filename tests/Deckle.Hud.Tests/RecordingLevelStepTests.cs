@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// How each microphone level sample reaches the recording outline. The
-// Windows "Animation effects" preference only takes the glide away: the
-// outline once stopped answering the microphone altogether when it was off
-// (RecordingOutlineBugNotes.md beside this file).
 [Trait("Category", "unit")]
 public sealed class RecordingLevelStepTests
 {

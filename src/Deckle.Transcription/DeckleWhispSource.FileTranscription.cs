@@ -5,18 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── File transcription ──────────────────────────────────────────────
-    //
-    // The tray-driven path: one selection crosses the shared segmented consumer
-    // and writes one adjacent .txt per usable file. The Media-Foundation decode
-    // detail is logged by the Audio provider; these events carry only engine
-    // lifecycle, paths and content-free counts. index is the file's 1-based
-    // position in its batch and files the batch size, so a reader can follow
-    // a batch file by file.
-
-    // The batch is lasting work: this start and its one end (Completed or
-    // Aborted) travel in the log and share `work_id`. The files of the
-    // batch are the takes TakeStarted and TakeEnded record, one each.
     [Event(EvtFileTranscriptionBatchStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -37,9 +25,6 @@ public sealed partial class DeckleWhispSource
         WriteEvent(EvtFileTranscriptionBatchStartedDetail, files, prepared_capacity);
     }
 
-    // outcome is the batch's TranscriptionOutcome name (None, ClipboardOnly,
-    // SavedToFile): SavedToFile when at least one file was written. Event id
-    // 184 (the Verbose twin that repeated these two values) is retired.
     [Event(EvtFileTranscriptionBatchCompleted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -50,10 +35,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtFileTranscriptionBatchCompleted, work_id, files, outcome);
     }
 
-    // The end of a batch that did not complete. outcome (closed vocabulary):
-    // cancelled | failed. ex_type and ex_message are empty when cancelled; a
-    // failure's full cause is in the PipelineCrashed that precedes it, or, with
-    // empty ex_type, in the WarmupFailed of a prime that stopped the batch.
     [Event(EvtFileTranscriptionBatchAborted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -83,12 +64,6 @@ public sealed partial class DeckleWhispSource
         WriteEvent(EvtFileTranscriptionStartedDetail, index, files, path, bytes);
     }
 
-    // reason (closed vocabulary): model_not_ready (the prime failed or the
-    // model is not loaded), transcription_unavailable (the test inference
-    // failed twice, so the batch stopped on this file), incomplete (an
-    // utterance could not be delivered), exception (the pipeline threw; ex_type
-    // and ex_message carry it). The file is found by index: its name is the
-    // person's own, so it is only in FileTranscriptionStartedDetail (Verbose).
     [Event(EvtFileTranscriptionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -107,7 +82,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtFileTranscriptionEmpty, index, files);
     }
 
-    // The name of the file FileTranscriptionEmpty counted, at Verbose only.
     [Event(EvtFileTranscriptionEmptyDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -118,10 +92,6 @@ public sealed partial class DeckleWhispSource
         WriteEvent(EvtFileTranscriptionEmptyDetail, index, file);
     }
 
-    // action (closed vocabulary): enqueued (a selection joined the queue),
-    // started (the queue handed a batch to the worker), deferred (the engine
-    // was busy, so the queue kept its batches). queued_files is the number of
-    // files still waiting after the action.
     [Event(EvtFileQueueChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -152,11 +122,6 @@ public sealed partial class DeckleWhispSource
         WriteEvent(EvtFileTranscriptionSavedDetail, path, chars);
     }
 
-    // status is the decoder's AudioFileDecodeStatus, or ReadError when the
-    // decoder threw; ex_type and ex_message are empty unless it threw. The file
-    // name is the person's own (it can name who they are or what they discuss),
-    // so it never rides a default-level line: FileDecodeFailedDetail carries it
-    // at Verbose only.
     [Event(EvtFileDecodeFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,

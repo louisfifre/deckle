@@ -42,12 +42,6 @@ public sealed partial class GeneralPage : Page
         LoadAndSync();
     }
 
-    // ── Composed top cards: theme, then the two logon switches ────────────────
-    //
-    // Both compose into TopHost, under no section title (a card or two earns
-    // no heading). Every composer is created before LoadAndSync so its
-    // subscription catches Load()'s PropertyChanged, and held in a field so it
-    // lives as long as the cached page.
     private SettingsComposer? _appearanceComposer;
 
     private void ComposeAppearanceSection()
@@ -56,10 +50,6 @@ public sealed partial class GeneralPage : Page
         _appearanceComposer.Compose(ViewModel.AppearanceSettings);
     }
 
-    // The "start with Windows" and "start elevated" toggles' OS writes and
-    // revert-on-refusal live in the VM setters, so they compose like any
-    // toggle: the composer's subscription reflects the setters' own reverts
-    // and the way each one rides onto the other.
     private SettingsComposer? _startupComposer;
 
     private void ComposeStartupSection()
@@ -68,7 +58,6 @@ public sealed partial class GeneralPage : Page
         _startupComposer.Compose(ViewModel.StartupSettings);
     }
 
-    // ── Composed Updates section ──────────────────────────────────────────────
     private SettingsComposer? _updatesComposer;
 
     private void ComposeUpdatesSection()
@@ -79,7 +68,6 @@ public sealed partial class GeneralPage : Page
         _updatesComposer.Compose(ViewModel.UpdatesSettings);
     }
 
-    // ── Composed Developer section ────────────────────────────────────────────
     private SettingsComposer? _developerComposer;
 
     private void ComposeDeveloperSection()
@@ -90,21 +78,6 @@ public sealed partial class GeneralPage : Page
         _developerComposer.Compose(ViewModel.DeveloperSettings);
     }
 
-    // ── Composed backup Location line ─────────────────────────────────────────
-    //
-    // The "Application data" section holds two composers, this line and the
-    // data folder fold below, so its section reset is gated off both
-    // (GateApplicationDataSection). The line also keeps its own inline reset.
-    //
-    // The line lives in the backup fold's Items, which accepts SettingsCards
-    // only: the SettingsExpander applies its SettingsCard item style to every
-    // item when the fold opens, and a StackPanel host there threw at that
-    // moment (the crash of 2026-10-14 19:09). The composer needs a Panel, so
-    // it composes into a panel of its own, as a fold's child (inFold: a Path
-    // is then the Location line alone, a SettingsCard, where standing alone it
-    // would be a SettingsExpander, which Items refuses), then the cards move
-    // into the fold ahead of the bespoke information card. The composer keeps
-    // driving them: it holds the controls, not the panel.
     private SettingsComposer? _applicationDataComposer;
 
     private void ComposeApplicationDataSection()
@@ -122,11 +95,6 @@ public sealed partial class GeneralPage : Page
         }
     }
 
-    // ── Composed data folder fold ─────────────────────────────────────────────
-    //
-    // Standing alone in its host, the Path renders as the folder fold. Its
-    // "Choose a folder" relays the pick to the VM, which raises
-    // DataFolderMoveRequested; the pre-flight below answers it.
     private SettingsComposer? _dataFolderComposer;
 
     private void ComposeDataFolderSection()
@@ -136,8 +104,6 @@ public sealed partial class GeneralPage : Page
         _dataFolderComposer.Compose(ViewModel.DataFolderSettings);
     }
 
-    // The backup line is composed first, so the data folder composer is still
-    // null on the line's first DirtyChanged and counts as clean until its own.
     private void GateApplicationDataSection()
     {
         ApplicationDataSection.IsResetEnabled =
@@ -145,29 +111,19 @@ public sealed partial class GeneralPage : Page
             (_dataFolderComposer?.IsDirty() ?? false);
     }
 
-    // NavigationCacheMode.Required reuses the page instance — the constructor
-    // and Loaded only fire once. Without this override, navigating away then
-    // back would show stale values, and PushToSettings() (which writes every
-    // value this page shows) would silently overwrite a change made elsewhere,
-    // such as the theme from the tray.
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         LoadAndSync();
     }
 
-    // The composed sections need no sync pass: each composer subscribes to the
-    // VM, so Load()'s PropertyChanged re-syncs their controls.
     private void LoadAndSync()
     {
         ViewModel.Load();
         RefreshVersionCard();
-        // Load() raises no PropertyChanged on a clean profile, so no composer
-        // DirtyChanged fires and this call settles the gate.
         GateResetAll();
     }
 
-    // Unwired SettingsHost hooks (tests, partial hosts) leave a bare version row.
     private void RefreshVersionCard()
     {
         VersionCard.Description = SettingsHost.GetAppVersion?.Invoke() ?? "";
@@ -186,10 +142,6 @@ public sealed partial class GeneralPage : Page
         SettingsHost.StartUpdate?.Invoke();
     }
 
-    // ── Whole-page "Reset all" ────────────────────────────────────────────────
-    //
-    // The header block confirms by itself, with the generic wording: nothing
-    // user-authored is lost here.
     private void GateResetAll()
     {
         Header.IsResetAllEnabled =
@@ -201,9 +153,6 @@ public sealed partial class GeneralPage : Page
             (_developerComposer?.IsDirty() ?? false);
     }
 
-    // The data folder goes last. Its reset is a move back to the default root,
-    // which asks its own confirmation and restarts the app, so every other
-    // value is already back to its default and saved in the root being moved.
     private void ResetAll_Click(object sender, RoutedEventArgs e)
     {
         _appearanceComposer?.ResetAll();
@@ -215,14 +164,6 @@ public sealed partial class GeneralPage : Page
         DeckleSettingsUxSource.Log.SectionReset();
         DeckleSettingsUxSource.Log.SectionResetDetail("General (all)");
     }
-
-    // ── Reset per section ───────────────────────────────────────────────────
-    //
-    // Each value goes back to its default through its own setter, which carries
-    // the side effects (the theme's ApplyTheme in OnThemeChanged, the startup
-    // registry write in OnAutostartEnabledChanged), so a handler only triggers
-    // the reset and logs it. The top cards have no section, so no section
-    // reset: each keeps its own, and Reset all covers them.
 
     private void ResetUpdates_Click(object sender, RoutedEventArgs e)
     {
@@ -238,10 +179,6 @@ public sealed partial class GeneralPage : Page
         DeckleSettingsUxSource.Log.SectionResetDetail("Developer");
     }
 
-    // The same order as Reset all, for the same reason: the backup location
-    // goes back first and is saved, then the data folder's reset starts the
-    // move back to the default root. That move asks its own confirmation and
-    // restarts the app, so the section wheel asks nothing before it.
     private void ResetApplicationData_Click(object sender, RoutedEventArgs e)
     {
         _applicationDataComposer?.ResetAll();
@@ -250,23 +187,10 @@ public sealed partial class GeneralPage : Page
         DeckleSettingsUxSource.Log.SectionResetDetail("ApplicationData");
     }
 
-    // ── Data-root move ──────────────────────────────────────────────────────
-    //
-    // The folder dialog belongs to the Location line (FolderLocationLine); the
-    // page owns the pre-flight only: normalize the pick (a non-empty pick lands
-    // in a Deckle subfolder, so the later cleanup never entangles foreign
-    // files), refuse nesting and same-target, gate on the target drive's free
-    // space, then confirm — the restart makes this a held-until-confirmed
-    // action. The actual move runs in the dedicated relocate process behind
-    // SettingsHost.RelocateDataRoot, which re-checks space authoritatively
-    // before copying.
-
     private async void OnDataFolderMoveRequested(object? sender, string picked)
     {
         if (SettingsHost.RelocateDataRoot is null) return;
 
-        // Transient busy while the size scan runs — a data root can hold
-        // gigabytes across thousands of files. The VM flag greys the line.
         ViewModel.DataFolderMoveInFlight = true;
         try
         {
@@ -289,10 +213,6 @@ public sealed partial class GeneralPage : Page
         string current = System.IO.Path.GetFullPath(AppPaths.UserDataRoot);
         string target  = System.IO.Path.GetFullPath(picked);
 
-        // The default root is the reset's target and is taken as it is: a Deckle
-        // subfolder of it would be another custom root, not the default. If it
-        // still holds files, the nesting check below refuses it like any
-        // occupied folder.
         if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()
             && !PathsEqual(target, current)
             && !PathsEqual(target, AppPaths.DefaultUserDataRoot))
@@ -317,8 +237,6 @@ public sealed partial class GeneralPage : Page
             Exception? lastSkip = null;
             foreach (string file in Directory.EnumerateFiles(current, "*", System.IO.SearchOption.AllDirectories))
             {
-                // A file that vanished or is locked mid-walk only lowers the
-                // estimate; the move itself copies what is really there.
                 try { total += new FileInfo(file).Length; }
                 catch (Exception ex) { skipped++; lastSkip = ex; }
             }
@@ -342,8 +260,6 @@ public sealed partial class GeneralPage : Page
                 Loc.Get("Settings_MoveDataDialog_Title"),
                 Loc.Format("Settings_MoveDataDialog_Content_Format", FormatBytes(required), target),
                 Loc.Get("Settings_MoveDataDialog_PrimaryButton"),
-                // The old folder is deleted and the resident app restarts:
-                // Enter must not trigger that.
                 IsDestructive: true));
         if (!confirmed) return;
 
@@ -380,8 +296,6 @@ public sealed partial class GeneralPage : Page
     {
         try
         {
-            // Going through the SettingsHost hook keeps Deckle.Settings free of
-            // a back-reference to Deckle.exe.
             if (SettingsHost.OpenSetupWizard is null)
             {
                 DeckleSettingsSource.Log.SetupWizardHookNotWired();
@@ -395,11 +309,6 @@ public sealed partial class GeneralPage : Page
             DeckleSettingsSource.Log.SetupWindowOpenFailed(ex.GetType().Name, ex.Message);
         }
     }
-
-    // ── Backup ──────────────────────────────────────────────────────────────
-    //
-    // Restore targets the latest snapshot; older ones stay in the folder,
-    // restorable by hand.
 
     private void CreateBackupButton_Click(object sender, RoutedEventArgs e)
     {
@@ -417,9 +326,6 @@ public sealed partial class GeneralPage : Page
             return;
         }
 
-        // Restoring overwrites the live settings.json with the snapshot, an
-        // irreversible swap, so it goes through the destructive confirmation
-        // (Close is the default button; Enter does nothing).
         bool confirmed = await ConfirmationService.RequestAsync(
             this.XamlRoot,
             new ConfirmationRequest(
@@ -436,11 +342,8 @@ public sealed partial class GeneralPage : Page
         bool ok = SettingsBackupService.RestoreFromBackup(latest.Path);
         if (!ok) return;
 
-        // Other cached pages refill their own VMs on their next OnNavigatedTo.
         ViewModel.Load();
 
-        // Load() runs under the VM's sync guard, which suppresses the theme side
-        // effect, so it is applied here.
         SettingsHost.ApplyTheme?.Invoke(ViewModel.Theme);
     }
 }

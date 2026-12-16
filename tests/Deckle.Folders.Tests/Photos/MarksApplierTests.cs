@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The marks are applied in one step, after a summary: the photos to delete go
-// to the Recycle Bin, kept and unmarked photos do not change (12.6, 12.22).
-// The bin is the IRecycleBin seam, played here by a stand-in that moves files
-// aside, so the step is exercised without the shell.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MarksApplierTests
@@ -214,7 +210,6 @@ public sealed class MarksApplierTests
             outcome.Failures);
     }
 
-    // a kept, b and c to delete, d unmarked; sizes 1000 to 4000 bytes.
     private static (string Shoot, FileMarkStore Marks) Shoot(ScratchFolder scratch)
     {
         string shoot = scratch.Folder("Shoot");
@@ -231,13 +226,10 @@ public sealed class MarksApplierTests
         public string Folder { get; } = folder;
         public string? Refuse { get; init; }
 
-        // The error the shell gave for the refused file.
         public int RefuseWith { get; init; }
 
-        // A file already gone comes back Missing, as the real bin says.
         public bool MissingWhenAbsent { get; init; }
 
-        // Stop pressed once the first photo is done.
         public CancellationTokenSource? CancelAfterFirst { get; init; }
 
         public void Recycle(IReadOnlyList<string> paths, Action<int, RecycleOutcome> onEach, CancellationToken cancel)

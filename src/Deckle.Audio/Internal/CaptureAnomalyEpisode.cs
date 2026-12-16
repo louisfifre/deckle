@@ -7,9 +7,6 @@ internal enum CaptureAnomalyTransition
     Recovered,
 }
 
-// One bounded anomaly episode for one capture run. Repetition contributes to
-// the final technical summary but never re-opens the human timeline after the
-// first warning/recovery pair.
 internal struct CaptureAnomalyEpisode
 {
     private bool _opened;

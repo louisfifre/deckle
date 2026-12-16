@@ -1,8 +1,5 @@
 namespace Deckle.Input;
 
-// Owns the delivery contract shared by the native mouse sources. Hook button
-// signals are queued so the low-level callback stays bounded; Raw Input publishes
-// only when the hook is unavailable. Wheel messages retain their own event path.
 internal sealed class MouseInteractionRouter
 {
     private readonly Action _queuePointer;

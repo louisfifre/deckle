@@ -3,17 +3,8 @@ using System.Text.Json;
 
 namespace Deckle.Browser;
 
-/// <summary>What the media card shows of a page that plays: the title and the
-/// artist (the page's media session, else its own title), the position and the
-/// duration in seconds (zero for a stream with none), whether it is paused,
-/// whether a picture can be shown (a video), whether the page can go to the next
-/// item (a media session handler or the site's own button) and to the previous one
-/// (a media session handler).</summary>
 public sealed record MediaReading(string Title, string Artist, double Position, double Duration, bool Paused, bool HasVideo, bool HasNext, bool HasPrevious = false)
 {
-    /// <summary>The read of the page's media, as a script returns it: the
-    /// JSON text of a string holding an object, or the object itself. Null
-    /// when there is nothing to read (null, not JSON, not an object).</summary>
     public static MediaReading? Parse(string? scriptResult)
     {
         if (string.IsNullOrWhiteSpace(scriptResult)) return null;
@@ -55,10 +46,8 @@ public sealed record MediaReading(string Title, string Artist, double Position, 
             ? v.GetBoolean()
             : fallback;
 
-    /// <summary>How far in, from 0 to 1; zero when the duration is not known.</summary>
     public double Progress => Duration > 0 ? Math.Clamp(Position / Duration, 0, 1) : 0;
 
-    /// <summary>A time as a card shows it: m:ss, or h:mm:ss from an hour.</summary>
     public static string FormatTime(double seconds)
     {
         var t = TimeSpan.FromSeconds(Math.Max(0, double.IsFinite(seconds) ? Math.Floor(seconds) : 0));

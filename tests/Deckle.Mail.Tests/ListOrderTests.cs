@@ -23,7 +23,6 @@ public class ListOrderTests
     [Fact]
     public void TheDateAMailArrivedNeverStandsForADeadline()
     {
-        // Arrived today, it would come before a deadline in December if its arrival counted as one.
         var state = Sorted(
             (To(minutesAgo: 5), MailJudgment.Asks("Facture Infomaniak de novembre disponible")),
             (To(minutesAgo: 900), MailJudgment.Asks("Renouveler l'assurance avant le 20 décembre", On(12, 20))));

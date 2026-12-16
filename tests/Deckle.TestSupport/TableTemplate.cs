@@ -2,19 +2,6 @@ using System.Globalization;
 
 namespace Deckle.TestSupport;
 
-// ── TableTemplate ─────────────────────────────────────────────────────────────
-//
-// Checks that a Verbose template written as a table row keeps its columns in
-// place whatever the values, so that consecutive rows of the same event line
-// up in the LogWindow and in a copied log and compare at a glance.
-//
-// A table row gives each pair a fixed width with the composite-format
-// alignment, "{n,w}": numbers right-aligned so their units line up, words of a
-// closed vocabulary left-aligned ("{n,-w}"). The check formats the template
-// the way DispatchEventListener does (string.Format, invariant culture) once
-// per sample row and compares where each " | " separator falls. The samples
-// are the narrowest and widest values a field takes in practice: a value wider
-// than its column still prints whole and shifts the row, it is never cut.
 public static class TableTemplate
 {
     public static string? Breach(string message, params object?[][] rows)

@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// labels list, mark set, mark list on a temporary data root.
 [Trait("Category", "integration")]
 public sealed class LabelsAndMarkCommandTests
 {

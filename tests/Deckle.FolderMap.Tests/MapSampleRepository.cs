@@ -1,8 +1,5 @@
 namespace Deckle.FolderMap.Tests;
 
-// A small repository written by the test, close to the one boards 12.8a to
-// 12.8c draw: two context files, two skills, two servers, scripts and the
-// standard files, plus what the walk must leave out.
 internal static class MapSampleRepository
 {
     public static void Write(ScratchFolder scratch)

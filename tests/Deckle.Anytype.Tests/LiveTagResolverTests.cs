@@ -4,13 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for LiveTagResolver over the shared FakeAnytypeServer. The
-// library cannot create a tag option: a value resolves to an EXISTING live
-// option or throws, never reaching the wire.
-//
-// The resolver consults the space's live property + options endpoints and does
-// NOT read DevSpace, so « tag » serves as the example property even though it
-// carries no frozen vocabulary in the schema.
 [Trait("Category", "integration")]
 public class LiveTagResolverTests
 {
@@ -81,8 +74,6 @@ public class LiveTagResolverTests
         Assert.Contains("urgent", ex.Message);
     }
 
-    // The server serves fewer rows per page than the 100 the resolver asks
-    // for. The option wanted sits among the rows a limit-sized step would skip.
     const int ServerPageCap = 40;
     const int WantedIndex = 90;
 

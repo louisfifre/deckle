@@ -29,8 +29,6 @@ public sealed class AmbientStartSettingsTests
             started.ChangedSettings(AmbientStartSettings.From(settings)));
     }
 
-    // A zone pick or a per-light brightness is read on every tick, so a
-    // change to one never restarts the run.
     [Fact]
     public void AZonePickDoesNotRestartTheRun()
     {

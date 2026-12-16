@@ -6,28 +6,7 @@
     xmlns:catalog="using:Deckle.Catalog"
     UseSystemFocusVisuals="False">
 
-    <!-- File Explorer's address bar (spec, Window): the path as segments, a
-         chevron after a segment that lists the folders inside it, a click on
-         a segment goes there, a click on the empty part turns the bar into a
-         text field with suggestions.
-
-         What BreadcrumbBar gives is kept: the segments, ItemClicked, and the
-         ellipsis that folds the leftmost segments when the path is too long.
-         What it lacks is built here: its separator is a TextBlock of its
-         template (PART_ChevronTextBlock), not a control, so it cannot open a
-         list. The template's separator glyph is emptied through its
-         lightweight-styling key, and each segment carries a real chevron
-         Button with a MenuFlyout instead.
-
-         The field has two forms (boards 24/11, C1, F1): full at rest, at every
-         width (the drive then the segments, the leftmost folded into the
-         bar's own "..." as the width runs out), and the text field after a
-         click on the empty part. At Home it holds the Home glyph and "Home". The search button sits at the field's right end, in every
-         mode. -->
     <UserControl.Resources>
-        <!-- The separator between the plain parts of the short and full
-             forms: the crumbs' chevron glyph, as text, since nothing in it
-             is clickable. -->
         <Style x:Key="AddressSeparatorStyle" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
             <Setter Property="Text" Value="&#xE76C;" />
@@ -60,8 +39,6 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- The added folder's icon. A click opens the icon picker under
-                 it (12.3); never a right-click (spec, Window). -->
             <Button x:Name="IconButton"
                     Width="28"
                     Height="24"
@@ -72,8 +49,6 @@
                 <catalog:IconChoiceView x:Name="RootIcon" />
             </Button>
 
-            <!-- At Home the same slot holds the Home glyph, which opens
-                 nothing. -->
             <FontIcon x:Name="HomeIcon"
                       Glyph="&#xE80F;"
                       FontSize="16"
@@ -81,8 +56,6 @@
                       VerticalAlignment="Center"
                       Visibility="Collapsed" />
 
-            <!-- The drive, shared by the short and the full forms; plain
-                 text, nothing to click. -->
             <StackPanel x:Name="DrivePrefix"
                         Grid.Column="1"
                         Orientation="Horizontal"
@@ -108,10 +81,6 @@
                 </BreadcrumbBar.Resources>
                 <BreadcrumbBar.ItemTemplate>
                     <DataTemplate x:DataType="local:AddressCrumb">
-                        <!-- A name too long for the bar is cut with an
-                             ellipsis and says itself whole in a tooltip, as
-                             File Explorer's segments do. Its ceiling follows
-                             the bar's width (AddressBar.xaml.cs). -->
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <TextBlock Text="{x:Bind Name}"
                                        VerticalAlignment="Center"
@@ -137,7 +106,6 @@
                 </BreadcrumbBar.ItemTemplate>
             </BreadcrumbBar>
 
-            <!-- Home's only segment: not clickable, no chevron. -->
             <TextBlock x:Name="HomeLabel"
                        Grid.Column="2"
                        Margin="6,0"
@@ -145,7 +113,6 @@
                        Visibility="Collapsed" />
         </Grid>
 
-        <!-- The text mode (12.12b). -->
         <AutoSuggestBox x:Name="PathBox"
                         Visibility="Collapsed"
                         VerticalAlignment="Center"
@@ -155,8 +122,6 @@
                         KeyDown="OnPathKeyDown"
                         LostFocus="OnPathLostFocus" />
 
-        <!-- What the window puts at the field's right end (the search
-             button), outside the modes so it stays in each of them. -->
         <ContentPresenter x:Name="TrailingHost"
                           Grid.Column="1"
                           Margin="0,0,2,0"

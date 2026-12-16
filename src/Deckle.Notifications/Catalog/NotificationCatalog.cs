@@ -6,14 +6,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Notifications;
 
-// Boot-time index of every NotificationDescriptor declared across modules.
-// Owning modules register their descriptors here once; the dispatcher reads
-// the catalogue to validate that a prompt's descriptor is known before routing
-// it. Registration is fail-fast: a malformed or duplicate Id throws at boot
-// rather than surfacing as a silent no-op at show time.
-//
-// A plain lock rather than a concurrent dictionary: registration happens at
-// boot and lookups are rare.
 public sealed class NotificationCatalog
 {
     private readonly object _gate = new();
@@ -26,8 +18,6 @@ public sealed class NotificationCatalog
 
         lock (_gate)
         {
-            // Validate the whole batch before mutating, so a partial batch never
-            // lands: either all of it registers or none of it does.
             foreach (var descriptor in descriptors)
             {
                 if (descriptor is null)
@@ -82,7 +72,6 @@ public sealed class NotificationCatalog
         {
             lock (_gate)
             {
-                // Snapshot so callers iterate a stable view free of the lock.
                 return _byId.Values.ToArray();
             }
         }

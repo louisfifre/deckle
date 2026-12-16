@@ -9,8 +9,6 @@ public sealed class TaskbarCoverSettingsService
         new(() => new TaskbarCoverSettingsService());
     public static TaskbarCoverSettingsService Instance => _instance.Value;
 
-    // Internal so the tests read a settings file through the same options
-    // the store does.
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

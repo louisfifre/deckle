@@ -95,8 +95,6 @@ public sealed class OperationalSinkRoutingTests
 
         try
         {
-            // The dispatcher contains this and opens a sink incident; false
-            // here would keep the log silent with nothing to say why.
             Assert.Throws<InvalidOperationException>(
                 () => sink.Wants(Entry("row", ObservationKind.Operational)));
         }

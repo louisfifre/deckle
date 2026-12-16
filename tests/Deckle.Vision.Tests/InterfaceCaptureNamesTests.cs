@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Vision.Tests;
 
-// The file names and the index are the contract with whoever reads a capture
-// folder: the same page must land under the same name from one capture to the
-// next, and the index must say what each file shows.
 [Trait("Category", "unit")]
 public sealed class InterfaceCaptureNamesTests
 {
@@ -66,7 +63,6 @@ public sealed class InterfaceCaptureNamesTests
         Assert.Equal(1920, page.GetProperty("width").GetInt32());
         Assert.Equal(2880, page.GetProperty("height").GetInt32());
 
-        // A window captured whole has no page.
         Assert.False(root.GetProperty("captures")[1].TryGetProperty("page", out _));
 
         JsonElement failure = root.GetProperty("failures")[0];

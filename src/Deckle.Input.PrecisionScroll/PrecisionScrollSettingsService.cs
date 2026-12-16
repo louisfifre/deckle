@@ -39,8 +39,6 @@ public sealed class PrecisionScrollSettingsService
             logError: DecklePrecisionScrollSource.Log.SettingsLoadError);
     }
 
-    // Runtime consumers react to the in-memory value synchronously. Only the
-    // disk write is debounced, so a toggle or slider never waits on storage.
     public void Save()
     {
         _changed?.Invoke();

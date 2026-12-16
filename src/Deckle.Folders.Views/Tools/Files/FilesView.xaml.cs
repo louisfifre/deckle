@@ -11,55 +11,18 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The file tool's centre, in the display chosen at its bottom right: the
-// list, the large rows or the gallery. A click selects an item and opens the
-// details panel; it never opens the item (spec, Behaviours). A double-click
-// or Enter enters a folder and opens a file in its default application, in
-// every display, as File Explorer does.
-//
-// Several items are selected as in File Explorer (spec, Open 33: Windows'
-// conventions): Ctrl+click, Shift+click, Ctrl+A and Shift+arrows, the
-// controls' own Extended selection. The panel then says how many and what
-// they weigh (SelectionDetails), and Delete sends them all to the Recycle
-// Bin. The window keeps one path across tools (IFoldersToolHost.Select): the
-// last item selected, so another tool shows the one the person last chose.
-//
-// The three displays show the same items (FileRow). Only the shown one holds
-// them, so only its containers are realized: each is a ListView or a GridView,
-// which realizes the items on screen alone, and asks the shell for an item's
-// icon or picture when it realizes its container (FileRow.LoadAsync), off the
-// UI thread behind the icon seam. A folder of thousands of items scrolls as
-// one of ten in each display.
-//
-// This file holds the displays, the selection and the keys; the row actions
-// (FilesView.Actions.cs), the menu and the marks (FilesView.Menu.cs), the
-// panel of a photo (FilesView.Photo.cs), the two cells Sizes adds
-// (FilesView.Measure.cs) and the
-// self-check's hooks (FilesView.Review.cs) each have their partial file.
-//
-// Sizes hosts this view, not a list of its own: it is the same list, with a
-// share column and the size of every folder measured into it, so the two
-// cannot drift (SizesView).
 internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRowOwner
 {
     private readonly IFoldersToolHost _host;
     private FolderPlace? _place;
 
-    // Every item of the folder, and the ones the bar's filters leave, in the
-    // order the bar's sort and grouping give: the order of the controls' items,
-    // so an index of the selection is an index of _rows.
     private readonly List<FileRow> _all = [];
     private ObservableCollection<FileRow> _rows = [];
 
-    // The sections when the items are grouped; null when they are not.
     private ObservableCollection<FileGroup>? _groups;
 
-    // Set while the items are replaced or moved to another display, so the
-    // selection changes a control makes by itself are not taken for the
-    // person's.
     private bool _filling;
 
-    // The item last added to the selection, the path the window keeps.
     private FileRow? _lastSelected;
 
     public FilesView(IFoldersToolHost host, string moduleDirectory, FileMarkQueue marks,
@@ -79,42 +42,26 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         AutomationProperties.SetName(Rows, FoldersText.Get("Display_List"));
         AutomationProperties.SetName(LargeRows, FoldersText.Get("Display_LargeRows"));
         AutomationProperties.SetName(Gallery, FoldersText.Get("Display_Gallery"));
-        // Handled too: the list's scroll viewer handles the pointer it is
-        // pressed with on the empty part below the rows.
         AddHandler(TappedEvent, new TappedEventHandler(OnViewTapped), true);
     }
 
     FrameworkElement IFoldersToolView.Content => this;
 
-    // The content bar is the window's; it tells the view what it decides.
     void IFoldersToolView.ViewOptionsChanged(FolderViewOptions options) => OnBarOptionsChanged();
 
     void IFoldersToolView.DisplayChosen(FileListDisplay display) => ShowDisplay(display);
 
-    // Kept by the view, which the window keeps for the tool's whole life: the
-    // display stays as chosen from one folder to the next, as File Explorer
-    // keeps the last one chosen (spec silent). The bar keeps the sort, the
-    // filters and the grouping the same way.
     internal FileListDisplay Display { get; private set; } = FileListDisplay.List;
 
-    // The folder whose rows the view holds; null while it holds none (before
-    // the first listing, and from the moment another folder's listing is
-    // awaited, when the old rows are taken away).
     private string? _shownFolder;
 
-    // Counts the calls to ShowAsync, so only the latest one hides the bar.
     private int _showCall;
 
     public async Task ShowAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         int call = ++_showCall;
-        // The choice of properties may have changed while this view was not in the window.
         SyncViewProperties();
-        // The bar's View was chosen while another tool was in the centre.
         if (_host.Display != Display) ShowDisplay(_host.Display);
-        // Another folder: the old folder's rows must not stay up while this
-        // one is read. The same folder (Refresh, coming back to the tool)
-        // keeps its rows until the new ones replace them.
         if (_shownFolder is null || !FolderPaths.Comparer.Equals(_shownFolder, place.Path))
         {
             ClearForOtherFolder();
@@ -126,7 +73,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         }
         finally
         {
-            // Also when cancelled or failed; a newer call owns the bar.
             if (call == _showCall) Reading.End();
         }
     }
@@ -161,7 +107,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
     private async Task ShowListingAsync(FolderPlace place, string? selection, CancellationToken cancellation)
     {
         FolderListingResult listing = await Task.Run(() => FolderListing.List(place.Path), cancellation);
-        // Only the self-check sets a gate, to see the read while it lasts.
         if (FilesReview.GateFor(_host) is { } gate) await gate.WaitAsync(cancellation);
         if (cancellation.IsCancellationRequested) return;
         FileMark[] marks = await ReadMarksAsync(place.Path, listing.Entries);
@@ -216,10 +161,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         Message.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // ── Displays ──────────────────────────────────────────────────────────
-
-    // ── Sort, filter and grouping ─────────────────────────────────────────
-
     private void OnBarOptionsChanged()
     {
         List<FileRow> before = SelectedRows();
@@ -239,16 +180,11 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         ShowMessage(_all.Count > 0 && _rows.Count == 0 ? FoldersText.Get("Files_AllHidden") : null);
     }
 
-    // The selection is the same unless the filters took a selected item away,
-    // and then the panel follows what is left.
     private void SelectionAfterArrangement(List<FileRow> before)
     {
         if (before.Count > 0 && before.Any(r => !_rows.Contains(r))) _ = ShowSelectionAsync();
     }
 
-    // Sorts, filters and groups the folder's items by the bar's choices and
-    // gives them to the control, with these of the old selection still there
-    // selected. The caller holds _filling.
     private void ApplyArrangement(ListViewBase items, HashSet<FileRow> selected)
     {
         var byPath = new Dictionary<string, FileRow>(FolderPaths.Comparer);
@@ -257,8 +193,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
             FoldersToolCatalog.Labels);
         _host.SetFilterState(arranged.FamiliesPresent, arranged.Hidden, arranged.LabelsPresent);
 
-        // Grouped by a property, a file with two labels is in two sections: the
-        // rows keep the order shown, a file twice, where the control's indexes read.
         _rows = [.. arranged.Entries.Select(e => byPath[e.Path])];
         ReportMarksInView();
         if (_host.ViewOptions.Group == FileGrouping.None)
@@ -276,7 +210,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
             SelectIndexes(items, [.. Enumerable.Range(0, _rows.Count).Where(i => selected.Contains(_rows[i]))]);
     }
 
-    // A label's section: the label, or "No tags" / "No {property}" for the last one.
     internal static string LabelName(string? label, string? groupPropertyId) =>
         label ?? FoldersText.Format("ContentBar_Group_NoLabel_Format",
             ListColumn.NameOf(groupPropertyId ?? "").ToLower(System.Globalization.CultureInfo.CurrentCulture));
@@ -298,12 +231,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         return FoldersText.Format("ContentBar_Group_Header_Format", name, count);
     }
 
-    // ── Displays ──────────────────────────────────────────────────────────
-
-    // The same folder in another display: the items move to its control with
-    // their whole selection, scrolled to the last item selected, and the
-    // details panel is left as it is, since what is selected has not
-    // changed.
     internal void ShowDisplay(FileListDisplay display)
     {
         _host.SetDisplayShown(display);
@@ -337,9 +264,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         if (hadFocus) to.Focus(FocusState.Programmatic);
     }
 
-    // Selects the items at these indexes, in ascending order, one range per
-    // run of neighbours: Ctrl+A on a folder of thousands is one range, not
-    // thousands of single additions.
     private static void SelectIndexes(ListViewBase items, int[] indexes)
     {
         int start = 0;
@@ -363,11 +287,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         : ReferenceEquals(control, Gallery) ? FileListDisplay.Gallery
         : FileListDisplay.List;
 
-    // ── Icons and pictures ────────────────────────────────────────────────
-
-    // An item asks for what its display draws when the display realizes its
-    // container, and drops it when the container is recycled. The sizes are
-    // the display's image cells in physical pixels.
     private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         if (args.Item is not FileRow row) return;
@@ -401,8 +320,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
 
     private int PixelSize(double dips) => (int)Math.Round(dips * (XamlRoot?.RasterizationScale ?? 1.0));
 
-    // ── Selection and the panel ───────────────────────────────────────────
-
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_filling) return;
@@ -410,8 +327,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         _ = ShowSelectionAsync();
     }
 
-    // The selection of the shown display, in the folder's order. Read from
-    // its ranges of indexes, which Ctrl+A on thousands of items keeps as one.
     private List<FileRow> SelectedRows() =>
         [.. SelectedIndexes(ItemsOf(Display)).Where(i => i < _rows.Count).Select(i => _rows[i]).Distinct()];
 
@@ -420,10 +335,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
             .OrderBy(r => r.FirstIndex)
             .SelectMany(r => Enumerable.Range(r.FirstIndex, (int)r.Length));
 
-    // One item has its own panel; several, the panel of the group, handed to
-    // the window with the last one selected as the path it keeps. An item
-    // that left the selection is no longer the last one: the last in the
-    // folder's order then is.
     private Task ShowSelectionAsync()
     {
         List<FileRow> selected = SelectedRows();
@@ -435,9 +346,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         return Task.CompletedTask;
     }
 
-    // A photo shows the photo tool's panel (spec, Details panel; 12.15); any
-    // other item, its size, date and location (12.1), then what is read of it
-    // (FileDetails). The panel's reading stops when the selection moves on.
     private Task ShowDetailsAsync(FileRow? row)
     {
         ForgetPhotoPanel();
@@ -454,10 +362,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         return Task.CompletedTask;
     }
 
-    // A click on the view's empty part (below the rows, between the tiles, on
-    // the header) clears the selection, as in File Explorer (Louis,
-    // 2026-12-02: "on ne peut pas désélectionner"). A click on an item, a
-    // button, a scroll bar or the bar above the list keeps it.
     private void OnViewTapped(object sender, TappedRoutedEventArgs e) =>
         ClearSelectionUnlessOn(e.OriginalSource as DependencyObject);
 
@@ -471,36 +375,19 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         return true;
     }
 
-    // ── Activation and keys ───────────────────────────────────────────────
-
-    // A double-click on the row's button is two clicks on that button, not a
-    // request to open the row.
     private void OnItemsDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        // With one click set in Windows the first click already opened the
-        // item: opening again would enter the folder twice or start the
-        // application twice.
         if (IsSingleClick()) return;
         if (IsInButton(e.OriginalSource as DependencyObject, (DependencyObject)sender)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is FileRow row) Activate(row);
     }
 
-    // Windows set to "Single-click to open an item" (spec, "Moving among
-    // folders" 7): a plain left click or a touch tap opens the item as a
-    // double-click does. Ctrl+click and Shift+click keep selecting, as does
-    // the keyboard. "Point to select", which Windows pairs with the single
-    // click and which selects on hover, is not built: WinUI has no native
-    // hover-select, and the spec asks only for the open.
     private void OnItemsTapped(object sender, TappedRoutedEventArgs e)
     {
         if (!IsSingleClick()) return;
         TapItem(e.OriginalSource as DependencyObject, (DependencyObject)sender);
     }
 
-    // The row is the source's own, unless the caller (the self-check) names it.
-    // The self-check's click is a plain one by construction: it does not read
-    // the machine's keyboard, where a Ctrl or Shift held by whoever works on
-    // the machine meanwhile would turn it into a selection and open nothing.
     private void TapItem(DependencyObject? source, DependencyObject items, FileRow? row = null)
     {
         if (!ClickToOpen.OpensOnTap(true, source, items, readKeyboard: row is null)) return;
@@ -508,18 +395,8 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         if (row is not null) Activate(row);
     }
 
-    // The click mode Windows is set to; the self-check forces it to see the
-    // single click without changing the machine's setting.
     private bool IsSingleClick() => ClickToOpen.IsSingleClick(SingleClickForReview);
 
-    // Enter opens what is selected; Delete sends it to the Recycle Bin, as in
-    // File Explorer, but Shift+Delete, which Explorer uses to delete for good,
-    // does nothing here: this app never deletes for good. With several items
-    // selected, Delete sends them all, and Enter opens none: File Explorer
-    // would open each, and a key that starts a dozen applications at once is
-    // not one to press by mistake. K and X mark the files selected Keep and
-    // Delete, as in the photo tool, and U clears their mark (no other key of
-    // the window is U). Keys pressed on a row's button are that button's.
     private void OnItemsKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.OriginalSource is ButtonBase) return;
@@ -527,8 +404,6 @@ internal sealed partial class FilesView : UserControl, IFoldersToolView, IFileRo
         if (HandleItemKey(e.Key, modified, IsDown(VirtualKey.Shift))) e.Handled = true;
     }
 
-    // What a key does on the rows selected; true when it was taken. The
-    // self-check presses the keys through here.
     private bool HandleItemKey(VirtualKey key, bool modified, bool shift)
     {
         List<FileRow> selected = SelectedRows();

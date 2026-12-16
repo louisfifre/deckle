@@ -5,13 +5,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The engine and its watcher against a real registry tree, never the key
-// explorer reads: HKCU\Software\Deckle.Tests\<guid>\NotifyIconSettings, handed
-// to the constructor as the root and deleted in Dispose. The snapshot is a real
-// file in a temporary folder.
-//
-// In the observability collection: some tests count the provider's events, and
-// a milestone carries no payload to tell one test's from another's.
 [Trait("Category", "integration")]
 [Collection(TaskbarObservabilityCollection.Name)]
 public sealed class TrayIconPromoterTests : IDisposable
@@ -40,7 +33,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         catch (DirectoryNotFoundException) { }
     }
 
-    // A new promoter over the same snapshot file is a new run of Deckle.
     private TrayIconPromoter Promoter(bool nudge = true)
     {
         var promoter = new TrayIconPromoter(RootPath, nudge, new TraySnapshotStore(SnapshotPath));
@@ -100,8 +92,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal(0u, Assert.Single(new TraySnapshotStore(SnapshotPath).Entries()).Value);
     }
 
-    // Deckle restarted with the setting on: the new run finds the snapshot the
-    // first one took, whose prior values are Windows's, not Deckle's 1.
     [Fact]
     public void ANewRunKeepsTheSnapshotTheFirstRunTook()
     {
@@ -124,8 +114,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.True(WaitUntil(() => ValueOf("late") == TrayIconPromotion.Promoted), "the new icon was not promoted");
     }
 
-    // Explorer writes 0 back when an icon re-registers, or when the user hides
-    // it from Windows Settings: the setting writes 1 again.
     [Fact]
     public void AnIconDemotedWhileWatchingIsPromotedAgain()
     {
@@ -157,8 +145,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Null(ValueOf("late"));
     }
 
-    // The restore comes from the file, so it works for a run that did not take
-    // the snapshot: Deckle was restarted, then the setting turned off.
     [Fact]
     public void ARestoreInANewRunGivesBackWhatTheFirstRunSnapshotted()
     {
@@ -171,8 +157,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal(0u, ValueOf("hidden"));
     }
 
-    // Once the icons are given back the record is spent: the next on starts
-    // from what the registry holds then.
     [Fact]
     public void RestoreForgetsTheSnapshotAndTheNextApplyTakesAFreshOne()
     {
@@ -202,8 +186,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal(0u, ValueOf("late"));
     }
 
-    // Quitting Deckle restores nothing and stops watching (brief B8); the
-    // snapshot waits in its file for the next off.
     [Fact]
     public void DisposeStopsWatchingAndRestoresNothing()
     {
@@ -220,8 +202,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.True(File.Exists(SnapshotPath));
     }
 
-    // An Apply that failed before it could snapshot leaves nothing to tell
-    // old icons from new ones: off must not wipe every icon's value.
     [Fact]
     public void RestoreWithNoSnapshotWritesNothing()
     {
@@ -258,13 +238,9 @@ public sealed class TrayIconPromoterTests : IDisposable
         promoter.Restore();
 
         Assert.Null(promoter.LastOutcome);
-        // Applied, then cleared; the second Apply changed nothing.
         Assert.Equal(2, Volatile.Read(ref changes));
     }
 
-    // The first Apply's watcher died on the missing key, and the next Apply
-    // kept that dead watcher: it answered Applied while no icon added later
-    // was ever promoted.
     [Fact]
     [Trait("Category", "regression")]
     public void AnApplyAfterTheKeyCameBackWatchesAgain()
@@ -280,8 +256,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.True(WaitUntil(() => ValueOf("late") == TrayIconPromotion.Promoted), "the new icon was not promoted");
     }
 
-    // The key deleted under a running watcher ends its thread; the promoter
-    // starts another instead of leaving the outcome Applied over a dead thread.
     [Fact]
     [Trait("Category", "regression")]
     public void AWatcherThatStopsOnItsOwnIsRestarted()
@@ -308,10 +282,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal([TrayIconPromotion.ValueName], icon.GetValueNames());
     }
 
-    // Deckle's own write signals the watcher; the pass that follows must find
-    // nothing to write, with or without the nudge. The brief asks for one idle
-    // minute; a loop would turn every 200 ms debounce, so a few seconds of
-    // silence already rule it out without a minute-long test.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -331,8 +301,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal(afterCatchUp, WatcherWrites(listener));
     }
 
-    // Started when the promoter takes hold, Stopped when a restore gives the
-    // icons back: the pair a reader of the log pairs on.
     [Fact]
     [Trait("Category", "observability")]
     public void ARunBracketsItsHoldWithAStartAndAStop()
@@ -352,7 +320,6 @@ public sealed class TrayIconPromoterTests : IDisposable
         Assert.Equal([DeckleShellTaskbarSource.EvtTrayPromotionStarted, DeckleShellTaskbarSource.EvtTrayPromotionStopped], milestones);
     }
 
-    // One Warning for a run of failed passes, closed by one recovery.
     [Fact]
     [Trait("Category", "observability")]
     public void AFailingRunIsOneIncidentClosedByOneRecovery()
@@ -375,6 +342,5 @@ public sealed class TrayIconPromoterTests : IDisposable
             e.EventId == DeckleShellTaskbarSource.EvtTrayIconsPromotedDetail
             && Equals(e.Payload?[0], "watcher"));
 
-    // Long enough for a signal to go through the debounce and its pass.
     private static TimeSpan AWatcherTurn() => NotifyIconSettingsWatcher.Debounce * 2 + TimeSpan.FromMilliseconds(300);
 }

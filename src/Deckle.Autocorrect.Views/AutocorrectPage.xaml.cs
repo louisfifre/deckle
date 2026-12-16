@@ -9,12 +9,6 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Autocorrect.Views;
 
-// Settings page for the Autocorrect module — the family's landing surface.
-// Resolved by the Settings NavigationView via the item Tag
-// "Deckle.Autocorrect.Views.AutocorrectPage, Deckle.Autocorrect.Views".
-//
-// Persisted state binds through AutocorrectViewModel — auto-save on every
-// change, no OK/Cancel.
 public sealed partial class AutocorrectPage : Page
 {
     public AutocorrectViewModel ViewModel { get; } = new();
@@ -34,8 +28,6 @@ public sealed partial class AutocorrectPage : Page
         RefreshExclusionsVisibility();
     }
 
-    // The composer subscribes to the ViewModel, so the composed toggles reflect
-    // Load() and their inline reset with no code-behind sync.
     private void ComposeSettings()
     {
         _settingsComposer = new SettingsComposer(MasterHost, ViewModel);
@@ -48,8 +40,6 @@ public sealed partial class AutocorrectPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        // The master switch is also flipped from the tray menu: re-pull so a
-        // page that sat cached reflects the live model.
         ViewModel.Load();
         RefreshExclusionsVisibility();
         DeclaredWordsCard.Visibility = AutocorrectSettingsModule.TranscriptionLexiconPresent
@@ -76,7 +66,6 @@ public sealed partial class AutocorrectPage : Page
             SettingsNavigation.GoToPage?.Invoke(tag);
     }
 
-    // Raised on the probing thread.
     private void OnParagraphSetupChanged()
     {
         if (DispatcherQueue.HasThreadAccess) RefreshParagraphSection();
@@ -104,12 +93,6 @@ public sealed partial class AutocorrectPage : Page
         ParagraphBar.IsOpen = ParagraphCorrectionSection.BarIsShown(ViewModel.ParagraphCorrection, setup);
     }
 
-    // ── No whole-page "Reset all" ─────────────────────────────────────────────
-    //
-    // The composed settings are the master switch and the paragraph switch, each
-    // with its own reset, and a reset never turns a feature on or off
-    // (2026-11-07); the excluded-words register is a list the user authors, not a
-    // setting with a default. The header carries no Reset all button.
     private void OnExclusionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         => RefreshExclusionsVisibility();
 
@@ -124,9 +107,6 @@ public sealed partial class AutocorrectPage : Page
             RefreshParagraphSection();
     }
 
-    // Enter excludes what is in the box — the gesture the keyboard expects from
-    // a field with an adjacent add button. The command owns the empty case, so
-    // there is nothing to validate here.
     private void ExclusionBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != Windows.System.VirtualKey.Enter) return;
@@ -134,8 +114,6 @@ public sealed partial class AutocorrectPage : Page
         ViewModel.ExcludeWordCommand.Execute(null);
     }
 
-    // Mask-never-grey: with the master off the whole exclusion section is
-    // collapsed — a declined feature hides its dependents, it does not grey them.
     private void RefreshExclusionsVisibility()
     {
         ExclusionsSection.Visibility =

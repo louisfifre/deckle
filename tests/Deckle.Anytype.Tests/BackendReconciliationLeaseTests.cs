@@ -24,8 +24,6 @@ public sealed class BackendReconciliationLeaseTests
             var abandoned = new Mutex(false, name, options);
             abandoned.WaitOne();
             owned.Set();
-            // Intentionally neither release nor dispose. Thread termination is
-            // the crash boundary the production lease must recover from.
         });
         thread.Start();
         owned.Wait(Ct);

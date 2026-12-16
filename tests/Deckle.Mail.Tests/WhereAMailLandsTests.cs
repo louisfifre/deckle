@@ -45,7 +45,6 @@ public class WhereAMailLandsTests
     [Fact]
     public void TheSetAsideCountCountsTheMailsTheSortingSetAside()
     {
-        // A mail that asked, then a reply that sets its subject aside: one mail was set aside.
         var request = To(minutesAgo: 60);
         var reply = To(minutesAgo: 10) with { InReplyTo = request.Id };
         var state = Sorted(
@@ -92,7 +91,6 @@ public class WhereAMailLandsTests
     [Fact]
     public void AnUnverifiedSenderShowsItsAddressInPlaceOfTheNameItGaveItself()
     {
-        // The grey line of an opened subject reads Subject.ShownSender; both senders call themselves « Service ».
         var verified = To(from: "banque@example.com");
         var unverified = To(from: "banque@example.com") with { SenderVerified = false };
         var state = Sorted(

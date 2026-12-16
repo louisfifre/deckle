@@ -17,26 +17,6 @@ using WinRT.Interop;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window ──────────────────────────────────────────────────────────
-//
-// Zen's layout: a panel on the left (the button row, the address field, the
-// pinned grid, the tabs, and at its foot the settings), the web page as a card
-// with rounded corners on the right, all on Mica. There is no title bar of its
-// own: the button row stands in for it and the caption buttons sit at the top
-// right, above the page.
-//
-// The panel is a NavigationView whose pane slots hold our own controls, given
-// the common pane behaviour (NavigationPane: open, rail, narrow).
-//
-// What the panel lists is a BrowserSession (the domain: pinned sites, tabs,
-// the selection); each of its items is a PanelItem, which also keeps the item's
-// WebView2. All the web views are children of one grid inside the page card,
-// share ONE environment, and only the selected one is visible. An item gets
-// its web view when it is first selected, never ahead: at startup every item
-// is an entry with its cached icon and title. A hidden page is suspended
-// unless it plays sound.
-//
-// Nothing a person visits is logged: no address, no title, no domain.
 public sealed partial class BrowserWindow : Window
 {
     private const string WindowKey = "browser";
@@ -66,27 +46,18 @@ public sealed partial class BrowserWindow : Window
     private int _syncing;
     private int _completedNavigations;
 
-    // One environment for the process, created on first use over the module's
-    // own user data folder.
     private static Task<CoreWebView2Environment>? _environmentTask;
 
-    // Bumped each time the environment is made again after the browser process
-    // failed: a web view of an older generation is dead.
     private static int _environmentGeneration = 1;
 
     public BrowserWindow() : this(false)
     {
     }
 
-    /// <summary>A private window (Ctrl+Shift+N): its web views run in the
-    /// engine's in-private mode, it has no pinned sites, and it loads and saves
-    /// no session.</summary>
     public BrowserWindow(bool isPrivate) : this(isPrivate, null)
     {
     }
 
-    /// <summary>An app's window: the site at <paramref name="appAddress"/>
-    /// alone, without the panel (BrowserWindow.WebApp).</summary>
     public BrowserWindow(Uri appAddress) : this(false, appAddress)
     {
     }
@@ -98,10 +69,6 @@ public sealed partial class BrowserWindow : Window
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
 
-        // The button row stands in for the title bar; the caption buttons stay
-        // at the top right, over the page area. An app's window has no panel,
-        // so it keeps Windows' own title bar: the page's title and the app's
-        // icon, a bar that can be grabbed.
         if (_app is null)
         {
             ExtendsContentIntoTitleBar = true;
@@ -116,8 +83,6 @@ public sealed partial class BrowserWindow : Window
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
         Title = _app is null ? BrowserText.Get("Window_Title") : SiteName.Display(_app);
 
-        // Window sizes are PHYSICAL pixels: scale the intended DIPs, clamped to
-        // the work area.
         double dpiScale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
         var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(
@@ -139,8 +104,6 @@ public sealed partial class BrowserWindow : Window
         string? icoPath = _app is not null && File.Exists(AppIconPath) ? AppIconPath : IconAssets.ResolvePath(false);
         if (icoPath is not null) AppWindow.SetIcon(icoPath);
 
-        // The ad blocker's engine is built on a background thread, once. An
-        // app's window leaves the browser's converter in place.
         if (_app is null || BrowserAdblock.Converter is null) BrowserAdblock.Converter = ConvertUboResourcesAsync;
         BrowserAdblock.Start();
         BrowserActivity.Start(DispatcherQueue);
@@ -151,8 +114,6 @@ public sealed partial class BrowserWindow : Window
         PanelRoot.Loaded += (_, _) => FitPanelHeight();
         ApplyPaneState();
 
-        // The session: what was kept, or one empty tab; an app's window has
-        // its site alone, and keeps no session.
         bool sessionSetAside = false;
         _session = KeepsSession ? SessionStore.Load(_sessionPath, out sessionSetAside) : new BrowserSession();
         Nav.OpenPaneLength = _session.PanelWidth;
@@ -170,7 +131,6 @@ public sealed partial class BrowserWindow : Window
         PinnedGrid.ItemsSource = _pinnedItems;
         TabList.ItemsSource = _tabItems;
 
-        // Saved 500 ms after the last change, and once more at the close.
         _saveTimer = DispatcherQueue.CreateTimer();
         _saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         _saveTimer.IsRepeating = false;
@@ -181,9 +141,6 @@ public sealed partial class BrowserWindow : Window
             _saveTimer.Start();
         };
 
-        // The pages visited, for the address field's suggestions: kept apart
-        // from the session, saved 2 s after the last change; a private window
-        // keeps none.
         _history = KeepsSession ? HistoryStore.Load(_historyPath) : new History();
         _engines = _app is null ? SearchEnginesStore.Load(EnginesPath) : new SearchEngines();
         _settings = _app is null ? BrowserSettingsStore.Load(SettingsPath) : new BrowserSettings();
@@ -219,27 +176,18 @@ public sealed partial class BrowserWindow : Window
         ApplySelection();
     }
 
-    // ── Pane ─────────────────────────────────────────────────────────────────
-
     private void OnPaneToggleClick(object sender, RoutedEventArgs e) => TogglePanel();
 
-    // The button runs what F11 runs.
     private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
     private void OnCaptureClick(object sender, RoutedEventArgs e) => _ = CapturePageAsync();
 
-    // The rail shows the icons: the button row in a column, the tiles and the
-    // lines as far as they fit; the address field needs the open pane. A
-    // narrow window hides the panel, and a button over the page opens it.
     private void ApplyPaneState()
     {
         bool open = _pane.IsOpen;
         AddressRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         PrivateLabel.Visibility = _isPrivate && open ? Visibility.Visible : Visibility.Collapsed;
-        // The foot: downloads on the left, settings on the right; in the rail, one above the other.
         Grid.SetColumn(SettingsButton, open ? 2 : 0);
         Grid.SetRow(SettingsButton, open ? 0 : 1);
-        // The row's two groups: side by side when open; in the rail, one
-        // column, the left group then the right one.
         ButtonStackLeft.Orientation = ButtonStackRight.Orientation = open ? Orientation.Horizontal : Orientation.Vertical;
         Grid.SetColumn(ButtonStackRight, open ? 2 : 0);
         Grid.SetRow(ButtonStackRight, open ? 0 : 1);
@@ -255,17 +203,12 @@ public sealed partial class BrowserWindow : Window
         UpdateMediaCard();
     }
 
-    // The pane's custom slot does not bound what it holds, so the panel takes
-    // the height from its own top to the pane's bottom: the foot is the
-    // panel's last row and the tabs' list, the row of height *, scrolls.
     private void FitPanelHeight()
     {
         if (Nav.ActualHeight <= 0) return;
         double top = PanelRoot.TransformToVisual(Nav).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
         PanelRoot.Height = Math.Max(0, Nav.ActualHeight - top);
     }
-
-    // ── Items ────────────────────────────────────────────────────────────────
 
     private PanelItem Register(BrowserItem item)
     {
@@ -284,9 +227,6 @@ public sealed partial class BrowserWindow : Window
         return -1;
     }
 
-    // Opens a tab in the session and in the panel, and selects it (the session
-    // does). With adopt the page that asked for the window will hand over its
-    // own web view, so this one is not started here.
     private PanelItem AddTab(string url, int? at = null, bool adopt = false)
     {
         BrowserItem item = _session.OpenTab(url, at);
@@ -343,7 +283,6 @@ public sealed partial class BrowserWindow : Window
         DisposeView(panel);
         if (partner is not null) _session.Select(partner.Item.Id);
 
-        // A browser never shows nothing: closing the last page opens a blank one.
         if (_session.Pinned.Count == 0 && _session.Tabs.Count == 0) AddTab("about:blank");
         else ApplySelection();
     }
@@ -355,12 +294,9 @@ public sealed partial class BrowserWindow : Window
         if (_detachClip.Remove(panel.Item.Id, out Action? detach)) detach();
         PageHost.Children.Remove(view);
         try { view.Close(); }
-        catch (Exception) { /* already gone with its process */ }
+        catch (Exception) { }
     }
 
-    // Makes the session's selection what the window shows: the item's web view
-    // made if it has none yet, visible and awake, the one before it hidden and,
-    // unless it plays sound, suspended.
     private void ApplySelection()
     {
         PanelItem? next = _session.SelectedId is { } id && _byId.TryGetValue(id, out PanelItem? found) ? found : null;
@@ -410,8 +346,6 @@ public sealed partial class BrowserWindow : Window
 
     private void SyncSelectionUi()
     {
-        // While the settings show, no tab or pinned site is the selected one: a click on the one
-        // whose page is behind them is then a selection like any other, and leaves the settings.
         foreach (PanelItem panel in AllItems)
         {
             panel.IsSelected = (panel == _shown || panel == _beside) && !_settingsShown;
@@ -440,12 +374,8 @@ public sealed partial class BrowserWindow : Window
         return view;
     }
 
-    // ── Web views ────────────────────────────────────────────────────────────
-
     private static Task<CoreWebView2Environment> EnvironmentAsync() => _environmentTask ??= CreateEnvironmentAsync();
 
-    // The core of a view, in the window's mode: a private window's views are
-    // made with the engine's in-private option.
     private async Task EnsureCoreAsync(WebView2 view)
     {
         _environment = await EnvironmentAsync();
@@ -465,9 +395,6 @@ public sealed partial class BrowserWindow : Window
     private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()
     {
         string userData = Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "WebView2");
-        // The pages' scroll bars are Windows 11's: thin, drawn over the page,
-        // widened under the pointer (the engine's Fluent overlay style, Edge's
-        // own). The classic ones read as large (Louis, 2026-11-29).
         var options = new CoreWebView2EnvironmentOptions { ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay };
         return await CoreWebView2Environment.CreateWithOptionsAsync(null, userData, options);
     }
@@ -479,8 +406,6 @@ public sealed partial class BrowserWindow : Window
         {
             WebView2 view = panel.View!;
             await EnsureCoreAsync(view);
-            // The engine's input window for this page now exists: the zoom keys reach the engine through it,
-            // and the characters typed in the page reach the window.
             EngineZoomKeys.HookAll(WinRT.Interop.WindowNative.GetWindowHandle(this), () => ShownCore, OnPageTyped, OnPageShortcut);
             panel.Generation = _environmentGeneration;
             await RegisterMediaScriptAsync(view.CoreWebView2);
@@ -551,14 +476,8 @@ public sealed partial class BrowserWindow : Window
         core.ContainsFullScreenElementChanged += (_, _) => OnPageFullScreenChanged(panel, core.ContainsFullScreenElement);
     }
 
-    // A hidden page is suspended unless it plays sound. A page shown again
-    // meanwhile is woken here: a suspend that lands after the page was shown
-    // would leave it frozen in front.
     private async Task SuspendIfIdleAsync(PanelItem panel)
     {
-        // An app's page is never suspended while its window exists: it is the
-        // app, never a hidden tab (an agent may be driving it, as Penpot's MCP
-        // server does through an open page).
         if (!SuspendsHidden || _app is not null) return;
         if (panel.View?.CoreWebView2 is not { } core || core.IsDocumentPlayingAudio || _shown == panel) return;
         bool suspended = await core.TrySuspendAsync();
@@ -566,11 +485,6 @@ public sealed partial class BrowserWindow : Window
         if (_shown == panel && core.IsSuspended) core.Resume();
     }
 
-    // A page asks for a window. One a person asked for (a click) opens as a
-    // tab right below the current one and hands the page its web view, which
-    // keeps window.opener for sign-in pop-ups; any other is refused.
-    // An app's window has no tabs: the window its page asks for opens as a
-    // tab of the browser's, at the end of its list.
     private void OnNewWindowRequested(PanelItem opener, CoreWebView2NewWindowRequestedEventArgs args)
     {
         if (!args.IsUserInitiated)
@@ -619,8 +533,6 @@ public sealed partial class BrowserWindow : Window
         }
     }
 
-    // ── Icons ────────────────────────────────────────────────────────────────
-
     private static string FaviconDirectory => Path.Combine(AppPaths.GetModuleDirectory(ModuleKey), "Favicons");
 
     private static string? FaviconPath(string url) =>
@@ -629,14 +541,12 @@ public sealed partial class BrowserWindow : Window
             ? Path.Combine(FaviconDirectory, FaviconCache.FileName(uri.IdnHost))
             : null;
 
-    // The icon a site left on an earlier visit, so a restored entry shows it
-    // before its page is awake.
     private void LoadCachedIcon(PanelItem panel)
     {
         if (_isPrivate) return;
         if (FaviconPath(panel.Item.Url) is not { } path || !File.Exists(path)) return;
         try { _ = ShowIconAsync(panel, File.ReadAllBytes(path)); }
-        catch (IOException) { /* the icon is only a convenience */ }
+        catch (IOException) { }
     }
 
     private async Task ReadFaviconAsync(PanelItem panel, CoreWebView2 core)
@@ -661,7 +571,6 @@ public sealed partial class BrowserWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                        or ObjectDisposedException or System.Runtime.InteropServices.COMException)
         {
-            // The icon is only a convenience; the page may be gone.
         }
     }
 
@@ -674,8 +583,6 @@ public sealed partial class BrowserWindow : Window
         await bitmap.SetSourceAsync(memory);
         panel.Icon = bitmap;
     }
-
-    // ── Panel gestures ───────────────────────────────────────────────────────
 
     private void OnPinnedInvoked(ItemsView sender, ItemsViewItemInvokedEventArgs args)
     {
@@ -690,7 +597,6 @@ public sealed partial class BrowserWindow : Window
         if (TabList.SelectedItem is PanelItem panel) SelectItem(panel);
     }
 
-    // The list reordered its lines; the session follows.
     private void OnTabDragCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
         FollowTabOrder(args.Items.OfType<PanelItem>());
 
@@ -711,10 +617,6 @@ public sealed partial class BrowserWindow : Window
         else ClosePinned(shown);
     }
 
-    // Ctrl+W on a pinned site: browsed away, it goes back to its pinned address;
-    // at that address, it stops (its web view is released, as a closed tab's is)
-    // and stays as a tile, to load again at the pinned address when it is next
-    // pressed. What is shown then is what closing a tab shows.
     private void ClosePinned(PanelItem panel)
     {
         BrowserItem site = panel.Item;
@@ -773,7 +675,6 @@ public sealed partial class BrowserWindow : Window
         if (((FrameworkElement)sender).DataContext is PanelItem panel) panel.IsHovered = false;
     }
 
-    // A middle click on a line closes the tab.
     private void OnTabPointerPressed(object sender, PointerRoutedEventArgs e)
     {
         var element = (FrameworkElement)sender;
@@ -790,8 +691,6 @@ public sealed partial class BrowserWindow : Window
         using var gesture = new GestureScope(BrowserGesture.CloseTabMiddleClick);
         CloseItem(panel);
     }
-
-    // ── Chrome that follows the shown page ───────────────────────────────────
 
     private CoreWebView2? ShownCore => _shown?.View?.CoreWebView2;
 
@@ -838,10 +737,6 @@ public sealed partial class BrowserWindow : Window
         else ShownCore?.Reload();
     }
 
-    // ── Address field ────────────────────────────────────────────────────────
-
-    // The field is an AutoSuggestBox: the focus rests on the text box in its
-    // template, which is found once the template is applied.
     private TextBox? AddressInner => FindAll<TextBox>(AddressBox).FirstOrDefault();
 
     private bool AddressFocused => AddressInner is { FocusState: not FocusState.Unfocused };
@@ -858,7 +753,6 @@ public sealed partial class BrowserWindow : Window
         AddressBox.ItemsSource = null;
     }
 
-    // The registrable domain alone; a page over plain http says so in words.
     private string AddressText()
     {
         string domain = SiteName.Display(_current);
@@ -867,7 +761,6 @@ public sealed partial class BrowserWindow : Window
             : domain;
     }
 
-    // Enter is the box's own QuerySubmitted; Escape is ours.
     private void OnAddressKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Escape)
@@ -877,8 +770,6 @@ public sealed partial class BrowserWindow : Window
         }
     }
 
-    // Typing makes the list of suggestions from the pages visited: local only,
-    // nothing is sent anywhere. A change the window made itself is not typing.
     private void OnAddressTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput) UpdateSuggestions(sender.Text);
@@ -890,12 +781,9 @@ public sealed partial class BrowserWindow : Window
         AddressBox.ItemsSource = _history.Suggest(typed).Select(s => new SuggestionLine(s)).ToList();
     }
 
-    // Enter in the field, or a suggestion chosen: the page goes there.
     private void OnAddressQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) =>
         CommitAddress(args.ChosenSuggestion as SuggestionLine);
 
-    // The typed text is resolved (or the chosen suggestion's address taken)
-    // and the page goes there.
     private void CommitAddress(SuggestionLine? chosen = null)
     {
         using var gesture = new GestureScope(chosen is null ? BrowserGesture.AddressCommit : BrowserGesture.AddressSuggestionChosen);
@@ -912,15 +800,11 @@ public sealed partial class BrowserWindow : Window
         _shown?.View?.Focus(FocusState.Programmatic);
     }
 
-    // Escape in the field: the focus goes to the page, and the field, having
-    // lost it, shows the page's address again (OnAddressLostFocus).
     private void CancelAddress()
     {
         using var gesture = new GestureScope(BrowserGesture.AddressCancel);
         _shown?.View?.Focus(FocusState.Programmatic);
     }
-
-    // ── History ──────────────────────────────────────────────────────────────
 
     private void SaveHistory()
     {
@@ -932,9 +816,6 @@ public sealed partial class BrowserWindow : Window
         }
     }
 
-    // ── Session ──────────────────────────────────────────────────────────────
-
-    /// <summary>Writes the session now, as the debounce and the close do.</summary>
     public void SaveSession()
     {
         if (!KeepsSession) return;
@@ -945,29 +826,18 @@ public sealed partial class BrowserWindow : Window
         }
     }
 
-    // ── What the self-check uses ─────────────────────────────────────────────
-
-    /// <summary>The window's content, the root the XAML capture takes.</summary>
     public FrameworkElement ContentRoot => (FrameworkElement)Content;
 
-    /// <summary>The panel, open or in the rail, as a person would choose it.</summary>
     public void SetPaneOpen(bool open) => _pane.SetOpen(open);
 
-    /// <summary>The window's session: the pinned sites, the tabs, the selection.</summary>
     public BrowserSession Session => _session;
 
-    /// <summary>The file the session is kept in.</summary>
     public string SessionPath => _sessionPath;
 
-    /// <summary>Whether a hidden page is suspended (it is, as a person's
-    /// window does). The self-check turns it off to measure what suspending
-    /// saves.</summary>
     public bool SuspendsHidden { get; set; } = true;
 
-    /// <summary>How many web views are suspended right now.</summary>
     public int SuspendedCount => AllItems.Count(p => p.View?.CoreWebView2 is { IsSuspended: true });
 
-    /// <summary>Suspends every hidden page that plays no sound, now, and waits.</summary>
     public async Task SuspendHiddenAsync()
     {
         foreach (PanelItem panel in AllItems.Where(p => p != _shown).ToList())
@@ -976,8 +846,6 @@ public sealed partial class BrowserWindow : Window
         }
     }
 
-    /// <summary>Opens a tab on the address, as a person would, and waits for
-    /// its first page to load. Returns the new item's id.</summary>
     public async Task<Guid> OpenTabAsync(Uri uri)
     {
         PanelItem panel = AddTab(uri.AbsoluteUri);
@@ -985,19 +853,16 @@ public sealed partial class BrowserWindow : Window
         return panel.Item.Id;
     }
 
-    /// <summary>Closes a tab.</summary>
     public void CloseTab(Guid id)
     {
         if (_byId.TryGetValue(id, out PanelItem? panel)) CloseItem(panel);
     }
 
-    /// <summary>Pins a tab.</summary>
     public void PinTab(Guid id)
     {
         if (_byId.TryGetValue(id, out PanelItem? panel)) PinItem(panel);
     }
 
-    /// <summary>Selects an item, as a click on it would, and waits for its page.</summary>
     public async Task SelectAsync(Guid id)
     {
         if (!_byId.TryGetValue(id, out PanelItem? panel)) return;
@@ -1005,8 +870,6 @@ public sealed partial class BrowserWindow : Window
         await panel.Loaded.Task;
     }
 
-    /// <summary>Selects an item and measures the time until its page answers a
-    /// script: what waking a suspended pinned site costs.</summary>
     public async Task<double> WakeAsync(Guid id)
     {
         if (!_byId.TryGetValue(id, out PanelItem? panel)) return -1;
@@ -1017,7 +880,6 @@ public sealed partial class BrowserWindow : Window
         return clock.Elapsed.TotalMilliseconds;
     }
 
-    /// <summary>Runs a script in the selected page and returns its JSON result.</summary>
     public async Task<string> ExecuteScriptAsync(string script)
     {
         PanelItem panel = _shown ?? throw new InvalidOperationException("No page is shown.");
@@ -1025,13 +887,8 @@ public sealed partial class BrowserWindow : Window
         return await panel.View!.CoreWebView2.ExecuteScriptAsync(script);
     }
 
-    /// <summary>How the last top-level navigation of any page of this window ended: its success,
-    /// HTTP status and web error status, as NavigationCompleted gave them. Read by the self-check.</summary>
     public (bool IsSuccess, int HttpStatusCode, string WebErrorStatus) LastNavigationForReview { get; private set; }
 
-    /// <summary>Waits for the shown page to be ready (its environment created
-    /// and its first page loaded), then navigates it and waits for the
-    /// navigation to complete. False when the page failed to load.</summary>
     public async Task<bool> NavigateAsync(Uri uri)
     {
         PanelItem panel = _shown ?? throw new InvalidOperationException("No page is shown.");
@@ -1041,7 +898,6 @@ public sealed partial class BrowserWindow : Window
         return await panel.Navigation.Task;
     }
 
-    /// <summary>The shown page as WebView2 draws it, as a PNG.</summary>
     public async Task CapturePagePreviewAsync(Stream png)
     {
         PanelItem panel = _shown ?? throw new InvalidOperationException("No page is shown.");
@@ -1049,8 +905,6 @@ public sealed partial class BrowserWindow : Window
         await panel.View!.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png.AsRandomAccessStream());
     }
 
-    /// <summary>How many processes the web view's environment runs and the
-    /// private memory they hold, together. Numbers only: no address.</summary>
     public async Task<(int Processes, long PrivateBytes)> MeasureWebViewMemoryAsync()
     {
         CoreWebView2Environment environment = await EnvironmentAsync();
@@ -1067,7 +921,6 @@ public sealed partial class BrowserWindow : Window
             }
             catch (ArgumentException)
             {
-                // The process ended between the list and the read.
             }
         }
         return (count, bytes);

@@ -1,12 +1,3 @@
-//! Prints the first key frame of a film or of an HEIC photo.
-//!
-//!     key_frame <file> [--out <path>]
-//!
-//! A file ending in .heic or .heif is read as a photo, any other as a
-//! Matroska film. Each line reads `name: value`. `--out` writes the key
-//! frame's compressed bytes to a file (the first tile, for a photo), for a
-//! script that compares them with another tool's.
-
 use std::env;
 use std::ffi::OsString;
 use std::path::Path;

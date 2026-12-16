@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The sites where the person turned the ad blocker off.
 [Trait("Category", "unit")]
 public sealed class BlockerOffSitesTests : IDisposable
 {

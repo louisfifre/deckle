@@ -8,13 +8,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Browser.Views;
 
-// ─── Settings: tracking protection and cookies ───────────────────────────────
-//
-// Tracking protection is the switch of BrowserSettings: on is the engine's Strict
-// level, off its standard one; the window applies it to the profile at once and at
-// every start. "Delete cookies" is a command, and an action hard to undo (it signs
-// a person out of every site): it asks first, then deletes the cookies of the
-// window's profile and says so in place.
 public sealed partial class PrivacySettings : UserControl, ISettingsSection
 {
     private BrowserSettingsContext? _context;
@@ -82,9 +75,6 @@ public sealed partial class PrivacySettings : UserControl, ISettingsSection
         return deleted;
     }
 
-    // ── What the walk presses and reads ──────────────────────────────────────
-
-    /// <summary>Flips the switch through its own automation peer when it is not at the state asked.</summary>
     internal bool TrackingForReview(bool strict)
     {
         if (TrackingSwitch.IsOn != strict)
@@ -95,9 +85,7 @@ public sealed partial class PrivacySettings : UserControl, ISettingsSection
         return TrackingSwitch.IsOn == strict;
     }
 
-    /// <summary>What a confirmed "Delete cookies" does, without the dialog.</summary>
     internal Task<bool> DeleteCookiesForReview() => DeleteCookiesAsync();
 
-    /// <summary>What is said in place about the cookies, empty when nothing.</summary>
     internal string CookiesNoteForReview => CookiesNote.Visibility == Visibility.Visible ? CookiesNote.Text : "";
 }

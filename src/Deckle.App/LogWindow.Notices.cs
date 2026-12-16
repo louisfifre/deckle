@@ -1,5 +1,3 @@
-// LogWindow — notice above the list: entries the inbound queue dropped.
-
 using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -11,7 +9,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
 {
     private int _droppedEntryCount;
 
-    // Reopens a bar the person closed: new drops are new information.
     private void ReportDroppedEntries(int dropped)
     {
         _droppedEntryCount += dropped;
@@ -19,8 +16,6 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         DroppedEntriesInfoBar.IsOpen = true;
     }
 
-    // The App hands in the action (it owns the Settings window); a window
-    // built without it shows the bar and the button does nothing.
     private void OnDroppedEntriesSettingsClick(object sender, RoutedEventArgs e)
         => OnShowSettingsRequested?.Invoke();
 

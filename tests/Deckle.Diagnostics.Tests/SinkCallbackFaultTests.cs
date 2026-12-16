@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The UI-facing sinks call code they do not own (a log window). A
-// failure there used to be swallowed on the spot, so the surface just went
-// quiet. It now leaves the sink, where the dispatcher contains it and opens a
-// sink incident.
 [Trait("Category", "regression")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public sealed class SinkCallbackFaultTests

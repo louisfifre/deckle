@@ -9,19 +9,6 @@ using Deckle.Catalog;
 
 namespace Deckle.Settings;
 
-// ── Subpages: one level under a rail page ────────────────────────────────────
-//
-// A subpage is a destination the rail does not list, opened from a card of the
-// page on screen: one rewrite profile under Rewriting, as Windows 11 Settings
-// opens one device under Bluetooth & devices. The rail keeps the page's item
-// selected, the header shows "Rewriting › Affinage", and the way back is the
-// title bar's back button, Alt+Left, the mouse's back button, the parent
-// segment of the header, or the rail item itself.
-//
-// The back button shows only while a subpage is on screen. It does not follow
-// Frame.CanGoBack: Frame.Navigate stacks every rail switch too, so a back
-// button bound to the stack would offer to retrace ordinary page switches.
-// Going back returns to the rail's page, not to whatever came before.
 public sealed partial class SettingsWindow
 {
     private void InitializeSubpages()
@@ -30,23 +17,15 @@ public sealed partial class SettingsWindow
         PageFrame.Navigated += OnPageFrameNavigated;
         Nav.ItemInvoked += OnNavItemInvoked;
 
-        // Alt+Left, the shortcut every Windows 11 window with a back button
-        // answers. The accelerator does nothing, and lets the key through, on
-        // a rail page.
         var back = new KeyboardAccelerator { Key = VirtualKey.Left, Modifiers = VirtualKeyModifiers.Menu };
         back.Invoked += (_, args) => args.Handled = ReturnToRailPage();
         RootGrid.KeyboardAccelerators.Add(back);
-        // Hidden: the root would otherwise show a tooltip naming the shortcut
-        // under the window whenever keyboard focus lands inside it.
         RootGrid.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
-        // The mouse's back button (XButton1), handled even when a card under
-        // the pointer marked the press as handled.
         RootGrid.AddHandler(UIElement.PointerPressedEvent,
             new PointerEventHandler(OnRootMouseBackPressed), handledEventsToo: true);
     }
 
-    // The page type of the rail's selected item, the page a subpage opens from.
     private Type? RailPageType =>
         (Nav.SelectedItem as NavigationViewItem)?.Tag is string tag ? Type.GetType(tag) : null;
 
@@ -59,9 +38,6 @@ public sealed partial class SettingsWindow
         DeckleSettingsSource.NavClock.Restart();
         try
         {
-            // DrillIn is the transition WinUI gives a move into a detail page;
-            // GoBack plays it in reverse on the way out. None during the
-            // capture walk, which photographs the page once it has settled.
             NavigationTransitionInfo transition = _suppressPageTransition
                 ? new SuppressNavigationTransitionInfo()
                 : new DrillInNavigationTransitionInfo();
@@ -83,16 +59,10 @@ public sealed partial class SettingsWindow
         }
     }
 
-    // Back to the page the subpage opened from. True when there was a subpage
-    // to leave, so a key or a click that found none passes through.
     private bool ReturnToRailPage()
     {
         if (!IsOnSubpage || RailPageType is not Type railPage) return false;
 
-        // The usual case: the rail page is right under the subpage in the
-        // stack, and GoBack restores its cached instance with the reverse
-        // transition. Otherwise (a stack the walk or a search reshaped) a plain
-        // navigation lands on the same page.
         IList<PageStackEntry> stack = PageFrame.BackStack;
         if (stack.Count > 0 && stack[^1].SourcePageType == railPage)
             PageFrame.GoBack();
@@ -109,8 +79,6 @@ public sealed partial class SettingsWindow
         AppTitleBar.IsBackButtonEnabled = onSubpage;
     }
 
-    // A click on the selected rail item raises no SelectionChanged; on a
-    // subpage it still means "this page", so it goes back up.
     private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (ReferenceEquals(args.InvokedItemContainer, Nav.SelectedItem))

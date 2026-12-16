@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The one-line form of a chord. The key name comes from the machine's layout,
-// so the tests pass a fixed resolver and check only the order and the gaps.
 [Trait("Category", "unit")]
 public class HotkeyChordTextTests
 {

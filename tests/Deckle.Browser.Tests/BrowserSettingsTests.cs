@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The browser's own settings and how history obeys the keep switch.
 [Trait("Category", "unit")]
 public sealed class BrowserSettingsTests : IDisposable
 {

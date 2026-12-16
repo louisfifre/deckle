@@ -4,59 +4,21 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription;
 
-/// <summary>How <see cref="TranscriptionEngine.RecoverTakeFromAudioAsync"/> ended.</summary>
 public enum RecoveredTakeStatus
 {
-    /// <summary>The text is on the clipboard.</summary>
     Delivered,
 
-    /// <summary>The engine was busy or disposed: nothing ran.</summary>
     NotStarted,
 
-    /// <summary>The audio ran through and held no speech.</summary>
     NoText,
 
-    /// <summary>The run stopped on a failure (model, transcription, clipboard, crash).</summary>
     Failed,
 }
 
-/// <param name="Status">How the run ended.</param>
-/// <param name="Chars">Length of the text put on the clipboard; 0 unless <c>Delivered</c>.</param>
 public readonly record struct RecoveredTake(RecoveredTakeStatus Status, int Chars = 0);
 
 public sealed partial class TranscriptionEngine
 {
-    // ── AudioRecovery partial — transcribe an interrupted take from its saved audio ───
-    //
-    // The other half of TranscriptionEngine.TakeAudio.cs: at launch the app
-    // reads the audio a lost take left on disk and hands it here. The run is an
-    // engine take of its own kind, started the way a file batch is (Idle →
-    // Starting, one worker), so the state machine guards it: a hotkey press
-    // meanwhile is refused as busy, the model is primed as for any take, and
-    // Dispose aborts it.
-    //
-    // The audio goes through the same segmented pipeline as a live dictation
-    // (StartSegmentedTranscription, fed like a file by PushDecodedAudio), with
-    // the dictation's prompt and preprocessing. Unlike a live take it rejects an
-    // incomplete result: a skipped utterance would deliver a text with holes and
-    // let the caller delete the only copy of the audio, so the run fails and the
-    // caller keeps the audio for another try.
-    //
-    // Delivery is the raw text on the clipboard, never a rewrite: the person
-    // is not at the keyboard, and this mirrors the text recovery at launch (App.Startup.DictationRecovery.cs). The caller
-    // tells the person; the engine raises Finished with None, so the HUD hides
-    // its "transcribing" state without announcing a copy that the caller
-    // announces better.
-    //
-    // This run never writes the take audio file (it is the file's reader) nor
-    // the text recovery file; the caller owns both and the order of deleting
-    // them.
-
-    /// <summary>
-    /// Transcribes <paramref name="audio"/> (mono 16 kHz) as one engine take and
-    /// puts the text on the clipboard. Never throws for a failed run; a refused
-    /// start comes back as <see cref="RecoveredTakeStatus.NotStarted"/>.
-    /// </summary>
     public Task<RecoveredTake> RecoverTakeFromAudioAsync(float[] audio)
     {
         ArgumentNullException.ThrowIfNull(audio);
@@ -72,8 +34,6 @@ public sealed partial class TranscriptionEngine
         return started == ToggleResult.Started ? done.Task : notStarted;
     }
 
-    // Same start protocol as a file batch: CAS Idle → Starting, then the worker
-    // owns the state until it settles back to Idle.
     private ToggleResult TryStartAudioRecoveryLocked(
         float[] audio, TaskCompletionSource<RecoveredTake> done)
     {
@@ -95,8 +55,6 @@ public sealed partial class TranscriptionEngine
         bool committed = false;
         try
         {
-            // No hotkey, capture or stop phase: leave the stage timers at zero so
-            // a previous dictation's stopwatches never read as this run's.
             _modelLoadMs         = 0;
             _primeMs             = 0;
             _hotkeySw            = null;
@@ -142,8 +100,6 @@ public sealed partial class TranscriptionEngine
 
         try
         {
-            // The prime loads the model while nothing else waits on it, and is
-            // crossed before the first backend call, as for any take.
             primeTask = BeginPrime(drainCts.Token);
 
             _transcriptionId = Guid.NewGuid().ToString("N");
@@ -154,13 +110,10 @@ public sealed partial class TranscriptionEngine
         }
         catch (OperationCanceledException)
         {
-            // Dispose aborted the run.
             EndTake(TakeOutcomes.Abandoned, TakeEndReasons.Cancelled);
         }
         catch (Exception ex)
         {
-            // No feedback: the caller falls back to the text copy and the person
-            // is not waiting on this run; the log carries the cause.
             DeckleWhispSource.Log.PipelineCrashed(ex.GetType().Name, ex.Message);
             EndTake(TakeOutcomes.Failed, TakeEndReasons.PipelineCrashed);
         }
@@ -168,14 +121,11 @@ public sealed partial class TranscriptionEngine
         {
             try
             {
-                // A throwing subscriber must not keep the engine out of Idle:
-                // the hotkeys would stay refused until the app restarts.
                 try { RaiseFinished(TranscriptionOutcome.None); }
                 finally { SettleWorkerToIdle("recovery", primeTask, recordCts, drainCts); }
             }
             finally
             {
-                // After the engine is back to Idle, so the caller can start a take.
                 done.TrySetResult(result);
             }
         }
@@ -186,7 +136,6 @@ public sealed partial class TranscriptionEngine
     {
         var failed = new RecoveredTake(RecoveredTakeStatus.Failed);
 
-        // Starting → Transcribing; losing this CAS means Dispose won.
         if (Interlocked.CompareExchange(
                 ref _state,
                 (int)PipelineState.Transcribing,
@@ -198,7 +147,6 @@ public sealed partial class TranscriptionEngine
             return failed;
         }
 
-        // Shown while the model loads: the person sees the app is working.
         RaiseStatus(StatusPhase.Transcribing, Loc.Get("Status_Transcribing"));
 
         if (audio.Length == 0)
@@ -210,11 +158,6 @@ public sealed partial class TranscriptionEngine
         bool primed = await AwaitPrime(primeTask, "during_recovery").ConfigureAwait(false);
         if (!primed && ReadPrimeFailure() == PrimeFailure.TestFailed)
         {
-            // The test inference failed twice (the causes are on WarmupTestFailed).
-            // A handled failure like a model that cannot load: the caller puts the
-            // audio back for the next launch and restores the text copy. Nobody
-            // else would tell the person, and no text reached the clipboard, so
-            // the body says only that the recording is safe.
             EmitUserFeedback(FB_ERROR,
                 Loc.Get("Engine_TranscriptionUnavailable_Title"),
                 Loc.Get("Engine_RecoveryUnavailable_Body"),
@@ -225,7 +168,6 @@ public sealed partial class TranscriptionEngine
 
         if (!primed || !_backend.IsModelLoaded)
         {
-            // The load cause sits on ModelUnavailable, and LoadModel has told the person.
             EndTake(TakeOutcomes.Failed, TakeEndReasons.ModelNotReady);
             return failed;
         }
@@ -257,7 +199,6 @@ public sealed partial class TranscriptionEngine
 
         if (consumed.Incomplete)
         {
-            // The per-utterance cause is on UtteranceSkipped or ConsumerUtterance.
             EndTake(TakeOutcomes.Failed, TakeEndReasons.Incomplete);
             return failed;
         }
@@ -269,7 +210,6 @@ public sealed partial class TranscriptionEngine
             return new RecoveredTake(RecoveredTakeStatus.NoText);
         }
 
-        // CopyToClipboard logs its own failure and tells the person why.
         if (!CopyToClipboard(text))
         {
             EndTake(TakeOutcomes.Failed, TakeEndReasons.CopyFailed);

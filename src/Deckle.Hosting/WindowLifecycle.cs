@@ -5,9 +5,6 @@ namespace Deckle.Hosting;
 
 public static class WindowLifecycle
 {
-    // The constructor is where XAML parsing and page composition fail. The
-    // exception is named here, then rethrown so the crash net and the caller
-    // keep their current behaviour.
     public static T CreateOrLog<T>(string name, Func<T> create)
         where T : Window
     {

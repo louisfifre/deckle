@@ -1,7 +1,5 @@
 namespace Deckle.Browser;
 
-// Whether a downloaded file can run programs on the computer, judged by its
-// name's extension alone.
 public static class DownloadSafety
 {
     private static readonly HashSet<string> Executable = new(StringComparer.OrdinalIgnoreCase)

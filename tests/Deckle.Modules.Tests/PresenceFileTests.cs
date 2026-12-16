@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Deckle.Modules.Tests;
 
-// Behavior tests of the presence-choice persistence: what a Save leaves on disk
-// reads back as is, both degradations (missing file, corrupt file) read as "no
-// choice", the all-present fallback the app applies above, and a choice saved before the\n// catalogue grew keeps reading as the choice it was.
 [Trait("Category", "integration")]
 public class PresenceFileTests : IDisposable
 {

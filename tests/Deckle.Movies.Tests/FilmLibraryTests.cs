@@ -24,7 +24,6 @@ public sealed class FilmLibraryTests : IDisposable
         Assert.Equal(SampleFilms.FilmCount, shelf.Films.Count);
         Assert.Equal(SampleFilms.FilmCount, shelf.Films.Select(f => f.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Empty(shelf.Unreachable);
-        // A film belongs to the deepest folder that holds it.
         FilmEntry paperMoon = shelf.Films.Single(f => f.FileName == "Paper Moon Station.mkv");
         Assert.Equal(inner.Path, paperMoon.FolderPath);
         Assert.Equal(outer.Path, shelf.Films.Single(f => f.FileName == SampleFilms.HarbourLights).FolderPath);
@@ -70,7 +69,6 @@ public sealed class FilmLibraryTests : IDisposable
         FilmShelf after = await library.ListFolderAsync(folder, CancellationToken.None);
 
         Assert.Equal("First", before.Films.Single().Reading.Description!.Title);
-        // Nothing changed on disk: the very same reading comes back.
         Assert.Same(before.Films.Single().Reading, unchanged.Films.Single().Reading);
         Assert.Equal("Second title", after.Films.Single().Reading.Description!.Title);
     }

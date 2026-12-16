@@ -7,26 +7,11 @@ using System.Text.Json.Serialization;
 
 namespace Deckle.Lighting;
 
-// Per-bridge client. One instance is bound to one HueBridge for the
-// entire pairing + control lifecycle.
-//
-// The Hue bridge serves HTTPS on port 443 with a self-signed
-// certificate rooted on its own private CA. We accept any certificate
-// presented by the bridge IP we explicitly asked for — MITM risk
-// exists in theory on the LAN but is comparable to any other LAN
-// service the user trusts implicitly. The accept-all callback's scope
-// is bounded by construction : the constructor rejects any bridge IP
-// outside the private LAN ranges (see IsPrivateBridgeIp), so the
-// trusted certificate can only ever come from an RFC1918 / APIPA host,
-// never a public address.
-//
-// Pairing, groups, lights, the pre-prime write, light states and identify use
-// CLIP v1 (the username in the URL path). The Entertainment catalog and
-// streaming switch use CLIP v2 (the `hue-application-key` header).
+// The Hue bridge serves HTTPS on port 443 with a self-signed certificate rooted on its own private CA.
+// Hue CLIP v1 puts the username in the URL path; CLIP v2 uses the hue-application-key header (Entertainment).
 public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBridgeClient
 {
-    // Hue caps the `devicetype` string at 40 chars total. "deckle#" is
-    // 7 chars, so we have 33 left for the machine name suffix.
+    // Hue caps devicetype at 40 chars; "deckle#" takes 7, leaving 33 for the machine name suffix.
     private const string DeviceTypePrefix = "deckle#";
     private const int    DeviceTypeMaxSuffixLength = 33;
 
@@ -49,13 +34,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         _http = http;
     }
 
-    /// <summary>
-    /// Restores a paired client from persisted credentials, with no new
-    /// link-button press: the bridge keeps the username valid until it is
-    /// revoked from the Hue app. ClientKey may be empty, since only
-    /// Entertainment streaming needs it; callers restore it from the
-    /// secret vault when available.
-    /// </summary>
     public HueBridgeClient(HueBridge bridge, HueCredentials credentials)
         : this(bridge)
     {
@@ -70,7 +48,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
 
     public HueBridge Bridge => _bridge;
 
-    /// <summary>Null until a pairing succeeds or credentials are restored.</summary>
     public HueCredentials? Credentials => _credentials;
 
     public bool IsPaired => _credentials is not null;
@@ -103,10 +80,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         }
         catch (Exception ex) when (IsNoAnswer(ex, ct))
         {
-            // The listing is the first call the Settings page makes on a
-            // restored pairing, so it is where a stale address shows. Naming
-            // the failure lets the page say which address went silent and
-            // search for the bridge, instead of quoting HttpClient's timeout.
             throw new HueBridgeUnreachableException(
                 $"Hue bridge at {_bridge.InternalIpAddress} did not answer.", ex);
         }
@@ -132,17 +105,8 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         return groups;
     }
 
-    // Hue's `transitiontime` is the bridge-side fade toward the new state,
-    // in deciseconds. The factory default makes the lamp lag; the shortest
-    // non-zero fade lands the write at once without a visible jump.
     private const int AmbientTransitionDeciseconds = 1;
 
-    /// <summary>
-    /// One REST write to one light: the Entertainment output's pre-prime
-    /// before streaming starts. Pairing must have completed. Pure black is
-    /// sent as <c>on:false</c> so the lamp goes off instead of jumping to the
-    /// nearest in-gamut colour.
-    /// </summary>
     public Task SetLightColorAsync(string lightId, LightColor color, CancellationToken ct = default)
         => PutStateAsync(
             $"api/{_credentials!.Username}/lights/{lightId}/state",
@@ -163,8 +127,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
 
         if (bri == 0)
         {
-            // The bridge ignores xy and bri alongside on:false;
-            // transitiontime still applies, so the light fades out.
             body.On = false;
         }
         else
@@ -194,19 +156,9 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         }
     }
 
-    /// <summary>
-    /// Flashes the light so the user can spot it. <c>alert=lselect</c>
-    /// pulses for about 15 s, then the bridge restores the previous state
-    /// itself; the PUT is acknowledged at once. <see cref="StopIdentifyAsync"/>
-    /// cuts the flash short.
-    /// </summary>
     public Task IdentifyLightAsync(string lightId, CancellationToken ct = default)
         => SendAlertAsync(lightId, "lselect", "start", ct);
 
-    /// <summary>
-    /// Sends <c>alert=none</c>. Harmless on a light that is not flashing;
-    /// the bridge restores the pre-flash state.
-    /// </summary>
     public Task StopIdentifyAsync(string lightId, CancellationToken ct = default)
         => SendAlertAsync(lightId, "none", "stop", ct);
 
@@ -230,11 +182,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         DeckleLightingSource.Log.LightIdentified(lightId, alert, phase);
     }
 
-    /// <summary>
-    /// Lists the group's lights in the bridge's own order. The CLIP v1
-    /// group endpoint returns only light ids, so a second GET on
-    /// <c>/lights</c> maps each id to its name and reachability.
-    /// </summary>
     public async Task<IReadOnlyList<HueLight>> ListLightsInGroupAsync(string groupId, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -277,8 +224,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
             }
             else
             {
-                // A group id missing from /lights is kept with a synthetic
-                // name, unreachable, so the UI surfaces the discrepancy.
                 result.Add(new HueLight(id, $"Light {id}", "", false));
             }
         }
@@ -300,14 +245,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         }
     }
 
-    // ── Helpers ─────────────────────────────────────────────────────
-
-    // True when the bridge never answered: HttpClient's own timeout (a
-    // TaskCanceledException while the caller's token is still live) or a
-    // transport failure (refused connection, no route, TLS) that carries no
-    // HTTP status. A response with a status, even an error one, means the
-    // bridge is there, and a cancellation the caller asked for is not a
-    // silence: both stay as they are.
     internal static bool IsNoAnswer(Exception ex, CancellationToken ct)
         => ex switch
         {
@@ -316,14 +253,6 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
             _ => false,
         };
 
-    // RFC1918 + APIPA validation for a Hue bridge address, the single home
-    // for this rule. The bridge is a LAN-only device ; accepting an
-    // arbitrary IP would let any untrusted source (manual entry, cloud
-    // discovery, a corrupted or tampered settings.json) point a client at
-    // an attacker-controlled server on the internet (SSRF / data exfil
-    // through the PUT-state payload). Both constructors call it before any
-    // network call; the ambient engine re-checks the persisted IP at start
-    // for an early, friendly message.
     public static bool IsPrivateBridgeIp(string? s)
     {
         if (string.IsNullOrWhiteSpace(s)) return false;
@@ -332,10 +261,10 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
 
         var b = ip.GetAddressBytes();
         return
-            b[0] == 10                                          // 10.0.0.0/8     class A private
-         || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)           // 172.16.0.0/12  class B private
-         || (b[0] == 192 && b[1] == 168)                        // 192.168.0.0/16 class C private
-         || (b[0] == 169 && b[1] == 254);                       // 169.254.0.0/16 APIPA link-local
+            b[0] == 10
+         || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
+         || (b[0] == 192 && b[1] == 168)
+         || (b[0] == 169 && b[1] == 254);
     }
 
     internal static HttpClient CreateBridgeHttpClient(string ip, int port)
@@ -344,14 +273,10 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
         {
             SslOptions = new SslClientAuthenticationOptions
             {
-                // Self-signed bridge certificate: see the class header for
-                // why accept-all stays bounded to private LAN addresses.
                 RemoteCertificateValidationCallback = (_, _, _, _) => true,
             },
         };
 
-        // HTTPS only: v2 bridge firmware forces it, and bridges that still
-        // serve plain HTTP on port 80 are not supported.
         return new HttpClient(handler)
         {
             BaseAddress = new Uri($"https://{ip}:{port}/"),
@@ -361,7 +286,7 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
 
     private static string BuildDeviceType(string machineName)
     {
-        // Hue rejects spaces and many punctuation chars in the suffix.
+        // Hue rejects spaces and many punctuation characters in the devicetype suffix.
         Span<char> buffer = stackalloc char[DeviceTypeMaxSuffixLength];
         int length = 0;
         foreach (char c in machineName)
@@ -388,19 +313,12 @@ public sealed partial class HueBridgeClient : IDisposable, IHueEntertainmentBrid
 
 }
 
-// Bridge-side rejection of a pairing attempt for a reason other than
-// "link button not pressed".
 public sealed class HuePairingException : Exception
 {
     public HuePairingException(string message) : base(message) { }
     public HuePairingException(string message, Exception inner) : base(message, inner) { }
 }
 
-// Transport-level failure : the bridge IP doesn't answer on TCP or within
-// the client timeout, the TLS handshake fails, or the DNS lookup fails.
-// Raised by pairing and by the group listing. Distinct from
-// HuePairingException so the UI can surface "check that the bridge is
-// powered on and reachable" instead of "the bridge refused".
 public sealed class HueBridgeUnreachableException : Exception
 {
     public HueBridgeUnreachableException(string message) : base(message) { }

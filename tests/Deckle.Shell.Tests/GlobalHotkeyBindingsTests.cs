@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// Contract: each chord is acquired on its own, failures come back as a list
-// (never thrown), and every pass releases the previous set first.
 [Trait("Category", "unit")]
 public sealed class GlobalHotkeyBindingsTests
 {
@@ -17,7 +15,6 @@ public sealed class GlobalHotkeyBindingsTests
         new(3, 0x04, 0xE04B),
     ];
 
-    // Layout stand-in: scancode → VK.
     private static uint Resolve(uint scanCode) => scanCode + 0x100;
 
     [Theory]

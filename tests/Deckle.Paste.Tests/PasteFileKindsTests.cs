@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The icon a saved file's row shows, read from its name.
 [Trait("Category", "unit")]
 public sealed class PasteFileKindsTests
 {

@@ -5,16 +5,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The Dictation node of the settings rail as the resident app registers it:
-// General, Microphone, Lexicon, with no Streaming page, and a search that finds
-// the moved cards on the page that now hosts them. The registration is the
-// app's own (DictationSettingsPages), run here against the real registry and the
-// real index.
-//
-// The index resolves each entry's words from the process's PRI, which a test
-// host does not have, so the entries are re-registered with their label read
-// from the owning assembly's resw: the ranking and the page coordinates are the
-// index's own, the words are the ones the person reads.
 [Trait("Category", "unit")]
 [Collection("SettingsRegistry")]
 public sealed class DictationSettingsPagesTests : IDisposable
@@ -117,8 +107,6 @@ public sealed class DictationSettingsPagesTests : IDisposable
         Assert.DoesNotContain(hits, h => h.CardTag is "TranscriptionCutCurveCard" or "TranscriptionSilenceGuardsFold");
     }
 
-    // The label of a key, read from the owning assembly's resw: the nav label is
-    // the bare key, a card's is "<key>.Header" as the index resolves it.
     private static string Label(string assembly, string key)
     {
         string path = Path.Combine(RepoRoot(), "src", assembly, "Strings", "en-US", "Resources.resw");
@@ -136,6 +124,5 @@ public sealed class DictationSettingsPagesTests : IDisposable
     }
 }
 
-// Both registries are process-wide, so the suites that fill them run one at a time.
 [CollectionDefinition("SettingsRegistry", DisableParallelization = true)]
 public sealed class SettingsRegistryCollection;

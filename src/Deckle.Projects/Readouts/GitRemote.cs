@@ -2,15 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace Deckle.Projects;
 
-// The remote of a project, as the page links to it: the host's name ("GitHub")
-// and the address of the repository's web page.
-//
-// A web page is built only for the shapes that name a host and a repository
-// path: https://host/owner/repo(.git), git@host:owner/repo(.git) and
-// ssh://git@host/owner/repo. The page is always https, whatever the remote
-// speaks. An http:// or git:// remote, a file:// remote and a local path give
-// none, and the button is not shown (spec: "only when the project's remote has
-// one"). A user name or token written in the address is dropped, never kept.
 public sealed partial record GitRemote(string Host, string HostName, Uri WebPage)
 {
     private static readonly Dictionary<string, string> KnownHosts = new(StringComparer.OrdinalIgnoreCase)
@@ -21,9 +12,6 @@ public sealed partial record GitRemote(string Host, string HostName, Uri WebPage
         ["bitbucket.org"] = "Bitbucket",
     };
 
-    // The URL git holds for the remote to follow: origin, else the first one.
-    // The text is `git config --get-regexp "^remote\..+\.url$"`: one line per
-    // remote, "remote.<name>.url <address>".
     public static string? PickUrl(string configOutput)
     {
         var remotes = new List<(string Name, string Url)>();
@@ -42,7 +30,6 @@ public sealed partial record GitRemote(string Host, string HostName, Uri WebPage
         return remotes.FirstOrDefault(r => r.Name == "origin").Url ?? remotes[0].Url;
     }
 
-    // The remote a web page can be built for, or null.
     public static GitRemote? Parse(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
@@ -53,8 +40,6 @@ public sealed partial record GitRemote(string Host, string HostName, Uri WebPage
         if (text.Contains("://", StringComparison.Ordinal))
         {
             if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri)) return null;
-            // ssh and https name a repository; http, git and file do not give
-            // a page worth linking to.
             if (uri.Scheme is not ("https" or "ssh")) return null;
             host = uri.Host;
             path = Uri.UnescapeDataString(uri.AbsolutePath);
@@ -67,7 +52,6 @@ public sealed partial record GitRemote(string Host, string HostName, Uri WebPage
             path = scp.Groups["path"].Value;
         }
 
-        // A drive letter ("C:\repo") reads like a host in the scp shape.
         if (string.IsNullOrEmpty(host) || host.Length < 2) return null;
 
         string[] segments = [.. path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)];

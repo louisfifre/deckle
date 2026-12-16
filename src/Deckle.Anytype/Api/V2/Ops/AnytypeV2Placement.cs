@@ -2,13 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Where an op puts something: after or before a sibling, inside a container, or
-// at an end. The schemas allow at most one of after/before/inside, and
-// "position" (first|last) only beside inside or alone, never beside after or
-// before. The factories below are the whole set of legal combinations.
-//
-// The same shape places a block, a view or a type property; only blocks have
-// a container to go inside, so the view and property ops refuse Inside.
 public sealed record AnytypeV2Placement
 {
     private readonly string? _after;
@@ -24,10 +17,8 @@ public sealed record AnytypeV2Placement
         _position = position;
     }
 
-    // At the start of the document, view list or property section.
     public static AnytypeV2Placement Start { get; } = new(null, null, null, "first");
 
-    // At the end. This is also what an omitted placement means.
     public static AnytypeV2Placement End { get; } = new(null, null, null, "last");
 
     public static AnytypeV2Placement After(string reference)
@@ -42,15 +33,12 @@ public sealed record AnytypeV2Placement
         return new(null, reference, null, null);
     }
 
-    // As children of a block, at its first or last child slot.
     public static AnytypeV2Placement Inside(string container, bool atStart = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(container);
         return new(null, null, container, atStart ? "first" : null);
     }
 
-    // True for Start and End: no block is named, the whole document is the
-    // target. move_block needs a named block to move relative to.
     internal bool IsDocumentLevel => _after is null && _before is null && _inside is null;
 
     internal bool IsInside => _inside is not null;

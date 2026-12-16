@@ -3,17 +3,12 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Makes the calls a list of plan steps stands for. One step, one or a few
-// requests, each logged as one line. Nothing here decides what to do: the planner
-// did; the executor reads what it needs again just before it writes (a view's
-// current ids and columns), because ids only exist once the thing does.
 internal sealed class SpacePlanExecutor(
     AnytypeApiClient api,
     PlanApi v2,
     SpacePlanRead live,
     SpacePlan? plan = null)
 {
-    // True when the plan declares the type with the layout « note ».
     internal static bool IsNoteType(SpacePlan? plan, string type) =>
         plan?.Manifest.Types.FirstOrDefault(t => t.Key == type)?.Layout == "note";
 
@@ -23,10 +18,6 @@ internal sealed class SpacePlanExecutor(
         .GroupBy(t => t.For + "/" + t.Name, StringComparer.Ordinal)
         .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.Ordinal);
 
-    // Steps that change something the space already held, which may be the
-    // owner's native on a space the bot only edits: a 403 there is said and the
-    // run goes on (EditRefusal). Creations are not in the list: what later steps
-    // build on must exist, so a refused creation stops the run.
     internal static readonly HashSet<string> EditKinds = new(StringComparer.Ordinal)
     {
         "type_panel_add", "type_panel_remove", "type_panel_order", "type_default_template",
@@ -92,8 +83,6 @@ internal sealed class SpacePlanExecutor(
         }
     }
 
-    // ── Panels ──────────────────────────────────────────────────────────────
-
     private async Task PatchTypeAsync(PlanStep step, string op, List<string> log, CancellationToken ct)
     {
         JsonObject data = step.Data!;
@@ -120,8 +109,6 @@ internal sealed class SpacePlanExecutor(
             await v2.PatchOpsAsync($"types/{Str(data, "type")}", ops, ct).ConfigureAwait(false);
         log.Add(step.Detail);
     }
-
-    // ── Collections and queries ─────────────────────────────────────────────
 
     private string ResolveMember(string symbol) =>
         symbol.StartsWith("type:", StringComparison.Ordinal) ? refs.TypeId(symbol["type:".Length..])
@@ -165,8 +152,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // ── Templates ───────────────────────────────────────────────────────────
-
     private async Task<string> PostTemplateAsync(JsonObject template, CancellationToken ct)
     {
         var properties = new JsonObject { ["name"] = Str(template, "name") };
@@ -194,8 +179,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // The old template goes only once the new one exists, and the type's default
-    // is pointed at the new one by the step that follows.
     private async Task ReplaceTemplateAsync(PlanStep step, List<string> log, CancellationToken ct)
     {
         string key = Str(step.Data, "for") + "/" + Str(step.Data, "name");
@@ -216,8 +199,6 @@ internal sealed class SpacePlanExecutor(
             .ConfigureAwait(false);
         log.Add(step.Detail);
     }
-
-    // ── Views ───────────────────────────────────────────────────────────────
 
     private string HostPath(string host)
     {
@@ -245,7 +226,6 @@ internal sealed class SpacePlanExecutor(
         string path = HostPath(host);
         var wanted = (step.Data!["views"] as JsonArray ?? []).OfType<JsonObject>().ToList();
 
-        // Inserts first, so the last view is never deleted while one is missing.
         var (_, live) = await ReadViewsAsync(path, ct).ConfigureAwait(false);
         var empty = new JsonObject();
         foreach (JsonObject view in wanted.Where(w => live.All(l => Str(l.Plan, "name") != Str(w, "name"))))
@@ -287,7 +267,6 @@ internal sealed class SpacePlanExecutor(
             log.Add($"{host} : vue « {Str(extra.Plan, "name")} » supprimée");
         }
 
-        // Order: the first view is the tab the app opens on.
         (_, live) = await ReadViewsAsync(path, ct).ConfigureAwait(false);
         for (int i = 0; i < wanted.Count; i++)
         {
@@ -300,8 +279,6 @@ internal sealed class SpacePlanExecutor(
             log.Add($"{host} : vue « {Str(wanted[i], "name")} » placée en position {i + 1}");
         }
     }
-
-    // ── Pages and objects ───────────────────────────────────────────────────
 
     private async Task CreatePageAsync(PlanStep step, List<string> log, CancellationToken ct)
     {
@@ -331,8 +308,7 @@ internal sealed class SpacePlanExecutor(
         var body = new JsonObject { ["type"] = type, ["properties"] = properties };
         if (obj["icon"] is { } icon) body["icon"] = icon.DeepClone();
         var planBlocks = obj["blocks"] as JsonArray ?? [];
-        // A note has no title: Anytype drops its name, so the name goes first in the
-        // body, where a later apply finds it again by full-text search.
+        // Anytype drops the name of a note, which has no title, so the name goes first in the body
         if (IsNoteType(plan, type))
         {
             string name = Str(obj, "name");
@@ -348,7 +324,6 @@ internal sealed class SpacePlanExecutor(
         bool hasBody = planBlocks.Count > 0;
         if (hasBody) body["blocks"] = PlanViews.BodyToWire(planBlocks, refs);
         string template = Str(obj, "template");
-        // A body of its own replaces the type's default template, as on a page.
         if (template == "none" || (hasBody && template.Length == 0)) body["template"] = "none";
         else if (template.Length > 0)
             body["template"] = _templateIds.TryGetValue(type + "/" + template, out string? tid)
@@ -360,10 +335,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // « object:<Name> » becomes the id of the plan object or page of that name,
-    // alone or in an array. A property of format « objects » always goes as an
-    // array; one the plan read leaves out (assignee, linked_projects...) is taken
-    // for one when its value holds a reference. Other strings go unchanged.
     private JsonNode? ResolveProperty(string key, JsonNode? value)
     {
         if (value is null) return null;
@@ -388,10 +359,6 @@ internal sealed class SpacePlanExecutor(
         return resolved;
     }
 
-    // A template carries the app's placeholder in its views' filters, where the
-    // app puts the new object's id when it makes one from the template. The API
-    // does not, so every filter value that is still the placeholder is rewritten
-    // to the object itself. Each entry keeps its id so the list does not collapse.
     public async Task ReplacePlaceholderAsync(string objectId, List<string> log, CancellationToken ct)
     {
         JsonObject doc = await v2.GetAsync(PlanApi.ObjectPath(objectId), ct).ConfigureAwait(false);
@@ -446,8 +413,6 @@ internal sealed class SpacePlanExecutor(
         }
     }
 
-    // ── Widgets ─────────────────────────────────────────────────────────────
-
     private string WidgetTarget(string symbol) => ResolveMember(symbol);
 
     private async Task<string?> ViewIdAsync(string targetSymbol, string viewName, CancellationToken ct)
@@ -489,8 +454,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // ── Options and type display ────────────────────────────────────────────
-
     private (string PropertyId, string TagId) OptionIds(JsonObject data)
     {
         string property = Str(data, "property");
@@ -502,8 +465,6 @@ internal sealed class SpacePlanExecutor(
         return (propertyId, tagId);
     }
 
-    // v2 writes a colour only when it creates an option; v1 changes one in place,
-    // name and colour together (runbook, color-options.ps1, 2026-11-12).
     private async Task RecolourOptionAsync(PlanStep step, List<string> log, CancellationToken ct)
     {
         var (propertyId, tagId) = OptionIds(step.Data!);
@@ -526,11 +487,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // ── Rewrite and prune ───────────────────────────────────────────────────
-
-    // One edit: every top-level block goes with its subtree, then the plan's body
-    // comes in at the end. Applied as a whole or refused as a whole, so a page is
-    // never left half written. The page keeps its id.
     private async Task RewritePageAsync(PlanStep step, List<string> log, CancellationToken ct)
     {
         JsonObject page = step.Data!;
@@ -547,8 +503,6 @@ internal sealed class SpacePlanExecutor(
         log.Add(step.Detail);
     }
 
-    // A creation body nests by `indent`; insert_blocks by `relative_indent`, which
-    // at the end of a document is the same depth.
     private static JsonArray InsertForm(JsonArray wire)
     {
         foreach (JsonObject block in wire.OfType<JsonObject>())
@@ -581,12 +535,6 @@ internal sealed class SpacePlanExecutor(
             [new JsonObject { ["op"] = "remove_items", ["items"] = items }], ct)).ConfigureAwait(false);
     }
 
-    // A removal the server refuses (a 403 on an object another key created, a
-    // native the app keeps, a 404 already gone) is said and the run goes on: a
-    // prune is a list of independent removals, and one refusal blocks none of the
-    // others. Anything else (a 5xx, a rate limit, a dropped connection) is a
-    // failure and stops the run, so a backend that is down never reads as a list
-    // of refusals.
     private static async Task RefusableAsync(PlanStep step, List<string> log, Func<Task> remove)
     {
         try
@@ -598,7 +546,6 @@ internal sealed class SpacePlanExecutor(
         {
             log.Add($"refusé ({ex.Status}) : {step.Detail} — {ex.ApiMessage ?? ex.Message}");
         }
-        // The v1 client throws a plain HttpRequestException carrying the status.
         catch (HttpRequestException ex) when (ex is not AnytypeV2Exception
             && ex.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict)
         {

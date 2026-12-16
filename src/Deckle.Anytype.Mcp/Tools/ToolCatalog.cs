@@ -4,16 +4,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// Builds the base MCP tools over the gesture classes. Each descriptor pairs a
-// JSON Schema (2020-12, additionalProperties:false) with a handler that reads and
-// type-checks the arguments before invoking the gesture.
-//
-// Validation discipline: a missing required argument or a wrong-typed one throws
-// ArgumentException naming the argument. The host turns any handler exception into
-// a tools/call result with isError:true, so the model self-corrects — these throws
-// ARE the error channel, not failures to avoid. Selector and not-found semantics
-// live in the gestures; the catalog only guards shape.
-
 public static class ToolCatalog
 {
     public static IReadOnlyList<ToolDescriptor> Build(
@@ -64,8 +54,6 @@ public static class ToolCatalog
                         Str(args, "report"), Str(args, "summary"), StrArrayOpt(args, "done"),
                         NumOpt(args, "corrected_hours"), ct),
                 ToolExecutionContract.AdditiveRequiresDeduplicationWithStableTarget),
-
-            // ── typed reads: one per need, named by what they return ──────────
 
             new(
                 "task_properties",
@@ -407,8 +395,6 @@ public static class ToolCatalog
         };
     }
 
-    // ── Schema construction ───────────────────────────────────────────────────
-
     static JsonObject Schema(IReadOnlyList<(string Name, JsonObject Schema)>? required = null,
                              IReadOnlyList<(string Name, JsonObject Schema)>? optional = null)
     {
@@ -460,9 +446,6 @@ public static class ToolCatalog
         });
     }
 
-    // Hard enums are reserved for strictly-keyed vocabularies (type keys). The
-    // select vocabularies (état, task type) accept key OR display name, so
-    // they stay prose-enumerated — an enum would reject the display-name form.
     static JsonArray ToEnum(IReadOnlyList<string> values)
     {
         var array = new JsonArray();
@@ -472,8 +455,6 @@ public static class ToolCatalog
 
     static (string, JsonObject) ObjectProp(string name, string description) =>
         (name, new JsonObject { ["type"] = "object", ["description"] = description });
-
-    // ── Argument reading ──────────────────────────────────────────────────────
 
     static string Str(JsonObject? args, string name)
     {
@@ -495,7 +476,6 @@ public static class ToolCatalog
     {
         if (args is null || !args.TryGetPropertyValue(name, out var node) || node is null)
             return null;
-        // JsonValue.TryGetValue<int> rejects fractional numbers and non-numeric kinds.
         if (node is not JsonValue value || !value.TryGetValue<int>(out var i))
             throw new ArgumentException($"Argument '{name}' must be an integer.", name);
         return i;
@@ -552,7 +532,6 @@ public static class ToolCatalog
             throw new ArgumentException($"Missing required argument '{name}'.", name);
         if (node is not JsonObject obj)
             throw new ArgumentException($"Argument '{name}' must be an object.", name);
-        // Detach from the parent document so the gesture owns a free-standing node.
         return (JsonObject)obj.DeepClone();
     }
 

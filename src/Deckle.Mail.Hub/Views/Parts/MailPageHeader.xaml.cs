@@ -17,12 +17,7 @@ public sealed partial class MailPageHeader : UserControl
     public MailPageHeader()
     {
         InitializeComponent();
-        // The breadcrumb and the name being edited read as the title, so both
-        // take TitleTextBlockStyle's own size and weight, read from the theme
-        // rather than written here; a TextBox and a BreadcrumbBar cannot take
-        // a TextBlock style. Set locally, as SettingsPageHeader does, since a
-        // FontWeight resource cannot be given in XAML; with room around the
-        // chevron.
+        // A TextBox or BreadcrumbBar cannot take a TextBlock style, and a FontWeight resource cannot be given in XAML.
         (double size, Windows.UI.Text.FontWeight weight) = TitleType();
         Crumbs.Resources["BreadcrumbBarItemThemeFontSize"] = size;
         Crumbs.Resources["BreadcrumbBarItemFontWeight"] = weight;
@@ -36,7 +31,6 @@ public sealed partial class MailPageHeader : UserControl
     {
         double size = 28;
         Windows.UI.Text.FontWeight weight = FontWeights.SemiBold;
-        // A style's setters, then those of the style it is based on.
         var seen = new HashSet<DependencyProperty>();
         for (Style? style = Application.Current.Resources["TitleTextBlockStyle"] as Style; style is not null; style = style.BasedOn)
         {
@@ -50,7 +44,6 @@ public sealed partial class MailPageHeader : UserControl
         return (size, weight);
     }
 
-    // A crumb that leads to its target when clicked; the last one is the page.
     public event Action<MailDestination>? CrumbClicked;
 
     public void SetTitle(string title, string? language = null)
@@ -78,8 +71,6 @@ public sealed partial class MailPageHeader : UserControl
         DescriptionText.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // Offers the pencil: the current name, the placeholder of an empty name
-    // (it must fit inside the field), and what to do with the new one.
     public void EnableRename(string currentName, string placeholder, Action<string?> commit)
     {
         _currentName = currentName;
@@ -151,8 +142,6 @@ public sealed partial class MailPageHeader : UserControl
         if (NameBox.Visibility == Visibility.Visible) Commit(NameBox.Text);
     }
 
-    // The page rebuilds the header from the session once the name is taken;
-    // a cancel only puts the title back.
     private void Commit(string? name, bool cancelled = false)
     {
         NameBox.Visibility = Visibility.Collapsed;

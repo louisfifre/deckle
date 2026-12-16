@@ -12,8 +12,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class TranscriptionEngine
 {
-    // Monolithic dictation consumer. Segmented dictation and file transcription
-    // share the source-neutral session in StreamingPipeline instead.
     private async Task<TranscriptionResult?> ConsumeMonolithicAudioAsync(
         ReadOnlyMemory<float> audio,
         CancellationToken cancellationToken,
@@ -30,7 +28,6 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            // A cancellation is not a failure: OperationCancelled is its whole record.
             if (ex is OperationCanceledException)
             {
                 DeckleCancellationSource.Log.OperationCancelled(
@@ -53,9 +50,6 @@ public sealed partial class TranscriptionEngine
             return null;
         }
 
-        // An aborted result can still carry usable segments, so only a failure
-        // code without an abort drops the take. The backend logs it as Verbose
-        // detail only; its reason makes this the visible incident.
         if (result.ResultCode != 0 && !result.Aborted)
         {
             DeckleWhispSource.Log.TranscriptionFailed(

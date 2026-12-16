@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The properties the list and the large rows show, chosen per view and kept
-// across restarts: the defaults, a property added at the end, one removed,
-// Name that stays, the file read again, and a file that cannot be read.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ViewPropertiesTests

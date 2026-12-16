@@ -1,14 +1,5 @@
 namespace Deckle.Autocorrect;
 
-// The personal dictionary plus the words the person declared elsewhere (the
-// dictation lexicon). A declared word counts as adopted at once, with no
-// recurrence to earn: it is shielded from correction and joins the candidates a
-// typo can be corrected to. Only single words take part, since the correctors
-// work one word at a time. The terms are read at each call, so an edit to the
-// list applies without rebuilding the engine. Suppressions stay the
-// dictionary's own.
-
-/// <summary>An <see cref="IPersonalLexicon"/> that adds a live list of declared words to another one.</summary>
 public sealed class PersonalLexiconWithTerms : IPersonalLexicon
 {
     private readonly IPersonalLexicon _inner;
@@ -57,7 +48,6 @@ public sealed class PersonalLexiconWithTerms : IPersonalLexicon
         }
         catch (Exception)
         {
-            // The declared list is a bonus over the dictionary: unreadable, it is simply absent.
             yield break;
         }
 

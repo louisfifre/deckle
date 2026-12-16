@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Mail.Hub;
 
-// A line of Activity. In the person's part, what happened is written in
-// words, as on a treated row; in the sorting's part, it is a framed word
-// among newsletter, promotion, receipt and no action needed.
 public sealed partial class ActivityLineView : UserControl
 {
     private readonly TriageSession _session;

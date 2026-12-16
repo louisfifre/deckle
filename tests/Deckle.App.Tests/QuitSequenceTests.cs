@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The quit gesture while a dictation is ending: the work is finished (the text
-// is copied), then the app exits, and nothing runs between the two. The tests
-// assert the order, never a duration.
 [Trait("Category", "regression")]
 public sealed class QuitSequenceTests
 {

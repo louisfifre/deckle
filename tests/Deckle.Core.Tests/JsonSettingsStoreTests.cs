@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// The store follows its file: a write made by another process or by hand
-// replaces the in-memory snapshot and raises Changed, while the store's own
-// writes and half-written files leave it alone. The file system is the seam,
-// so each test owns a temporary folder with one settings file in it.
 public sealed class JsonSettingsStoreTests
 {
     public sealed class Sample
@@ -22,12 +18,8 @@ public sealed class JsonSettingsStoreTests
         PropertyNameCaseInsensitive = true,
     };
 
-    // Generous: the watcher coalesces notifications, and a loaded machine
-    // can delay the file system's own delivery well past that window.
     private static readonly TimeSpan FollowTimeout = TimeSpan.FromSeconds(5);
 
-    // Long enough for a reload the store should NOT perform to have happened
-    // if it were going to, measured against the store's own settle window.
     private static readonly TimeSpan QuietWindow =
         JsonSettingsStore<Sample>.ExternalWriteSettle * 4;
 
@@ -41,8 +33,6 @@ public sealed class JsonSettingsStoreTests
         public ManualResetEventSlim Changed { get; } = new();
         public ConcurrentQueue<string> Warnings { get; } = new();
 
-        // initialText seeds the settings file before the store loads it, which
-        // is how a hand-edited or damaged file reaches the store at startup.
         public TempStore(string? initialText = null)
         {
             Directory.CreateDirectory(_folder);
@@ -86,8 +76,6 @@ public sealed class JsonSettingsStoreTests
         temp.Store.Flush();
         Thread.Sleep(QuietWindow);
 
-        // A reload would have replaced the instance; the store's own write
-        // must be recognised as such and leave it in place.
         Assert.Same(before, temp.Store.Current);
         Assert.Equal(3, temp.Store.Current.Value);
     }
@@ -113,8 +101,6 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal(9, temp.Store.Current.Value);
     }
 
-    // A damaged file falls back to defaults, and the first save writes those
-    // defaults over it. The person's text must survive that overwrite.
     [Fact]
     [Trait("Category", "regression")]
     public void AnUnreadableFileKeepsItsTextInABackupBeforeDefaultsOverwriteIt()
@@ -145,8 +131,6 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal(2, temp.Store.Current.Value);
     }
 
-    // The debounce window is 300 ms; a change made just before the app closes
-    // must reach the disk when the store is disposed.
     [Fact]
     [Trait("Category", "regression")]
     public void DisposingTheStoreWritesAPendingDebouncedSave()
@@ -186,9 +170,6 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal(before, File.ReadAllText(temp.FilePath));
     }
 
-    // Changed is raised from the follow timer's thread, where a subscriber's
-    // exception used to escape and end the process; the store must survive it
-    // and keep following.
     [Fact]
     [Trait("Category", "integration")]
     [Trait("Category", "regression")]

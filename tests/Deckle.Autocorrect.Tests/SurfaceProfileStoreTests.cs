@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The live surface-profile contract, both ends: the store the engine reads
-// (tolerant — a missing or corrupt artifact disarms the pause pass, never a
-// boot failure) and the Lab render that writes it (qualified surfaces only,
-// the provisional threshold formula quarantined in one place).
 public class SurfaceProfileStoreTests
 {
     [Fact]
@@ -28,9 +24,9 @@ public class SurfaceProfileStoreTests
         {
             var records = SurfaceProfileStore.Load(path);
 
-            Assert.Equal(2, records.Count); // the process-less record is skipped
+            Assert.Equal(2, records.Count);
             Assert.Equal(2400, records[0].PauseThresholdMs);
-            Assert.Equal(0, records[1].PauseThresholdMs); // clamped, disarmed
+            Assert.Equal(0, records[1].PauseThresholdMs);
         }
         finally { File.Delete(path); }
     }
@@ -48,8 +44,6 @@ public class SurfaceProfileStoreTests
         finally { File.Delete(path); }
     }
 
-    // Regression: a fractional threshold or a non-object entry threw past the
-    // JsonException catch and turned a tolerant load into a boot failure.
     [Fact]
     [Trait("Category", "integration")]
     public void AMalformedRecordIsSkippedNeverAThrow()
@@ -67,13 +61,11 @@ public class SurfaceProfileStoreTests
             var records = SurfaceProfileStore.Load(path);
 
             Assert.Equal(2, records.Count);
-            Assert.Equal(0, records[0].PauseThresholdMs); // unreadable threshold, disarmed
+            Assert.Equal(0, records[0].PauseThresholdMs);
             Assert.Equal(2400, records[1].PauseThresholdMs);
         }
         finally { File.Delete(path); }
     }
-
-    // ── The provisional qualification formula (Lab side) ───────────────────
 
     private static SurfaceProfile Profile(
         int enter, int sentence, int timed, int p99) => new(
@@ -91,8 +83,8 @@ public class SurfaceProfileStoreTests
 
     [Theory]
     [Trait("Category", "unit")]
-    [InlineData(10, 40, 45)] // sentence-ender dominates — the closure arrives in time
-    [InlineData(40, 10, 10)] // too few timed sentences to trust the statistics
+    [InlineData(10, 40, 45)]
+    [InlineData(40, 10, 10)]
     public void AnUnqualifiedSurfaceStaysDisarmed(int enter, int sentence, int timed)
     {
         Assert.Equal(0, SurfaceProfiler.ProvisionalPauseThresholdMs(

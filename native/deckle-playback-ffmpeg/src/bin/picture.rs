@@ -1,13 +1,3 @@
-//! Decodes the first key frame of a film, or the picture of an HEIC photo,
-//! and writes it to a file you can open.
-//!
-//!     picture <file> <out.png | out.y4m>
-//!
-//! A file ending in .heic or .heif is read as a photo (its first tile, for a
-//! photo cut into a grid), any other as a Matroska film. `.y4m` keeps the
-//! decoded samples exactly; `.png` asks ffmpeg to convert them to colours a
-//! picture viewer shows.
-
 use std::env;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};

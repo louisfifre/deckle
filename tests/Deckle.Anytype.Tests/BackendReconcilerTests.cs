@@ -8,9 +8,6 @@ public sealed class BackendReconcilerTests
 {
     static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // The shipped readiness window and probe cadence (private to BackendReconciler,
-    // so mirrored here on purpose): the reconciler polls once per interval until the
-    // window closes. A retune of either is a contract change this test should flag.
     private const int ReadinessTimeoutMs = 20_000;
     private const int ProbeIntervalMs = 500;
 
@@ -83,9 +80,6 @@ public sealed class BackendReconcilerTests
         Assert.Equal(0, processes.SpawnCount);
     }
 
-    // A failed read of the TCP owner table says nothing about who owns the
-    // endpoint, so it is not a verdict on the endpoint: the reconciliation
-    // looks again instead of ending the supervision for the session.
     [Fact]
     [Trait("Category", "regression")]
     public async Task Transient_listener_inspection_failure_is_inspected_again()
@@ -111,9 +105,6 @@ public sealed class BackendReconcilerTests
         result.Process?.Dispose();
     }
 
-    // When the table cannot be read for the whole window the outcome stays
-    // retryable (the supervisor backs off and asks again) and names its cause;
-    // nothing is spawned blind, since the listener may well be owned.
     [Fact]
     [Trait("Category", "regression")]
     public async Task Persistent_listener_inspection_failure_stays_retryable_and_spawns_nothing()
@@ -168,12 +159,9 @@ public sealed class BackendReconcilerTests
         Assert.Null(result.Process);
         Assert.Equal(0, processes.SpawnCount);
         Assert.Equal(ReadinessTimeoutMs / ProbeIntervalMs, time.DelayCalls);
-        // Waiting is the default: only an explicit request ever ends a serve.
         Assert.Equal(0, warming.TerminateCalls);
     }
 
-    // The serve the supervisor found unready for too long: it is proven again
-    // under the lease, ended, and the usual loop spawns its replacement.
     [Fact]
     [Trait("Category", "regression")]
     public async Task A_replace_request_ends_the_unready_serve_once_its_identity_is_proven_and_spawns_a_fresh_one()
@@ -183,8 +171,6 @@ public sealed class BackendReconcilerTests
         var fresh = new FakeBackendProcess(60, executable);
         BackendTestWorld world = StuckServe(executable, wedged);
         world.Processes.SpawnResult = fresh;
-        // The re-proof reads the listener once and the loop reads it once before
-        // it spawns; the fresh serve then owns it.
         world.Listener.Enqueue(new(BackendListenerState.Unbound), new(BackendListenerState.Unbound));
         world.Listener.Current = new(BackendListenerState.Owned, fresh.Id);
 
@@ -199,9 +185,6 @@ public sealed class BackendReconcilerTests
         Assert.Equal(1, world.Processes.SpawnCount);
     }
 
-    // A serve that bound the listener in the meantime is ready, not stuck: ending
-    // it would take down a working Anytype. The ask is old news by the time the
-    // lease is held, which is why identity is proven again here.
     [Fact]
     [Trait("Category", "regression")]
     public async Task A_replace_request_leaves_alone_a_serve_that_now_owns_the_listener()
@@ -257,7 +240,6 @@ public sealed class BackendReconcilerTests
         Assert.Equal(BackendReplaceOutcome.Declined, result.Replacement?.Outcome);
     }
 
-    // An unreadable port table cannot show that the serve does not own the port.
     [Fact]
     [Trait("Category", "regression")]
     public async Task A_replace_request_waits_when_the_listener_table_cannot_be_read()
@@ -275,8 +257,6 @@ public sealed class BackendReconcilerTests
         Assert.Equal(0, world.Processes.SpawnCount);
     }
 
-    // The anti-duplicate rule outlives a refusal: a serve that could not be ended
-    // is still alive and trusted, so no second one is spawned beside it.
     [Fact]
     [Trait("Category", "regression")]
     public async Task A_refused_ending_reports_its_cause_and_spawns_no_second_serve()
@@ -315,8 +295,6 @@ public sealed class BackendReconcilerTests
         Assert.Equal(0, world.Processes.SpawnCount);
     }
 
-    // One unready serve, reachable the way the real host reaches it: through
-    // enumeration and through Open, with the listener empty.
     private static BackendTestWorld StuckServe(string executable, FakeBackendProcess serve)
     {
         var processes = new FakeBackendProcessHost();

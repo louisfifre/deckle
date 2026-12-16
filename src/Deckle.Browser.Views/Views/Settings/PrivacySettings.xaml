@@ -5,8 +5,6 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- Tracking protection, a switch, and the cookies, a command that deletes
-         them all once confirmed. -->
     <catalog:SettingsSection x:Name="Section" x:Uid="PrivacySettingsSection">
         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
             <controls:SettingsCard x:Name="TrackingCard" x:Uid="PrivacySettingsTracking">
@@ -21,7 +19,6 @@
                         x:Uid="PrivacySettingsCookiesButton"
                         Click="OnCookiesClick" />
             </controls:SettingsCard>
-            <!-- Said in place once it is done, or when it could not be. -->
             <TextBlock x:Name="CookiesNote"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"

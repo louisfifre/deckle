@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The approved-families store — per-user data with the personal dictionary's
-// discipline. These pin the tolerance contract: a missing or corrupt file is
-// an empty set (the corrector stays inert), an unreadable record is skipped,
-// never a boot failure.
 [Trait("Category", "integration")]
 public class MistouchFamilyStoreTests
 {
@@ -70,8 +66,6 @@ public class MistouchFamilyStoreTests
         finally { File.Delete(path); }
     }
 
-    // Regression: a non-object entry made TryGetProperty throw past the
-    // JsonException catch, losing every valid record with a boot failure.
     [Fact]
     public void ANonObjectRecordIsSkippedTheRestSurvives()
     {

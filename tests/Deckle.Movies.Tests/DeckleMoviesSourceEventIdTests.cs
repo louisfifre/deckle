@@ -4,13 +4,6 @@ using Xunit;
 
 namespace Deckle.Movies.Tests;
 
-// An EventSource with a duplicate id cannot build its event table, and the
-// whole Deckle-Movies provider goes silent. This reads the [Event] attributes
-// the runtime reads and names the clash, and checks each id constant is the id
-// of the event it is named for.
-//
-// EventSource.GenerateManifest is not used, for the reason given in
-// Deckle.Transcription.Tests/DeckleWhispSourceEventIdTests.cs.
 [Trait("Category", "unit")]
 public sealed class DeckleMoviesSourceEventIdTests
 {

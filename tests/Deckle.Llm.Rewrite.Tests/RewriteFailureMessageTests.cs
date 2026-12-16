@@ -72,8 +72,6 @@ public sealed class RewriteFailureMessageTests
     [Fact]
     public void ConnectionFailureWrappedByAnSdkIsStillFound()
     {
-        // An SDK's I/O exception over HttpClient's: the walk reaches the
-        // socket error however deep the engine's transport buries it.
         var ex = new IOException(
             "I/O error",
             new HttpRequestException(
@@ -242,11 +240,6 @@ public sealed class RewriteFailureMessageTests
         Assert.Equal("Profile \"Lissage\" has no provider. Raw transcript copied.", message.Body);
     }
 
-    // ── The Settings page's provider bar ────────────────────────────────
-    //
-    // The model listing shares the seam and the words, minus the outcome:
-    // the bar names the provider as Settings shows it and says why.
-
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.Forbidden)]
@@ -260,8 +253,6 @@ public sealed class RewriteFailureMessageTests
     [Fact]
     public void ListingTimeoutSaysTheProviderDidNotAnswerInTime()
     {
-        // The page's CancellationTokenSource expired: the SDK surfaces it as
-        // a TaskCanceledException, an OperationCanceledException.
         string cause = RewriteFailureMessage.ForProviderListing(Claude, new TaskCanceledException("A task was canceled."));
 
         Assert.Equal("Claude did not answer in time.", cause);
@@ -288,9 +279,6 @@ public sealed class RewriteFailureMessageTests
         Assert.Equal("Claude answered HTTP 404.", cause);
     }
 
-    // The shape ClaudeEngine and OpenAiCompatibleEngine throw for a refusal:
-    // the status on an HttpRequestException, the SDK's exception (here a
-    // stand-in) kept as inner.
     static HttpRequestException EngineRefusal(HttpStatusCode status) =>
         new($"{(int)status} from the server", inner: new Exception("sdk error"), statusCode: status);
 }

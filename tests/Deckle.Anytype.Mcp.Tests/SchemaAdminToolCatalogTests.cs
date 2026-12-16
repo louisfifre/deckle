@@ -110,10 +110,6 @@ public class SchemaAdminToolCatalogTests
         Assert.False(action["additionalProperties"]!.GetValue<bool>());
     }
 
-    // A fresh space ships status, done and due_date under English names, so the
-    // first preview of the model v6 manifest plans renames. The advertised
-    // output left that kind out and the host refused the whole preview
-    // ("Tool output does not match the advertised JSON Schema", 2026-11-11).
     [Theory]
     [InlineData("rename", "property:status")]
     [InlineData("rename", "type:task")]

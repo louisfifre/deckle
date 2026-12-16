@@ -6,12 +6,6 @@
     xmlns:folders="using:Deckle.Folders"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- Home (boards 24/11, A2): the title, then a tile per added folder in
-         the pane's order: the folders in no group with no header, then each
-         group that has folders under its name. The title's left edge lines up
-         with the tiles'. A tile is invoked by a click, Enter or Space, as a
-         pane item is. One ItemsView per section, a few at most, in one
-         vertical stack under one scroll. -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -24,8 +18,6 @@
 
         <ScrollViewer Grid.Row="1" Padding="32,0,32,24">
             <ItemsControl x:Name="Sections">
-                <!-- No theme resource holds a spacing; 24 between sections and
-                     8 under a header are the values board A2 draws. -->
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="24" />

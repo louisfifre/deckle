@@ -7,17 +7,8 @@
     xmlns:catalog="using:Deckle.Catalog"
     NavigationCacheMode="Disabled">
 
-    <!-- Add mailbox, a page of its own (Settings holds no fold to add one):
-         the address and the name side by side on one line of a compact card,
-         then the connection (spec, Settings; frame 1.2). Disabled cache: the
-         form starts empty each time, and a typed password never outlives the
-         page. -->
     <ScrollViewer>
         <Grid>
-            <!-- The column of the page, at most 1000 wide inside its 32 px margins and
-                 held at the left as the frames hold it. A capped Grid column, not
-                 MaxWidth on a stretched panel: WinUI centres such a panel from its
-                 desired width, which drifted a narrow page to the middle. -->
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1064" /></Grid.ColumnDefinitions>
             <StackPanel
                     HorizontalAlignment="Stretch"
@@ -35,8 +26,6 @@
                                          Width="320"
                                          InputScope="EmailSmtpAddress"
                                          TextChanged="OnFormChanged" />
-                                <!-- A name left empty makes the mailbox show
-                                     its address. -->
                                 <TextBox x:Name="NameBox"
                                          x:Uid="AddMailboxName"
                                          Width="240" />

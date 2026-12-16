@@ -2,8 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Home;
 
-// Resolves relation deltas against the detailed current object while the caller
-// holds the write scope. The ordinary writer still validates every target.
 internal static class HomeRelationEdits
 {
     public static bool HasEdits(JsonObject? properties) => properties?.Any(pair => pair.Value is JsonObject) == true;

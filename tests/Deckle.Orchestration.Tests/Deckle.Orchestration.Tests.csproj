@@ -3,7 +3,6 @@
     <ProjectReference Include="..\..\src\Deckle.Orchestration\Deckle.Orchestration.csproj" />
   </ItemGroup>
 
-  <!-- Steam files with invented data, read through GetManifestResourceStream. -->
   <ItemGroup>
     <EmbeddedResource Include="Fixtures\**" />
   </ItemGroup>

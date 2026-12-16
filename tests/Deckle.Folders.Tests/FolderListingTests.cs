@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// A folder lists as File Explorer lists it by default.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class FolderListingTests
@@ -57,8 +56,6 @@ public sealed class FolderListingTests
         Assert.Empty(listing.Entries);
     }
 
-    // A folder Windows refuses to list says so: it does not pass for an empty
-    // one, which would tell the person there is nothing in it.
     [Fact]
     [Trait("Category", "regression")]
     public void AFolderWindowsRefusesToListSaysSoRatherThanEmpty()
@@ -76,8 +73,6 @@ public sealed class FolderListingTests
         }
     }
 
-    // A refused sub-folder is still a row of its parent, as File Explorer
-    // shows it; only entering it is refused.
     [Fact]
     public void ARefusedSubFolderStillListsInItsParent()
     {
@@ -94,9 +89,6 @@ public sealed class FolderListingTests
         }
     }
 
-    // A path that names a file, not a folder, cannot be listed: it reads as a
-    // folder that is not there, as File Explorer says of an address it cannot
-    // open as a folder.
     [Fact]
     public void AFileInPlaceOfTheFolderReadsAsAFolderThatIsNotThere()
     {
@@ -146,7 +138,6 @@ public sealed class FolderListingTests
         Assert.NotEmpty(FolderListing.Subfolders(Path.Combine(root, "Photos")));
     }
 
-    // The children of a folder-tree node.
     [Fact]
     public void TreeChildrenAreTheSubFoldersAloneInNameOrder()
     {

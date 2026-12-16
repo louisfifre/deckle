@@ -4,8 +4,6 @@ using Xunit;
 using static Deckle.Contributions.Tests.Fakes.FakeContribution;
 namespace Deckle.Contributions.Tests;
 
-// How the host handles a contributed window: built on first use, once while
-// it lives, dropped when closed, and opened only through its gates.
 [Trait("Category", "unit")]
 public sealed class ContributionWindowTests
 {

@@ -6,16 +6,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The mistouch miner — the offline discovery behind the family artifact. These
-// pin the boundaries that make a family trustworthy: only single mechanical
-// edits classify (diacritics fixes and rewordings never do), residue repairs
-// stay bounded to the known hypotheses and flag ambiguity instead of choosing,
-// and evidence aggregates by signature with its distinct-days recurrence.
 [Trait("Category", "unit")]
 public class MistouchMinerTests
 {
-    // A miniature lexicon standing in for the tiers; the miner only asks
-    // « is this a word » so a set is a faithful stand-in.
     private sealed class SetLexicon : IFrequencyLexicon
     {
         private readonly HashSet<string> _words;
@@ -35,8 +28,6 @@ public class MistouchMinerTests
     private static MistouchMiner.MiningResult Mine(params CorpusEntry[] entries)
         => MistouchMiner.Mine(entries, French, english: null);
 
-    // ── Single-edit classification ───────────────────────────────────────
-
     [Theory]
     [InlineData("chuen", "chien", "sub u→i", "substitution")]
     [InlineData("chein", "chien", "transposed ei", "transposition")]
@@ -51,15 +42,13 @@ public class MistouchMinerTests
     }
 
     [Theory]
-    [InlineData("ecole", "école")]   // diacritics — the restorer's domain
-    [InlineData("chien", "cheval")]  // rewording — wider than one edit
+    [InlineData("ecole", "école")]
+    [InlineData("chien", "cheval")]
     [InlineData("mot", "mot")]
     public void RefusesWhatIsNotOneMechanicalEdit(string from, string to)
     {
         Assert.Null(MistouchMiner.ClassifySingleEdit(from, to));
     }
-
-    // ── Repaired lane ────────────────────────────────────────────────────
 
     [Fact]
     public void MinesUserRepairsFromTheHistory()
@@ -74,8 +63,6 @@ public class MistouchMinerTests
     [Fact]
     public void ReadsTheFormBeforeEachUserTransitionNotTheFirstTyped()
     {
-        // commit repaired first, THEN the user re-edited: the user's evidence
-        // pair starts from the commit's output, not from the raw first-typed.
         var result = Mine(Entry("il fait beau.", history: "#1=fqit»commit:fait»user:faim"));
 
         Assert.DoesNotContain(result.Families, f => f.Signature == "sub q→a");
@@ -91,13 +78,9 @@ public class MistouchMinerTests
         Assert.Equal(("bonjour", "chat"), (pair.From, pair.To));
     }
 
-    // ── Residue lane ─────────────────────────────────────────────────────
-
     [Fact]
     public void MinesUnfixedNonWordsTheAdjacencyRepairReads()
     {
-        // « chuen » stands unfixed in the final text; u→i touches on QWERTY
-        // and lands on a word — residue evidence, unambiguous.
         var result = Mine(Entry("le chuen dort."));
 
         var family = Assert.Single(result.Families, f => f.Signature == "sub u→i");
@@ -108,9 +91,6 @@ public class MistouchMinerTests
     [Fact]
     public void FlagsResidueSeveralHypothesesCanRepair()
     {
-        // « eort » : e touches both d and f on QWERTY, and dort AND fort are
-        // words — two readings, so each signature carries the ambiguity flag
-        // instead of the miner choosing (the sentence-stage routing case).
         var result = MistouchMiner.Mine(
             new[] { Entry("il eort bien.") }, new SetLexicon("dort", "fort", "il", "bien"),
             english: null);
@@ -135,8 +115,8 @@ public class MistouchMinerTests
     public void MinesTheDroppedSpaceOnlyBetweenTwoWords()
     {
         var result = Mine(
-            Entry("il fait,beau dehors."),   // two words glued — evidence
-            Entry("voir app.jsonl ici."));   // an identifier — never evidence
+            Entry("il fait,beau dehors."),
+            Entry("voir app.jsonl ici."));
 
         var family = Assert.Single(result.Families, f => f.Signature == "dropped space after ,");
         Assert.Equal(1, family.Evidence);
@@ -146,14 +126,10 @@ public class MistouchMinerTests
     [Fact]
     public void ResidueSkipsValidWordsAndNonAsciiTokens()
     {
-        // « chat » is a word; « fenêtre » carries a diacritic (the restorer's
-        // domain, not the miner's) — neither is scanned.
         var result = Mine(Entry("le chat fenêtre."));
 
         Assert.Empty(result.Families);
     }
-
-    // ── Aggregation ──────────────────────────────────────────────────────
 
     [Fact]
     public void AggregatesEvidenceBySignatureAcrossLanesAndDays()
@@ -167,6 +143,6 @@ public class MistouchMinerTests
         Assert.Equal(1, family.RepairedCount);
         Assert.Equal(1, family.ResidueCount);
         Assert.Equal(2, family.DistinctDays);
-        Assert.Equal(0, family.FromWordCount); // both faulty forms are non-words
+        Assert.Equal(0, family.FromWordCount);
     }
 }

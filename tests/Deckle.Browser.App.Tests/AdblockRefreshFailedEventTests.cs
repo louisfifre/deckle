@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// D8.6, "a refresh that fails ... says so in the log": a list or a uBlock Origin
-// module that cannot be fetched writes a Warning event that names the step (the
-// list's own name, or the stage) and, for the scriptlets, the reason. Each event
-// is reached the way the product reaches it: the fetch's failure callback is
-// the log's method.
 [Trait("Category", "observability")]
 public sealed class AdblockRefreshFailedEventTests : IDisposable
 {
@@ -56,7 +51,6 @@ public sealed class AdblockRefreshFailedEventTests : IDisposable
         listener.EnableEvents(DeckleBrowserViewsSource.Log, EventLevel.Warning, EventKeywords.All);
         using var http = new HttpClient(new Server(HttpStatusCode.NotFound));
 
-        // Nothing kept: the pinned release's entry module is fetched and fails.
         UboRefreshOutcome outcome = await UboRelease.RefreshAsync(
             http, _folder, DateTimeOffset.UtcNow, _ => Task.FromResult<string?>("[1,2]"),
             TestContext.Current.CancellationToken, DeckleBrowserViewsSource.Log.AdblockListFailed);

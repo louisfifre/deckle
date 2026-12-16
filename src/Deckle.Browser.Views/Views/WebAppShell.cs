@@ -3,25 +3,13 @@ using System.Runtime.InteropServices.ComTypes;
 
 namespace Deckle.Browser.Views;
 
-// ─── Web apps: what Windows needs to see an app ─────────────────────────────
-//
-// Two shell artefacts make an installed site an app of its own for Windows:
-// its window carries the app's AppUserModelID, so the taskbar gives it a
-// button of its own instead of grouping it with Deckle Browser; and its Start
-// menu entry, a .lnk running DeckleBrowser.exe --app <address>, carries the
-// same ID, so the taskbar matches the window to the entry (its name, its icon,
-// and pinning it to the taskbar). Both go through the shell's property store
-// (IPropertyStore), the one way Windows offers for either.
 internal static class WebAppShell
 {
-    // PKEY_AppUserModel_ID.
     private static readonly PropertyKey AppUserModelIdKey = new(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5);
 
     private const ushort VT_EMPTY = 0;
     private const ushort VT_LPWSTR = 31;
 
-    /// <summary>Gives a window the app's identity in the taskbar; null clears it,
-    /// as Windows asks before the window goes.</summary>
     public static void SetWindowAppId(IntPtr hwnd, string? appUserModelId)
     {
         Guid iid = typeof(IPropertyStore).GUID;
@@ -36,7 +24,6 @@ internal static class WebAppShell
         }
     }
 
-    /// <summary>The identity the taskbar reads on a window; null when it has none.</summary>
     public static string? GetWindowAppId(IntPtr hwnd)
     {
         Guid iid = typeof(IPropertyStore).GUID;
@@ -63,7 +50,6 @@ internal static class WebAppShell
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropVariant value);
 
-    /// <summary>Writes the .lnk: the target, its arguments, its icon and the app's identity.</summary>
     public static void WriteShortcut(string lnkPath, string targetExe, string arguments, string? iconPath, string appUserModelId)
     {
         var link = (IShellLinkW)new ShellLink();
@@ -137,7 +123,6 @@ internal static class WebAppShell
         public readonly uint PropertyId = propertyId;
     }
 
-    // PROPVARIANT: the type, three reserved words, then the value; 24 bytes on x64.
     [StructLayout(LayoutKind.Explicit, Size = 24)]
     private struct PropVariant
     {
@@ -158,7 +143,7 @@ internal static class WebAppShell
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
     private class ShellLink;
 
-    // Every method in vtable order; the ones not called keep their slot.
+    // Declare every COM method in vtable order; methods never called keep their slot.
     [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IShellLinkW
     {

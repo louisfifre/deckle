@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The map of a folder: what it finds, what an agent always reads, the links
-// both ways, and how it behaves on an empty, missing or huge folder.
 [Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapInventoryTests
@@ -130,7 +128,6 @@ public sealed class MapInventoryTests
         Assert.True(agents.IsAlwaysRead);
         Assert.True(agents.ReadAtStartBy.HasFlag(MapReaders.ClaudeCode));
         Assert.True(agents.ReadAtStartBy.HasFlag(MapReaders.Codex));
-        // The import in backticks stays literal: README is not loaded.
         Assert.Equal(MapLoading.NotLoaded, Item(map, "README.md").Loading);
     }
 
@@ -428,7 +425,6 @@ public sealed class MapInventoryTests
         Assert.Equal(reports.Order(), reports);
     }
 
-    // Progress<T> posts to a context; the tests want the report where it is made.
     private sealed class SyncProgress(Action<int> report) : IProgress<int>
     {
         public void Report(int value) => report(value);

@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The v2 search through the same fake backend as the transport. Rows are
-// synthetic, shaped like the live answers measured on 2026-10-22.
 [Trait("Category", "unit")]
 public class AnytypeV2SearcherTests
 {
@@ -61,10 +59,8 @@ public class AnytypeV2SearcherTests
         Assert.Equal("desc", sort["direction"]!.GetValue<string>());
         Assert.Equal("created_date", ((JsonArray)body["fields"]!).Single()!.GetValue<string>());
 
-        // Paging is the query string's business: the body has no such field.
         Assert.False(body.ContainsKey("limit"));
         Assert.False(body.ContainsKey("offset"));
-        // The compact form is the other half of an either/or: never both.
         Assert.False(body.ContainsKey("filter"));
         Assert.False(body.ContainsKey("query"));
     }
@@ -100,7 +96,6 @@ public class AnytypeV2SearcherTests
 
         Assert.Equal(["r1", "r2", "r3"], rows.Select(r => r.Id));
         Assert.Equal(2, handler.Requests.Count);
-        // The second page starts where the first one stopped.
         Assert.Contains("offset=0", handler.Requests[0].PathAndQuery);
         Assert.Contains("offset=2", handler.Requests[1].PathAndQuery);
         Assert.Contains($"limit={AnytypeV2Searcher.PageSize}", handler.Requests[1].PathAndQuery);
@@ -126,8 +121,6 @@ public class AnytypeV2SearcherTests
     [Trait("Category", "regression")]
     public async Task SearchAllAdvancesByTheRowsTheServerSentNotTheOnesItKept()
     {
-        // The first page carries a row with no id: it is dropped, but the
-        // server still counted it, so the next offset is 2, not 1.
         var handler = new FakeV2Handler()
             .Reply(HttpStatusCode.OK, Page(true, 3, "r1", ""))
             .Reply(HttpStatusCode.OK, Page(false, 3, "r3"));
@@ -140,8 +133,6 @@ public class AnytypeV2SearcherTests
         Assert.Contains("offset=2", handler.Requests[1].PathAndQuery);
     }
 
-    // A search changes nothing, so a 5xx may be retried like a GET even though
-    // it travels on a POST with no idempotency key.
     [Fact]
     public async Task ASearchIsResentAfterAServerError()
     {

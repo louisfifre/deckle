@@ -1,45 +1,25 @@
-# ─────────────────────────────────────────────────────────────────────────
-#  Build artifacts
-# ─────────────────────────────────────────────────────────────────────────
-
-# .NET build output. src/ and tests/ build into artifacts/ (ArtifactsPath in
-# Directory.Build.props).
-
-# Deployment output — rebuildable via dotnet publish.
 publish/
-# Release staging from scripts/release/publish-app.ps1 (publish folder +
-# versioned ZIP + .sha256). Lives under the repository; never committed.
 artifacts/
-# The prod copy the maintainer runs every day, staged by scripts/deploy-prod.ps1.
 /prod/
 
-# Output of scripts/maintenance/sweep-exposables.ps1, written at the repo root.
 exposables-raw.jsonl
 
-# Misc build logs.
 build-log.txt
 **/build.log
 **/*.binlog
 **/xamlcompiler.log
 **/xaml.out
 
-# MSBuild leftovers occasionally written outside bin/obj.
 **/*.tlog
 **/*.lastbuildstate
 MSBuild_*.failure.txt
 
-# ─────────────────────────────────────────────────────────────────────────
-#  IDE / OS junk
-# ─────────────────────────────────────────────────────────────────────────
-
-# Visual Studio local state.
 .vs/
 *.user
 *.suo
 *.userprefs
 *.vsidx
 
-# JetBrains, Vim swap, macOS, Windows Explorer thumbnails.
 .idea/
 *.swp
 *.swo
@@ -49,10 +29,8 @@ Thumbs.db
 desktop.ini
 $RECYCLE.BIN/
 
-# VSCode Local History extension.
 .history/
 
-# Backup / patch / merge leftovers.
 *.bak
 *.backup
 *.old
@@ -60,14 +38,8 @@ $RECYCLE.BIN/
 *.rej
 .~lock.*
 
-# Aider AI session state — may contain private context.
 .aider*
 
-# ─────────────────────────────────────────────────────────────────────────
-#  Secrets / credentials — preventive, no such file should ever exist here
-# ─────────────────────────────────────────────────────────────────────────
-
-# Environment variable files.
 *.env
 .env
 .env.*
@@ -76,7 +48,6 @@ $RECYCLE.BIN/
 !.env.template
 .envrc
 
-# Private keys, certificates, secret stores.
 *.pem
 *.key
 *.p12
@@ -95,37 +66,24 @@ id_ed25519*
 id_ecdsa*
 id_dsa*
 
-# Cloud / container credentials.
 .aws/
 .gcloud/
 .docker/config.json
 *.kubeconfig
 kubeconfig
 
-# Local config overrides — Microsoft / .NET conventions.
 appsettings.local.json
 appsettings.Development.json
 appsettings.development.json
 local.settings.json
 *.local.json
 
-# Misplaced MCP config — preventive, these files may embed tokens.
 .mcp.json
 mcp.json
 
-# Windows shortcuts (.lnk) and Internet Shortcuts (.url) — embed
-# metadata that fingerprints the host (LocalBasePath, MachineID, user
-# SID via target). Keep them off the repo even if their target is
-# benign. Convenience links to %LocalAppData%\Deckle\, the auto-memory
-# directory, etc., live next to the working tree but stay local.
 *.lnk
 *.url
 
-# ─────────────────────────────────────────────────────────────────────────
-#  Runtime artifacts
-# ─────────────────────────────────────────────────────────────────────────
-
-# Crash dumps and ad hoc diagnostic files.
 .tmp/
 **/.tmp-*
 *.dmp
@@ -133,18 +91,9 @@ mcp.json
 crash-*.log
 crashdumps/
 
-# Ad hoc DebugLog folder used for native crash instrumentation —
-# temporary by doctrine, never committed.
 /logs/
 
-# Local measurement tools (rewrite prompts, capture-tail), kept on the
-# maintainer's machine and never committed: their runs read dictations.
-# Their last tracked version stays in git history.
 /benchmark/
-
-# ─────────────────────────────────────────────────────────────────────────
-#  Python tooling — caches and virtualenvs (ad hoc scripts)
-# ─────────────────────────────────────────────────────────────────────────
 
 **/__pycache__/
 *.pyc
@@ -160,37 +109,18 @@ venv/
 env/
 ENV/
 
-# ─────────────────────────────────────────────────────────────────────────
-#  Node / npx caches — preventive (MCP servers run via npx may write here)
-# ─────────────────────────────────────────────────────────────────────────
-
 node_modules/
 .npm/
 npm-debug.log*
 yarn-error.log
-
-# ─────────────────────────────────────────────────────────────────────────
-#  Test / coverage output
-# ─────────────────────────────────────────────────────────────────────────
 
 TestResults/
 coverage/
 *.coverage
 *.coveragexml
 
-# ─────────────────────────────────────────────────────────────────────────
-#  Agent runtime state and local-only customisation
-# ─────────────────────────────────────────────────────────────────────────
-# Tracked agent / skill / instruction files stay versioned — only
-# runtime state and personal-only customisation are excluded.
-
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 .claude/.session*
 
-# Worktrees created via Claude Code's EnterWorktree tool. The directory
-# itself is a registered git worktree (its content is not git-tracked
-# in the parent), but excluding the path here prevents `git status`
-# from ever surfacing it as untracked, and prevents accidental
-# `git add .` pollution.
 .claude/worktrees/

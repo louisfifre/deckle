@@ -5,10 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // The consequence of a capture that ended on its own. Vision already
-    // logged the terminal Error with its cause; this Informational line only
-    // tells the reader what it means for ambient lighting. reason is the
-    // Vision CaptureStopReasons value the Stopped event carried.
     [Event(EvtCaptureLost,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -19,12 +15,6 @@ public sealed partial class DeckleAmbientSource
         if (IsEnabled()) WriteEvent(EvtCaptureLost, reason);
     }
 
-    // reason = sampler_failed (the sampler rejected a frame) | capture_failed
-    // (the capture reported a frame-processing failure), the last cause seen.
-    // The cause_* fields are that failure's own record, as the sampler or the
-    // capture kept it: the stage that failed (texture_query, frame_consumer,
-    // sampler_map, sampler_process, or unknown when none was kept), its hr and
-    // its exception. Without them the line says a frame failed and never why.
     [Event(EvtFrameProcessingIncidentOpened,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -83,9 +73,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtPipelinePerLightConfig, id, name, zone, brightness, controlled);
     }
 
-    // Pairs with the Vision-side CaptureFormatRenegotiated so the log shows
-    // the full chain: capture renegotiates (HDR↔SDR toggle or resolution
-    // change), then the sampler is rebuilt.
     [Event(EvtSamplerRebuilt,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -114,8 +101,6 @@ public sealed partial class DeckleAmbientSource
         if (IsEnabled()) WriteEvent(EvtSamplerRebuildFailed, ex_type, ex_message);
     }
 
-    // The engine stops itself after this event: a crashed loop no longer
-    // pushes, so leaving the engine Running would show a zombie session.
     [Event(EvtPushLoopCrashed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),

@@ -17,7 +17,6 @@ try {
     $now = [DateTime]::UtcNow
     $old = $now.AddHours(-3).ToString('o')
     $recent = $now.AddMinutes(-1).ToString('o')
-    # Synthetic entries only: the real log holds a person's data.
     $entries = @(
         @{ timestamp = $old; level = 'Informational'; provider = 'Deckle-App'; event = 'Started'; message = 'The app started.'; payload = @{ build = 'x' } }
         @{ timestamp = $old; level = 'Warning'; provider = 'Deckle-Audio'; event = 'DeviceLost'; message = "The microphone went away.`nreason=unplugged"; payload = @{} }

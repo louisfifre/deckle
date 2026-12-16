@@ -5,14 +5,10 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Lighting;
 
-// Windows DNS-SD adapter for Hue's _hue._tcp.local service. The native API is
-// preferable to a hand-written multicast DNS codec: Windows already handles
-// interface selection, record parsing, cache interaction and adapter changes.
 internal static partial class HueLocalDiscovery
 {
     private const string HueServiceType = "_hue._tcp.local";
-    // DNS_REQUEST_PENDING from winerror.h. This DNS-specific status is not
-    // ERROR_IO_PENDING (997): confusing the two releases a live native query.
+    // DNS_REQUEST_PENDING (winerror.h) is not ERROR_IO_PENDING (997); confusing them releases a live native query.
     private const uint DnsRequestPending = 9506;
     private const uint ErrorSuccess = 0;
     private const uint ErrorInvalidParameter = 87;
@@ -100,8 +96,6 @@ internal static partial class HueLocalDiscovery
         }
         catch (TimeoutException ex)
         {
-            // An advertised bridge that never resolves is otherwise invisible:
-            // the discovery result simply counts one bridge fewer.
             DeckleLightingSource.Log.HueStepFailedDetail("mdns_resolve", ex.GetType().Name, ex.Message);
             await resolve.CancelAsync().ConfigureAwait(false);
             return null;
@@ -189,8 +183,7 @@ internal static partial class HueLocalDiscovery
         }
         catch (Exception ex)
         {
-            // Exceptions must never escape a reverse P/Invoke callback. The
-            // owning discovery operation will time out or observe cancellation.
+            // Exceptions must never escape a reverse P/Invoke callback.
             DeckleLightingSource.Log.HueStepFailedDetail("mdns_browse_callback", ex.GetType().Name, ex.Message);
         }
         finally

@@ -14,14 +14,12 @@ function Assert-True([bool]$Condition, [string]$Case) {
     if (-not $Condition) { throw "${Case}: condition was false" }
 }
 
-# The runner launches the browser, so it is only parsed here.
 foreach ($path in $scorePath, $linePath, $scanPath) {
     $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
     Assert-True ($errors.Count -eq 0) "$(Split-Path -Leaf $path) parses"
 }
 
-# ---- Pure helpers (synthetic data only)
 function Chk([string]$Name, [bool]$Holds) { [pscustomobject]@{ check = $Name; holds = $Holds } }
 $smokeNames = 'smoke-window-opens', 'smoke-local-page-shown', 'smoke-page-pixels-shown', 'smoke-new-tab-line-adds-tab', 'smoke-tab-close-button-closes-tab'
 $smokeChecks = @($smokeNames | ForEach-Object { Chk $_ $true })
@@ -67,7 +65,6 @@ Assert-True ($judged[2].thrown -and $judged[2].thrownReason -match 'D1\.4') 'a p
 $range = Get-FrameRange -Records @($judged | Where-Object { -not $_.thrown })
 Assert-True ($range.min -eq 9 -and $range.max -eq 40) 'the frame range of the kept presses'
 
-# timed.jsonl: lines of every gesture; the end is endUtc, a void press is thrown away with the walk's reason, D1.4 throws away a press on an awake site
 $timedLines = @(
     [pscustomobject]@{ gesture = 'wake-pinned'; i = 1; warmup = $true; pressUtc = '2026-01-01T10:00:00.100Z'; endUtc = '2026-01-01T10:00:00.400Z'; ms = 300.0; frames = 20; frameDurationMs = 16.7; timedOut = $false; via = 'control'; asleep = $true; void = $false; voidReason = '' },
     [pscustomobject]@{ gesture = 'wake-pinned'; i = 3; warmup = $false; pressUtc = '2026-01-01T10:00:01.100Z'; endUtc = '2026-01-01T10:00:01.300Z'; ms = 200.0; frames = 12; frameDurationMs = 16.7; timedOut = $false; via = 'control'; asleep = $false; void = $false; voidReason = '' },
@@ -89,7 +86,6 @@ $voidJudged = @(Set-VoidThrownAway -Records $timedJudged)
 Assert-True ($voidJudged[2].thrown -and $voidJudged[2].thrownReason -eq 'void: no first-contentful-paint entry') 'a void press is thrown away with the walk''s reason'
 Assert-True (-not $voidJudged[3].thrown) 'a press that is not void is kept'
 
-# One measure per rule: warm-ups left out, the gesture's runs by Get-TimedMeasure, D1.2 the worst of its gestures and void when one is
 function New-TimedRecords([string]$Gesture, [double[]]$Ms, [int]$Warmups = 2, [switch]$AllEqual) {
     for ($k = 0; $k -lt $Ms.Count; $k++) {
         [pscustomobject]@{ gesture = $Gesture; i = $k + 1; warmup = ($k -lt $Warmups); ms = $Ms[$k]; timedOut = $false; thrown = $false; thrownReason = $null; frames = 3 }
@@ -129,7 +125,6 @@ $joinedLog = @(Join-LogLines -Lines @($logLine, [pscustomobject]@{ event = 'no t
 Assert-Equal $joinedLog.Count 1 'a log line without a time is left out of the join'
 Assert-Equal $joinedLog[0].machine.samples 1 'a log line takes the sample of its second'
 
-# ---- The launch step's helpers (D1.1, D3.8, D6.5, D6.7)
 $rows = @(
     [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 1; CommandLine = '"x\msedgewebview2.exe" --type=renderer --user-data-dir="C:\Temp\deckle-self-check\launch-aaaa\apps\browser\WebView2"' },
     [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 2; CommandLine = '"x\msedgewebview2.exe" --user-data-dir="C:\Temp\deckle-self-check\launch-bbbb\apps\browser\WebView2"' },
@@ -186,7 +181,6 @@ $cookie = $merged | Where-Object { $_.check -eq 'd6.7-cookie-read-back' }
 Assert-True ((-not $cookie.holds) -and $cookie.detail -match '^1 of 2 launches hold; absent') 'a check that failed in one launch does not hold, and says how many did'
 Assert-True (($merged | Where-Object { $_.check -eq 'd3.8-only-shown-tab-loads' }).holds) 'a check that held in every launch holds'
 
-# ---- The log and test scans (synthetic lines; the log's own words are read in src/Deckle.Diagnostics)
 function Ln([string]$Time, [string]$Event, $Payload = @{}, [string]$Level = 'Informational', [switch]$Milestone, [switch]$Summary, [string]$Provider = 'Deckle-BrowserViews', [string]$Message = 'a sentence') {
     $line = [ordered]@{ timestamp = $Time; kind = 'log'; session = 's1'; provider = $Provider; event = $Event; level = $Level }
     if ($Milestone) { $line.milestone = $true }
@@ -238,7 +232,6 @@ Assert-True ($null -eq (Get-LogPairs -Lines @($cleanLog[1]))) 'a log with no sta
 $otherProvider = @($goodPairs[0..1] + (Ln '2026-01-01T10:00:01.100+01:00' 'VisionEnded' @{ outcome = 'done'; duration_ms = 1; work_id = 'w1' } -Milestone -Provider 'Deckle-Vision') + $goodPairs[3])
 Assert-Equal (Get-LogPairs -Lines $otherProvider).unpaired 1 'a work id of another provider is not the end'
 
-# D10.4: 8 lines of the default verbosity between the first start and the last end, 2 gestures: 4.0
 $gestures = @(
     (Ln '2026-01-01T10:00:00.000+01:00' 'AppStarting' @{ session = 's1'; pid = 7 } -Milestone),
     (Ln '2026-01-01T10:00:01.000+01:00' 'GestureStarted' @{ gesture_kind = 'a'; work_id = 'w1' } -Milestone),
@@ -256,7 +249,6 @@ $perGesture = Get-LinesPerGesture -Lines $gestures
 Assert-True ($perGesture.value -eq 4.0 -and $perGesture.lines -eq 8 -and $perGesture.gestures -eq 2) 'lines per gesture: a line below the default verbosity does not count'
 Assert-True ($null -eq (Get-LinesPerGesture -Lines $cleanLog)) 'no gesture, no measure'
 
-# D10.9: three presses, the largest gap 12.5 ms; one gesture before the first press is left out
 $ends = @(
     (Ln '2026-01-01T11:00:00.050+01:00' 'GestureEnded' @{ outcome = 'done'; duration_ms = 9; work_id = 'w0' } -Milestone),
     (Ln '2026-01-01T11:00:00.140+01:00' 'GestureEnded' @{ outcome = 'done'; duration_ms = 25; work_id = 'w1' } -Milestone),
@@ -301,7 +293,6 @@ try {
 }
 finally { Remove-Item -LiteralPath $trxPath -Force -ErrorAction SilentlyContinue }
 
-# ---- Get-UiStalls: the probe's stalls, the instrument's own set apart
 function St([double]$Ms, [bool]$Instrument = $false) { [pscustomobject]@{ startUtc = '2026-01-01T10:00:00.000Z'; ms = $Ms; instrument = $Instrument } }
 function Sum([double]$ActiveMs) { [pscustomobject]@{ summary = $true; activeMs = $ActiveMs; posts = [int]($ActiveMs / 10); maxLatencyMs = 1.0; browserStalls = 0; instrumentStalls = 0 } }
 $u = Get-UiStalls -Files @{ smoke = @((St 80), (St 400 $true), (Sum 30000)); walks = @((St 60), (St 120), (Sum 90000)) }
@@ -318,7 +309,6 @@ Assert-True ($u.void -and $u.reason -match 'under 10 s') 'under 10 s of probe ti
 Assert-True ((Get-UiStalls -Files @{}).void) 'no file is void'
 $u = Get-UiStalls -Files @{ smoke = @('{"startUtc": "2026-01-01T10:00:00.000Z", "ms": 77.5, "instrument": false}', '{"summary": true, "activeMs": 20000, "posts": 2000, "maxLatencyMs": 77.5, "browserStalls": 1, "instrumentStalls": 0}') }
 Assert-True ((-not $u.void) -and $u.count -eq 1 -and $u.worstMs -eq 77.5) 'lines given as text are read'
-# ---- The rest step's helpers (D3.1, D3.3, D3.6, D3.7, D3.10)
 $restRows = @(
     [pscustomobject]@{ Name = 'DeckleBrowser.exe'; ProcessId = 100; ParentProcessId = 50; CommandLine = '"C:\Code\bin\DeckleBrowser.exe" --self-check C:\Code\evidence\run\rest\walk --only browser/rest' },
     [pscustomobject]@{ Name = 'msedgewebview2.exe'; ProcessId = 101; ParentProcessId = 100; CommandLine = '"x\msedgewebview2.exe" --user-data-dir="C:\Temp\deckle-self-check\rest-aaaa\apps\browser\WebView2"' },
@@ -366,7 +356,6 @@ Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true }, [p
 Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true })) 'more' 'one thrown: three of the three left can still be kept'
 Assert-Equal (Get-RestVerdict -Windows @([pscustomobject]@{ thrown = $true }, $kept[0], $kept[1], [pscustomobject]@{ thrown = $true })) 'stop' 'four windows made: stop, whatever they were'
 
-# Watch-RestWindows on made-up files: window 1 thrown away (a busy machine), then three kept: the walk is told "more" until three are kept
 $watch = Join-Path ([IO.Path]::GetTempPath()) "deckle-rest-watch-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path $watch
 try {
@@ -377,7 +366,6 @@ try {
     $script:reads = 0
     $readTree = {
         $script:reads++
-        # the four starts are read first (readings 1 to 4), then the four ends (5 to 8): the instants five minutes apart inside a window
         $window = ($script:reads - 1) % 4
         $isEnd = $script:reads -gt 4
         $at = [datetime]::Parse('2026-01-01T10:00:00Z', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal).AddMinutes(10 * $window + $(if ($isEnd) { 5 } else { 0 }))
@@ -403,7 +391,6 @@ Assert-True ((-not $wr.void) -and $wr.worst -eq 1.8) 'the worst of three reading
 $wr = Get-WorstReading -Values @(0.4, 1.8)
 Assert-True ($wr.void -and $wr.voidReasons -match '2 readings of the 3') 'two readings void the measure'
 $rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6, 80e6, 80e6)
-# [string] writes a number the same under every culture; -join alone does not.
 Assert-True ((-not $rm.void) -and $rm.worst -eq 150 -and (@($rm.values | ForEach-Object { [string]$_ }) -join ',') -eq '125,150,137.5') 'each browser reading as a percent of the mean of Mail''s; the worst ratio stands'
 $rm = Get-RatioMeasure -Browser @(100e6, 120e6, 110e6) -Mail @(80e6)
 Assert-True ($rm.void -and $rm.voidReasons -match '1 Mail readings') 'one Mail reading voids D3.3'
@@ -423,7 +410,6 @@ Assert-True ($ps.holds -and $ps.presses -eq 30 -and $ps.asleep -eq 0) 'thirty pr
 $ps = Get-PinnedSoundVerdict -Lines @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = ($_ -ne 7) } })
 Assert-True ((-not $ps.holds) -and $ps.asleep -eq 1) 'one press on a site found asleep: it was suspended while it played'
 
-# Watch-MailRest: three readings at the offsets after the hold's start
 $mailWatch = Join-Path ([IO.Path]::GetTempPath()) "deckle-mail-watch-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path $mailWatch
 try {
@@ -435,7 +421,6 @@ try {
     Assert-Equal $got.Count 0 'no process of Mail found: no reading'
 }
 finally { Remove-Item -LiteralPath $mailWatch -Recurse -Force -ErrorAction SilentlyContinue }
-# Save-RestEvidence: the files the scoring reads, from made-up windows, cycles and samples
 $evidenceFolder = Join-Path ([IO.Path]::GetTempPath()) "deckle-rest-evidence-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path $evidenceFolder
 try {
@@ -452,19 +437,16 @@ try {
     Assert-True ((-not $d36.void) -and $d36.worst -eq 90 -and @($d36.cycles).Count -eq 3 -and $d36.suspendedByProduct -eq 3) 'd3.6.json holds the worst cycle (9 MB of 10 MB = 90 %)'
     $d310 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.10.json') -Raw | ConvertFrom-Json
     Assert-True ($d310.void -and $d310.voidReasons -match 'LibreHardwareMonitor') 'd3.10.json is void without a graphics load'
-    # the run itself failed: every file is void, with its reason; Mail's failure voids d3.3 only
     $ev = Save-RestEvidence -Folder $evidenceFolder -Windows $win -CycleLines $cyc -MachineSamples $machine -MailBytes @(60e6, 60e6) -Rest $null -RunReasons @('the rest target ended with exit code 1') -MailReasons @('the Mail rest target ended with exit code 1')
     $d31 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.1.json') -Raw | ConvertFrom-Json
     $d33 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.3.json') -Raw | ConvertFrom-Json
     Assert-True ($d31.void -and $d31.voidReasons -match 'exit code 1' -and $d33.void -and @($d33.voidReasons).Count -ge 2) 'a failed run voids the files, with its reason'
-    # a cycle read while another process took 40 % of the processor is thrown away
     $busyMachine = @($machine | ForEach-Object { [pscustomobject]@{ utc = $_.utc; otherPct = $(if ($_.utc -like '2026-01-01T10:01:*') { 40.0 } else { 3.0 }); lhmOk = $false; gpuLoadPct = $null } })
     $null = Save-RestEvidence -Folder $evidenceFolder -Windows $win -CycleLines $cyc -MachineSamples $busyMachine -MailBytes @(60e6, 60e6, 60e6) -Rest $null
     $d36 = Get-Content -LiteralPath (Join-Path $evidenceFolder 'd3.6.json') -Raw | ConvertFrom-Json
     Assert-True ($d36.void -and ($d36.voidReasons -join '|') -match 'cycle 1 thrown away') 'a cycle on a busy machine is thrown away and the measure is void'
 }
 finally { Remove-Item -LiteralPath $evidenceFolder -Recurse -Force -ErrorAction SilentlyContinue }
-# ---- The scoring script on synthetic run folders
 $root = Join-Path ([IO.Path]::GetTempPath()) "deckle-browser-line-$([guid]::NewGuid())"
 function New-Json([string]$Path, $Value) {
     $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
@@ -503,7 +485,6 @@ function New-Judge([string]$Folder, [string]$Name, [bool]$Can, $Findings, [strin
 try {
     $good = @{ made = 30; thrown = 0; kept = 30; p95 = 150.0; worst = 180.0; void = $false; voidReasons = @(); frames = @{ min = 5; max = 9 }; rest = @{ atRest = $true } }
 
-    # The timed rules: D1.2 is its worst gesture, D1.4 to D1.7 each by its own anchors, a void measure is void with its reasons
     $gm = @(
         @{ gesture = 'show-loaded-tab'; made = 20; thrown = 0; kept = 20; p95 = 60.0; worst = 80.0; void = $false; voidReasons = @() },
         @{ gesture = 'panel-open'; made = 20; thrown = 0; kept = 20; p95 = 150.0; worst = 170.0; void = $false; voidReasons = @() }
@@ -533,13 +514,11 @@ try {
     Assert-Equal $x.'D1.7'.score 7.0 'D1.7 at 100 ms'
     Assert-True ($r.md -match 'timed\\d1\.2\.json') 'scores.md names the evidence of D1.2'
 
-    # One gesture void makes D1.2 void
     $d12void = @{ made = 40; thrown = 0; kept = 40; p95 = 150.0; worst = 170.0; void = $true; voidReasons = @('focus-address: fewer than 20 runs kept (0)'); gestures = $gm; rest = @{ atRest = $true } }
     New-Json (Join-Path $run 'timed\d1.2.json') $d12void
     $x = (Invoke-Score $run).scores.rules.'D1.2'
     Assert-True ($null -eq $x.score -and $x.reasons[0] -match 'focus-address') 'D1.2 is void when a gesture is, with its reason'
 
-    # A failed smoke scores nothing and exits 1.
     $r = Invoke-Score (New-RunFolder 'smoke-failed' $false $good $true)
     Assert-Equal $r.code 1 'a failed smoke exits 1'
     foreach ($id in 'D1.3', 'D7.7', 'D4.1') {
@@ -547,7 +526,6 @@ try {
         Assert-Equal $r.scores.rules.$id.value 'not scored' "$id says not scored"
     }
 
-    # A void smoke scores nothing, and every rule says the smoke is void and why.
     $r = Invoke-Score (New-RunFolder 'smoke-void' $false $good $true -SmokeVoid)
     Assert-Equal $r.code 1 'a void smoke exits 1'
     Assert-True ($r.scores.smoke.void -eq $true) 'the scores say the smoke is void'
@@ -556,7 +534,6 @@ try {
         Assert-True ($r.scores.rules.$id.reasons[0] -match "^the smoke is void: browser/smoke: void: the system's capture is one colour") "$id says the smoke is void, with the reason"
     }
 
-    # A void gate is not seen, with its reason.
     $r = Invoke-Score (New-RunFolder 'gate-void' $true $good $null -GateVoid)
     Assert-True ($null -eq $r.scores.rules.'D7.7'.score) 'a void gate has no score'
     Assert-Equal $r.scores.rules.'D7.7'.value 'not seen' 'a void gate is not seen'
@@ -564,7 +541,6 @@ try {
     Assert-True ($r.scores.rules.'D7.7'.reasons[0] -match 'one colour') 'a void gate says why'
     Assert-Equal $r.scores.rules.'D1.3'.score 8.0 'a void gate leaves the measure scored'
 
-    # A valid measure gives the module's score; the gate true gives 9.5.
     $r = Invoke-Score (New-RunFolder 'valid' $true $good $true)
     Assert-Equal $r.code 0 'a good run exits 0'
     Assert-Equal $r.scores.rules.'D1.3'.score (Get-MeasureScore -Value 150 -At9 100 -At7 200 -At5 400) 'D1.3 score is the module'
@@ -574,21 +550,18 @@ try {
     Assert-Equal $r.scores.rules.'D4.1'.value 'waiting for judges' 'D4.1 waits for judges'
     Assert-True ($r.md -match '\| D1\.3 \| measure \|' -and $r.md -match 'walks\\checks\.jsonl') 'scores.md has one line per rule with its evidence'
 
-    # A void measure gives null, with its reasons.
     $void = @{ made = 30; thrown = 10; kept = 20; p95 = 150.0; worst = 180.0; void = $true; voidReasons = @('more than one run in five thrown away (10 of 30)'); frames = @{ min = 5; max = 9 }; rest = @{ atRest = $true } }
     $r = Invoke-Score (New-RunFolder 'void' $true $void $false)
     Assert-True ($null -eq $r.scores.rules.'D1.3'.score) 'a void measure has no score'
     Assert-True ($r.scores.rules.'D1.3'.reasons[0] -match 'thrown away') 'a void measure says why'
     Assert-Equal $r.scores.rules.'D7.7'.score 3.0 'gate false'
 
-    # No measure (the machine never rested), and a gate not decided.
     $runNoMeasure = New-RunFolder 'unrun' $true $null $null
     New-Json (Join-Path $runNoMeasure 'timed\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
     $r = Invoke-Score $runNoMeasure
     Assert-True ($null -eq $r.scores.rules.'D1.3'.score -and $r.scores.rules.'D1.3'.reasons[0] -match 'no rest within') 'a measure not run says why'
     Assert-True ($null -eq $r.scores.rules.'D7.7'.score) 'an undecided gate has no score'
 
-    # Judges: two agree on one zone, one alone on another.
     $run = New-RunFolder 'judged' $true $good $true
     $judges = Join-Path $root 'judges'
     New-Judge $judges 'judge-a' $true @((Finding 'foot' 'height'), (Finding 'media-card' 'order'))
@@ -606,12 +579,10 @@ try {
     Assert-Equal $d41.single[0].zone 'media-card' 'the single finding zone'
     Assert-Equal @($d41.invalid).Count 0 'no invalid finding'
     Assert-Equal @($d41.leads).Count 3 'every lead is kept'
-    # Own scores: a 5.0 (two zones), b 7.0 (one zone), c 9.0 (none): spread 4.
     Assert-Equal $d41.spread 4.0 'the judges spread'
     Assert-True $d41.unclear 'a spread over 1.5 is unclear'
     Assert-Equal @($d41.judgeScores).Count 3 'each judge has its own score'
 
-    # A judge who cannot judge: the rule is not seen, and says which and why.
     $judges2 = Join-Path $root 'judges2'
     New-Judge $judges2 'judge-a' $true @()
     New-Judge $judges2 'judge-b' $false @() 'the capture is unreadable'
@@ -619,7 +590,6 @@ try {
     Assert-True ($null -eq $r.scores.rules.'D4.1'.score) 'a judge who cannot judge leaves the rule not seen'
     Assert-True ($r.scores.rules.'D4.1'.reasons[0] -match 'judge-b' -and $r.scores.rules.'D4.1'.reasons[0] -match 'unreadable') 'it says which judge and why'
 
-    # Two judges with no finding: 9.0, no spread.
     $judges3 = Join-Path $root 'judges3'
     New-Judge $judges3 'judge-a' $true @()
     New-Judge $judges3 'judge-b' $true @()
@@ -627,7 +597,6 @@ try {
     Assert-Equal $r.scores.rules.'D4.1'.score 9.0 'no counted zone scores 9'
     Assert-True (-not $r.scores.rules.'D4.1'.unclear) 'no spread is not unclear'
 
-    # A full run folder: every new evidence file, each rule scored.
     $run = New-RunFolder 'full' $true $good $true
     $full = @(
         (Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true),
@@ -660,20 +629,17 @@ try {
     Assert-Equal $rules.'D7.2'.score 9.5 'D7.2 holds when its class ran and none failed'
     Assert-Equal $rules.'D6.3'.score 9.5 'D6.3 holds on clean logs'
     Assert-Equal $rules.'D7.12'.score 9.5 'D7.12 holds when no name is in the logs'
-    # The fixtures' AppStarting has no AppEnded in the smoke and walks logs: unpaired.
     Assert-Equal $rules.'D10.2'.score 3.0 'D10.2 does not hold when a start has no end'
     Assert-Equal $rules.'D10.4'.score 8.0 'D10.4 at 4 lines per gesture'
     Assert-Equal $rules.'D10.9'.score (Get-MeasureScore -Value 12.5 -At9 20 -At7 50 -At5 100) 'D10.9 at 12.5 ms'
     Assert-True ($r.md -match 'walks\\log\.jsonl' -and $r.md -match '\| D10\.9 \| measure \|') 'scores.md has the evidence of each new rule'
 
-    # D10.2 holds when each log's starts have their ends
     New-Lines (Join-Path $run 'walks\log.jsonl') $goodPairs
     New-Lines (Join-Path $run 'smoke\log.jsonl') $goodPairs
     New-Lines (Join-Path $run 'timed\log.jsonl') $goodPairs
     Assert-Equal (Invoke-Score $run).scores.rules.'D10.2'.score 9.5 'D10.2 holds when every start has its end with an outcome and a duration'
     New-Lines (Join-Path $run 'timed\log.jsonl') @($ends + $gestures)
 
-    # D7.2: a failed test, a class that ran nothing, no result
     New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 1; trx = $true; classes = @{ SiteNameTests = @{ rule = 'D7.2'; passed = 5; failed = 1; skipped = 0; failedTests = @('X') } } }
     Assert-Equal (Invoke-Score $run).scores.rules.'D7.2'.score 3.0 'D7.2 fails with a failed test'
     New-Json (Join-Path $run 'tests\tests.json') @{ exitCode = 0; trx = $true; classes = @{ SiteNameTests = @{ rule = 'D7.2'; passed = 0; failed = 0; skipped = 0; failedTests = @() } } }
@@ -682,19 +648,16 @@ try {
     Remove-Item -LiteralPath (Join-Path $run 'tests') -Recurse -Force
     Assert-True ($null -eq (Invoke-Score $run).scores.rules.'D7.2'.score) 'D7.2 is not seen without tests'
 
-    # D6.3 and D7.12 fail on a line that carries an exception or a name
     New-Lines (Join-Path $run 'walks\log.jsonl') @($cleanLog + (Ln '2026-01-01T10:00:05.000+01:00' 'NavigationEnded' @{ label = 'Gesture one'; ex_type = 'Foo' }))
     $x = (Invoke-Score $run).scores.rules
     Assert-Equal $x.'D6.3'.score 3.0 'D6.3 fails on an exception'
     Assert-Equal $x.'D7.12'.score 3.0 'D7.12 fails on a title in the log'
     Assert-True ($x.'D7.12'.reasons[0] -notmatch 'Gesture one') 'the leak is not written back'
 
-    # D10.9 void: a press with no gesture end
     New-Lines (Join-Path $run 'timed\presses.jsonl') @([pscustomobject]@{ i = 1; startUtc = '2026-01-01T10:09:00.000Z'; ms = 5; timedOut = $false })
     $x = (Invoke-Score $run).scores.rules.'D10.9'
     Assert-True ($null -eq $x.score -and $x.value -eq 'void' -and $x.reasons[0] -match 'no gesture end') 'D10.9 is void, with its reason, when a press is unpaired'
 
-    # D2.1 to D2.3 from the stalls of the three launches: a stall of 1200 ms fails the gate, the instrument's own stalls are set apart
     function New-StallFiles($Run, $Smoke, $Walks, $Timed) {
         if ($Smoke) { New-Lines (Join-Path $Run 'smoke\out\stalls.jsonl') $Smoke }
         if ($Walks) { New-Lines (Join-Path $Run 'walks\stalls.jsonl') $Walks }
@@ -711,7 +674,6 @@ try {
     $x = (Invoke-Score $run).scores.rules
     Assert-Equal $x.'D2.3'.score 3.0 'D2.3 fails with a stall of 1200 ms'
     Assert-True ($x.'D2.1'.score -lt 5) 'D2.1 is low with a stall of 1200 ms'
-    # a rule whose file is missing is not seen; a summary missing is void
     $run = New-RunFolder 'stalls-missing' $true $good $true
     New-StallFiles $run @((Sum 60000)) @((Sum 60000)) $null
     $x = (Invoke-Score $run).scores.rules.'D2.1'
@@ -721,7 +683,6 @@ try {
     $x = (Invoke-Score $run).scores.rules
     Assert-True ($null -eq $x.'D2.2'.score -and $x.'D2.2'.value -eq 'void' -and $null -eq $x.'D2.3'.score) 'a stalls file with no summary is void, not scored'
 
-    # The real launch: D1.1 from launch\d1.1.json, D3.8, D6.5 and D6.7 from launch\checks.jsonl
     $launchGood = @{ made = 21; thrown = 1; kept = 20; p95 = 2000.0; worst = 2400.0; void = $false; voidReasons = @(); keptTimes = @(1..20 | ForEach-Object { 1900.0 + $_ }); rest = @{ atRest = $true } }
     $launchChecks = @(
         (Chk 'launch-seed-saved' $true), (Chk 'launch-window-listed' $true),
@@ -739,17 +700,14 @@ try {
     Assert-Equal $x.'D6.7'.score 9.5 'D6.7 holds when the cookie is read back'
     Assert-Equal $x.'D6.5'.score 3.0 'D6.5 does not hold when the window does not say so'
     Assert-True ($x.'D7.7'.score -eq 9.5 -and $x.'D7.7'.evidence -match 'walks') 'the rows of the walks still read walks\checks.jsonl'
-    # a launch check false moves its gate only
     New-Lines (Join-Path $run 'launch\checks.jsonl') @($launchChecks | ForEach-Object { if ($_.check -eq 'd6.7-cookie-read-back') { Chk $_.check $false } elseif ($_.check -eq 'd6.5-says-so') { Chk $_.check $true } else { $_ } })
     $x = (Invoke-Score $run).scores.rules
     Assert-Equal $x.'D6.7'.score 3.0 'D6.7 does not hold when the cookie is gone'
     Assert-Equal $x.'D6.5'.score 9.5 'D6.5 holds with its three checks true'
     Assert-Equal $x.'D3.8'.score 9.5 'D3.8 is left as it was'
-    # a check missing: not decided, naming it
     New-Lines (Join-Path $run 'launch\checks.jsonl') @($launchChecks | Where-Object { $_.check -ne 'd6.5-keeps-damaged-file' })
     $x = (Invoke-Score $run).scores.rules.'D6.5'
     Assert-True ($null -eq $x.score -and $x.value -eq 'not decided' -and $x.reasons[0] -match 'd6\.5-keeps-damaged-file') 'D6.5 is not decided without its check of the kept file'
-    # a launch step that did not run: not seen, from the launch's own files
     $run = New-RunFolder 'no-launch' $true $good $true
     $x = (Invoke-Score $run).scores.rules
     Assert-True ($null -eq $x.'D1.1'.score -and $x.'D1.1'.value -eq 'not seen' -and $x.'D1.1'.reasons[0] -match 'no measure') 'D1.1 is not seen when the launch did not run'
@@ -757,12 +715,10 @@ try {
     New-Json (Join-Path $run 'launch\rest.json') @{ atRest = $false; reason = 'no rest within 900 s' }
     $x = (Invoke-Score $run).scores.rules.'D1.1'
     Assert-True ($null -eq $x.score -and $x.reasons[0] -match 'no rest within') 'D1.1 says the machine never rested'
-    # a void measure
     New-Json (Join-Path $run 'launch\d1.1.json') @{ made = 26; thrown = 6; kept = 20; p95 = 900.0; worst = 950.0; void = $true; voidReasons = @('more than one run in five thrown away (6 of 26)'); keptTimes = @(); rest = @{ atRest = $true } }
     $x = (Invoke-Score $run).scores.rules.'D1.1'
     Assert-True ($null -eq $x.score -and $x.value -match '^void' -and $x.reasons[0] -match 'thrown away') 'a void launch measure has no score, with its reason'
 
-    # Group 3 processes: D3.1, D3.3, D3.6, D3.10 from the rest step, D3.7 from the rest step and the timed presses, D7.11 from the walks
     $run = New-RunFolder 'rest' $true $good $true
     New-Json (Join-Path $run 'rest\d3.1.json') @{ values = @(0.4, 1.0, 0.7); worst = 1.0; void = $false; voidReasons = @(); made = 3; thrown = 0; kept = 3 }
     New-Json (Join-Path $run 'rest\d3.3.json') @{ values = @(150.0, 160.0, 155.0); worst = 160.0; void = $false; voidReasons = @() }
@@ -784,7 +740,6 @@ try {
     Assert-True ($x.'D3.7'.reasons[0] -match 'suspended site: holds' -and $x.'D3.7'.reasons[1] -match '30 presses, 0 found it asleep') 'D3.7 says both clauses'
     Assert-Equal $x.'D7.11'.score 9.5 'D7.11 holds from the walks'' check'
     Assert-True ($r.md -match 'rest\\d3\.1\.json' -and $r.md -match 'rest\\walk\\checks\.jsonl') 'scores.md names the evidence of the rest rules'
-    # D3.7: a press on a site found asleep, a suspended site that took processor time, a missing clause
     New-Lines (Join-Path $run 'timed\walk\pinned-return.jsonl') @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = ($_ -ne 12); ms = 50.0 } })
     Assert-Equal (Invoke-Score $run).scores.rules.'D3.7'.score 3.0 'D3.7 does not hold when a site that plays sound was suspended'
     New-Lines (Join-Path $run 'timed\walk\pinned-return.jsonl') @(1..30 | ForEach-Object { [pscustomobject]@{ i = $_; awake = $true; ms = 50.0 } })
@@ -800,13 +755,11 @@ try {
     Remove-Item -LiteralPath (Join-Path $run 'rest\walk') -Recurse -Force
     $y = (Invoke-Score $run).scores.rules.'D3.7'
     Assert-True ($null -eq $y.score -and $y.value -eq 'not seen') 'D3.7 is not seen with neither'
-    # D7.11 false, and missing
     New-Lines (Join-Path $run 'walks\checks.jsonl') @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true), (Chk 'd7.11-nothing-leaves-before-enter' $false))
     Assert-Equal (Invoke-Score $run).scores.rules.'D7.11'.score 3.0 'D7.11 does not hold when something left'
     New-Lines (Join-Path $run 'walks\checks.jsonl') @((Chk 'popup-after-gesture-opens-one-tab' $true), (Chk 'popup-without-gesture-refused' $true))
     $y = (Invoke-Score $run).scores.rules.'D7.11'
     Assert-True ($null -eq $y.score -and $y.value -eq 'not decided') 'D7.11 is not decided without its check'
-    # a void rest measure, and a rest step that never ran
     New-Json (Join-Path $run 'rest\d3.1.json') @{ values = @(0.4, 1.0); worst = 1.0; void = $true; voidReasons = @('2 readings of the 3 that the rule needs', 'window 2 thrown away: another process took 41 % of the processor (limit 20 %)') }
     $y = (Invoke-Score $run).scores.rules.'D3.1'
     Assert-True ($null -eq $y.score -and $y.value -match '^void' -and $y.reasons.Count -eq 2) 'a void rest measure has no score, with its reasons'

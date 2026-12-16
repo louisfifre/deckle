@@ -15,59 +15,14 @@ using Deckle.Localization;
 
 namespace Deckle.Lighting.Ambient.Views;
 
-// Live preview of the engine in the shared PreviewBlock, floating in the
-// page's pane: the sampled grid mirroring the screen as the stage, the colour
-// each light receives as swatches beside the commands, the four zone bands
-// over the stage, and the capture's format, grid, measured cadence and output
-// transport as readouts under it.
-//
-// Three sources, the richest available wins:
-//   - Ambient lighting starting or running: the run's own capture, the
-//     swatches and the bands tinted with what each light receives. The
-//     cells show from the first sampled frame, during the bridge handshake
-//     too, not only once the run is Running.
-//   - Ambient lighting off, pane open: the engine's preview scan, the same
-//     capture with no output (AmbientEngine.PreviewScan.cs). Cells and
-//     readouts are live, no light receives anything, the bands are drawn
-//     neutral.
-//   - No capture (the scan is starting, failed or was lost): the display's
-//     frame, its ratio read from Windows (AmbientCaptureTarget), with the
-//     grid the capture would sample and the neutral bands over it.
-// So the pane never opens on an empty sentence (Louis, 2026-11-07: "a dead
-// end"); the block's empty text remains only for a machine with no display
-// to read.
-//
-// The pane's owner says when the preview is on screen (IsActive): the scan
-// and the 200 ms refresh run only then, and only while the control is
-// loaded; the refresh also waits while the user has paused it. The pane
-// around the control is the page's: Close only asks the page to close it
-// (CloseRequested).
-//
-// Ratio: each cell is sourceWidth / cols by sourceHeight / rows in source
-// pixels, and a uniform Viewbox scales the stage, so the preview has the
-// display's exact shape.
-//
-// Cadence: the engine counts the frames its capture delivers; two reads a
-// second or more apart give the rate the capture really holds, which is what
-// the readout shows — never the rate the user picked.
-//
-// Threading: AmbientEngine.StateChanged and AmbientSettingsService.Changed
-// fire off the UI thread and are marshalled to it; everything else runs on
-// the UI thread.
 public sealed partial class AmbientPreviewCard : UserControl
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(200);
 
-    // Soft fill so the cells stay readable through a zone band. Opacity on
-    // the brush, not the rectangle, so a future stroke keeps full opacity.
     private const double ZoneFillOpacity = 0.4;
 
     private const double RateWindowSeconds = 1.0;
 
-    // Under this width the readouts stack in one column (the NarrowReadouts
-    // state in the XAML). The control's width is the pane's minus the page's
-    // 32 px padding on each side, so 240 here is a pane of about 300 px
-    // (Louis, 2026-10-15), and the pane's 240 px floor always stacks.
     private const double NarrowReadoutsWidth = 240;
 
     private readonly DispatcherTimer _timer = new() { Interval = RefreshInterval };
@@ -78,15 +33,8 @@ public sealed partial class AmbientPreviewCard : UserControl
     private bool _isActive;
     private bool _scanRequestInFlight;
 
-    // Set when a scan was refused or ended on its own (the capture failed or
-    // was lost): the preview keeps the display's frame and does not ask
-    // again until something changes, the engine's state, the pane, the
-    // display or the rate. Without it a failing capture would be retried on
-    // every state update.
     private bool _scanHeld;
 
-    // What the running scan was started with; a change restarts it, so the
-    // preview follows the display and rate the run would use.
     private string? _scanMonitor;
 
     private SolidColorBrush[]? _cellBrushes;
@@ -99,13 +47,9 @@ public sealed partial class AmbientPreviewCard : UserControl
     private long _rateFrames;
     private long _rateTimestamp;
 
-    // The frame count last seen and when it last moved: a capture whose
-    // count stays put is a grey stage with nothing to say (AmbientPreviewHealth).
     private long _seenFrames;
     private long _seenFramesAt;
 
-    // Raised by the Close command: the page that holds the control closes the
-    // pane.
     public event RoutedEventHandler? CloseRequested;
 
     public AmbientPreviewCard()
@@ -117,8 +61,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         SizeChanged += OnSizeChanged;
     }
 
-    /// <summary>True while the pane holding the preview is open. The page
-    /// sets it; the scan and the refresh run only while it is true.</summary>
     public bool IsActive
     {
         get => _isActive;
@@ -131,9 +73,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         }
     }
 
-    // The readouts' layout follows the control's own width, which the pane's
-    // splitter changes: AdaptiveTrigger would watch the window instead. No
-    // transition: the states only move elements between grid cells.
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
         => VisualStateManager.GoToState(
             this,
@@ -177,8 +116,6 @@ public sealed partial class AmbientPreviewCard : UserControl
             callback: OnSettingsChangedOnUi,
             rejectSource: "AMBIENT", rejectWhat: "preview settings");
 
-    // A new display restarts the scan; any other change (zone mode, band
-    // depth) only redraws.
     private void OnSettingsChangedOnUi()
     {
         var settings = AmbientSettingsService.Instance.Current;
@@ -198,8 +135,6 @@ public sealed partial class AmbientPreviewCard : UserControl
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, e);
 
-    // Try again: a held scan is asked for again; a scan that runs without
-    // delivering is stopped and started anew.
     private void RetryButton_Click(object sender, RoutedEventArgs e)
     {
         var engine = _engine;
@@ -215,10 +150,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         UpdateState();
     }
 
-    // ── State ────────────────────────────────────────────────────────────
-
-    // The run's capture feeds the cells from Starting on, as soon as its
-    // sampler has a frame.
     private static bool RunCaptures(AmbientEngine engine)
         => engine.State is AmbientEngineState.Starting or AmbientEngineState.Running;
 
@@ -256,17 +187,12 @@ public sealed partial class AmbientPreviewCard : UserControl
         else
         {
             _timer.Stop();
-            // A pause keeps the frame it froze; anything else without a
-            // capture falls back to the display's frame.
             if (!capturing) ShowDisplayFrame();
         }
 
         UpdateProblem(engine, shown, capturing);
     }
 
-    // The problem bar: said once the preview is on screen, gone with the
-    // pane. A scan the preview asked for and does not have, or a capture that
-    // delivers no frame, never stays a silent grey stage.
     private void UpdateProblem(AmbientEngine? engine, bool shown, bool capturing)
     {
         long now = Stopwatch.GetTimestamp();
@@ -297,13 +223,10 @@ public sealed partial class AmbientPreviewCard : UserControl
                 break;
         }
 
-        // A run cannot be restarted from here; its own state says the rest.
         RetryButton.Visibility = engine is { IsRunning: true } ? Visibility.Collapsed : Visibility.Visible;
         ProblemBar.IsOpen = problem != AmbientPreviewProblem.None;
     }
 
-    // Fire and forget from the UI thread: the scan's capture starts off it,
-    // and the continuation comes back here to start the refresh.
     private async Task RequestScanAsync(AmbientEngine engine)
     {
         if (_scanRequestInFlight) return;
@@ -319,7 +242,6 @@ public sealed partial class AmbientPreviewCard : UserControl
             _scanRequestInFlight = false;
         }
 
-        // The pane may have closed while the capture started.
         if (!ReferenceEquals(engine, _engine) || !_isActive || !IsLoaded)
         {
             _ = engine.StopPreviewScanAsync();
@@ -335,15 +257,11 @@ public sealed partial class AmbientPreviewCard : UserControl
         if (ReferenceEquals(engine, _engine)) UpdateState();
     }
 
-    // ── Refresh ──────────────────────────────────────────────────────────
-
     private void Refresh()
     {
         var engine = _engine;
         if (!HasCapture(engine))
         {
-            // The timer runs only while a capture runs, and the preview's own
-            // stops halt it first: a scan gone from under it ended on its own.
             if (engine is { State: AmbientEngineState.Off }) _scanHeld = true;
             UpdateState();
             return;
@@ -351,9 +269,6 @@ public sealed partial class AmbientPreviewCard : UserControl
 
         UpdateProblem(engine, shown: true, capturing: true);
 
-        // Between the start of a capture and its first sampled frame, the
-        // stage keeps what it drew: the display's frame, or the scan's last
-        // frame while the run takes the display over.
         var sample = engine!.LatestSample;
         var size = engine.SourceSize;
         if (sample is null)
@@ -366,7 +281,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         if (_cellBrushes is null || sample.Cols != _cols || sample.Rows != _rows || size != _builtSize)
             BuildGrid(sample.Cols, sample.Rows, size);
 
-        // One brush per cell (see BuildGrid): writing the colour in place.
         int total = Math.Min(sample.Grid.Length, _cellBrushes!.Length);
         for (int i = 0; i < total; i++)
             _cellBrushes[i].Color = sample.Grid[i];
@@ -378,15 +292,11 @@ public sealed partial class AmbientPreviewCard : UserControl
         UpdateReadouts(engine, size);
     }
 
-    // The colours the lights receive: only a run sends any.
     private IReadOnlyDictionary<string, LightColor> Emitted()
         => _engine is { IsRunning: true } engine
             ? engine.SnapshotEmittedColors()
             : new Dictionary<string, LightColor>();
 
-    // No capture: the display's frame, the grid its capture would sample, the
-    // bands over it, and the readouts that do not need a capture. Nothing of
-    // a past capture stays on screen.
     private void ShowDisplayFrame()
     {
         var display = DrawDisplayFrame();
@@ -410,9 +320,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         OutputReadout.Value = Loc.Get("AmbientPreview_Output_Off");
     }
 
-    // Sizes the stage on the display the capture targets, read from Windows,
-    // with the grid its capture would sample. Keeps a grid already built for
-    // that size and shape. Null when Windows reports no display.
     private CaptureMonitor? DrawDisplayFrame()
     {
         var settings = AmbientSettingsService.Instance.Current;
@@ -453,8 +360,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         CellsGrid.ColumnDefinitions.Clear();
         CellsGrid.Children.Clear();
 
-        // Without a source size the cells fall back to the grid's own shape,
-        // one unit each; every caller has one today.
         double cellWidth  = size is { Width: > 0 } s1 ? (double)s1.Width / cols : 1;
         double cellHeight = size is { Height: > 0 } s2 ? (double)s2.Height / rows : 1;
 
@@ -463,9 +368,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         for (int r = 0; r < rows; r++)
             CellsGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(cellHeight) });
 
-        // One SolidColorBrush per cell — MANDATORY. A brush shared across
-        // cells and mutated per tick paints every cell with the grid's last
-        // pixel (usually the dark taskbar).
         _cellBrushes = new SolidColorBrush[cols * rows];
         for (int r = 0; r < rows; r++)
         {
@@ -490,8 +392,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         ZoneOverlay.Height = _stageHeight;
     }
 
-    // ── Readouts ─────────────────────────────────────────────────────────
-
     private void UpdateReadouts(AmbientEngine engine, Windows.Graphics.SizeInt32? size)
     {
         if (size is { Width: > 0, Height: > 0 } s)
@@ -503,7 +403,6 @@ public sealed partial class AmbientPreviewCard : UserControl
 
         GridReadout.Value = Loc.Format("AmbientPreview_Grid_Format", _cols, _rows);
 
-        // The scan sends nothing: Off, never a transport.
         OutputReadout.Value = engine.IsPreviewScanning
             ? Loc.Get("AmbientPreview_Output_Off")
             : engine.HasOutput ? Loc.Get("AmbientPreview_Output_Stream") : null;
@@ -511,8 +410,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         UpdateRate(engine);
     }
 
-    // Two reads of the engine's frame count at least a window apart. A count
-    // that went down means the capture restarted: start a new window.
     private void UpdateRate(AmbientEngine engine)
     {
         long frames = engine.CapturedFrames;
@@ -533,8 +430,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         _rateFrames = frames;
         _rateTimestamp = now;
     }
-
-    // ── Swatches and zones ───────────────────────────────────────────────
 
     private void UpdateSwatches(AmbientEngine engine, IReadOnlyDictionary<string, LightColor> emitted)
     {
@@ -573,13 +468,6 @@ public sealed partial class AmbientPreviewCard : UserControl
             _swatches[id].Fill.Color = ToColor(color);
     }
 
-    // The bands show while the Zones command is on; colour per zone is
-    // Ambient's only mode. During a run, each band that drives a light is
-    // tinted with that light's colour, the others hidden; the edge of each
-    // light is the one the run drives it on (the person's pick, else its
-    // placement). With Ambient off, the bands of the stored picks are drawn
-    // neutral, so the layout and the band depth read without a light
-    // (Louis, 2026-11-07).
     private void UpdateZoneOverlay(IReadOnlyDictionary<string, LightColor> emitted)
     {
         var engine = _engine;
@@ -588,9 +476,6 @@ public sealed partial class AmbientPreviewCard : UserControl
 
         bool show = ZonesToggle.IsChecked == true;
 
-        // Only the bands some light follows: the settings page lets a light
-        // take no zone at all, and a setup rarely uses all four edges
-        // (Louis, 2026-11-07: the preview drew bands he has no light for).
         IReadOnlyDictionary<string, LightZone> assignments = running
             ? engine!.EffectiveZones()
             : settings.LightZones;
@@ -646,9 +531,6 @@ public sealed partial class AmbientPreviewCard : UserControl
         rect.Visibility = Visibility.Visible;
     }
 
-    // The bands the push loop averages, in whole cells of the stage's grid
-    // (AmbientZoneSampler.ResolveBandShares), so a band drawn here is the
-    // band a light is fed from.
     private void LayoutZoneRects(AmbientSettings settings)
     {
         double w = _stageWidth;

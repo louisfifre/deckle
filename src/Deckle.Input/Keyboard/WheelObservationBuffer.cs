@@ -1,9 +1,5 @@
 namespace Deckle.Input;
 
-// Raw Input supplies device identity while the hook supplies otherwise
-// invisible wheel messages. Both sources are held briefly so one physical
-// transition publishes exactly once, preferring the Raw Input observation.
-// The arrays are fixed: after construction the input path does not allocate.
 internal sealed class WheelObservationBuffer
 {
     internal const double RetentionMs = 40;
@@ -16,8 +12,6 @@ internal sealed class WheelObservationBuffer
 
     public bool HasPending => _hookCount != 0 || _rawCount != 0;
 
-    // Returns one publishable transition when a pair completed or a full
-    // source buffer had to release its oldest observation.
     public bool Observe(in MouseWheelEvent wheelEvent, out MouseWheelEvent publish)
     {
         MouseWheelEvent[] own;

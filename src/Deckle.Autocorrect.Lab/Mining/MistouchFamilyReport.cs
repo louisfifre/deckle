@@ -5,9 +5,6 @@ using System.Text.Json;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Renders the mined families twice from one result: the markdown a reviewer reads
-// before any family is adopted, and the JSON a machine reads. Same data, two
-// readers; neither is ever edited by hand into the other.
 public static class MistouchFamilyReport
 {
     public static string RenderMarkdown(MistouchMiner.MiningResult result)

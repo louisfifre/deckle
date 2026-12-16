@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for ProjectGestures over the shared FakeAnytypeServer.
-// Selectors are bafy* ids so the resolver short-circuits and no /search route
-// is needed (same convention as TaskGesturesTests).
 [Trait("Category", "integration")]
 public class ProjectGesturesTests
 {
@@ -25,9 +22,6 @@ public class ProjectGesturesTests
         return new ProjectGestures(client, new NameResolver(client), client.V2);
     }
 
-    // Creation is on v2: one POST of the object, whose receipt carries the new
-    // id. The v1 server only serves the epic's collection (the list-add and the
-    // epic's name).
     static ProjectGestures NewCreator(FakeAnytypeServer server, FakeV2Handler handler)
     {
         var client = new AnytypeApiClient(server.Credentials);
@@ -54,8 +48,6 @@ public class ProjectGesturesTests
         JsonObject created = PostedBody(v2);
         Assert.Equal(DevSpace.Types.Epic, created["type"]!.GetValue<string>());
         Assert.Equal("Deckle", created["name"]!.GetValue<string>());
-        // The state is not kept on an epic, and the type's default template
-        // applies: neither a template nor a property is sent.
         Assert.False(created.ContainsKey("template"));
         Assert.False(created.ContainsKey("template_id"));
         Assert.False(created.ContainsKey("properties"));
@@ -76,7 +68,6 @@ public class ProjectGesturesTests
         JsonObject props = created["properties"]!.AsObject();
         Assert.Equal("Prêt", props[DevSpace.Props.Status]!.AsArray().Single()!.GetValue<string>());
         Assert.False(props.ContainsKey(DevSpace.Props.Done));
-        // No epic, so the v1 server is not reached.
         Assert.Empty(server.Requests);
     }
 
@@ -111,10 +102,6 @@ public class ProjectGesturesTests
         Assert.Empty(v2.Requests);
     }
 
-    // The live list-add endpoint answers 200 with a bare JSON string, not an
-    // object. Creating a project inside an epic must treat that as success:
-    // the membership is already posted. The project enters its epic twice, by the
-    // `epic` property in the create and by the epic's collection.
     [Fact]
     public async Task CreateInsideAnEpicWritesTheEpicPropertyAndTheCollectionAndSurvivesTheBareStringResponse()
     {
@@ -138,9 +125,7 @@ public class ProjectGesturesTests
         string id = Assert.Single(objects)!.GetValue<string>();
         Assert.Equal(ProjectId, id);
     }
-    // ── TodayAsync ───────────────────────────────────────────────────────────
 
-    // 2026-11-09, in UTC so the day does not depend on the machine's zone.
     sealed class StoppedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 11, 9, 10, 0, 0, TimeSpan.Zero);
@@ -218,12 +203,8 @@ public class ProjectGesturesTests
         Assert.Contains("Projets en cours :\nAucun.", digest);
     }
 
-    // ── Reads over the v2 client ─────────────────────────────────────────────
-
     const string ReportId ="bafyreireportaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-    // The resolver is never reached (selectors are ids) and creation is not
-    // exercised here, so the v1 client is a placeholder; only the v2 handler talks.
     static ProjectGestures NewReader(FakeV2Handler handler)
     {
         var credentials = new AnytypeCredentials("http://127.0.0.1:31012", "2025-11-08", "test-bearer", "space-1");
@@ -267,8 +248,6 @@ public class ProjectGesturesTests
         ["priority"] = new JsonArray("2"),
     });
 
-    // A report has no journal-date property in the model v6: its row carries
-    // nothing, and its date is the one of its heading.
     static JsonObject ReportRow() => Row(ReportId, "", "report", new JsonObject());
 
     static string Markdown(string body) =>
@@ -283,8 +262,6 @@ public class ProjectGesturesTests
             .Reply(HttpStatusCode.OK, ProjectRead())
             .Reply(HttpStatusCode.OK, SearchPage(false, TaskRow(ActiveTaskId, "Tâche active")))
             .Reply(HttpStatusCode.OK, SearchPage(false, ReportRow()))
-            // Opens on blank lines, a divider and the heading: the line shown is the
-            // latest entry, cleaned.
             .Reply(HttpStatusCode.OK, Markdown(
                 "\n---\n# Journal 2026-07-27   \n2026-07-27 10:00\n\nancienne\n\n2026-07-27 11:30   \n\nmodule\\_X fini   \n\nsuite"));
 
@@ -302,14 +279,12 @@ public class ProjectGesturesTests
         Assert.Equal(DevSpace.Props.Projects, taskFilter["property"]!.GetValue<string>());
         Assert.Equal(ProjectId, ((JsonArray)taskFilter["value"]!).Single()!.GetValue<string>());
 
-        // One page of the size shown, not every report of the project.
         Assert.EndsWith("/search?limit=3&offset=0", handler.Requests[2].PathAndQuery);
         JsonObject reports = SearchBody(handler.Requests[2]);
         Assert.Equal(DevSpace.Types.Report, reports["type"]!.GetValue<string>());
         JsonObject reportFilter = (JsonObject)Assert.Single((JsonArray)reports["filters"]!)!;
         Assert.Equal(DevSpace.Props.Tasks, reportFilter["property"]!.GetValue<string>());
         Assert.Equal(ActiveTaskId, ((JsonArray)reportFilter["value"]!).Single()!.GetValue<string>());
-        // The newest first, by the native creation date.
         JsonObject sort = (JsonObject)Assert.Single((JsonArray)reports["sorts"]!)!;
         Assert.Equal(DevSpace.Native.CreatedDate, sort["property"]!.GetValue<string>());
         Assert.Equal("desc", sort["direction"]!.GetValue<string>());
@@ -332,15 +307,12 @@ public class ProjectGesturesTests
         Assert.DoesNotContain("Tâche archivée", digest);
         Assert.Contains("Rapport de la tâche archivée", digest);
 
-        // The archived task's id still joins the reports.
         JsonObject reportFilter = (JsonObject)SearchBody(handler.Requests[2])["filters"]![0]!;
         Assert.Equal(
             [ActiveTaskId, ArchivedTaskId],
             ((JsonArray)reportFilter["value"]!).Select(n => n!.GetValue<string>()));
     }
 
-    // The v2 search serves a page at a time: the overview follows has_more, and
-    // the paging rides in the query string, never in the body.
     [Fact]
     [Trait("Category", "regression")]
     public async Task OverviewListsALinkedTaskBeyondTheFirstSearchPage()
@@ -382,7 +354,6 @@ public class ProjectGesturesTests
 
         string digest = await NewReader(handler).OverviewAsync(ProjectId, Ct);
 
-        // A project is closed by archiving: its title carries no box.
         Assert.StartsWith($"id : {ProjectId}\nRefonte Anytype\n", digest);
         Assert.DoesNotContain("[x] Refonte", digest);
         Assert.DoesNotContain("[ ] Refonte", digest);
@@ -425,7 +396,6 @@ public class ProjectGesturesTests
         string digest = await NewReader(handler).ListAsync(ct: Ct);
 
         Assert.Equal("En cours\nRefonte Anytype", digest);
-        // The done box is not even asked for.
         Assert.DoesNotContain("\"done\"", handler.Requests[0].Body);
     }
 

@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Home.Tests;
 
-// A batch gesture is several requests with no transaction behind them. These
-// tests make one request fail part way and check that the caller is told what
-// the space now holds, so repeating the whole batch is not the only option.
 [Trait("Category", "regression")]
 public class HomePartialWriteTests
 {
@@ -55,7 +52,6 @@ public class HomePartialWriteTests
         Assert.Contains("ZZ-PS03", Assert.Single(error.NotApplied));
         Assert.Contains("ne crée que ce qui manque", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.NotNull(error.InnerException);
-        // The third item was never attempted.
         Assert.Equal(2, server.Requests.Count(IsCreate));
     }
 
@@ -158,7 +154,6 @@ public class HomePartialWriteTests
         Assert.Empty(error.Applied);
         Assert.Contains("Ficus fictif", error.Interrupted);
         Assert.Contains("collections", error.Message);
-        // The rename went through before the membership failed.
         Assert.Contains(server.Requests, request => request.Method == "PATCH");
     }
 

@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Contributions.Tests;
 
-// Every template of this suite's provider follows the shape of its level, as
-// TemplateDoctrine states it.
 [Trait("Category", "observability")]
 public sealed class MessageTemplateDoctrineTests
 {

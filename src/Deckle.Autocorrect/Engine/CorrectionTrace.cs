@@ -3,29 +3,11 @@ using System.Text;
 
 namespace Deckle.Autocorrect;
 
-// The optional decision ledger threaded through the synchronous correction chain.
-// Each policy stage, handed a non-null trace, records why it acted or stood aside
-// — its guard exit, the candidate pool it weighed, and the safety gauges it
-// compared against their thresholds — so a caller can read the full
-// "why did (n't) it correct?" of a word.
-//
-// Null trace = the chain runs untouched at zero cost; the engine allocates none
-// (only tests and tools do). This is observation, never behaviour: a stage's
-// decision must never read back from the trace. Text lives here by design (a
-// candidate form IS a word), so it never reaches the module's count-only
-// EventSource path; the dataset that once carried it (autocorrect.decisions) is
-// removed.
-//
-// Vocabularies (stage names, exit reasons, candidate sources) are closed and live
-// here, one spelling in one place, so a grep on a reason finds every occurrence
-// (logging doctrine).
 public sealed class CorrectionTrace
 {
     private readonly List<StageTrace> _stages = new();
     private bool _suppressed;
 
-    // Opens a stage's sub-trace and returns it for the stage to fill. Stages are
-    // appended in the order the composite ran them, so the trail reads top-down.
     public StageTrace Open(string stage)
     {
         var entry = new StageTrace(stage);
@@ -35,8 +17,6 @@ public sealed class CorrectionTrace
 
     public IReadOnlyList<StageTrace> Stages => _stages;
 
-    // A stage fired but a learned suppression vetoed the correction: the word
-    // stayed literal on screen. PrimaryStage/Reason still name what would have fired.
     public void MarkSuppressed() => _suppressed = true;
 
     public string Outcome =>
@@ -44,9 +24,6 @@ public sealed class CorrectionTrace
         : _stages.Exists(s => s.Fired) ? Outcomes.Corrected
         :                                Outcomes.Literal;
 
-    // The stage that carries the story: the one that fired, else the richest one
-    // that actually weighed candidates (the diacritics pool is the informative
-    // case for a left-alone real-word ambiguity), else the last stage reached.
     public StageTrace? Primary
     {
         get
@@ -66,17 +43,10 @@ public sealed class CorrectionTrace
     public string PrimaryStage  => Primary?.Stage  ?? StageNames.None;
     public string PrimaryReason => Primary?.Reason ?? Reasons.NotEvaluated;
 
-    // "form@freq@source|…" for the decisive stage's candidate pool — the variants
-    // it ranked, each with its frequency-per-million and where it came from.
     public string RenderCandidates() => RenderCandidates(Primary);
 
-    // "name=value|…" for the decisive stage's gauges — every safety magnitude it
-    // compared, paired with its threshold (…_min / …_max) so the margin is read
-    // straight off the line.
     public string RenderGauges() => RenderGauges(Primary);
 
-    // "stage:reason|…" across every stage the composite ran, in order — the full
-    // abstain chain behind a literal, or the run-up to the stage that fired.
     public string RenderTrail()
     {
         var sb = new StringBuilder();
@@ -112,8 +82,6 @@ public sealed class CorrectionTrace
         return sb.ToString();
     }
 
-    // One number rendering, invariant culture: infinity is a ratio with a zero
-    // denominator (a runaway dominance), shown as ∞ rather than a 1.7E308 wall.
     internal static string Num(double value)
     {
         if (double.IsPositiveInfinity(value)) return "∞";
@@ -121,15 +89,13 @@ public sealed class CorrectionTrace
         return value.ToString("0.###", CultureInfo.InvariantCulture);
     }
 
-    // The committed word's fate. Closed vocabulary.
     public static class Outcomes
     {
         public const string Corrected  = "corrected";
         public const string Literal    = "literal";
-        public const string Suppressed = "suppressed"; // a fire vetoed by a learned suppression
+        public const string Suppressed = "suppressed";
     }
 
-    // The correction stages. Closed vocabulary.
     public static class StageNames
     {
         public const string Diacritics = "diacritics";
@@ -137,23 +103,17 @@ public sealed class CorrectionTrace
         public const string None       = "none";
     }
 
-    // Where a candidate surface form came from. Closed vocabulary.
     public static class Sources
     {
-        public const string Index       = "index";       // the accent index variants
-        public const string Literal     = "literal";     // the typed form, itself valid French
-        public const string Personal    = "personal";    // the user's adopted dictionary
+        public const string Index       = "index";
+        public const string Literal     = "literal";
+        public const string Personal    = "personal";
     }
 
-    // Every guard exit and firing reason a stage can record. Closed vocabulary —
-    // a grep on a name finds every place a word met that fate. Grouped by the
-    // stage that owns it; the shared blacklist guards are listed once.
     public static class Reasons
     {
-        // No stage opened (trace built but the chain never ran) / no primary.
         public const string NotEvaluated = "not_evaluated";
 
-        // Shared blacklist guards (token class never touched).
         public const string TooShort          = "too_short";
         public const string HasDigit          = "has_digit";
         public const string NonWordChar       = "non_word_char";
@@ -162,35 +122,28 @@ public sealed class CorrectionTrace
         public const string AlreadyAccented   = "already_accented";
         public const string ProperNounGuard   = "proper_noun_guard";
 
-        // Literal-protection guards.
         public const string ValidFrench  = "valid_french";
         public const string ValidEnglish = "valid_english";
         public const string UserAdopted  = "user_adopted";
 
-        // Diacritics outcomes.
         public const string NoCandidates       = "no_candidates";
-        public const string LiteralSingleton   = "literal_singleton";   // lone candidate IS the literal
-        public const string LexicalGate        = "lexical_gate";        // fired: single accented variant
-        public const string PersonalWord       = "personal_word";       // fired: from the personal dict
-        public const string ContextPair        = "context_pair";        // fired: pair model cleared its margin
-        public const string ContextKeptLiteral = "context_kept_literal"; // pair model chose the bare form
-        public const string BelowMargin        = "below_margin";        // pair/dominance margin not cleared
-        public const string FrequencyDominance = "frequency_dominance"; // fired: top variant overwhelms
-        public const string NotDominant        = "not_dominant";        // dominance ratio / floor not met
+        public const string LiteralSingleton   = "literal_singleton";
+        public const string LexicalGate        = "lexical_gate";
+        public const string PersonalWord       = "personal_word";
+        public const string ContextPair        = "context_pair";
+        public const string ContextKeptLiteral = "context_kept_literal";
+        public const string BelowMargin        = "below_margin";
+        public const string FrequencyDominance = "frequency_dominance";
+        public const string NotDominant        = "not_dominant";
 
-        // Typo outcomes. (A valid French word is the diacritics gate's domain and
-        // exits this stage with the shared ValidFrench reason above.)
-        public const string NoNeighbour = "no_neighbour"; // no in-lexicon word within edit distance
-        public const string TooRare   = "too_rare";        // best neighbour below the frequency floor
-        public const string TypoNear  = "typo_near";       // fired: one edit away
-        public const string TypoFar   = "typo_far";        // fired: two edits away
+        public const string NoNeighbour = "no_neighbour";
+        public const string TooRare   = "too_rare";
+        public const string TypoNear  = "typo_near";
+        public const string TypoFar   = "typo_far";
         public const string AccentFoldPreferred = "accent_fold_preferred";
     }
 }
 
-// One stage's slice of the trace: its exit reason, whether it fired, the candidate
-// pool it weighed, and the gauges it compared. Mutable and fluent — the stage fills
-// it inline as it decides, with no branching beyond the null-trace check at entry.
 public sealed class StageTrace
 {
     internal StageTrace(string stage) => Stage = stage;
@@ -222,15 +175,12 @@ public sealed class StageTrace
         return this;
     }
 
-    // Adds one candidate explicitly — for stages whose pool is not AccentVariants.
     public StageTrace AddCandidate(string form, double frequencyPerMillion, string source)
     {
         Candidates.Add(new TraceCandidate(form, frequencyPerMillion, source));
         return this;
     }
 
-    // Records one safety gauge — a measured value or its threshold. Pair a value
-    // with its bound (e.g. "margin" then "margin_min") so the line is self-reading.
     public StageTrace Gauge(string name, double value)
     {
         Gauges.Add((name, value));

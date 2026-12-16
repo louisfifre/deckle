@@ -18,8 +18,6 @@ public sealed class StartMenuDocumentTests
         Assert.True(behavior.GetProperty("enabled").GetBoolean());
     }
 
-    // The width is a behavior: only the engine can measure the screen it holds
-    // the value to. A filled width carries no number.
     [Fact]
     public void AStartMenuWidthBuildsTheWidthBehavior()
     {

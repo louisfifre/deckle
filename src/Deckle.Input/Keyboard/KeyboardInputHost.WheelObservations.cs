@@ -5,8 +5,6 @@ public sealed partial class KeyboardInputHost
     private const uint WheelObservationTimerId = 1;
     private const uint WheelObservationTimerMs = 10;
 
-    // Runs inside the hook callback: losses are only counted here and reported
-    // from the pump by EvaluateRelayHealth.
     private bool QueueHookWheelObservation(in MouseWheelEvent wheelEvent)
     {
         if (!_hookWheelEvents.TryEnqueue(in wheelEvent))
@@ -65,8 +63,6 @@ public sealed partial class KeyboardInputHost
             ScheduleWheelObservationTimer();
     }
 
-    // Without the timer the buffer cannot wait for a partner, so it flushes at
-    // once: observers may then see one transition from both sources.
     private void ScheduleWheelObservationTimer()
     {
         _wheelObservationTimerScheduled = RawInputInterop.SetTimer(

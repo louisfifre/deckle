@@ -13,7 +13,6 @@ public sealed class LoggingSettingsTests
         PropertyNameCaseInsensitive = true,
     };
 
-    // One level model for every activity: normal by default, with its summary.
     [Fact]
     [Trait("Category", "unit")]
     public void EveryActivityShipsAtItsSummary()
@@ -25,7 +24,6 @@ public sealed class LoggingSettingsTests
             Assert.Equal(OperationalLogVerbosity.Summary, settings.Verbosity(activity));
     }
 
-    // The switch alone gives every source's detail: each source ships on.
     [Fact]
     [Trait("Category", "unit")]
     public void DetailedLogsAloneGivesEverySourcesDetail()
@@ -46,9 +44,6 @@ public sealed class LoggingSettingsTests
         Assert.Equal(OperationalLogVerbosity.Details, settings.Verbosity(OperationalLogActivity.Transcription));
     }
 
-    // Off/Summary/Details meant a heartbeat on one card and nothing on
-    // another (ambient lighting off had no heartbeat at all; windowing had no
-    // summary). No setting reaches Off any more: the summary always passes.
     [Fact]
     [Trait("Category", "regression")]
     public void NoCombinationOfSettingsSilencesAnActivitysSummary()
@@ -100,8 +95,6 @@ public sealed class LoggingSettingsTests
         }
     }
 
-    // A file written before the level model keeps loading: its verbosity
-    // words are unknown fields, read past, and the activity starts normal.
     [Fact]
     [Trait("Category", "integration")]
     public void AFileFromTheFormerVerbosityModelStillLoads()

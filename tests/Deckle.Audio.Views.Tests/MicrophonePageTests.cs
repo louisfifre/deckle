@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Audio.Views.Tests;
 
-// The Microphone page, once the Recording page: under the Dictation node (the
-// transcription module's id "whisp"), keeping its page type and tag so every
-// link to it still works, with the recording length gone to Dictation > General.
 [Trait("Category", "unit")]
 public class MicrophonePageTests
 {

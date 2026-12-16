@@ -3,12 +3,6 @@ using System.Runtime.InteropServices.Marshalling;
 
 namespace Deckle.Install;
 
-// Writes the per-user Start Menu .lnk pointing at the installed Deckle.exe. A .lnk is
-// intrinsically a COM artefact (IShellLink + IPersistFile), so there's no pure
-// Win32 shortcut. The AOT-safe way to consume that COM is source-generated interop
-// ([GeneratedComInterface]) rather than the classic ComImport/coclass activation,
-// which NativeAOT doesn't support: we CoCreateInstance the ShellLink ourselves and
-// wrap the raw pointer with StrategyBasedComWrappers.
 public static partial class Shortcut
 {
     public static void CreateStartMenu(string targetExe, string shortcutName, string? description)
@@ -27,8 +21,7 @@ public static partial class Shortcut
 
     private static void Create(string targetExe, string lnkPath, string? description)
     {
-        // ShellLink is ThreadingModel=Both, so the console's default MTA is fine.
-        // S_FALSE (already initialised) is not an error.
+        // ShellLink is ThreadingModel=Both, so MTA is fine; S_FALSE from CoInitialize (already initialised) is not an error.
         _ = CoInitializeEx(nint.Zero, COINIT_MULTITHREADED);
 
         int hr = CoCreateInstance(in CLSID_ShellLink, nint.Zero, CLSCTX_INPROC_SERVER, in IID_IShellLinkW, out nint ptr);
@@ -45,13 +38,12 @@ public static partial class Shortcut
             link.SetIconLocation(targetExe, 0);
             if (description is not null) link.SetDescription(description);
 
-            // Cast triggers QueryInterface for IPersistFile on the same object.
             var file = (IPersistFile)rcw;
             file.Save(lnkPath, true);
         }
         finally
         {
-            Marshal.Release(ptr); // GetOrCreateObjectForComInstance took its own ref
+            Marshal.Release(ptr);
         }
     }
 
@@ -59,8 +51,6 @@ public static partial class Shortcut
     {
         if (File.Exists(lnkPath)) File.Delete(lnkPath);
     }
-
-    // ── COM activation ───────────────────────────────────────────────────────────
 
     private const uint CLSCTX_INPROC_SERVER = 1;
     private const uint COINIT_MULTITHREADED = 0;
@@ -76,10 +66,7 @@ public static partial class Shortcut
         in Guid rclsid, nint pUnkOuter, uint dwClsContext, in Guid riid, out nint ppv);
 }
 
-// IShellLinkW — every method declared in exact vtable order (the generator builds
-// the vtable by declaration order). Unused slots keep correct arity with nint
-// buffers so the slots we DO call land on the right offsets. void return =
-// HRESULT-checked (throws on failure), which is the behaviour we want for Set*.
+// Declare IShellLinkW methods in exact vtable order; unused slots keep their arity with nint buffers.
 [GeneratedComInterface]
 [Guid("000214F9-0000-0000-C000-000000000046")]
 internal partial interface IShellLinkW
@@ -104,7 +91,6 @@ internal partial interface IShellLinkW
     void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
 }
 
-// IPersistFile — IPersist::GetClassID occupies the first slot.
 [GeneratedComInterface]
 [Guid("0000010B-0000-0000-C000-000000000046")]
 internal partial interface IPersistFile

@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Browser.Adblock.Tests;
 
-// The native engine through its managed wrapper, with local rules only.
 [Trait("Category", "integration")]
 public sealed class AdblockEngineTests
 {
@@ -79,8 +78,6 @@ public sealed class AdblockEngineTests
         Assert.Contains("hello", script);
     }
 
-    // The shape the browser's converter gives a uBlock Origin scriptlet: a helper kept as
-    // fn/javascript, a scriptlet that depends on it, one that requires trust (permission 1).
     private static string UboShapedResources()
     {
         static string B64(string s) => Convert.ToBase64String(Encoding.UTF8.GetBytes(s));

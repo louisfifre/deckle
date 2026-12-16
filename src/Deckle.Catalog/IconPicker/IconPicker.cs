@@ -6,29 +6,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Catalog;
 
-// The icon picker Deckle's apps share (specs/folders/deckle-folders.md: the
-// Folders gives it to an added folder, Deckle Mail will give it to a
-// mailbox). It edits one IconChoice and knows nothing of what carries it: the
-// host opens it under the icon it changes, as a flyout (CreateFlyout), and
-// saves each choice it reports.
-//
-// Two labels, "Icon" and "Color", and no title naming the item. A choice
-// applies at once: there is no confirm button (12.3b), and ChoiceChanged
-// fires on every change, the arrow keys included, as Windows Settings applies
-// an accent swatch the moment it is selected.
-//
-// The wording belongs to the host, in its own catalog and language, not to
-// the picker. The picker asks it for these keys:
-// IconPicker_Icon, IconPicker_Color, IconPicker_Background (the row of the
-// background option), IconPicker_Background_Off, IconPicker_Background_On,
-// IconPicker_Symbol_<IconSymbol> and IconPicker_Tint_<IconTint> for every
-// member.
-//
-// Three rows of tiles, each a GridView in single selection: the symbols, in
-// four rows of six, each drawn in the current colour; the five colours,
-// Windows' accent first; then the background option as two tiles, the symbol
-// alone and the symbol on its square. A tile row is one Tab stop and the
-// arrow keys move inside it, and every tile says its name to a screen reader.
 public sealed partial class IconPicker : UserControl
 {
     private const double TileSize = 40;
@@ -93,9 +70,6 @@ public sealed partial class IconPicker : UserControl
 
     public event Action<IconChoice>? ChoiceChanged;
 
-    // The picker in a flyout under the icon it changes (12.3): the host
-    // anchors it with ShowAt. Light dismiss and Escape close it; nothing is
-    // left to confirm.
     public static Flyout CreateFlyout(IconChoice choice, Func<string, string> text, Action<IconChoice> changed)
     {
         var picker = new IconPicker(choice, text);
@@ -115,8 +89,6 @@ public sealed partial class IconPicker : UserControl
         ChoiceChanged?.Invoke(choice);
     }
 
-    // Selects the tiles of the current choice and redraws the previews in
-    // it, without reporting the selection as a new choice.
     private void ShowChoice()
     {
         _showing = true;
@@ -141,8 +113,6 @@ public sealed partial class IconPicker : UserControl
         Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
     };
 
-    // A row of tiles as wide as `perRow` of them, so GridView's wrapping
-    // panel breaks the rows there.
     private static GridView Tiles(TextBlock label, int perRow)
     {
         var grid = new GridView

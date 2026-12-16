@@ -5,8 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── Install mode (Folders + Deploy pages) ─────────────────────────────────
-
     [Event(EvtFoldersChosen,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -27,10 +25,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtFoldersChosenDetail, app, data);
     }
 
-    // Deploy is the install or update pipeline of this run: its start and its
-    // completion go to the log so the run's story says it was attempted.
-    // Start, completion, failure and block carry the work_id of one attempt (a
-    // retry is a new attempt), so a start with no end reads as abandoned.
     [Event(EvtDeployStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -73,8 +67,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtDeployFailed, work_id, step, ex_type, ex_message, duration_ms);
     }
 
-    // The attempt ends here with nothing placed, which is how work that does
-    // not happen reads in the log: tagged like a start, with its reason.
     [Event(EvtDeployBlockedByRunningApp,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

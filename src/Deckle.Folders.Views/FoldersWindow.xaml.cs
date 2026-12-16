@@ -12,15 +12,6 @@ using WinRT.Interop;
 
 namespace Deckle.Folders.Views;
 
-// ── Deckle Folders window ────────────────────────────────────────────────────────
-//
-// One window through which the person looks at the folders they added, with
-// several tools (spec, Intention). This file holds the window's chrome and
-// lifetime; the place and its history, the tools, the added folders and what
-// the self-check drives each have their partial file beside it.
-//
-// The window works in its module's own data folder, handed in by the app:
-// the added folders persist there and nowhere else.
 public sealed partial class FoldersWindow : Window
 {
     private readonly nint _hwnd;
@@ -40,16 +31,11 @@ public sealed partial class FoldersWindow : Window
 
         BuildToolButtons();
         WireContentBar();
-        // Open the first time (boards 24/11, A2), then as the user left it
-        // (specs/navigation-pane/deckle-navigation-pane.md). Attached before the items, which
-        // read whether the pane is open.
         _pane = NavigationPane.Attach(Nav, windowKey: "folders", openAtFirst: true);
         HookFolderTree();
         SyncFolderItems();
-        // The icon provider's shell threads end with the window.
         Closed += (_, _) => _icons.Dispose();
 
-        // The window opens at Home, with or without added folders.
         NavigateHome();
     }
 
@@ -66,8 +52,6 @@ public sealed partial class FoldersWindow : Window
     {
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        // Tall: the caption buttons take the full height of the one row
-        // (spec, Window), 48 px as in File Explorer.
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         CaptionInsetCorrection.Attach(AppTitleBar, AppWindow);
         SystemBackdrop = new MicaBackdrop();
@@ -76,8 +60,6 @@ public sealed partial class FoldersWindow : Window
         if (IconAssets.ResolveImagePath(recording: false) is { } png)
             AppTitleBar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri(png)) };
 
-        // The size the boards are drawn at, in DIPs; window sizes are physical
-        // pixels, so scaled, and clamped to the work area.
         double scale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
         var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(
@@ -85,23 +67,16 @@ public sealed partial class FoldersWindow : Window
             Math.Min((int)(800 * scale), work.Height)));
 
         var presenter = OverlappedPresenter.Create();
-        // The narrowest layout is the narrow one (FoldersWindow.Widths.cs), down
-        // to 500 DIPs, about as narrow as File Explorer goes: the pane minimal,
-        // the bar's buttons as glyphs, Back and Up, the path folded by its own
-        // "...", and the details panel closed or laid over the content.
         presenter.PreferredMinimumWidth = (int)(500 * scale);
         presenter.PreferredMinimumHeight = (int)(480 * scale);
         AppWindow.SetPresenter(presenter);
     }
 
-    // Tooltips and accessible names read from the catalog: an icon-only
-    // button says what it does on hover and to a screen reader.
     private void ApplyLabels()
     {
         Label(BackButton, "Nav_Back");
         Label(ForwardButton, "Nav_Forward");
         Label(UpButton, "Nav_Up");
-        // The active tool may say what Refresh does for it (FoldersWindow.Tools.cs).
         SetRefreshLabel(null);
         Label(SearchButton, "Search");
         Label(TopRowMore, "TopRow_More");

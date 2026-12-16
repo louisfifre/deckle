@@ -3,13 +3,10 @@ using Deckle.Movies.Views;
 
 namespace Deckle.Movies.App;
 
-// The walk of a film's sheet, opened from the list as a click opens it; Back
-// brings the list again.
 internal static partial class MoviesSelfCheck
 {
     private static async Task WalkSheetsAsync(MoviesWindow window, SelfCheckWalkGate gate, MoviesCapture capture)
     {
-        // From the list a film's sheet opens as a click opens it; Back brings the list again.
         async Task OpenSheet(string displayName, bool fromSheet)
         {
             if (fromSheet)

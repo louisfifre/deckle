@@ -1,7 +1,5 @@
 namespace Deckle.Paste;
 
-// What a saved file is, read from its extension alone: the row only picks an
-// icon, so a file is never opened to tell.
 public static class PasteFileKinds
 {
     private static readonly Dictionary<string, PasteFileKind> ByExtension = Build();

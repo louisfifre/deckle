@@ -7,22 +7,8 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Regenerates the derived lexicons from the raw sources. French from
-// Lexique 3.83 (form + film/book frequencies), legacy English from
-// Norvig's count_1w, and the restricted globish seed from FranceTerme
-// English equivalents. They land as gzip TSVs, ordinally sorted so the
-// artifacts are byte-deterministic across runs and machines.
 public static partial class LexiconBuilder
 {
-    // Frequency stamped on a Morphalou-only form (one Lexique does not carry).
-    // Not zero, on purpose: a zero runner-up would break the dominance gate
-    // (which requires the runner-up > 0), so a Morphalou form folded next to a
-    // real one would silently suppress a valid restoration. Epsilon keeps the
-    // dominance maths intact while sitting far below
-    // MinDominantFrequencyPerMillion, so a Morphalou-only form never wins a
-    // contested slot on its own: it only ever restores when it is the SOLE
-    // candidate of a fold (the lexical gate fires on a single candidate
-    // regardless of frequency).
     private const double MorphalouEpsilonPerMillion = 0.001;
 
     private static readonly HashSet<string> GlobishStopWords = new(StringComparer.Ordinal)

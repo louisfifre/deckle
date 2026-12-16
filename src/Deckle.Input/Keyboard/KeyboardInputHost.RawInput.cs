@@ -25,16 +25,11 @@ public sealed partial class KeyboardInputHost
         }
         catch (Exception ex)
         {
-            // Whether an exception survives the native DispatchMessage frame
-            // back to RunPump depends on the runtime (it can fail fast), so the
-            // host context is captured before it leaves managed code.
             LogPumpException(ex);
             throw;
         }
         return NativeMethods.DefWindowProc(hWnd, msg, wParam, lParam);
     }
-
-    // ── WM_INPUT → key transitions, wheel and pointer-down signals ───────
 
     private void HandleInput(IntPtr lParam)
     {
@@ -72,17 +67,9 @@ public sealed partial class KeyboardInputHost
 
     private void HandleMouse(int dataOffset, RawInputInterop.RAWINPUTHEADER header)
     {
-        // This path fires at mouse report rate. Two kinds of report earn
-        // work — a wheel transition and a button-down; pure movement is the
-        // common case and is dropped below.
         ushort buttonFlags = (ushort)Marshal.ReadInt16(
             _rawBuffer, dataOffset + RawInputInterop.MouseButtonFlagsOffset);
 
-        // Wheel reports ride the same button-flags word but set no button
-        // bit; the signed detent sits in usButtonData (+6). A report carries
-        // one wheel axis at a time. Observation stays on this input thread even
-        // when the low-level hook owns suppression, so recording never allocates,
-        // locks, or writes from the hook and still retains the source device.
         bool vertical   = (buttonFlags & RawInputInterop.RI_MOUSE_WHEEL)  != 0;
         bool horizontal = (buttonFlags & RawInputInterop.RI_MOUSE_HWHEEL) != 0;
         if (vertical || horizontal)
@@ -112,9 +99,6 @@ public sealed partial class KeyboardInputHost
 
         if ((buttonFlags & RawInputInterop.RI_MOUSE_ANY_BUTTON_DOWN) == 0) return;
 
-        // The low-level hook is the canonical button source: unlike Raw Input it
-        // also sees the mouse messages Windows synthesizes for Precision Touchpad
-        // clicks. Raw Input remains the fallback when hook installation failed.
         _mouseInteractions.ObserveRawButtonDown(_mouseHook != IntPtr.Zero);
     }
 
@@ -122,7 +106,7 @@ public sealed partial class KeyboardInputHost
     {
         ushort vkey = (ushort)Marshal.ReadInt16(
             _rawBuffer, dataOffset + RawInputInterop.KeyboardVKeyOffset);
-        if (vkey == RawInputInterop.VKEY_OVERRUN) return; // fake/overrun key
+        if (vkey == RawInputInterop.VKEY_OVERRUN) return;
 
         ushort makeCode = (ushort)Marshal.ReadInt16(
             _rawBuffer, dataOffset + RawInputInterop.KeyboardMakeCodeOffset);
@@ -137,7 +121,6 @@ public sealed partial class KeyboardInputHost
             ScanCode:    makeCode,
             IsKeyDown:   (flags & RawInputInterop.RI_KEY_BREAK) == 0,
             IsExtended:  (flags & RawInputInterop.RI_KEY_E0) != 0,
-            // SendInput-synthesized events carry no source device.
             IsInjected:  header.hDevice == IntPtr.Zero,
             TimestampMs: RawInputHost.NowMs,
             ExtraInfo:   extraInfo);

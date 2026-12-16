@@ -2,13 +2,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// Checks a plan against itself, before any call: every reference resolves, every
-// property a view names exists, and the order of creation can be followed. A plan
-// that passes cannot fail halfway for a reason that was in the file.
-//
-// Why the properties of a view are checked: Anytype accepts a column, a sort or a
-// filter on a property that does not exist and draws nothing for it, until the
-// property appears and the column shows up (the « Epic everywhere » of 2026-11-13).
 internal static class SpacePlanValidator
 {
     private static readonly HashSet<string> ViewTypes =
@@ -34,7 +27,6 @@ internal static class SpacePlanValidator
         bool KnownProperty(string key) =>
             propertyKeys.Contains(key) || KnownProperties.IsKnown(key);
 
-        // Names must be unique inside each section.
         Unique(problems, plan.Templates.Select(t => Name(t) + "|" + Str(t, "for")), "templates (nom|for)");
         Unique(problems, plan.Collections.Select(Name), "collections");
         Unique(problems, plan.Queries.Select(Name), "queries");
@@ -69,9 +61,6 @@ internal static class SpacePlanValidator
             if (Name(template).Length == 0) problems.Add("un modèle n'a pas de « name ».");
             if (!typeKeys.Contains(forKey))
                 problems.Add($"{label} : le type « {forKey} » n'est pas déclaré.");
-            // A note has no title: the server keeps a template for one without its
-            // name, so the plan, which finds a template by name, never finds it again
-            // and would create it on every run (trial space, 2026-11-14).
             if (plan.Manifest.Types.FirstOrDefault(t => t.Key == forKey)?.Layout == "note")
                 problems.Add($"{label} : le type « {forKey} » est une note, sans titre ; un modèle pour lui perd son nom et ne se retrouve plus.");
             ValidateBody(problems, label, template["blocks"] as JsonArray, KnownProperty, tags, typeKeys, plan);
@@ -112,7 +101,6 @@ internal static class SpacePlanValidator
                 problems.Add("un widget n'a pas de « target ».");
         }
 
-        // An object points only at one made before it: the objects in plan order, or a page.
         var madeBefore = new HashSet<string>(plan.Pages.Select(Name), StringComparer.Ordinal);
         foreach (JsonObject obj in plan.Objects)
         {
@@ -165,8 +153,6 @@ internal static class SpacePlanValidator
         }
     }
 
-    // `own` is the type's own properties when the view sits over one type: a
-    // property outside it and outside the known ones is reported.
     private static void ValidateViews(
         List<string> problems, string label, JsonArray views, HashSet<string>? own,
         Func<string, bool> known, Dictionary<string, HashSet<string>> tags, HashSet<string> typeKeys)
@@ -214,8 +200,6 @@ internal static class SpacePlanValidator
                 Check("filtre", property);
                 if (Str(filter, "condition") is { Length: > 0 } cond && !Conditions.Contains(cond))
                     problems.Add($"{viewLabel} : condition de filtre « {cond} » inconnue.");
-                // A filter on a select property declared here names its options; a
-                // name that is not one is a typo that matches nothing.
                 if (tags.TryGetValue(property, out var options))
                     foreach (string name in OptionNames(filter["value"]))
                         if (!options.Contains(name))
@@ -224,7 +208,6 @@ internal static class SpacePlanValidator
         }
     }
 
-    // The names behind the « object:<Name> » strings of a property value, alone or in an array.
     private static IEnumerable<string> References(JsonNode? value)
     {
         if (value is JsonArray array)

@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// The run's story, tagged Milestone so the always-on log file keeps it
-// whatever the verbosity controls say: a reader on another machine opens that
-// file first and must see a run start, be identified and end.
 public sealed partial class DeckleAppSource
 {
     [Event(EvtAppStarting,
@@ -18,8 +15,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAppStarting);
     }
 
-    // Detail of AppStarting: what Windows knows about how this process came to
-    // run. LaunchContextProbe says why each field is there.
     [Event(EvtLaunchContextDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -34,10 +29,6 @@ public sealed partial class DeckleAppSource
             foreground_is_ancestor, foreground_lock_timeout_ms);
     }
 
-    // One line that says which Deckle this is, so a log read after the
-    // fact is never matched to the wrong build, process or launch mode. The
-    // whole identity travels in the payload: a Verbose mirror would stay out
-    // of the log.
     [Event(EvtRunIdentity,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -58,10 +49,6 @@ public sealed partial class DeckleAppSource
             WriteEvent(EvtRunIdentity, version, stage, build, session, pid, os, supervised, follows_crash, switches);
     }
 
-    // What the logs of this run can contain: a reader who finds no
-    // transcription detail learns here that the activity was at Summary or
-    // Off, not that nothing happened. Each activity carries its verbosity
-    // word: Off, Summary or Details.
     [Event(EvtLoggingPolicy,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// Contract of TrayIconRegistration: the entry the shell holds carries the
-// callback message, the last icon and the last tip, and goes in again, whole,
-// after the shell has forgotten it. The fake shell records every message it
-// is sent; the Shell32 call itself is not driven here.
 public sealed class TrayIconRegistrationTests
 {
     private static readonly IntPtr Window        = new(0x10);
@@ -36,8 +32,6 @@ public sealed class TrayIconRegistrationTests
         Assert.Equal("Deckle — Ready", data.szTip);
     }
 
-    // The App sets the initial status before the icon goes live: that status
-    // is kept, not sent to a shell that holds no entry yet.
     [Fact]
     [Trait("Category", "unit")]
     public void AStatusSetBeforeTheAddIsKeptForItNotSentAhead()
@@ -81,9 +75,6 @@ public sealed class TrayIconRegistrationTests
         Assert.Equal(TrayIconRegistration.MaxTipLength, registration.Tip.Length);
     }
 
-    // Explorer restarted on 2026-10-14 (22:56) and the icon never came back:
-    // the entry was added once and nothing re-sent it. A re-add is a full
-    // NIM_ADD, callback message included, with the status of the moment.
     [Fact]
     [Trait("Category", "regression")]
     public void ATaskbarRecreationAddsTheIconBackWithItsLastStatus()
@@ -106,9 +97,6 @@ public sealed class TrayIconRegistrationTests
         Assert.True(registration.IsAdded);
     }
 
-    // The shell refuses an add while its tray window is coming up: each call
-    // is one attempt, the caller pauses between them, and the sequence ends
-    // after MaxReaddAttempts. The icon counts as gone in between.
     [Fact]
     [Trait("Category", "unit")]
     public void ARefusedReaddIsRetriedThenGivenUp()
@@ -146,15 +134,10 @@ public sealed class TrayIconRegistrationTests
         Assert.True(registration.IsAdded);
         Assert.Equal(3, registration.ReaddAttempts);
 
-        // The next broadcast starts a sequence of its own.
         registration.Readd();
         Assert.Equal(1, registration.ReaddAttempts);
     }
 
-    // Deckle started on 2026-11-11 (01:12) while Explorer was busy: the shell
-    // refused the first add, the startup threw, and the app ran the whole
-    // session with no icon and no hotkeys. A refused first add now opens the
-    // sequence a re-add runs, and the icon goes in once the shell takes it.
     [Fact]
     [Trait("Category", "regression")]
     public void AFirstAddTheShellRefusesIsRetriedUntilItIsTaken()
@@ -174,9 +157,6 @@ public sealed class TrayIconRegistrationTests
         Assert.Equal("Deckle — Ready", shell.Sent[^1].Data.szTip);
     }
 
-    // The first add counts in the sequence: a shell that never takes the icon
-    // is asked MaxReaddAttempts times in all, then left alone until the next
-    // TaskbarCreated.
     [Fact]
     [Trait("Category", "unit")]
     public void ARefusedFirstAddCountsAsTheFirstAttemptOfTheSequence()
@@ -193,9 +173,6 @@ public sealed class TrayIconRegistrationTests
         Assert.All(outcomes.SkipLast(1), outcome => Assert.Equal(TrayIconReaddOutcome.RetryLater, outcome));
     }
 
-    // A broadcast that did not follow a restart finds the entry still there:
-    // the shell refuses a second add but accepts a modify, and the icon is
-    // on screen.
     [Fact]
     [Trait("Category", "unit")]
     public void AnEntryTheShellStillHoldsCountsAsAdded()

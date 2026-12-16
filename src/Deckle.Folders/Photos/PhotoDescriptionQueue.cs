@@ -2,20 +2,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The one line every description waits in: a photo asked alone ("Describe
-// this photo", "Describe again") and the photos of a folder run
-// ("Describe the folder") go through the same model one at a time, so both can
-// be asked at once (spec, Open question 27, drawn: the folder command stays
-// usable while one photo is being described) without two pictures loading a
-// local model's memory side by side.
-//
-// A photo asked alone goes before the run's next photo: the person is
-// waiting on that one, while a run of four hundred can take one more step
-// later. Runs of several folders take turns in the order they were started.
-//
-// Every description written is saved in its folder's store before the
-// caller hears of it, so a view that reads the store after the answer, or on
-// the store's Changed event, sees it.
 public sealed class PhotoDescriptionQueue : IDisposable
 {
     private readonly IPhotoDescriber _describer;
@@ -28,23 +14,17 @@ public sealed class PhotoDescriptionQueue : IDisposable
 
     public PhotoDescriptionQueue(IPhotoDescriber describer) => _describer = describer;
 
-    // The runs still going, in the order they were started.
     public IReadOnlyList<PhotoDescriptionRun> Runs
     {
         get { lock (_lock) return [.. _runs]; }
     }
 
-    // The run going on in this folder, if any.
     public PhotoDescriptionRun? RunOf(string folder)
     {
         string normalized = FolderPaths.Normalize(folder);
         lock (_lock) return _runs.FirstOrDefault(r => string.Equals(r.Folder, normalized, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Describes one photo of <paramref name="store"/>'s folder,
-    /// even one that has a description already ("Describe again").
-    /// Cancelling <paramref name="cancellationToken"/> stops it, waiting or
-    /// under way, and answers Stopped.</summary>
     public Task<PhotoDescriptionResult> DescribeOneAsync(ItemDescriptionStore store, string fileName, CancellationToken cancellationToken)
     {
         var request = new SingleRequest(Interlocked.Increment(ref _nextId), store, fileName, cancellationToken);
@@ -58,9 +38,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         return request.Done.Task;
     }
 
-    /// <summary>Goes through <paramref name="photos"/> of
-    /// <paramref name="store"/>'s folder and describes each one that has no
-    /// description. A folder that has a run going gets that run back.</summary>
     public PhotoDescriptionRun StartFolder(ItemDescriptionStore store, IReadOnlyList<PhotoFile> photos)
     {
         lock (_lock)
@@ -83,7 +60,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
     private PhotoDescriptionRun? RunOfLocked(string normalizedFolder) =>
         _runs.FirstOrDefault(r => string.Equals(r.Folder, normalizedFolder, StringComparison.OrdinalIgnoreCase));
 
-    // Under the lock.
     private void StartWorkerIfIdle()
     {
         if (_working) return;
@@ -108,9 +84,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         }
     }
 
-    // The next piece of work, or null when there is none. Runs found with
-    // nothing left are ended and handed back through `ended`, so their
-    // events are raised outside the lock.
     private Func<Task>? TakeNextLocked(List<PhotoDescriptionRun> ended)
     {
         while (_singles.TryDequeue(out SingleRequest? request))
@@ -130,8 +103,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
             }
             if (run.TakeNext() is { } photo)
             {
-                // The run steps back to the end of the line, so another
-                // folder's run takes the next turn.
                 _runs.RemoveAt(0);
                 _runs.Add(run);
                 return () => DescribeRunPhotoAsync(run, photo);
@@ -165,7 +136,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(run.StopToken, _disposed.Token);
         PhotoDescriptionResult result = await DescribeSafelyAsync(photo.Path, linked.Token);
 
-        // Saved outside the lock: the store raises Changed on this thread.
         if (result.Description is { } description) run.Store.Set(photo.Name, description);
 
         var ended = new List<PhotoDescriptionRun>();
@@ -183,8 +153,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         else run.RaiseChanged();
     }
 
-    // A describer that throws is a fault of its own, not of the photo: it
-    // answers Other, so one bad call never stops the line.
     private async Task<PhotoDescriptionResult> DescribeSafelyAsync(string path, CancellationToken cancellationToken)
     {
         try
@@ -210,7 +178,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         ended.Add(run);
     }
 
-    // Outside the lock: the end's events, then the run's own.
     private static void Finish(PhotoDescriptionRun run)
     {
         if (run.SetupFailure is { } failure)
@@ -222,8 +189,6 @@ public sealed class PhotoDescriptionQueue : IDisposable
         run.RaiseChanged();
     }
 
-    // Stops what is under way and what waits; a run still listed ends as
-    // stopped at the worker's next turn.
     public void Dispose()
     {
         try { _disposed.Cancel(); } catch (ObjectDisposedException) { }

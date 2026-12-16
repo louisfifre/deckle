@@ -2,11 +2,6 @@ using System.Diagnostics;
 
 namespace Deckle.Lighting;
 
-// IMultiLightOutput backed by the Hue Entertainment v2 streaming path:
-// CLIP v2 starts/stops the entertainment configuration, then colour
-// frames are sent through DTLS-PSK over UDP 2100. The class translates
-// Deckle's driver-neutral light ids to HueStream channel ids; Ambient
-// never sees the channel model.
 internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
 {
     private static readonly TimeSpan StopStreamingTimeout = TimeSpan.FromSeconds(3);
@@ -18,8 +13,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
     private readonly Dictionary<string, List<HueEntertainmentChannel>> _channelsByLightId;
     private readonly HueLightStateRestorer _restorer;
 
-    // Each area light's state as read before the pre-prime touched it,
-    // written back once streaming ends. Null when nothing was read.
     private IReadOnlyDictionary<string, HueLightState>? _statesBeforeStreaming;
 
     private bool _connected;
@@ -76,15 +69,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
         bool streamingStarted = false;
         try
         {
-            // Why an explicit restore, when the bridge has its own. With the
-            // Hue app's default "Last on-state", the bridge returns each light
-            // to the state it had when streaming started. Here that state is
-            // the pre-prime's near-black, written just before action=start, so
-            // the bridge's own return left the room dark (2026-11-07). With
-            // "Pause on the last colour" it returns nothing at all. Reading each
-            // light before the pre-prime and writing it back after the stop
-            // covers both settings. Dropping the pre-prime instead would bring
-            // back Hue's power-on scene during action=start.
             _statesBeforeStreaming = await _restorer.CaptureAsync(_area.Id, BuildDistinctLightIds(), ct).ConfigureAwait(false);
 
             stage = "pre_prime";
@@ -125,8 +109,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
             _transport.Dispose();
             if (streamingStarted)
                 await StopStreamingBestEffortAsync().ConfigureAwait(false);
-            // The pre-prime may already have dimmed the lights to almost
-            // nothing; a start that fails or is cancelled hands them back too.
             await RestoreStatesBestEffortAsync().ConfigureAwait(false);
             throw;
         }
@@ -152,8 +134,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
             var tasks = new Task[lightIds.Length];
             for (int i = 0; i < lightIds.Length; i++)
             {
-                // REST black maps to on:false. Keeping bulbs barely on
-                // avoids Hue's own power-on scene during action=start.
                 tasks[i] = _client.SetLightColorAsync(lightIds[i], RestPrePrimeColor, ct);
             }
 
@@ -236,10 +216,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
             _framesSent,
             _sendFailures);
 
-        // After the stop: while the area streams, the bridge ignores REST
-        // writes to its lights. The engine awaits this disposal before a new
-        // start, so a quick off-on waits out the watch window instead of
-        // racing it.
         await RestoreStatesBestEffortAsync().ConfigureAwait(false);
     }
 
@@ -255,8 +231,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
             }
             catch
             {
-                // Counted for the session summary only; the caller's
-                // push-health episode reports the failure itself.
                 _sendFailures++;
                 throw;
             }
@@ -296,8 +270,6 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
         }
         catch (Exception ex)
         {
-            // Best-effort cleanup. A failed stop must not hide the
-            // original connect/push/dispose failure path.
             DeckleLightingSource.Log.EntertainmentStreamingStopFailed(ex.GetType().Name, ex.Message);
             return false;
         }

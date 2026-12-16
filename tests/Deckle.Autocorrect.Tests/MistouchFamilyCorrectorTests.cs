@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The mistouch detector-generator — family KINDS interpreting per-user family
-// RECORDS at the commit stage. These pin the conservative boundaries: an exact
-// separator run or nothing, known words only on the repaired sides, abstention
-// on reopened words and unknown runs, and inertness on a kind this build does
-// not know (a data file from the future must not throw).
 [Trait("Category", "unit")]
 public class MistouchFamilyCorrectorTests
 {
@@ -49,12 +44,12 @@ public class MistouchFamilyCorrectorTests
     }
 
     [Theory]
-    [InlineData("il", "qu", ", ")]   // spaced comma — nothing glued
-    [InlineData("il", "qu", "")]     // unknown run — abstain, never guess
-    [InlineData("il", "fait", ";")]  // « fait » is no elision prefix
-    [InlineData("xyzq", "qu", ";")]  // right side is no known word
-    [InlineData("beau", "xyzq", ",")] // left side is no known word (identifier)
-    [InlineData("il", null, ";")]    // no previous word at all
+    [InlineData("il", "qu", ", ")]
+    [InlineData("il", "qu", "")]
+    [InlineData("il", "fait", ";")]
+    [InlineData("xyzq", "qu", ";")]
+    [InlineData("beau", "xyzq", ",")]
+    [InlineData("il", null, ";")]
     public void AbstainsOutsideTheExactPattern(string word, string? previous, string separators)
     {
         Assert.Null(NewCorrector().Evaluate(Commit(word, previous, separators)));
@@ -63,7 +58,6 @@ public class MistouchFamilyCorrectorTests
     [Fact]
     public void AbstainsOnReopenedWords()
     {
-        // The deliberate keystroke asserts intent — commit-stage doctrine.
         Assert.Null(NewCorrector().Evaluate(
             Commit("il", previous: "qu", separators: ";", reopened: true)));
     }

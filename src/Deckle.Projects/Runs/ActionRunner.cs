@@ -2,8 +2,6 @@ using System.Diagnostics;
 
 namespace Deckle.Projects;
 
-// Why an action was not started. The view disables the buttons for the same
-// reasons, so a refusal is the safety net behind them.
 public enum StartRefusal
 {
     FolderMissing,
@@ -11,10 +9,8 @@ public enum StartRefusal
     NoShell,
     AlreadyRunning,
 
-    // The project is unknown, or the action is not one of its pins.
     NotPinned,
 
-    // No terminal could be opened, or the run's folder could not be made.
     TerminalUnavailable,
 }
 
@@ -23,9 +19,6 @@ public sealed record StartOutcome(ActionRun? Run, StartRefusal? Refusal)
     public bool Started => Run is not null;
 }
 
-// Whether the shell that hosts an action's wrapper is still there. The id alone
-// is not enough: after the shell is gone Windows may give the number to another
-// program, so the process must also carry the shell's name.
 public interface IProcessProbe
 {
     bool IsAlive(int processId);
@@ -45,42 +38,20 @@ public sealed class SystemProcessProbe(string? shell) : IProcessProbe
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            // No such process: the shell is gone.
             return false;
         }
     }
 }
 
-// Starts an action of a project's script menu in a terminal and follows it to
-// its end (spec, Pinned actions).
-//
-// How it follows what it does not own. wt.exe returns at once whatever the
-// command does, so the action runs inside a small wrapper (RunWrapper) that
-// writes its own process id to started.txt in a folder of its own, runs
-// `menu.ps1 -Run <id> [-Variant <v>]`, then writes the exit code to result.txt.
-// Deckle watches that folder every 500 ms, one timer per running action:
-//
-//   result.txt appears   the action ended with that code (0 Succeeded, else Failed)
-//   the shell is gone, no result   the terminal was closed first: Closed
-//   no started.txt after 20 s      no terminal reported in: NotStarted
-//
-// A run's folder is deleted when it ends. At startup, folders older than a day
-// are deleted: a Deckle that closed mid-run leaves one, and the person's
-// terminal goes on (spec, Open 2, answer A).
-//
-// Leaving the page or closing the window does not stop an action: it lives in
-// its terminal. Dispose only stops watching.
+// wt.exe returns at once whatever its command does, so a run cannot be awaited through it.
 public sealed class ActionRunner : IDisposable
 {
-    // Nothing reported in by then: the terminal did not start.
     public static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
 
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
 
     private static readonly TimeSpan StaleAfter = TimeSpan.FromDays(1);
 
-    // A process-wide counter: it pairs a start and an end in the log, and keeps
-    // two runs of one session apart.
     private static long _runCounter;
 
     private sealed class Watch(string projectId, ActionRun run, string folder)
@@ -103,8 +74,6 @@ public sealed class ActionRunner : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, Watch> _watches = [];
 
-    // watch: false leaves the watching to the caller (PollOnce), which is how a
-    // test advances a fake clock without a timer.
     public ActionRunner(
         ActionRunBoard board, ITerminalLauncher launcher, string runsFolder, string? shell,
         TimeProvider? clock = null, TerminalWindowFinder? finder = null, IProcessProbe? probe = null, bool watch = true)
@@ -142,14 +111,10 @@ public sealed class ActionRunner : IDisposable
             Directory.CreateDirectory(folder);
             string script = RunWrapper.Build(new RunWrapperInput(title, folder, _shell, menu, action.Action.Id, action.Action.Variant));
             var command = new TerminalCommand(project.Path, title, _shell, script);
-            // Asking for a terminal starts a process: off the caller's thread.
             start = await Task.Run(() => _launcher.Launch(command)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            // Whatever broke (the run folder, the launcher), the project must
-            // not stay marked as running: the start below frees it. The cause
-            // is logged, since the person only sees a start that did nothing.
             DeckleProjectsSource.Log.ActionRunStartFailed(ex.GetType().Name);
             start = TerminalStart.Failed("none", "start-failed");
         }
@@ -174,12 +139,6 @@ public sealed class ActionRunner : IDisposable
         return new StartOutcome(run, null);
     }
 
-    // Brings the terminal of the project's running action to the front. False
-    // when no action runs or no window carries its title; the run's own state
-    // line stays, nothing more is said.
-    //
-    // With an action, the window of that action's last run is brought up when
-    // it is not the one running (see TerminalIsOpen).
     public bool TryShowTerminal(string projectId, ActionRef? action = null)
     {
         ActionRun? run = _board.ActiveRun(projectId);
@@ -187,16 +146,9 @@ public sealed class ActionRunner : IDisposable
         return action is not null && EndedTerminalTitle(projectId, action) is { } title && _finder.Show(title);
     }
 
-    // Whether the terminal of an action's last run, one that ended by itself,
-    // is still on screen (the wrapper waits for a key before it closes). A run
-    // that was closed or never started has no window to show.
     public bool TerminalIsOpen(string projectId, ActionRef action) =>
         EndedTerminalTitle(projectId, action) is { } title && _finder.Exists(title);
 
-    // TerminalIsOpen for several actions of a project from one look at the
-    // windows, which walks every top-level window: the caller asks once per
-    // refresh, off the UI thread, and shares the answer between its controls.
-    // Returns the actions whose terminal is still open.
     public IReadOnlySet<ActionRef> ActionsWithOpenTerminal(string projectId, IEnumerable<ActionRef> actions)
     {
         var titles = new Dictionary<ActionRef, string>();
@@ -213,8 +165,6 @@ public sealed class ActionRunner : IDisposable
             ? result.TerminalTitle
             : null;
 
-    // One look at every running action, as the timer does. Returns how many are
-    // still running.
     internal int PollOnce()
     {
         Watch[] watches;
@@ -235,11 +185,9 @@ public sealed class ActionRunner : IDisposable
         }
         catch (OperationCanceledException)
         {
-            // Deckle's window closed: the action lives on in its terminal.
         }
     }
 
-    // True when the run is over.
     private bool Evaluate(Watch watch)
     {
         string resultFile = Path.Combine(watch.Folder, RunWrapper.ResultFile);
@@ -256,8 +204,6 @@ public sealed class ActionRunner : IDisposable
         {
             if (_probe.IsAlive(shellId)) return false;
 
-            // The shell may have written its result and left between the two
-            // looks above.
             if (TryReadNumber(resultFile, out code))
             {
                 Finish(watch, code == 0 ? RunOutcome.Succeeded : RunOutcome.Failed, code);
@@ -290,8 +236,6 @@ public sealed class ActionRunner : IDisposable
         DeleteFolder(watch.Folder);
     }
 
-    // A number in a file the wrapper wrote. A file that is not there, is being
-    // written or holds something else is "not yet": the next tick tries again.
     private static bool TryReadNumber(string path, out int value)
     {
         value = 0;
@@ -324,7 +268,6 @@ public sealed class ActionRunner : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // A folder that cannot be listed leaves its stale runs for next time.
         }
     }
 

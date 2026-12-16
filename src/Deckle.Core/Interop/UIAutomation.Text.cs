@@ -17,9 +17,6 @@ public static partial class UIAutomation
     private static readonly Guid IID_IUIAutomationTextPattern2 =
         new("506A921A-FCC9-409F-B23B-37EB74106872");
 
-    /// <summary>Reads a bounded span immediately before the active caret in the
-    /// focused text provider. Read-only: it never selects, scrolls, edits, or
-    /// logs the returned text.</summary>
     public static bool TryReadFocusedTextBeforeCaret(
         int maxCharacters,
         out FocusedCaretText text,
@@ -42,8 +39,6 @@ public static partial class UIAutomation
                 return false;
             }
 
-            // Ignore UIA's default FALSE: unsupported password metadata is not
-            // evidence that a surface is safe to read.
             hr = element.GetCurrentPropertyValueEx(
                 UIA_IsPasswordPropertyId,
                 ignoreDefaultValue: true,
@@ -67,9 +62,6 @@ public static partial class UIAutomation
                 IID_IUIAutomationTextPattern2);
             if (textPattern2 is not null)
             {
-                // GetCaretRange reports the active caret even while the control
-                // owns a non-empty selection. Recovery is allowed only when
-                // GetSelection proves the insertion range itself is degenerate.
                 hr = textPattern2.GetSelection(out IUIAutomationTextRangeArray? ranges);
                 if (hr != 0 || ranges is null || ranges.GetLength(out int count) != 0 || count != 1
                     || ranges.GetElement(0, out IUIAutomationTextRange? selection) != 0

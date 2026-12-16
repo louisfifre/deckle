@@ -1,15 +1,5 @@
 namespace Deckle.Diagnostics;
 
-// Routes one dataset stream over a dynamic JSONL tree. A single bounded worker
-// preserves acceptance order and owns every file handle; emitter threads never
-// open, serialize, flush, or lock a destination file.
-//
-// Dynamic destinations are held in a fixed-size LRU. Eviction flushes and
-// closes the least recently used stream before a new one opens, so an evolving
-// corpus cannot turn path diversity into an unbounded handle cache.
-//
-// The dataset is the user's data: when the queue is full, producers wait for
-// the disk and no row is dropped (unlike JsonlSink, whose log drops).
 public sealed class RoutedJsonlSink : IFlushableLogSink
 {
     private const int DefaultQueueCapacity = 1024;
@@ -22,12 +12,10 @@ public sealed class RoutedJsonlSink : IFlushableLogSink
     private readonly JsonlLineSerializer _serializer = new();
     private readonly BoundedWriteQueue<EventEntry> _queue;
 
-    // Worker-thread-owned LRU state.
     private readonly Dictionary<string, OpenFile> _openFiles =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly LinkedList<string> _leastRecentlyUsed = new();
 
-    // Rows skipped for want of a path since the last row that routed.
     private int _unrouted;
 
     public RoutedJsonlSink(
@@ -45,7 +33,6 @@ public sealed class RoutedJsonlSink : IFlushableLogSink
         _predicate = predicate ?? throw new ArgumentNullException(nameof(predicate));
         _maxOpenFiles = maxOpenFiles;
 
-        // Named by its kind: the routed files are many, the stream is one.
         _queue = new BoundedWriteQueue<EventEntry>(
             queueCapacity,
             write: WriteOnWorker,
@@ -74,8 +61,6 @@ public sealed class RoutedJsonlSink : IFlushableLogSink
         string path = _pathResolver(entry);
         if (string.IsNullOrWhiteSpace(path))
         {
-            // Skipped, and said once: the first row opens an incident, the
-            // others are counted for the line that closes it.
             if (_unrouted++ == 0)
                 OffWorkerReport.Run(onWorker: true, () => DeckleDiagnosticsSource.Log.RowUnrouted(_kindLabel));
             return;
@@ -84,8 +69,6 @@ public sealed class RoutedJsonlSink : IFlushableLogSink
         OpenFile destination = GetOrOpen(path);
         try
         {
-            // The serialized line ends with its newline: one write, so no
-            // failure can fall between a row and its terminator.
             ReadOnlyMemory<byte> line = _serializer.Serialize(
                 entry,
                 _kindLabel,

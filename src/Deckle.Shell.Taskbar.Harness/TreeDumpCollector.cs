@@ -2,8 +2,6 @@ using System.Text;
 
 namespace Deckle.Shell.Taskbar.Harness;
 
-// Asks the engine for the live visual trees and writes them to a file when the
-// last record arrives. One request at a time.
 internal sealed class TreeDumpCollector
 {
     private readonly object _gate = new();

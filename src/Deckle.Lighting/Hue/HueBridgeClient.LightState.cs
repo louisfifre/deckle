@@ -4,15 +4,8 @@ namespace Deckle.Lighting;
 
 public sealed partial class HueBridgeClient
 {
-    // Hue's own default fade, 400 ms: a light handed back by Ambient eases
-    // into the state it had before instead of snapping to it.
     private const int RestoreTransitionDeciseconds = 4;
 
-    /// <summary>
-    /// Reads every light's current state in one CLIP v1 request, keyed by
-    /// light id. A light the bridge reports without an on/off value is left
-    /// out, since there is nothing to write back for it.
-    /// </summary>
     public async Task<IReadOnlyDictionary<string, HueLightState>> GetLightStatesAsync(CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -34,10 +27,6 @@ public sealed partial class HueBridgeClient
         return states;
     }
 
-    /// <summary>
-    /// Writes <paramref name="state"/> back to one light: off stays off,
-    /// on carries its brightness and the colour fields of its colour mode.
-    /// </summary>
     public async Task SetLightStateAsync(string lightId, HueLightState state, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -51,7 +40,6 @@ public sealed partial class HueBridgeClient
         };
         if (state.On)
         {
-            // CLIP v1 brightness runs 1..254 while on.
             body.Brightness = Math.Max((byte)1, state.Brightness);
             switch (state.ColorMode)
             {

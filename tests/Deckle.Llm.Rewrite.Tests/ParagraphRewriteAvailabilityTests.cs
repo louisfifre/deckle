@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Paragraph rewriting runs only where Deckle finds Ollama and the pinned
-// model: the probe says so, the monitor holds the answer, and the host plan
-// turns it into starting or stopping the global input host.
 [Trait("Category", "unit")]
 public sealed class ParagraphRewriteAvailabilityTests
 {
@@ -28,8 +25,6 @@ public sealed class ParagraphRewriteAvailabilityTests
     static OllamaParagraphRewriteProbe.ListModelNames Serving(params string[] names) =>
         (_, _) => Task.FromResult<IReadOnlyList<string>>(names);
 
-    // ── The probe ──────────────────────────────────────────────────────
-
     [Fact]
     public async Task TheModelListedByOllamaMakesParagraphRewritingAvailable()
     {
@@ -41,7 +36,6 @@ public sealed class ParagraphRewriteAvailabilityTests
     [Fact]
     public async Task AnOllamaWithoutThePinnedModelIsReportedAsMissingTheModel()
     {
-        // The 3B sibling is deliberately not a fallback.
         var probe = ProbeOf([Ollama()], Serving("ministral-3:3b", "qwen3:8b"));
 
         Assert.Equal(ParagraphRewriteAvailability.ModelMissing, await probe.ProbeAsync(default));
@@ -66,8 +60,6 @@ public sealed class ParagraphRewriteAvailabilityTests
     [Fact]
     public async Task AnOllamaThatNeverAnswersIsReportedAsUnreachableOnceTheTimeoutRuns()
     {
-        // The fake honours its token, as the HTTP call does: the probe's own
-        // timeout is what ends the wait, not the caller's.
         var probe = ProbeOf([Ollama()], async (_, token) =>
         {
             await Task.Delay(Timeout.Infinite, token);
@@ -121,8 +113,6 @@ public sealed class ParagraphRewriteAvailabilityTests
         Assert.Equal("http://localhost:9999/api/generate", asked);
     }
 
-    // ── The host plan ──────────────────────────────────────────────────
-
     [Theory]
     [InlineData(true, ParagraphRewriteAvailability.Available, true)]
     [InlineData(false, ParagraphRewriteAvailability.Available, false)]
@@ -149,9 +139,6 @@ public sealed class ParagraphRewriteAvailabilityTests
         Assert.Equal(expected, ParagraphRewriteHostPlan.Next(running, enabled, availability));
     }
 
-    // ── The notice ─────────────────────────────────────────────────────
-
-    // The Autocorrect page's bar: the Rewriting switch is no longer part of it.
     [Theory]
     [InlineData(ParagraphRewriteAvailability.OllamaUnreachable, true)]
     [InlineData(ParagraphRewriteAvailability.ModelMissing, true)]
@@ -163,8 +150,6 @@ public sealed class ParagraphRewriteAvailabilityTests
     {
         Assert.Equal(expected, ParagraphRewriteNotices.NeedsSetup(availability));
     }
-
-    // ── The monitor ────────────────────────────────────────────────────
 
     sealed class FakeProbe(params ParagraphRewriteAvailability[] answers) : IParagraphRewriteProbe
     {
@@ -242,10 +227,6 @@ public sealed class ParagraphRewriteAvailabilityTests
     }
 }
 
-// A degradation that repeats is one incident (deckle-logging): a PC without
-// Ollama is probed every thirty seconds and says so once. In the observability
-// collection: the monitors of ParagraphRewriteAvailabilityTests write the same
-// event, and a run beside them counted theirs too.
 [Collection(LlmRewriteObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class ParagraphRewriteAvailabilityLogTests

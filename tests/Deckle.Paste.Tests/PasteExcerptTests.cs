@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The beginning of a pasted text, as its row shows it.
 [Trait("Category", "unit")]
 public sealed class PasteExcerptTests
 {
@@ -28,7 +27,6 @@ public sealed class PasteExcerptTests
     [Fact]
     public void TheCutNeverSplitsACharacterOutsideTheBasicPlane()
     {
-        // Each emoji is two UTF-16 units: the limit falls inside one.
         string text = new string('a', PasteExcerpt.MaxLength - 2) + string.Concat(Enumerable.Repeat("😀", 10));
 
         string excerpt = PasteExcerpt.Of(text);

@@ -4,30 +4,24 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Movies.Views;
 
-// What the self-check drives to photograph the window in each of its states.
-// Each step takes the same path a click takes; the listing a step starts is
-// awaited by WaitForListingForReviewAsync, so the image shows the state settled.
 public sealed partial class MoviesWindow
 {
     private FilmListPage? ShownListPage => PageFrame.Content as FilmListPage;
 
     internal bool HasFilmFolders => Store.Folders.Count > 0;
 
-    // As the picker's answer is taken, once it returns.
     internal Task AddFolderForReviewAsync(string path)
     {
         AddAndOpen(path);
         return Task.CompletedTask;
     }
 
-    // As a click on All films in the pane.
     internal Task ShowAllFilmsForReviewAsync()
     {
         ShowAllFilms(fromPane: true);
         return Task.CompletedTask;
     }
 
-    // As a click on the folder's item in the pane.
     internal Task ShowFolderForReviewAsync(string path)
     {
         FilmFolder folder = Store.Find(path) ?? throw new InvalidOperationException("That folder is not among the added ones.");
@@ -35,7 +29,6 @@ public sealed partial class MoviesWindow
         return Task.CompletedTask;
     }
 
-    // Through the method the menu entry calls.
     internal Task RemoveFolderForReviewAsync(string path)
     {
         RemoveFolder(FolderPaths.Normalize(path));
@@ -44,7 +37,6 @@ public sealed partial class MoviesWindow
 
     internal void SetPaneOpenForReview(bool open) => _pane.SetOpen(open);
 
-    // Completes when the page shown has finished listing.
     internal Task WaitForListingForReviewAsync() => ShownListPage?.ListedForReview ?? Task.CompletedTask;
 
     internal int ShownFilmCountForReview => ShownListPage?.ShownFilmCount ?? 0;
@@ -80,24 +72,17 @@ public sealed partial class MoviesWindow
 
     internal bool IsEmptyAddButtonShownForReview => ShownListPage?.IsEmptyAddButtonShown ?? false;
 
-    // ── The pane ─────────────────────────────────────────────────────────
-
-    // The names of the folder items in the pane, in order.
     internal IReadOnlyList<string> PaneFolderNamesForReview => [.. _placedItems.Select(p => p.Folder.Name)];
 
     internal bool IsPaneOpenForReview => _pane.IsOpen;
 
     internal bool IsPaneOverPageForReview => _pane.IsOverPage;
 
-    // How many folder names the pane draws: visible all the way up to the
-    // pane, laid out with a size, and reaching past the rail's width (the rail
-    // draws the icons only).
     internal int FolderNamesDrawnForReview => _placedItems.Count(p => IsNameDrawn(p));
 
     private bool IsNameDrawn(FolderItem parts)
     {
         FrameworkElement name = parts.NameText;
-        // In the rail the item is as wide as the rail: the name is clipped away.
         if (parts.Item.ActualWidth <= Nav.CompactPaneLength + 1) return false;
         if (name.XamlRoot is null || name.ActualWidth <= 0 || name.ActualHeight <= 0) return false;
         for (DependencyObject? at = name; at is not null; at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at))
@@ -109,19 +94,13 @@ public sealed partial class MoviesWindow
         return right > Nav.CompactPaneLength;
     }
 
-    // The item of the folder shown the pane marks.
     internal string? SelectedPaneItemForReview =>
         ReferenceEquals(Nav.SelectedItem, AllFilmsItem) ? "All films"
         : _placedItems.FirstOrDefault(p => ReferenceEquals(p.Item, Nav.SelectedItem))?.Folder.Path;
 
-    // ── The folder's menu, opened by its "..." ───────────────────────────
-
     private bool _reviewMenusInWindow;
     private MenuFlyout? _reviewMenu;
 
-    // The "..." pressed as a click presses it, with the pointer over the row as
-    // it would be, the menu drawn inside the window. Answers the entries the
-    // menu shows, none when it did not open.
     internal async Task<IReadOnlyList<string>> OpenFolderMenuByClickForReviewAsync(string path)
     {
         if (FindFolderItem(path) is not { } parts) return [];
@@ -169,7 +148,6 @@ public sealed partial class MoviesWindow
         return null;
     }
 
-    // As a click on the row.
     internal Task OpenFilmForReviewAsync(string displayName)
     {
         (ShownListPage ?? throw new InvalidOperationException("No film list is shown.")).InvokeForReview(displayName);

@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Settings.Tests;
 
-// The settings backup took the shell settings.json alone, while each module
-// keeps its own modules/<id>/settings.json. A restore then brought back the
-// shell and left every module on its current values. These tests pin that a
-// snapshot carries the module files and that a restore puts them back.
 [Trait("Category", "regression")]
 public sealed class SettingsBackupRoundTripTests : IDisposable
 {

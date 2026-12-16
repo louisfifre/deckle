@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Inference.Onnx.Tests;
 
-// The float to half narrowing that Float16 inputs and outputs go through, as pure
-// code: no model, no runtime.
 [Trait("Category", "unit")]
 public class HalfConversionTests
 {
@@ -32,7 +30,6 @@ public class HalfConversionTests
     [Fact]
     public void UnrepresentablePrecisionRoundsToNearestHalf()
     {
-        // 1 + 2^-12 is below half's 2^-10 step at 1.0: it rounds back to 1.
         Assert.Equal(1f, (float)BitConverter.UInt16BitsToHalf(HalfConversion.ToBits([1.0002441f])[0]));
     }
 }

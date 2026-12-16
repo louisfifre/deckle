@@ -18,12 +18,6 @@
                                             x:Uid="GeneralPageHeader"
                                             ResetAllRequested="ResetAll_Click" />
 
-                <!-- A state, not an alert: open while Deckle runs as
-                     administrator, the user incident behind the tray's
-                     "Problem · Notifications" line, which opens this page. Not
-                     closable, since only a restart without administrator rights
-                     ends it; it sits above the Start elevated switch it names
-                     (GeneralPage.ToastsElevated.cs). -->
                 <InfoBar x:Name="ToastsElevatedInfoBar"
                          x:Uid="GeneralToastsElevatedInfoBar"
                          Severity="Warning"
@@ -31,27 +25,15 @@
                          IsClosable="False"
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-                <!-- Why the Start elevated switch reverted (refused prompt,
-                     failed task) or reads off while an old task remains
-                     (GeneralPage.ElevatedStartup.cs). Closable: the person
-                     has read it. -->
                 <InfoBar x:Name="ElevatedStartupInfoBar"
                          Severity="Warning"
                          IsOpen="False"
                          IsClosable="True"
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-                <!-- The theme, then the two logon switches (start with Windows,
-                     start elevated) stand first, grouped under no title: a
-                     section of one card earns no heading, the cards simply open
-                     the page (Louis, 2026-10-14). Composed:
-                     GeneralViewModel.AppearanceSettings then StartupSettings,
-                     into the same host. Each card keeps its own reset; there is
-                     no section to reset. -->
                 <StackPanel x:Name="TopHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
-                <!-- ── Updates ─────────────────────────────────────────────── -->
                 <catalog:SettingsSection x:Name="UpdatesSection"
                                          x:Uid="GeneralPageUpdatesSection"
                                          HasReset="True"
@@ -60,8 +42,6 @@
                         <StackPanel x:Name="UpdatesHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
 
-                        <!-- Bespoke: the version readout is a live status projection,
-                             and "Install now" is an action; neither composes. -->
                         <controls:SettingsCard x:Name="VersionCard"
                                                x:Uid="GeneralVersionCard"
                                                Tag="GeneralVersionCard">
@@ -80,11 +60,6 @@
                     </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- ── Application data ────────────────────────────────────── -->
-                <!-- The two folder folds first (settings backup, then the data
-                     folder), the setup wizard card last (Louis, 2026-10-15). The
-                     section reset covers both folders; the data folder's own
-                     move asks its confirmation, so the wheel asks nothing. -->
                 <catalog:SettingsSection x:Name="ApplicationDataSection"
                                          x:Uid="GeneralPageApplicationDataSection"
                                          HasReset="True"
@@ -94,8 +69,6 @@
                 <controls:SettingsExpander x:Name="BackupExpander"
                                            x:Uid="GeneralBackupExpander"
                                            Tag="GeneralBackupExpander">
-                    <!-- Bespoke: Create/Restore are ACTIONS, not settings — the
-                         composer drives values, not command buttons. -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Button x:Name="CreateBackupButton"
                                 x:Uid="GeneralBackupCreateButton"
@@ -105,33 +78,16 @@
                                 Click="RestoreBackupButton_Click"
                                 IsEnabled="{x:Bind ViewModel.HasBackup, Mode=OneWay}" />
                     </StackPanel>
-                    <!-- Items holds SettingsCards only: the expander styles every
-                         item with its SettingsCard item style, so any other
-                         element here throws when the fold opens (the crash of
-                         2026-10-14 19:09, a StackPanel host in this slot). The
-                         composed Location line is moved in from code, first
-                         (ComposeApplicationDataSection). -->
                     <controls:SettingsExpander.Items>
-                        <!-- Bespoke: a live status projection, not a settable
-                             value. The header and a one-line summary (file name,
-                             creation time), nothing at the trailing edge. -->
                         <controls:SettingsCard x:Uid="GeneralBackupInfoCard"
                                                Tag="GeneralBackupInfoCard"
                                                Description="{x:Bind ViewModel.LatestBackupSummary, Mode=OneWay}" />
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
 
-                <!-- The data folder, composed from GeneralViewModel.DataFolderSettings
-                     as the folder fold: the title and sentence in the header, the
-                     Location line inside with "Choose a folder" and "Open".
-                     Choosing a folder is the relocation: the page pre-flights it
-                     (DataFolderMoveRequested) and the App restarts to move. -->
                 <StackPanel x:Name="DataFolderHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
-                <!-- Pre-flight outcomes of a data move that never left this
-                     page; the move itself runs in the dedicated relocate
-                     process. -->
                 <InfoBar x:Name="DataMoveInfoBar"
                          IsOpen="False"
                          IsClosable="True"
@@ -147,10 +103,6 @@
                 </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- ── Developer ───────────────────────────────────────────── -->
-                <!-- Last on the page: the one switch only the people building
-                     Deckle reach for. Developer mode shows the developer tools
-                     below it while on. -->
                 <catalog:SettingsSection x:Name="DeveloperSection"
                                          x:Uid="GeneralPageDeveloperSection"
                                          HasReset="True"
@@ -159,9 +111,6 @@
                         <StackPanel x:Name="DeveloperHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
 
-                        <!-- Bespoke: an action, which the composer does not
-                             drive. Shown while Developer mode is on and the App
-                             wired the capture (GeneralPage.InterfaceCapture.cs). -->
                         <controls:SettingsCard x:Name="CaptureInterfaceCard"
                                                x:Uid="GeneralCaptureInterfaceCard"
                                                Tag="GeneralCaptureInterfaceCard"
@@ -179,8 +128,6 @@
                             </StackPanel>
                         </controls:SettingsCard>
 
-                        <!-- The outcome of the last capture, with the way to
-                             its folder. -->
                         <InfoBar x:Name="CaptureInterfaceInfoBar"
                                  IsOpen="False"
                                  IsClosable="True"

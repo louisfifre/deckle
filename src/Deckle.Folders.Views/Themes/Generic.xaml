@@ -3,23 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Folders.Views">
 
-    <!--
-    Default style of RadioChoiceMenuItem: a MenuFlyoutItem with a small radio
-    at the right edge of the label, the choices of the "Group" submenu. Same
-    idea as TraySwitchMenuItem (Deckle.Shell.TrayMenu), a radio in place of the
-    pill: a RadioMenuFlyoutItem would reserve a check column and shift every
-    label.
-
-    The template keeps the structure of the native DefaultMenuFlyoutItemStyle
-    (WindowsAppSDK generic.xaml): one LayoutRoot Grid owns Padding, Background,
-    BorderBrush, BorderThickness, Margin and CornerRadius, the visual states
-    write LayoutRoot.Background. Same structure, same DesiredSize: the presenter
-    gives this row the cell height it gives its neighbors.
-
-    All brushes are theme resources (MenuFlyoutItem* for the row, RadioButton*
-    for the radio), so the row follows light, dark, contrast and accent.
-    -->
-
     <Style TargetType="local:RadioChoiceMenuItem">
         <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutItemBackgroundBrush}"/>
@@ -65,12 +48,6 @@
                                 </VisualState>
                             </VisualStateGroup>
 
-                            <!-- The framework's density switch, reproduced from
-                                 the native style (see TraySwitchMenuItem):
-                                 ThemeResource, not StaticResource, because
-                                 from a library dictionary a StaticResource to
-                                 a framework value does not resolve at parse
-                                 time. -->
                             <VisualStateGroup x:Name="PaddingSizeStates">
                                 <VisualState x:Name="DefaultPadding"/>
                                 <VisualState x:Name="NarrowPadding">
@@ -82,7 +59,6 @@
                                 </VisualState>
                             </VisualStateGroup>
 
-                            <!-- Driven by RadioChoiceMenuItem.IsChecked. -->
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualState x:Name="Unchecked">
                                     <VisualState.Setters>
@@ -118,11 +94,6 @@
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"/>
 
-                        <!-- The radio, 16 DIP (WinUI's own is 20) to keep the
-                             32 DIP row of its native neighbors. The 24 DIP left
-                             margin is the native MenuFlyoutItemChevronMargin,
-                             the minimum gap between a label and the widget on
-                             its right. -->
                         <Grid Grid.Column="1"
                               Margin="24,0,0,0"
                               Width="16"

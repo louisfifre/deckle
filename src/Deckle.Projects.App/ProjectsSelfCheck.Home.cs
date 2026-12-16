@@ -3,13 +3,8 @@ using Deckle.Projects.Views;
 
 namespace Deckle.Projects.App;
 
-// The Projects walk's Home states: the empty screen (H0), Home with the pane
-// closed (H1), a wide window with the pane open (H2) and the fold of projects
-// with no category opened beside a card's "..." menu (H3).
 internal static partial class ProjectsSelfCheck
 {
-    // Board H0: no project yet. No hamburger, no "New category": there is
-    // nothing to list or to group.
     private static async Task WalkProjectsHomeEmptyAsync(ProjectsWindow window, ProjectsCapture capture)
     {
         await capture("h0", () =>
@@ -23,8 +18,6 @@ internal static partial class ProjectsSelfCheck
 
     private static async Task WalkProjectsHomeAsync(ProjectsWindow window, ProjectsCapture capture)
     {
-        // Board H1. The store was just filled: Home draws it on the next turn
-        // of the window's thread, then every card is read once.
         await capture("h1", async () =>
         {
             await Task.Delay(500);
@@ -37,8 +30,6 @@ internal static partial class ProjectsSelfCheck
             ProjectsCheck(window.CurrentKindForReview == "home", "The window is not on Home.");
         });
 
-        // Board H2. Wider than the others, with the pane open beside the page
-        // (docked, not over it), listing the categories and their projects.
         await capture("h2", async () =>
         {
             ResizeProjects(window, ProjectsWideWidth, ProjectsDrawnHeight);
@@ -56,9 +47,6 @@ internal static partial class ProjectsSelfCheck
         ResizeProjects(window, ProjectsDrawnWidth, ProjectsDrawnHeight);
         await Task.Delay(400);
 
-        // Board H3. The fold is opened and the "..." menu of one of its cards is
-        // open: a popup, so the image keeps it. The card exists only once the
-        // fold's grid is laid out.
         await capture("h3", async () =>
         {
             window.ShowHomeForReview();
@@ -78,8 +66,6 @@ internal static partial class ProjectsSelfCheck
         window.SetWithoutCategoryOpenForReview(false);
     }
 
-    // The popups open over the window's page, the way the walk's own closing
-    // counts them.
     private static int ProjectsPopupsOpen(ProjectsWindow window) =>
         window.Content?.XamlRoot is { } root
             ? Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count

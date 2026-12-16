@@ -3,13 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The added folders' removal, their unreachable roots and their groups take the
-// block 70 to 79, given to this work so the lanes built beside it each keep
-// their own: two [Event] methods sharing an id silence the whole provider
-// (tests/Deckle.Folders.Tests/FoldersEventIdBugNotes.md).
-//
-// Like the rest of the provider, an event here carries counts and reasons,
-// never a folder's name or path.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtFolderRemoved          = 70;
@@ -23,8 +16,6 @@ public sealed partial class DeckleFoldersSource
     public const int EvtFolderMovedToGroup        = 78;
     public const int EvtFolderMovedToGroupDetail  = 79;
 
-    // The person removed a folder from the app. Only the entry goes: nothing
-    // on the disk is touched.
     [Event(EvtFolderRemoved,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -43,8 +34,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtFolderRemovedDetail, folders);
     }
 
-    // The window opened an added folder whose path is gone or refuses to be
-    // read: it shows a message in place of the tool and goes on.
     [Event(EvtAddedFolderUnreachable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -54,8 +43,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtAddedFolderUnreachable, reason);
     }
 
-    // The person made a group of added folders. Its name is theirs and stays
-    // out of the log; the detail counts.
     [Event(EvtFolderGroupAdded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -83,7 +70,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtFolderGroupRenamed);
     }
 
-    // Only the group goes: its folders stay added, in no group.
     [Event(EvtFolderGroupRemoved,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -102,7 +88,6 @@ public sealed partial class DeckleFoldersSource
         if (IsEnabled()) WriteEvent(EvtFolderGroupRemovedDetail, groups, folders_released);
     }
 
-    // An added folder joined a group or left one for no group.
     [Event(EvtFolderMovedToGroup,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

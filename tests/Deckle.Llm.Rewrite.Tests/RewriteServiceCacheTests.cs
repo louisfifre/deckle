@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// What the service asks the provider to keep in its prompt cache, read on the
-// request the engine receives: nothing for a whole dictation, the profile's
-// prompt for a batch of one.
 [Trait("Category", "unit")]
 public sealed class RewriteServiceCacheTests
 {

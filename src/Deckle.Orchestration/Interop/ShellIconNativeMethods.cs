@@ -2,19 +2,12 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Orchestration;
 
-// The shell calls that turn a file into its icon: SHCreateItemFromParsingName
-// builds a shell item, and its IShellItemImageFactory renders it to a bitmap.
-// The interface is called through its virtual table (the same choice as
-// Deckle.Vision's interop), so no [ComImport] type shares this project with
-// the WinRT projection.
 internal static unsafe class ShellIconNativeMethods
 {
-    // IShellItemImageFactory: IUnknown (0 to 2), then GetImage.
     private static readonly Guid IidShellItemImageFactory = new("bcc18b79-ba16-442f-80c4-8a59c30c463b");
     private const int ReleaseSlot = 2;
     private const int GetImageSlot = 3;
 
-    // Icon only: no thumbnail, which would read the file's content.
     private const int SIIGBF_ICONONLY = 0x4;
 
     private const uint BI_RGB = 0;
@@ -76,10 +69,6 @@ internal static unsafe class ShellIconNativeMethods
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern int ReleaseDC(nint window, nint hdc);
 
-    /// <summary>
-    /// Render the file's icon at size x size pixels as top-down BGRA, or throw
-    /// a COMException carrying the failing HRESULT.
-    /// </summary>
     internal static ExecutableIcon GetIcon(string path, int size)
     {
         Marshal.ThrowExceptionForHR(SHCreateItemFromParsingName(path, 0, IidShellItemImageFactory, out nint factory));
@@ -113,7 +102,7 @@ internal static unsafe class ShellIconNativeMethods
         {
             Size = (uint)sizeof(BitmapInfoHeader),
             Width = bitmap.Width,
-            Height = -bitmap.Height, // negative: rows run top to bottom
+            Height = -bitmap.Height,
             Planes = 1,
             BitCount = 32,
             Compression = BI_RGB,
@@ -136,9 +125,6 @@ internal static unsafe class ShellIconNativeMethods
         return new ExecutableIcon(bitmap.Width, bitmap.Height, NormalizeAlpha(pixels));
     }
 
-    // A bitmap without an alpha channel reads as fully transparent; give it
-    // full opacity so it shows. One with alpha is left as the shell drew it
-    // (premultiplied, which is what a WriteableBitmap expects).
     private static byte[] NormalizeAlpha(byte[] pixels)
     {
         bool anyColor = false;

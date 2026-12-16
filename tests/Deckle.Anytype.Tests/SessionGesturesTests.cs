@@ -5,12 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for SessionGestures over the shared FakeAnytypeServer
-// (defined in TaskGesturesTests.cs). A session report carries the journal date
-// and the anchor task in « Tâche(s) liée(s) » (the report has no project
-// property); session_touch appends a further task to an explicit report; a
-// follow-up log appends blocks to the report body. open_report and
-// session_log talk v2 (over FakeV2Handler); session_touch still talks v1.
 [Trait("Category", "integration")]
 public class SessionGesturesTests
 {
@@ -31,8 +25,6 @@ public class SessionGesturesTests
         return new SessionGestures(client, new NameResolver(client), v2Client, time);
     }
 
-    // A clock stopped at 2026-06-12 14:05 whose local zone is UTC, so the
-    // stamp does not depend on the zone of the machine running the tests.
     sealed class StoppedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 6, 12, 14, 5, 30, TimeSpan.Zero);
@@ -42,9 +34,6 @@ public class SessionGesturesTests
 
     const string LogPath = "/v2/spaces/space-1/objects/" + NewReport;
 
-    // What a v2 object read answers for the log's read: an outline holding, unless
-    // the body is empty, the « # Journal » heading block a fresh v2 report opens
-    // on, then one block per type given.
     static string V2Report(bool withBlock, params string[] moreBlockTypes)
     {
         var blocks = new JsonArray();
@@ -54,7 +43,6 @@ public class SessionGesturesTests
         return "{\"properties\":{},\"outline\":" + blocks.ToJsonString() + "}";
     }
 
-    // The single PATCH the log sends, as its parsed ops array.
     static JsonArray LoggedOps(FakeV2Handler handler)
     {
         FakeV2Handler.Seen patch = Assert.Single(handler.Requests, r => r.Method == "PATCH");
@@ -95,9 +83,6 @@ public class SessionGesturesTests
         return array;
     }
 
-    // The v2 answers open_report's requests, in the order they are sent: the
-    // task's properties, one properties read per linked project, then the
-    // report create. Every read comes before the write.
     static string V2Named(string id, string type, string name, string extraProperties = "") =>
         "{\"id\":\"" + id + "\",\"type\":\"" + type + "\",\"properties\":{\"name\":\"" + name + "\""
         + extraProperties + "}}";
@@ -107,11 +92,8 @@ public class SessionGesturesTests
             .Reply(HttpStatusCode.OK, V2Named(TaskId, taskType, "Tâche d'ancrage",
                 ",\"" + DevSpace.Props.Projects + "\":[\"" + ProjectId + "\"]"))
             .Reply(HttpStatusCode.OK, V2Named(ProjectId, "project", "Mon projet"))
-            // The shape of a real create's answer (measured): id and etag at the root.
             .Reply(HttpStatusCode.Created,
                 createAnswer ?? "{\"id\":\"" + NewReport + "\",\"type\":\"rapport\",\"etag\":\"1ea04e49\"}");
-
-    // ── close_report ─────────────────────────────────────────────────────────
 
     const string OldReport = "bafyreioldeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 
@@ -131,8 +113,6 @@ public class SessionGesturesTests
 
     static string Markdown(string md) => Json(new JsonObject { ["markdown"] = md });
 
-    // The clock stops at 14:05: 09:00 to 10:00 counts, 10:00 waits on the
-    // person, 13:00 to 14:05 counts: 2 h 05, written 2,08 h.
     const string Journal =
         "# Journal 2026-06-12\n\n2026-06-12 09:00\n\nDébut\n\n --- \n\n"
         + "2026-06-12 10:00\n\nLivré, en attente de retour\n\n --- \n\n2026-06-12 13:00\n\nReprise";
@@ -149,8 +129,6 @@ public class SessionGesturesTests
             .Reply(HttpStatusCode.OK, Markdown(Journal))
             .Reply(HttpStatusCode.OK, V2Report(true, "paragraph"))
             .Reply(HttpStatusCode.OK, "{}")
-            // The anchor task: this report, shared with the other task, and an
-            // older one closed alone at 1,5 h.
             .Reply(HttpStatusCode.OK, SearchOf((NewReport, [TaskId, OtherTaskId]), (OldReport, [TaskId])))
             .Reply(HttpStatusCode.OK, Markdown("# Journal 2026-06-10\n\n2026-06-10 18:00\n\n"
                 + ReportTime.ClosingLine(1.5, "fin", corrected: false)))
@@ -164,7 +142,6 @@ public class SessionGesturesTests
         string logged = LoggedOps(v2)[0]!["markdown"]!.GetValue<string>();
         Assert.Contains("Clôture · temps réel 2,08 h. Fini pour aujourd'hui.", logged);
 
-        // The tick, then each task's real time, summed: 2,08 / 2 + 1,5.
         var patches = server.Requests.Where(r => r.Method == "PATCH").ToList();
         Assert.Contains(patches, p => p.Path.EndsWith(TaskId) && p.Body.Contains("\"done\"") && p.Body.Contains("true"));
         Assert.DoesNotContain(patches, p => p.Path.EndsWith(OtherTaskId) && p.Body.Contains("\"done\""));
@@ -234,30 +211,20 @@ public class SessionGesturesTests
 
         JsonObject create = CreateBody(v2);
         Assert.Equal(DevSpace.Types.Report, create["type"]!.GetValue<string>());
-        // The heading opens the body; a report is a note and is sent no name,
-        // which would land as a paragraph ahead of it.
         Assert.Equal("# Journal 2026-06-12", create["markdown"]!.GetValue<string>());
         Assert.False(create.ContainsKey("name"));
 
         var props = (JsonObject)create["properties"]!;
-        // The model v6 has no journal-date property: the date is the heading's
-        // (the stopped clock's day) and the object's native creation date.
         Assert.Equal([DevSpace.Props.Tasks], props.Select(p => p.Key));
 
         Assert.Equal(TaskId, ((JsonArray)props[DevSpace.Props.Tasks]!).Single()!.GetValue<string>());
 
-        // The report has NO project property: its project is derived through the
-        // linked task(s).
         Assert.False(props.ContainsKey(DevSpace.Props.Projects));
 
-        // The create carries an Idempotency-Key; that the server dedupes a
-        // resend on it is the writer's contract, not asserted here.
         FakeV2Handler.Seen post = CreateRequest(v2);
         Assert.False(string.IsNullOrWhiteSpace(post.Header("Idempotency-Key")));
     }
 
-    // Every later log is addressed by this id: a create answer without one is
-    // a failure, not an empty report_id handed to the caller.
     [Fact]
     public async Task OpenReportFailsWhenTheCreateAnswerCarriesNoId()
     {
@@ -270,9 +237,6 @@ public class SessionGesturesTests
         Assert.Contains("n'a pas d'id", error.Message);
     }
 
-    // The answer is the handle and one line to check the task against: no
-    // checklist and no tail of past reports (the digest that ran to 8 000
-    // characters). Three requests: the task, its project, the create.
     [Fact]
     public async Task OpenReportAnswersWithTheIdAndOneLineNamingTheTaskAndItsProject()
     {
@@ -284,7 +248,6 @@ public class SessionGesturesTests
         Assert.Equal($"report_id : {NewReport}\nTâche d'ancrage · Mon projet", answer);
         Assert.Equal(["GET", "GET", "POST"], v2.Requests.Select(r => r.Method));
         Assert.DoesNotContain(v2.Requests, r => r.PathAndQuery.Contains("/search"));
-        // Nothing of open_report goes through v1.
         Assert.Empty(server.Requests);
     }
 
@@ -301,8 +264,6 @@ public class SessionGesturesTests
         Assert.Equal($"report_id : {NewReport}\nTâche d'ancrage · —", answer);
     }
 
-    // The project name is a check for the person, not part of the report: a
-    // project read that fails still opens the report on its task.
     [Fact]
     [Trait("Category", "regression")]
     public async Task OpenReportStillOpensWhenTheProjectCannotBeRead()
@@ -320,8 +281,6 @@ public class SessionGesturesTests
         Assert.Single(v2.Requests, r => r.Method == "POST");
     }
 
-    // Like log with a report: a name is no stable anchor for a write, so only
-    // an id is taken, and a name is refused before any request.
     [Fact]
     [Trait("Category", "regression")]
     public async Task OpenReportRequiresTheTaskIdBeforeReadingOrWriting()
@@ -337,8 +296,6 @@ public class SessionGesturesTests
         Assert.Empty(v2.Requests);
     }
 
-    // Resolving by id no longer filters by type, so the gesture checks it: a
-    // report linked to a project or an idea has no place in the space.
     [Fact]
     [Trait("Category", "regression")]
     public async Task OpenReportRefusesAnObjectThatIsNotATaskBeforeCreating()
@@ -372,9 +329,6 @@ public class SessionGesturesTests
         Assert.Equal(new[] { TaskId, OtherTaskId }, ids);
     }
 
-    // One write, and only an insert at the end: the entry is two paragraphs,
-    // the local date and time, then the trimmed line. No If-Match, because an
-    // append depends on nothing the read saw.
     [Fact]
     public async Task LogAppendsOneTwoParagraphEntryAtTheEndOfTheBody()
     {
@@ -394,13 +348,9 @@ public class SessionGesturesTests
         FakeV2Handler.Seen patch = v2.Requests.Single(r => r.Method == "PATCH");
         Assert.False(patch.HasHeader("If-Match"));
         Assert.False(string.IsNullOrWhiteSpace(patch.Header("Idempotency-Key")));
-        // Nothing went through v1: the whole gesture is the read and the append.
         Assert.Empty(server.Requests);
     }
 
-    // Anytype puts no space between paragraphs: without a divider, an entry's
-    // text runs straight into the next entry's stamp. Between two entries
-    // only — the first entry sits right under the heading.
     [Theory]
     [InlineData("paragraph")]
     [InlineData("bulleted")]
@@ -418,7 +368,6 @@ public class SessionGesturesTests
             LoggedOps(v2).Single()!["markdown"]!.GetValue<string>());
     }
 
-    // The caller just wrote the line: echoing it back only costs context.
     [Fact]
     public async Task LogAcknowledgesWithoutEchoingTheLineItAppended()
     {
@@ -432,7 +381,6 @@ public class SessionGesturesTests
 
         Assert.Equal("Noté.", response);
         Assert.DoesNotContain("single line", response);
-        // The line itself did reach the report.
         Assert.Contains("a single line not to send back", LoggedOps(v2).Single()!["markdown"]!.GetValue<string>());
     }
 
@@ -443,11 +391,6 @@ public class SessionGesturesTests
     public async Task LogOnAFreshReportWritesTheJournalHeadingFirst(bool outlineKeyPresent)
     {
         using var server = new FakeAnytypeServer();
-        // A report created on v1: Anytype consumed the creation body's
-        // « # Journal … » heading as the note title, so its body has no block.
-        // An entry written alone would become the note's first line — and
-        // therefore its title. An empty outline and no outline at all both
-        // mean « no block ».
         string read = outlineKeyPresent
             ? V2Report(withBlock: false)
             : "{\"properties\":{}}";
@@ -457,14 +400,11 @@ public class SessionGesturesTests
 
         await NewGestures(server, v2, new StoppedClock()).LogAsync("writes the tests", NewReport, Ct);
 
-        // The heading is today's, in the same insert as the first entry.
         Assert.Equal(
             "# Journal 2026-06-12\n\n2026-06-12 14:05\n\nwrites the tests\n\n ",
             LoggedOps(v2).Single()!["markdown"]!.GetValue<string>());
     }
 
-    // A report written alone, with no heading block, gets a dated heading:
-    // today's, from the gesture's own clock, without a second read.
     [Fact]
     public async Task LogDatesTheHeadingTodayWhenTheReportHasNoHeadingBlock()
     {
@@ -497,7 +437,6 @@ public class SessionGesturesTests
         Assert.Empty(v2.Requests);
     }
 
-    // The create POST (path .../objects).
     static FakeV2Handler.Seen CreateRequest(FakeV2Handler v2) =>
         Assert.Single(v2.Requests,
             r => r.Method == "POST" && r.PathAndQuery == "/v2/spaces/space-1/objects");

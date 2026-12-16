@@ -7,34 +7,21 @@ use super::track::{Track, read_tracks};
 use crate::ebml::{ElementHeader, ElementReader};
 use crate::{Error, Result};
 
-/// The unit Matroska counts time in when a file names none: one millisecond,
-/// written in nanoseconds.
 pub(super) const DEFAULT_TIMESTAMP_SCALE: u64 = 1_000_000;
 
-/// What a Matroska file declares about itself, before any of its media is
-/// read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileDescription {
-    /// The title a person or a tool gave the film.
     pub title: Option<String>,
     pub duration_seconds: Option<f64>,
-    /// The library that laid the file out.
     pub muxing_app: Option<String>,
-    /// The program a person ran to make the file.
     pub writing_app: Option<String>,
     pub tracks: Vec<Track>,
 }
 
-/// Describes the Matroska file at `path`.
 pub fn describe_file(path: &Path) -> Result<FileDescription> {
     describe(BufReader::new(File::open(path)?))
 }
 
-/// Describes a Matroska file from its bytes.
-///
-/// Only the head of the file is read: the walk stops at the first Cluster,
-/// where the media starts, so a film of sixty gigabytes costs the same as a
-/// short clip.
 pub fn describe<R: Read + Seek>(source: R) -> Result<FileDescription> {
     let mut reader = ElementReader::new(source)?;
     let file_end = reader.length();
@@ -64,12 +51,7 @@ pub fn describe<R: Read + Seek>(source: R) -> Result<FileDescription> {
     })
 }
 
-/// Reads the header every EBML file opens with, and checks that the type it
-/// names is Matroska. WebM is Matroska restricted to a few formats, and reads
-/// the same way.
 pub(super) fn read_ebml_header<R: Read + Seek>(reader: &mut ElementReader<R>, file_end: u64) -> Result<()> {
-    // A file that does not even open with an EBML element is another kind of
-    // file, not a damaged Matroska one.
     let header = match reader.read_header(file_end) {
         Ok(header) if header.id == ids::EBML_HEADER => header,
         Ok(_) | Err(Error::Malformed { .. }) => return Err(Error::NotMatroska { found: None }),
@@ -113,8 +95,6 @@ pub(super) struct Info {
     writing_app: Option<String>,
 }
 
-/// Reads the Info element. Answers what it says and, apart, the timestamp
-/// scale: the number of nanoseconds in one unit of the file's time.
 pub(super) fn read_info<R: Read + Seek>(
     reader: &mut ElementReader<R>,
     info: &ElementHeader,
@@ -135,9 +115,6 @@ pub(super) fn read_info<R: Read + Seek>(
         }
     }
 
-    // The duration is counted in the file's own unit, which the scale gives
-    // in nanoseconds. The scale may be written after the duration, so the
-    // conversion waits for the end of the element.
     read.duration_seconds = duration.map(|duration| duration * timestamp_scale as f64 / 1e9);
     Ok((read, timestamp_scale))
 }

@@ -6,17 +6,6 @@ using Windows.System;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: find in page ────────────────────────────────────────────
-//
-// Ctrl+F opens a small bar at the top right of the page card: a text box, the
-// "n of m" count, previous and next, and close. The search is the engine's own
-// (CoreWebView2.Find, CoreWebView2FindOptions from the environment: both are
-// in the WebView2 1.0.3719.77 SDK in stable form), with the engine's own find
-// bar suppressed so only ours shows. Typing searches as you type; Enter is the
-// next match, Shift+Enter the previous, Escape closes the bar and clears the
-// highlights.
-//
-// What was searched for is typed text: it is never logged, only counted.
 public sealed partial class BrowserWindow
 {
     private CoreWebView2Find? _find;
@@ -46,7 +35,6 @@ public sealed partial class BrowserWindow
         _find.ActiveMatchIndexChanged += OnFindActiveChanged;
     }
 
-    // The bar closes, the highlights go, the focus returns to the page.
     private void CloseFind()
     {
         if (FindBar.Visibility != Visibility.Visible) return;
@@ -64,7 +52,7 @@ public sealed partial class BrowserWindow
             if (stop)
             {
                 try { find.Stop(); }
-                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException) { /* the page is gone */ }
+                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException) { }
             }
         }
         _find = null;
@@ -97,7 +85,6 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or NotImplementedException)
         {
-            // An engine without the find session: the bar says no match.
             FindCountText.Text = BrowserText.Get("Find_None");
         }
     }

@@ -4,12 +4,9 @@ using Xunit;
 
 namespace Deckle.Input.Trackpad.Tests;
 
-// Each test sets the thresholds its contract depends on, so it never relies
-// on the recognizer's defaults.
 [Trait("Category", "unit")]
 public class ThreeFingerDragRecognizerTests
 {
-    // Only the timestamp and the tips matter to the recognizer.
     private static ContactFrame Frame(double t, params (int id, int x, int y, bool tip)[] contacts)
     {
         var array = contacts
@@ -27,7 +24,6 @@ public class ThreeFingerDragRecognizerTests
         public readonly List<string> Ended = new();
         public readonly List<string> Abandoned = new();
         public int Withdrawn;
-        // Every effect in emission order, for the contracts that hinge on it.
         public readonly List<string> Sequence = new();
 
         public Recorder(ThreeFingerDragRecognizer r)
@@ -42,10 +38,6 @@ public class ThreeFingerDragRecognizerTests
         }
     }
 
-    // A fourth finger set down lightly reaches the pad 70-110 ms after the
-    // three. The press was already down and the drag stretched a selection,
-    // which the release in place then kept. A fourth finger that late after
-    // landing withdraws the drag, for the host to release where it pressed.
     [Fact]
     [Trait("Category", "regression")]
     public void LateFourthFingerAfterThePressWithdrawsTheDrag()
@@ -69,8 +61,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Empty(rec.Ended);
     }
 
-    // A fourth finger added on purpose in the middle of a real drag ends it
-    // where it stands, as before.
     [Fact]
     public void FourthFingerAfterTheLateWindowEndsTheDragInPlace()
     {
@@ -96,9 +86,6 @@ public class ThreeFingerDragRecognizerTests
     private static (int, int, int, bool)[] Four(int x) =>
         [(1, x, 0, true), (2, x, 0, true), (3, x, 0, true), (4, 999, 999, true)];
 
-    // Four-finger gestures often land as three fingers first. Pressing at
-    // once turned the fourth finger's arrival into a stray click; the
-    // press now waits, and a fourth finger inside the wait presses nothing.
     [Fact]
     [Trait("Category", "regression")]
     public void FourthFingerBeforeThePressDeadlinePressesNothing()
@@ -197,8 +184,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(new[] { "press", "move" }, rec.Sequence.ToArray());
     }
 
-    // The delay is a setting now: a longer one must hold the press past the
-    // instant the default would have pressed, and press at its own deadline.
     [Fact]
     public void LongerPressDelayHoldsThePressUntilItsOwnDeadline()
     {
@@ -219,8 +204,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(DragPhase.Dragging, r.Phase);
     }
 
-    // The engine copies the setting before every frame, so a delay changed
-    // while a hover is pending moves that hover's deadline.
     [Fact]
     public void PressDelayChangedWhileHoveringMovesTheDeadline()
     {
@@ -239,9 +222,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(DragPhase.Dragging, r.Phase);
     }
 
-    // A hand that sets down and sweeps at once is dragging: waiting out the
-    // delay made a screenshot selection start visibly late. Travel past the
-    // pick-up distance presses before the deadline.
     [Fact]
     public void TravelPastThePressDistancePressesBeforeTheDeadline()
     {
@@ -277,8 +257,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(new[] { "press", "move" }, rec.Sequence.ToArray());
     }
 
-    // The distance is net displacement since landing: fingers rolling back
-    // and forth while settling for a four-finger gesture add up no travel.
     [Fact]
     public void BackAndForthBelowTheDistanceKeepsWaitingForTheDeadline()
     {
@@ -315,10 +293,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(new[] { "fourth-finger" }, rec.Abandoned.ToArray());
     }
 
-    // A four-finger swipe can land as three fingers already sweeping: the
-    // distance pressed on the first frame, and the fourth finger, one frame
-    // later, released that press as a stray click. Inside the fourth-finger
-    // window the distance presses nothing.
     [Fact]
     [Trait("Category", "regression")]
     public void FourthFingerAfterASweepingLandingPressesNothing()
@@ -359,7 +333,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(new[] { "hover", "move", "move", "press" }, rec.Sequence.ToArray());
     }
 
-    // A hand that stops after sweeping sends no frame when the window closes.
     [Fact]
     public void TickAtTheWindowClosePressesATravelAlreadyPastTheDistance()
     {
@@ -452,7 +425,7 @@ public class ThreeFingerDragRecognizerTests
 
         r.ProcessFrame(Frame(1, (1, 0, 0, true), (2, 0, 0, true), (3, 0, 0, true)));
         r.ProcessFrame(Frame(2, (1, 60, 0, true), (2, 60, 0, true), (3, 60, 0, true)));
-        rec.Moves.Clear(); // isolate the post-start delta
+        rec.Moves.Clear();
         r.ProcessFrame(Frame(3, (1, 70, 20, true), (2, 70, 20, true), (3, 70, 20, true)));
 
         var move = Assert.Single(rec.Moves);
@@ -530,9 +503,6 @@ public class ThreeFingerDragRecognizerTests
         Assert.Equal(10, move.dx, precision: 6);
     }
 
-    // Four-finger gestures belong to Windows: a fourth finger landing while the
-    // drag waits out its grace window ends it at once, exactly as it does in
-    // the Dragging phase, instead of resuming the drag for one more frame.
     [Fact]
     [Trait("Category", "regression")]
     public void FourFingersDuringGraceEndTheDragInsteadOfResumingIt()
@@ -542,7 +512,7 @@ public class ThreeFingerDragRecognizerTests
 
         r.ProcessFrame(Frame(1, (1, 0, 0, true), (2, 0, 0, true), (3, 0, 0, true)));
         r.ProcessFrame(Frame(10, (1, 60, 0, true), (2, 60, 0, true), (3, 60, 0, true)));
-        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true))); // grace, deadline 120
+        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true)));
         rec.Moves.Clear();
 
         r.ProcessFrame(Frame(50,
@@ -561,7 +531,7 @@ public class ThreeFingerDragRecognizerTests
 
         r.ProcessFrame(Frame(1, (1, 0, 0, true), (2, 0, 0, true), (3, 0, 0, true)));
         r.ProcessFrame(Frame(10, (1, 60, 0, true), (2, 60, 0, true), (3, 60, 0, true)));
-        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true))); // grâce, deadline 120
+        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true)));
 
         r.ProcessFrame(Frame(200, (1, 60, 0, true), (2, 60, 0, true), (3, 60, 0, true)));
 
@@ -577,7 +547,7 @@ public class ThreeFingerDragRecognizerTests
 
         r.ProcessFrame(Frame(1, (1, 0, 0, true), (2, 0, 0, true), (3, 0, 0, true)));
         r.ProcessFrame(Frame(10, (1, 60, 0, true), (2, 60, 0, true), (3, 60, 0, true)));
-        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true))); // grâce, deadline 120
+        r.ProcessFrame(Frame(20, (1, 60, 0, true), (2, 60, 0, true)));
 
         r.Tick(120);
 

@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// The client is real but built from dummy credentials: Build does no I/O, so the
-// catalog materializes without a network call.
 [Trait("Category", "unit")]
 public class ManagementToolCatalogTests
 {
@@ -44,8 +42,6 @@ public class ManagementToolCatalogTests
         Assert.Equal(ToolChangeKind.Destructive, delete.Execution.Change);
     }
 
-    // Linked objects are no longer refused: the preview says what links to the
-    // target and the agent is told to show it. The unreadable-links refusal stays.
     [Fact]
     public void DeleteIsToldToSurfaceTheLinksInsteadOfPromisingARefusalOnThem()
     {

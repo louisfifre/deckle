@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The tray shows lights that stopped following the screen, from the push
-// incident's opening to its recovery or to the end of the run. The collection
-// runs alone, so the process-wide registry sees only these tests.
 [Trait("Category", "observability")]
 [Collection(AmbientObservabilityCollection.Name)]
 public sealed class AmbientUserIncidentTests

@@ -6,16 +6,6 @@ using Microsoft.UI.Xaml.Shapes;
 
 namespace Deckle.Catalog;
 
-// ── Readout ───────────────────────────────────────────────────────────────────
-//
-// The diagnostic readout block of the settings surfaces: a value the user
-// consults and never edits — a state, a measurement, a format. A label in
-// caption text over the value in body text, with an optional status dot before
-// the value in the system fill colour of its meaning. The value is text, or an
-// element when text would not show it (a row of colour swatches).
-//
-// Built in code like the other blocks, on the Catalog floor. Value is the
-// content property, so a module may write an element inside the readout.
 [ContentProperty(Name = nameof(Value))]
 public sealed partial class Readout : UserControl
 {
@@ -51,13 +41,10 @@ public sealed partial class Readout : UserControl
         Content = root;
     }
 
-    // ── Properties (dependency properties so x:Uid can set them from .resw) ──
-
     public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
         nameof(Label), typeof(string), typeof(Readout),
         new PropertyMetadata(string.Empty, (d, e) => ((Readout)d)._label.Text = (string?)e.NewValue ?? string.Empty));
 
-    // What the value measures, in one or two words.
     public string Label
     {
         get => (string)GetValue(LabelProperty);
@@ -68,7 +55,6 @@ public sealed partial class Readout : UserControl
         nameof(Value), typeof(object), typeof(Readout),
         new PropertyMetadata(null, (d, e) => ((Readout)d).ApplyValue(e.NewValue)));
 
-    // Text, or an element. Null shows nothing.
     public object? Value
     {
         get => GetValue(ValueProperty);
@@ -79,7 +65,6 @@ public sealed partial class Readout : UserControl
         nameof(Status), typeof(ReadoutStatus), typeof(Readout),
         new PropertyMetadata(ReadoutStatus.None, (d, e) => ((Readout)d).ApplyStatus((ReadoutStatus)e.NewValue)));
 
-    // The meaning of the value at a glance; None shows no dot.
     public ReadoutStatus Status
     {
         get => (ReadoutStatus)GetValue(StatusProperty);
@@ -112,7 +97,6 @@ public sealed partial class Readout : UserControl
     }
 }
 
-// The four meanings Windows gives a status colour, plus none.
 public enum ReadoutStatus
 {
     None,

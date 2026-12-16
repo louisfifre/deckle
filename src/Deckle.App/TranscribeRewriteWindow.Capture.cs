@@ -6,25 +6,16 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.App;
 
-// The states the self-check photographs (App.SelfCheck.cs), set without a
-// file or a provider: the window as its spec describes it with a text, while
-// a transcription works, and with a failure notice.
 public sealed partial class TranscribeRewriteWindow
 {
     internal const string EmptyState = "empty";
 
-    // files-start: the moment after the choice; files-full: forty files with
-    // long names; files-narrow: the list at the window's minimum width;
-    // file-from-list: one file of the list opened in the field.
     internal static readonly string[] CaptureStates =
         ["text", "transcribing", "rewriting", "failed", "files", "files-start", "files-full", "files-narrow", "file-from-list"];
 
-    // A long, realistic recording name, to see how a line holds it.
     private const string LongName =
         "2026-11-12 Client workshop with the product team about the spring roadmap, recording 3";
 
-    // The list of several files, every state a file can be in.
-    // Durations go through DurationOf, as the window writes a real file's.
     private static readonly (string Name, TimeSpan? Duration, FileTranscriptionState State, bool RewriteFailed, bool HasText)[] SampleFiles =
     [
         ("Team meeting.m4a", new TimeSpan(0, 48, 12), FileTranscriptionState.Done, false, true),
@@ -34,19 +25,12 @@ public sealed partial class TranscribeRewriteWindow
         ("Corrupted.ogg", null, FileTranscriptionState.TranscriptionFailed, false, false),
     ];
 
-    // A neutral sample, long enough to wrap and to show the field's scroll.
     private const string SampleText =
         "The meeting opened on the schedule for the spring release. The team agreed to move the "
         + "review to Thursday, so the notes can be read before it.\r\r"
         + "Two points stay open: who owns the test plan, and whether the demo runs on the new build "
         + "or the current one. Both come back at the next meeting.";
 
-    // The measure Louis asked for before trusting the field with a long file
-    // (2026-11-14): three hours of speech, about 1,800 utterances of 15 words,
-    // appended one by one as a transcription does. Each append is timed until
-    // the dispatcher has run its layout and reached Low priority, so the time
-    // includes the field's relayout. A transcription brings an utterance every
-    // second or so: a worst case well under one frame (16 ms) never stutters.
     internal const int LongTranscriptUtterances = 1_800;
 
     internal async Task<string> MeasureLongTranscriptAsync()
@@ -61,8 +45,6 @@ public sealed partial class TranscribeRewriteWindow
 
         const string utterance =
             "and then we went over the figures again to see where the gap came from";
-        // The first and last tenth apart: a cost that grows with the text
-        // shows as a last tenth slower than the first.
         int tenth = LongTranscriptUtterances / 10;
         long worstTicks = 0, totalTicks = 0, firstTicks = 0, lastTicks = 0;
         for (int i = 0; i < LongTranscriptUtterances; i++)
@@ -157,8 +139,6 @@ public sealed partial class TranscribeRewriteWindow
         ShowFiles();
     }
 
-    // count files named after LongName: the first `done` saved, the next one
-    // transcribing when running > done, the rest waiting with no duration yet.
     private void ShowGeneratedFiles(int count, int running, int done)
     {
         _files.Clear();

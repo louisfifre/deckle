@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The rows `menu.ps1 -List` prints, with synthetic ids: five tab-separated
-// fields, one row per action and per variant.
 [Trait("Category", "unit")]
 public sealed class ScriptMenuParserTests
 {

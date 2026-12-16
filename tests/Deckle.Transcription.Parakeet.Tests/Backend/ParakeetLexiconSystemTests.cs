@@ -6,16 +6,12 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Backend;
 
-// The lexicon on the real model: the boost tree over the real vocabulary, and a take decoded with
-// and without a large lexicon. System tests, because they depend on the maintainer's local model
-// download (DECKLE_PARAKEET_MODEL_DIR); they skip when it is absent.
 [Collection(ParakeetBackendCollection.Name)]
 [Trait("Category", "system")]
 public sealed class ParakeetLexiconSystemTests(ITestOutputHelper output)
 {
     private static readonly string ModelFolder = Environment.GetEnvironmentVariable("DECKLE_PARAKEET_MODEL_DIR") ?? "";
 
-    // Words that the reference clip does not contain, so a boost that leaked would show in its text.
     private static IReadOnlyList<string> UnrelatedTerms(int count) =>
         Enumerable.Range(0, count).Select(i => $"Zorblax{i:000}").Append("Deckle").Append("WinUI").Append("Anytype").ToList();
 
@@ -53,8 +49,6 @@ public sealed class ParakeetLexiconSystemTests(ITestOutputHelper output)
         ModelLoadResult loaded = await backend.LoadModelAsync(TestContext.Current.CancellationToken);
         Assert.True(loaded.Success, loaded.ErrorReason);
 
-        // Warm-up, then the same audio without and with the lexicon, twice each so a cold cache
-        // on either side does not decide the comparison.
         await backend.TranscribeAsync(speech, null, TestContext.Current.CancellationToken);
         var plain = new List<long>();
         var boosted = new List<long>();
@@ -74,7 +68,6 @@ public sealed class ParakeetLexiconSystemTests(ITestOutputHelper output)
 
         output.WriteLine($"audio {(double)pcm.Length / LongAudioChunker.SampleRate:F1} s; without lexicon {string.Join(", ", plain)} ms; with 503 terms {string.Join(", ", boosted)} ms");
         Assert.Equal(plainText, boostedText);
-        // The boost is a few lookups per emitted token against an encoder pass; allow noise, not a doubling.
         Assert.True(boosted.Min() < plain.Min() * 1.5 + 200, $"without {plain.Min()} ms, with {boosted.Min()} ms");
     }
 

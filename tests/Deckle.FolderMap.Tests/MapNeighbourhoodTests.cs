@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The neighbours the map panel's small graph draws, in a fixed order, and
-// the "+N" that counts the rest.
 [Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapNeighbourhoodTests
@@ -25,8 +23,6 @@ public sealed class MapNeighbourhoodTests
 
         MapNeighbourhood around = MapNeighbourhood.Around(map, Item(map, ".claude/skills/publier-version/SKILL.md"));
 
-        // Five neighbours, capture.ps1 cited from the skill's references/steps.md:
-        // four drawn, the fifth counted, as board 12.8a draws "+1".
         Assert.Equal(
             ["CLAUDE.md:Both", "build.ps1:Out", "capture.ps1:Out", "notes-locales:Out"],
             around.Shown.Select(n => $"{n.Item.Name}:{n.Direction}"));

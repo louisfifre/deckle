@@ -2,10 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// SendInput mouse plumbing. Deckle.Core carries a keyboard-flattened INPUT
-// for the key injections; the mouse variant needs the union's MOUSEINPUT
-// shape instead, so it lives here with its own SendInput overload rather
-// than contorting the shared struct.
 public static class SendInputInterop
 {
     public const uint INPUT_MOUSE = 0;
@@ -21,13 +17,8 @@ public static class SendInputInterop
     public const int SM_CXVIRTUALSCREEN = 78;
     public const int SM_CYVIRTUALSCREEN = 79;
 
-    // Stamped into dwExtraInfo on every injected event so a downstream
-    // observer can tell Deckle's own synthesis from foreign injected input.
     public static readonly IntPtr InjectionTag = new(0x00DECC1E);
 
-    // Mouse-flattened INPUT: type, then the MOUSEINPUT union member.
-    // Total size on 64-bit Windows = 40 bytes, same union sizing rule as
-    // the keyboard variant in Deckle.Core.Structs.
     [StructLayout(LayoutKind.Explicit)]
     public struct MOUSE_INPUT
     {

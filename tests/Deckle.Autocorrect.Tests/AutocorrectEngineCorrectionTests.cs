@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The apply path of the conductor: a committed word, an actionable surface, a
-// policy verdict → a single injected diff and a CorrectionApplied signal. Drives
-// the real decode → track → decide → inject chain; only the OS ports are faked.
 [Trait("Category", "integration")]
 public sealed class AutocorrectEngineCorrectionTests
 {
@@ -96,7 +93,7 @@ public sealed class AutocorrectEngineCorrectionTests
     {
         using var h = new AutocorrectEngineHarness(ScriptedPolicy.Maps("ca", "ça"));
         h.Prober.Surface = AutocorrectEngineHarness.Editable();
-        h.Injector.Result = false; // SendInput reports a partial/blocked burst
+        h.Injector.Result = false;
         h.Start();
 
         h.Type("ca ");
@@ -109,8 +106,6 @@ public sealed class AutocorrectEngineCorrectionTests
         h.Injector.Result = true;
         h.Type("ami ");
 
-        // A refused SendInput can also mean a partial burst. The next word must
-        // not inherit context from the now-unknown visible suffix.
         Assert.Contains(("ami", (string?)null), ((ScriptedPolicy)h.Policy).Calls);
     }
 
@@ -123,9 +118,9 @@ public sealed class AutocorrectEngineCorrectionTests
         h.Start();
 
         h.Type("bonjour ");
-        h.RaiseInjected('x'); // Deckle's own correction burst: already modeled.
+        h.RaiseInjected('x');
         h.Type("ami ");
-        h.RaiseForeignInjected('x'); // OSK/RDP/remapper: visible, not decodable.
+        h.RaiseForeignInjected('x');
         h.Type("salut ");
 
         Assert.Contains(("ami", (string?)"bonjour"), policy.Calls);
@@ -149,8 +144,6 @@ public sealed class AutocorrectEngineCorrectionTests
         Assert.Contains(("suivante", (string?)"qualité"), policy.Calls);
     }
 
-    // The elision apostrophe lives INSIDE the committed form (« j' ») and is not
-    // a separate boundary char, so the diff carries no trailing boundary.
     [Fact]
     public void AnElisionCorrectionDoesNotDoubleTheApostrophe()
     {

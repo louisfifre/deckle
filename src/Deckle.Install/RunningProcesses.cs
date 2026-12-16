@@ -2,13 +2,6 @@ using System.Diagnostics;
 
 namespace Deckle.Install;
 
-// Detects processes executing from a given folder — the gate before overwriting
-// or deleting binaries Windows keeps locked while their image runs. Candidates
-// come from the exe names found under the folder, matched back to live
-// processes by image path — so a dev build running from a worktree never
-// blocks an install into %LOCALAPPDATA%,
-// and the current process (the installed stub running its own update) never
-// blocks its own run.
 public static class RunningProcesses
 {
     public static string[] FromFolder(string folder, params string[] excludedFolders)
@@ -21,8 +14,6 @@ public static class RunningProcesses
             .ToArray();
 
         var found = new List<string>();
-        // Recursive: the gate must cover everything the pre-extraction clean and
-        // the uninstall delete touch, sub-folder exes included.
         foreach (string exe in Directory.EnumerateFiles(folder, "*.exe", SearchOption.AllDirectories))
         {
             if (exclusions.Any(excluded => IsUnder(exe, excluded))) continue;
@@ -44,10 +35,6 @@ public static class RunningProcesses
         return found.ToArray();
     }
 
-    // Uninstall owns provider teardown. Only processes whose inspected image is
-    // an exact executable under the supplied root are terminated; name matches
-    // alone never authorize a kill. Returns actionable residuals, empty on full
-    // teardown or when the root does not exist.
     public static string[] StopFromFolder(string folder)
     {
         if (!Directory.Exists(folder)) return [];
@@ -69,7 +56,6 @@ public static class RunningProcesses
                 }
                 catch (InvalidOperationException)
                 {
-                    // It exited between path inspection and termination.
                 }
                 catch (Exception ex)
                 {
@@ -84,9 +70,6 @@ public static class RunningProcesses
         return [.. failures.Distinct(StringComparer.Ordinal)];
     }
 
-    // MainModule can throw for processes we may not inspect (elevated, exiting);
-    // an unreadable image path is treated as "not ours" — a per-user install never
-    // needs to fight a process it cannot even see into.
     private static string? TryGetImagePath(Process process)
     {
         try { return process.MainModule?.FileName; }

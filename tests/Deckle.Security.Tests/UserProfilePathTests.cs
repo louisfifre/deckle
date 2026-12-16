@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Security.Tests;
 
-// The path a vault or credentials message names is masked, so the message can go to
-// the log and the screen without the Windows user name in it.
 [Trait("Category", "unit")]
 public sealed class UserProfilePathTests
 {
@@ -65,7 +63,7 @@ public sealed class UserProfilePathTests
         finally
         {
             try { Directory.Delete(dir, recursive: true); }
-            catch { /* best-effort cleanup */ }
+            catch { }
         }
     }
 }

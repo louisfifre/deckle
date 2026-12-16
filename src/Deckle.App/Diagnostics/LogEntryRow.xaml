@@ -4,8 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- The invisible probes size the timestamp and severity columns from the same
-         font as their visible values, rather than from numeric guesses. -->
     <Grid HorizontalAlignment="Stretch">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -38,9 +36,6 @@
                        Foreground="{x:Bind Root.Foreground, Mode=OneWay}" />
         </Grid>
 
-        <!-- Fixed width, not an ActualWidth binding (it never notifies, so MaxWidth stayed 0).
-             120 = 108 for 16 Consolas glyphs (longest display name "Precision Scroll",
-             16, from LogLineFormatter.DisplayName) + 12 gap. -->
         <TextBlock Grid.Column="2"
                    Margin="0,0,12,0"
                    Text="{Binding SourceText}"
@@ -51,10 +46,6 @@
                    TextWrapping="NoWrap"
                    ToolTipService.ToolTip="{Binding SourceText}" />
 
-        <!-- A Warning or an Error carries "\n" between its sentence and its pairs
-             (LogLineFormatter), and a TextBlock breaks there whatever its wrapping, so
-             the row grows to two lines while the three columns on its left stay on the
-             first one. -->
         <TextBlock Grid.Column="3"
                    Text="{Binding MessageText}"
                    FontFamily="Consolas"

@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The provider contract. Two things matter: the right events fire on a
-// correction, and — the module hard rule — the typed words NEVER cross the
-// provider. Every payload carries counts, lengths and reasons only. Assertions
-// are presence-based and scan ALL captured events, so they hold even if another
-// engine test emits concurrently.
 [Trait("Category", "observability")]
 [Collection(AutocorrectObservabilityCollection.Name)]
 public sealed class AutocorrectEngineObservabilityTests
@@ -46,7 +41,6 @@ public sealed class AutocorrectEngineObservabilityTests
 
             var events = listener.Events;
             Assert.Contains(events, e => e.EventId == DeckleAutocorrectSource.EvtCorrectionApplied);
-            // 2 = len "ca" = len "ça".
             Assert.Contains(events, e =>
                 e.EventId == DeckleAutocorrectSource.EvtCorrectionDetail
                 && PayloadValue(e, "reason") is "LexicalGate"
@@ -104,8 +98,6 @@ public sealed class AutocorrectEngineObservabilityTests
     [Trait("Category", "regression")]
     public void NoEventThatTravelsInTheLogDeclaresAnAppOrProcessName()
     {
-        // Presence-based on the declared shape, so it covers events the engine
-        // tests above never raise.
         Assert.Empty(LoggedPayloads.AppNamesInTheLog(typeof(DeckleAutocorrectSource)));
     }
 
@@ -131,7 +123,7 @@ public sealed class AutocorrectEngineObservabilityTests
 
         h.Type("bonjour ");
         h.ForeignReplaceSuffix("bonjour ", "salut ");
-        h.Type("ami "); // closes and reconciles the coalesced foreign burst.
+        h.Type("ami ");
 
         EventWrittenEventArgs mutation = Assert.Single(listener.Events, e =>
             e.EventId == DeckleAutocorrectSource.EvtExternalMutationBurst
@@ -141,9 +133,6 @@ public sealed class AutocorrectEngineObservabilityTests
         AssertNoTypedWordLeaked([mutation], "bonjour", "salut", "ami");
     }
 
-    // The hard rule, asserted directly: no string payload on any captured event
-    // equals a word the user typed or the engine produced. Reasons (enum names)
-    // are metadata, not typed content.
     private static void AssertNoTypedWordLeaked(
         IReadOnlyList<EventWrittenEventArgs> events, params string[] words)
     {

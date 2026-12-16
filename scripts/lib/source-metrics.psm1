@@ -1,5 +1,3 @@
-# Source metrics shared by the repository inventory and its focused tests.
-
 Set-StrictMode -Version Latest
 
 function Measure-CSharpEffectiveLines {

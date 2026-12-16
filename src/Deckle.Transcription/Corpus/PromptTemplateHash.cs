@@ -6,24 +6,6 @@ using Deckle.Llm.Rewrite;
 
 namespace Deckle.Transcription;
 
-// Stable fingerprint of a RewriteProfile's effective template, returned as
-// SHA256 hex truncated to 16 characters. Allows rewrite corpus analyses to
-// invalidate a cohort when the user edits the SystemPrompt (or a generation
-// parameter) without changing the profile ID. The ID identifies the instance;
-// the hash identifies the content.
-//
-// Included fields: Model, SystemPrompt, Temperature, NumCtxK, TopP,
-// RepeatPenalty. This is the set of inputs that semantically change Ollama
-// output for the same input. Id and Name are not included; they are already
-// emitted as distinct event fields, and a rename does not change generated
-// content.
-//
-// Separator  (US, Unit Separator) between fields: a non-printable character
-// historically reserved for this role, cannot appear in normally typed text,
-// avoids any collision with a character present in the SystemPrompt.
-//
-// 16 hex chars = 8 hash bytes = 64 bits, easily enough to distinguish two
-// templates in a user corpus.
 internal static class PromptTemplateHash
 {
     private const char Separator = '';

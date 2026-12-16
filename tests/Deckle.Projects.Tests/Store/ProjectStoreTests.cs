@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The store writes a file under a scratch folder, so the whole class stands on
-// the temporary file system: integration, not unit.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ProjectStoreTests
@@ -13,8 +11,6 @@ public sealed class ProjectStoreTests
 
     private static PinnedAction Pin(string id, string? variant = null, string label = "Label", string script = "script.ps1") =>
         new(new ActionRef(id, variant), label, script);
-
-    // ── Adding ─────────────────────────────────────────────────────────────
 
     [Fact]
     public void AProjectAddedLandsInNoCategory()
@@ -72,8 +68,6 @@ public sealed class ProjectStoreTests
         Assert.Equal(0, changes);
     }
 
-    // ── Renaming ───────────────────────────────────────────────────────────
-
     [Fact]
     public void ANameIsKeptAndThePathNeverChanges()
     {
@@ -126,8 +120,6 @@ public sealed class ProjectStoreTests
         using var scratch = new ScratchFolder();
         Assert.Null(NewStore(scratch).RenameProject("missing", "x"));
     }
-
-    // ── Categories ─────────────────────────────────────────────────────────
 
     [Fact]
     public void CategoriesKeepTheirCreationOrder()
@@ -188,8 +180,6 @@ public sealed class ProjectStoreTests
         Assert.Equal(other.Id, store.Find(kept.Id)!.CategoryId);
         Assert.False(store.DeleteCategory(category.Id));
     }
-
-    // ── Moving and ordering ────────────────────────────────────────────────
 
     [Fact]
     public void AMoveAppendsAtTheEndOfTheTargetAndBackToNone()
@@ -257,8 +247,6 @@ public sealed class ProjectStoreTests
         ProjectEntry c = store.AddProject(scratch.Folder("c"), dev.Id).Project;
         ProjectEntry d = store.AddProject(scratch.Folder("d"), dev.Id).Project;
 
-        // c then a, an unknown id, a project of another category (ignored), b
-        // and d forgotten: they follow in their old order.
         store.ReorderInCategory(dev.Id, [c.Id, "unknown", a.Id, outside.Id]);
 
         Assert.Equal([c.Id, a.Id, b.Id, d.Id], store.ProjectsIn(dev.Id).Select(p => p.Id));
@@ -281,8 +269,6 @@ public sealed class ProjectStoreTests
         Assert.Equal(0, changes);
     }
 
-    // ── Removing ───────────────────────────────────────────────────────────
-
     [Fact]
     public void ARemovedProjectIsGoneAndItsFolderStaysOnTheDisk()
     {
@@ -301,8 +287,6 @@ public sealed class ProjectStoreTests
         Assert.True(File.Exists(kept));
         Assert.False(store.RemoveProject(a.Id));
     }
-
-    // ── Pins ───────────────────────────────────────────────────────────────
 
     [Fact]
     public void PinningTwiceIsOnePin()
@@ -414,7 +398,6 @@ public sealed class ProjectStoreTests
         IReadOnlyList<ScriptMenuEntry> listing =
         [
             new("build-run.0", "Build & run", "build-run2.ps1", "", []),
-            // self-check no longer has a Debug variant: the pin is not given.
             new("self-check.0", "Self-check", "self-check.ps1", "", ["Release"]),
         ];
 
@@ -439,8 +422,6 @@ public sealed class ProjectStoreTests
 
         Assert.Equal(0, changes);
     }
-
-    // ── Persistence ────────────────────────────────────────────────────────
 
     [Fact]
     public void WhatWasWrittenComesBackWhenTheStoreIsReadAgain()
@@ -537,7 +518,6 @@ public sealed class ProjectStoreTests
     public void ASaveThatFailsKeepsTheChangeInMemory()
     {
         using var scratch = new ScratchFolder();
-        // A file where the module's folder should be: the folder cannot be created.
         string blocker = scratch.File("not a folder", "blocker");
         var store = new ProjectStore(blocker);
 

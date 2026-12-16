@@ -5,8 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── Summary page ──────────────────────────────────────────────────────────
-
     [Event(EvtSummaryShown,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

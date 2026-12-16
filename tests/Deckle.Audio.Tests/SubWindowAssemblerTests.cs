@@ -3,12 +3,8 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the 50 ms cut of the 16 kHz stream: windows of exactly 800 samples, in
-// order, with their own RMS, whatever the size of the pushes, and nothing for
-// a trailing partial window.
 public class SubWindowAssemblerTests
 {
-    // Window w holds +-0.01 * (w + 1), alternating in sign, so its RMS is that amplitude.
     private static float Amplitude(int window) => 0.01f * (window + 1);
 
     private static float[] Stream(int length)
@@ -17,9 +13,9 @@ public class SubWindowAssemblerTests
             .ToArray();
 
     [Theory]
-    [InlineData(48)]    // 3 ms
-    [InlineData(160)]   // 10 ms
-    [InlineData(16000)] // 1 s
+    [InlineData(48)]
+    [InlineData(160)]
+    [InlineData(16000)]
     [Trait("Category", "unit")]
     public void Push_AnyChunkSize_EmitsWindowsOf800SamplesInOrderWithTheirRms(int chunk)
     {

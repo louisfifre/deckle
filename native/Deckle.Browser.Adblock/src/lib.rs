@@ -1,33 +1,3 @@
-//! deckle_adblock: the ad blocker's native engine for Deckle Browser.
-//!
-//! A thin C ABI over Brave's `adblock` crate (adblock-rust, MPL-2.0, Copyright Brave
-//! Software), which parses Adblock Plus / uBlock Origin filter lists and answers two
-//! questions: should this request be blocked, and what must be hidden or injected on
-//! this page. The managed side is `src/Deckle.Browser.Adblock` (`NativeAdblock`).
-//!
-//! Contract of the C ABI:
-//! - Every string comes in as UTF-8 bytes, a pointer and a length in bytes. There is no
-//!   terminator. A null pointer with a length of 0 is the empty string; bytes that are
-//!   not valid UTF-8 make the call fail softly (null, 0 or "do not block"), never panic.
-//! - `adblock_engine_new` returns an engine the caller owns and releases once with
-//!   `adblock_engine_free`. A null engine is accepted everywhere and means "no blocking".
-//! - `adblock_engine_new_trusted` takes a second text of rules whose lists are trusted
-//!   (permission bit 1, what uBlock Origin's `requiresTrust` scriptlets ask for).
-//! - `adblock_cosmetic` returns a buffer allocated here (JSON of the page's hide
-//!   selectors and injected script) and its length in `out_len`; the caller releases it
-//!   with `adblock_string_free(ptr, len)`, with that same length, and never otherwise.
-//! - `adblock_hidden_class_id_selectors` takes UTF-8 JSON
-//!   `{"classes":[...],"ids":[...],"exceptions":[...]}` (the class names and ids a page
-//!   uses, and the `exceptions` of its `adblock_cosmetic` answer) and returns a JSON array
-//!   of the generic selectors (rules keyed by a class or an id) that apply. The buffer is
-//!   allocated and released exactly like `adblock_cosmetic`'s (`adblock_string_free`). A
-//!   null engine, bytes that are not UTF-8 or JSON of another shape give null, `out_len` 0.
-//! - The engine is not `Sync` (it holds a boxed resource storage that is not): the caller
-//!   serialises every call on one engine, reads included. The managed wrapper does it
-//!   with one lock. Two different engines are independent.
-//! - Release profile: panic = abort, so a bug aborts the process instead of unwinding
-//!   across the C boundary; the inputs above are checked so that one is not expected.
-
 use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request;
 use adblock::resources::{PermissionMask, Resource};
@@ -50,13 +20,8 @@ pub unsafe extern "C" fn adblock_engine_new(rules_ptr: *const u8, rules_len: usi
     Box::into_raw(Box::new(Engine::new_with_filter_set(set)))
 }
 
-/// The permission bit uBlock Origin's own lists carry: a resource converted from a
-/// uBO scriptlet that `requiresTrust` is given the same bit (`permission: 1`), so only
-/// the lists passed as trusted may inject it.
 const UBO_TRUST: PermissionMask = PermissionMask::from_bits(1);
 
-/// Like `adblock_engine_new`, with a second text of rules that is trusted: its rules
-/// may inject the scriptlets that require trust. The first text is not.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn adblock_engine_new_trusted(
     rules_ptr: *const u8,

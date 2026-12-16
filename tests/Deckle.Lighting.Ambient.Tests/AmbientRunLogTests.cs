@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// A run of Ambient lighting is one piece of lasting work: its log lines
-// share a work_id, its end carries the totals, and an incident it opened is
-// closed when the run stops.
 [Trait("Category", "observability")]
 public sealed class AmbientRunLogTests
 {

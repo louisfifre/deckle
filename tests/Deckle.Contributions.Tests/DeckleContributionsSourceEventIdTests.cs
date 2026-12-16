@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Contributions.Tests;
 
-// An EventSource with a duplicate id cannot build its event table, so the
-// whole provider goes silent. This test reads the [Event] attributes the
-// runtime reads and names the clash.
 [Trait("Category", "regression")]
 public sealed class DeckleContributionsSourceEventIdTests
 {

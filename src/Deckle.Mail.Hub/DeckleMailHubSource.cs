@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Mail.Hub;
 
-// Mail window provider: what data it loaded, which pages it opened and how,
-// and the gestures made on its rows. No event carries the text of a mail, a
-// sender or an address: a line names the page, the gesture and counts only
-// (deckle-logging), so the record stays the same once real mail stands
-// behind the window.
 [EventSource(Name = "Deckle-MailHub")]
 public sealed class DeckleMailHubSource : DeckleEventSource
 {
@@ -15,8 +10,7 @@ public sealed class DeckleMailHubSource : DeckleEventSource
 
     private DeckleMailHubSource() { }
 
-    // IDs are public in the ETW manifest; never reuse an id after deleting an
-    // event.
+    // Event ids are public in the ETW manifest: never reuse one after deleting an event.
     public const int EvtDataLoaded = 1;
     public const int EvtNavigationFailed = 2;
     public const int EvtPageShown = 3;

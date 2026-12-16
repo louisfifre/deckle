@@ -1,30 +1,6 @@
-// Deckle logo generator. Run `node logo/generate.mjs` to rewrite the SVG files
-// and the sheet beside it, the app's icons under src/Deckle.App/Assets/Icons,
-// and favicon.svg at the repository root.
-//
-// The mark is a stack of sheets (d in front, a at the back) plus a flat blade (e).
-// A rear sheet shows only what the sheet in front leaves visible, minus a gap: the
-// gap is a parallel offset of the front sheet's edges, so it is equal along the
-// edges by construction. Around a corner, the front corner and the rear corner
-// facing it take the same radius, GROOVE_RADIUS: the gap widens a little there,
-// and both sides of it read as the same curve.
-//
-// The mark has one form, four blades, from the tray to the taskbar: the
-// maintainer chose one mark everywhere over a three-blade form whose gap stayed
-// open at 16 px. That form and the five-blade first drawing are in the history
-// of this file, not drawn any more.
-//
-// The numbers come from the first logo, a generated image: they were measured on
-// its trace, then regularised (one top angle, vertical right edges, one gap, evenly
-// spaced tips, whole-degree rays). They live in the trace's coordinate space, y
-// down; the SVG output is shifted to a 0-based square.
-// Angles are degrees, counter-clockwise as seen on screen, 0 pointing right.
-
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-
-// --- Geometry helpers -------------------------------------------------------
 
 const rad = a => a * Math.PI / 180;
 const line = (p, a) => ({ p, d: [Math.cos(rad(a)), -Math.sin(rad(a))] });
@@ -34,7 +10,6 @@ function cross(l1, l2) {
   const t = ((x2 - x1) * d - (y2 - y1) * c) / (a * d - b * c);
   return [x1 + a * t, y1 + b * t];
 }
-// Parallel line at distance g, on the side facing away from `inside`.
 function offset(l, g, inside) {
   let n = [-l.d[1], l.d[0]];
   if ((l.p[0] - inside[0]) * n[0] + (l.p[1] - inside[1]) * n[1] < 0) n = [-n[0], -n[1]];
@@ -42,9 +17,6 @@ function offset(l, g, inside) {
 }
 const centre = pts => [0, 1].map(i => pts.reduce((s, p) => s + p[i], 0) / pts.length);
 
-// A closed shape through `pts` ([x, y, radius]), each corner replaced by a
-// circular arc. Kept as corners (start, end, radius, sweep) so the same shape
-// writes an SVG path and flattens to a polygon for the icon raster.
 function rounded(pts) {
   const n = pts.length, corners = [];
   for (let i = 0; i < n; i++) {
@@ -53,7 +25,6 @@ function rounded(pts) {
     const u = [(A[0] - P[0]) / la, (A[1] - P[1]) / la], v = [(B[0] - P[0]) / lb, (B[1] - P[1]) / lb];
     const half = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2;
     let r = P[2] || 0, t = r / Math.tan(half);
-    // A corner never eats more than about half of an edge it shares.
     const max = Math.min(la, lb) * 0.48;
     if (t > max) { t = max; r = t * Math.tan(half); }
     const k = r / Math.sin(half), bl = Math.hypot(u[0] + v[0], u[1] + v[1]);
@@ -80,24 +51,15 @@ function polygon(corners) {
   return out;
 }
 
-// --- The mark ---------------------------------------------------------------
-
-const TOP_ANGLE = 27;   // every top edge slopes down to the right by this much
+const TOP_ANGLE = 27;
 const INNER_RADIUS = 10;
-const GROOVE_RADIUS = 50; // a corner the gap turns around, on both of its sides
-const PIVOT = [500, 960]; // where the blades converge; the tips sit around it
+const GROOVE_RADIUS = 50;
+const PIVOT = [500, 960];
 
-// A sheet: its left edge, a point its top edge passes through, its right edge,
-// its tip, the ray from the tip up to the right edge (`bottom`), corner radii.
-// The front sheet has no bend: `right` is the ray from its tip, `bottomLeft`
-// the ray from its tip to its left edge.
 const FRONT = { left: vertical(348), top: [395, 639], tip: [485, 945], right: 98, bottomLeft: 122, rTL: 16, rTR: 16, rBL: 8 };
 const BACK = { left: line([555, 337], 72), top: [728.5, 320], right: vertical(876), tip: [507.5, 964.5], bottom: 40, rTL: 34, rTR: 40, rBR: 36 };
 const FLAT = { tip: [515, 971], bottom: 22, rApex: 14, rEnd: 22 };
 
-// The form: the gap between a sheet and the one behind it, the tip radius, the
-// front sheet, the sheets behind it from front to back (each with the letter of
-// its blade), the flat blade.
 const FORM = {
   gap: 44, tipRadius: 3,
   front: { ...FRONT, top: [395, 620], right: 92, rTL: 22, rTR: GROOVE_RADIUS, rBL: 10 },
@@ -107,8 +69,6 @@ const FORM = {
   flat: { ...FLAT, rApex: 18, rEnd: 28 },
 };
 
-// The blades of the form, in letter order: [{ id, corners }]. `a` is the back
-// sheet, `d` the front one, `e` the flat blade.
 function buildBlades(form) {
   const { gap, tipRadius } = form;
   const top = s => line(s.top, -TOP_ANGLE);
@@ -125,8 +85,6 @@ function buildBlades(form) {
     const TL = cross(s.left, sTop), TR = cross(sTop, s.right), BR = cross(s.right, bottom);
     const oTop = offset(front.top, gap, front.c), oRight = offset(front.right, gap, front.c);
     const pts = [[...TL, s.rTL], [...TR, s.rTR], [...BR, s.rBR], [...s.tip, tipRadius]];
-    // The gap is not offset below the bend: the edge runs from this sheet's own
-    // tip, so the gap narrows towards the pivot as in the first logo.
     if (front.bottom) pts.push([...cross(offset(front.bottom, gap, front.c), oRight), front.rBR]);
     pts.push([...cross(oRight, oTop), front.rTR]);
     pts.push([...cross(oTop, s.left), INNER_RADIUS]);
@@ -135,7 +93,6 @@ function buildBlades(form) {
     back = s;
   }
 
-  // e, the flat blade: its apex sits under the back sheet's right edge, one gap below it.
   const F = form.flat;
   const apex = cross(offset(front.bottom, gap, front.c), back.right);
   const end = cross(line(apex, -TOP_ANGLE), line(F.tip, F.bottom));
@@ -143,42 +100,20 @@ function buildBlades(form) {
   return out.sort((p, q) => p.id.localeCompare(q.id));
 }
 
-// --- Colour -----------------------------------------------------------------
-
-// Both gradients are placed in the drawing's space (userSpaceOnUse), not in each
-// blade's own box: the blades read as cut from one sheet of colour.
-
-// At rest: one linear gradient across the blades, from the pivot up to the top
-// right. One step lighter than the first logo's, as Windows 11's own icons are.
 const REST = { from: PIVOT, to: [999, 271],
   stops: [[0, '#4CC9FF'], [0.25, '#3D8BFF'], [0.5, '#6366FF'], [0.75, '#8B5CFF'], [1, '#A974FF']] };
 
-// Lit: one radial gradient centred on the pivot, shared by every lit blade.
 const EMBER = { centre: PIVOT, radius: 720,
   stops: [[0.15, '#FFC21A'], [0.42, '#FF8A1F'], [0.66, '#FF4D2E'], [0.86, '#F5245E'], [1, '#E01E8C']] };
 
-// The dot an icon carries while a user incident is open: Windows' caution yellow.
 const INCIDENT = '#FFB900';
 
-// Depth, the way Fluent icons get it: a light from above, laid on each blade
-// in its own box (white, fading out over the top part of the blade), and a
-// soft shadow cast below the mark, in drawing units. No tile behind the mark:
-// Windows 11 icons are the shape alone.
 const SHEEN = { opacity: 0.28, reach: 0.55 };
 const SHADOW = { colour: '#1A0B4D', opacity: 0.32, dy: 6, blur: 9 };
-// Below this size the shadow is under half a pixel wide and only muddies the
-// edge, so the small icons go without it, as Microsoft's do.
 const SHADOW_MIN_SIZE = 48;
 
-// What each state lights. The names are the app's: recording while the microphone
-// is open, rewriting while a profile rewrites the transcript.
 const STATES = { rest: [], recording: ['a'], rewriting: ['a', 'e'] };
 
-// --- Views ------------------------------------------------------------------
-
-// The square a mark is shown in: its own box, centred, with a thin margin, so it
-// takes all the pixels a 16 px tray icon has. No room is kept for the shadow:
-// it would shrink the mark, and what the edge cuts of it is faint, under the tips.
 function markView(blades) {
   const pts = blades.flatMap(b => polygon(b.corners));
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -186,8 +121,6 @@ function markView(blades) {
   const side = Math.max(x1 - x0, y1 - y0) * 1.03;
   return { x: (x0 + x1 - side) / 2, y: (y0 + y1 - side) / 2, side };
 }
-
-// --- SVG --------------------------------------------------------------------
 
 const SVG_ORIGIN = [298.5, 230.5];
 const SVG_SIZE = 760;
@@ -205,7 +138,6 @@ function pathData(corners, ox = 0, oy = 0) {
 const stopTags = list => list.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
 const restGradient = (ox, oy) => `<linearGradient id="rest" gradientUnits="userSpaceOnUse" x1="${f(REST.from[0] - ox)}" y1="${f(REST.from[1] - oy)}" x2="${f(REST.to[0] - ox)}" y2="${f(REST.to[1] - oy)}">${stopTags(REST.stops)}</linearGradient>`;
 const emberGradient = (ox, oy) => `<radialGradient id="ember" gradientUnits="userSpaceOnUse" cx="${f(EMBER.centre[0] - ox)}" cy="${f(EMBER.centre[1] - oy)}" r="${EMBER.radius}">${stopTags(EMBER.stops)}</radialGradient>`;
-// In each blade's own box (objectBoundingBox, the default), so every blade is lit from its top.
 const sheenGradient = `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${SHEEN.opacity}"/><stop offset="${SHEEN.reach}" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 const shadowFilter = `<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${SHADOW.dy}" stdDeviation="${SHADOW.blur}" flood-color="${SHADOW.colour}" flood-opacity="${SHADOW.opacity}"/></filter>`;
 
@@ -226,12 +158,6 @@ ${sheens}
 </svg>
 `;
 }
-
-// --- Icon raster ------------------------------------------------------------
-
-// The icons are drawn here rather than exported from a drawing tool, so a change
-// of number above reaches every size in one run. Each pixel averages a grid of
-// samples; a sample takes the colour of the shape that holds it.
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const ramp = list => list.map(([o, c]) => [o, rgb(c)]);
@@ -264,8 +190,6 @@ function holds(s, x, y) {
   return inside;
 }
 
-// A blade's colour with the light from above laid on it, measured in the
-// blade's own box as the SVG's sheen is.
 function lit(s, colour) {
   return (x, y) => {
     const c = colour(x, y), t = (y - s.y0) / (s.y1 - s.y0);
@@ -274,7 +198,6 @@ function lit(s, colour) {
   };
 }
 
-// Blurs an alpha plane in place, one axis then the other.
 function gaussian(plane, size, sigma) {
   const radius = Math.ceil(sigma * 3), kernel = [];
   for (let i = -radius; i <= radius; i++) kernel.push(Math.exp(-(i * i) / (2 * sigma * sigma)));
@@ -290,8 +213,6 @@ function gaussian(plane, size, sigma) {
     }
 }
 
-// RGBA pixels, straight alpha: the bare mark, its shadow under it from
-// SHADOW_MIN_SIZE up.
 function raster(blades, litIds, size, { incident = false } = {}) {
   const shapes = blades.map(b => {
     const s = shape(polygon(b.corners), null);
@@ -300,7 +221,6 @@ function raster(blades, litIds, size, { incident = false } = {}) {
   });
   const shadowed = size >= SHADOW_MIN_SIZE, view = markView(blades);
   if (incident) {
-    // The dot sits in the top-left corner, the one the mark leaves empty.
     const c = [view.x + view.side * 0.125, view.y + view.side * 0.125], r = view.side * 0.115;
     const circle = Array.from({ length: 64 }, (_, i) => [c[0] + r * Math.cos(i * Math.PI / 32), c[1] + r * Math.sin(i * Math.PI / 32)]);
     shapes.unshift(shape(circle, plain(INCIDENT)));
@@ -324,7 +244,6 @@ function raster(blades, litIds, size, { incident = false } = {}) {
   }
   if (!shadowed) return px;
 
-  // The shadow: the mark's own coverage, moved down and blurred, laid under it.
   const unit = size / view.side, dy = Math.round(SHADOW.dy * unit), shade = new Float32Array(size * size);
   for (let y = dy; y < size; y++) for (let x = 0; x < size; x++) shade[y * size + x] = alpha[(y - dy) * size + x];
   gaussian(shade, size, SHADOW.blur * unit);
@@ -339,8 +258,6 @@ function raster(blades, litIds, size, { incident = false } = {}) {
   return px;
 }
 
-// --- PNG and ICO containers -------------------------------------------------
-
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = CRC[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 function chunk(type, data) {
@@ -354,8 +271,6 @@ function png(px, size) {
   for (let y = 0; y < size; y++) Buffer.from(px.buffer, y * size * 4, size * 4).copy(rows, y * (size * 4 + 1) + 1);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
-// A 32-bit bitmap frame as an .ico stores it: bottom-up BGRA, then an all-zero
-// 1-bit mask, the alpha channel doing the masking.
 function bitmapFrame(px, size) {
   const maskRow = Math.ceil(size / 32) * 4, out = Buffer.alloc(40 + size * size * 4 + maskRow * size);
   out.writeUInt32LE(40, 0); out.writeInt32LE(size, 4); out.writeInt32LE(size * 2, 8);
@@ -366,8 +281,6 @@ function bitmapFrame(px, size) {
   }
   return out;
 }
-// Bitmap frames up to 128 px, a PNG frame at 256 px: the mix every Windows
-// loader reads.
 const ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 function ico(draw) {
   const frames = ICON_SIZES.map(size => ({ size, data: size === 256 ? png(draw(size), size) : bitmapFrame(draw(size), size) }));
@@ -382,13 +295,6 @@ function ico(draw) {
   return Buffer.concat([head, ...frames.map(fr => fr.data)]);
 }
 
-// --- The sheet --------------------------------------------------------------
-
-// One file, one fixed grid that shows what the app ships: the mark in the
-// three states from 16 to 128 px. Two switches change only how it is shown: the
-// Windows mode (page colour) and the rendering (the vector drawing, or the
-// exact pixels an .ico holds, at the same size). No script: the switches are
-// radio buttons read by CSS.
 function sheet(forms) {
   const sizes = [16, 20, 24, 32, 48, 64, 128];
   const n = v => Math.round(v * 10) / 10;
@@ -462,8 +368,6 @@ ${rows}</table>
 `;
 }
 
-// --- Files ------------------------------------------------------------------
-
 const blades = buildBlades(FORM);
 const beside = name => fileURLToPath(new URL(name, import.meta.url));
 const iconFile = name => fileURLToPath(new URL(`../src/Deckle.App/Assets/Icons/${name}`, import.meta.url));
@@ -471,15 +375,10 @@ const iconFile = name => fileURLToPath(new URL(`../src/Deckle.App/Assets/Icons/$
 for (const [state, lit] of Object.entries(STATES)) {
   const suffix = state === 'rest' ? '' : `-${state}`, title = state === 'rest' ? 'Deckle' : `Deckle, ${state}`;
   writeFileSync(beside(`deckle${suffix}.svg`), svg(blades, title, lit));
-  // The repository's own icon: tools that show a project, T3 Code among them,
-  // look for a favicon at its root before any file of their own.
   if (state === 'rest') writeFileSync(beside('../favicon.svg'), svg(blades, title, lit));
 
-  // The tray, and without the incident dot a window (taskbar, Alt+Tab) and
-  // Deckle.exe itself: the bare mark, so it takes the whole height.
   for (const incident of [false, true])
     writeFileSync(iconFile(`deckle--state--${state}${incident ? '--incident--true' : ''}.ico`), ico(size => raster(blades, lit, size, { incident })));
-  // A XAML title bar takes a bitmap, shown at 16 px: see IconAssets.
   writeFileSync(iconFile(`deckle--state--${state}--32px.png`), png(raster(blades, lit, 32), 32));
 }
 

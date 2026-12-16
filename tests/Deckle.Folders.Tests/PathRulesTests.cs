@@ -3,8 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Tests;
 
-// The place built on the path rules (FolderPaths, in Core): what the address
-// bar shows and where Up stops.
 [Trait("Category", "unit")]
 public sealed class PathRulesTests
 {

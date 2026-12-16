@@ -3,25 +3,12 @@ using Deckle.Core;
 
 namespace Deckle.FolderMap;
 
-// A file Map lists that another file cites, found by reading the citing file
-// alone (no inventory): where it is, relative to the folder, and the name Map
-// gives it.
 public sealed record MapCitation(string RelativePath, string Path, string Name);
 
-// What Map reads of one file on its own, for the Details pane of any mode: the
-// header at its top, and the files it cites. The same readers as the
-// inventory's (MapHeaderReader, MapLinkReader), applied to one file, so a
-// file shows the same header and the same links in every mode.
-//
-// "Cited by" cannot be known from one file: it needs every other file read,
-// which only a built inventory holds (MapInventory.LinksTo).
 public static class MapFileReader
 {
-    // The header sits at the top of a file; no more than this is read for it.
     public const int HeaderBytes = 64 * 1024;
 
-    // Null when the file declares no header, is of a kind that has none, or
-    // cannot be read.
     public static MapHeader? ReadHeader(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -44,14 +31,8 @@ public static class MapFileReader
         }
     }
 
-    // Whether Map reads links from this file when it maps the folder: it is a
-    // file of a kind the map lists (not a server's configuration, which holds
-    // no links of its own).
     public static bool ListsLinks(string path, string folder) => Recognise(path, folder) is not null;
 
-    // The files this one cites that Map lists, read from the file itself, by
-    // Markdown link, import and script path (a skill or a server cited by name
-    // needs the whole inventory to be found). Ordered as Map orders a list.
     public static IReadOnlyList<MapCitation> ReadCites(string path, string folder)
     {
         string root = RootOf(folder);
@@ -97,14 +78,11 @@ public static class MapFileReader
                 yield return hit.Value;
                 break;
             case MapHitKind.Name:
-                // `scripts/README.md` in code: a path, written out.
                 if (hit.Value.Contains('/')) yield return hit.Value;
                 break;
         }
     }
 
-    // The file at a relative path, as Map would list it; a skill's folder
-    // stands for its SKILL.md.
     private static MapCitation? Describe(string root, string relative)
     {
         string full = Path.Combine(root, relative);

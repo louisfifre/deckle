@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The Lights card lists the lights of the selected Entertainment area, the
-// lights the stream drives, each with the screen edge its placement in the
-// Hue app suggests. Finding the area itself is the output factory's, tested
-// in Deckle.Lighting.Tests (HueLightOutputFactoryTests).
 [Trait("Category", "unit")]
 public sealed class LightPlacementResolverTests
 {

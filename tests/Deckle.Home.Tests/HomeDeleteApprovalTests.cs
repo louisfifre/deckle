@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Home.Tests;
 
-// A move to the bin hides a Home object from every later read, so the person is
-// asked outside the chat, like for an Anytype object, and the delete fails closed
-// when they refuse, do not answer or cannot be asked.
 [Trait("Category", "integration")]
 public sealed class HomeDeleteApprovalTests
 {
@@ -98,8 +95,6 @@ public sealed class HomeDeleteApprovalTests
     {
         using var server = ServerWithAFreePoint();
 
-        // Built with no approval of its own, it takes the host's default, which
-        // answers Unavailable until a host installs the Windows notification.
         InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Gestures(server, approval: null).DeleteAsync("bafyreipointbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", confirm: true, Ct));
 

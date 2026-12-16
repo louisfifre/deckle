@@ -2,12 +2,6 @@ using Deckle.Folders.Views;
 
 namespace Deckle.Folders.App;
 
-// The self-check's walk of the wait while a folder is read (spec, Window 9):
-// the next read of the file tool is held after the disk answered, as the sizes'
-// analysis is (SizesReview.Hold), and while it waits grey shapes must stand in
-// the layout of the display shown, then give way in place to the rows once
-// the read is released. One step per display (its image is the rows in place). Called from WalkFoldersAsync
-// in the sample's folder, with the list shown; it leaves the window there.
 internal static partial class FoldersSelfCheck
 {
     private static readonly TimeSpan ReadingPatience = TimeSpan.FromSeconds(5);
@@ -29,7 +23,6 @@ internal static partial class FoldersSelfCheck
                 Task opening;
                 try
                 {
-                    // Another folder: its read waits at the gate.
                     opening = window.OpenForReviewAsync("Photos");
                     string? problem = "The read was not waited for.";
                     var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -39,7 +32,6 @@ internal static partial class FoldersSelfCheck
                         problem = FilesReview.CheckReadingShownForReview(window);
                     }
                     if (problem is not null) throw new InvalidOperationException(problem);
-                    // The shapes stay still while the read lasts; they are the image.
                     await Task.Delay(300);
                 }
                 finally
