@@ -159,7 +159,7 @@ param(
 What each part does:
 
 - The block is first in the file, `#Requires` comes after it, and one blank line follows `#>`. A `#Requires` line or a comment glued directly above the block voids it silently.
-- `.SYNOPSIS` is the label the menu shows, one line. `.DESCRIPTION` is its help sentence. `TREE.md` takes them as the script's name and description.
+- `.SYNOPSIS` is the label the menu shows, one line. `.DESCRIPTION` is its help sentence.
 - `.NOTES` carries the menu keys as `key: value` lines, the same syntax as the front matter of the Markdown files: `section` groups the script with others at the same level, `order` ranks it within the level, and each `action:` line declares one Action. Sections sort by the smallest `order` they hold, so the orders are numbered across the sections of a level and the hundreds digit ranks the section: at the root, Run 1xx and Project 2xx. Without an `action:` line the script declares one Action, its synopsis as label, no arguments.
 - An `action:` line reads `Label | arguments | danger | sentence`. The label comes first, then the arguments appended verbatim to the invocation (may be empty), then in any order the word `danger`, which gives the Danger treatment, and a sentence, which makes the Confirmation a separate step naming that sentence. A label written `Row / cell` makes the Action one cell of a named row: every script of the same level and section that names the same row adds its cells to that one line, which is how `Clean` gathers cells from several scripts. An Action with Variants fills its own row, so a Header that makes it name one is invalid.
 - The Variants of every Action come from the script's single `[ValidateSet]` parameter of scalar type, in declaration order, the default preselected; activating a Variant passes that value. A `[ValidateSet]` on an array parameter is a Filter, not an axis. A script that needs two axes is two scripts. A `-Target` parameter opens the worktree Selector in the launcher.
@@ -189,13 +189,11 @@ Nothing under `lib/` is a user command. Most of it is installed (see *Installed 
 
 PowerShell tests live under `tests/lib/` for the modules above and `tests/commands/` for the scripts whose behaviour deserves a suite of their own, plus [`tests/BugExamples/`](tests/BugExamples/) for the bug notes the script tests own. The installed launcher and packs are tested in the deckle-scripts repository, not here. Run a suite with `pwsh -File scripts/tests/lib/<name>.tests.ps1`; `script-layout.tests.ps1` checks the folder layout and the Headers of the whole tree.
 
-## Git hooks — TREE.md and commit identity
+## Git hooks — inventory and commit identity
 
-Two repository hooks come from the setup pack, installed into `.git/hooks/` by [`setup/install-hooks.ps1`](setup/install-hooks.ps1) `-Apply` (or the menu's *Git hooks › install*), to run once after a clone since installed hooks are not versioned. An existing hook that differs is kept aside as a `.bak` file, and the installer also registers the `TREE.md` merge driver.
+Two repository hooks come from the setup pack, installed into `.git/hooks/` by [`setup/install-hooks.ps1`](setup/install-hooks.ps1) `-Apply` (or the menu's *Git hooks › install*), to run once after a clone since installed hooks are not versioned. An existing hook that differs is kept aside as a `.bak` file.
 
-The `pre-commit` hook regenerates [`TREE.md`](../TREE.md) at the repo root before every commit and stages it automatically, so the repo always carries an up-to-date view of its tracked tree. It delegates to [`setup/update-tree.ps1`](setup/update-tree.ps1), which rebuilds `TREE.md` from `git ls-files`: tracked files only, each Markdown file annotated from its front matter and each script from its Header, through the same discovery module as the menu. It can also run by hand to refresh outside a commit: `pwsh scripts/setup/update-tree.ps1 -Apply`.
-
-Until Deckle Scripts resolves the repository root from inside a hook ([louisfifre/deckle-scripts#1](https://github.com/louisfifre/deckle-scripts/issues/1): git exports `GIT_DIR` there, so `update-tree.ps1` called without `-Target` takes its own folder for the root), install only the identity guard, `install-hooks.ps1 -Apply -Hooks commit-msg`, and keep the transitional `pre-commit` already in `.git/hooks/`, which passes `-Target` itself.
+The `pre-commit` hook regenerates [`INVENTORY.md`](INVENTORY.md) before every commit and stages it, through [`setup/update-inventory.ps1`](setup/update-inventory.ps1).
 
 The `commit-msg` hook runs `lib/hooks/validate-commit-attribution.ps1`: before Git creates a commit, it requires both author and committer to be the identity git resolves for the repository and rejects co-author, generated-by, AI-generated, and assisted-by markers. It is repository-local; the machine-wide configured hook installed by the previous launcher, if still present, keeps applying on its own.
 

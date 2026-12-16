@@ -11,24 +11,14 @@
 
 [CmdletBinding()]
 param(
-    # Root of the repository to work on; without it, the repository that
-    # holds this script.
     [string]$Target,
 
-    # Write the document. Without it the script only prints it.
     [switch]$Apply,
 
-    # Release-notes mode: only this version's section (for example "0.4.5"),
-    # without the document header. A version that is not published yet is
-    # rendered as in progress: the commits since the latest published version,
-    # dated today.
     [string]$NotesFor,
 
-    # Destination of the document instead of CHANGELOG.md. It only moves the
-    # destination: writing still needs -Apply.
     [string]$OutFile,
 
-    # Lowest version rendered in full; older sections are left out.
     [string]$Floor
 )
 
@@ -56,12 +46,6 @@ trap {
     throw
 }
 
-# A type absent from this map is dropped (chore, docs, test, ci, build, style,
-# merges, non-conventional subjects): no catch-all, so noise never reaches
-# Changed. The breaking marker `!` outranks the map: it is the author's word
-# that the user loses something, so such a subject lands under Removed
-# whatever its type. A revert stays a Removed unless it undoes a commit of the
-# same range (see Get-GroupedEntries).
 $TypeToGroup = [ordered]@{
     feat     = 'Added'
     fix      = 'Fixed'
@@ -69,7 +53,6 @@ $TypeToGroup = [ordered]@{
     refactor = 'Changed'
     revert   = 'Removed'
 }
-# Keep a Changelog order.
 $GroupOrder = @('Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security')
 $EmDash = [string][char]0x2014
 
@@ -78,9 +61,6 @@ function Get-FirstUpper([string]$Text) {
     return [char]::ToUpper($Text[0]) + $Text.Substring(1)
 }
 
-# The sections are cut at the published versions. A release/vX.Y.Z tag says
-# "published" without ambiguity; version tags alone also exist for internal
-# versions, so they serve only while no release tag does.
 function Get-Boundaries {
     $releaseTags = @(Invoke-Git -Root $RepoRoot -Arguments @('tag', '--list', 'release/v*') -Failure 'git could not list the release tags.')
     $releases = @(foreach ($tag in $releaseTags) {
@@ -97,8 +77,6 @@ function Get-Boundaries {
     return [pscustomobject]@{ Kind = 'none'; Prefix = 'v'; Items = @() }
 }
 
-# Only GitHub gets compare links: its URL scheme is known, any other host is
-# left with plain headings rather than a guessed link.
 function Get-GitHubUrl {
     $url = (& git -C $RepoRoot remote get-url origin 2>$null)
     if ($LASTEXITCODE -ne 0 -or -not $url) { return $null }
@@ -116,14 +94,10 @@ function Get-TagDate([string]$Tag) {
     return $date[0].Trim()
 }
 
-# One record per commit, oldest first: hash, subject, and the hash a revert
-# points at. The body is read for git's own "This reverts commit <sha>" line
-# alone and discarded right here, so no sentence from it, trailers included,
-# can leak into the changelog.
 function Get-RangeCommits([string]$Range) {
     $commits = [System.Collections.Generic.List[hashtable]]::new()
     if ($script:HasCommits) {
-        $format = '%H%x1f%s%x1f%b%x1e'                          # hash, US, subject, US, body, RS
+        $format = '%H%x1f%s%x1f%b%x1e'
         $text = (Invoke-Git -Root $RepoRoot -Arguments @('log', '--reverse', "--format=$format", $Range) -Failure "git could not read the history of $Range.") -join "`n"
         foreach ($record in ($text -split ([char]0x1e))) {
             $parts = $record -split ([char]0x1f), 3
@@ -141,20 +115,16 @@ function Get-RangeCommits([string]$Range) {
             })
         }
     }
-    # Comma stops pipeline unrolling, so an empty range yields a real empty
-    # array (not $null): the contract is "an array of records", always.
+    # Comma stops pipeline unrolling, so an empty range yields a real empty array, not $null.
     return , $commits.ToArray()
 }
 
 function ConvertTo-Entry([hashtable]$Commit) {
-    # Case-sensitive: "Merge ..." and git's "Revert ..." start with a capital
-    # and must NOT match the lowercase type token, so they fall through to
-    # dropped.
     if ($Commit.Subject -cmatch '^(?<type>[a-z]+)(?:\((?<scope>[^)]+)\))?(?<bang>!)?:\s+(?<desc>.+)$') {
         $type = $Matches.type
         $scope = $Matches.scope
         $group = if ($Matches.bang) { 'Removed' } else { $TypeToGroup[$type] }
-        if (-not $group) { return $null }                        # skipped or unmapped type
+        if (-not $group) { return $null }
 
         $description = Get-FirstUpper (($Matches.desc -split "`n")[0].Trim())
         $line = if ($scope) { "- **${scope}:** $description" } else { "- $description" }
@@ -163,11 +133,6 @@ function ConvertTo-Entry([hashtable]$Commit) {
     return $null
 }
 
-# Entries of one range, keyed by group, once the reverts are settled. A revert
-# pointing at a commit of the same range undoes something the user never saw,
-# so both lines go. A revert pointing outside the range stays a Removed: the
-# user did see the thing. A revert without the pointer also stays a Removed,
-# and is reported so the author can add git's line to the body.
 function Get-GroupedEntries([hashtable[]]$Commits) {
     $cancelled = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($commit in $Commits) {
@@ -194,14 +159,9 @@ function Get-GroupedEntries([hashtable[]]$Commits) {
     return $byGroup
 }
 
-# $PreviousTag and $ThisTag are full tag names (with their v or release/v);
-# a null $Version is the Unreleased section.
 function Format-Section([string]$Version, [string]$PreviousTag, [string]$ThisTag, [string]$Date, [hashtable[]]$Commits) {
     $byGroup = Get-GroupedEntries $Commits
 
-    # The links name the version tags vX.Y.Z, the ones a GitHub Release is
-    # created on; release/vX.Y.Z only marks a version published and cuts the
-    # sections.
     $linkThis = $ThisTag -replace '^release/', ''
     $linkPrevious = if ($PreviousTag) { $PreviousTag -replace '^release/', '' } else { $null }
     $heading = if (-not $Version) {
@@ -270,8 +230,6 @@ if ($NotesFor) {
         $range = if ($previousTag) { "$previousTag..$thisTag" } else { $thisTag }
         $date = Get-TagDate $thisTag
     } else {
-        # Not published yet: the notes cover what a publication would carry,
-        # up to the version tag when it exists and to HEAD otherwise.
         $thisTag = "$($boundaries.Prefix)$version"
         $previousTag = if ($items.Count -gt 0) { $items[-1].Tag } else { $null }
         $endpoint = if (Test-GitReference -Root $RepoRoot -Reference "refs/tags/$thisTag") { $thisTag } else { 'HEAD' }
@@ -287,14 +245,9 @@ if ($NotesFor) {
     $text = $section + "`n"
     $sectionCount = 1
 } else {
-    # Sections are cut between consecutive boundaries of the whole history,
-    # so a floor hides old sections without moving the range of the first
-    # one shown.
     $floorVersion = if ($Floor) { [version]$Floor.TrimStart('v') } else { $null }
     $sections = [System.Collections.Generic.List[string]]::new()
 
-    # [Unreleased] appears only when a line survives: an empty heading would be
-    # noise, and a feature reverted before release leaves no line at all.
     $range = if ($items.Count -gt 0) { "$($items[-1].Tag)..HEAD" } else { 'HEAD' }
     $unreleased = Get-RangeCommits $range
     if ($unreleased.Count -gt 0) {
@@ -315,9 +268,6 @@ if ($NotesFor) {
         Write-WorkflowMessage -Output $Output -Message "$($item.Version): $($commits.Count) commit(s) in range"
     }
 
-    # Named after the main checkout, read from the common git directory: a
-    # linked worktree's folder name would rename the project at every run
-    # from a worktree.
     $commonDir = & git -C $RepoRoot rev-parse --path-format=absolute --git-common-dir 2>$null
     $projectName = if ($LASTEXITCODE -eq 0 -and $commonDir) {
         Split-Path -Leaf (Split-Path -Parent ([string]$commonDir).Trim())
@@ -340,8 +290,6 @@ if ($NotesFor) {
     $sectionCount = $sections.Count
 }
 
-# The notes go to stdout unless a destination is named; the full document
-# always has one.
 $dest = if ($OutFile) {
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
 } elseif (-not $NotesFor) {

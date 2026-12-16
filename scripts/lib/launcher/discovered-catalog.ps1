@@ -1,6 +1,3 @@
-# Projection of a Script Discovery catalog into Action Menu descriptors.
-# It builds descriptors only; the intent handler in flows.ps1 acts on them.
-
 function New-LauncherBackTarget {
     return New-TerminalTarget `
         -TargetId 'navigation.back' `
@@ -46,6 +43,7 @@ function New-LauncherDiscoveredActionTarget {
             ScriptRelativePath = $Row.RelativePath
             Arguments = $Row.Arguments
             VariantParameter = $Row.VariantParameter
+            Danger = [bool]$Row.Danger
             Confirmation = $Row.Confirmation
         }) `
         -PresentationRole $role
@@ -90,8 +88,6 @@ function ConvertTo-LauncherDiscoveredView {
         for ($index = 0; $index -lt $rows.Count; $index++) {
             $row = $rows[$index]
             if ($null -eq $row.Row) { $items.Add((ConvertTo-LauncherDiscoveredItem -Row $row)); continue }
-            # The catalog keeps the cells of one named row consecutive; each
-            # stays an Action of its own, shown under the row's label.
             $cells = [System.Collections.Generic.List[object]]::new()
             while ($index -lt $rows.Count -and $rows[$index].Row -eq $row.Row) {
                 $cells.Add((New-LauncherDiscoveredActionTarget -Row $rows[$index] -Label $rows[$index].Cell))
@@ -103,9 +99,6 @@ function ConvertTo-LauncherDiscoveredView {
         $sections.Add((New-TerminalSection -Label $catalogSection.Label -Items @($items)))
     }
 
-    # A folder with no described script beneath it is not offered: opening
-    # it would show nothing to run. Settings belongs to the launcher and
-    # closes the list wherever its order would place it.
     $accesses = @($Level.Accesses | Where-Object HasActions)
     $accesses = @($accesses | Where-Object { $_.RelativePath -ne 'settings' }) + @($accesses | Where-Object { $_.RelativePath -eq 'settings' })
     $closingItems = @($accesses | ForEach-Object { New-LauncherDiscoveredAccessTarget -Level $_ })
@@ -157,7 +150,6 @@ function Resolve-LauncherDiscoveredAccess {
 function Get-LauncherDiscoveredOwnerId {
     param([Parameter(Mandatory)][AllowEmptyString()][string]$RelativePath)
 
-    # The owning Action Menu of a script is the View of its folder.
     $separator = $RelativePath.LastIndexOf('/')
     if ($separator -lt 0) { return 'menu.discovered' }
     return "menu.discovered.$(ConvertTo-LauncherIdPath -RelativePath $RelativePath.Substring(0, $separator))"
@@ -171,9 +163,6 @@ function New-LauncherConfirmationView {
         [Parameter(Mandatory)][string]$OwnerActionMenuId
     )
 
-    # The Confirmation step names the effect, puts the safe choice first so
-    # it takes the focus, and makes the other choice a deliberate Danger
-    # activation. Escape and Back leave without running anything.
     $variantLabel = if ($Action.Variant) { " / $($Action.Variant)" } else { '' }
     $keep = New-TerminalTarget `
         -TargetId "confirmation.$($Action.ActionId).keep" `
@@ -211,8 +200,6 @@ function Test-LauncherConfirmationView {
 function Get-LauncherFirstTargetId {
     param([Parameter(Mandatory)][object]$View)
 
-    # A root with no script and no folder holds only its trailing Logs and
-    # Quit, so the first target is looked for there too.
     $first = @($View.Sections | ForEach-Object {
         $_.Items
         if ($_.PSObject.Properties['Trailing']) { $_.Trailing }

@@ -1,7 +1,3 @@
-# Intent handling of the launcher: every Intent Request becomes a Transition
-# Decision, or an Execute decision that the interaction core runs through the
-# runner it carries. Repository work happens only inside that runner.
-
 function New-LauncherContext {
     [CmdletBinding()]
     param(
@@ -42,21 +38,15 @@ function New-LauncherExecuteDecision {
     $banner = $Context.Banner
     $scriptsRoot = $Context.ScriptsRoot
     $repositoryRoot = $Context.RepositoryRoot
-    # GetNewClosure binds the runner to a new dynamic module that sees only
-    # the global scope, while menu.ps1 loads these functions in a script scope
-    # below it: the runner carries the ones it calls as variables.
+    # GetNewClosure binds the runner to a new dynamic module that sees only the global scope, while menu.ps1 loads these functions in a script scope below it: the runner carries the ones it calls as variables.
     $invokeExecution = ${function:Invoke-LauncherExecution}
     $toExecutionView = ${function:ConvertTo-LauncherExecutionView}
     return [pscustomobject]@{
         Kind = 'Execute'
         Mode = $Mode
         View = ConvertTo-LauncherExecutionView -Record $record -Banner $banner
-        # The core calls the runner with a paint callback that takes a View;
-        # the runner answers with the final View.
         Runner = {
             param([scriptblock]$Paint)
-            # GetNewClosure copies the local scope only, so the inner
-            # closure gets its own copy of what the outer one captured.
             $paintBanner = $banner
             $paintView = $toExecutionView
             $publish = { param($current) & $Paint (& $paintView -Record $current -Banner $paintBanner) }.GetNewClosure()
@@ -88,8 +78,6 @@ function Resolve-LauncherIntent {
                     View = ConvertTo-LauncherLogsView -Register $Context.Logs -Banner $Context.Banner -OwnerActionMenuId $SourceView.ViewId
                 }
             }
-            # A run reopened from the Logs sits under the root menu, where the
-            # Logs live, whatever folder menu started it.
             $record = Get-LauncherLogsRecord -Register $Context.Logs -Sequence ([int]$sequenceProperty.Value)
             return [pscustomobject]@{
                 Kind = 'OpenView'
@@ -105,9 +93,6 @@ function Resolve-LauncherIntent {
     }
 
     if ($Request.IntentKind -eq 'Action') {
-        # An Action with a confirmation sentence opens its Confirmation step
-        # first; the step's Danger choice then replaces it with the Execution,
-        # so Back after the run returns to the owning menu.
         if ($SourceView.Kind -eq 'ActionMenu') {
             if ($Request.Payload.Confirmation) {
                 return [pscustomobject]@{

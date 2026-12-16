@@ -1,5 +1,3 @@
-# Windows terminal host: capability probing, reversible session, and physical input.
-
 $script:TerminalHostBridgeAvailable = $false
 
 function Test-TerminalWindows {
@@ -372,12 +370,10 @@ function Clear-TerminalHostInput {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$State)
 
-    # KeyAvailable discards the non-key records it peeks, so wheel and
-    # resize events queued during a run go with the keys.
+    # KeyAvailable discards the non-key records it peeks, so wheel and resize events queued during a run go with the keys.
     try {
         while ([Console]::KeyAvailable) { [void][Console]::ReadKey($true) }
     } catch {
-        # A host without a readable input buffer has nothing to clear.
     }
 }
 

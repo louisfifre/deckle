@@ -1,6 +1,3 @@
-# Script Header reader: comment-based help, param block and #Requires, through
-# the PowerShell parser only, so reading a script never executes it.
-
 $script:HelpKeywordPattern = '^\s*(<#|#)?\s*\.(SYNOPSIS|DESCRIPTION|NOTES|PARAMETER|EXAMPLE|INPUTS|OUTPUTS|LINK|COMPONENT|ROLE|FUNCTIONALITY)\b'
 
 function ConvertTo-HelpSentence {
@@ -52,8 +49,6 @@ function Get-ScriptParameters {
             }
         }
 
-        # An expression default such as (Join-Path ...) cannot be evaluated
-        # without running code, so it never marks a default Variant.
         $hasDefault = $null -ne $parameterAst.DefaultValue
         $hasConstantDefault = $false
         $defaultValue = $null
@@ -121,7 +116,6 @@ function Get-VoidedHeaderReason {
         break
     }
 
-    # A function declared just after the block takes the help for itself.
     for ($index = $helpIndex + 1; $index -lt $Tokens.Count; $index++) {
         $next = $Tokens[$index]
         $nextKind = [string]$next.Kind
@@ -142,8 +136,6 @@ function ConvertTo-HeaderAction {
     if ([string]::IsNullOrWhiteSpace($label)) {
         return [pscustomobject]@{ Action = $null; Error = 'action line has an empty label' }
     }
-    # A label written `Row / cell` places the Action as one cell of a named
-    # row, which the Actions of several scripts of one folder may share.
     $row = $null
     $cell = $label
     $separator = $label.IndexOf(' / ', [StringComparison]::Ordinal)
@@ -203,8 +195,7 @@ function Read-ScriptHeader {
         ParseErrors = @()
     }
 
-    # ReadAllText decodes BOM-less UTF-8 correctly on every engine, which the
-    # parser's own file reader does not guarantee under Windows PowerShell.
+    # ReadAllText decodes BOM-less UTF-8 correctly on every engine, which the parser's own file reader does not guarantee under Windows PowerShell.
     $text = [System.IO.File]::ReadAllText($fullPath)
     $tokens = $null
     $errors = $null
@@ -277,8 +268,6 @@ function Read-ScriptHeader {
         }
     }
 
-    # Only a scalar [ValidateSet] is a Variant axis; an array-typed one is a
-    # multi-value Filter that Preparation owns.
     $axes = @($parameters | Where-Object { $null -ne $_.ValidateSet -and -not $_.IsArray })
     if ($axes.Count -gt 1) {
         $invalid.Add("two scalar [ValidateSet] parameters: $(($axes | ForEach-Object Name) -join ', ')")
@@ -293,8 +282,6 @@ function Read-ScriptHeader {
         })
     }
 
-    # A Variant row already belongs to its Action; a cell of a named row
-    # cannot carry Variants of its own.
     if ($header.Variants.Count -gt 0 -and @($actions | Where-Object { $null -ne $_.Row }).Count -gt 0) {
         $invalid.Add('an action with Variants cannot name a row')
     }

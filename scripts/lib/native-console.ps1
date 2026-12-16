@@ -1,5 +1,3 @@
-# Native process invocation that preserves each output line for launcher history.
-
 . (Join-Path $PSScriptRoot 'script-output.ps1')
 
 function Write-CapturedProcessLine {

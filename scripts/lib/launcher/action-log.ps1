@@ -1,5 +1,3 @@
-# Stateful normalization of PowerShell and native action output.
-
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'script-output.ps1')
 
 function Get-ActionLogRole {
@@ -21,7 +19,6 @@ function Get-ActionLogRole {
             if ($hostColor -eq (Get-OutputColor -Role $role)) { return $role }
         }
     } catch {
-        # Compatibility output from a host without console colors has no role.
     }
     return $null
 }
@@ -90,7 +87,6 @@ function Get-ActionLogColor {
             $hostColor = [ConsoleColor]$InputObject.MessageData.ForegroundColor
             if ($hostColor -ne [Console]::ForegroundColor) { return $hostColor }
         } catch {
-            # A host without console colors leaves body output uncolored.
         }
     }
 

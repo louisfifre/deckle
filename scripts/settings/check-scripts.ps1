@@ -46,9 +46,6 @@ if (-not (Test-Path -LiteralPath $ScriptsRoot -PathType Container)) {
     throw "No scripts folder under '$RepoRoot'."
 }
 
-# The entry, the library and the tests are not offered by the menu and
-# follow their own rules (menu.ps1 is 5.1-readable, the tests break Headers
-# on purpose).
 $ExemptFolders = @('lib', 'tests') | ForEach-Object { Join-Path $ScriptsRoot $_ }
 $ExemptFiles = @('menu.ps1') | ForEach-Object { Join-Path $ScriptsRoot $_ }
 
@@ -65,8 +62,6 @@ function Test-ExemptPath {
 }
 
 function Get-ScriptConventionFaults {
-    # The rules a Header cannot tell: they read the file's bytes and its
-    # parameter block.
     param([Parameter(Mandatory)][string]$Path)
 
     $faults = [System.Collections.Generic.List[string]]::new()
