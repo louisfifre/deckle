@@ -31,6 +31,31 @@ public sealed class MicrophoneLevelFeedTests
         Assert.Equal(0, capture.FrameSubscribers);
     }
 
+    // The microphone test keeps the last seconds heard: a caller that asks for
+    // the samples gets each frame, and none once Stop returns.
+    [Fact]
+    public void AFrameSinkReceivesTheSamplesUntilStopReturns()
+    {
+        var frames = new ConcurrentQueue<float[]>();
+        var capture = new FakeCapture(holdDevice: true);
+        var feed = new MicrophoneLevelFeed(
+            createCapture: () => capture,
+            host: () => new VoiceLevelMeterHost("", VoiceLevel),
+            onLevel: _ => { },
+            onFailed: _ => { },
+            onFrame: frame => frames.Enqueue(frame.Samples.ToArray()));
+
+        feed.Start();
+        Assert.True(capture.Recording.Wait(Wait, TestContext.Current.CancellationToken));
+        capture.RaiseFrame([0.1f, 0.2f]);
+        feed.Stop();
+        capture.RaiseFrame([0.3f]);
+        capture.ReleaseDevice();
+
+        Assert.Equal(1, capture.FrameSubscribers);
+        Assert.Equal(new[] { 0.1f, 0.2f }, Assert.Single(frames));
+    }
+
     [Fact]
     public void EachLevelReachesTheSinkUntilStopReturns()
     {
@@ -205,12 +230,21 @@ public sealed class MicrophoneLevelFeedTests
     {
         private readonly ManualResetEventSlim _deviceHeld = new(initialState: !holdDevice);
         private int _frameSubscribers;
+        private Action<CaptureFrame>? _frame;
 
         public event Action<float>? AudioLevel;
         public event Action<CaptureFrame>? Frame
         {
-            add => Interlocked.Increment(ref _frameSubscribers);
-            remove => Interlocked.Decrement(ref _frameSubscribers);
+            add
+            {
+                Interlocked.Increment(ref _frameSubscribers);
+                _frame += value;
+            }
+            remove
+            {
+                Interlocked.Decrement(ref _frameSubscribers);
+                _frame -= value;
+            }
         }
         public event Action? CaptureStarted { add { } remove { } }
         public event Action? LowAudioDetected { add { } remove { } }
@@ -225,6 +259,7 @@ public sealed class MicrophoneLevelFeedTests
         public bool EndsByItself { get; set; }
 
         public void Raise(float rms) => AudioLevel?.Invoke(rms);
+        public void RaiseFrame(float[] samples) => _frame?.Invoke(new CaptureFrame(samples, 0f));
         public void ReleaseDevice() => _deviceHeld.Set();
 
         public ProbeResult Probe(string endpointId) => new(true, MicErrorKind.None, 0);

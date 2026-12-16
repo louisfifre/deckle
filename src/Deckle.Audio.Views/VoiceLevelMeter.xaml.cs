@@ -16,7 +16,7 @@ namespace Deckle.Audio.Views;
 // detector's exit) marked, and the entry level above it when the detector's
 // entry margin is positive (with the default 0 they coincide), so the user sets the
 // level by eye against their own voice and room. The meter shows and never
-// writes: nothing is recorded, and Listen is page state, not a setting.
+// writes: nothing is saved, and Listen is page state, not a setting.
 //
 // Under the track, a slider on the meter's own scale writes the voice level,
 // the same value as the field in the card's header row (2026-11-07 review,
@@ -36,13 +36,20 @@ namespace Deckle.Audio.Views;
 // edited (the ViewModel's VoiceLevelDbfs); the capture is not restarted for it.
 // A change of microphone while listening does restart it, on the new device.
 //
+// Listen is also the page's microphone test: while it listens the meter keeps
+// the last ListeningTester.TakeSeconds heard (RecentAudio, fed each 50 ms
+// frame), and when it stops it hands them to the ViewModel as the take, which
+// gives the verdict and is what Play back plays.
+//
 // Listen does not stay on behind the person's back: it turns itself off after
 // ListenTimeout, when the window is hidden or minimized, when the page is left,
-// and when the page's microphone check or listening test needs the device.
+// and when Play back needs the take.
 //
 // Threading. The capture thread (MicrophoneLevelFeed) delivers each packet's
-// level to OnPulse (the bar) and each 50 ms frame's RMS to OnLevel (the
-// detector and the peak), both under _levelLock; the UI thread replaces the
+// level to OnPulse (the bar), each 50 ms frame's RMS to OnLevel (the detector
+// and the peak) and its samples to OnFrame (the take), all under _levelLock;
+// the UI thread takes the take under the same lock once the feed is stopped,
+// and replaces the
 // detector under the same lock when the level changes. The paint runs on
 // CompositionTarget.Rendering, once per frame the compositor draws, only while
 // listening: it reads the latest values under the lock, so the bar is at most
@@ -86,6 +93,7 @@ public sealed partial class VoiceLevelMeter : UserControl
     private double? _barDbfs;
     private bool _voiced;
     private double _framePeakDbfs = double.NegativeInfinity;
+    private readonly RecentAudio _heard = new(ListeningTester.TakeSamples);
 
     // UI thread only.
     private readonly Queue<(double AtSeconds, double Dbfs)> _recent = new();
@@ -112,7 +120,8 @@ public sealed partial class VoiceLevelMeter : UserControl
             onLevel: OnLevel,
             onFailed: OnFeedFailed,
             onPulse: OnPulse,
-            onSource: OnFeedSource);
+            onSource: OnFeedSource,
+            onFrame: OnFrame);
         _listenTimer.Tick += (_, _) => OnListenTimedOut();
         Loaded += (_, _) => WatchHostVisibility();
         Unloaded += (_, _) =>
@@ -220,9 +229,10 @@ public sealed partial class VoiceLevelMeter : UserControl
         }
     }
 
-    // Closes the microphone and clears the meter. Called on Unloaded, by the
-    // page when it is navigated away from or needs the microphone, when the
-    // window is hidden, on the idle timeout, and when the capture ends.
+    // Closes the microphone, hands what it heard to the ViewModel as the take,
+    // and clears the meter. Called on Unloaded, by the page when it is
+    // navigated away from or Play back needs the take, when the window is
+    // hidden, on the idle timeout, and when the capture ends.
     // The feed is stopped before the run moves on: a failure sink, which runs
     // under the feed's lock, then either read the old run number (and is
     // dropped on the UI thread) or never runs.
@@ -230,11 +240,18 @@ public sealed partial class VoiceLevelMeter : UserControl
     {
         _feed.Stop();
         Interlocked.Increment(ref _run);
+        float[] take;
+        lock (_levelLock) take = _heard.ToArray();
         StopPainting();
         _listenTimer.Stop();
         ListenToggle.IsChecked = false;
         Block.IsLive = false;
         ClearLive();
+        if (_viewModel is { IsListening: true } viewModel)
+        {
+            viewModel.TakeListened(take);
+            viewModel.IsListening = false;
+        }
     }
 
     private void ListenToggle_Click(object sender, RoutedEventArgs e)
@@ -257,6 +274,7 @@ public sealed partial class VoiceLevelMeter : UserControl
         Block.IsLive = true;
         StartPainting();
         _listenTimer.Start();
+        if (_viewModel is not null) _viewModel.IsListening = true;
     }
 
     private void StartPainting()
@@ -381,6 +399,12 @@ public sealed partial class VoiceLevelMeter : UserControl
             _voiced = _detector.Push(rms);
             if (dbfs > _framePeakDbfs) _framePeakDbfs = dbfs;
         }
+    }
+
+    // Each 50 ms frame's samples: the take.
+    private void OnFrame(CaptureFrame frame)
+    {
+        lock (_levelLock) _heard.Append(frame.Samples.Span);
     }
 
     // Each device packet: the bar.
@@ -547,6 +571,7 @@ public sealed partial class VoiceLevelMeter : UserControl
             _voiced = false;
             _framePeakDbfs = double.NegativeInfinity;
             _detector.Reset();
+            _heard.Clear();
         }
         _peakDbfs = double.NegativeInfinity;
         _peakHeldSince = 0;

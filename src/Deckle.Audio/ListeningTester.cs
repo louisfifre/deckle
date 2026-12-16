@@ -6,48 +6,25 @@ namespace Deckle.Audio;
 
 // ── ListeningTester ────────────────────────────────────────────────────────
 //
-// Drives the Recording-page listening test: records a short take from the
-// microphone, then plays a render of it on the default output device. Thin on
-// purpose, like MicLevelTester: the capture is the existing MicrophoneCapture,
-// the render is the pure ListeningTake, the output is SpeakerOutput; this only
-// wires them and owns the threading.
+// Plays back the Microphone page's microphone test: the last seconds the voice
+// meter heard (RecentAudio, TakeSeconds long), rendered by the pure
+// ListeningTake, on the default output device through SpeakerOutput. This only
+// owns the threading: one CancellationTokenSource swapped under a lock, so a
+// new play cancels the clip in flight.
 //
-// Capture follows MicLevelTester: a fresh MicrophoneCapture per take and a
-// throwaway host whose duration cap IS the take length, so the capture stops
-// itself. Playback keeps one CancellationTokenSource swapped
-// under a lock, so a new play (or a new take) cancels the clip in flight.
-//
-// No log of its own: MicrophoneCapture and SpeakerOutput log the take and the
-// playback on the Deckle-Audio provider, and TakeHost's RecordingPurpose tells
-// the take apart from a dictation there.
+// No log of its own: SpeakerOutput logs the playback on the Deckle-Audio
+// provider.
 public sealed class ListeningTester : IDisposable
 {
     // One spoken sentence: long enough for the compressor's 150 ms release to
-    // be audible, short enough not to feel like a chore.
+    // be audible, short enough to be played back at once.
     public const int TakeSeconds = 6;
+
+    public const int TakeSamples = TakeSeconds * (int)TranscriptionPreprocessor.SampleRate;
 
     private readonly object _lock = new();
     private CancellationTokenSource? _playCts;
     private bool _disposed;
-
-    // Records a take of TakeSeconds from `endpointId` (empty: the system
-    // default). Returns null when the
-    // microphone failed or captured nothing. Stops any playback first, so the
-    // speakers are not heard in the take.
-    public async Task<ListeningTake?> RecordAsync(string endpointId, CancellationToken ct = default)
-    {
-        StopPlayback();
-
-        using var capture = new MicrophoneCapture();
-        var host = new TakeHost(endpointId, TakeSeconds);
-
-        // Record blocks for TakeSeconds (its duration cap) or until ct fires.
-        CaptureResult result = await Task.Run(() => capture.Record(host, ct), ct).ConfigureAwait(false);
-
-        if (result.Outcome == CaptureOutcome.MicError || result.Pcm.Length == 0) return null;
-
-        return new ListeningTake(result.Pcm);
-    }
 
     // Plays `samples` (16 kHz mono) on the default render device and completes
     // when the clip ends. Cancels the previous play first. Returns false only
@@ -97,16 +74,5 @@ public sealed class ListeningTester : IDisposable
             _playCts?.Dispose();
             _playCts = null;
         }
-    }
-
-    // Throwaway host: the chosen device, a hard cap so the capture stops
-    // itself, and telemetry off — a listening take must not write the
-    // per-recording telemetry event a real dictation does.
-    private sealed class TakeHost(string endpointId, int seconds) : IAudioRecordingHost
-    {
-        public string AudioInputEndpointId => endpointId;
-        public int MaxRecordingDurationSeconds => seconds;
-        public double VoiceLevelDbfs => CaptureSettingsService.Instance.Current.VoiceLevelDbfs;
-        public string RecordingPurpose => "listening_test";
     }
 }
