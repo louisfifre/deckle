@@ -87,6 +87,10 @@ public sealed partial class HudWindow : Window
         NativeMethods.DwmSetWindowAttribute(
             _hwnd, NativeMethods.DWMWA_BORDER_COLOR,
             ref borderColor, sizeof(uint));
+        uint ncPolicy = NativeMethods.DWMNCRP_DISABLED;
+        NativeMethods.DwmSetWindowAttribute(
+            _hwnd, NativeMethods.DWMWA_NCRENDERING_POLICY,
+            ref ncPolicy, sizeof(uint));
 
         var ex = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         NativeMethods.SetWindowLongPtr(
