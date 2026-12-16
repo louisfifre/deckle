@@ -2,11 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Hud;
 
-// A window created, shown or brought forward can land above a visible HUD
-// surface (TopmostIntrusion). Creation is the earliest of the three: WinUI's
-// windows take their place above the topmost band there, still hidden, so a
-// reassert then keeps them below before they ever show. Out-of-context hooks
-// deliver on the thread that creates the guard, which must pump messages.
 public sealed class TopmostGuard : IDisposable
 {
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;

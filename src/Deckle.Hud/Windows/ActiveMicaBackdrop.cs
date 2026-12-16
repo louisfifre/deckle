@@ -9,8 +9,7 @@ public sealed class ActiveMicaBackdrop : SystemBackdrop
 {
     private MicaController? _controller;
     private readonly SystemBackdropConfiguration _configuration = new() { IsInputActive = true };
-    // Held so WinUI's later configuration callback receives the target: once
-    // nothing holds its wrapper, it passes null and the theme copy throws.
+    // Held so WinUI's configuration callback gets the target: once nothing holds its wrapper it passes null and the theme copy throws.
     private ICompositionSupportsSystemBackdrop? _target;
     private XamlRoot? _xamlRoot;
 

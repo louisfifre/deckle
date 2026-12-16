@@ -88,7 +88,6 @@ public sealed partial class HudWindow : Window
             _hwnd, NativeMethods.DWMWA_BORDER_COLOR,
             ref borderColor, sizeof(uint));
 
-        // SetLayeredWindowAttributes needs WS_EX_LAYERED; WS_EX_TOOLWINDOW keeps the window out of Alt+Tab.
         var ex = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         NativeMethods.SetWindowLongPtr(
             _hwnd, NativeMethods.GWL_EXSTYLE,
