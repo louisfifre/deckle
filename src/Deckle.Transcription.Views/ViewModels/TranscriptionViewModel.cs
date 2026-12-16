@@ -22,6 +22,7 @@ public partial class TranscriptionViewModel : ObservableObject
 
         ModelsDirectory = "";
         var engine = new EngineSettings();
+        ParakeetModelDirectory = engine.ParakeetModelDirectory;
         ParakeetEncoder = engine.ParakeetEncoder;
         UseGpu = engine.UseGpu;
         StreamingEnabled = false;
@@ -61,6 +62,7 @@ public partial class TranscriptionViewModel : ObservableObject
         {
             var s = TranscriptionSettingsService.Instance.Current;
             ModelsDirectory = s.ModelsDirectory;
+            ParakeetModelDirectory = s.Engine.ParakeetModelDirectory;
             ParakeetEncoder = s.Engine.ParakeetEncoder;
             UseGpu = s.Engine.UseGpu;
             VadThreshold = s.Streaming.SpeechTrim.Threshold;
@@ -93,6 +95,7 @@ public partial class TranscriptionViewModel : ObservableObject
         var s = TranscriptionSettingsService.Instance.Current;
 
         s.ModelsDirectory = ModelsDirectory;
+        s.Engine.ParakeetModelDirectory = ParakeetModelDirectory;
         s.Engine.ParakeetEncoder = ParakeetEncoder;
         s.Engine.UseGpu = UseGpu;
 

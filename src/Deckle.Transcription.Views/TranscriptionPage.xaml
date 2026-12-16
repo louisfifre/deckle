@@ -99,9 +99,10 @@
                 </catalog:SettingsSection>
 
                 <!-- ── Model ──────────────────────────────────────────────────
-                     Encoder precision, Models folder, GPU acceleration. No
-                     section reset: the three hosts are separate composers, so
-                     no single dirtiness could gate one. -->
+                     Encoder precision, Models folder, Speech model folder and
+                     its Model files state, GPU acceleration. No section reset:
+                     the hosts are separate composers, so no single dirtiness
+                     could gate one. -->
                 <catalog:SettingsSection x:Uid="TranscriptionPageModelEngineSection">
                 <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
 
@@ -115,6 +116,9 @@
                      with FolderPickerMode.Editable and the AppPaths fallback
                      carried in PathArgs. -->
                 <StackPanel x:Name="ModelsDirectoryHost"
+                            Spacing="{StaticResource SettingsCardSpacing}" />
+
+                <StackPanel x:Name="ParakeetFolderHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
                 <!-- GPU acceleration — composed. The lone toggle (and its per-card

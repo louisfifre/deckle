@@ -24,10 +24,11 @@ public sealed partial class TranscriptionPage : Page
     private bool _initializing;
 
     // Values at page load that require a restart. The footer only appears
-    // when the current value differs from the snapshot: the encoder precision
-    // is read at each model load, and the GPU switch at the next load too, so
-    // the same footer carries both.
+    // when the current value differs from the snapshot: the model folder and
+    // the encoder precision are read at each model load, and the GPU switch at
+    // the next load too, so the same footer carries all three.
     private bool _startupUseGpu;
+    private string _startupParakeetFolder = "";
     private ParakeetEncoderPrecision _startupParakeetEncoder;
 
     public TranscriptionPage()
@@ -122,6 +123,7 @@ public sealed partial class TranscriptionPage : Page
 
         ComposeRegion(EncoderPrecisionHost, ViewModel.EncoderPrecisionSettings);
         ComposeRegion(ModelsDirectoryHost, ViewModel.ModelsDirectorySettingsManifest);
+        ComposeRegion(ParakeetFolderHost, ViewModel.ParakeetFolderSettings);
         ComposeRegion(UseGpuHost, ViewModel.UseGpuSettingsManifest);
 
         ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _silenceGuardComposers);
@@ -185,6 +187,7 @@ public sealed partial class TranscriptionPage : Page
         _initializing = true;
         ViewModel.Load();
         _startupUseGpu = ViewModel.UseGpu;
+        _startupParakeetFolder = ViewModel.ParakeetModelDirectory;
         _startupParakeetEncoder = ViewModel.ParakeetEncoder;
         _initializing = false;
         UpdateRestartState();
@@ -219,6 +222,7 @@ public sealed partial class TranscriptionPage : Page
         switch (e.PropertyName)
         {
             case nameof(TranscriptionViewModel.UseGpu):
+            case nameof(TranscriptionViewModel.ParakeetModelDirectory):
             case nameof(TranscriptionViewModel.ParakeetEncoder):
                 UpdateRestartState();
                 break;
@@ -275,13 +279,14 @@ public sealed partial class TranscriptionPage : Page
 
     // ── Restart state — highlight + footer ─────────────────────────────────
     //
-    // The encoder precision and the GPU switch require a restart. When their
-    // current value differs from the startup snapshot, the footer appears
-    // (pattern Windows Terminal).
+    // The model folder, the encoder precision and the GPU switch require a
+    // restart. When their current value differs from the startup snapshot, the
+    // footer appears (pattern Windows Terminal).
 
     private void UpdateRestartState()
     {
         bool dirty = ViewModel.UseGpu != _startupUseGpu
+                  || ViewModel.ParakeetModelDirectory != _startupParakeetFolder
                   || ViewModel.ParakeetEncoder != _startupParakeetEncoder;
         RestartFooter.Visibility = dirty
             ? Visibility.Visible : Visibility.Collapsed;
@@ -301,6 +306,7 @@ public sealed partial class TranscriptionPage : Page
         {
             // Revert the VM properties to the startup snapshot.
             ViewModel.UseGpu = _startupUseGpu;
+            ViewModel.ParakeetModelDirectory = _startupParakeetFolder;
             ViewModel.ParakeetEncoder = _startupParakeetEncoder;
         }
         finally

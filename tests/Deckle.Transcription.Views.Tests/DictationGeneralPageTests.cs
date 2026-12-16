@@ -23,6 +23,7 @@ public class DictationGeneralPageTests
             .Concat(vm.RecordingLimitSettings)
             .Concat(vm.EncoderPrecisionSettings)
             .Concat(vm.ModelsDirectorySettingsManifest)
+            .Concat(vm.ParakeetFolderSettings)
             .Concat(vm.UseGpuSettingsManifest)
             .Select(d => d.LabelKey);
     }
@@ -75,6 +76,27 @@ public class DictationGeneralPageTests
         string[] keywords = Entry("RecordingLimitCard").Keywords.ToArray();
         foreach (string word in new[] { "cut off", "stop", "length", "time", "minutes", "recording", "limit" })
             Assert.Contains(word, keywords);
+    }
+
+    [Fact]
+    public void TheSpeechModelFolderIsItsOwnFolderSettingWithItsFilesState()
+    {
+        var vm = new TranscriptionViewModel();
+        SettingDescriptor[] cards = vm.ParakeetFolderSettings.ToArray();
+        Dictionary<string, string> resw = ReadResw();
+
+        Assert.Equal(["TranscriptionParakeetFolderCard", "TranscriptionParakeetFilesCard"], cards.Select(c => c.LabelKey));
+        Assert.Equal(SettingKind.Path, cards[0].Kind);
+        Assert.True(((PathArgs)cards[0].Args!).ShowValue);
+        Assert.Equal(vm.ParakeetModelDirectory, cards[0].GetValue());
+        Assert.Equal(SettingKind.Editor, cards[1].Kind);
+        Assert.Null(cards[1].Default);
+        Assert.Equal("Speech model folder", resw["TranscriptionParakeetFolderCard.Header"]);
+        Assert.Equal("Where the speech model's files are. Leave empty to use the models folder.",
+            resw["TranscriptionParakeetFolderCard.Description"]);
+        Assert.Contains("parakeet", Entry("TranscriptionParakeetFolderCard").Keywords);
+        Assert.Contains("speech model", Entry("TranscriptionParakeetFolderCard").Keywords);
+        Assert.Contains("folder", Entry("TranscriptionParakeetFolderCard").Keywords);
     }
 
     [Fact]
