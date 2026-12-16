@@ -44,7 +44,7 @@ public partial class TranscriptionViewModel
         NewLexiconWord = string.Empty;
         if (merged.Count == LexiconWords.Count) return;
 
-        LexiconWords.Add(new LexiconWordRow(merged[^1], OnLexiconWordRemoved));
+        LexiconWords.Add(new LexiconWordRow(merged[^1], null, OnLexiconWordRemoved, OnLexiconHeardAsChanged));
         PushToSettings();
     }
 
@@ -54,12 +54,18 @@ public partial class TranscriptionViewModel
         PushToSettings();
     }
 
+    private void OnLexiconHeardAsChanged(LexiconWordRow row)
+    {
+        if (_isSyncing) return;
+        PushToSettings();
+    }
+
     private void LoadLexicon(TranscriptionSettings s)
     {
         LexiconSettings lexicon = s.Lexicon ?? new LexiconSettings();
         LexiconWords.Clear();
         foreach (string word in LexiconTerms.Merge(lexicon.Terms))
-            LexiconWords.Add(new LexiconWordRow(word, OnLexiconWordRemoved));
+            LexiconWords.Add(new LexiconWordRow(word, lexicon.HeardForms?.GetValueOrDefault(word), OnLexiconWordRemoved, OnLexiconHeardAsChanged));
         LexiconBoostEnabled = lexicon.BoostEnabled;
     }
 
@@ -67,6 +73,10 @@ public partial class TranscriptionViewModel
     {
         s.Lexicon ??= new LexiconSettings();
         s.Lexicon.Terms = [.. LexiconWords.Select(row => row.Word)];
+        s.Lexicon.HeardForms = LexiconWords
+            .Select(row => (row.Word, Forms: row.HeardForms))
+            .Where(entry => entry.Forms.Count > 0)
+            .ToDictionary(entry => entry.Word, entry => entry.Forms);
         s.Lexicon.BoostEnabled = LexiconBoostEnabled;
     }
 }

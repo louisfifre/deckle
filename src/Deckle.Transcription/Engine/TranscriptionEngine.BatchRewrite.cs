@@ -51,11 +51,13 @@ public sealed partial class TranscriptionEngine
         return new UtteranceSubscription(this, handler, () => rewriter.BatchReturned -= onReturned);
     }
 
-    private FinalizeRewrite ApplyPassageRewrite(
-        string delivered, DictationBatchRewriter rewriter, RewriteProfile profile, int blockChars)
+    private static FinalizeRewrite ApplyPassageRewrite(
+        string delivered,
+        DictationBatchRewriter rewriter,
+        RewriteProfile profile,
+        int blockChars,
+        Func<string, bool> copy)
     {
-        RaiseStatus(StatusPhase.Rewriting, Loc.Format("Status_Rewriting_Format", profile.Name));
-
         rewriter.Use(profile, blockChars);
         DictationBatchResult result = rewriter.Assemble();
 
@@ -64,7 +66,7 @@ public sealed partial class TranscriptionEngine
             && !string.IsNullOrWhiteSpace(result.Text)
             && result.Text != delivered)
         {
-            if (CopyToClipboard(result.Text)) finalText = result.Text;
+            if (copy(result.Text)) finalText = result.Text;
         }
 
         return new FinalizeRewrite(

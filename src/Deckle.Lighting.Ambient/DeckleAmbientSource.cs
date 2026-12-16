@@ -83,4 +83,7 @@ public sealed partial class DeckleAmbientSource : DeckleEventSource
     public const int EvtPreviewScanStopped              = 109;
     public const int EvtPreviewScanSkipped              = 110;
     public const int EvtCaptureRateChosen               = 111;
+    public const int EvtTuningProfileSaved              = 112;
+    public const int EvtTuningProfileApplied            = 113;
+    public const int EvtTuningProfileDeleted            = 114;
 }
