@@ -97,6 +97,22 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal("The parameter is incorrect.", ev.Payload?[2]);
     }
 
+    [Fact]
+    public void SurfaceCoveredRepairedNamesTheWindowAboveWithoutDetailedLogs()
+    {
+        OperationalLogAdmission.Configure(static _ => false);
+        using var listener = new TestEventListener("Deckle-Hud");
+
+        DeckleHudSource.Log.SurfaceCoveredRepaired("hud", "DeckleFolders", "InputSiteWindowClass");
+
+        var ev = Assert.Single(listener.Events);
+        Assert.Equal(DeckleHudSource.EvtSurfaceCoveredRepaired, ev.EventId);
+        Assert.Equal(EventLevel.Warning, ev.Level);
+        Assert.Equal("hud", ev.Payload?[0]);
+        Assert.Equal("DeckleFolders", ev.Payload?[1]);
+        Assert.Equal("InputSiteWindowClass", ev.Payload?[2]);
+    }
+
     // The event is written by default, without the detailed logs.
     [Fact]
     public void HudFirstFramePresentedIsWrittenWithoutDetailedLogs()
