@@ -437,7 +437,7 @@
     <value>Encoder precision</value>
   </data>
   <data name="TranscriptionParakeetEncoderCard.Description" xml:space="preserve">
-    <value>FP16 halves the memory but can cost accuracy on French.</value>
+    <value>FP16 uses half the memory of FP32.</value>
   </data>
   <data name="TranscriptionParakeetEncoderFp32.Content" xml:space="preserve">
     <value>FP32</value>
