@@ -42,7 +42,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="local:LexiconWordRow">
-                        <controls:SettingsCard Header="{x:Bind Word}">
+                        <controls:SettingsExpander Header="{x:Bind Word}"
+                                                   Description="{x:Bind HeardAsSummary, Mode=OneWay}">
                             <Button x:Uid="LexiconRemoveButton"
                                     Style="{StaticResource SubtleButtonStyle}"
                                     AutomationProperties.Name="{x:Bind RemoveAutomationName}"
@@ -50,7 +51,15 @@
                                 <FontIcon Glyph="{StaticResource Icon.Delete}"
                                           FontSize="16" />
                             </Button>
-                        </controls:SettingsCard>
+                            <controls:SettingsExpander.Items>
+                                <controls:SettingsCard x:Uid="LexiconHeardAsCard">
+                                    <TextBox x:Uid="LexiconHeardAsBox"
+                                             MinWidth="280"
+                                             AutomationProperties.Name="{x:Bind HeardAsAutomationName}"
+                                             Text="{x:Bind HeardAs, Mode=TwoWay}" />
+                                </controls:SettingsCard>
+                            </controls:SettingsExpander.Items>
+                        </controls:SettingsExpander>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

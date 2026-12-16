@@ -73,7 +73,7 @@ public sealed partial class ParakeetBackend
         var decoder = new TdtGreedyDecoder(model.Joint, model.Vocabulary.BlankId, boost: lexicon?.Boost);
         IReadOnlyList<AudioChunk> chunks = LongAudioChunker.Split(pcmSamples.Span);
 
-        int chunksDone = 0, totalFrames = 0, totalTokens = 0, boostedTokens = 0, sinkFailures = 0;
+        int chunksDone = 0, totalFrames = 0, totalTokens = 0, boostedTokens = 0, sinkFailures = 0, heardReplacements = 0;
         long encodeMs = 0, decodeMs = 0;
         bool aborted = false;
         string step = "encode";
@@ -122,7 +122,7 @@ public sealed partial class ParakeetBackend
                     long offsetCs = (long)chunk.Offset * 100 / LongAudioChunker.SampleRate;
                     foreach (TranscriptionSegment built in SegmentBuilder.Build(decoded, offsetCs))
                     {
-                        TranscriptionSegment segment = lexicon is null ? built : built with { Text = lexicon.Recaser.Apply(built.Text) };
+                        TranscriptionSegment segment = lexicon is null ? built : built with { Text = lexicon.Apply(built.Text, ref heardReplacements) };
                         segments.Add(segment);
                         DeliverSegment(segment, segmentSink, ref sinkFailures);
                         if (detail) LogSegment(segments.Count, segment, timelineOffsetSec);
@@ -171,6 +171,7 @@ public sealed partial class ParakeetBackend
             segments.Count > 0 ? segments[^1].T1Cs / 100.0 : 0.0,
             audioSec,
             aborted);
+        if (lexicon is { HeardForms.IsEmpty: false }) DeckleWhispSource.Log.LexiconFormsReplaced(heardReplacements);
         DeckleParakeetSource.Log.TranscribeSummary(
             audioSec, chunks.Count, chunksDone, totalFrames, totalTokens, segments.Count, encodeMs, decodeMs, aborted, boostedTokens);
 

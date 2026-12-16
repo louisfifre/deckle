@@ -15,6 +15,8 @@ public sealed class LexiconSettings
 {
     public List<string> Terms { get; set; } = [];
 
+    public Dictionary<string, List<string>> HeardForms { get; set; } = [];
+
     public bool BoostEnabled { get; set; } = true;
 }
 
