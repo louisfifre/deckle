@@ -1,5 +1,3 @@
-# Semantic Preparation descriptors and their cross-revision invariants.
-
 function New-TerminalSelectionOption {
     [CmdletBinding()]
     param(

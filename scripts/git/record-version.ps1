@@ -10,19 +10,13 @@
 
 [CmdletBinding()]
 param(
-    # Which part of the latest version grows. The first version of a
-    # repository is 0.1.0 whatever the bump.
     [ValidateSet('patch', 'minor', 'major')]
     [string]$Bump = 'patch',
 
-    # Root of the repository to work on; without it, the repository that
-    # holds this script.
     [string]$Target,
 
-    # Create the tag. Without it the script only shows what it would do.
     [switch]$Apply,
 
-    # Also push the new tag to origin.
     [switch]$Push
 )
 
@@ -51,8 +45,6 @@ trap {
     throw
 }
 
-# major resets minor and patch, minor resets patch: the usual reading of a
-# semantic version.
 function Get-NextVersion {
     param(
         [string]$Current,
@@ -78,14 +70,11 @@ if (-not (Test-GitReference -Root $RepoRoot -Reference 'HEAD^{commit}')) {
     throw 'The repository has no commit yet. Make a commit before recording a version.'
 }
 
-# Untracked files are left out: a stray file cannot change what the tag names.
 $dirty = @(Invoke-Git -Root $RepoRoot -Arguments @('status', '--porcelain', '--untracked-files=no') -Failure 'git could not read the state of the tracked files.')
 if ($dirty.Count -gt 0) {
     throw "The tracked tree has uncommitted changes; commit or stash them first:`n$($dirty -join "`n")"
 }
 
-# A commit carries one version. The version reader throws when there is none,
-# which is the case this script wants; any other error is a real failure.
 $carried = $null
 try {
     $carried = Get-RepositoryVersion -Path $RepoRoot
@@ -94,7 +83,6 @@ try {
 }
 if ($carried) { throw "HEAD already carries v$carried. Make a new commit before recording another version." }
 
-# Checked before the tag exists, so a missing remote never leaves a tag behind.
 if ($Push -and @(Invoke-Git -Root $RepoRoot -Arguments @('remote') -Failure 'git could not list the remotes.') -notcontains 'origin') {
     throw "-Push needs a remote named origin, and this repository has none. Add one with 'git remote add origin <url>'."
 }
@@ -141,8 +129,6 @@ if ($Push) {
         $pushed = 'yes'
         Write-WorkflowResult -Output $output -Message "Pushed $tag to origin"
     } catch {
-        # The tag exists locally: report a partial result, not a failure that
-        # would suggest nothing happened.
         Write-ActionSummary `
             -Workflow $Workflow `
             -Result Partial `

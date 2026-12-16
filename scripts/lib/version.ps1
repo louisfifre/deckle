@@ -1,14 +1,6 @@
-# Repository version read from git, the one source of versions.
-#
-# A version is an annotated tag `vX.Y.Z` on a commit. Nothing falls back: a
-# commit without such a tag has no version, and the caller says what to do.
-# Every reader of the version goes through these functions, so a later
-# change of source control touches one file.
-
 function ConvertTo-SemanticVersion {
     param([Parameter(Mandatory)][string]$Text)
 
-    # [version] sorts numerically where a string sort would put v0.10 before v0.9.
     $value = $Text.TrimStart('v')
     if ($value -notmatch '^\d+\.\d+\.\d+$') { return $null }
     return [version]$value

@@ -1,19 +1,4 @@
 # update-inventory.ps1 - Regenerate scripts/INVENTORY.md.
-#
-# Lists every tracked script under scripts/ with its sentence, its actions and
-# its parameters, read from its Header by the same reader as the menu, so a
-# shell or an agent learns which script answers its need from one short file
-# instead of opening each script. A script without a Header still appears,
-# described by its first comment line, because agents call such scripts too
-# (a build wrapper with a mandatory parameter, for one). lib/ and tests/ are
-# left out: they are not run on their own.
-#
-# Serves the pre-commit hook and direct runs, like update-tree.ps1. The
-# preview reports whether the file would change and writes nothing. No
-# timestamp, so an unchanged set of scripts regenerates a byte-identical file.
-#
-# Kept out of the launcher menu on purpose, with a plain comment instead of a
-# Header: the pre-commit hook regenerates the inventory at every commit.
 
 [CmdletBinding()]
 param(
@@ -55,8 +40,6 @@ function Resolve-TargetRoot {
     return [IO.Path]::GetFullPath(([string]$top).Trim())
 }
 
-# The index, not the disk: inside the pre-commit hook it already holds a new
-# script about to be committed, and it never holds a stray local file.
 function Get-TrackedScripts {
     param([Parameter(Mandatory)][string]$Root)
 
@@ -67,8 +50,6 @@ function Get-TrackedScripts {
     $kept = @($paths | Where-Object {
         $_ -and $_ -notmatch '^scripts/(lib|tests)/' -and (Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf)
     })
-    # Folder first, then name, so each folder is one block; ordinal keys keep
-    # the order identical on every machine.
     $keys = [string[]]@($kept | ForEach-Object {
         $slash = $_.LastIndexOf('/')
         $_.Substring(0, $slash) + "`u{0001}" + $_.Substring($slash + 1)
@@ -78,8 +59,6 @@ function Get-TrackedScripts {
     return $sorted
 }
 
-# The first sentence is enough to choose a script; the rest stays in the
-# script for whoever opens it, which keeps the inventory short.
 function Get-FirstSentence {
     param([AllowNull()][string]$Text)
 
@@ -90,13 +69,9 @@ function Get-FirstSentence {
     return $text
 }
 
-# A script without a Header opens, by convention, with `# name.ps1 - sentence`.
 function Get-LeadingCommentSentence {
     param([Parameter(Mandatory)][string]$Path)
 
-    # The first comment paragraph, joined, since a sentence wraps over lines.
-    # A line holding the file name alone is a title, not a sentence: the
-    # paragraph starts after it.
     $paragraph = [System.Collections.Generic.List[string]]::new()
     foreach ($line in [IO.File]::ReadLines($Path)) {
         $trimmed = $line.Trim()
@@ -163,8 +138,6 @@ function Format-ScriptEntry {
         }
         $lines.Add("  - Actions: $($parts -join ' · ')")
     }
-    # The Variants are the values of the script's one ValidateSet parameter,
-    # the only set the Header reader keeps.
     $variantValues = [string[]]@($header.Variants | ForEach-Object { $_.Value })
     $parameters = @($header.Parameters)
     if ($parameters.Count -gt 0) {

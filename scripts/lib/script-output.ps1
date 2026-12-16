@@ -1,5 +1,3 @@
-# Semantic presentation for script output.
-
 $script:OutputRoleColors = @{
     Body     = $null
     Category = [ConsoleColor]::Magenta

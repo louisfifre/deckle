@@ -5,3 +5,4 @@ windows-user-path | tests/Deckle.Hosting.Tests/SelfCheckTests.cs | SOMEONE | inv
 windows-user-path | tests/Deckle.Core.Tests/AppIdentityTests.cs | someone | invented test value, describes no real machine or account
 windows-user-path | .push-guard-allow | someone | the line above names the value it accepts
 windows-user-path | .push-guard-allow | SOMEONE | the line above names the value it accepts
+generic-secret | scripts/.deckle-scripts/manifest.json | 0ad25722cc352a47bc7d27c30be0140e8ef46b590fc7f31685e9e6b4347011e1 | sha256 of the installed key-value-lines.ps1, a checksum and not a secret

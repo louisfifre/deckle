@@ -1,5 +1,3 @@
-# script-discovery.psm1 - Public facade for reading a scripts folder into a catalog.
-
 Set-StrictMode -Version 2.0
 
 $ModuleRoot = $PSScriptRoot

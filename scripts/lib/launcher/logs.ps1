@@ -1,6 +1,3 @@
-# The Logs of one launcher session: every Execution since it started, kept
-# in memory, listed as a plain View, each run reopening at its Journal.
-
 function New-LauncherLogsRegister {
     return [pscustomobject]@{
         PSTypeName = 'DeckleScripts.Launcher.LogsRegister'

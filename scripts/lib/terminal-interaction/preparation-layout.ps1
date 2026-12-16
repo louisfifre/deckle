@@ -1,5 +1,3 @@
-# Pure layout of Preparation Selectors, scope, review, and confirmation.
-
 function Get-TerminalPreparationGrid {
     param(
         [Parameter(Mandatory)][PSTypeName('DeckleScripts.TerminalInteraction.Selector')][object[]]$Selectors,

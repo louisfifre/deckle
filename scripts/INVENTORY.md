@@ -140,7 +140,7 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
 - `setup/build-portaudio.ps1` — **Build PortAudio.** Rebuilds the portaudio.dll that Deckle.Audio ships, from the pinned PortAudio commit, with the WASAPI host API only, and writes it with its license and provenance into src/Deckle.Audio/Native/win-x64.
   - Actions: PortAudio / build
   - Parameters: -WorkDir <string>
-- `setup/install-hooks.ps1` — **Install git hooks.** Installs the repository's git hooks from their versioned sources and registers the TREE.md merge driver.
+- `setup/install-hooks.ps1` — **Install git hooks.** Installs the repository's git hooks from their versioned sources.
   - Actions: Git hooks / preview · Git hooks / install `-Apply`
   - Parameters: -Target <string>, -Apply, -Hooks <string[]>
 - `setup/scaffold.ps1` — **Scaffold repository files.** Creates the standard folders and files a repository starts with, and never overwrites what exists: whatever is already there is kept as it is.
@@ -150,6 +150,4 @@ Run one with `pwsh -NoProfile -File scripts/<path> [arguments]`. An action names
   - Actions: Runtime assets / set up
   - Parameters: -DataRoot <string>, -Force
 - `setup/update-inventory.ps1` — Regenerate scripts/INVENTORY.md. (not in the menu)
-  - Parameters: -Target <string>, -Apply
-- `setup/update-tree.ps1` — Regenerate TREE.md. (not in the menu)
   - Parameters: -Target <string>, -Apply
