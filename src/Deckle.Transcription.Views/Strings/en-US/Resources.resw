@@ -491,13 +491,10 @@
   <data name="TranscriptionPageHeader.Description" xml:space="preserve">
     <value>How you dictate, and how Deckle transcribes it.</value>
   </data>
-  <!-- The developer-only section at the foot of Dictation > General: the
-       silence and noise filtering alone, once the Streaming page. -->
+  <!-- The first section of Dictation > General: the cut lengths with their
+       timeline, then the silence and noise filtering (developer mode only). -->
   <data name="TranscriptionPageSegmentationSection.Title" xml:space="preserve">
     <value>Segmentation</value>
-  </data>
-  <data name="TranscriptionPageSegmentationSection.Caption" xml:space="preserve">
-    <value>Voice detection, shown in developer mode only.</value>
   </data>
   <!-- The maximum recording length, hosted in "While you speak" (composed
        group: switch + length field), stored in the capture settings. -->
@@ -514,7 +511,7 @@
     <value>Model and engine</value>
   </data>
   <!-- The one fold of the guards against text from silence and noise, on the
-       Segmentation section of Dictation > General (TranscriptionViewModel.SilenceGuardSettings, 2026-11-07 review,
+       Segmentation section of Dictation > General, developer mode only (TranscriptionViewModel.SilenceGuardSettings, 2026-11-07 review,
        change 6): named for what it spares the person, not for its detectors. -->
   <data name="TranscriptionSilenceGuardsFold.Header" xml:space="preserve">
     <value>Silence and noise filtering</value>

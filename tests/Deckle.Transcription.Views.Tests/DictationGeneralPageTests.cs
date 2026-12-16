@@ -12,13 +12,13 @@ namespace Deckle.Transcription.Views.Tests;
 [Trait("Category", "unit")]
 public class DictationGeneralPageTests
 {
-    // The manifests TranscriptionPage composes in the sections that are always
-    // shown, in page order.
+    // The manifests TranscriptionPage composes where they are always shown, in
+    // page order.
     private static IEnumerable<string> ShownCards()
     {
         var vm = new TranscriptionViewModel();
-        return vm.StreamingSwitch
-            .Concat(vm.CutSettings)
+        return vm.CutSettings
+            .Concat(vm.StreamingSwitch)
             .Concat(vm.BehaviourSettings)
             .Concat(vm.RecordingLimitSettings)
             .Concat(vm.SpeechEngineSettings)
@@ -27,8 +27,8 @@ public class DictationGeneralPageTests
             .Select(d => d.LabelKey);
     }
 
-    // The Segmentation section: developer mode only, so never searched.
-    private static IEnumerable<string> SegmentationCards()
+    // The silence and noise filtering fold: developer mode only, so never searched.
+    private static IEnumerable<string> SilenceGuardCards()
     {
         var vm = new TranscriptionViewModel();
         return vm.SilenceGuardSettings.Select(d => d.LabelKey);
@@ -43,14 +43,14 @@ public class DictationGeneralPageTests
     }
 
     [Fact]
-    public void TheSegmentationCardsAreInNoSearchList()
+    public void TheSilenceGuardCardsAreInNoSearchList()
     {
         string[] searched = SettingsSearch.Entries
             .Concat(SettingsSearch.LexiconEntries)
             .Select(e => e.LabelKey)
             .ToArray();
 
-        foreach (string card in SegmentationCards())
+        foreach (string card in SilenceGuardCards())
             Assert.DoesNotContain(card, searched);
         Assert.DoesNotContain("TranscriptionSilenceGuardsFold", searched);
     }
@@ -106,9 +106,7 @@ public class DictationGeneralPageTests
         Assert.Equal("How you dictate, and how Deckle transcribes it.", resw["TranscriptionPageHeader.Description"]);
         Assert.Equal("While you speak", resw["TranscriptionPageWhileYouSpeakSection.Title"]);
         Assert.Equal("Segmentation", resw["TranscriptionPageSegmentationSection.Title"]);
-        Assert.Equal(
-            "Voice detection, shown in developer mode only.",
-            resw["TranscriptionPageSegmentationSection.Caption"]);
+        Assert.False(resw.ContainsKey("TranscriptionPageSegmentationSection.Caption"));
     }
 
     [Fact]

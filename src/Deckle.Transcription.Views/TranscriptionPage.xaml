@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:catalog="using:Deckle.Catalog"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:local="using:Deckle.Transcription.Views">
 
     <Grid Background="Transparent"
@@ -40,17 +41,49 @@
                     </InfoBar.ActionButton>
                 </InfoBar>
 
+                <!-- ── Segmentation ─────────────────────────────────────────────
+                     One panel, the timeline on top and the two cut lengths it
+                     draws under it (TranscriptionViewModel.CutSettings), so the
+                     drawing and its values read as one thing, the Rewriting
+                     page's dictation panel pattern; the composed cards give up
+                     their frame in the code-behind (FrameCutCards). Then the
+                     silence and noise filtering fold, shown in developer mode
+                     only (SilenceGuardSettings). The section's reset spans what
+                     it shows. -->
+                <catalog:SettingsSection x:Name="SegmentationSection"
+                                         x:Uid="TranscriptionPageSegmentationSection"
+                                         HasReset="True"
+                                         ResetRequested="ResetSegmentation_Click">
+                    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{ThemeResource ControlCornerRadius}">
+                            <StackPanel>
+                                <controls:SettingsCard ContentAlignment="Vertical"
+                                                       HorizontalContentAlignment="Stretch"
+                                                       Background="Transparent"
+                                                       BorderThickness="0">
+                                    <local:CutTimeline CutSilenceMs="{x:Bind ViewModel.CutSilenceMs, Mode=OneWay}"
+                                                       ParagraphPauseMs="{x:Bind ViewModel.ParagraphPauseMs, Mode=OneWay}" />
+                                </controls:SettingsCard>
+                                <StackPanel x:Name="CutHost" />
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="SilenceGuardsHost"
+                                    Spacing="{StaticResource SettingsCardSpacing}"
+                                    Visibility="Collapsed" />
+                    </StackPanel>
+                </catalog:SettingsSection>
+
                 <!-- ── While you speak ──────────────────────────────────────────
-                     What happens during a take, in order: the streaming switch
-                     (composed, first and outside every reset: on or off is the
-                     person's choice, not a value), the two cut lengths
-                     (composed from TranscriptionViewModel.CutSettings) with the
-                     timeline that draws them, the overlay fold (the on-screen
-                     HUD, composed from BehaviourSettings) and the maximum
-                     recording length (composed from RecordingLimitSettings,
-                     stored in the capture settings). The section's reset spans
-                     the cut lengths, the overlay and the length, gated
-                     active-when-dirty. -->
+                     The streaming switch (composed, first and outside every
+                     reset: on or off is the person's choice, not a value), the
+                     overlay fold (the on-screen HUD, composed from
+                     BehaviourSettings) and the maximum recording length
+                     (composed from RecordingLimitSettings, stored in the capture
+                     settings). The section's reset spans the overlay and the
+                     length, gated active-when-dirty. -->
                 <catalog:SettingsSection x:Name="WhileYouSpeakSection"
                                          x:Uid="TranscriptionPageWhileYouSpeakSection"
                                          HasReset="True"
@@ -58,10 +91,6 @@
                     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
                         <StackPanel x:Name="StreamingSwitchHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
-                        <StackPanel x:Name="CutHost"
-                                    Spacing="{StaticResource SettingsCardSpacing}" />
-                        <local:CutTimeline CutSilenceMs="{x:Bind ViewModel.CutSilenceMs, Mode=OneWay}"
-                                           ParagraphPauseMs="{x:Bind ViewModel.ParagraphPauseMs, Mode=OneWay}" />
                         <StackPanel x:Name="BehaviourHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
                         <StackPanel x:Name="RecordingLimitHost"
@@ -104,19 +133,6 @@
                 <StackPanel x:Name="UseGpuHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
                 </StackPanel>
-                </catalog:SettingsSection>
-
-                <!-- ── Segmentation ─────────────────────────────────────────────
-                     Developer mode only: the page shows it when it is navigated
-                     to with developer mode on, and Reset all counts its values
-                     only then. The Silero fold alone, which applies to every
-                     recording, whatever the streaming switch says.
-                     TranscriptionViewModel.SilenceGuardSettings. -->
-                <catalog:SettingsSection x:Name="SegmentationSection"
-                                         x:Uid="TranscriptionPageSegmentationSection"
-                                         Visibility="Collapsed">
-                    <StackPanel x:Name="SilenceGuardsHost"
-                                Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
                 <!-- The lexicon lives on its own page, LexiconPage, and the
