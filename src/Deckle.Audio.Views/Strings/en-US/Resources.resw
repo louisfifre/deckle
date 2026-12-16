@@ -163,6 +163,9 @@
   <data name="RecordingVoiceLevelCard.Header" xml:space="preserve">
     <value>Voice level</value>
   </data>
+  <data name="RecordingVoiceLevelCard.Description" xml:space="preserve">
+    <value>Sound above this level counts as voice, for the HUD outline and the no-voice warning.</value>
+  </data>
 
   <!-- Voice meter, the instrument inside the voice-level card (VoiceLevelMeter,
        x:Uid on the toggle, the slider, the readouts and the voice-level

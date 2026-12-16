@@ -51,6 +51,7 @@ public sealed class DeckleHudSource : DeckleEventSource
     public const int EvtBackdropThemeCopyFailed   = 30;
     public const int EvtThemeMissRepaired         = 31;
     public const int EvtThemeMissPersisted        = 32;
+    public const int EvtSurfaceCoveredRepaired    = 33;
 
     // Callers test this before any measurement made only for the log.
     [NonEvent]
@@ -219,6 +220,15 @@ public sealed class DeckleHudSource : DeckleEventSource
     public void ThemeMissPersisted(string surface, string expected, string root_theme, string material_theme)
     {
         if (IsEnabled()) WriteEvent(EvtThemeMissPersisted, surface, expected, root_theme, material_theme);
+    }
+
+    [Event(EvtSurfaceCoveredRepaired,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A window landed above a visible HUD surface and the surface was put back on top\nsurface={0} | above_process={1} | above_class={2}")]
+    public void SurfaceCoveredRepaired(string surface, string above_process, string above_class)
+    {
+        if (IsEnabled()) WriteEvent(EvtSurfaceCoveredRepaired, surface, above_process, above_class);
     }
 
     // ─── State machine transitions ──────────────────────────────────────

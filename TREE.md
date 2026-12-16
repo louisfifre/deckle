@@ -4367,6 +4367,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TrayIconBugNotes.md
 │   │   ├── TrayIconFallbackObservabilityTests.cs
 │   │   ├── TrayIconRegistrationTests.cs
+│   │   ├── TrayIconTipTests.cs
 │   │   ├── TrayMarkTests.cs
 │   │   └── WindowIconTests.cs
 │   ├── Deckle.Shell.TrayMenu.Tests/
