@@ -113,8 +113,6 @@ public static class SettingsSearch
             Keywords = ["parakeet", "speech model", "files", "missing", "vocab"],
         },
 
-        // "Keep my dictations" — the Recordings section's fold; the WAV opt-in and
-        // its content radio ride under it as composed children.
         new SettingSearchEntry
         {
             LabelKey = "GeneralCorpusExpander",

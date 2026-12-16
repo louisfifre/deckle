@@ -2,7 +2,6 @@ namespace Deckle.Audio;
 
 internal static class LevelEnvelope
 {
-    // The capture's usual device packet, the step of the live bar.
     public const int WindowSamples = (int)(TranscriptionPreprocessor.SampleRate / 100);
 
     public const double WindowSeconds = WindowSamples / TranscriptionPreprocessor.SampleRate;

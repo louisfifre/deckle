@@ -130,10 +130,6 @@
                 </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- ── Recordings ───────────────────────────────────────────────
-                     The dictation's dataset consents (text corpus, audio
-                     corpus), composed from TranscriptionTelemetryViewModel.
-                     The section's reset turns them off. -->
                 <catalog:SettingsSection x:Name="RecordingsSection"
                                          x:Uid="TranscriptionPageRecordingsSection"
                                          HasReset="True"
