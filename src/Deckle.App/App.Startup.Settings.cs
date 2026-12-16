@@ -74,18 +74,6 @@ public partial class App
         // here: whether the model folder holds every file the engine needs.
         Settings.SettingsHost.IsSpeechProvisioned = ParakeetModelPresent;
 
-        // Same reason for the state of the model folder: the layout lives in the
-        // Parakeet child module, which only the App references.
-        Settings.SettingsHost.InspectParakeetModelFolder = configured =>
-        {
-            string modelsDirectory = TranscriptionSettingsService.Instance.ResolveModelsDirectory();
-            var files = Deckle.Transcription.Parakeet.ParakeetModelFiles.Resolve(configured, modelsDirectory);
-            return new Settings.ParakeetModelFolderState(
-                files.Directory,
-                Deckle.Transcription.Parakeet.ParakeetModelCatalog.IsPresent(
-                    configured, modelsDirectory, TranscriptionSettingsService.Instance.Current.Engine.ParakeetEncoder),
-                files.HasFp16Encoder);
-        };
 
         WireUpdaterHooks();
 

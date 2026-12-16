@@ -98,23 +98,14 @@
                     </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- ── Transcription ───────────────────────────────────────── -->
-                <!--
-                    Order : Speech engine → Models folder → GPU acceleration.
-                    The two cards with a chevron lead, since a chevron sits
-                    above the plain cards: the engine fold, then the models
-                    folder, a folder fold (a standalone Path renders as one).
-                    The GPU switch closes the section because it requires a
-                    restart. No section reset: the three hosts are separate
-                    composers, so no single dirtiness could gate one.
-                -->
+                <!-- ── Model ──────────────────────────────────────────────────
+                     Encoder precision, Models folder, GPU acceleration. No
+                     section reset: the three hosts are separate composers, so
+                     no single dirtiness could gate one. -->
                 <catalog:SettingsSection x:Uid="TranscriptionPageModelEngineSection">
                 <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
 
-                <!-- Speech engine — composed. The fold holds what the engine
-                     reads: its model folder with the state of the files, and the
-                     encoder precision. -->
-                <StackPanel x:Name="SpeechEngineHost"
+                <StackPanel x:Name="EncoderPrecisionHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
                 <!-- Models folder — composed. The folder fold (its title and

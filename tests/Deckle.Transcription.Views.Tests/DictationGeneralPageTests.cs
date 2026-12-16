@@ -21,7 +21,7 @@ public class DictationGeneralPageTests
             .Concat(vm.StreamingSwitch)
             .Concat(vm.BehaviourSettings)
             .Concat(vm.RecordingLimitSettings)
-            .Concat(vm.SpeechEngineSettings)
+            .Concat(vm.EncoderPrecisionSettings)
             .Concat(vm.ModelsDirectorySettingsManifest)
             .Concat(vm.UseGpuSettingsManifest)
             .Select(d => d.LabelKey);
