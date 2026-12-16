@@ -54,8 +54,6 @@ function Resolve-TargetRoot {
     return [IO.Path]::GetFullPath(([string]$top).Trim())
 }
 
-# The licenses are validated here rather than with [ValidateSet]: a scalar
-# [ValidateSet] would turn into menu Variants, and the menu offers none.
 function Resolve-LicenseChoice {
     param([string]$Value)
 
@@ -84,8 +82,6 @@ function Read-Template {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw "Template '$TemplateName' is missing from '$(Join-Path $LibDir 'templates')'."
     }
-    # Templates are stored with whatever line ending the checkout gave them;
-    # the files they create always start with LF and let .gitattributes decide.
     return [IO.File]::ReadAllText($path) -replace "`r`n", "`n"
 }
 
@@ -118,8 +114,6 @@ $templateFiles = [ordered]@{
 if ($licenseChoice -eq 'MIT') { $templateFiles['LICENSE'] = 'LICENSE-MIT' }
 if ($licenseChoice -eq 'GPL-3.0') { $templateFiles['LICENSE'] = 'LICENSE-GPL-3.0' }
 
-# Read every template and settle every value before anything is written, so a
-# missing template or holder stops the run with the repository untouched.
 $contents = @{}
 $holderValue = $Holder
 foreach ($file in $templateFiles.Keys) {

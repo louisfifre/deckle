@@ -1,5 +1,3 @@
-# Shared layout for visible navigation controls and paging chrome.
-
 function Get-TerminalNavigationGrid {
     param(
         [Parameter(Mandatory)][PSTypeName('DeckleScripts.TerminalInteraction.ActionMenuView')][object]$OwnerActionMenu,
