@@ -64,6 +64,12 @@
                                HorizontalAlignment="Right" />
                 </Grid>
 
+                <TextBlock x:Name="RawBarCaption"
+                           x:Uid="RecordingVoiceMeterRawBarCaption"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Visibility="Collapsed" />
+
                 <Canvas x:Name="MeterCanvas"
                         Height="20"
                         HorizontalAlignment="Stretch"
@@ -120,6 +126,29 @@
                           StrokeDashArray="2,2"
                           Stroke="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Canvas>
+
+                <StackPanel x:Name="ProcessedBar"
+                            Spacing="4"
+                            Visibility="Collapsed">
+                    <TextBlock x:Uid="RecordingVoiceMeterProcessedBarCaption"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Canvas Height="12">
+                        <Rectangle x:Name="ProcessedTrackRect"
+                                   Height="12"
+                                   RadiusX="2"
+                                   RadiusY="2"
+                                   Fill="{ThemeResource ControlAltFillColorTertiaryBrush}"
+                                   Stroke="{ThemeResource CardStrokeColorDefaultBrush}"
+                                   StrokeThickness="1" />
+                        <Rectangle x:Name="ProcessedFillRect"
+                                   Height="12"
+                                   Width="0"
+                                   RadiusX="2"
+                                   RadiusY="2"
+                                   Fill="{ThemeResource ControlStrongFillColorDefaultBrush}" />
+                    </Canvas>
+                </StackPanel>
 
                 <!-- The voice level as a gesture, on the meter's own scale: its
                      thumb is the mark above, so dragging it shows at once what
