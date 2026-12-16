@@ -1,5 +1,3 @@
-# Semantic descriptors consumed by the interaction core and renderer.
-
 function New-TerminalTarget {
     [CmdletBinding()]
     param(
@@ -70,11 +68,8 @@ function New-TerminalActionRow {
 function New-TerminalSection {
     [CmdletBinding()]
     param(
-        # An empty label declares an untitled group: its items render without a title line.
         [Parameter(Mandatory)][AllowNull()][AllowEmptyString()][string]$Label,
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Items,
-        # Targets stacked at the right end of the Section's last lines, top to
-        # bottom, such as Logs above Quit; the grid reserves nothing for them.
         [object[]]$Trailing = @()
     )
 
@@ -211,7 +206,6 @@ function New-TerminalExecutionView {
         [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Banner,
         [string]$Context,
         [Parameter(Mandatory)][ValidateSet('Running', 'Completed', 'Failed')][string]$State,
-        # A run that has not written anything yet has an empty Journal.
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$JournalLines,
         [Parameter(Mandatory)][object[]]$TrackingSteps,
         [string]$Result,

@@ -1,5 +1,3 @@
-# Persistent Header layout and command-indication prioritization.
-
 function Get-TerminalHeaderCommands {
     param(
         [Parameter(Mandatory)][object]$View,
@@ -91,7 +89,6 @@ function Select-TerminalHeaderCommands {
         [Parameter(Mandatory)][int]$Width
     )
 
-    # Commands enter by priority while they fit, then show in display order.
     $selected = [System.Collections.Generic.List[object]]::new()
     $length = 0
     foreach ($command in @($Commands | Sort-Object Priority, DisplayOrder)) {
@@ -137,10 +134,6 @@ function Add-TerminalHeader {
     $right = [Math]::Max($left, $Frame.Width - 2)
     $contentWidth = [Math]::Max(1, $right - $left)
 
-    # The logo opens the frame when the terminal affords it: it is drawn in
-    # Unicode block glyphs, needs the width of its widest line, and must
-    # leave the body a dozen lines under the two Header lines. A short,
-    # narrow or ASCII-only terminal keeps the Header to its title and rule.
     $logoLines = @($Logo | Where-Object { -not [string]::IsNullOrEmpty($_) })
     $logoWidth = 0
     foreach ($logoLine in $logoLines) { $logoWidth = [Math]::Max($logoWidth, $logoLine.Length) }
@@ -155,10 +148,6 @@ function Add-TerminalHeader {
         }
         [void](Add-TerminalFrameLine -Frame $Frame)
     }
-    # One title line, the rule right under it: the banner, then the View's
-    # place as a breadcrumb after a chevron, and the commands at the end of the
-    # line. Commands keep the room the banner leaves them, by priority; the
-    # breadcrumb takes what remains and shortens, the Header never grows.
     $banner = Limit-TerminalText -Text $View.Banner -Width $contentWidth
     $commandWidth = [Math]::Max(0, $right - ($left + $banner.Length + 4))
     $commands = @(Get-TerminalHeaderCommands -View $View -SupportsUnicode $SupportsUnicode)

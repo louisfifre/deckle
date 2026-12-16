@@ -1,27 +1,14 @@
-# launcher.ps1 - The repository's terminal menu, under PowerShell 7.
-#
-# menu.ps1 is the only entry: it relaunches this file under pwsh when the
-# shell is Windows PowerShell. Interactive by default; -List and -Run serve
-# an agent or a shell, -Snapshot serves tests and inspection.
-
 [CmdletBinding(DefaultParameterSetName = 'Interactive')]
 param(
-    # Print every Action of the catalog, one per line: id, label, script,
-    # arguments, variants. Nothing runs.
     [Parameter(ParameterSetName = 'List')][switch]$List,
-    # Run one Action by its id (first column of -List) without the menu and
-    # print its Journal; the exit code says how it ended.
     [Parameter(ParameterSetName = 'Run', Mandatory)][string]$Run,
     [Parameter(ParameterSetName = 'Run')][string]$Variant,
-    # Print one deterministic frame instead of starting the host.
     [Parameter(ParameterSetName = 'Snapshot', Mandatory)]
     [ValidateSet('Menu', 'Level', 'Confirmation', 'Execution', 'Logs')][string]$Snapshot,
-    # The folder path of the Level snapshot, as the catalog names it.
     [Parameter(ParameterSetName = 'Snapshot')][string]$LevelPath = '',
     [Parameter(ParameterSetName = 'Snapshot')][ValidateRange(20, 240)][int]$Width = 100,
     [Parameter(ParameterSetName = 'Snapshot')][ValidateRange(8, 100)][int]$Height = 30,
     [Parameter(ParameterSetName = 'HostSmokeTest')][switch]$HostSmokeTest,
-    # The scripts folder to serve; the repository root is asked to git.
     [string]$ScriptsRoot
 )
 
@@ -40,10 +27,7 @@ Import-Module (Join-Path $LibDir 'script-discovery.psm1') -Force
 function Get-LauncherRepositoryRoot {
     param([Parameter(Mandatory)][string]$Path)
 
-    # The nearest ancestor holding a .git entry is the repository root: a
-    # directory in a checkout, a file in a worktree or a submodule. Reading
-    # it costs nothing, where asking git takes a tenth of a second at every
-    # opening of the menu.
+    # The nearest ancestor holding a .git entry is the repository root: a directory in a checkout, a file in a worktree or a submodule.
     $directory = [IO.DirectoryInfo]$Path
     while ($null -ne $directory) {
         if (Test-Path -LiteralPath (Join-Path $directory.FullName '.git')) { return $directory.FullName }
@@ -55,9 +39,6 @@ function Get-LauncherRepositoryRoot {
 function Get-LauncherRepositoryName {
     param([Parameter(Mandatory)][string]$Root)
 
-    # A worktree is named after its subject, not after the repository: its
-    # .git file points into the main checkout's .git/worktrees, and the
-    # repository's folder is the one that holds that .git.
     $gitEntry = Join-Path $Root '.git'
     if (Test-Path -LiteralPath $gitEntry -PathType Leaf) {
         $pointer = ([IO.File]::ReadAllText($gitEntry)).Trim()
@@ -70,11 +51,7 @@ function Get-LauncherRepositoryName {
 
 $RepositoryRoot = Get-LauncherRepositoryRoot -Path $ScriptsRoot
 $Banner = Get-LauncherRepositoryName -Root $RepositoryRoot
-# The logo opens every frame when the terminal has room for it: the name of
-# the repository the menu serves, in block letters, above the Banner line.
 $Logo = ConvertTo-LauncherLogo -Text $Banner
-# The library and the tests never enter the menu; a manifest folder starts
-# with a dot and is skipped by discovery itself.
 $Catalog = Get-ScriptCatalog -Path $ScriptsRoot -ExcludeFolder @('lib', 'tests')
 $Context = New-LauncherContext -Catalog $Catalog -Banner $Banner -RepositoryRoot $RepositoryRoot -ScriptsRoot $ScriptsRoot
 
@@ -95,7 +72,11 @@ if ($List) {
     foreach ($target in @(Get-LauncherActionTargets -Level $Catalog)) {
         $payload = $target.Payload
         $variants = if ($payload.Variant) { $payload.Variant } else { '' }
-        [Console]::WriteLine(($payload.ActionId, $payload.Label, $payload.ScriptRelativePath, $payload.Arguments, $variants) -join "`t")
+        # The role and the confirmation sentence close the row, so that a
+        # caller that runs an Action outside the menu can ask before a danger.
+        $role = if ($payload.Danger) { 'danger' } else { '' }
+        $confirmation = if ($payload.Confirmation) { $payload.Confirmation } else { '' }
+        [Console]::WriteLine(($payload.ActionId, $payload.Label, $payload.ScriptRelativePath, $payload.Arguments, $variants, $role, $confirmation) -join "`t")
     }
     return
 }
@@ -103,8 +84,6 @@ if ($List) {
 if ($PSCmdlet.ParameterSetName -eq 'Run') {
     $targets = @(Get-LauncherActionTargets -Level $Catalog | Where-Object { $_.Payload.ActionId -eq $Run })
     if ($targets.Count -eq 0) { throw "No Action '$Run' in the catalog. Use -List to see the ids." }
-    # Without -Variant, an Action with Variants runs its first one, as the
-    # menu preselects it.
     $target = if ($Variant) { @($targets | Where-Object { $_.Payload.Variant -eq $Variant }) } else { @($targets[0]) }
     if ($target.Count -eq 0) { throw "Action '$Run' has no Variant '$Variant'. Use -List to see the variants." }
     $record = New-LauncherExecutionRecord -Action $target[0].Payload -OwnerActionMenuId 'menu.discovered' -Sequence 1
@@ -116,8 +95,6 @@ if ($PSCmdlet.ParameterSetName -eq 'Run') {
 }
 
 function Get-LauncherSampleExecutionRecord {
-    # A fixed Journal, so the Execution layout can be inspected without
-    # running anything.
     $action = [pscustomobject]@{
         ActionId = 'sample.0'; Variant = $null; Label = 'Sample run'; ScriptRelativePath = 'sample.ps1'
         Arguments = ''; VariantParameter = $null; Confirmation = $null
@@ -224,8 +201,6 @@ if ($Snapshot) {
     return
 }
 
-# An update replaces the launcher under its feet; the manifest's stamp
-# tells, and the menu reopens in a fresh process once this one ends.
 $ManifestPath = Join-Path $ScriptsRoot '.deckle-scripts\manifest.json'
 $ManifestStamp = if (Test-Path -LiteralPath $ManifestPath) { (Get-Item -LiteralPath $ManifestPath).LastWriteTimeUtc } else { $null }
 

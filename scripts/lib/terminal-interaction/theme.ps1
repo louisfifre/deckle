@@ -1,9 +1,3 @@
-# Semantic presentation roles mapped to terminal attributes, named in the
-# sixteen console colours only, so the terminal's own scheme gives every role
-# its value and one theme serves light and dark terminals alike. A null colour
-# means the terminal's own default, which the host sends as such: the theme
-# never fills it from the console's reported colours, which Windows Terminal
-# and VS Code give as grey on black whatever the profile shows.
 function Get-TerminalPresentationStyle {
     [CmdletBinding()]
     param(
@@ -33,8 +27,6 @@ function Get-TerminalPresentationStyle {
         }
     }
     if ($State -eq 'Focused') {
-        # The selection: Danger and Error invert to white on dark red, every
-        # other target, Exit included, to black on grey.
         $consequence = $Role -in @('Danger', 'Error')
         return [pscustomobject]@{
             Foreground = if ($consequence) { [ConsoleColor]::White } else { [ConsoleColor]::Black }
@@ -46,11 +38,7 @@ function Get-TerminalPresentationStyle {
         'Banner' { [ConsoleColor]::Blue }
         'Context' { [ConsoleColor]::DarkGray }
         'Section' { [ConsoleColor]::Magenta }
-        # The rule after a Section heading stays muted chrome, below the
-        # heading it extends.
         'SectionSeparator' { [ConsoleColor]::DarkGray }
-        # A plain Action reads as body text, like a Variant; only the label of
-        # an Action Row takes the teal of the launcher's row titles.
         'Action' { $null }
         'ActionLabel' { [ConsoleColor]::Cyan }
         'ActionVariant' { $null }

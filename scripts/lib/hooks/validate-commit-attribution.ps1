@@ -1,12 +1,3 @@
-<#
-.SYNOPSIS
-    Enforce the repository's sole identity and reject agent attribution markers
-.DESCRIPTION
-    Run by the commit-msg hook. Author and committer must both be the identity
-    git resolves for this repository, and the message must carry no attribution
-    marker. It lives in lib/, so the menu never lists it.
-#>
-
 #Requires -Version 7
 
 [CmdletBinding()]
@@ -17,9 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The expected identity is whatever git resolves for the repository, so the
-# rule travels to any repository without a name written into the hook. git
-# runs hooks from the repository root, which is where this reads the config.
+# git runs hooks from the repository root, which is where this reads the config.
 $ExpectedName = (& git config --get user.name) -join ''
 $ExpectedEmail = (& git config --get user.email) -join ''
 if ([string]::IsNullOrWhiteSpace($ExpectedName) -or [string]::IsNullOrWhiteSpace($ExpectedEmail)) {

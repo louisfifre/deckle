@@ -1,23 +1,11 @@
 # mark-release.ps1 - Mark a release.
-#
-# Marks the version of HEAD as published with an annotated tag release/vX.Y.Z
-# on the same commit. HEAD must carry a version tag. Preview by default;
-# -Apply creates the tag. The tag is pushed only with -Push.
-#
-# Kept out of the launcher menu on purpose, with a plain comment instead of a
-# Header: a publication flow marks its release itself, and this script stays
-# the hand-run fallback.
 
 [CmdletBinding()]
 param(
-    # Root of the repository to work on; without it, the repository that
-    # holds this script.
     [string]$Target,
 
-    # Create the tag. Without it the script only shows what it would do.
     [switch]$Apply,
 
-    # Also push the release tag to origin.
     [switch]$Push
 )
 
@@ -54,15 +42,12 @@ if (-not (Test-GitReference -Root $RepoRoot -Reference 'HEAD^{commit}')) {
     throw 'The repository has no commit yet. Make a commit and record a version before marking a release.'
 }
 
-# The version reader owns the error for a commit without a version, and its
-# sentence already says how to record one.
 $version = Get-RepositoryVersion -Path $RepoRoot
 $tag = "release/v$version"
 if (Test-GitReference -Root $RepoRoot -Reference "refs/tags/$tag") {
     throw "The tag $tag already exists: version $version is already marked as released."
 }
 
-# Checked before the tag exists, so a missing remote never leaves a tag behind.
 if ($Push -and @(Invoke-Git -Root $RepoRoot -Arguments @('remote') -Failure 'git could not list the remotes.') -notcontains 'origin') {
     throw "-Push needs a remote named origin, and this repository has none. Add one with 'git remote add origin <url>'."
 }
@@ -99,8 +84,6 @@ if ($Push) {
         $pushed = 'yes'
         Write-WorkflowResult -Output $output -Message "Pushed $tag to origin"
     } catch {
-        # The tag exists locally: report a partial result, not a failure that
-        # would suggest nothing happened.
         Write-ActionSummary `
             -Workflow $Workflow `
             -Result Partial `

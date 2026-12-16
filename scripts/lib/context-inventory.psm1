@@ -22,7 +22,6 @@ function Get-ContextDocumentType {
     if ($RelativePath -match '(^|[\\/])prompts?[\\/]') { return 'Prompt' }
     if ($name -eq 'README.md') { return 'README' }
     if ($name -eq 'CHANGELOG.md') { return 'Changelog' }
-    if ($name -eq 'TREE.md') { return 'Generated index' }
     return 'Project document'
 }
 

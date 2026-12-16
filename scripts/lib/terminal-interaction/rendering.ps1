@@ -1,5 +1,3 @@
-# Frame-plan serialization and terminal drawing operations.
-
 function ConvertTo-TerminalFrameCharacters {
     param([Parameter(Mandatory)][object]$Line)
 
@@ -87,12 +85,7 @@ function Get-TerminalSegmentColors {
     $colorCapability = 'Supported'
     $colorProperty = $HostState.PSObject.Properties['Color']
     if ($null -ne $colorProperty) { $colorCapability = [string]$colorProperty.Value }
-    # A role the theme leaves unnamed stays null here, so the VT painter sends
-    # the terminal's default colour rather than the console's reported one:
-    # Windows Terminal and VS Code report grey on black whatever the profile
-    # shows, so painting the reported pair would lay a dark surface over a
-    # light scheme. Only the legacy painter, which has no notion of a default,
-    # falls back to the colours recorded at start.
+    # A role the theme leaves unnamed stays null so the VT painter sends the terminal's default colour: Windows Terminal and VS Code report grey on black whatever the profile shows.
     return Get-TerminalPresentationStyle `
         -Role $Segment.PresentationRole `
         -State $Segment.State `
@@ -172,8 +165,6 @@ function Get-TerminalColorSequenceCode {
     return $code
 }
 
-# A null console colour is the terminal's own default, SGR 39 or 49, which
-# every VT host paints from its active scheme.
 function Get-TerminalTextAttributeSequence {
     param(
         [AllowNull()][Nullable[ConsoleColor]]$Foreground,
@@ -206,9 +197,6 @@ function ConvertTo-TerminalFrameRuns {
         [Parameter(Mandatory)][ValidateRange(1, 1000000)][int]$PaintWidth
     )
 
-    # One run per stretch of cells owned by the same segment, blanks included,
-    # so a line paints in one left-to-right pass instead of a blank line
-    # followed by its segments. A later segment wins a cell, as in text output.
     $owners = New-Object int[] $PaintWidth
     $characters = New-Object char[] $PaintWidth
     for ($index = 0; $index -lt $PaintWidth; $index++) {
@@ -255,15 +243,10 @@ function Write-TerminalInteractionFrame {
     $paintWidth = [Math]::Max(1, $Frame.Width - 1)
     $changedLines = @(Get-TerminalChangedLineIndexes -Frame $Frame -PreviousFrame $PreviousFrame)
     if ($changedLines.Count -eq 0) { return }
-    # Cells no segment owns are painted as body text, so a whole line goes out
-    # in one consistent pair rather than only its text.
     $surfaceColors = Get-TerminalSegmentColors `
         -Segment ([pscustomobject]@{ PresentationRole = 'Body'; State = 'Normal' }) `
         -HostState $HostState
     $escape = [char]27
-    # The changed lines go out in one write, bracketed as a synchronized
-    # update, so the terminal never shows a half-painted frame, which makes
-    # the Header blink on every redraw.
     $builder = [System.Text.StringBuilder]::new()
     if ($useVirtualTerminal) { [void]$builder.Append("$escape[?2026h") }
     foreach ($lineIndex in $changedLines) {
@@ -290,8 +273,6 @@ function Write-TerminalInteractionFrame {
         }
     }
     if ($useVirtualTerminal) {
-        # Back to the terminal's defaults, so the cells painted after the
-        # frame take the scheme, not the colours recorded at start.
         [void]$builder.Append((Get-TerminalTextAttributeSequence -Foreground $null -Background $null))
         [void]$builder.Append("$escape[?2026l")
         [Console]::Write($builder.ToString())

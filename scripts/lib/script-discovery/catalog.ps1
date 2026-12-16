@@ -1,13 +1,9 @@
-# Catalog builder: one Level per folder, Action Rows grouped by Section,
-# sub-folders as Accesses, and the scripts left out with their reason.
-
 function Get-CatalogRelativePath {
     param(
         [Parameter(Mandatory)][string]$RootPath,
         [Parameter(Mandatory)][string]$Path
     )
 
-    # Every path comes from enumerating beneath the root, so the root is a prefix.
     if ($Path.Length -le $RootPath.Length) { return '' }
     return $Path.Substring($RootPath.Length).TrimStart('\', '/').Replace('\', '/')
 }
@@ -15,8 +11,7 @@ function Get-CatalogRelativePath {
 function Compare-OrderThenLabel {
     param($Left, $Right)
 
-    # A lower rank comes first; then ordered entries, ascending; the rest follow
-    # by label. The original index breaks every tie, which makes List.Sort stable.
+    # A lower rank comes first; then ordered entries, ascending; the rest follow by label. The original index breaks every tie, which makes List.Sort stable.
     if ($Left.Rank -ne $Right.Rank) { return $Left.Rank.CompareTo($Right.Rank) }
     $leftHasOrder = $null -ne $Left.Order
     $rightHasOrder = $null -ne $Right.Order
@@ -102,9 +97,6 @@ function New-CatalogLevel {
         Sections = @()
         Accesses = @()
         Hidden = @()
-        # False for a folder with no described script anywhere beneath it:
-        # it stays in the catalog, so the compliance check still reports its
-        # hidden scripts, but no menu offers it as an Access.
         HasActions = $false
     }
 
@@ -119,8 +111,7 @@ function New-CatalogLevel {
         }
     }
 
-    # Only .ps1 files are candidates; -Filter would also match longer
-    # extensions through 8.3 names, so the extension is compared exactly.
+    # Only .ps1 files are candidates; -Filter would also match longer extensions through 8.3 names, so the extension is compared exactly.
     $scriptFiles = @(Get-ChildItem -LiteralPath $Path -File |
         Where-Object { $_.Extension -ieq '.ps1' } |
         Sort-Object -Property Name)
@@ -141,13 +132,6 @@ function New-CatalogLevel {
         }
         $rows = @(New-CatalogRows -Header $header -RelativePath $relativePath)
         if ($rows.Count -eq 0) { continue }
-        # A Section ranks its rows in three bands: Action Rows with Variants
-        # first, as one unit per script so they stay consecutive; then the
-        # plain Actions and the named rows; then the Danger Actions, and the
-        # named rows made only of Danger cells, last, where a hand does not
-        # reach them by accident. Inside a band the script's order and
-        # synopsis sort, then the action's position, so the actions of one
-        # script keep their declaration order.
         if (@($rows[0].Variants).Count -gt 0) {
             $scriptEntries.Add([pscustomobject]@{ Item = $rows; Order = $header.Order; Label = $header.Label; Rank = 0; Position = 0 })
             continue
@@ -158,9 +142,6 @@ function New-CatalogLevel {
         }
     }
 
-    # The cells that name one row, across the scripts of the folder, become one
-    # unit: sorted inside by their scripts, ranked by the smallest order among
-    # them, so the row stays whole wherever it sorts.
     $namedRows = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
     $units = [System.Collections.Generic.List[object]]::new()
     foreach ($entry in $scriptEntries) {
@@ -217,8 +198,6 @@ function New-CatalogLevel {
     foreach ($section in @(Sort-CatalogEntries -Entries @($namedEntries))) { $sections.Add($section) }
     $level.Sections = @($sections)
 
-    # The exclusions apply to the root's direct children only: a launcher
-    # keeps its library and tests out of the menu, nothing deeper.
     $isRoot = $Path -eq $RootPath
     $accessEntries = foreach ($directory in @(Get-ChildItem -LiteralPath $Path -Directory |
             Where-Object { -not $_.Name.StartsWith('.') } |
@@ -237,8 +216,6 @@ function Get-ScriptCatalog {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Path,
-        # Names of root folders that never enter the catalog, such as the
-        # launcher's own library and tests.
         [string[]]$ExcludeFolder = @()
     )
 

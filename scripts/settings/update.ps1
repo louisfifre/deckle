@@ -25,8 +25,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# In an installed copy this script replaces itself and the library while it
-# runs. That is safe: PowerShell has already parsed the files it executes.
+# In an installed copy this script replaces itself and the library while it runs; that is safe because PowerShell has already parsed the files it executes.
 $LibDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'lib'
 . (Join-Path $LibDir 'action-summary.ps1')
 . (Join-Path $LibDir 'version.ps1')
@@ -52,8 +51,6 @@ function Get-NormalizedPath {
 }
 
 function Get-OwnRepositoryRoot {
-    # Asked to git, not derived from folder names: the installed copy may sit in
-    # a worktree or a submodule.
     $top = @(& git -C $PSScriptRoot rev-parse --show-toplevel 2>$null)
     if ($LASTEXITCODE -ne 0 -or $top.Count -eq 0) {
         throw "This script is not inside a git repository, so the repository to update is unknown. Name it with -Target (and the source with -Source)."
@@ -64,7 +61,6 @@ function Get-OwnRepositoryRoot {
 function Test-WorkingTreeSource {
     param([Parameter(Mandatory)][string]$Path)
 
-    # A bare repository has tags but no files: it is read like a remote.
     $bare = @(& git -C $Path rev-parse --is-bare-repository 2>&1)
     if ($LASTEXITCODE -ne 0) {
         throw "'$Path' is a folder but not a git repository, so it carries no version."
@@ -79,8 +75,7 @@ function Get-SourceVersionTags {
     if ($LASTEXITCODE -ne 0) {
         throw "git could not list the tags of '$Url': $($lines -join ' ')"
     }
-    # The anchored pattern drops the peeled entries (refs/tags/vX.Y.Z^{}) that
-    # an annotated tag adds beside itself.
+    # The anchored pattern drops the peeled entries (refs/tags/vX.Y.Z^{}) that an annotated tag adds beside itself.
     $tags = foreach ($line in $lines) {
         if ([string]$line -match 'refs/tags/(v\d+\.\d+\.\d+)$') {
             [pscustomobject]@{ Tag = $Matches[1]; Version = ConvertTo-SemanticVersion -Text $Matches[1] }
@@ -118,8 +113,6 @@ function Resolve-SourceCheckout {
     $isLocal = Test-Path -LiteralPath $Source -PathType Container
     if ($isLocal -and (Test-WorkingTreeSource -Path $Source)) {
         if ($null -eq $requested) {
-            # No version asked: the working tree is read as it is, so a maintainer
-            # tries a change before tagging it.
             return [pscustomobject]@{ Root = $Source; Version = (Get-RepositoryVersion -Path $Source) }
         }
         $tag = "v$requested"
@@ -159,7 +152,6 @@ function Get-OwnedFiles {
     $paths = [System.Collections.Generic.List[string]]::new()
     $menu = Join-Path $scriptsRoot 'menu.ps1'
     if (Test-Path -LiteralPath $menu -PathType Leaf) { $paths.Add($menu) }
-    # The library and the launcher's own Settings folder ship with every pack choice.
     $folders = @((Join-Path $scriptsRoot 'lib'), (Join-Path $scriptsRoot 'settings')) + @($Packs | ForEach-Object { Join-Path $scriptsRoot $_ })
     foreach ($folder in $folders) {
         if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
@@ -217,8 +209,6 @@ function New-UpdatePlan {
         }
     }
 
-    # What the manifest owns but the selected source no longer offers: a file
-    # removed upstream, or one of a pack that was deselected.
     foreach ($relative in (Sort-OrdinalStrings -Value @($InstalledFiles.Keys))) {
         if ($SourceFiles.Contains($relative)) { continue }
         $targetPath = Get-TargetFilePath -TargetRoot $TargetRoot -Relative $relative
@@ -253,7 +243,6 @@ function Remove-EmptyParentFolders {
         [Parameter(Mandatory)][string]$StopAt
     )
 
-    # A deselected pack leaves its folder empty; the scripts folder itself stays.
     $folder = Split-Path -Parent $FilePath
     while ($folder -and (Get-NormalizedPath -Path $folder) -ne (Get-NormalizedPath -Path $StopAt) -and
         (Test-Path -LiteralPath $folder -PathType Container) -and
@@ -267,8 +256,6 @@ function Join-Names {
     param([string[]]$Value)
     return ($Value -join ', ')
 }
-
-# --- Resolve the target, the source and the packs ---------------------------
 
 $output = New-WorkflowOutput -Category 'update'
 
@@ -287,8 +274,6 @@ $installedFiles = Get-InstallManifestFiles -Manifest $manifest
 if (-not $Source) {
     $Source = if ($manifest -and $manifest.source) { [string]$manifest.source } else { Get-OwnRepositoryRoot }
 }
-# A path is recorded absolute: a relative one would mean something else from
-# the next working directory.
 if (Test-Path -LiteralPath $Source -PathType Container) {
     $Source = Get-NormalizedPath -Path (Resolve-Path -LiteralPath $Source).Path
     if ($Source -ieq $TargetRoot) { throw 'The source and the target are the same repository. Improvements are made in the source and reach other repositories by update.' }
@@ -330,8 +315,6 @@ try {
     Write-WorkflowMessage -Output $output -Message "Installed version: $installedVersion"
     Write-WorkflowMessage -Output $output -Message "Packs: $(Join-Names $selectedPacks)"
 
-    # --- Plan ---------------------------------------------------------------
-
     Write-WorkflowStep -Output $output -Message 'Plan'
     $plan = @(New-UpdatePlan -SourceFiles $sourceFiles -TargetRoot $TargetRoot -InstalledFiles $installedFiles)
     Write-UpdatePlan -Output $output -Plan $plan
@@ -340,7 +323,6 @@ try {
     $modified = @($plan | Where-Object State -eq 'Modified')
     $blocked = $conflicts.Count -gt 0 -or ($modified.Count -gt 0 -and -not $Force)
 
-    # What the manifest holds once the plan is applied.
     $newFiles = [ordered]@{}
     foreach ($entry in ($plan | Where-Object { -not $_.Removal })) { $newFiles[$entry.Path] = $entry.Fingerprint }
     $filesUnchanged = @($plan | Where-Object { $_.State -ne 'Keep' }).Count -eq 0
@@ -371,8 +353,6 @@ try {
         return
     }
 
-    # --- Preview ends here --------------------------------------------------
-
     if (-not $Apply) {
         if ($blocked) {
             Write-ActionSummary -Workflow $Workflow -Result Partial `
@@ -390,8 +370,6 @@ try {
         }
         return
     }
-
-    # --- Apply --------------------------------------------------------------
 
     if ($blocked) {
         $reasons = @()

@@ -1,12 +1,3 @@
-# Execution of a discovered Action: the script runs in this process under the
-# repository root, every stream it emits is captured into the Journal through
-# the action log, and the Execution View follows the run.
-#
-# Running in-process rather than in a child pwsh keeps the host messages
-# (roles, colours) that the scripts emit through the output library, which a
-# redirected child would flatten to text. The price is that a script cannot
-# be cancelled mid-run: the launcher reads no input until it ends.
-
 . (Join-Path $PSScriptRoot 'action-log.ps1')
 
 $script:JournalPaintInterval = [timespan]::FromMilliseconds(80)
@@ -18,8 +9,6 @@ function Get-LauncherInvocation {
     )
 
     $path = Join-Path $ScriptsRoot ($Action.ScriptRelativePath -replace '/', [IO.Path]::DirectorySeparatorChar)
-    # The arguments come verbatim from the script's own Header, written by
-    # the maintainer, so they are read as PowerShell syntax on purpose.
     $text = "& '$($path -replace "'", "''")'"
     if (-not [string]::IsNullOrWhiteSpace($Action.Arguments)) { $text += " $($Action.Arguments)" }
     if ($Action.Variant) { $text += " -$($Action.VariantParameter) '$($Action.Variant -replace "'", "''")'" }
@@ -84,8 +73,6 @@ function ConvertTo-LauncherExecutionView {
     param(
         [Parameter(Mandatory)][PSTypeName('DeckleScripts.Launcher.ExecutionRecord')][object]$Record,
         [Parameter(Mandatory)][string]$Banner,
-        # The Logs reopen a run under the root menu, not under the folder
-        # menu that started it, so the owner is a choice of the caller.
         [string]$OwnerActionMenuId = $Record.OwnerActionMenuId,
         [object]$BackTarget = (New-LauncherBackTarget)
     )
@@ -111,7 +98,6 @@ function Get-LauncherExecutionResult {
 
     if ($Failure) { return [pscustomobject]@{ State = 'Failed'; Result = "Failed: $Failure" } }
     if ($ExitCode -ne 0) { return [pscustomobject]@{ State = 'Failed'; Result = "Failed with exit code $ExitCode" } }
-    # The script's own summary is the canonical conclusion when it gives one.
     switch ($ReportedResult) {
         'Failed' { return [pscustomobject]@{ State = 'Failed'; Result = 'Failed' } }
         'Partial' { return [pscustomobject]@{ State = 'Completed'; Result = 'Partial' } }
@@ -126,7 +112,6 @@ function Invoke-LauncherExecution {
         [Parameter(Mandatory)][PSTypeName('DeckleScripts.Launcher.ExecutionRecord')][object]$Record,
         [Parameter(Mandatory)][string]$ScriptsRoot,
         [Parameter(Mandatory)][string]$RepositoryRoot,
-        # Called with the record after each change worth painting.
         [scriptblock]$Publish = {}
     )
 
@@ -150,8 +135,6 @@ function Invoke-LauncherExecution {
                 foreach ($entry in @(Add-ActionLogItem -Collector $collector -InputObject $_)) {
                     $Record.Journal.Add((ConvertTo-LauncherJournalLine -Record $entry))
                 }
-                # Painting every line would slow a chatty script; the Journal
-                # follows at a human pace and catches up at the end.
                 if (([datetime]::UtcNow - $lastPaint) -gt $script:JournalPaintInterval) {
                     & $Publish $Record
                     $lastPaint = [datetime]::UtcNow

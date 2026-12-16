@@ -1,5 +1,3 @@
-# terminal-interaction.psm1 - Public facade for reusable terminal interactions.
-
 Set-StrictMode -Version 2.0
 
 $ModuleRoot = $PSScriptRoot

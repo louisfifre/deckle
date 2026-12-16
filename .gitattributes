@@ -23,6 +23,4 @@ scripts/lib/hooks/commit-msg text eol=lf
 
 *.svg  text eol=lf
 
-TREE.md merge=ours
-
 logo/generate.mjs linguist-detectable=false
