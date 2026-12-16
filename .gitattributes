@@ -26,4 +26,3 @@ scripts/lib/hooks/commit-msg text eol=lf
 TREE.md merge=ours
 
 logo/generate.mjs linguist-detectable=false
-logo/sheet.html   linguist-generated
