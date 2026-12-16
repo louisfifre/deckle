@@ -449,7 +449,6 @@ Write-WorkflowMessage -Output $WorkflowOutput -Message "$ZipName ($ZipSize MB) s
 Set-Content -Path $ShaPath -Value ('{0} *{1}' -f $ZipSha256, $ZipName) -Encoding ascii
 Write-WorkflowMessage -Output $WorkflowOutput -Message "$ShaName written"
 
-# NativeAOT publish needs the VC++ linker on the machine; a plain dotnet build only validates the IL
 Write-WorkflowStep -Output $WorkflowOutput -Message 'dotnet publish installer (Release, win-x64, NativeAOT)'
 if (-not (Test-Path $InstallerCsproj)) { throw "Installer csproj not found at $InstallerCsproj" }
 $VsWhere = Add-VsWhereToProcessPath
