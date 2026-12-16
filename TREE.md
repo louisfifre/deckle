@@ -794,6 +794,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MicrophoneLevelFeed.cs
 │   │   ├── MicrophoneLevelFeedFailure.cs
 │   │   ├── ProbeResult.cs
+│   │   ├── RecentAudio.cs
 │   │   ├── RecordingLimit.cs
 │   │   ├── RecordingTailCalculator.cs
 │   │   ├── SpeakerOutput.cs
@@ -1740,6 +1741,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ProximityFade.cs
 │   │   │   ├── ThemeFollowCheck.cs
 │   │   │   ├── TopmostGuard.cs
+│   │   │   ├── TopmostIntrusion.cs
 │   │   │   ├── TopmostReassert.cs
 │   │   │   └── WindowSlideAnimator.cs
 │   │   ├── AnimationGate.cs
@@ -3198,6 +3200,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PortAudioDeploymentBugNotes.md
 │   │   ├── PortAudioDeploymentTests.cs
 │   │   ├── PortAudioInteropTests.cs
+│   │   ├── RecentAudioTests.cs
 │   │   ├── RecordingTailCalculatorTests.cs
 │   │   ├── StreamingResamplerTests.cs
 │   │   ├── SubWindowAssemblerTests.cs
@@ -3590,6 +3593,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingLevelStepTests.cs
 │   │   ├── RecordingOutlineBugNotes.md
 │   │   ├── ThemeFollowTests.cs
+│   │   ├── TopmostIntrusionTests.cs
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
 │   │   ├── TranscriptSubjectBreaksTests.cs
@@ -3709,6 +3713,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   └── MilestoneClosersTests.cs
 │   ├── Deckle.Llm.Rewrite.Tests/
+│   │   ├── ApproximateWordsTests.cs
 │   │   ├── Deckle.Llm.Rewrite.Tests.csproj
 │   │   ├── DictationBatcherTests.cs
 │   │   ├── DictationBatchRewriterTests.cs
