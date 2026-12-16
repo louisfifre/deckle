@@ -8,9 +8,6 @@ using Microsoft.UI.Xaml.Shapes;
 
 namespace Deckle.Transcription.Views;
 
-// The cut rule drawn on one lane: a voice, a silence of the cut length ending
-// where the text is sent, a voice, a pause of the paragraph length ending where
-// a new paragraph starts, a voice. It shows and never writes.
 public sealed partial class CutTimeline : UserControl
 {
     private const string Module = "Deckle.Transcription.Views";

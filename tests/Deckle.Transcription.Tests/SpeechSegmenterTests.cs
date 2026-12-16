@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The judge stands in for Silero: a window's speech probability is its loudest
-// sample, so a frame filled with 0.9 is voice and a frame of zeros is silence.
-// Durations are fed in 50 ms capture frames; 800 ms is a whole number of both
-// frames and 512-sample windows, which keeps the sample arithmetic exact.
 [Trait("Category", "unit")]
 public sealed class SpeechSegmenterTests
 {

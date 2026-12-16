@@ -1,16 +1,5 @@
 namespace Deckle.Transcription;
 
-// The two lengths that cut a dictation (specs/dictation/deckle-dictation.md,
-// "They are never cut off"). Silero alone judges what is voice.
-//
-//   CutSilenceMs     — a silence this long after the last voice ends the
-//                      utterance; its text joins the previous one with a space.
-//   ParagraphPauseMs — when voice resumes after a pause this long, from the
-//                      last voice of the previous utterance to the first voice
-//                      of the next, the text starts a new paragraph.
-//
-// The two ranges are disjoint, so the paragraph is always longer than the cut.
-// The segmenter clamps a hand-edited value into its range.
 public sealed class SegmenterSettings
 {
     public const int MinCutSilenceMs     = 500;

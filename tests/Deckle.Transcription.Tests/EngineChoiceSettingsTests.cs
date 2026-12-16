@@ -113,9 +113,6 @@ public sealed class EngineChoiceSettingsTests : IDisposable
         Assert.Contains("\"useGpu\": false", rewritten);
     }
 
-    // The segmenter once had a hangover ramp, a curve, a margin, a minimum
-    // speech and a Silero switch. A file written then keeps its section and its
-    // other values, and loads the two cut lengths at their defaults.
     private const string OldSegmenterFile = """
         {
           "streaming": {

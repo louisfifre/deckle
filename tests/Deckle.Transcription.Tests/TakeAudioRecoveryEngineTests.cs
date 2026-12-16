@@ -9,14 +9,6 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// The engine writes the audio of a dictation take to a real sealed file in a
-// temporary directory, so these are integration tests. They reuse the fakes of
-// the live pipeline tests. The scripted capture records the same audio for a
-// given number of utterances (ScriptedMicrophoneCapture.TakeSamples), whatever
-// the text.
-//
-// In the observability collection because the engine writes Whisp events and
-// the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class TakeAudioRecoveryEngineTests : IDisposable
@@ -51,9 +43,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
-        // Every frame of the take is out and the take still runs: each whole
-        // second is sealed and written by the writer task, the rest waits in
-        // memory.
         int seconds = ScriptedMicrophoneCapture.TakeSamples(3) / 16_000;
         TakeAudioRead read = default;
         for (int i = 0; i < 100 && read.Records < seconds; i++)
@@ -128,7 +117,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(TranscriptionOutcome.None, outcome);
         Assert.Equal(0, clipboard.WriteCount);
 
-        // Both utterances, including the partial last block flushed at the end.
         TakeAudioRead read = store.TryRead();
         Assert.Equal(TakeAudioReadStatus.Restored, read.Status);
         Assert.False(read.TailLost);
@@ -137,13 +125,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(0.1f, read.Samples[5_600 * 16], precision: 4);
     }
 
-    // The model loads while the capture runs, and a failed load makes the engine
-    // end the take by itself. The person's Stop can land on either side of that
-    // failure: before it, the press stops the take; after it, the take is
-    // already ending and the press is ignored as busy. Either way the take fails
-    // as "model not loaded" and keeps its audio. The doubles hold the load and
-    // the end of the capture, so each order is played on purpose: left to the
-    // threads, the merge gate once saw the press land after the failure.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -192,8 +173,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
             else
             {
                 releaseLoad.Set();
-                // The engine stops the capture on its own; held there, the take
-                // is still ending when the press lands.
                 await capture.StopObserved.Task.WaitAsync(timeout, testCancellation);
                 Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
             }
@@ -213,7 +192,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         {
             releaseLoad.Set();
             releaseCapture.Set();
-            // The failed load opened a process-wide incident.
             UserIncidentRegistry.Instance.Close(UserIncidents.SpeechModel);
         }
     }
@@ -221,9 +199,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
     private static string? PayloadOf(EventWrittenEventArgs e, string name)
         => Convert.ToString(e.Payload![e.PayloadNames!.IndexOf(name)]);
 
-    // The per-take test inference fails twice: the engine stops the take by
-    // itself and says so. What was said before that is the only copy, so the
-    // audio stays for the next launch.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ATakeStoppedByAFailingTestInferenceKeepsItsAudio()
@@ -231,7 +206,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         CancellationToken testCancellation = TestContext.Current.CancellationToken;
         TakeAudioRecoveryStore store = NewStore();
         var clipboard = new RecordingClipboardWriter();
-        // No scripted text: the test inference throws on both attempts.
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             new SequencedBackend([]),
@@ -245,7 +219,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
 
-        // No Stop press: the engine ends the take on its own.
         TranscriptionOutcome outcome = await finished.Task.WaitAsync(
             TimeSpan.FromSeconds(5), testCancellation);
 
@@ -255,9 +228,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
-    // Regression: a backend that fails every utterance left the take with no
-    // text and no failure flag, so it ended as "no text" and the audio, the only
-    // copy of what was said, was deleted.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ATakeWhoseBackendFailsOnEveryUtteranceKeepsItsAudio()
@@ -265,7 +235,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         CancellationToken testCancellation = TestContext.Current.CancellationToken;
         TakeAudioRecoveryStore store = NewStore();
         var clipboard = new RecordingClipboardWriter();
-        // Only the test inference is scripted: every call after it throws.
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             new SequencedBackend([TestInference]),
@@ -281,16 +250,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(TwoUtteranceTake, store.TryRead().Samples.Length);
     }
 
-    // Weakness (b): one utterance fails, the other is delivered. The person gets
-    // a partial text, and the audio of the failed part is deleted with the rest.
-    //
-    // Reproduced (this test failed on the store.Exists line before it was
-    // skipped). Not fixed in this change: keeping the audio "until the next
-    // full delivery" needs a second slot beside take-audio.dat, because the next
-    // take's TryBegin replaces that file, plus a size cap and a recovery rule for
-    // a take whose text already reached the clipboard. Keeping it in the single
-    // slot would only last until the next hotkey press. To pick up: the Anytype task
-    // "Durcir le filet audio des prises", weakness 2.
     [Fact(Skip = "Weakness (b) reproduced, fix needs a second audio slot: see the comment above.")]
     [Trait("Category", "regression")]
     public async Task APartialTakeKeepsItsAudioForTheFailedPart()
@@ -298,7 +257,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         CancellationToken testCancellation = TestContext.Current.CancellationToken;
         TakeAudioRecoveryStore store = NewStore();
         var clipboard = new RecordingClipboardWriter();
-        // The test inference and the first utterance pass; the second throws.
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour"]),
@@ -362,7 +320,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         TranscriptionOutcome outcome = await finished.Task.WaitAsync(
             TimeSpan.FromSeconds(10), testCancellation);
 
-        // The run really transcribed the file, so the absence is not vacuous.
         Assert.Equal(TranscriptionOutcome.SavedToFile, outcome);
         Assert.True(backend.CallCount > 0);
         Assert.False(store.Exists);
@@ -386,9 +343,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         Assert.Equal(discarded, TranscriptionEngine.DiscardsTakeAudio(outcome, reason));
     }
 
-    // A reason added to TakeEndReasons later, such as a take stopped because the
-    // transcription test failed, ends the take as a failure through
-    // IsFailureReason. The rule must keep its audio without being edited.
     [Fact]
     [Trait("Category", "regression")]
     public void NoFailureReasonEverDiscardsTheAudio()
@@ -411,10 +365,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         }
     }
 
-    // Starts a take, stops it once the optional calls are done, and returns the
-    // outcome once the worker is back to Ready. Only for a take the engine never
-    // ends by itself: when it can (a failed prime), the Stop press races that
-    // end and may be answered IgnoredBusy.
     private static async Task<TranscriptionOutcome> RunTakeAsync(
         TranscriptionEngine engine, Task? calls, CancellationToken testCancellation)
     {
@@ -438,8 +388,6 @@ public sealed class TakeAudioRecoveryEngineTests : IDisposable
         return outcome;
     }
 
-    // One second of a loud tone then half a second of silence, as PCM16 mono
-    // 16 kHz: enough for the segmenter to cut one utterance.
     private static void WriteToneWav(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -4,7 +4,6 @@ namespace Deckle.Transcription.Views;
 
 public partial class TranscriptionViewModel
 {
-    // The Vad* values drive the Silero ONNX trim (Streaming.SpeechTrim).
     [ObservableProperty]
     public partial double VadThreshold { get; set; }
 
@@ -41,8 +40,6 @@ public partial class TranscriptionViewModel
         PushToSettings();
     }
 
-    // The two lengths that cut every recording (Streaming.Segmenter), in
-    // milliseconds, whatever the streaming switch says.
     [ObservableProperty]
     public partial double CutSilenceMs { get; set; }
 
