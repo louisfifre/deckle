@@ -280,6 +280,8 @@ function Register-PublishedRelease {
     if ($ahead.Count -eq 0) { return }
     & git -C $RepoRoot push origin main
     if ($LASTEXITCODE -ne 0) { throw 'git push of the changelog and pulse commits failed after GitHub publication' }
+    & git -C $RepoRoot push github main
+    if ($LASTEXITCODE -ne 0) { throw 'git push of the changelog and pulse commits to github failed after GitHub publication' }
     Write-WorkflowMessage -Output $WorkflowOutput -Message 'CHANGELOG.md and the README pulse committed and pushed'
 }
 
@@ -301,7 +303,7 @@ $ShaName   = "$ZipName.sha256"
 $SetupName = "Deckle-Setup-v$Version-win-x64.exe"
 
 $OwnerRepo = '<owner>/deckle'
-$remoteUrl = & git -C $RepoRoot remote get-url origin 2>$null
+$remoteUrl = & git -C $RepoRoot remote get-url github 2>$null
 if ($LASTEXITCODE -eq 0 -and $remoteUrl) {
     if ($remoteUrl -match 'github\.com[:/]([^/]+/[^/.]+)') { $OwnerRepo = $Matches[1] }
 }
