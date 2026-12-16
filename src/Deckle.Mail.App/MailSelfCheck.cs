@@ -6,8 +6,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Mail.App;
 
-// What the self-check hands the Mail walk: the contract's three members, plus
-// the run's report and capture and the host that builds the window.
 internal sealed class MailWalkContext(
     ContributionHost host,
     SelfCheckReport report,
@@ -24,17 +22,10 @@ internal sealed class MailWalkContext(
 
     public void Step(string state) => step(state);
 
-    // The walk of this process reaches its context through the contract.
     public static MailWalkContext From(IContributionWalkContext context) =>
         (MailWalkContext)context;
 }
 
-// The self-check's walk of the Mail window on its built-in sample: the window
-// once, then each state the maintainer drew, page by page
-// (MailWindow.Capture.cs), with the whole window again where the rail or the
-// title bar changes. Run by the harness through MailContribution, in this app
-// (`DeckleMail.exe --self-check <folder>`), with the images and names the
-// published Deckle's walk gave it before the window left.
 internal static class MailSelfCheck
 {
     public static async Task WalkAsync(MailWalkContext context)
@@ -48,12 +39,9 @@ internal static class MailSelfCheck
         var mail = (MailWindow)context.Host.Ensure("mail");
         OffscreenWindow.ShowInactive(mail);
         await WaitUntilLoadedAsync(mail);
-        // A view that the walk does not have is answered with the ones it
-        // has, and nothing is walked.
         string? onlyView = context.TargetView;
         if (onlyView == MailRestWalk.Slug)
         {
-            // The window at rest for a minute (MailRestWalk.cs): the Browser rubric's D3.3 reads it from outside.
             Step("mail/rest");
             await MailRestWalk.RunAsync(context, mail);
             return;
@@ -63,9 +51,6 @@ internal static class MailSelfCheck
         else await mail.WalkCapturesAsync(
             async visit =>
             {
-                // A menu, flyout or dialog left open on purpose is the subject
-                // of the step: the window is photographed with it, and the
-                // walk closes it afterwards.
                 if (visit.KeepsPopup)
                 {
                     report.Surfaces.Add(await CaptureWindowFrameAsync(

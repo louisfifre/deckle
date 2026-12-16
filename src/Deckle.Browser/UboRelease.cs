@@ -3,35 +3,20 @@ using System.Text.RegularExpressions;
 
 namespace Deckle.Browser;
 
-/// <summary>Which of the four things a refresh of uBlock Origin's scriptlets came to.</summary>
 public enum UboRefreshKind
 {
-    /// <summary>What is kept is the latest release (or it was checked less than four days ago).</summary>
     Current,
-    /// <summary>A newer release was fetched and converted in place of the kept one.</summary>
     Refreshed,
-    /// <summary>Nothing was kept; the pinned release was fetched and converted.</summary>
     First,
-    /// <summary>Something failed; the last good conversion, if any, is untouched.</summary>
     Failed,
 }
 
-/// <summary>What a refresh did and the tag in force after it (empty when none is kept).</summary>
 public readonly record struct UboRefreshOutcome(UboRefreshKind Kind, string Tag);
 
-// ─── uBlock Origin's scriptlets follow its latest release ────────────────────
-//
-// Every four days the latest release tag is asked of GitHub (the browser's own
-// request: no address a person visited is in it). A newer tag has its modules
-// fetched from scriptlets.js, following each module's relative imports, into a
-// fresh sibling folder; they are converted, and only then do they take the
-// place of the kept ones. Anything that fails keeps the last good conversion.
 public static class UboRelease
 {
-    /// <summary>The file, in the modules folder, that holds the tag the modules were fetched at.</summary>
     public const string TagFileName = "TAG";
 
-    /// <summary>The file, in the Filters folder, whose age says when the latest tag was last asked.</summary>
     public const string CheckedFileName = "ubo-resources.checked";
 
     private const int MaxModules = 200;
@@ -44,8 +29,6 @@ public static class UboRelease
     private static readonly Regex BareImport = new(
         "\\bimport\\s*['\"]([^'\"]+)['\"]", RegexOptions.CultureInvariant);
 
-    /// <summary>The <c>tag_name</c> of a release's JSON, only when it is dotted numbers
-    /// (it goes into an address and a file name); otherwise null.</summary>
     public static string? ParseLatestTag(string json)
     {
         try
@@ -63,12 +46,9 @@ public static class UboRelease
         }
     }
 
-    /// <summary>True when <paramref name="candidate"/> is a higher version than <paramref name="kept"/>.</summary>
     public static bool IsNewer(string candidate, string kept) =>
         Version.TryParse(candidate, out Version? a) && Version.TryParse(kept, out Version? b) && a > b;
 
-    /// <summary>The modules, as paths relative to uBlock Origin's <c>src</c>, that a module imports
-    /// by a relative specifier. A path that would leave <c>src</c> is dropped.</summary>
     public static IReadOnlyList<string> RelativeImports(string moduleText, string modulePath)
     {
         var found = new List<string>();
@@ -96,10 +76,6 @@ public static class UboRelease
         return found;
     }
 
-    /// <summary>Keeps uBlock Origin's converted scriptlets in <paramref name="folder"/> (the Filters
-    /// folder) up to date. <paramref name="convert"/> turns a modules folder into the engine's
-    /// resources (JSON), or null. <paramref name="listFailed"/> hears the name of a source that
-    /// could not be fetched.</summary>
     public static async Task<UboRefreshOutcome> RefreshAsync(
         HttpClient http, string folder, DateTimeOffset now,
         Func<string, Task<string?>> convert, CancellationToken token, Action<string>? listFailed = null)
@@ -165,7 +141,6 @@ public static class UboRelease
         }
     }
 
-    // The tag the kept modules were fetched at, when a converted file of that tag exists too.
     private static string? KeptTag(string folder, string modules)
     {
         string file = Path.Combine(modules, TagFileName);
@@ -185,7 +160,6 @@ public static class UboRelease
         return ParseLatestTag(await response.Content.ReadAsStringAsync(token));
     }
 
-    // The entry and every module it reaches by relative imports, into the folder; the tag last.
     private static async Task<bool> FetchModulesAsync(
         HttpClient http, string into, string tag, Action<string>? listFailed, CancellationToken token)
     {

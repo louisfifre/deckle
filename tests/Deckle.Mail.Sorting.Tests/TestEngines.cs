@@ -4,7 +4,6 @@ using Deckle.Mail.Sorting.Extraction;
 
 namespace Deckle.Mail.Sorting.Tests;
 
-/// <summary>The values that identify the owner in the synthetic corpus.</summary>
 internal static class CorpusOwner
 {
     public static readonly (string Tag, string Value)[] Values =
@@ -20,7 +19,6 @@ internal static class CorpusOwner
     public static Masker Masker() => new(Values);
 }
 
-/// <summary>Answers a fixed reply (or throws, or returns no text) and records the requests.</summary>
 internal sealed class FakeEngine(Func<GenerationRequest, string?> answer) : IGenerationEngine
 {
     public List<GenerationRequest> Requests { get; } = [];
@@ -34,7 +32,6 @@ internal sealed class FakeEngine(Func<GenerationRequest, string?> answer) : IGen
     }
 }
 
-/// <summary>Answers the facts a corpus case's expected.json implies (without any deadline: it has no quote).</summary>
 internal sealed class OracleEngine(Expected expected) : IGenerationEngine
 {
     public GenerationResult Generate(GenerationRequest request, CancellationToken cancellationToken)
@@ -66,7 +63,6 @@ internal sealed class OracleEngine(Expected expected) : IGenerationEngine
     }
 }
 
-/// <summary>Answers the recorded reply of the case being sorted: <c>&lt;folder&gt;/&lt;id&gt;.reply.txt</c>, with an optional first line <c># ms=n</c>.</summary>
 internal sealed class ReplayEngine(string folder) : IGenerationEngine
 {
     public string CurrentId { get; set; } = "";

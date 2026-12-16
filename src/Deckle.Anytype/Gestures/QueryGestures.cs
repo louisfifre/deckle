@@ -5,9 +5,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// Search, link, update, archive, section edit and idea capture spanning every
-// type. Like the other gesture families, each returns a terse French
-// plain-string digest. Whole-object reads live on ReadGestures, one per need.
 public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, AnytypeV2Client v2)
 {
     readonly LiveTagResolver _liveTags = new(api);
@@ -15,11 +12,8 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
     readonly AnytypeV2Writer _writer = new(v2);
     readonly AnytypeV2Searcher _searcher = new(v2);
 
-    // One op per deleted root plus the insert must fit a single atomic batch.
     const int MaxBatchOps = 512;
 
-    // A search preview carries this many meaningful lines: enough to tell two
-    // candidates apart, not enough to stand in for a typed read.
     public const int PreviewLines = 3;
 
     public async Task<string> SearchAsync(
@@ -30,12 +24,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
     {
         var started = DateTime.UtcNow;
 
-        // Stays on the v1 search ON PURPOSE: this tool's output needs the snippet
-        // (the « Aperçu » block with context, and the title of a nameless report
-        // through QueryProp.Name). A v2 search row is {id,name,type,properties?}
-        // with no snippet (measured 2026-10-22), so porting it would silently drop
-        // that output. Revisit only if the preview is rebuilt from a v2 markdown
-        // read per hit, which costs one request per result.
         JsonObject root = await api.SearchAsync(text, typeKeys, limit: 20, ct: ct);
         JsonArray hits = root["data"]?.AsArray() ?? [];
 
@@ -44,9 +32,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         {
             if (node is not JsonObject o) continue;
             string typeKey = QueryProp.TypeKey(o) ?? "?";
-            // No id: the typed read that follows a search answers with it first,
-            // and a name it cannot settle lists the candidates by id. Here it
-            // would cost some sixty characters on every hit.
             sb.Append(typeKey).Append(" · ").Append(QueryProp.Name(o));
 
             if (context)
@@ -76,9 +61,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
             sb.Append('\n').Append(label).Append(" : ").Append(value.Trim());
     }
 
-    // The built-in `done` box is the completion signal of a task. A project has
-    // none: it is a durable subject, closed by archiving. A project is still
-    // resolved here, so the refusal can tell where its closing gesture is.
     public async Task<string> CompleteAsync(
         string selector, bool value = true, CancellationToken ct = default)
     {
@@ -114,8 +96,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return value ? $"Tâche terminée : {name}" : $"Tâche rouverte : {name}";
     }
 
-    // The API PATCH replaces a property's value wholesale, so this is a
-    // read-modify-write: union the current refs with the resolved target ids.
     public async Task<string> LinkAsync(string source, IReadOnlyList<string> targets, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -126,10 +106,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         JsonObject sourceObj = await api.GetObjectAsync(sourceId, ct);
         string sourceType = QueryProp.TypeKey(sourceObj) ?? "";
 
-        // The destination property depends on the (source, target) pair, so each
-        // target is resolved without a type constraint, its type read, then routed.
-        // A mixed batch (e.g. a task linked to a project AND a rapport) groups by
-        // destination property and writes each property once.
         var byProp = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var collectionAdds = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         var single = new HashSet<string>(StringComparer.Ordinal);
@@ -161,8 +137,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
             var union = new List<string>(current);
             if (single.Contains(propKey))
             {
-                // A link to « zero or one » object: the target replaces the
-                // current one. Several targets cannot all be kept.
                 List<string> wanted = ids.Distinct(StringComparer.Ordinal).ToList();
                 if (wanted.Count > 1)
                     throw new InvalidOperationException(
@@ -186,8 +160,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         if (entries.Count > 0)
             await api.UpdateObjectAsync(sourceId, new JsonObject { ["properties"] = entries }, ct);
 
-        // The epic a project leaves loses it as a collection too, so the property
-        // and the collection never name two epics.
         foreach (string collectionId in leftCollections)
             await api.RemoveFromCollectionAsync(collectionId, sourceId, ct);
 
@@ -205,16 +177,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return $"Lié : {QueryProp.Name(sourceObj)} → {targets.Count} cible(s), {added} ajout(s){collectionSuffix}.";
     }
 
-    // The inverse of link, over the same (source, target) routes: a property
-    // link loses the target ids, a collection membership is removed on the
-    // target's side. Same read-modify-write as link, since the PATCH replaces
-    // the whole list. A target that is not linked is not an error: removing
-    // what is already gone changes nothing, so a replay is harmless.
-    //
-    // Refused before any write: leaving a task without a project or a report
-    // without a task. The model says a task always lives in a project and a
-    // report always belongs to a task, so the repair of a wrong link is
-    // « link the right one, then unlink the wrong one », in that order.
     public async Task<string> UnlinkAsync(string source, IReadOnlyList<string> targets, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -275,7 +237,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return $"Délié : {QueryProp.Name(sourceObj)} → {targets.Count} cible(s), {removed} retrait(s){collectionSuffix}.";
     }
 
-    // The links the model forbids to empty, with the reason the refusal gives.
     static string? MustKeepOne(string sourceType, string propKey) => (sourceType, propKey) switch
     {
         (DevSpace.Types.Task, DevSpace.Props.Projects) => "une tâche vit toujours dans un projet",
@@ -287,7 +248,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
     {
         var started = DateTime.UtcNow;
 
-        // Shape refusals come before any network call.
         bool hasName = name is not null;
         if (hasName && string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Le nom ne peut pas être vide.", nameof(name));
@@ -297,17 +257,12 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
             throw new ArgumentException(
                 "Rien à mettre à jour : fournissez un nom, des propriétés, ou les deux.", nameof(properties));
 
-        // A replayable update must carry provider identity. In particular, a
-        // successful rename makes the original display name unusable on replay.
         string id = AnytypeObjectId.Require(selector, "object");
 
         using var _ = await api.AcquireWriteScopeAsync("update", id, ct);
         JsonObject obj = await api.GetObjectAsync(id, ct);
         string objType = QueryProp.TypeKey(obj) ?? "";
 
-        // rapport and idee are body-titled (empty `name`, title = first line of the
-        // body): they have no own name to rewrite. Detection goes by type key
-        // because the GET carries no `layout` field.
         if (hasName && (objType == DevSpace.Types.Report || objType == DevSpace.Types.Idea))
             throw new InvalidOperationException(
                 $"Le type {objType} tire son titre de la première ligne de son corps — " +
@@ -323,20 +278,15 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
                         $"Propriété inconnue « {nameOrKey} » pour le type {objType}. " +
                         $"Connues : {string.Join(", ", DevSpace.PropertiesFor(objType).Select(p => p.Label))}.");
 
-                // État is kept on projects only: on an epic or a task it is a hidden
-                // property the MCP never writes.
                 if (key == DevSpace.Props.Status && objType != DevSpace.Types.Project)
                     throw new InvalidOperationException(
                         $"Refusé : l'état ne se tient que sur un projet ; {QueryProp.Name(obj)} est un objet {objType}. Rien n'a bougé.");
-                // A project enters its epic by the property and by the collection;
-                // link writes both, update would write one.
                 if (key == DevSpace.Props.Epic)
                     throw new InvalidOperationException(
                         "Refusé : le lien d'un projet à son epic s'écrit avec link (la propriété et la collection ensemble). Rien n'a bougé.");
 
                 JsonObject entry = await BuildEntryAsync(key, format, value, ct);
 
-                // « Orchestré par » holds one orchestration task, never the task itself.
                 if (key == DevSpace.Props.OrchestratedBy && entry["objects"] is JsonArray orchestrators)
                 {
                     if (orchestrators.Count > 1)
@@ -347,9 +297,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
                             $"Refusé : {QueryProp.Name(obj)} ne peut pas s'orchestrer lui-même. Rien n'a bougé.");
                 }
 
-                // update writes the same checkbox and the same links as archive
-                // and unlink, so it keeps their refusals: without them the guard
-                // of one tool is bypassed through the other.
                 if (entry["objects"] is JsonArray { Count: 0 } && MustKeepOne(objType, key) is { } why)
                     throw new InvalidOperationException(
                         $"Refusé : {QueryProp.Name(obj)} n'aurait plus aucun lien ({why}). "
@@ -369,8 +316,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
 
         DeckleAnytypeSource.Log.GestureCompleted("update", Elapsed(started));
 
-        // QueryProp.Name(obj) is the pre-PATCH title; the new one is shown
-        // explicitly.
         if (hasName)
         {
             string suffix = applied.Count > 0 ? ", " + string.Join(", ", applied) : "";
@@ -379,9 +324,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return $"Mis à jour : {QueryProp.Name(obj)} ({string.Join(", ", applied)}).";
     }
 
-    // A lifecycle verb kept distinct from update for the small model's sake,
-    // though update can write the same checkbox. A report carries the box but is
-    // never archived in practice: it stays searchable.
     public async Task<string> ArchiveAsync(string selector, bool value = true, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -396,9 +338,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
             throw new InvalidOperationException(
                 $"Le type {objType} ne porte pas de case « Archivé » — rien à archiver.");
 
-        // A project is closed by archiving it, so an open task would be lost
-        // with it: the model refuses, and names each task to tick or archive
-        // first. Restoring a project needs no such check.
         if (value && objType == DevSpace.Types.Project)
             await RefuseIfOpenTasksAsync(id, obj, ct);
 
@@ -418,17 +357,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return value ? $"Archivé : {name}" : $"Désarchivé : {name}";
     }
 
-    // Replaces the blocks under one heading with block ops, then reads the
-    // document back as markdown to confirm the intent and that no other heading
-    // was dropped. An absent or ambiguous heading throws before any write, the
-    // model-facing error channel.
-    //
-    // The section is found in the block document (BlockSections: boundary rule,
-    // dividers kept) and rewritten as ONE atomic batch: a recursive delete per
-    // top-level block of the section, then the new content inserted as markdown
-    // right after the heading. Nothing else in the object is touched, so a
-    // block another writer added elsewhere survives; a write to the section
-    // itself is what If-Match guards (below).
     public async Task<string> ReplaceSectionAsync(
         string selector, string heading, string content, CancellationToken ct = default)
     {
@@ -461,16 +389,8 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
                 $"Section « {heading} » trop longue pour {name} : {found.RootIds.Count} blocs à remplacer " +
                 $"en une seule écriture atomique (maximum {MaxBatchOps - 1}). Rien n'a été écrit.");
 
-        // An empty section replaced by nothing has nothing to send; it still
-        // goes through the verification below.
         if (ops.Count > 0)
         {
-            // The ops are computed from what this read saw (which blocks are the
-            // section, where the heading is). If the object changed since, the
-            // plan may delete a block that is no longer part of the section, so
-            // the write is conditioned on the read's ETag and a 409 refuses it
-            // whole: the batch is atomic, nothing was written. A read that gave
-            // no ETag sends no condition.
             AnytypeV2WriteOptions? options = doc.ETag is not null
                 ? new AnytypeV2WriteOptions { IfMatch = doc.ETag }
                 : null;
@@ -488,29 +408,12 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
 
         DeckleAnytypeSource.Log.GestureCompleted("replace_section", Elapsed(started));
 
-        // The batch committed and cannot be rolled back, so a verification that
-        // does not confirm it is reported, not thrown: the caller learns the
-        // read-back diverged and can re-read and retry.
         string? why = await VerifySectionAsync(id, heading, content, found.KeptHeadings, ct);
         return why is null
             ? $"Section « {heading} » remplacée dans {name} (vérifié)."
             : $"Section « {heading} » écrite dans {name}, mais vérification en échec : {why}.";
     }
 
-    // Reads the object back as markdown (?format=md) and compares it with the
-    // intent through the same normalization as before the port: Anytype's escapes
-    // undone, trailing spaces and blank lines ignored. Null when confirmed,
-    // otherwise the reason.
-    //
-    // The md shape is measured on a template and the catalogue document (a JSON
-    // object whose "markdown" field holds the text, headings as "#", dividers as
-    // " --- "); NOT measured after a block write, nor on headings nested in a
-    // column. A body without that field reads as empty and fails the check
-    // instead of passing it.
-    //
-    // Dividers are removed from both sides before comparing: the divider kept
-    // before the next heading (BlockSections) sits right after the new content in
-    // the md render, and is layout, not part of what was meant to be written.
     async Task<string?> VerifySectionAsync(
         string id, string heading, string content, IReadOnlyList<string> keptHeadings, CancellationToken ct)
     {
@@ -523,8 +426,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
                 ? text ?? ""
                 : "";
         }
-        // HttpClient's own timeout is a TaskCanceledException nobody asked for:
-        // the batch is committed all the same, so it is a failed check too.
         catch (Exception ex) when (ex is HttpRequestException
             || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -534,15 +435,9 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         string seen = WithoutDividers(reread);
         bool intent = MarkdownBody.SectionContentMatches(seen, heading, WithoutDividers(content));
 
-        // Every heading outside the replaced section must still be there, and so
-        // must the ones the new content brings. A sub-heading that lived inside
-        // the replaced section is removed on purpose and is not in the reference.
         var after = new HashSet<string>(MarkdownBody.HeadingTexts(seen), StringComparer.OrdinalIgnoreCase);
         bool guard = keptHeadings.Concat(MarkdownBody.HeadingTexts(content)).All(after.Contains);
 
-        // A lost heading is named first: the content under it then merges into
-        // the replaced section, so the intent check fails too, but the heading
-        // is the cause and the damage outside what was asked.
         if (intent && guard) return null;
         return !guard ? "une autre section a disparu" : "le contenu relu ne correspond pas à l'intention";
     }
@@ -550,7 +445,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
     static string WithoutDividers(string markdown)
         => string.Join('\n', markdown.Split('\n').Where(line => line.Trim() != "---"));
 
-    // v2 serves the title as the "name" property of the read.
     static string NameOf(AnytypeV2ObjectDocument doc, string fallback)
         => doc.Properties?["name"] is JsonValue value
             && value.TryGetValue(out string? name)
@@ -558,13 +452,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
                 ? name
                 : fallback;
 
-    // An idea is a note: its first line is its title (model v6), so it is
-    // created with a body and no name. Sending both, the first words as the
-    // name and the whole text as the body, showed the title twice: once as the
-    // name, once at the head of the body. Same shape as a report on v2 (a note
-    // with markdown and no name, measured on open_report); not measured on an
-    // idea itself. The writer's Idempotency-Key keeps a resend from noting the
-    // idea twice.
     public async Task<string> CreateIdeaAsync(string content, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
@@ -585,14 +472,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return $"Idée notée : {(first.Length <= 80 ? first : FirstWords(first, 80))}";
     }
 
-    // ── Internals ─────────────────────────────────────────────────────────
-
-    // The tasks of a project that are neither done nor archived, by name. The
-    // server filters on the link; both checkboxes are served only when ticked,
-    // so they are read here rather than filtered on (how a filter treats an
-    // absent checkbox is not measured).
-    // Shared by archive and update. The tasks come from the search, which lags
-    // a fresh creation by about 20 s: a task created seconds before is not seen.
     async Task RefuseIfOpenTasksAsync(string projectId, JsonObject project, CancellationToken ct)
     {
         IReadOnlyList<string> open = await OpenTaskNamesAsync(projectId, ct);
@@ -619,25 +498,17 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
             .ToList();
     }
 
-    // PropertyKey is the link property written on the source (null: none).
-    // Single marks a « zero or one » link, replaced by the new target.
-    // AlsoCollection adds the source to the target's collection too: a project
-    // enters its epic by the property and by the collection (model v6).
     sealed record LinkRoute(string? PropertyKey, bool Single = false, bool AlsoCollection = false);
 
     static LinkRoute? LinkRouteFor(string sourceType, string targetType)
     {
         if (sourceType == DevSpace.Types.Task && targetType == DevSpace.Types.Project) return new(DevSpace.Props.Projects);
         if (sourceType == DevSpace.Types.Report && targetType == DevSpace.Types.Task) return new(DevSpace.Props.Tasks);
-        // A task points to the orchestration task that orchestrates it: one value.
         if (sourceType == DevSpace.Types.Task && targetType == DevSpace.Types.Task)
             return new(DevSpace.Props.OrchestratedBy, Single: true);
         if (sourceType == DevSpace.Types.Project && targetType == DevSpace.Types.Project) return new(DevSpace.Props.DependsOn);
         if (sourceType == DevSpace.Types.Project && targetType == DevSpace.Types.Epic)
             return new(DevSpace.Props.Epic, Single: true, AlsoCollection: true);
-        // Actors and documents are linked from the work: the link lives on the
-        // project, the task or the report (the document also from the epic and
-        // the idea); the other way is read through backlinks (model v6).
         if (targetType is DevSpace.Types.Person or DevSpace.Types.Company
             && sourceType is DevSpace.Types.Project or DevSpace.Types.Task or DevSpace.Types.Report)
             return new(DevSpace.Props.Contacts);
@@ -654,8 +525,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         "Paires supportées : task→project, task→task (Orchestré par), report→task(s), project→project, project→epic, "
         + "project, task ou report→person ou company, project, task, epic ou idea→document, person→company.";
 
-    // The body's headings, quoted, for the « introuvable » error — it tells the
-    // model which titles actually exist so it can retry with one of them.
     static string HeadingList(IReadOnlyList<string> headings)
         => headings.Count > 0 ? string.Join(", ", headings.Select(h => $"« {h} »")) : "(aucun)";
 
@@ -683,9 +552,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return arr;
     }
 
-    // The library cannot mint a tag option: a frozen vocabulary matches in
-    // DevSpace, a free (space-managed) one against the live options, and an
-    // unknown value throws before any PATCH.
     Task<string> ResolveTagAsync(string key, string value, CancellationToken ct) =>
         DevSpace.HasFrozenVocabulary(key)
             ? Task.FromResult(DevSpace.ResolveTag(key, value))
@@ -701,8 +567,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         return arr;
     }
 
-    // Coercions tolerate the JSON kind the model actually sent: a select value or
-    // date may arrive as a string, a number sometimes as its textual form, etc.
     static string AsString(JsonNode? value) => value switch
     {
         null => "",
@@ -710,10 +574,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         _ => value.ToJsonString().Trim('"'),
     };
 
-    // Clearing a date is a JSON null, never an empty string: the v1 API writes a
-    // null value as « no value », while a string, even an empty one, goes
-    // through its date parser and answers 400 « invalid date format ». So a
-    // null or blank date the model sends to empty the property goes out as null.
     static JsonNode? AsDateOrClear(JsonNode? value)
     {
         string date = AsString(value);
@@ -745,9 +605,6 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
     static double Elapsed(DateTime startUtc) => (DateTime.UtcNow - startUtc).TotalMilliseconds;
 }
 
-// Reads typed values out of a GET'd object's `properties` array
-// ([{key, format, <format>:value}]). `file`-scoped so each gesture file owns its
-// own copy with no shared-type collision (see ProjectGestures for the twin).
 file static class QueryProp
 {
     public static string Name(JsonObject obj)
@@ -757,8 +614,6 @@ file static class QueryProp
         return FirstLine(obj["snippet"]?.GetValue<string>());
     }
 
-    // The preview keeps lines that say something: blank lines, `---` dividers
-    // and the template's empty checklist slot are layout, not content.
     public static string Snippet(JsonObject obj)
     {
         string? snippet = obj["snippet"]?.GetValue<string>();

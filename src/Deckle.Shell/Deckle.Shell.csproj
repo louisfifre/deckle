@@ -4,9 +4,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Only the WinAppSDK API surface (AppWindow, DispatcherQueue).
-         Deckle.Shell stays XAML-free, no UseWinUI: code that needs the XAML
-         visual tree lives in a sibling module such as Deckle.Shell.TrayMenu. -->
     <PackageReference Include="Microsoft.WindowsAppSDK" />
   </ItemGroup>
 
@@ -17,15 +14,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Internal types (GlobalHotkeyBindings, TrayIconRegistration…) are
-         reached by the unit tests through this grant. -->
     <InternalsVisibleTo Include="Deckle.Shell.Tests" />
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- EventSource [Event] parameters use snake_case so the ETW
-         payload keys land directly in the JSONL output and must
-         match the ETW manifest. -->
     <NoWarn>$(NoWarn);IDE1006</NoWarn>
   </PropertyGroup>
 </Project>

@@ -14,7 +14,6 @@ public sealed class JsonLineFramingTests
         Assert.Equal("{\"t\":\"stop\"}\n", Encoding.UTF8.GetString(bytes));
     }
 
-    // The DLL reads UTF-8 with no byte order mark to skip.
     [Fact]
     public void TheFramedBytesCarryNoByteOrderMark()
     {

@@ -3,20 +3,10 @@ using Xunit;
 
 namespace Deckle.Input.Trackpad.Tests;
 
-// The act that silences Windows's own three-finger gestures, against a real
-// registry key that is never the one the touchpad driver reads:
-// HKCU\Software\Deckle.Tests\<guid>, deleted in Dispose. The backup is a real
-// file in a temporary folder. What the tests state is what the person gets: the
-// six gesture settings read 0 while Deckle drags, and read what they held
-// before once the person gives them back, a setting that held nothing holding
-// nothing again.
 [Trait("Category", "integration")]
 [Collection(TrackpadObservabilityCollection.Name)]
 public sealed class WindowsGestureNeutralizerTests : IDisposable
 {
-    // The six settings Windows reads for the native three-finger gestures.
-    // Written out here: they are the promise to the driver, not an
-    // implementation detail.
     private static readonly string[] GestureValues =
     [
         "ThreeFingerSlideEnabled",
@@ -67,8 +57,6 @@ public sealed class WindowsGestureNeutralizerTests : IDisposable
         return key?.GetValue(name) is int v ? v : null;
     }
 
-    // Windows as a person with a typical touchpad has it: some gestures on
-    // with their own direction codes, one off, and two never written.
     private Dictionary<string, int?> TypicalWindows()
     {
         var held = new Dictionary<string, int?>

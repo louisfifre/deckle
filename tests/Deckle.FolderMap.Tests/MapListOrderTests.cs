@@ -3,7 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.FolderMap.Tests;
 
-// The map's two displays of one inventory: flat, and by sections.
 [Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapListOrderTests

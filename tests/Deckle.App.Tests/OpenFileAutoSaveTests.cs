@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// A file of the list opened in the Transcribe and rewrite field is saved by
-// itself. These cases state what the user gets in the .txt on disk.
 [Trait("Category", "regression")]
 public sealed class OpenFileAutoSaveTests : IDisposable
 {
@@ -28,7 +26,6 @@ public sealed class OpenFileAutoSaveTests : IDisposable
         FileTranscriptionItem item = OpenItem("Hello\nworld", out string path);
         DateTime stamp = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(path, stamp);
-        // The field hands the same text back with its own line breaks.
         var autoSave = new OpenFileAutoSave(item, "Hello\rworld");
 
         OpenFileAutoSave.Result result = autoSave.Save("Hello\rworld");

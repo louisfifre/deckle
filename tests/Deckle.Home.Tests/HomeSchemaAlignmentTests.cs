@@ -70,8 +70,6 @@ public sealed class HomeSchemaAlignmentTests
     [Fact]
     public void NonConformingSchemaErrorListsSixFailuresAndCountsTheRest()
     {
-        // An empty space fails every compiled check, which is the worst case
-        // for the size of the message a model receives.
         var empty = new SchemaSnapshot(
             new Dictionary<string, SchemaTypeInfo>(),
             new Dictionary<string, SchemaPropertyInfo>(),

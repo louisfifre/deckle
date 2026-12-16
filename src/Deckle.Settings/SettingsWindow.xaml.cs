@@ -16,18 +16,6 @@ using Deckle.Localization;
 
 namespace Deckle.Settings;
 
-// ─── Settings Window ──────────────────────────────────────────────────────────
-//
-// The navigation follows specs/navigation-pane/deckle-navigation-pane.md through NavigationPane
-// (Deckle.Shell.WindowChrome); its own pane toggle is off — the TitleBar carries
-// the hamburger and relays through PaneToggleRequested.
-//
-// Navigation: Tag on each item = full Page type name, resolved via
-// Type.GetType in OnNavSelectionChanged.
-//
-// Auto-save everywhere, so no global Cancel/Save. Close destroys the window;
-// App lazily recreates the instance on the next open.
-
 public sealed partial class SettingsWindow : Window
 {
     private readonly IntPtr _hwnd;
@@ -43,17 +31,13 @@ public sealed partial class SettingsWindow : Window
         _hwnd = WindowNative.GetWindowHandle(this);
         InstallFocusDismiss();
 
-        // Idle until the App says otherwise: it calls SetRecordingState right
-        // after creating the window, and on every engine state change.
         SetRecordingState(false);
 
-        // Tall gives the bar room for its interactive content (search box, Logs).
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
-        // The control stamps its caption padding in raw physical pixels — an
-        // upstream px/DIP bug that inflates the reserve at >100 % scale.
+        // The title bar control stamps caption padding in physical pixels (upstream px/DIP bug), inflating the reserve above 100%.
         CaptionInsetCorrection.Attach(AppTitleBar, AppWindow);
 
         SystemBackdrop = new MicaBackdrop();
@@ -62,31 +46,18 @@ public sealed partial class SettingsWindow : Window
 
         _pane = NavigationPane.Attach(Nav, windowKey: "settings");
 
-        // Before the initial selection, so the module items are present and
-        // selectable.
         BuildModuleNavItems();
         SettingsModuleRegistry.Changed += OnModulesChanged;
         this.Closed += (_, _) => SettingsModuleRegistry.Changed -= OnModulesChanged;
 
-        // Wired here rather than in the App because the answer is the rail's own
-        // structure.
         SettingsNavigation.BreadcrumbFor = ResolveBreadcrumb;
 
         InitializeSubpages();
 
-        // The selection navigates through SelectionChanged: one navigation path,
-        // no double navigation.
         Nav.SelectedItem = Nav.MenuItems[0];
 
         Title = Loc.Get("Settings_WindowTitle");
-        // The TitleBar's Subtitle is the slot WinUI reserves for versioning
-        // information such as "Preview" or "Beta", drawn to the right of the
-        // title in its own text style. Not localized: the stage word is the
-        // same in every language Deckle ships. An empty stage shows nothing.
         AppTitleBar.Subtitle = SettingsHost.GetAppStage?.Invoke() ?? "";
-        // Window sizes are PHYSICAL pixels — scale the intended DIPs (or a
-        // 200 % display opens a half-size window), clamped to the display's
-        // work area so the scaled height never overflows the screen.
         double dpiScale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
         var workArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(
@@ -97,18 +68,10 @@ public sealed partial class SettingsWindow : Window
         presenter.IsMinimizable = true;
         presenter.IsMaximizable = true;
         presenter.IsResizable   = true;
-        // Presenter minimums are PHYSICAL pixels — scale the intended DIPs, or a
-        // 200 % display halves the real floor. 400 DIPs wide is the narrowest
-        // width at which the TitleBar still shows every command (pane toggle,
-        // icon, search icon, Logs, caption group; the title yields first via the
-        // control's Compact state), while staying below the NavigationView Auto
-        // breakpoints (640/1008) so the native LeftMinimal mode stays reachable.
         presenter.PreferredMinimumWidth  = (int)(400 * dpiScale);
         presenter.PreferredMinimumHeight = (int)(400 * dpiScale);
         AppWindow.SetPresenter(presenter);
 
-        // Traces light/dark/HC transitions. A user theme switch starts in this
-        // window, so the trace confirms it reached the window that triggered it.
         if (Content is FrameworkElement root)
         {
             _lastTheme = root.ActualTheme;
@@ -116,14 +79,10 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    // ── Theme tracing ────────────────────────────────────────────────────────
     private ElementTheme _lastTheme;
 
     private void OnRootActualThemeChanged(FrameworkElement sender, object args)
     {
-        // Before the same-theme early return: a High Contrast switch can fire
-        // this event without changing Light/Dark, and the collapsed-node brush
-        // must still move to the HighContrast dictionary.
         RefreshCollapsedNodeHighlight();
 
         var to = sender.ActualTheme;
@@ -134,12 +93,6 @@ public sealed partial class SettingsWindow : Window
         _lastTheme = to;
     }
 
-    // ── Window icon ──────────────────────────────────────────────────────────
-    //
-    // Two images for one state: the .ico goes to the window (taskbar, Alt+Tab),
-    // which picks the frame it needs; the title bar gets the 32 px PNG. A
-    // BitmapImage of the .ico decodes its first frame, 16 px, and the bar's DPI
-    // scale then stretched it into a blur.
     public void SetRecordingState(bool isRecording)
     {
         if (DispatcherQueue.HasThreadAccess) ApplyRecordingState(isRecording);
@@ -154,28 +107,11 @@ public sealed partial class SettingsWindow : Window
         string? icoPath = IconAssets.ResolvePath(isRecording);
         if (icoPath is not null) AppWindow.SetIcon(icoPath);
 
-        // Rebuilt wholesale: an in-place ImageSource change does not reach
-        // the TitleBar visual once it is shown.
         string? pngPath = IconAssets.ResolveImagePath(isRecording);
         if (pngPath is not null)
             AppTitleBar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri(pngPath)) };
     }
 
-    // ── Module nav band ──────────────────────────────────────────────────────
-    //
-    // Idempotent: the items a previous call inserted are removed first, so a live
-    // registry change rebuilds the band rather than duplicating it. Labels resolve
-    // from the OWNING module's PRI subtree (Loc.GetFrom): the module ships its own
-    // nav wording.
-    //
-    // Two passes, because a child must find its parent already built. A module
-    // split into pages becomes a node: its item stops navigating, a click only
-    // expands or collapses it (the PowerToys folder shape), and its own page
-    // becomes the first child, named General. The children render icon-less — the
-    // WinUI hierarchical-navigation sample's shape, where indentation carries the
-    // relation. Only the top-level items are tracked in _moduleNavItems: removing
-    // a node takes its children with it. A child whose parent is missing is a
-    // wiring gap, traced and skipped, never a boot-stopper.
     private void BuildModuleNavItems()
     {
         foreach (NavigationViewItem old in _moduleNavItems)
@@ -185,9 +121,6 @@ public sealed partial class SettingsWindow : Window
         }
         _moduleNavItems.Clear();
 
-        // Main items append after the static anchors and their separator. Header
-        // items go to the very top and push the Main insertion point down as they
-        // are inserted.
         int mainInsertAt = Nav.MenuItems.Count;
         int headerInsertAt = 0;
         var parents = new Dictionary<string, NavigationViewItem>();
@@ -213,7 +146,7 @@ public sealed partial class SettingsWindow : Window
                 case SettingsNavTier.Footer:
                     Nav.FooterMenuItems.Add(item);
                     break;
-                default: // Main
+                default:
                     Nav.MenuItems.Insert(mainInsertAt, item);
                     mainInsertAt++;
                     break;
@@ -231,9 +164,6 @@ public sealed partial class SettingsWindow : Window
                 continue;
             }
 
-            // The first child turns its parent into a node: the parent's own page
-            // moves down as the General child, and the parent keeps only its label
-            // and icon.
             if (parent.Tag is string parentTag)
             {
                 parent.MenuItems.Add(new NavigationViewItem
@@ -250,38 +180,14 @@ public sealed partial class SettingsWindow : Window
                 Content = Loc.GetFrom(module.OwningAssembly, module.LabelKey),
                 Tag = module.PageTag,
             });
-            // Expanded from the start: the children ARE the family's surfaces, and a
-            // collapsed node would hide destinations the user has no other route to.
             parent.IsExpanded = true;
         }
 
         NavigationPane.FitToLabels(Nav);
-        // The rebuilt nodes are fresh items without the highlight, and a removed
-        // node takes its background with it.
         RefreshCollapsedNodeHighlight();
     }
 
-    // ── Collapsed node highlight ─────────────────────────────────────────────
-    //
-    // A collapsed node whose child is the current page wears the background a
-    // selected item has, and loses it when the node expands or the selection
-    // leaves its family. The stock left-pane presenter has no "child selected"
-    // visual state: on collapse WinUI only slides the selection pill onto the
-    // parent, which keeps its transparent background, so nothing else reads as
-    // "you are here" (2026-10-14).
-    //
-    // The route is the item's Background. The NavigationViewItem template
-    // template-binds it to its NavigationViewItemPresenter, whose LayoutRoot
-    // template-binds it in turn and shows it in the Normal state, while the
-    // PointerOver and Pressed states set LayoutRoot.Background themselves (WinUI
-    // generic.xaml, read on Windows App SDK 1.8; the presenter template is
-    // unchanged in WinUI 2.3.9 of 2.5.1). So the highlight shows at rest and
-    // hover still reads, with no retemplate.
-    //
-    // The brush comes from Themes/RailBrushes.xaml, one theme dictionary per
-    // theme, picked by the window root's ActualTheme. Deckle sets Light or Dark
-    // on each window root, so Application.Current.Resources could hand back the
-    // other theme's grey.
+    // NavigationView has no "child selected" state: a collapsed parent only gets the selection pill, so set its Background.
     private ResourceDictionary? _railBrushes;
     private Windows.UI.ViewManagement.AccessibilitySettings? _accessibility;
 
@@ -291,9 +197,6 @@ public sealed partial class SettingsWindow : Window
         {
             Source = new Uri("ms-appx:///Deckle.Settings/Themes/RailBrushes.xaml"),
         };
-        // High Contrast overrides Light/Dark in WinUI's own lookups, and
-        // ActualTheme still reports Light or Dark then, so it is read from the
-        // system setting. The object is live: one instance answers every call.
         _accessibility ??= new Windows.UI.ViewManagement.AccessibilitySettings();
         string themeKey = _accessibility.HighContrast ? "HighContrast"
             : RootGrid.ActualTheme == ElementTheme.Light ? "Light"
@@ -302,9 +205,6 @@ public sealed partial class SettingsWindow : Window
         return (Brush)themeDictionary["DeckleRailChildSelectedBackground"];
     }
 
-    // Cheap by design: a handful of top-level items, one reference comparison
-    // per child. The brush resolves on each call rather than once, so a theme
-    // switch only has to call this again.
     private void RefreshCollapsedNodeHighlight()
     {
         Brush? brush = null;
@@ -317,8 +217,6 @@ public sealed partial class SettingsWindow : Window
             if (holdsSelection)
                 parent.Background = brush ??= ResolveCollapsedNodeBrush();
             else
-                // ClearValue, not a transparent brush: the style's
-                // NavigationViewItemBackground comes back, theme-aware as before.
                 parent.ClearValue(Control.BackgroundProperty);
         }
     }
@@ -328,24 +226,11 @@ public sealed partial class SettingsWindow : Window
         RefreshCollapsedNodeHighlight();
     }
 
-    // Expanding fires before IsExpanded turns true, so a full refresh would
-    // still see the node collapsed and keep the highlight; the expanding node
-    // is cleared directly. Its children show again, the selected one with its
-    // own Selected state, so the parent's highlight would read twice.
     private void OnNavExpanding(NavigationView sender, NavigationViewItemExpandingEventArgs args)
     {
         args.ExpandingItemContainer?.ClearValue(Control.BackgroundProperty);
     }
 
-    // ── Breadcrumb ───────────────────────────────────────────────────────────
-    //
-    // A page's path in the rail, for its header block: the module, then the page
-    // (`Autocorrect › Lexical domains`). The module segment leads to the module's
-    // own page, listed as the node's General child. That page itself shows the
-    // module's name alone, as Windows Settings titles a category page: a
-    // `Module › General` crumb there would offer a grey segment that leads
-    // nowhere, since it is the current page (2026-10-14). A page the registry
-    // does not know gets null, and the header shows its own title.
     private static IReadOnlyList<SettingsBreadcrumbSegment>? ResolveBreadcrumb(Type pageType)
     {
         string general = Loc.GetFrom("Deckle.Settings", "SettingsNavGeneral/Content");
@@ -373,8 +258,6 @@ public sealed partial class SettingsWindow : Window
         return [new(Label(self), null)];
     }
 
-    // Register / Unregister may be called from any thread, so marshal onto the UI
-    // thread before touching the NavigationView.
     private void OnModulesChanged()
     {
         DispatcherQueue.TryEnqueueObserved(
@@ -398,21 +281,13 @@ public sealed partial class SettingsWindow : Window
         this.Activate();
         NativeMethods.SetForegroundWindow(_hwnd);
 
-        // After Show, on every call: the trace carries the effective rect once
-        // DWM has placed the window, and a user drag between openings moves it.
         WindowingProbe.EmitWindowPositioned(_hwnd, "settings", "Center");
     }
 
-    // Selection is what navigates (it drives OnNavSelectionChanged →
-    // Frame.Navigate), so every deep link goes through here. A tag with no rail
-    // item is silently ignored: a module withdrawn while the window is open has
-    // nowhere to go, and that is not an error worth a dialog.
     public void SelectPage(string pageTag)
     {
         NavigationViewItem? item = FindNavItem(pageTag);
         if (item is null) return;
-        // Already selected: no SelectionChanged will come, so a subpage on
-        // screen (the header's parent segment was clicked) is left by hand.
         if (ReferenceEquals(item, Nav.SelectedItem))
         {
             ReturnToRailPage();
@@ -422,17 +297,12 @@ public sealed partial class SettingsWindow : Window
         Nav.SelectedItem = item;
     }
 
-    // A child is only selectable once its parent is expanded, and a deep link may
-    // land on one before the user has ever opened the family. Parents are built
-    // expanded, so this is the guard for a parent the user collapsed by hand.
     private void ExpandAncestorsOf(NavigationViewItem target)
     {
         foreach (var parent in Nav.MenuItems.OfType<NavigationViewItem>())
             if (parent.MenuItems.OfType<NavigationViewItem>().Any(child => ReferenceEquals(child, target)))
                 parent.IsExpanded = true;
     }
-
-    // ── TitleBar pane toggle ─────────────────────────────────────────────
 
     private void OnTitleBarPaneToggleRequested(TitleBar sender, object args) => _pane.Toggle();
 
@@ -442,15 +312,10 @@ public sealed partial class SettingsWindow : Window
         OnShowLogsRequested?.Invoke();
     }
 
-    // ── NavigationView: page swap ────────────────────────────────────────────
-
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         DeckleSettingsSource.Log.NavSelectionChanged((args.SelectedItem as NavigationViewItem)?.Content?.ToString() ?? "");
 
-        // First, ahead of the early returns below: whatever happens to the
-        // navigation, the selection has moved, and a collapsed node must gain
-        // or lose its highlight with it.
         RefreshCollapsedNodeHighlight();
 
         if (args.SelectedItem is not NavigationViewItem item)
@@ -480,9 +345,6 @@ public sealed partial class SettingsWindow : Window
         }
 
         DeckleSettingsSource.Log.NavStartedDetail(pageType.Name);
-        // One nav-start timestamp for both measures: this restart feeds the
-        // Navigate-return duration on NavCompletedDetail below and the page's
-        // first-Loaded PageReady.
         DeckleSettingsSource.NavClock.Restart();
         try
         {
@@ -509,10 +371,6 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    // Navigate returns before the page has run its Loaded work (ViewModel.Load,
-    // control sync), so its duration alone misses what the user waits for. The
-    // handler is one-shot because a cached page raises Loaded on every return,
-    // and each navigation subscribes afresh.
     private void ReportPageReadyOnFirstLoad(string pageName)
     {
         if (PageFrame.Content is not FrameworkElement page) return;

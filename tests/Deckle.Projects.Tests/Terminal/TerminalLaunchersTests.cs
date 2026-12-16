@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The launchers with a process starter that starts nothing: the command lines
-// they build, and what they do when wt.exe is missing.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "unit")]
 public sealed class TerminalLaunchersTests
@@ -36,7 +34,6 @@ public sealed class TerminalLaunchersTests
 
         IReadOnlyList<string> arguments = WindowsTerminalLauncher.Arguments(command);
 
-        // The script crosses as base64; the title and the folder are escaped.
         Assert.DoesNotContain(';', arguments[^1]);
         Assert.Equal("Title, with, semicolons", arguments[arguments.ToList().IndexOf("--title") + 1]);
         Assert.Equal(@"C:\a\;b", arguments[arguments.ToList().IndexOf("-d") + 1]);

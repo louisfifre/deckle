@@ -8,27 +8,11 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class AmbientEngine
 {
-    /// <summary>
-    /// Builds the owned deps (capture, output, sampler) from the host's
-    /// AmbientSettings, borrows the bridge client, connects the output,
-    /// picks the pipeline shape (group vs multi-light), and launches the
-    /// push loop. Idempotent — calling on a running engine is a no-op.
-    /// Throws <see cref="InvalidOperationException"/> when the bridge
-    /// isn't paired, when the persisted IP is not a LAN address, or
-    /// when no group is selected ; throws other exceptions for
-    /// unexpected I/O failures (network down, bridge unreachable).
-    /// In every failure path the engine transitions Off → Starting →
-    /// Error → Off so subscribers can react to the transient blip,
-    /// and the caller (App observer) catches + reverts Enabled to
-    /// false so the UI stays honest.
-    /// </summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (IsRunning) return;
 
-        // One id for the whole run: Starting, Started or its failure, then
-        // Stopping and Stopped all carry it.
         string runId = WorkId.Next();
         _runId = runId;
 
@@ -36,41 +20,22 @@ public sealed partial class AmbientEngine
         DeckleAmbientSource.Log.PipelineStarting(runId);
         long startRequestedAt = Stopwatch.GetTimestamp();
 
-        // The preview scan holds the display while the engine is off; it
-        // ends here, its duplication released, before the run builds its
-        // own capture. A scan asked for from now on finds the engine
-        // Starting and is skipped (AmbientEngine.PreviewScan.cs).
         await EndPreviewScanAsync(AmbientPreviewScanEndReasons.EngineStarting).ConfigureAwait(false);
 
-        // Wait for the deferred cleanup spun by the previous Stop()
-        // before we touch the owned deps. The cleanup task awaits the
-        // push loop's exit and disposes capture / sampler / output —
-        // skipping the wait here would race a new Start against the
-        // old DXGI duplication still alive on the worker thread.
         if (_stopCleanupTask is not null)
         {
             await AwaitPipelineStepAsync(_stopCleanupTask, "previous_cleanup").ConfigureAwait(false);
             _stopCleanupTask = null;
         }
 
-        // Defensive and idempotent : a no-op after the cleanup above and
-        // on a cold start.
         await DisposeOwnedDepsAsync().ConfigureAwait(false);
 
-        // _pushLoopTask was already awaited inside _stopCleanupTask ;
-        // null it out together with the spent CTS so the new run
-        // starts on a clean slate.
         _pushLoopTask = null;
         _cts?.Dispose();
         _cts = null;
 
         var ambient = _host.Ambient;
 
-        // Validate pair state. Without an IP, a username, and a group
-        // id, the engine has nothing to talk to. Throw rather than
-        // return silently so the App observer's catch fires and
-        // reverts Enabled to false — keeps the tray checkmark and the
-        // AmbientPage toggle in sync with the actual pipeline state.
         string validationReason = "exception";
         try
         {
@@ -109,23 +74,10 @@ public sealed partial class AmbientEngine
 
         try
         {
-            // ── Wire owned deps ───────────────────────────────────
-            // The bridge client is borrowed from HuePairingService, never
-            // disposed here. Verify the cached LAN endpoint before
-            // allocating capture resources : a DHCP move is repaired through
-            // one local discovery pass, while the healthy fast path stays
-            // one cheap bridge-identity request.
             _bridgeClient = await HuePairingService.Instance
                 .GetAvailableBridgeAsync(ct)
                 .ConfigureAwait(false);
 
-            // Build the Entertainment output now, but do not connect yet.
-            // ConnectAsync sends CLIP v2 `action=start` and hands the area
-            // to the bridge. Doing that before capture is ready leaves a
-            // visible gap where Hue can show its own activation state
-            // before Deckle sends the first screen-derived frame. A bridge
-            // that cannot stream to the group fails the start here, with
-            // its reason (AmbientStartFailure), before any capture.
             var (output, area) = await HueLightOutputFactory
                 .CreateAsync(_bridgeClient, ambient.HueLastGroupId, ct)
                 .ConfigureAwait(false);
@@ -133,31 +85,12 @@ public sealed partial class AmbientEngine
 
             _capture = new ScreenCaptureService(ChooseCaptureRateHz(runId));
 
-            // Subscribe before Start: the loop starts inside Start, and its
-            // first frame, the whole desktop, is the only one a still screen
-            // delivers. OnFrameArrived builds the sampler if that frame comes
-            // before the EnsureSampler below (AmbientEngine.FirstFrame.cs).
-            // FrameArrived and FrameWaitTimedOut fire on the capture
-            // service's worker thread (the DXGI AcquireNextFrame loop), the
-            // only thread the sampler lets into the device context; every
-            // other reader takes LatestSample, a volatile read.
             _capture.FrameArrived += OnFrameArrived;
             _capture.FrameWaitTimedOut += OnFrameWaitTimedOut;
             _capture.FrameProcessingFailed += OnFrameProcessingFailed;
 
-            // Stopped fires only when capture ends on its own (device lost,
-            // a recovery abandoned, a crashed loop) and carries that reason —
-            // transient interruptions (secure desktop, ACCESS_LOST, RDP
-            // disconnect) are absorbed by the capture service's retry loop.
-            // When we see this, the only sane move is to stop the engine
-            // cleanly so the UI toggles back to off.
             _capture.Stopped += OnCaptureStopped;
 
-            // FormatChanged fires when a mid-session duplication recreate
-            // renegotiated a surface the current sampler can't read (HDR↔SDR
-            // toggle flips FP16↔BGRA8 ; a mode change resizes it). We rebuild
-            // the sampler in place so the pipeline keeps producing instead of
-            // tone-mapping a stale format into dead output.
             _capture.FormatChanged += OnCaptureFormatChanged;
 
             StartFrameClock(startRequestedAt);
@@ -169,10 +102,6 @@ public sealed partial class AmbientEngine
             _requiresContinuousColorUpdates = _output.RequiresContinuousColorUpdates;
             ThrowIfStartAbortRequested();
 
-            // The lights the stream drives, read after Connect
-            // (ListLightsAsync needs IsConnected). Each follows the screen
-            // edge the person picked or, without a pick, the one its place
-            // in the Entertainment area suggests (LightZoneAssignment).
             var multi = _output as IMultiLightOutput
                 ?? throw new InvalidOperationException(
                     $"{_output.GetType().Name} cannot address single lights.");
@@ -185,12 +114,6 @@ public sealed partial class AmbientEngine
             _pushRateHz = AmbientPushCadence.ResolveRateHz(_output.PreferredColorUpdateRateHz);
             _pushIntervalMs = 1000 / _pushRateHz;
 
-            // Per-light config dump at engine start : an unmapped light
-            // (LightZone.None) is skipped and a zero-brightness one is held
-            // off, so without this log the user would think "ambient doesn't
-            // drive that lamp" when configuration opted it out. The dump is
-            // governed detail ; computing zone and brightness solely for the
-            // log must disappear when it is off.
             {
                 bool lightConfigDetailEnabled = OperationalLogAdmission.IsDetailEnabled(
                     OperationalLogActivity.Ambient,
@@ -227,10 +150,6 @@ public sealed partial class AmbientEngine
             _stopReason = "user";
             lock (_emittedLock) _emittedColors.Clear();
 
-            // Open the capture-active window. From here on, each producer
-            // admits Verbose AMBIENT / SCREEN / HUE detail from this activity
-            // scope plus the AmbientVerbosity level; the start and
-            // stop milestones do not consult it. Stop()'s cleanup closes it.
             AmbientCaptureGate.SetActive(true);
 
             _pushLoopTask = Task.Run(() => PushLoopAsync(_cts.Token), _cts.Token);
@@ -286,8 +205,6 @@ public sealed partial class AmbientEngine
         }
     }
 
-    // Returns the first release failure so the stop milestone can carry it;
-    // every failure is also reported on its own, per component.
     private async Task<Exception?> DisposeOwnedDepsAsync()
     {
         Exception? firstFailure = null;
@@ -315,11 +232,6 @@ public sealed partial class AmbientEngine
             catch (Exception ex) { firstFailure ??= ReportReleaseFailure("output", ex); }
         }
         _output = null;
-        // _bridgeClient is borrowed from HuePairingService — do NOT
-        // dispose. The service owns the lifecycle ; if the user forgot
-        // the bridge mid-run, _bridgeClient may already be disposed
-        // and any in-flight push will surface a HttpRequestException
-        // that the next Start picks up cleanly.
         _bridgeClient = null;
         _multiLights = null;
         _multiLastPushed = null;
@@ -329,7 +241,6 @@ public sealed partial class AmbientEngine
         return firstFailure;
     }
 
-    // Removing a handler from a field-like event cannot throw, so no guard.
     private void DetachCaptureHandlers(ScreenCaptureService capture)
     {
         capture.FrameArrived -= OnFrameArrived;
@@ -345,9 +256,6 @@ public sealed partial class AmbientEngine
         return ex;
     }
 
-    // Awaits a task whose failure must not interrupt the lifecycle step in
-    // progress. Cancellation is the expected end of these tasks; anything
-    // else was already reported where it happened, the detail keeps a trace.
     private static async Task AwaitPipelineStepAsync(Task task, string step)
     {
         try
@@ -356,7 +264,6 @@ public sealed partial class AmbientEngine
         }
         catch (OperationCanceledException)
         {
-            // Expected: the run's token was cancelled before or while the task ran.
         }
         catch (Exception ex)
         {
@@ -372,30 +279,15 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            // A token callback threw or the source was already disposed; the
-            // loop still observes IsCancellationRequested or has already ended.
             DeckleAmbientSource.Log.PipelineStepFailedDetail("cancel", ex.GetType().Name, ex.Message);
         }
     }
 
-    /// <summary>
-    /// Cancels the push loop and spins a background task that releases
-    /// the owned deps (capture / sampler / output) once the loop has
-    /// exited. Idempotent — calls on an idle engine return silently.
-    /// Transitions Running → Stopping → Off, firing StateChanged on
-    /// each step so subscribers can render a brief "stopping"
-    /// indicator before the final Off rendering. Stop itself stays
-    /// non-blocking ; <see cref="StartAsync"/> and <see cref="DisposeAsync"/>
-    /// await the in-flight cleanup so the engine never races a new
-    /// run against a half-released DXGI duplication.
-    /// </summary>
     public void Stop()
     {
         if (!IsRunning) return;
         if (Interlocked.Exchange(ref _stopRequested, 1) == 1) return;
 
-        // Read once: a new StartAsync may replace _runId while the cleanup below
-        // is still running, and Stopped must carry the id of the run it ends.
         string runId = _runId;
         string stopReason = _stopReason;
 
@@ -405,26 +297,15 @@ public sealed partial class AmbientEngine
         CancelRunBestEffort();
         IsRunning = false;
 
-        // Disconnect the FrameArrived subscription synchronously so
-        // no further frames queue against the still-mapped sampler
-        // while the deferred cleanup task is being scheduled.
         if (_capture is not null)
         {
             DetachCaptureHandlers(_capture);
         }
 
-        // Spin the dep teardown on the thread pool. Awaits the push
-        // loop's exit first (cancellation already triggered above),
-        // then DisposeOwnedDepsAsync which releases the DXGI duplication
-        // held by the capture — freeing the output for any other
-        // ScreenCaptureService that wants to call DuplicateOutput1 on the same
-        // monitor right after.
+        // Release the DXGI duplication before another ScreenCaptureService calls DuplicateOutput1 on the same monitor.
         var pushTask = _pushLoopTask;
         _stopCleanupTask = Task.Run(async () =>
         {
-            // The finally guarantees the Stopped milestone, the closed capture
-            // window and the Off state even when a release throws; without it
-            // a failed cleanup left the engine Stopping with no end in the log.
             Exception? failure = null;
             try
             {
@@ -462,20 +343,12 @@ public sealed partial class AmbientEngine
 
         Stop();
 
-        // Wait for the deferred cleanup Stop just spun on the thread
-        // pool. It already awaits the push loop's exit and the
-        // owned-deps disposal — DisposeAsync callers expect the engine
-        // to be fully torn down on return.
         if (_stopCleanupTask is not null)
         {
             await AwaitPipelineStepAsync(_stopCleanupTask, "previous_cleanup").ConfigureAwait(false);
             _stopCleanupTask = null;
         }
 
-        // Defensive : DisposeOwnedDepsAsync is idempotent and a no-op
-        // when Stop's cleanup already ran. Kept to cover the disposal
-        // of an engine that never reached the Running state (Start
-        // failed before the cleanup task got wired).
         _pushLoopTask = null;
         await DisposeOwnedDepsAsync().ConfigureAwait(false);
 

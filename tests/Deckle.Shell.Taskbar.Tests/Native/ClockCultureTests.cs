@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The compact clock follows the system: the language of its names, the 12 or
-// 24 hour clock of the regional format, and the theme's own upper-line color.
 [Trait("Category", "unit")]
 public sealed class ClockCultureTests
 {

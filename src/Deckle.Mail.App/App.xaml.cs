@@ -6,26 +6,8 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Mail.App;
 
-// ── Deckle Mail ───────────────────────────────────────────────────────────────
-//
-// The Mail window as an app of its own, built on the core libraries and the
-// host kit (Deckle.Hosting) the published Deckle is built on, so the
-// maintainer can try it without the published Deckle carrying any of it.
-//
-// What it is: one window, on its built-in sample. The app owns its identity
-// ("mail": Program.cs), hence its own data root (<suite root>\apps\mail), its
-// own log folder (<suite root>\diagnostics\mail) and its own resident mutex,
-// so it runs beside the maintainer's Deckle and touches none of its files.
-// Closing the window ends the app.
-//
-// What it does not have yet, on purpose, for a first cut: a tray icon, a
-// crash supervisor, the hand-off of a prod update, a Settings window (the
-// theme follows the system) and the Log window (the log is read from the
-// files). Started by hand, from its folder.
 public partial class App : Application
 {
-    // Long enough for a healthy disk to drain a full queue, short enough that
-    // a crash never looks like a hang.
     private static readonly TimeSpan FlushDeadline = TimeSpan.FromSeconds(5);
 
     private const string SecondInstanceFileName = "second-instance.txt";
@@ -37,8 +19,6 @@ public partial class App : Application
         "Release";
 #endif
 
-    // The crash detail is Verbose, so a level predicate alone would split a
-    // crash across files; the log allowlists it by name.
     private static readonly HashSet<string> CrashCompanions = [];
 
     private ResidentInstance? _resident;
@@ -49,10 +29,6 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        // As in the published Deckle, the UI framework's net marks the
-        // exception handled and the app goes on, degraded: it is reported as
-        // one incident per exception type and site. The AppDomain net is the
-        // one that ends the process, and it keeps its Error.
         this.UnhandledException += (_, e) =>
         {
             e.Handled = true;
@@ -73,16 +49,12 @@ public partial class App : Application
     {
         string[] cli = Environment.GetCommandLineArgs();
 
-        // The self-check is a separate mode, before the ownership below: it
-        // runs beside a resident Deckle Mail, on a data root of its own.
         if (IsSelfCheckMode(cli))
         {
             _ = RunSelfCheckModeAsync(cli);
             return;
         }
 
-        // One copy at a time. The copy turned away has no sink (the resident
-        // one holds the log open), so it leaves a note beside it.
         _resident = ResidentInstance.TryAcquire(AppIdentity.Current, out string? residentFailure);
         if (_resident is null)
         {
@@ -103,7 +75,6 @@ public partial class App : Application
         host.Open("mail");
     }
 
-    // The local log files and the boot record, before anything else logs.
     private void StartDiagnostics()
     {
         PathRedaction.AddRoot(PathRedaction.DataRootToken, AppPaths.UserDataRoot);
@@ -114,8 +85,6 @@ public partial class App : Application
         DiagnosticsHost.CompleteBoot();
     }
 
-    // The composition becomes a host on first use: a wrong composition refuses
-    // the start there, before any window exists.
     private ContributionHost EnsureHost() =>
         _host ??= new ContributionHost(Composition.All, new ContributionServices());
 
@@ -137,7 +106,6 @@ public partial class App : Application
             DeckleMailAppSource.Log.SurvivedExceptionRepeated(seen.Origin, seen.Type, seen.Site, seen.Occurrences);
             return;
         }
-        // An exception message can quote a path under the user's profile.
         DeckleMailAppSource.Log.SurvivedException(
             seen.Origin, seen.Type, seen.Site, PathRedaction.Redact(seen.Message));
         DeckleMailAppSource.Log.SurvivedStack(PathRedaction.Redact(exception.ToString()));
@@ -151,10 +119,6 @@ public partial class App : Application
         DiagnosticsHost.Flush(FlushDeadline);
     }
 
-    // What the host runner asks of this application: the window mechanics of
-    // the kit, over this app's own data root. There is no Settings window, no
-    // module presence choice and no developer mode here, so a window of the
-    // composition opens whatever those would say.
     private sealed class ContributionServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create)

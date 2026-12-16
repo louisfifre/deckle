@@ -4,23 +4,6 @@ using System.Text.Json;
 
 namespace Deckle.Llm;
 
-// ─── Ollama engine, a request with an image ─────────────────────────────────
-//
-// Raw mode (OllamaEngine.cs) bypasses the model's template, and a vision
-// model's template is where the picture finds its place in the prompt. So a
-// request with an image goes through /api/chat, which applies the model's
-// own template. The shape, from Ollama's API documentation (docs/api.md,
-// "Chat request (with images)", read 2026-11-15):
-//
-//   { "model": "...", "stream": false,
-//     "messages": [ { "role": "system", "content": "..." },
-//                   { "role": "user", "content": "...", "images": ["<base64>"] } ] }
-//
-// and the answer, with stream false, is one object whose message.content is
-// the text, with the same *_duration fields (nanoseconds) as /api/generate.
-//
-// The address is checked before the body is built: only a server on this
-// machine receives a picture (LocalEndpoint).
 public sealed partial class OllamaEngine
 {
     private readonly HttpClient _imageHttp;
@@ -84,8 +67,6 @@ public sealed partial class OllamaEngine
             EvalTokens:   m.EvalTokens);
     }
 
-    /// <summary>The server root, its /api/generate or its /api/chat: all
-    /// land on /api/chat.</summary>
     internal static string NormalizeChatUrl(string endpoint)
     {
         string trimmed = (endpoint ?? "").Trim().TrimEnd('/');

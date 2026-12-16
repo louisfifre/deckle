@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// The path rules every part of Deckle that reads a folder agrees on.
 [Trait("Category", "unit")]
 public sealed class FolderPathsTests
 {

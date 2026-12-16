@@ -4,22 +4,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Folders.Views">
 
-    <!-- The map's inventory as a details list, flat as board 12.8b draws it or
-         by sections as 12.8a does: a header row, then one row per item, under
-         the window's content bar, whose slot holds the filter boxes and the
-         display's choice. The header,
-         the rows and the total share their column widths and sit 12 px in
-         from the item's rounded fill, as in the file tool, so each label
-         stands over its column and the last value ends the row. -->
     <UserControl.Resources>
         <GridLength x:Key="MapKindColumnWidth">128</GridLength>
         <GridLength x:Key="MapLinksColumnWidth">40</GridLength>
         <GridLength x:Key="MapLinesColumnWidth">52</GridLength>
         <GridLength x:Key="MapTokensColumnWidth">96</GridLength>
         <GridLength x:Key="MapModifiedColumnWidth">80</GridLength>
-        <!-- The place of the button of three dots (ItemMenuButton), the same on every row. -->
         <GridLength x:Key="MapMenuColumnWidth">32</GridLength>
-        <!-- Explorer's compact rows, not ListView's touch-sized default. -->
         <x:Double x:Key="ListViewItemMinHeight">32</x:Double>
         <Style x:Key="MapHeaderTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -39,13 +30,6 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- The map's own commands, which the window puts in the slot on the
-             right of its content bar (IFoldersToolHost.SetBarCommands); the
-             constructor takes them out of this tree. First "Show", which
-             holds "Toujours lu par un LLM" and one box per kind present in
-             the folder, all ticked (12.8b, 12.8c). Flat or by sections (spec,
-             Open 11: both drawn) is the bar's Group, and the file types and
-             marks are the bar's own Filter. -->
         <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="8">
             <DropDownButton x:Name="ShowButton">
                 <DropDownButton.Flyout>
@@ -61,8 +45,6 @@
         </StackPanel>
 
         <StackPanel Grid.Row="0">
-            <!-- While the folder is read: how many files are read so far, and
-                 Stop, which keeps what was read (as the sizes tool's line). -->
             <Grid x:Name="ReadingLine" Margin="16,0,4,4" MinHeight="32" ColumnSpacing="12" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -76,19 +58,16 @@
                            VerticalAlignment="Center" />
                 <Button x:Name="StopButton" Grid.Column="1" Click="OnStopClick" />
             </Grid>
-            <!-- The person stopped the reading: the list is partial. -->
             <InfoBar x:Name="Stopped"
                      Margin="4,0,4,8"
                      Severity="Informational"
                      IsClosable="False"
                      IsOpen="False" />
-            <!-- The walk stopped at its bound on a huge folder: the list is partial. -->
             <InfoBar x:Name="Truncated"
                      Margin="4,0,4,8"
                      Severity="Informational"
                      IsClosable="False"
                      IsOpen="False" />
-            <!-- What Windows did not do when an item was opened. -->
             <InfoBar x:Name="Notice"
                      Margin="4,0,4,8"
                      Severity="Warning"
@@ -120,15 +99,10 @@
             <TextBlock x:Uid="MapHeaderModified" Grid.Column="5" Style="{StaticResource MapFigureTextStyle}" />
         </Grid>
 
-        <!-- While the folder is read and no row is up yet: the grey shapes
-             of the other views, in the list's own layout (the rows' height
-             and inset), which the rows replace in place (spec, Window 9). -->
         <local:ReadingPlaceholder x:Name="Reading"
                                   Grid.Row="2"
                                   Margin="4,0,4,0" />
 
-        <!-- Top-aligned so the list is as tall as its rows and the total
-             follows the last one; past the window's height it scrolls. -->
         <ListView x:Name="Rows"
                   Grid.Row="2"
                   Margin="0,4,0,0"
@@ -140,24 +114,15 @@
                   Tapped="OnRowsTapped"
                   KeyDown="OnRowsKeyDown"
                   ContextRequested="OnRowsContextRequested">
-            <!-- No transitions: entering a folder or a new list shows its rows at
-                 once, as File Explorer does, without the rows' fold and rise
-                 (Louis, 2026-12-02). -->
             <ListView.ItemContainerTransitions>
                 <TransitionCollection />
             </ListView.ItemContainerTransitions>
-            <!-- Group titles scroll with their rows, as in File Explorer: a
-                 title held at the top would pass over the rows under it. -->
             <ListView.ItemsPanel>
                 <ItemsPanelTemplate>
                     <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
                 </ItemsPanelTemplate>
             </ListView.ItemsPanel>
 
-            <!-- By sections (12.8a): one title per kind, its count after it in
-                 secondary text, with more room above it than a row has and a
-                 stronger weight (spec, Map). Its text starts where the names
-                 start (4 + 12). Ignored while the rows are flat. -->
             <ListView.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderContainerStyle>
@@ -185,9 +150,6 @@
             </ListView.GroupStyle>
 
             <ListView.ItemContainerStyle>
-                <!-- The item spans the list's width and insets only its
-                     rounded fill by 4 px; 16 px puts the content where the
-                     header's and the total's columns start (4 + 12). -->
                 <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                     <Setter Property="Padding" Value="16,0" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -220,7 +182,6 @@
                                        Text="{x:Bind Name}"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" />
-                            <!-- The mark: a sign and its word; nothing without one. -->
                             <StackPanel Grid.Column="2"
                                         Orientation="Horizontal"
                                         Spacing="4"
@@ -249,9 +210,6 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
 
-            <!-- With "Toujours lu par un LLM" ticked, a last row gives the
-                 total of the tokens shown (12.8c). It scrolls with the rows,
-                 right under the last one. -->
             <ListView.Footer>
                 <Grid x:Name="Total"
                       Height="32"
@@ -283,9 +241,6 @@
             </ListView.Footer>
         </ListView>
 
-        <!-- A filter that leaves no row, or a folder gone or unreadable (spec,
-             Open 33: Windows' conventions, the sentence in the middle of the
-             list as File Explorer writes it). -->
         <TextBlock x:Name="Message"
                    Grid.Row="2"
                    Margin="0,24,0,0"
@@ -294,8 +249,6 @@
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                    Visibility="Collapsed" />
 
-        <!-- A folder with nothing of the kind: it says so, then what was
-             looked for (12.14). No header and no boxes: nothing to filter. -->
         <StackPanel x:Name="EmptyState"
                     Grid.RowSpan="3"
                     MaxWidth="480"

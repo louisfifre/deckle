@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// A space plan is written in English and built in the language of a terms file.
-// The shipped plans (project management, Home) and their terms files are held
-// together here: the English file names exactly what the plan names, every
-// other language yields a plan the engine accepts, and no translation points
-// at an English text the plan no longer holds.
 [Trait("Category", "unit")]
 public sealed class PlanLocalizerTests
 {
@@ -42,8 +37,6 @@ public sealed class PlanLocalizerTests
     [MemberData(nameof(Experiences))]
     public void EveryTranslatedTextIsStillInThePlan(string plan, string terms)
     {
-        // An English text edited in the plan leaves its translation behind, and
-        // the word silently falls back to English: the orphan shows it here.
         var strings = new HashSet<string>(StringComparer.Ordinal);
         Collect(Read(plan), strings);
         foreach (string file in Languages(terms))
@@ -59,8 +52,6 @@ public sealed class PlanLocalizerTests
     [MemberData(nameof(Experiences))]
     public void EveryOptionHasAKeyNoOtherOptionHolds(string plan, string terms)
     {
-        // The server keeps option keys unique across a whole space (see
-        // PmSchemaManifestTests), and the key is how the terms name an option.
         _ = terms;
         var seen = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (JsonObject property in Read(plan)["properties"]!.AsArray().OfType<JsonObject>())
@@ -90,7 +81,6 @@ public sealed class PlanLocalizerTests
     {
         JsonObject localized = PlanLocalizer.Localize(SamplePlan(), FrenchTerms());
 
-        // French agrees « All » with the type the view lists.
         Assert.Equal("Toutes", localized["types"]![0]!["views"]![0]!["name"]!.GetValue<string>());
         Assert.Equal("Tous", localized["types"]![1]!["views"]![0]!["name"]!.GetValue<string>());
     }
@@ -100,14 +90,10 @@ public sealed class PlanLocalizerTests
     {
         JsonObject localized = PlanLocalizer.Localize(SamplePlan(), FrenchTerms());
 
-        // A widget names a view of its type, with that type's context.
         Assert.Equal("Toutes", localized["widgets"]![0]!["view"]!.GetValue<string>());
-        // A filter names an option by its name.
         Assert.Equal("Ouvert", localized["types"]![0]!["views"]![0]!["filters"]![0]!["value"]![0]!.GetValue<string>());
-        // A type names its default template, a template names the type it serves.
         Assert.Equal("Idée par défaut", localized["types"]![0]!["default_template"]!.GetValue<string>());
         Assert.Equal("Idée par défaut", localized["templates"]![0]!["name"]!.GetValue<string>());
-        // A widget names a collection, and the collection carries the same name.
         Assert.Equal("object:Acteurs", localized["widgets"]![1]!["target"]!.GetValue<string>());
         Assert.Equal("Acteurs", localized["collections"]![0]!["name"]!.GetValue<string>());
     }

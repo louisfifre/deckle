@@ -2,10 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Installer;
 
-// The stub's only other visible surface: a native MessageBox, for the terminal
-// errors the progress window can't express and for the two uninstall confirmations.
-// A plain MessageBoxW is enough — a TaskDialog would drag comctl32 activation-context
-// setup for no gain here. Source-generated interop, UTF-16, AOT-safe.
 internal static partial class MessageDialog
 {
     public static void Error(nint owner, string text) =>
@@ -14,8 +10,6 @@ internal static partial class MessageDialog
     public static bool Confirm(nint owner, string text, string title) =>
         MessageBoxW(owner, text, title, MB_YESNO | MB_ICONQUESTION) == IDYES;
 
-    // For a deletion that cannot be taken back: Enter and Esc land on No, so
-    // the person has to choose Yes on purpose.
     public static bool ConfirmDestructive(nint owner, string text, string title) =>
         MessageBoxW(owner, text, title, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
 

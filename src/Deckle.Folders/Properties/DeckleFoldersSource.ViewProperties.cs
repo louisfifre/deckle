@@ -3,15 +3,12 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The view properties' events: EventIds 164-166 are this block's. A line
-// carries error kinds, never an id the person chose.
 public sealed partial class DeckleFoldersSource
 {
     public const int EvtViewPropertiesDefaulted    = 164;
     public const int EvtViewPropertiesLoadFailed   = 165;
     public const int EvtViewPropertiesSaveFailed   = 166;
 
-    // No file yet (a first start): the views show their defaults.
     [Event(EvtViewPropertiesDefaulted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

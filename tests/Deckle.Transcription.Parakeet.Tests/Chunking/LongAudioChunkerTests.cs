@@ -7,7 +7,6 @@ public sealed class LongAudioChunkerTests
 {
     private const int Rate = LongAudioChunker.SampleRate;
 
-    // Deterministic loud noise: a constant tone would make every region equally loud.
     private static float[] Noise(int length, int seed = 1)
     {
         var random = new Random(seed);
@@ -38,7 +37,6 @@ public sealed class LongAudioChunkerTests
     public void Split_PauseInSearchWindow_CutsInsideThePause()
     {
         float[] audio = Noise(135 * Rate);
-        // 400 ms of silence at 112.0-112.4 s: inside the 110-120 s search window.
         int silenceStart = (int)(112.0 * Rate);
         Array.Clear(audio, silenceStart, (int)(0.4 * Rate));
 
@@ -69,7 +67,7 @@ public sealed class LongAudioChunkerTests
         int expectedOffset = 0;
         foreach (var chunk in chunks)
         {
-            Assert.Equal(expectedOffset, chunk.Offset); // no gap, no overlap
+            Assert.Equal(expectedOffset, chunk.Offset);
             Assert.InRange(chunk.Length, 1, LongAudioChunker.MaxChunkSamples);
             expectedOffset = chunk.End;
         }
@@ -80,7 +78,6 @@ public sealed class LongAudioChunkerTests
     public void Split_PauseBeforeSearchWindow_IsIgnored()
     {
         float[] audio = Noise(150 * Rate);
-        // Silence at 60 s, outside the last 10 s before the 120 s limit: the cut must not go there.
         Array.Clear(audio, 60 * Rate, Rate);
 
         var chunks = LongAudioChunker.Split(audio);

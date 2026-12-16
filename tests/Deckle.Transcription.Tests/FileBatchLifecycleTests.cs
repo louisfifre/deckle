@@ -6,12 +6,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// Bug note
-// Trigger: importing several files from the tray in one picker selection.
-// Observed: the timer and status reset, with a visible pause between files.
-// Cause: each file owned a separate worker and lifecycle instead of feeding the live segmented session.
-// Failed invariant: one selection is one continuous lifecycle with one segmented consumer.
-// Watch: any per-file Ready/Finished transition or separate ASR path reintroduces the stutter.
 [Trait("Category", "regression")]
 public sealed class FileBatchLifecycleTests
 {
@@ -65,16 +59,8 @@ public sealed class FileBatchLifecycleTests
 
         engine.EnqueueFileTranscriptions([MissingPath("disposed")]);
 
-        // The start subscriber runs synchronously inside the enqueue, so the
-        // disposal has already happened here: nothing to wait for. On the
-        // fixed path no worker thread is ever created.
         Assert.True(backend.Disposed);
 
-        // The regression would be a worker started after that disposal, and a
-        // thread that does not exist leaves nothing to signal. The only way
-        // to catch it is to give it time to finish, so this delay is a
-        // detector for the bug (a slow machine can only make it pass
-        // vacuously, never fail), not a wait the fixed path depends on.
         await Task.Delay(
             TimeSpan.FromMilliseconds(250),
             TestContext.Current.CancellationToken);

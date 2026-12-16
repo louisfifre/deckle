@@ -2,15 +2,8 @@ using System.Globalization;
 
 namespace Deckle.Projects;
 
-// The two ways a duration reads on a project's page: how long an action has
-// been running ("1 min 12 s") and how long ago it ended ("4 min ago"). English
-// literals, since Deckle ships English strings only, and pure, so a test can
-// hold them to their boundaries; Deckle Folders keeps EntryFormat in its engine for
-// the same reason.
 public static class ElapsedFormat
 {
-    // "45 s", "1 min 12 s", "1 h 02 min". Seconds are dropped once an hour has
-    // passed: nobody watches a build for its seconds after the first hour.
     public static string Running(TimeSpan elapsed)
     {
         long seconds = Math.Max(0, (long)elapsed.TotalSeconds);
@@ -22,7 +15,6 @@ public static class ElapsedFormat
         return string.Create(CultureInfo.InvariantCulture, $"{minutes / 60} h {minutes % 60:00} min");
     }
 
-    // "just now", "4 min ago", "2 h ago", "3 days ago".
     public static string Ago(TimeSpan elapsed)
     {
         long seconds = Math.Max(0, (long)elapsed.TotalSeconds);

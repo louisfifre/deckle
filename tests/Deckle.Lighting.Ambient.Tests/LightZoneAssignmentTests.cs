@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// Ambient runs in one mode for the beta, a colour per screen edge, and each
-// light starts on the edge its place in the Hue Entertainment area suggests
-// (Louis, 2026-11-25, grill answer r10q4 B: "on peut les placer déjà"). The
-// person's pick, No zone included, overrides the suggestion.
 [Trait("Category", "unit")]
 public sealed class LightZoneAssignmentTests
 {
@@ -60,8 +56,6 @@ public sealed class LightZoneAssignmentTests
         Assert.Equal(LightZone.None, zones["3"]);
     }
 
-    // A settings file written before 2026-11-25 carries the single-colour
-    // switch; it loads without it, and a No zone pick reads back as a pick.
     [Fact]
     public void AnOlderSettingsFileStillLoads()
     {

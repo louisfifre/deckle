@@ -3,8 +3,6 @@ using Deckle.Movies.Views;
 
 namespace Deckle.Movies.App;
 
-// The walk of what outlives the window and of removing folders: the store read
-// again by a second one, the shown folder removed, then every folder.
 internal static partial class MoviesSelfCheck
 {
     private static async Task WalkRemovalAsync(MoviesWindow window, string sample, MoviesCapture capture)
@@ -12,7 +10,6 @@ internal static partial class MoviesSelfCheck
         string moduleDirectory = AppPaths.GetModuleDirectory(MoviesContribution.ModuleId);
         string drama = Path.Combine(sample, "Drama");
 
-        // The next start of the app reads what the window added.
         await capture("restart", () =>
         {
             var next = new FilmFolderStore(moduleDirectory);
@@ -22,14 +19,11 @@ internal static partial class MoviesSelfCheck
             return Task.CompletedTask;
         });
 
-        // The folder shown goes: the page moves to the one that takes its place.
         await capture("removed", async () =>
         {
             await window.ShowFolderForReviewAsync(sample);
             await SettleAsync(window);
             await window.RemoveFolderForReviewAsync(sample);
-            // The removed item is out of the pane and the garbage collector
-            // runs right behind: the pane still closes and opens.
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
@@ -43,7 +37,6 @@ internal static partial class MoviesSelfCheck
             Check(new FilmFolderStore(moduleDirectory).Folders.Count == 1, "The removal was not written.");
         });
 
-        // The last folder goes: the empty state is back, on All films.
         await capture("removed-all", async () =>
         {
             await window.RemoveFolderForReviewAsync(drama);

@@ -6,16 +6,6 @@
     xmlns:llm="using:Deckle.Llm.Rewrite.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The dictation steps (specs/dictation/deckle-dictation.md): the
-         switch alone, then, while it is on, one panel holding "Rewrite while
-         I speak" (on streaming transcription only), the timeline, one row per
-         step and "Add a step": the steps read as one thing, not as separate
-         options (Louis, 2026-12-11). No fold: the timeline and the steps show
-         whatever "Rewrite while I speak" says, since the steps also rewrite at
-         Stop (Louis, 2026-12-09). No caption and no step description: the
-         section carries as few words as it can. The reset is a command (the
-         steps back to one), not a dirty-tracked value, so the wheel stays
-         enabled. -->
     <catalog:SettingsSection x:Uid="LlmDictationBlock"
                              Tag="LlmDictationSection"
                              HasReset="True"
@@ -28,10 +18,6 @@
                               Toggled="EnableToggle_Toggled" />
             </controls:SettingsCard>
 
-            <!-- The panel is a Border in a card's own theme materials; the
-                 cards inside give up theirs, as RecordingPage's voice-level
-                 frame does, and keep the card padding the step rows line up
-                 on. -->
             <Border x:Name="StepsPanel"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"

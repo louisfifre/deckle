@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The queue the shell calls run on: its own thread, in a single-threaded
-// apartment, skipping what was cancelled before its turn.
 [Trait("Category", "unit")]
 public sealed class ShellWorkQueueTests
 {
@@ -36,8 +34,6 @@ public sealed class ShellWorkQueueTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => skipped);
         Assert.Equal(1, await blocker);
-        // The queue runs in order: once a later job answers, the skipped one
-        // had its turn.
         Assert.Equal(2, await queue.RunAsync(() => 2, CancellationToken.None));
         Assert.False(ran);
     }

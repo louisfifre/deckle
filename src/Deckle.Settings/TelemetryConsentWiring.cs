@@ -1,10 +1,5 @@
 namespace Deckle.Settings;
 
-// ── TelemetryConsentWiring ────────────────────────────────────────────────────
-//
-// Fills the Catalog.TelemetryConsent slots with the consent dialogs. The dialog
-// classes stay internal to Deckle.Settings: module settings pages reach consent
-// through the Catalog slots, never the dialog types.
 public static class TelemetryConsentWiring
 {
     public static void Wire()

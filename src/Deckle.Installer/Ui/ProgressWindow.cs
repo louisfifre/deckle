@@ -3,27 +3,8 @@ using Deckle.Core;
 
 namespace Deckle.Installer;
 
-// The whole visible surface of the silent stub: a small fixed, centred window —
-// title bar with a close button only, no resize / minimise / maximise — carrying
-// one line of status text over a msctls_progress32 bar. Under WinExe there is no
-// console to print to.
-//
-// Threading is the load-bearing part. Win32 requires that a window be serviced on
-// the thread that created it, so the message loop runs on the main thread (the
-// process entry point) while the install/uninstall work runs on a background Task.
-// The worker never touches an HWND directly: it stashes the desired state under a
-// lock and PostMessages WM_APP_UPDATE, and the window's own WndProc — running on
-// the UI thread as it pumps — reads that state and mutates the controls. Every
-// control write therefore happens on the owning thread, which is what keeps the
-// cross-thread updates race- and deadlock-free. Two more app messages close the
-// loop: WM_APP_DONE means "work finished, tear down"; the title-bar X arrives as
-// WM_CLOSE and additionally raises Cancelled so the flow can cancel its token.
-//
-// All interop is source-generated ([LibraryImport]) and the WndProc is an
-// [UnmanagedCallersOnly] static reached through a function pointer — the AOT-safe
-// way to hand Win32 a callback (a runtime-marshalled delegate is not). There is
-// exactly one window per process run, so the WndProc routes through a single static
-// instance rather than threading a GCHandle through GWLP_USERDATA.
+// Win32 requires a window to be serviced on the thread that created it; workers only PostMessage.
+// Hand Win32 an [UnmanagedCallersOnly] static function pointer as WndProc: a runtime-marshalled delegate is not AOT-safe.
 internal sealed partial class ProgressWindow
 {
     private static ProgressWindow? s_instance;
@@ -31,8 +12,6 @@ internal sealed partial class ProgressWindow
     private const string ClassName = "DeckleSetupProgress";
     private static bool s_classRegistered;
 
-    // RegisterClassExW keeps the class-name pointer, so it must outlive the call —
-    // a one-time unmanaged allocation held for the process lifetime, never freed.
     private static readonly nint s_classNamePtr = Marshal.StringToHGlobalUni(ClassName);
 
     private readonly nint _hwnd;
@@ -40,19 +19,13 @@ internal sealed partial class ProgressWindow
     private readonly nint _progressBar;
     private readonly nint _font;
 
-    // The state the worker thread hands to the UI thread. Guarded because the two
-    // threads read and write it; applied wholesale on each WM_APP_UPDATE.
     private readonly object _sync = new();
     private string _status = string.Empty;
     private bool _wantMarquee;
     private int _percent;
 
-    // The bar's current mode, tracked so a run of determinate updates doesn't thrash
-    // the window style. Bars start determinate (range set at creation).
     private bool _barMarquee;
 
-    // Raised on the UI thread when the user closes the window (title-bar X). The
-    // install flow subscribes to cancel its CancellationTokenSource.
     public event Action? Cancelled;
 
     public nint Handle => _hwnd;
@@ -71,9 +44,6 @@ internal sealed partial class ProgressWindow
                 lpfnWndProc = (nint)(delegate* unmanaged<nint, uint, nint, nint, nint>)&WndProc,
                 hInstance = instance,
                 hCursor = LoadCursorW(nint.Zero, (nint)IDC_ARROW),
-                // The classic dialog face; STATIC controls paint their own background
-                // with the same system colour, so the label sits flush with no extra
-                // WM_CTLCOLOR handling.
                 hbrBackground = (nint)(COLOR_BTNFACE + 1),
                 lpszClassName = s_classNamePtr,
             };
@@ -81,14 +51,9 @@ internal sealed partial class ProgressWindow
             s_classRegistered = true;
         }
 
-        // The progress class must be pulled in before the bar is created, or the
-        // window class is unknown and CreateWindowExW returns null.
         var icc = new INITCOMMONCONTROLSEX { dwSize = (uint)sizeof(INITCOMMONCONTROLSEX), dwICC = ICC_PROGRESS_CLASS };
         InitCommonControlsEx(in icc);
 
-        // PerMonitorV2 is declared in the manifest, so nothing scales the pixels for
-        // us: size every dimension off the system DPI at creation. Good enough for a
-        // window that never moves between monitors.
         uint dpi = GetDpiForSystem();
         double scale = Dpi.ScaleOf(dpi);
         int Scaled(int logical) => (int)Math.Round(logical * scale);
@@ -118,9 +83,6 @@ internal sealed partial class ProgressWindow
             WS_CHILD | WS_VISIBLE, margin, barTop, innerWidth, barHeight,
             _hwnd, nint.Zero, instance, nint.Zero);
 
-        // Segoe UI at 9pt — the shell's own UI font, so the label doesn't fall back to
-        // the ancient bitmap system font. Height is negative to request a character
-        // (not cell) height, converted from points at the window DPI.
         int fontHeight = -(int)Math.Round(9.0 * dpi / 72.0);
         _font = CreateFontW(fontHeight, 0, 0, 0, FW_NORMAL, 0, 0, 0,
             DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
@@ -136,21 +98,16 @@ internal sealed partial class ProgressWindow
         SetForegroundWindow(_hwnd);
     }
 
-    // Pumps until WM_QUIT (posted by WM_DESTROY). Runs on the main thread and blocks
-    // there for the whole install/uninstall; the worker Task drives the actual work.
     public void RunMessageLoop()
     {
         int result;
         while ((result = GetMessageW(out MSG msg, nint.Zero, 0, 0)) != 0)
         {
-            if (result == -1) break; // GetMessage error — bail rather than spin
+            if (result == -1) break;
             TranslateMessage(in msg);
             DispatchMessageW(in msg);
         }
     }
-
-    // ── Worker-thread entry points ─────────────────────────────────────────────────
-    // Each stashes state and pokes the UI thread; none touches a control directly.
 
     public void ReportMarquee(string status)
     {
@@ -165,11 +122,7 @@ internal sealed partial class ProgressWindow
         PostMessageW(_hwnd, WM_APP_UPDATE, nint.Zero, nint.Zero);
     }
 
-    // "The work is over" — tear the window down (and end the loop) without the
-    // cancellation WM_CLOSE would signal. Posts because it may come off the worker.
     public void RequestClose() => PostMessageW(_hwnd, WM_APP_DONE, nint.Zero, nint.Zero);
-
-    // ── UI-thread handlers ─────────────────────────────────────────────────────────
 
     private bool TryCancel()
     {
@@ -198,9 +151,6 @@ internal sealed partial class ProgressWindow
         }
     }
 
-    // Toggles the bar between the endless marquee and a determinate fill. The style
-    // bit must be flipped alongside PBM_SETMARQUEE — the message alone doesn't change
-    // how a non-marquee bar draws.
     private void SetBarMarquee(bool on)
     {
         if (on == _barMarquee) return;
@@ -209,7 +159,7 @@ internal sealed partial class ProgressWindow
         if (on)
         {
             SetWindowLongPtrW(_progressBar, GWL_STYLE, style | PBS_MARQUEE);
-            SendMessageW(_progressBar, PBM_SETMARQUEE, 1, 30); // animate, 30 ms/step
+            SendMessageW(_progressBar, PBM_SETMARQUEE, 1, 30);
         }
         else
         {
@@ -232,9 +182,6 @@ internal sealed partial class ProgressWindow
                 DestroyWindow(hwnd);
                 return nint.Zero;
             case WM_CLOSE:
-                // A subscribed install flow is cancellable. Uninstall deliberately
-                // has no subscriber once mutation starts, so its close request is
-                // ignored and the progress surface cannot disappear mid-removal.
                 if (s_instance?.TryCancel() == true)
                     DestroyWindow(hwnd);
                 return nint.Zero;
@@ -244,8 +191,6 @@ internal sealed partial class ProgressWindow
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
-
-    // ── Win32 constants ────────────────────────────────────────────────────────────
 
     private const uint CS_VREDRAW = 0x0001;
     private const uint CS_HREDRAW = 0x0002;
@@ -279,8 +224,6 @@ internal sealed partial class ProgressWindow
     private const uint FW_NORMAL = 400;
     private const uint DEFAULT_CHARSET = 1;
     private const uint CLEARTYPE_QUALITY = 5;
-
-    // ── Interop ────────────────────────────────────────────────────────────────────
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WNDCLASSEXW

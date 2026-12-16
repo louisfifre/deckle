@@ -2,30 +2,6 @@ using System.Text;
 
 namespace Deckle.Llm.Rewrite;
 
-// ─── Monotone alignment ──────────────────────────────────────────────────────
-//
-// Dynamic-programming alignment of the original and rewritten token
-// sequences. Strictly monotone by construction: the DP only ever advances
-// through both sequences in order, so no alignment it can produce moves a
-// span: reordering surfaces as a replacement/deletion pair that no rule
-// admits, and the paragraph is rejected.
-//
-// Every transition is one ruling of the gate. Allowed transitions carry
-// small costs that prefer the tightest script (matches over replacements,
-// small groups over large); disallowed ones carry a penalty larger than any
-// possible all-allowed path (tokenCount + 10 — an all-allowed path costs
-// under 1 per consumed token). The optimum therefore contains a violation
-// only when NO violation-free alignment exists, which makes "all edits
-// allowed" equivalent to "the gate's rules can explain the whole diff" —
-// the all-or-nothing verdict, with the explaining script recovered by
-// backtracking either way.
-//
-// Group replacements (up to 3→3 word tokens) compare the concatenated
-// normalized forms, which is what lets phonetic re-segmentation through:
-// "samarreter" → "sans m'arrêter" concatenates to a bounded form distance,
-// while "voiture" → "véhicule" does not. Tokens containing digits never
-// pass a non-identical replacement — numbers must not drift.
-
 internal static class DiffAlignment
 {
     const int ReplaceGroupMax = 3;
@@ -110,15 +86,12 @@ internal static class DiffAlignment
         if (!token.IsWord)
             return GateLexicon.IsInsertablePunctuation(token.Text)
                 ? DiffEditRuling.AllowedInsertion
-                : DiffEditRuling.RejectedInsertion; // markdown/formatting characters
+                : DiffEditRuling.RejectedInsertion;
         return GateLexicon.IsFunctionWord(token.Normalized)
             ? DiffEditRuling.AllowedInsertion
             : DiffEditRuling.RejectedInsertion;
     }
 
-    /// <summary>Null means "no such transition" — multi-token deletions exist
-    /// only in their allowed forms; a disallowed deletion is expressed token
-    /// by token so the script shows exactly which words could not go.</summary>
     static DiffEditRuling? ClassifyDeletion(IReadOnlyList<GateToken> a, int start, int count)
     {
         if (count == 1)
@@ -160,10 +133,6 @@ internal static class DiffAlignment
         => x.IsWord == y.IsWord
         && string.Equals(x.Normalized, y.Normalized, StringComparison.Ordinal);
 
-    /// <summary>Null means "no such transition". 1→1 pairs always classify
-    /// (allowed or rejected — a rejected substitution should read as one
-    /// replacement, not a delete/insert pair); larger groups exist only in
-    /// their allowed form.</summary>
     static DiffEditRuling? ClassifyReplacement(
         IReadOnlyList<GateToken> a, int ai, int ga,
         IReadOnlyList<GateToken> b, int bj, int gb,
@@ -176,21 +145,21 @@ internal static class DiffAlignment
             var x = a[ai];
             var y = b[bj];
 
-            if (x.IsWord != y.IsWord) return null; // expressed as delete + insert
+            if (x.IsWord != y.IsWord) return null;
 
             if (string.Equals(x.Text, y.Text, StringComparison.Ordinal))
                 return DiffEditRuling.Match;
 
             if (!x.IsWord)
                 return GateLexicon.IsInsertablePunctuation(y.Text)
-                    ? DiffEditRuling.AllowedReplacement  // re-punctuation
-                    : DiffEditRuling.RejectedReplacement; // punctuation → formatting character
+                    ? DiffEditRuling.AllowedReplacement
+                    : DiffEditRuling.RejectedReplacement;
 
             if (string.Equals(x.Normalized, y.Normalized, StringComparison.Ordinal))
-                return DiffEditRuling.AllowedReplacement; // accent / case / elision repair
+                return DiffEditRuling.AllowedReplacement;
 
             if (x.HasDigit || y.HasDigit)
-                return DiffEditRuling.RejectedReplacement; // numbers never drift
+                return DiffEditRuling.RejectedReplacement;
 
             dist = Levenshtein(x.Normalized, y.Normalized);
             return dist <= RewriteDiffGate.FormDistanceBound(Math.Max(x.Normalized.Length, y.Normalized.Length))
@@ -201,11 +170,6 @@ internal static class DiffAlignment
         for (int k = 0; k < ga; k++) if (!a[ai + k].IsWord) return null;
         for (int k = 0; k < gb; k++) if (!b[bj + k].IsWord) return null;
 
-        // A group replacement is a re-segmentation of DIFFERENT forms: a
-        // word that survives verbatim must be consumed as a match, never
-        // inside a group. Without this, an identical neighbor dilutes the
-        // concatenated distance and smuggles a substitution through
-        // ("pas lisible" → "peu lisible" passing as one 2→2 group).
         for (int k = 0; k < ga; k++)
             for (int l = 0; l < gb; l++)
                 if (SameForm(a[ai + k], b[bj + l])) return null;
@@ -262,9 +226,6 @@ internal static class DiffAlignment
         IReadOnlyList<GateToken> a, IReadOnlyList<GateToken> b,
         Parent[,] parent, int n, int m)
     {
-        // Walk parents from the end, then reverse and merge match runs so the
-        // script reads "…equal span, one edit, equal span…" instead of one
-        // entry per untouched word.
         var reversed = new List<(Parent Via, int I, int J)>();
         int ci = n, cj = m;
         while (ci > 0 || cj > 0)

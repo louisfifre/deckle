@@ -7,41 +7,19 @@ using System.Xml;
 
 namespace Deckle.Shell;
 
-// Backs the "Start elevated" toggle. Some capabilities (the trackpad driver
-// dance, Raw Input from an elevated foreground app) need administrator rights
-// from logon. A Task Scheduler task with HighestAvailable run level starts
-// Deckle elevated at logon without a UAC prompt at every launch, the PowerToys
-// pattern; the single prompt comes when the task is created.
-//
-// The task and the HKCU\Run value (AutostartService) are two vehicles for the
-// same concern, and only one may start the app: enabling the task disables the
-// Run key, and Disable restores it, since elevated startup implies startup.
-//
-// The task name is fixed, so IsEnabled reports ON only when the task's
-// <Command> is this exe. A task whose Command is another exe (the install
-// folder moved) reads OFF but is named apart (PointsElsewhere): it still
-// starts the old exe at logon, and Enable overwrites it (/F). Nothing throws
-// to the UI.
 public static class ElevatedStartupService
 {
     private const string TaskName = "Deckle";
 
-    // Task Scheduler is the source of truth, so the default is "no task": off.
-    // Exposed so the "Start elevated" toggle resets to the state a fresh profile
-    // starts from, the way AutostartService.DefaultEnabled serves the Run key.
     public static bool DefaultEnabled => false;
 
     public static bool IsEnabled() => Probe(out _);
 
-    // True when the task starts this exe. When it does not, issue says why the
-    // toggle reads off beyond "no task": PointsElsewhere for a task that starts
-    // another exe, None otherwise.
     public static bool Probe(out ElevatedStartupIssue issue)
     {
         issue = ElevatedStartupIssue.None;
         try
         {
-            // Query unelevated: reading a task does not require admin.
             using var proc = new Process
             {
                 StartInfo = new ProcessStartInfo
@@ -58,7 +36,6 @@ public static class ElevatedStartupService
             string xml = proc.StandardOutput.ReadToEnd();
             proc.WaitForExit();
 
-            // Non-zero → task does not exist (or query failed). Treat as off.
             if (proc.ExitCode != 0) return false;
 
             return Classify(xml, Environment.ProcessPath, out issue);
@@ -72,8 +49,6 @@ public static class ElevatedStartupService
 
     public static bool Enable() => TryEnable(out _);
 
-    // issue names why a false return failed, so the page can tell the person:
-    // UacDeclined for a refused prompt, TaskFailed for everything else.
     public static bool TryEnable(out ElevatedStartupIssue issue)
     {
         issue = ElevatedStartupIssue.None;
@@ -88,12 +63,8 @@ public static class ElevatedStartupService
         string tmp = Path.Combine(Path.GetTempPath(), $"Deckle-task-{Guid.NewGuid():N}.xml");
         try
         {
-            // Encoding must match the XML declaration (UTF-16) or schtasks
-            // mis-decodes the document.
             File.WriteAllText(tmp, BuildTaskXml(exePath), System.Text.Encoding.Unicode);
 
-            // Create the task elevated. runas forces the UAC prompt; the window
-            // cannot be hidden with runas, so accept a brief schtasks console.
             using var proc = new Process
             {
                 StartInfo = new ProcessStartInfo
@@ -114,8 +85,6 @@ public static class ElevatedStartupService
                 return false;
             }
 
-            // The elevated task replaces the Run-key vehicle — only one should
-            // start the app at logon.
             AutostartService.Disable();
 
             DeckleShellSource.Log.ElevatedStartupEnabled();
@@ -123,7 +92,6 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            // A declined UAC prompt ends here like any other failure: log + false.
             DeckleShellSource.Log.ElevatedStartupEnableFailed(FailureReason(ex), 0, ex.GetType().Name, ex.Message);
             issue = IssueOf(ex);
             return false;
@@ -138,16 +106,10 @@ public static class ElevatedStartupService
     {
         if (!RemoveTask()) return false;
 
-        // Restore the Run-key vehicle so the app still starts at logon: disabling
-        // *elevation* is not disabling *startup* (elevated startup implies
-        // startup). StartupService.StopStartup() skips this restore on purpose.
         AutostartService.Enable();
         return true;
     }
 
-    // Deletes the elevated task without restoring any other vehicle — the raw
-    // removal both Disable() (which then restores the Run key) and
-    // StartupService.StopStartup() (which restores nothing) build on.
     internal static bool RemoveTask()
     {
         try
@@ -181,8 +143,7 @@ public static class ElevatedStartupService
         }
     }
 
-    // ERROR_CANCELLED (1223) from a runas start is the person declining the
-    // UAC prompt, a choice rather than a fault, so the log names it apart.
+    // ERROR_CANCELLED (1223) from a runas start means the person declined the UAC prompt.
     private static string FailureReason(Exception ex) =>
         IssueOf(ex) == ElevatedStartupIssue.UacDeclined ? "uac_declined" : "exception";
 
@@ -191,9 +152,6 @@ public static class ElevatedStartupService
             ? ElevatedStartupIssue.UacDeclined
             : ElevatedStartupIssue.TaskFailed;
 
-    // True when the task's Command is current. A readable task that starts
-    // another exe is false with PointsElsewhere; an unreadable one is false
-    // with None (logged).
     internal static bool Classify(string taskXml, string? current, out ElevatedStartupIssue issue)
     {
         issue = ElevatedStartupIssue.None;
@@ -202,12 +160,8 @@ public static class ElevatedStartupService
         try
         {
             var doc = new XmlDocument();
-            // schtasks may emit a blank line before the declaration, which
-            // LoadXml rejects — trim before parsing.
             doc.LoadXml(taskXml.Trim());
 
-            // The Task Scheduler XML lives in a fixed namespace; resolve the
-            // Command element without binding to a prefix.
             var commands = doc.GetElementsByTagName("Command");
             if (commands.Count == 0) return false;
 
@@ -227,7 +181,6 @@ public static class ElevatedStartupService
         }
     }
 
-    // Battery clauses are off so a laptop on battery still starts Deckle.
     private static string BuildTaskXml(string exePath)
     {
         string userId  = WindowsIdentity.GetCurrent().Name;
@@ -295,7 +248,6 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            // Temp file leak is harmless; never let cleanup throw.
             DeckleShellSource.Log.ElevatedStartupTempNotDeleted(path, ex.GetType().Name, ex.Message);
         }
     }

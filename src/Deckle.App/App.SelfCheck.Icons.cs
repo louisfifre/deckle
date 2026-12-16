@@ -4,18 +4,8 @@ using WinRT.Interop;
 
 namespace Deckle.App;
 
-// ── Self-check: the icon each window gives the taskbar ───────────────────────
-//
-// The taskbar showed the generic icon on every Deckle window while the title
-// bars showed the mark (ExeIconBugNotes.md): nothing in a run looked at what
-// the taskbar is handed. After the walk, each window with a taskbar button is
-// asked for its icon, and Deckle.exe for its own; each becomes an image under
-// icons/<name>, and one that is missing fails the run. Paste to folder has no
-// taskbar button and is left out.
 public partial class App
 {
-    // The size the shell draws a taskbar button's icon at 150 % scale, so the
-    // exe's frame is read at a size the taskbar uses.
     private const int ExeIconSize = 48;
 
     private async Task CaptureTaskbarIconsAsync(SelfCheckReport report, string captures, string outputFolder)

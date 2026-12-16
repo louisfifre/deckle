@@ -3,12 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// schema_inspect_space: everything a space plan needs to recreate a space by
-// hand or by manifest, in reading order — types, properties with the options
-// of each select, the views of each type, then the views of each set and
-// collection — and, last, what the API does not render, so the plan knows
-// what stays manual. Two API versions meet here on purpose: v1 is the only one
-// that names an option by key and id, v2 the only one that serves views.
 public sealed partial class SchemaAdminGestures
 {
     public async Task<string> InspectAsync(string space, CancellationToken ct = default)
@@ -23,10 +17,6 @@ public sealed partial class SchemaAdminGestures
             if (SchemaPlanner.IsTagFormat(prop.Format) && prop.Id.Length > 0)
                 options[prop.Key] = await _snapshotReader.ReadTagListAsync(spaceId, prop.Id, ct);
 
-        // The views are read by the v2 type keys, the only address v2 takes,
-        // and tied back to the v1 type by the document's id. A key v2 refuses
-        // (one minted before anytype-cli 0.5.0 serves v1 only) would refuse
-        // every type alike: the first refusal stops the view reads.
         var viewReader = new SchemaViewReader(api.V2);
         SchemaV2TypeList v2Types = await viewReader.ListTypesAsync(spaceId, ct);
         string? denied = v2Types.Denied ? v2Types.Failure : null;
@@ -171,8 +161,6 @@ public sealed partial class SchemaAdminGestures
         }
     }
 
-    // A select's groups are named by option id: the option's name stands in
-    // for it when the group-by property's options were read.
     private static string Group(SchemaViewGroup group, IReadOnlyList<SchemaTagInfo> options)
     {
         string label = group.Id == "empty"

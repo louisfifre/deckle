@@ -7,12 +7,6 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Autocorrect.Views;
 
-// Settings page for the Autocorrect module — the family's landing surface.
-// Resolved by the Settings NavigationView via the item Tag
-// "Deckle.Autocorrect.Views.AutocorrectPage, Deckle.Autocorrect.Views".
-//
-// Persisted state binds through AutocorrectViewModel — auto-save on every
-// change, no OK/Cancel.
 public sealed partial class AutocorrectPage : Page
 {
     public AutocorrectViewModel ViewModel { get; } = new();
@@ -30,8 +24,6 @@ public sealed partial class AutocorrectPage : Page
         ViewModel.PropertyChanged += OnViewModelChanged;
     }
 
-    // The composer subscribes to the ViewModel, so the composed toggles reflect
-    // Load() and their inline reset with no code-behind sync.
     private void ComposeSettings()
     {
         _settingsComposer = new SettingsComposer(MasterHost, ViewModel);
@@ -44,8 +36,6 @@ public sealed partial class AutocorrectPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        // The master switch is also flipped from the tray menu: re-pull so a
-        // page that sat cached reflects the live model.
         ViewModel.Load();
 
         AutocorrectSettingsModule.ParagraphCorrectionSetupChanged -= OnParagraphSetupChanged;
@@ -68,7 +58,6 @@ public sealed partial class AutocorrectPage : Page
             SettingsNavigation.GoToPage?.Invoke(tag);
     }
 
-    // Raised on the probing thread.
     private void OnParagraphSetupChanged()
     {
         if (DispatcherQueue.HasThreadAccess) RefreshParagraphSection();
@@ -96,11 +85,6 @@ public sealed partial class AutocorrectPage : Page
         ParagraphBar.IsOpen = ParagraphCorrectionSection.BarIsShown(ViewModel.ParagraphCorrection, setup);
     }
 
-    // ── No whole-page "Reset all" ─────────────────────────────────────────────
-    //
-    // The composed settings are the master switch and the paragraph switch, each
-    // with its own reset, and a reset never turns a feature on or off
-    // (2026-11-07). The header carries no Reset all button.
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(AutocorrectViewModel.Enabled)

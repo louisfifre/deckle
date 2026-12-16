@@ -3,15 +3,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// "Apply" on a rewritten paragraph erases the old one in another app (Word,
-// a browser) with Backspaces, types the new one, and puts the Shift+Enter back.
-// One Backspace too many eats the user's own text; one too few leaves a
-// fragment of the old paragraph behind. The tests read the gesture as a user
-// would see it: how many characters vanish, what gets typed, how the line ends.
 [Trait("Category", "unit")]
 public class ParagraphReplacementPlanTests
 {
-    // What the target app receives, in order, as plain facts.
     private sealed record Gesture(int Backspaces, string Typed, bool BackspacesComeFirst, bool EndsWithShiftEnter);
 
     private static Gesture Replay(string original, string replacement)
@@ -55,7 +49,6 @@ public class ParagraphReplacementPlanTests
     [Fact]
     public void ALetterWithACombiningAccentIsOneBackspace()
     {
-        // "e" followed by U+0301: two code points, one character on screen.
         var gesture = Replay("cafe\u0301", "café");
 
         Assert.Equal("café".Length + 1, gesture.Backspaces);
@@ -72,7 +65,6 @@ public class ParagraphReplacementPlanTests
     [Fact]
     public void AnEmojiSequenceJoinedByZeroWidthJoinersIsOneBackspace()
     {
-        // Man, woman, girl joined into one family emoji.
         var gesture = Replay("famille \U0001F468\u200D\U0001F469\u200D\U0001F467", "ma famille");
 
         Assert.Equal("famille ".Length + 1 + 1, gesture.Backspaces);
@@ -122,7 +114,6 @@ public class ParagraphReplacementPlanTests
     {
         var keys = ParagraphReplacementPlan.Compute("café 👍", "Café, d'accord");
 
-        // Whatever the app sees pressed it also sees released, or a key stays stuck.
         var held = new HashSet<(ushort, ushort)>();
         foreach (var k in keys)
         {

@@ -95,8 +95,6 @@ public sealed class ProfileTransactionTests
         Assert.Equal(0, profile.Changes);
     }
 
-    // Records every apply and restore in a shared journal, so the order across
-    // effects is observable.
     internal sealed class FakeEffect(string name, List<string> journal) : IRuleEffect
     {
         public bool Applies { get; init; } = true;

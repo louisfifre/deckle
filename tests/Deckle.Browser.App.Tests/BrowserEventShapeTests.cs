@@ -5,12 +5,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// D10.8, "each log event has its observability test": an EventSource drops an
-// event without an error when WriteEvent's arguments do not match the method's
-// signature. Each test calls the event's method with neutral sample values and
-// asserts that exactly one event with the event's id was written, at the level
-// its [Event] attribute declares, with the method's parameter names and the
-// values passed.
 [Trait("Category", "observability")]
 public sealed class BrowserEventShapeTests
 {

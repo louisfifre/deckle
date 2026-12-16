@@ -9,15 +9,6 @@ namespace Deckle.Autocorrect.Lab;
 
 public static partial class LexiconBuilder
 {
-    // ── Restricted English seed: FranceTerme foreign equivalents ───────────
-    //
-    // FranceTerme is an official terminology base. The French heads are NOT the
-    // seed; only English foreign equivalents are considered. The live guard is
-    // per-token, so multi-word equivalents are reduced to conservative ASCII
-    // content tokens, then filtered against French exact/accent-fold forms and
-    // one-edit French neighbours. This is deliberately narrower than a general
-    // English frequency list: it protects technical globish without turning the
-    // full English lexicon on as a guard.
     private static void BuildGlobalEnglishSeed(
         string sourcePath, string outPath, FrequencyLexicon french)
     {

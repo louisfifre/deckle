@@ -5,9 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── Install items (InstallingPage) ────────────────────────────────────────
-    // One start, finish and failure line per item; an item has no events of its own.
-
     [Event(EvtItemStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -48,9 +45,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtItemInstalledDetail, id, bytes, dur_ms, sha256);
     }
 
-    // reason=threw carries the caught exception; reason=provisioning_failed is
-    // a failure the item reported itself, whose text sits in ex_message with
-    // ex_type empty (the providers return a message, not an exception).
     [Event(EvtItemDownloadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -61,7 +55,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtItemDownloadFailed, item_id, reason, ex_type, ex_message, duration_ms);
     }
 
-    // A cancelled download is a normal end, logged like its failed sibling.
     [Event(EvtItemCancelled,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

@@ -5,15 +5,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// A one-off measure by hand, not a test: it runs only when the environment
-// variable DECKLE_BROWSER_PROBE_URL is set (the merge gate never sets it). With
-// the real lists downloaded, it opens that address, then for 30 s, every 2 s,
-// asks the page whether an advertisement is showing, notes how many requests
-// the blocker stopped, and photographs the page at 5 s and at 20 s.
-//
-// Ad showing is what YouTube's player marks itself with: a ".ad-showing" class.
-// Figures go in probe.txt beside the report. The address given is the
-// maintainer's own to read: it stays in that file, never in the log.
 internal static class AdblockProbe
 {
     public const string Variable = "DECKLE_BROWSER_PROBE_URL";
@@ -45,7 +36,6 @@ internal static class AdblockProbe
             await Note($"kept uBlock Origin resources: {System.Text.Json.JsonDocument.Parse(File.ReadAllText(ubo)).RootElement.GetArrayLength()}");
         await Note($"probe address: {url}");
 
-        // YouTube's consent wall: its own "refused" cookie, set in the probe only.
         if (new Uri(url).Host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase))
         {
             browser.SetProbeCookie("SOCS", "CAI", ".youtube.com");

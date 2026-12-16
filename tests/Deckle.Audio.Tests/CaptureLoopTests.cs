@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins the polling loop against a scripted device: the stop drains what is
-// ready before the stream stops, the cap and a lost device end the take with
-// the audio kept, a refused stop is reported, and the loop sleeps through the
-// injected delegate when nothing is ready.
 public class CaptureLoopTests
 {
     private static PumpResult Pump(
@@ -24,7 +20,6 @@ public class CaptureLoopTests
         using var cts = new CancellationTokenSource();
         int sleeps = 0;
 
-        // The device delivers two packets while the loop sleeps, and the stop is requested.
         PumpResult result = Pump(endpoint, new FakeRecordingHost(), cts.Token, _ =>
         {
             if (++sleeps == 1)
@@ -56,7 +51,6 @@ public class CaptureLoopTests
         Assert.Equal("Stop", endpoint.Calls[^1]);
         Assert.Equal(1, endpoint.Calls.Count(c => c == "Stop"));
         Assert.DoesNotContain("Stop", endpoint.Calls.Take(endpoint.Calls.Count - 1));
-        // The token fired inside read 2; read 3 was ready, and it comes before Stop.
         Assert.Equal(3, endpoint.ReadCount);
         Assert.Equal(480, result.TotalSamples);
     }
@@ -65,7 +59,6 @@ public class CaptureLoopTests
     [Trait("Category", "integration")]
     public void Cap_EndsTheTakeAsCapHitWithoutDrainingFurther()
     {
-        // 100 ms packets, one per wake; 40 are scripted, the cap is 1 s.
         int[] script = Enumerable.Range(0, 40).SelectMany(_ => new[] { 4800, 0 }).ToArray();
         var endpoint = new ScriptedCaptureEndpoint(script);
         var host = new FakeRecordingHost { MaxRecordingDurationSeconds = 1 };
@@ -160,9 +153,6 @@ public class CaptureLoopTests
         Assert.Equal(3200, result.TotalSamples);
     }
 
-    // Found in review: the cap counted audio only, so a device that started
-    // and never delivered kept a capped take, and the Settings level check that
-    // relies on its cap with no token, running for ever.
     [Fact]
     [Trait("Category", "regression")]
     public void ACappedTakeEndsOnTheClockWhenTheDeviceDeliversNothing()

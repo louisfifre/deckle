@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The cache keeps the previous reading while a refresh runs, reads at most
-// three projects at a time and says when each one finished.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "unit")]
 public sealed class ProjectReadingsTests
@@ -14,7 +12,6 @@ public sealed class ProjectReadingsTests
     private static ProjectReading Reading(string version) =>
         new(FolderState.Present, RepositoryState.Repository, new VersionReading(version, []), 0, null, false, DateTimeOffset.UnixEpoch);
 
-    // A reader whose reads wait for the test to release them.
     private sealed class GatedReader : IProjectReader
     {
         private readonly object _gate = new();
@@ -95,7 +92,6 @@ public sealed class ProjectReadingsTests
         reader.Release(a.Path, Reading("v1.0.0"));
         await first;
 
-        // A second refresh: its read waits, and the old reading is still served.
         Task again = readings.RefreshAsync([a], CancellationToken.None);
         await Eventually(() => reader.Started == 2);
 
@@ -118,8 +114,6 @@ public sealed class ProjectReadingsTests
         await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(3, reader.Running);
 
-        // Which three hold the slots first is the pool's choice: release
-        // whichever are waiting until all eight are done.
         var released = new HashSet<string>();
         while (released.Count < projects.Length)
         {

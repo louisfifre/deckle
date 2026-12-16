@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.TaskbarCover.Tests;
 
-// Monitor handles are opaque, so any two distinct values stand for two
-// monitors.
 public class CoverSuppressionTests
 {
     private static readonly IntPtr BandMonitor = new(0x10001);
@@ -52,8 +50,6 @@ public class CoverSuppressionTests
 
     private static readonly IntPtr BandTaskbar = new(0x3000);
 
-    // After Windows + T the taskbar is the foreground window: a band left over
-    // it would hide what the person just asked for.
     [Fact]
     [Trait("Category", "unit")]
     public void TheBandsOwnTaskbarInTheForegroundStandsItDown()
@@ -72,7 +68,6 @@ public class CoverSuppressionTests
         Assert.False(CoverSuppression.TaskbarFocused(state, BandTaskbar));
     }
 
-    // The secondary taskbar's band hides nothing of the primary one.
     [Fact]
     [Trait("Category", "unit")]
     public void AnotherTaskbarInTheForegroundLeavesTheCoverUp()

@@ -29,7 +29,6 @@ public sealed class LexiconRecaserTests
     [Fact]
     public void ATermWithoutACapitalChangesNothing()
     {
-        // An all-lowercase term says nothing about case: it must not lowercase a sentence start.
         Assert.Equal("Onnx tourne.", Recase("Onnx tourne.", "onnx"));
     }
 

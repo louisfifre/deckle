@@ -7,25 +7,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// Measures what one capture rate costs on this machine, to decide whether the
-// capture-rate setting (15/30/60 Hz) could give way to a cap decided in code.
-// It drives the real ScreenCaptureService and FrameSampler, the pair the
-// engine runs, plus AmbientZoneSampler over the sampled grid, at several
-// target rates, and records frames delivered, the capture thread's CPU time
-// per frame and the sampler's wall time per frame.
-//
-// It needs a physical display and an interactive desktop, so it is explicit
-// and never part of an ordinary test run:
-//   artifacts\bin\Deckle.Lighting.Ambient.Tests\debug\Deckle.Lighting.Ambient.Tests.exe
-//     -class Deckle.Lighting.Ambient.Tests.AmbientCaptureCostInteractiveTests -explicit only
-// Close the resident Deckle first if Ambient runs, and run nothing else heavy:
-// the numbers are only as clean as the machine.
-//
-// A static desktop gives Output Duplication nothing to deliver, so a 32×32
-// window in the bottom-right corner changes its opacity at every composition
-// (DwmFlush), which makes the desktop update at the display's refresh rate.
-// Deckle's own per-frame work does not depend on what changed: the sampler
-// copies and reduces the whole frame either way.
 [Trait("Category", "interactive")]
 public sealed class AmbientCaptureCostInteractiveTests
 {
@@ -36,9 +17,7 @@ public sealed class AmbientCaptureCostInteractiveTests
     [Fact(Explicit = true)]
     public void MeasureCaptureCostPerRate()
     {
-        // DuplicateOutput1 answers DXGI_ERROR_UNSUPPORTED to a process that is
-        // not per-monitor DPI aware (v2). Deckle declares it in its manifest;
-        // the test host has none, so it opts in before touching DXGI.
+        // DuplicateOutput1 answers DXGI_ERROR_UNSUPPORTED to a process that is not per-monitor DPI aware (v2).
         Native.SetProcessDpiAwarenessContext(Native.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
         var report = new StringBuilder();
@@ -192,8 +171,6 @@ public sealed class AmbientCaptureCostInteractiveTests
         return dir?.FullName ?? AppContext.BaseDirectory;
     }
 
-    // A 32×32 topmost, non-activating window whose opacity flips at every
-    // DWM composition, on its own thread with its own message pump.
     private sealed class DesktopAnimator : IDisposable
     {
         private readonly Thread _thread;
@@ -212,8 +189,6 @@ public sealed class AmbientCaptureCostInteractiveTests
             return animator;
         }
 
-        // Counts the flips over one second, so the report shows the
-        // composition rate the capture had to follow.
         public double FlipsPerSecond()
         {
             long before = Interlocked.Read(ref _flips);

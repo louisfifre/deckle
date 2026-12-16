@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The boxes above the map's list, and the total of the rows they keep.
 [Collection(FolderMapProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class MapListFilterTests
@@ -27,8 +26,6 @@ public sealed class MapListFilterTests
         Assert.Equal(map.EstimatedAlwaysReadTokens, MapListFilter.EstimatedTokensOf(shown));
     }
 
-    // The view's total reads the inventory's startup figure: the always-read
-    // files in full plus the name and description of each skill and agent.
     [Fact]
     [Trait("Category", "regression")]
     public void TheStartupTotalIsTheAlwaysReadFilesPlusTheNameAndDescriptionOfSkillsAndAgents()

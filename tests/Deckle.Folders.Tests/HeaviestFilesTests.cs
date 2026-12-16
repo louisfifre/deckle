@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The few heaviest files kept from a stream of many.
 [Trait("Category", "unit")]
 public sealed class HeaviestFilesTests
 {

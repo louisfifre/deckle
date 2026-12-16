@@ -3,10 +3,6 @@ using System.Text;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// Loads the DLL the module build produced and calls its selector parser
-// (xamldiag/rules/selector.cpp), the code explorer runs. Null when the build had
-// no C++ tools and so no DLL (the build warned with DECKLE001): the tests that
-// use it then check nothing, as they say.
 internal sealed class NativeSelectorLibrary : IDisposable
 {
     private delegate int DescribeSelectorFn(
@@ -27,7 +23,6 @@ internal sealed class NativeSelectorLibrary : IDisposable
 
     public bool IsAvailable => _describe is not null;
 
-    /// <summary>The canonical text on success, "error: ..." on failure; null when there is no DLL.</summary>
     public string? Describe(string selector)
     {
         if (_describe is null) return null;

@@ -12,9 +12,6 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// Manual recovery: a failed row carries a "Download manually" link, so a
-// blocked or filtered network doesn't dead-end the install: the person fetches
-// the files by hand, and Retry takes what is already on disk as installed.
 public sealed partial class SummaryPage : Page
 {
     private SetupWindow? _setup;
@@ -44,7 +41,6 @@ public sealed partial class SummaryPage : Page
         if (_setup is not null) _setup.NextRequested -= OnNextRequested;
     }
 
-    // Recomputes the whole page from Results.
     private void ApplyState()
     {
         if (_setup is null || _context is null) return;
@@ -61,21 +57,14 @@ public sealed partial class SummaryPage : Page
         _setup.SetNextLabel(Loc.Get(ok ? "Setup_NextLabel_GetStarted" : "Setup_NextLabel_Retry"));
         _setup.SetCancelVisible(!ok);
 
-        // The same band as the steps before: after a full run it says nothing
-        // is left, after a partial one what is still to fetch, and a manual
-        // import brings it down through this same recompute.
         _setup.SetTotalEstimate(InstallPlan.DescribeTotal(_context));
 
         ResultBar.Severity = ok ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
-        // No title: the step header above already says whether it worked, so the bar holds only the fact the header does not (where, or how many).
         ResultBar.Title    = "";
         ResultBar.Message  = ok
             ? Loc.Format("Setup_Result_StoredUnder_Format", _context.Location)
             : Loc.Format("Setup_Result_FailedCount_Format", CountFailed(_context), _context.Results.Count);
 
-        // On failure, surface the always-on local diagnostics folder so a user
-        // stuck in the installer, who can't reach Settings yet, can still find
-        // the setup and error logs.
         OpenDiagnosticsLink.Content    = Loc.Get("Setup_OpenDiagnosticsFolder");
         OpenDiagnosticsLink.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
 
@@ -96,8 +85,6 @@ public sealed partial class SummaryPage : Page
         _setup.Body.Navigate(typeof(InstallingPage), _setup);
     }
 
-    // Best-effort: a failure to open Explorer is self-evident on screen, so it
-    // stays a Verbose trace rather than a Warning.
     private void OnOpenDiagnosticsClick(object sender, RoutedEventArgs e)
     {
         try
@@ -172,8 +159,6 @@ public sealed partial class SummaryPage : Page
         return grid;
     }
 
-    // A failed item offers the address its files can be fetched from by hand;
-    // the recovery inside the wizard is Retry.
     private static HyperlinkButton? BuildRecoveryLink(InstallResult r)
     {
         string? url = r.ItemId switch

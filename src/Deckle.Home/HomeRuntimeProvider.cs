@@ -10,7 +10,6 @@ internal sealed class HomeRuntimeProvider(AnytypeApiClient api, string spaceId)
     private readonly SemaphoreSlim _gate = new(1, 1);
     private HomeSchemaRuntime? _runtime;
 
-    // The failure streak since the last success; only touched inside _gate.
     private int _failures;
     private long _failingSince;
     private string _incident = "";

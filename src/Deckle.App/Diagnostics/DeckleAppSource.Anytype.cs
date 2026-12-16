@@ -5,11 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // The resident Anytype runtime is gone without a failure. outcome:
-    // cancelled (reason shutdown) or skipped (reason not_provisioned: no backend
-    // installed, so neither gateway nor approval pipe started). A runtime that
-    // stopped on a failure says so at Error level, in AnytypeRuntimeFailed.
-    // ex_type and ex_message are empty when the reason alone is the cause.
     [Event(EvtAnytypeRuntimeEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -20,12 +15,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtAnytypeRuntimeEnded, outcome, reason, ex_type, ex_message);
     }
 
-    // The resident Anytype runtime stopped on a failure, so the Anytype tools
-    // are gone until the next run. reason: endpoint_conflict or
-    // supervisor_faulted; ex_type and ex_message are empty when the
-    // reason alone is the cause. A composition exception is not reported here:
-    // DeckleAnytypeSource.AnytypeRuntimeFaulted already says it at Error, with
-    // its phase.
     [Event(EvtAnytypeRuntimeFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,

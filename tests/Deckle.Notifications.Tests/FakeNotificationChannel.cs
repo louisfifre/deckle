@@ -6,9 +6,6 @@ using Deckle.Notifications;
 
 namespace Deckle.Notifications.Tests;
 
-// Records the prompts it receives and returns a response the test controls. It
-// never touches the platform, so the dispatcher's paths can be exercised
-// without a toast.
 internal sealed class FakeNotificationChannel : INotificationChannel
 {
     private readonly NotificationResponse? _cannedResponse;
@@ -22,9 +19,6 @@ internal sealed class FakeNotificationChannel : INotificationChannel
         Channel = channel;
         IsAvailable = isAvailable;
         ReturnsNull = returnsNull;
-        // A non-null default keeps the happy-path tests terse; the unanswered
-        // path is opted into explicitly via returnsNull, distinct from "no
-        // canned response supplied".
         _cannedResponse = returnsNull ? null : (cannedResponse ?? new NotificationResponse("ok", null));
     }
 
@@ -32,17 +26,12 @@ internal sealed class FakeNotificationChannel : INotificationChannel
 
     public bool IsAvailable { get; set; }
 
-    // When true, PromptAsync settles with null — the channel's "shown but never
-    // answered" outcome (the toast expired unseen), distinct from a drop.
     public bool ReturnsNull { get; set; }
 
-    // Stands in for a channel that fails while delivering.
     public Exception? ThrowOnPrompt { get; set; }
 
     public List<PromptCall> Calls { get; } = new();
 
-    // When set, PromptAsync awaits this before returning — lets a test observe
-    // cancellation propagating through the channel boundary.
     public TaskCompletionSource<NotificationResponse?>? PendingCompletion { get; set; }
 
     public async Task<NotificationResponse?> PromptAsync(
@@ -57,8 +46,6 @@ internal sealed class FakeNotificationChannel : INotificationChannel
 
         if (PendingCompletion is not null)
         {
-            // Honour cancellation while parked on the pending completion, the way
-            // a real channel awaiting the user's answer would.
             using (ct.Register(() => PendingCompletion.TrySetCanceled(ct)))
             {
                 return await PendingCompletion.Task.ConfigureAwait(false);

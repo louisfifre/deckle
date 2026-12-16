@@ -4,18 +4,6 @@ using Deckle.Shell.Taskbar;
 
 namespace Deckle.Shell.Taskbar.Harness;
 
-// Drives the same classes the app does, with no window: the settings service,
-// its Changed event, TaskbarCustomizer, the engine hosts and the document. It is
-// how the app's wiring is tried against the live explorer without a second
-// Deckle. Run it with DECKLE_DATA_ROOT set to a folder of its own, so it reads
-// and writes its own settings and never the resident app's.
-//
-//   Deckle.Shell.Taskbar.Harness customizer [--control <file>] [--stop-after <seconds>]
-//
-// Control file lines (the file is deleted once read):
-//   set <background|customBarThickness|barThickness|compactTray|trayIconPitch|compactTaskButtons|taskButtonPitch|compactClock|largerThumbnails|thumbnailMaxWidth|thumbnailMaxHeight|startMenuFullHeight|startMenuWidth|startMenuCustomWidth> <value>
-//   status    prints the parts asked for, the problems, and who has the DLL loaded
-//   stop      restores, parks both engines and exits
 internal static class CustomizerCommand
 {
     public static async Task<int> RunAsync(string[] args)
@@ -43,7 +31,7 @@ internal static class CustomizerCommand
         TaskbarCustomizer customizer = TaskbarCustomizer.Instance;
         HarnessCommand.Print($"settings {settings.Path}");
         customizer.ProblemsChanged += () => HarnessCommand.Print("problems " + Describe(customizer));
-        settings.Changed += () => customizer.Reconcile("setting");   // as App.Taskbar.cs does
+        settings.Changed += () => customizer.Reconcile("setting");
         customizer.Reconcile("startup");
 
         var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -108,7 +96,6 @@ internal static class CustomizerCommand
             ? "none"
             : string.Join(", ", customizer.Problems.Select(pair => $"{pair.Key}={pair.Value}"));
 
-    // Which of the two target processes have the DLL's versioned copy loaded.
     private static string LoadedBy()
     {
         var holders = new List<string>();

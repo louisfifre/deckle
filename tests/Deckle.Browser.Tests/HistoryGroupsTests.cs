@@ -5,7 +5,6 @@ namespace Deckle.Browser.Tests;
 [Trait("Category", "unit")]
 public sealed class HistoryGroupsTests
 {
-    // A zone with a fixed offset away from UTC, so a local day is not the UTC day.
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.CreateCustomTimeZone("test+5", TimeSpan.FromHours(5), "test", "test");
 
     private static HistoryEntry Entry(string url, DateTimeOffset at) => new(url, url, at, 1);
@@ -40,7 +39,6 @@ public sealed class HistoryGroupsTests
         HistoryEntry justAfter = Entry("https://after.test/", midnight);
         HistoryEntry justBefore = Entry("https://before.test/", midnight.AddTicks(-1));
 
-        // At the local midnight the UTC date is still the day before: the zone decides.
         Assert.Equal(day, HistoryGroups.DayOf(justAfter.LastVisit, Zone));
         Assert.Equal(day.AddDays(-1), HistoryGroups.DayOf(justBefore.LastVisit, Zone));
 

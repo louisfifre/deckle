@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The move to the bin hides an object from every later read, so both of its ends
-// are in the log that survives a default configuration: the move that did not
-// happen with its reason, the move that did.
 [Trait("Category", "observability")]
 public sealed class BinLogTests
 {
@@ -88,7 +85,6 @@ public sealed class BinLogTests
         using var listener = new TestEventListener("Deckle-Anytype");
         using var server = new FakeAnytypeServer();
         server.OnGetObject(ObjId, Obj());
-        // No search route: the fake answers 404, an API refusal with no error code.
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => NewGestures(server, DeletionApprovalOutcome.Approved).DeleteAsync(ObjId, confirm: true, ct: Ct));

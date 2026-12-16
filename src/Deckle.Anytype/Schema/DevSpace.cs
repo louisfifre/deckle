@@ -4,127 +4,76 @@ using System.Linq;
 
 namespace Deckle.Anytype;
 
-// A select / multi_select choice. Key travels on the wire; Name is its name in
-// the display language (PmTerms).
 public readonly record struct TagOption(string Key, string Name);
 
-// One mapped property of a type. Format is one of:
-//   "text" | "number" | "date" | "checkbox" | "select" | "multi_select" | "objects" | "files"
-//   | "email" | "phone" | "url"
-// Options is non-null only for select / multi_select.
 public sealed record PropertyDef(string Key, string Label, string Format, TagOption[]? Options = null);
 
-// Freezes the structure of the project-management space as the model v6 defines
-// it: every type key, property key and select-option key the gestures send over
-// the wire. It mirrors Schema/pm-schema-manifest.json, the file the schema-admin
-// surface applies to build the space; PmSchemaManifestTests fails when the two
-// drift (a key, a label, a format, an option or a property order).
-//
-// Keys are English, lowercase, words joined by `_`. Names are not here: they
-// come from the terms files (Terms/pm.<language>.json, PmTerms), French for
-// display, and a typed name is accepted in any shipped language.
-// A property that belongs to one type carries the type as a prefix of its key
-// (task_type, document_type); a property several types use keeps one key
-// (documents, contacts, email).
-//
-// Properties are space-global in Anytype, so the keys live FLAT under Props.
-// PropertiesFor() maps each type to the properties it carries, in the order the
-// model declares them; the derived lookups (PropertyLabel, TagName,
-// TryResolveProperty) read those tables, with no parallel list.
-//
-// No dependency outside the BCL by design: this is pure data the rest of the
-// module reads.
+// Properties are space-global in Anytype, so property keys live flat, not per type
 public static class DevSpace
 {
-    // Documentation / test anchor only. The id the gestures actually target at
-    // runtime comes from credentials.json (space_id), never from this constant.
     public const string DevSpaceId =
         "bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaa";
 
-    // ── Type keys ────────────────────────────────────────────────────────────
-    //
-    // A trailing `layout:` note names the Anytype object layout backing the type.
-    // Every creation names no template: the type's default one applies (measured
-    // on v2, receipt `source: type_default`), so the template is chosen in
-    // Anytype, per type, and never by an id frozen here.
     public static class Types
     {
-        public const string Epic     = "epic";     // layout: collection
-        public const string Project  = "project";  // layout: basic
-        public const string Task     = "task";     // layout: action
-        public const string Report   = "report";   // layout: note
-        public const string Idea     = "idea";     // layout: note
-        public const string Document = "document"; // layout: basic
-        public const string Person   = "person";   // layout: profile
-        public const string Company  = "company";  // layout: profile
+        public const string Epic     = "epic";
+        public const string Project  = "project";
+        public const string Task     = "task";
+        public const string Report   = "report";
+        public const string Idea     = "idea";
+        public const string Document = "document";
+        public const string Person   = "person";
+        public const string Company  = "company";
     }
 
-    // ── Property keys (flat — properties are space-global) ────────────────────
-    //
-    // Gestures build payloads off these keys, never off display names.
     public static class Props
     {
-        // « tag » is Anytype's auto-transversal multi_select: it re-attaches itself
-        // to every object and resists deletion. It is deliberately NOT mapped onto
-        // any type table below, so it stays out of every digest.
-        public const string Tag               = "tag";               // multi_select — auto-transversal, unmapped
+        public const string Tag               = "tag";
 
-        // State is kept on projects only; Epic and Task carry a hidden copy the
-        // MCP never writes.
-        public const string Status            = "status";            // select
-        public const string Priority          = "priority";          // select
-        public const string DoneDefinition    = "done_definition";   // text
-        public const string DueDate           = "due_date";          // date
-        public const string Archive           = "archive";           // checkbox
+        public const string Status            = "status";
+        public const string Priority          = "priority";
+        public const string DoneDefinition    = "done_definition";
+        public const string DueDate           = "due_date";
+        public const string Archive           = "archive";
 
-        // Built-in action-layout completion checkbox. Tasks use it; a project has
-        // none, it is closed by archiving.
-        public const string Done              = "done";              // checkbox
+        public const string Done              = "done";
 
-        public const string BudgetEstimated   = "budget_estimated";  // number, euros
-        public const string BudgetActual      = "budget_actual";     // number, euros
-        public const string EffortEstimated   = "effort_estimated";  // number, hours (epic, project)
-        public const string EffortActual      = "effort_actual";     // number, hours (epic, project)
-        public const string TimeEstimated     = "time_estimated";    // number, hours (task)
-        public const string TimeActual        = "time_actual";       // number, hours (task), computed from its reports
+        public const string BudgetEstimated   = "budget_estimated";
+        public const string BudgetActual      = "budget_actual";
+        public const string EffortEstimated   = "effort_estimated";
+        public const string EffortActual      = "effort_actual";
+        public const string TimeEstimated     = "time_estimated";
+        public const string TimeActual        = "time_actual";
 
-        public const string TaskType          = "task_type";         // select
-        public const string Slot              = "slot";              // select
-        public const string Files             = "files";             // files
+        public const string TaskType          = "task_type";
+        public const string Slot              = "slot";
+        public const string Files             = "files";
 
-        public const string DocumentType      = "document_type";     // select
-        public const string DocumentGlobal    = "document_global";   // checkbox
-        public const string Version           = "version";           // text
+        public const string DocumentType      = "document_type";
+        public const string DocumentGlobal    = "document_global";
+        public const string Version           = "version";
 
-        public const string Role              = "role";              // select
-        public const string Email             = "email";             // email
-        public const string Phone             = "phone";             // phone
-        public const string Website           = "website";           // url
-        public const string Address           = "address";           // text
+        public const string Role              = "role";
+        public const string Email             = "email";
+        public const string Phone             = "phone";
+        public const string Website           = "website";
+        public const string Address           = "address";
 
-        public const string Epic              = "epic";              // objects — the project's epic, zero or one
-        public const string DependsOn         = "depends_on";        // objects — projects
-        public const string Projects          = "projects";          // objects — a task's projects, one or more
-        public const string OrchestratedBy    = "orchestrated_by";   // objects — an orchestrated task's orchestration task, zero or one
-        public const string Tasks             = "tasks";           // objects — a report's tasks, one or more
-        public const string Documents         = "documents";         // objects
-        public const string Contacts          = "contacts";          // objects — people or companies
-        public const string Company           = "company";           // objects — a person's company, zero or one
+        public const string Epic              = "epic";
+        public const string DependsOn         = "depends_on";
+        public const string Projects          = "projects";
+        public const string OrchestratedBy    = "orchestrated_by";
+        public const string Tasks             = "tasks";
+        public const string Documents         = "documents";
+        public const string Contacts          = "contacts";
+        public const string Company           = "company";
     }
 
-    // Keys Anytype itself serves on every object. They are not in the manifest:
-    // the app owns them.
     public static class Native
     {
-        // When the object was made. A report has no journal-date property in
-        // the model v6: its date is this one.
         public const string CreatedDate = "created_date";
     }
 
-    // ── État (select on Props.Status) ────────────────────────────────────────
-    //
-    // Kept on projects only. A project that is finished or abandoned is not a
-    // state: it is archived (Props.Archive).
     public static class Status
     {
         public const string Ready = "ready";
@@ -144,9 +93,6 @@ public static class DevSpace
         public static string? NameFor(string? key) => NameOfOption(All, key);
     }
 
-    // ── Priorité (select on Props.Priority) ──────────────────────────────────
-    //
-    // Array position IS the priority level (0..5).
     public static class Priority
     {
         public static readonly TagOption[] All =
@@ -159,8 +105,6 @@ public static class DevSpace
             Opt(Props.Priority, "p_5"),
         ];
 
-        // Out-of-range throws: a caller asking for a priority the space does not
-        // define is a programming error, not data.
         public static string KeyFor(int level)
         {
             if (level < 0 || level >= All.Length)
@@ -177,8 +121,6 @@ public static class DevSpace
             return null;
         }
 
-        // Accepts a wire key, the integer-string label (« 0 ».. « 5 »), or the
-        // bare level digit (which also catches « 03 » / surrounding spaces).
         public static string? Resolve(string nameOrKey)
         {
             string? direct = ResolveOption(Props.Priority, All, nameOrKey);
@@ -192,9 +134,6 @@ public static class DevSpace
 
         public static string? NameFor(string? key) => NameOfOption(All, key);
 
-        // v2 serves a select as its option NAME (measured 2026-10-22:
-        // `"priority":["4"]`), where v1 served the wire key. The name is the
-        // level, so the position of the matching option is the answer.
         public static int? LevelForName(string? name)
         {
             if (name is null) return null;
@@ -205,16 +144,12 @@ public static class DevSpace
         }
     }
 
-    // ── Type de tâche (select on Props.TaskType) ──────────────────────────────
     public static class TaskType
     {
         public const string Orchestration = "orchestration";
 
         public static readonly TagOption[] All =
         [
-            // First: orchestration tasks are the most important ones. Their
-            // done definition is that every task they orchestrate is ticked or
-            // archived.
             Opt(Props.TaskType, Orchestration),
             Opt(Props.TaskType, "research"),
             Opt(Props.TaskType, "production"),
@@ -228,17 +163,11 @@ public static class DevSpace
         public static string? NameFor(string? key) => NameOfOption(All, key);
     }
 
-    // ── Créneau (select on Props.Slot) ────────────────────────────────────────
-    //
-    // The part of the day a task belongs to; not an hour. A task takes Cap unless
-    // told otherwise (model v6, section Task).
     public static class Slot
     {
         public static readonly string[] Keys = [Props.Slot];
         public static string Name => Label(Props.Slot);
 
-        // The option a task takes when none is asked, by key: the live space
-        // may name it in any language (PmTerms.OptionNames).
         public const string Default = "cap";
 
         public static readonly TagOption[] All =
@@ -252,7 +181,6 @@ public static class DevSpace
         public static string? NameFor(string? key) => NameOfOption(All, key);
     }
 
-    // ── Type de document (select on Props.DocumentType) ───────────────────────
     public static class DocumentType
     {
         public static readonly TagOption[] All =
@@ -262,9 +190,6 @@ public static class DevSpace
             Opt(Props.DocumentType, "reference"),
             Opt(Props.DocumentType, "specification"),
             Opt(Props.DocumentType, "instructions"),
-            // Not « research »: the server keeps option keys unique across the
-            // whole space, and task_type already owns that one (measured on a
-            // throwaway space, 2026-11-09).
             Opt(Props.DocumentType, "research_note"),
             Opt(Props.DocumentType, "architecture"),
             Opt(Props.DocumentType, "resume"),
@@ -277,10 +202,6 @@ public static class DevSpace
         public static string? NameFor(string? key) => NameOfOption(All, key);
     }
 
-    // ── Rôle (select on Props.Role) ───────────────────────────────────────────
-    //
-    // A person's role towards us, not their trade (model v6, validated by Louis
-    // on 2026-11-09).
     public static class Role
     {
         public static readonly string[] Keys = [Props.Role];
@@ -299,10 +220,6 @@ public static class DevSpace
         public static string? NameFor(string? key) => NameOfOption(All, key);
     }
 
-    // ── Per-type property tables ──────────────────────────────────────────────
-    //
-    // Row order is the order the model declares them, which is the digest order
-    // and the order the views offer them.
     static readonly PropertyDef[] EpicProps =
     [
         new(Props.Status, Label(Props.Status), "select", Status.All),
@@ -335,8 +252,7 @@ public static class DevSpace
 
     static readonly PropertyDef[] TaskProps =
     [
-        // Anytype refuses to rename its native `done` (403, measured 2026-11-11),
-        // in the app as through the API: it keeps its English name.
+        // Anytype refuses (403) to rename its native 'done' option, in the app and through the API
         new(Props.Done, Label(Props.Done), "checkbox"),
         new(Props.TaskType, Label(Props.TaskType), "select", TaskType.All),
         new(Props.Priority, Label(Props.Priority), "select", Priority.All),
@@ -410,7 +326,6 @@ public static class DevSpace
         _              => NoProps,
     };
 
-    // Every type key the tables know, in the model's order.
     public static IReadOnlyList<string> TypeKeys { get; } =
     [
         Types.Epic, Types.Project, Types.Task, Types.Report,
@@ -454,12 +369,6 @@ public static class DevSpace
         return null;
     }
 
-    // A miss throws ArgumentException listing the valid options — that error
-    // text is the model-facing affordance, not a failure to hide.
-    //
-    // A property with NO frozen vocabulary (e.g. « tag ») is a programming
-    // error here: passing its value on would let an unknown option reach the
-    // wire. Gestures route those through HasFrozenVocabulary to LiveTagResolver.
     public static string ResolveTag(string propKey, string nameOrKey)
     {
         TagOption[]? options = OptionsForProperty(propKey);
@@ -480,8 +389,6 @@ public static class DevSpace
     public static bool HasFrozenVocabulary(string propKey) =>
         OptionsForProperty(propKey) is not null;
 
-    // ── Internal derivation helpers ───────────────────────────────────────────
-
     static string Label(string propKey) => PmTerms.Display.PropertyName(propKey);
 
     static TagOption Opt(string propKey, string optionKey) =>
@@ -489,8 +396,6 @@ public static class DevSpace
 
     static IEnumerable<PropertyDef> AllProps()
     {
-        // Properties are space-global; the same key recurs across type tables. A
-        // first-seen-wins walk yields each key's label/options once.
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (PropertyDef[] table in
             new[] { EpicProps, ProjectProps, TaskProps, ReportProps, IdeaProps, DocumentProps,

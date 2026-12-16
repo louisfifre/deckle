@@ -19,16 +19,9 @@
                                             x:Uid="AutocorrectPageHeader"
                                             HasResetAll="False" />
 
-                <!-- ── Master switch ─────────────────────────────────────────── -->
                 <StackPanel x:Name="MasterHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
-                <!-- ── Paragraph correction ─────────────────────────────────── -->
-                <!-- Autocorrect decides when a paragraph is offered a correction;
-                     the Rewrite module does the work. Its card sits under the
-                     master switch, in the same stack, present only with that
-                     module and only while the master is on.
-                     The bar leads the card: it is what the card needs. -->
                 <StackPanel x:Name="ParagraphGroup"
                             Spacing="{StaticResource SettingsCardSpacing}"
                             Visibility="Collapsed">
@@ -48,11 +41,6 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </StackPanel>
 
-                <!-- The Apps enrolled child page is reached from the rail, which
-                     expands this module's node. The excluded words and the
-                     lexical domains are sections of the Lexicon page, at the root
-                     of the rail because the lexicon serves dictation too; this
-                     card leads there. Tag is the search index's scroll-to handle. -->
                 <controls:SettingsCard x:Uid="AutocorrectPage_LexiconCard"
                                        Tag="AutocorrectPage_LexiconCard"
                                        IsClickEnabled="True"

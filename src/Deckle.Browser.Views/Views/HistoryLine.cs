@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Deckle.Browser.Views;
 
-/// <summary>A row of the history flyout: a day's heading or a page visited. A page row shows its title (the domain
-/// when the page had none), the domain alone, and the site's icon when the favicon cache holds one. The icon is read
-/// when the list realizes the row, so a long history costs nothing until it is scrolled to. Memory only, never logged.</summary>
 public sealed class HistoryLine
 {
     private readonly string? _iconPath;

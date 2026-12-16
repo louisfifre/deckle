@@ -13,38 +13,19 @@ public enum BackendStartOutcome
     EndpointConflict,
 }
 
-// Owns one initial reconciliation and the process-exit watch that follows it.
-// Disposal cancels and drains both operations; it never terminates the backend.
 public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
 {
     private static readonly TimeSpan[] RestartBackoff =
         [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(60)];
     private static readonly TimeSpan StableUptime = TimeSpan.FromMinutes(5);
 
-    // Three failed restarts span about 22 s of backoff: past a transient blip,
-    // early enough that the warning still explains a missing Anytype.
     private const int RestartsFailingThreshold = 3;
 
-    // The ladder never runs forever: after this many consecutive failures, a
-    // restart that failed or a serve that died before StableUptime, supervision
-    // stops, the log keeps one Error with the cause, and the person is told.
-    // Eight is the 4-rung ladder twice over, about 4 minutes at the 60 s rung:
-    // long enough for a slow disk or a reboot of a dependency, short enough that
-    // a backend that cannot start is not hammered for the rest of the session.
     internal const int MaxConsecutiveFailures = 8;
 
-    // A live process does not prove a serving REST listener: a wedged serve
-    // keeps its handle while every call times out. The probe runs on real time,
-    // not IBackendTime, so the restart ladder's controlled clock stays untouched.
     private static readonly TimeSpan HealthInterval = TimeSpan.FromSeconds(30);
     private const int UnresponsiveThreshold = 3;
 
-    // How long one serve may stay alive without serving before the next
-    // reconciliation is asked to replace it. A normal login binds REST about
-    // 2.6 s after the start, so five minutes leaves room for a slow migration
-    // and still does not leave Anytype dead for hours: on 2026-10-24 a serve
-    // stuck in account_transition was waited on 352 times over 8 hours, because
-    // the reconciler never spawns beside a live trusted serve.
     internal static readonly TimeSpan WedgedServeGrace = TimeSpan.FromMinutes(5);
 
     private readonly IBackendReconciler _reconciler;
@@ -82,9 +63,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             initialization = _initializationTask ??= InitializeAsync(_lifetimeCts.Token);
         }
 
-        // Initialization belongs to the supervisor, not to whichever caller
-        // happened to arrive first. A caller may abandon only its own wait;
-        // disposal remains the sole cancellation boundary for reconciliation.
         return ct.CanBeCanceled ? initialization.WaitAsync(ct) : initialization;
     }
 
@@ -115,7 +93,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
         finally
         {
-            // A reconciliation or watch fault must not bypass ownership cleanup.
             _health.Dispose();
             _lifetimeCts.Dispose();
         }
@@ -123,8 +100,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
 
     private async Task<BackendStartOutcome> InitializeAsync(CancellationToken lifetimeToken)
     {
-        // The startup wait is the first minutes of a serve's unready time, so
-        // the incident it opens inherits both the pid and this timestamp.
         long startedAt = _time.GetTimestamp();
         BackendReconciliationResult result = await _reconciler
             .ReconcileAsync(BackendTriggers.Startup, lifetimeToken)
@@ -144,15 +119,11 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
         else if (result.Outcome is BackendStartOutcome.EndpointConflict)
         {
-            // Another program holds the backend's port: nothing in Deckle will
-            // free it, so the person has to.
             DeckleAnytypeSource.Log.BackendSupervisionGaveUp("endpoint_conflict", result.ReconciliationId);
             OpenUserIncident("endpoint_conflict");
         }
         else if (result.Outcome is BackendStartOutcome.NotProvisioned)
         {
-            // No backend installed: no incident, since the person may not use
-            // Anytype at all, but supervision ends here and the log says so.
             DeckleAnytypeSource.Log.BackendSupervisionGaveUp("not_provisioned", result.ReconciliationId);
         }
         else if (result.Outcome is BackendStartOutcome.StartRejected or BackendStartOutcome.TimedOut)
@@ -161,7 +132,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             {
                 if (!_disposed)
                 {
-                    // The incident shares the id of the start that opened it.
                     string startId = result.ReconciliationId;
                     int pendingId = result.Outcome is BackendStartOutcome.TimedOut
                         ? result.PendingProcessId : 0;
@@ -173,9 +143,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         return result.Outcome;
     }
 
-    // Every supervision run ends with exactly one line: stopped on Deckle's
-    // exit, gave up (logged where the decision falls), or failed with its cause.
-    // Without it a faulted watch went quiet until disposal rethrew the fault.
     private static async Task SuperviseAsync(Func<CancellationToken, Task> body, CancellationToken ct)
     {
         try
@@ -184,7 +151,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Deckle is leaving. The process is intentionally left alive.
             DeckleAnytypeSource.Log.BackendSupervisionStopped();
         }
         catch (Exception ex)
@@ -194,10 +160,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
     }
 
-    // A person's gesture after the ladder stopped: the count of failures starts
-    // over and the ladder runs again from its first rung. False when there is
-    // nothing to resume (supervision is running, gave up for another reason, or
-    // Deckle is leaving).
     public bool Resume()
     {
         lock (_gate)
@@ -222,10 +184,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             await WatchAsync(process, streak, ct).ConfigureAwait(false);
     }
 
-    // streak counts the consecutive failures since the last stable run. A serve
-    // that dies before StableUptime adds one, even when the restart that follows
-    // succeeds: without it a backend that starts and dies at once would be
-    // restarted forever, each success wiping the count of the one before.
     private async Task WatchAsync(IBackendProcess process, int streak, CancellationToken ct)
     {
         IBackendProcess? current = process;
@@ -235,14 +193,11 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             while (current is not null)
             {
                 await WaitForExitAsync(current, ct).ConfigureAwait(false);
-                // The death opens an incident; its id travels on every line
-                // that follows until the backend is back or supervision ends.
                 string incidentId = WorkId.Next();
                 BackendExit exit = BackendProcessReport.Stopped(current, incidentId);
                 current.Dispose();
                 current = null;
 
-                // An unreadable start time proves nothing: it is not a stable run.
                 bool stable = exit.UptimeSeconds >= StableUptime.TotalSeconds;
                 attempt = stable ? 0 : attempt;
                 streak = stable ? 0 : streak + 1;
@@ -261,21 +216,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
     }
 
-    // Reconciles on the backoff ladder until a serve runs again. Returns no
-    // process when restarting is pointless (not provisioned, endpoint conflict).
-    // A reconciliation that throws counts as one failed attempt: before, it
-    // ended supervision for the rest of the session without a word. The
-    // trigger names what opened the incident, an exit or a start that never
-    // served: labelling both "process-exit" hid a live serve stuck in login.
-    //
-    // This loop is also where the memory across attempts lives, because each
-    // reconciliation is a memoryless transaction. It follows the live serve that
-    // consecutive timed-out waits name; once that same pid has stayed unready for
-    // WedgedServeGrace, the next reconciliation is asked to replace it, once per
-    // pid: after a refusal (an elevated serve) asking again would only repeat it.
-    // The streak starts over when the pid changes or a result is not a timed-out
-    // wait on a live serve. pendingProcessId / unreadySince seed it with the
-    // startup wait that opened the incident.
     private async Task<(IBackendProcess? Process, int Attempt, int Streak)> RestartAsync(
         string trigger, int attempt, int streak, string incidentId, CancellationToken ct,
         int pendingProcessId = 0, long unreadySince = 0)
@@ -290,7 +230,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             DeckleAnytypeSource.Log.BackendRestartScheduled(attempt + 1, delay.TotalMilliseconds);
             await Task.Run(() => _time.Delay(delay, ct), ct).ConfigureAwait(false);
 
-            // Judged after the backoff, which is part of the time the serve stayed unready.
             int replacePid = 0;
             double unreadySeconds = 0;
             if (unreadyPid != 0 && !asked.Contains(unreadyPid))
@@ -324,8 +263,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             }
             attempt = Math.Min(attempt + 1, RestartBackoff.Length - 1);
 
-            // Written before the recovery below: the serve that comes back is
-            // the replacement of the one just ended.
             switch (result?.Replacement)
             {
                 case { Outcome: BackendReplaceOutcome.Ended }:
@@ -337,7 +274,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
                     break;
             }
 
-            // A thrown reconciliation says nothing about the serve: the streak stays.
             if (result is not null)
             {
                 int pending = result.Outcome is BackendStartOutcome.TimedOut ? result.PendingProcessId : 0;
@@ -367,9 +303,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             }
 
             failures++;
-            // A live serve that has not been asked to make way yet is the wedge
-            // case: the replacement comes first, only then do its waits count.
-            // Otherwise the bound would end the ladder before WedgedServeGrace.
             bool awaitsReplacement = result is { Outcome: BackendStartOutcome.TimedOut, PendingProcessId: not 0 }
                 && !asked.Contains(result.PendingProcessId);
             if (!awaitsReplacement) streak++;
@@ -387,9 +320,6 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
     }
 
-    // The terminal failed state: nothing restarts the backend until Resume or a
-    // stable start. One Error carries the cause; the tray incident replaces the
-    // earlier "failing" one, whose reason would now be stale.
     private void Exhaust(
         int streak, string lastOutcome, int? exitCode, string exType, string exMessage, string incidentId)
     {
@@ -415,16 +345,10 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
     }
 
-    // One incident per streak: the Warning opens at the threshold, the
-    // Information closes it. A streak still open when the process exits is
-    // closed by BackendStopped instead.
     private async Task MonitorHealthAsync(CancellationToken ct)
     {
         int failures = 0;
         long failingSince = 0;
-        // A probe is due every 30 s for as long as this watch runs: two quiet
-        // windows in a row mean the watch itself is stuck, which no
-        // BackendHealthProbed line could ever say.
         using IDisposable armed = HotLoops.AnytypeHealthProbe.Arm();
         try
         {
@@ -464,17 +388,9 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // The process exited or Deckle is leaving; the watch reports which.
         }
     }
 
-    // The tray shows what the log's incidents mean for the person: the
-    // backend is down and Deckle cannot bring it back on its own. It opens
-    // where the log marks that point (a failing streak, an unresponsive
-    // serve, a give-up, a port held by another program) and closes on the
-    // recovery lines. A serve that exits while unresponsive keeps it open
-    // until the restart that follows recovers. A first start that finds no
-    // backend installed opens nothing: the person may not use Anytype at all.
     private static void OpenUserIncident(string reason)
         => UserIncidentRegistry.Instance.Open(UserIncidents.AnytypeBackend, reason);
 

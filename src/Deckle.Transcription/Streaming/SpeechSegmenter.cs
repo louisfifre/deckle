@@ -2,30 +2,12 @@ using Deckle.Audio;
 
 namespace Deckle.Transcription;
 
-// Feeds the 1 Hz StreamingHeartbeat. RequiredHangoverFrames is the silence that
-// cuts, in 50 ms capture frames; it never changes during a take.
 internal readonly record struct SegmenterSnapshot(
     string State,
     int CurrentUtteranceFrames,
     int RequiredHangoverFrames,
     int TotalUtterancesEmitted);
 
-// Places utterance boundaries on the capture stream, with Silero as the only
-// judge of voice (specs/dictation/deckle-dictation.md, "They are never cut
-// off"). It takes the 50 ms CaptureFrames one at a time, regroups their samples
-// into the 512-sample windows Silero reads, and emits an Utterance once a
-// silence of the cut length follows the last voiced window. The cut length
-// never changes with the utterance's length, and an utterance has no maximum:
-// the backend chunks long audio itself.
-//
-// A window is voiced with Silero's own hysteresis: it enters voice at the
-// threshold and stays in voice down to 0.15 below it.
-//
-// Without a judge (the model is not ready) every window is voice: the take is
-// one utterance, emitted at Flush. A judge that throws is dropped for the rest
-// of the take the same way, so a model failure never loses what was said.
-//
-// Single-threaded: Push and Flush run on the one producer thread.
 internal sealed class SpeechSegmenter
 {
     internal const int CutMarginMs = 300;
@@ -54,8 +36,6 @@ internal sealed class SpeechSegmenter
     private readonly float[] _preRoll = new float[WindowSamples];
     private bool _hasPreRoll;
 
-    // The open utterance: its audio from its first kept sample, and the
-    // sample positions, counted from the start of capture, that cut it.
     private bool _open;
     private float[] _audio = new float[1 << 16];
     private int _audioCount;
@@ -97,8 +77,6 @@ internal sealed class SpeechSegmenter
         }
     }
 
-    // End of capture (Stop / cap): emits the open utterance, the samples not
-    // yet a whole window included, so a Stop mid-word still ships it.
     public void Flush()
     {
         if (_open)
@@ -187,9 +165,6 @@ internal sealed class SpeechSegmenter
         }
 
         int kept = (int)Math.Min(_audioCount, _lastVoiceEnd + MarginSamples - _startSample);
-        // Both ends of the pause fall on window edges, so it reads up to two
-        // windows short of the pause spoken: a pause of the paragraph length
-        // must still start one.
         bool startsParagraph = _previousVoiceEnd >= 0
             && _firstVoiceSample - _previousVoiceEnd > _paragraphSamples - 2 * WindowSamples;
         _previousVoiceEnd = _lastVoiceEnd;
@@ -222,9 +197,6 @@ internal sealed class SpeechSegmenter
             RequiredHangoverFrames: _cutSilenceMs / 50,
             TotalUtterancesEmitted: _nextIndex);
 
-    // Read only on the producer thread, right after Push. The pause shows only
-    // after PauseDisplayMs of silence, so a dip between two syllables never
-    // flashes the gauge; the silence that cuts counts from the last voice.
     internal UtteranceProgress Progress
     {
         get

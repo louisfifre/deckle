@@ -16,19 +16,6 @@ public sealed partial class SettingsComposer
 {
     private const uint ExtendedScanCodePrefix = 0xE000;
 
-    // A global hotkey chord: four modifier ToggleButtons (Ctrl, Shift, Alt, Win)
-    // and one Button that captures the key, plus Clear when the chord may be
-    // unbound. Modifiers are toggles rather than read from a pressed chord
-    // because pressing Win opens Start before the page sees the key; only a
-    // low-level hook avoids that, and a settings card does not need one.
-    //
-    // The control edits a draft (modifiers + scancode) and writes it to the model
-    // only when it is a complete chord. An incomplete draft (a key without a
-    // modifier) stays on screen with the kind's advisory, and the model keeps its
-    // previous chord, so the registered hotkey never becomes a bare key. The
-    // refresher reloads the draft only when the MODEL value changes (a reset, a
-    // write from elsewhere), so an unrelated PropertyChanged on the page does not
-    // throw away an edit in progress.
     private void BuildHotkey(SettingsCard card, SettingDescriptor s)
     {
         var args = (HotkeyArgs)s.Args!;
@@ -42,8 +29,6 @@ public sealed partial class SettingsComposer
         ToggleButton alt = ModifierToggle("SettingsComposer_HotkeyModifierAlt");
         ToggleButton win = ModifierToggle("SettingsComposer_HotkeyModifierWin");
 
-        // MinWidth keeps the row from jumping between "Not set", "Press a key"
-        // and a one-character key name.
         var keyButton = new Button { MinWidth = 96, VerticalAlignment = VerticalAlignment.Center };
 
         Button? clear = args.AllowUnbound
@@ -90,9 +75,6 @@ public sealed partial class SettingsComposer
                 clear.IsEnabled = synced is not null || draftKey != 0 || draftModifiers != HotkeyModifiers.None;
         }
 
-        // Writes the draft when it is a complete chord; otherwise keeps the model
-        // and says what is missing. A draft with no key yet says nothing: the user
-        // is still choosing modifiers.
         void Commit()
         {
             var chord = new HotkeyChord(draftModifiers, draftKey);
@@ -134,8 +116,6 @@ public sealed partial class SettingsComposer
             ShowDraft();
         }
 
-        // Click, not Checked/Unchecked: Click fires only on a user gesture, so
-        // ShowDraft setting IsChecked from the model never loops back here.
         ctrl.Click += OnModifierClick;
         shift.Click += OnModifierClick;
         alt.Click += OnModifierClick;
@@ -152,8 +132,6 @@ public sealed partial class SettingsComposer
             ShowDraft();
         };
 
-        // PreviewKeyDown runs before the Button's own key handling, so Enter and
-        // Space are captured as keys instead of clicking the button again.
         keyButton.PreviewKeyDown += (_, e) =>
         {
             if (!listening) return;
@@ -169,7 +147,6 @@ public sealed partial class SettingsComposer
                 case VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl:
                 case VirtualKey.Menu or VirtualKey.LeftMenu or VirtualKey.RightMenu:
                 case VirtualKey.LeftWindows or VirtualKey.RightWindows:
-                    // A modifier alone is not a key: keep listening.
                     return;
             }
 
@@ -177,9 +154,6 @@ public sealed partial class SettingsComposer
             if (scanCode == 0) return;
             if (e.KeyStatus.IsExtendedKey) scanCode |= ExtendedScanCodePrefix;
 
-            // Modifiers held while pressing the key replace the toggles, so the
-            // natural gesture (hold Ctrl+Shift, press K) works. With none held the
-            // toggles stand.
             HotkeyModifiers held = HeldModifiers();
             if (held != HotkeyModifiers.None) draftModifiers = held;
 
@@ -190,8 +164,6 @@ public sealed partial class SettingsComposer
             ShowDraft();
         };
 
-        // The key-up of a captured key (or of Escape) belongs to the capture: let
-        // it reach the button and Space would click it back into listening.
         keyButton.PreviewKeyUp += (_, e) =>
         {
             if (!swallowKeyUp) return;
@@ -228,8 +200,6 @@ public sealed partial class SettingsComposer
 
         ShowDraft();
 
-        // The tooltip reads the default chord as the key button's tooltip reads
-        // the current one; an unbound default reads as the button's own wording.
         (FrameworkElement content, Action? updateReset) = WrapWithReset(card, row, s,
             () => HotkeyChordText.Format((HotkeyChord?)s.Default!()) ?? unbound);
         card.Content = content;

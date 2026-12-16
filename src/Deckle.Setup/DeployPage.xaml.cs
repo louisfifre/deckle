@@ -14,15 +14,6 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// Install mode's terminal step in the temp process: place the binaries and
-// integrate, then hand the rest of the wizard to the installed copy. The split
-// exists because AppPaths froze on the default data root the moment this
-// process touched it — provisioning (models) must run in a process
-// whose AppPaths resolved the CHOSEN root, and that can only be the installed
-// Deckle.exe launched with DECKLE_DATA_ROOT in its environment.
-//
-// Every step before the `--install-continue` spawn can run again, so a failure
-// stays on this page with Retry.
 public sealed partial class DeployPage : Page
 {
     private SetupWindow? _setup;
@@ -63,25 +54,18 @@ public sealed partial class DeployPage : Page
         _ = DeployAsync();
     }
 
-    // ── Orchestration ─────────────────────────────────────────────────────────
-
     private async Task DeployAsync()
     {
         if (_setup is null || _context is null) return;
         var context = _context;
 
         long startTicks = Environment.TickCount64;
-        // One id per attempt: a Retry is a new attempt with its own start and end.
         string workId = WorkId.Next();
         string step = "gate";
         DeckleSetupSource.Log.DeployStarted(
             workId, context.UpdateMode, context.InstallDirectory, context.DataDirectory);
         try
         {
-            // Running-process gate first: Windows locks a running image, so a
-            // live Deckle in either the target folder or a previous install
-            // location blocks the copy. Surfaced as a retryable state, not a
-            // failure — the user closes the app and clicks Retry.
             SetStatus(Loc.Get("Setup_Deploy_Checking"));
             if (context.UpdateMode)
             {
@@ -125,8 +109,6 @@ public sealed partial class DeployPage : Page
         }
     }
 
-    // ── Steps (background thread) ─────────────────────────────────────────────
-
     private static string[] FindRunning(SetupContext context)
     {
         var names = new System.Collections.Generic.SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -143,20 +125,11 @@ public sealed partial class DeployPage : Page
         return [.. names];
     }
 
-    // Empties a previous install before copying, so files a newer version
-    // renamed or dropped never linger beside the fresh payload. Only a folder
-    // actually holding Deckle.exe is cleaned, which keeps a mistyped custom
-    // folder from being emptied. The registered uninstaller is spared: on an
-    // update run the stub that launched us IS that file (StubPath points at
-    // it), and Integrate copies from StubPath — deleting it here would delete
-    // the copy's source.
     internal static long CopyPayload(SetupContext context, string preservedDirectory)
     {
         string source = Path.GetFullPath(context.SourceDirectory);
         string target = Path.GetFullPath(context.InstallDirectory);
 
-        // Before anything is cleared: a folder that cannot be written must fail
-        // here, not after the previous install was half emptied.
         if (!FolderSafety.CanWrite(target))
             throw new IOException($"Deckle cannot write to the install folder '{target}'.");
         if (File.Exists(Path.Combine(target, "Deckle.exe")))
@@ -190,10 +163,6 @@ public sealed partial class DeployPage : Page
 
         Shortcut.CreateStartMenu(appExe, "Deckle", "Deckle");
 
-        // The stub becomes the registered uninstaller, living in the install
-        // folder. A dev launch of `--install` has no stub — then there is no
-        // uninstaller to point at, so the Installed-apps entry is skipped
-        // rather than registered broken.
         if (context.StubPath is { } stub && File.Exists(stub))
         {
             string uninstaller = Path.Combine(context.InstallDirectory, "Deckle-Installer.exe");
@@ -202,16 +171,11 @@ public sealed partial class DeployPage : Page
                 context.InstallDirectory, PayloadVersion(appExe), uninstaller, installedBytes);
         }
 
-        // The variable exists only while the data folder is off the default:
-        // set on a non-default choice, cleared when the user comes back to the
-        // default (a stale variable would silently override that choice).
         if (!PathsEqual(context.DataDirectory, InstallPaths.DefaultDataDir))
             UserEnvironment.SetDataRoot(context.DataDirectory);
         else if (UserEnvironment.GetDataRoot() is not null)
             UserEnvironment.ClearDataRoot();
 
-        // The presence choice goes into the CHOSEN data root — not through
-        // ModulePresence.Save, whose path rides this temp process's AppPaths.
         ModulePresence.SaveUnder(context.DataDirectory, [.. context.SelectedModules]);
     }
 
@@ -219,18 +183,13 @@ public sealed partial class DeployPage : Page
     {
         string appExe = Path.Combine(context.InstallDirectory, "Deckle.exe");
 
-        // UseShellExecute=false so the child's environment block is ours to
-        // shape: the HKCU write above only reaches processes launched after a
-        // WM_SETTINGCHANGE round-trip, while this child must resolve the
-        // chosen root on its very first AppPaths touch.
+        // An HKCU\Environment write reaches only processes started after the WM_SETTINGCHANGE round-trip.
         var psi = new ProcessStartInfo(appExe)
         {
             UseShellExecute  = false,
             WorkingDirectory = context.InstallDirectory,
         };
         psi.ArgumentList.Add("--install-continue");
-        // The continuation cannot tell an update from an install by itself, and
-        // without this flag it would open as the install wizard.
         if (context.UpdateMode) psi.ArgumentList.Add("--after-update");
         if (context.CleanupDirectory is { } cleanup)
         {
@@ -240,17 +199,10 @@ public sealed partial class DeployPage : Page
         if (!PathsEqual(context.DataDirectory, InstallPaths.DefaultDataDir))
             psi.Environment[UserEnvironment.DataRootVariable] = context.DataDirectory;
 
-        // UseShellExecute=false: Start returns the child or throws, never null.
         using Process child = Process.Start(psi)!;
         DeckleSetupSource.Log.ChildProcessLaunchedDetail("install_continue", child.Id, appExe);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    // The Installed-apps version comes from the payload itself — install mode
-    // has no release tag in hand, the stub already resolved and verified it.
-    // ProductVersion may carry a +commit suffix (informational version); the
-    // registry entry keeps the bare number the next update compares against.
     private static string PayloadVersion(string appExe)
     {
         string? version = FileVersionInfo.GetVersionInfo(appExe).ProductVersion;

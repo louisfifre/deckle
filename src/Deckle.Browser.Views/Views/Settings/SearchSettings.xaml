@@ -5,9 +5,6 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The search engines: which one the address field searches with, the ones
-         added (a name and an address with %s for the words), and the form to
-         add one. Google is built in and cannot be removed. -->
     <catalog:SettingsSection x:Name="Section" x:Uid="SearchSettingsSection">
         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
             <controls:SettingsCard x:Name="DefaultCard" x:Uid="SearchSettingsDefault">
@@ -38,7 +35,6 @@
                             Click="OnAddClick" />
                 </StackPanel>
             </controls:SettingsCard>
-            <!-- Why the engine was refused, under the field. -->
             <TextBlock x:Name="AddError"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"

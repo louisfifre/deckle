@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The wrapper run for real by PowerShell, hidden and with no input: no terminal
-// opens. It is what proves the two files Deckle follows an action by, and that
-// the key wait at the end does not hold a redirected shell. Each test skips with
-// its reason without pwsh.
 [Trait("Category", "integration")]
 public sealed class RunWrapperBehaviourTests
 {
@@ -35,7 +31,6 @@ public sealed class RunWrapperBehaviourTests
         start.ArgumentList.Add(RunWrapper.Encode(script));
 
         using Process process = Process.Start(start)!;
-        // Nothing is ever typed: a wait for a key must not hold the shell.
         process.StandardInput.Close();
         Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         Task<string> error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);

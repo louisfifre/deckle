@@ -5,16 +5,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The measuring harness: it strips accents off accented reference text to
-// synthesize a typist's input, runs a policy over it, and bins each token into
-// the five classes. These tests pin the binning and the two mechanics the eval
-// stands on — accent-stripped typing simulation and left-context chaining of
-// the policy's OUTPUT within a sentence.
 [Trait("Category", "unit")]
 public class RestorationEvaluatorTests
 {
-    // A scripted policy keyed by the typed input, optionally gated on the prev
-    // word — enough to drive one token into each outcome class deliberately.
     private sealed class ScriptedPolicy : ICorrectionPolicy
     {
         private readonly Dictionary<string, (string repl, string? requirePrev)> _rules;
@@ -37,13 +30,6 @@ public class RestorationEvaluatorTests
         }
     }
 
-    // « le chat marché était à côté. » — one token in each class:
-    //   le    bare,     forced wrong  → FalseCorrection (the killer)
-    //   chat  bare,     left alone    → Untouched
-    //   marché accented, fixed right  → Restored
-    //   était accented, left bare     → Missed
-    //   à     accented, fixed right   → Restored (prev-gated, proves chaining)
-    //   côté  accented, wrong form    → WrongForm
     private static ScriptedPolicy Policy() => new(new Dictionary<string, (string, string?)>
     {
         ["le"] = ("là", null),
@@ -89,11 +75,8 @@ public class RestorationEvaluatorTests
 
         Assert.Equal(2.0 / 4.0, report.RestorationRecall, 6);
         Assert.Equal(1.0 / 2.0, report.FalseCorrectionRate, 6);
-        // Correct = Restored (2) + Untouched (1) over 6 tokens.
         Assert.Equal(3.0 / 6.0, report.WordAccuracy, 6);
 
-        // Precision is the headline: of the 4 emitted corrections (là, marché,
-        // à, coté) two were right.
         Assert.Equal(4L, report.EmittedCorrections);
         Assert.Equal(2L, report.Corruptions);
         Assert.Equal(2.0 / 4.0, report.Precision, 6);
@@ -102,23 +85,18 @@ public class RestorationEvaluatorTests
     [Fact]
     public void EmptyDenominatorRatesReadAsNaNNotZero()
     {
-        // A pure-bare reference the policy never touches: no accents needed, none
-        // emitted. Recall and precision are "not measured" (NaN), not a flat 0%
-        // that would read as a perfect-or-failing score.
         var report = Evaluate("chat chien.", Policy());
 
         Assert.Equal(0L, report.AccentedRef);
         Assert.Equal(0L, report.EmittedCorrections);
         Assert.True(double.IsNaN(report.RestorationRecall));
         Assert.True(double.IsNaN(report.Precision));
-        Assert.Equal(0.0, report.FalseCorrectionRate, 6); // bare words exist → measured
+        Assert.Equal(0.0, report.FalseCorrectionRate, 6);
     }
 
     [Fact]
     public void BreaksDownEmittedCorrectionsByStage()
     {
-        // Every ScriptedPolicy rule reports LexicalGate, so the four emitted
-        // corrections land in one stage.
         var report = Evaluate("le chat marché était à côté.", Policy());
 
         Assert.True(report.ByStage.TryGetValue(CorrectionReason.LexicalGate, out var gate));
@@ -133,9 +111,6 @@ public class RestorationEvaluatorTests
         var policy = Policy();
         Evaluate("le chat marché était à côté.", policy);
 
-        // "était" was a miss, so its output stayed "etait"; that lowercased
-        // output is the prev "a" saw — proof the chain carries OUTPUT, not the
-        // reference token.
         Assert.Equal("etait", policy.LastPrevForA);
     }
 

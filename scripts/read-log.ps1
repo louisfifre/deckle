@@ -16,30 +16,19 @@
 
 [CmdletBinding()]
 param(
-    # Read trace.jsonl instead of log.jsonl.
     [switch]$Trace,
-    # How many of the latest matching entries to print.
     [ValidateRange(1, 100000)]
     [int]$Last = 40,
-    # Lowest level kept: Error keeps Critical and Error, Warning adds warnings.
-    # Checked below rather than by ValidateSet, which the menu would read as
-    # Variants to choose from.
     [string]$Level = 'Verbose',
-    # Keep entries newer than this many minutes.
     [ValidateRange(0, 525600)]
     [int]$SinceMinutes = 0,
-    # Keep entries whose provider, event or message matches this regex.
     [string]$Match,
-    # Print each entry's payload fields after its line.
     [switch]$Payload,
-    # The data root to read; defaults to DECKLE_DATA_ROOT, else the app's
-    # default under LOCALAPPDATA, the one the prod copy uses.
     [string]$DataRoot
 )
 
 $ErrorActionPreference = 'Stop'
 
-# .NET EventLevel order: a lower rank is more severe.
 $rank = @{ Critical = 1; Error = 2; Warning = 3; Informational = 4; Verbose = 5 }
 if (-not $rank.ContainsKey($Level)) {
     Write-Error "-Level '$Level' is not a level. Use Critical, Error, Warning, Informational or Verbose."
@@ -56,8 +45,6 @@ if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
     exit 1
 }
 
-# The running app keeps the file open for writing: share it rather than
-# lock it, or the read fails while Deckle runs.
 $stream = [IO.FileStream]::new($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
 $reader = [IO.StreamReader]::new($stream, [Text.UTF8Encoding]::new($false))
 $lines = [System.Collections.Generic.List[string]]::new()

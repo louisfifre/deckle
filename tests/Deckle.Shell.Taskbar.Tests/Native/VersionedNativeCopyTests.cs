@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// Uses a real file with a version resource (the module's own assembly) as the
-// stand-in for the native DLL: the logic under test reads its bytes and its
-// file version, not what it exports.
 [Trait("Category", "integration")]
 public sealed class VersionedNativeCopyTests : IDisposable
 {
@@ -29,7 +26,6 @@ public sealed class VersionedNativeCopyTests : IDisposable
         File.Copy(typeof(VersionedNativeCopy).Assembly.Location, path);
         if (extraBytes is not null)
         {
-            // Trailing bytes change the content hash and leave the version resource alone.
             using var stream = new FileStream(path, FileMode.Append);
             stream.Write(extraBytes);
         }
@@ -96,9 +92,6 @@ public sealed class VersionedNativeCopyTests : IDisposable
         Assert.Single(Directory.GetFiles(Path.GetDirectoryName(first)!));
     }
 
-    // A development build keeps its file version while its bytes change; the
-    // hash in the name gives it a new path, so a running explorer's lock on
-    // the old file does not block it.
     [Fact]
     public void ADllWithTheSameVersionAndNewBytesGetsANewPath()
     {
@@ -112,8 +105,6 @@ public sealed class VersionedNativeCopyTests : IDisposable
         Assert.True(File.Exists(rebuilt));
     }
 
-    // The copy lives in a folder the user can write and is loaded into explorer:
-    // a file under the right name with the wrong bytes must not be returned.
     [Fact]
     public void EnsureReplacesACopyWhoseBytesAreNotTheSources()
     {
@@ -139,12 +130,11 @@ public sealed class VersionedNativeCopyTests : IDisposable
 
         using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            // Windows reports a replace of an open file as an IO error or as access denied.
             Exception thrown = Assert.ThrowsAny<Exception>(() => copy.Ensure(source));
             Assert.True(thrown is IOException or UnauthorizedAccessException, thrown.GetType().Name);
         }
 
-        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(copy.Ensure(source)));   // released: healed
+        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(copy.Ensure(source)));
     }
 
     [Fact]
@@ -161,8 +151,7 @@ public sealed class VersionedNativeCopyTests : IDisposable
         Assert.True(File.Exists(current));
     }
 
-    // Explorer keeps the DLL it loaded open: its folder cannot be deleted, and
-    // the sweep goes on without throwing so the next one can try again.
+    // Explorer keeps the DLL it loaded open, so its folder cannot be deleted.
     [Fact]
     public void SweepLeavesAFolderWhoseFileIsHeldOpenAndDoesNotThrow()
     {
@@ -178,7 +167,7 @@ public sealed class VersionedNativeCopyTests : IDisposable
             Assert.True(File.Exists(locked));
         }
 
-        Assert.Single(copy.Sweep(current));   // released: the next sweep removes it
+        Assert.Single(copy.Sweep(current));
     }
 
     [Fact]

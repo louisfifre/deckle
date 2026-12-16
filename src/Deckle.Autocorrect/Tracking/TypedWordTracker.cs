@@ -2,24 +2,6 @@ using System.Text;
 
 namespace Deckle.Autocorrect;
 
-// Pure state machine over the decoded keystroke stream: accumulates the word
-// under the caret, commits it on a boundary, and harvests the « typed wrong,
-// backspaced, retyped » gesture as a WordEdit. No OS calls, no threads — time
-// rides in on the keystrokes, effects go out as events, so every quality
-// decision is testable keystroke by keystroke.
-//
-// The edit window is the subtle part. The autocorrect observes and repairs
-// AFTER a word commits; the same window that lets the engine fix a word
-// also lets the tracker watch the user fix it. After a commit the screen holds
-// « word » + boundary; the first Backspace eats the boundary and RE-OPENS the
-// committed word as the live buffer, with the left context reverted one step
-// so the re-commit lands in the same slot. The one exception
-// is the elision commit (« j' »), whose boundary apostrophe lives INSIDE the
-// word and was never displayed separately: there the same Backspace already
-// bit the word's last char off the screen, so the re-opened buffer drops it
-// too. Further backspaces shorten it; backspacing past its start means the
-// caret left what we model — a hard reset. Re-committing a different word
-// emits WordEdit(original, new).
 public sealed class TypedWordTracker
 {
     internal const int BufferCap = 64;
@@ -29,23 +11,14 @@ public sealed class TypedWordTracker
     private string? _previousWord;
     private string? _previousPreviousWord;
 
-    // ── Edit-window state ──
-    // Open from a commit until a keystroke kind other than Backspace/Text
-    // intervenes (a reset of any flavor closes it too). While open, the first
-    // empty-buffer Backspace re-opens _lastCommittedWord for re-editing.
     private bool _editWindowOpen;
-    private bool _reopened;             // the live buffer currently holds a re-opened word
-    private string? _lastCommittedWord; // the word the window can re-open
-    private bool _lastBoundaryAttached; // the commit's boundary lives inside the word (elision apostrophe)
-    private string? _wordBeforeLast;    // previousWord as it stood before _lastCommittedWord
-    private string? _word2BeforeLast;   // previousPreviousWord as it stood before _lastCommittedWord
-    private string? _originalForEdit;   // compared against the re-commit to emit a WordEdit
+    private bool _reopened;
+    private string? _lastCommittedWord;
+    private bool _lastBoundaryAttached;
+    private string? _wordBeforeLast;
+    private string? _word2BeforeLast;
+    private string? _originalForEdit;
 
-    // ── Separator-run state ──
-    // The on-screen chars between the last commit and the live word, surfaced
-    // as WordCommit.PrecedingSeparators. Valid from a commit until anything
-    // makes the run unfaithful to the screen (a backspace into it, a reset, a
-    // re-open); invalid renders as "" and the boundary families abstain.
     private const int SeparatorRunCap = 8;
     private readonly StringBuilder _separators = new();
     private bool _separatorsValid;
@@ -54,11 +27,6 @@ public sealed class TypedWordTracker
     public Action<WordCommit>? WordCommitted;
     public Action<WordEdit>? WordEdited;
 
-    // The second argument says whether the reset threw away a word in flight
-    // (non-empty buffer). When it did, the discarded prefix's tail can commit
-    // as the next "word" — a fragment, not something the user typed as a word
-    // — so a consumer building a corpus can hold the next commit suspect. The
-    // tracker itself cannot tell tail from fresh word; it only reports the drop.
     public Action<ResetReason, bool>? TrackerReset;
 
     public string CurrentWord => _buffer.ToString();
@@ -102,7 +70,7 @@ public sealed class TypedWordTracker
                 break;
 
             case KeystrokeKind.Other:
-                break; // irrelevant to the buffer — no reset
+                break;
         }
     }
 
@@ -110,15 +78,8 @@ public sealed class TypedWordTracker
 
     public void NotifyFocusChanged() => Reset(ResetReason.FocusChanged);
 
-    // The visible surface changed through a path the tracker cannot decode
-    // faithfully (a foreign SendInput producer, or a partial/blocked Deckle
-    // injection). Keep no word, edit-window or left-context state across that
-    // uncertainty: the next physical key starts a new, known run.
     public void NotifyExternalMutation() => Reset(ResetReason.ExternalMutation);
 
-    // Replays a closed, observable foreign SendInput replacement into the word
-    // model without presenting it as physical typing. Only a suffix we still
-    // know exactly is eligible; arbitrary OSK/RDP input remains a hard reset.
     internal bool TryReconcileExternalMutation(int backspaces, string replacement)
     {
         if (backspaces <= 0 || replacement.Length == 0)
@@ -140,8 +101,6 @@ public sealed class TypedWordTracker
                 continue;
             }
 
-            // One final commit boundary is enough to realign a corrected word;
-            // richer synthetic editing is not a closed replacement.
             if (i != replacement.Length - 1)
                 return false;
             boundarySeen = true;
@@ -162,12 +121,6 @@ public sealed class TypedWordTracker
         }
     }
 
-    /// <summary>
-    /// Aligns the tracker with a correction the engine just injected: the word
-    /// on screen is now <paramref name="replacement"/>. The edit window and the
-    /// previousWord chain must follow the screen, not the keystrokes, or backing
-    /// into the word would reopen the wrong text.
-    /// </summary>
     public void ReplaceLastCommitted(string replacement)
     {
         if (!_editWindowOpen || _reopened || _lastCommittedWord is null) return;
@@ -185,9 +138,6 @@ public sealed class TypedWordTracker
 
         if (WordBoundaries.IsWordChar(c))
         {
-            // Typing into a freshly committed slot (window open, not yet
-            // re-opened) means the user moved on: a brand-new word, close the
-            // window so this is not mistaken for a correction of the last one.
             if (_editWindowOpen && !_reopened)
                 CloseEditWindow();
 
@@ -206,20 +156,17 @@ public sealed class TypedWordTracker
     {
         if (_buffer.Length > 0 && WordBoundaries.IsElisionPrefix(_buffer.ToString()))
         {
-            _buffer.Append('\''); // normalized apostrophe, attached
+            _buffer.Append('\'');
             Commit('\'', timestampMs);
             return;
         }
 
         if (_buffer.Length > 0)
         {
-            _buffer.Append('\''); // joins the buffer (« aujourd'hui »)
+            _buffer.Append('\'');
             return;
         }
 
-        // Empty buffer: boundary noise — commits nothing, clears nothing, but
-        // closes the edit window like any other empty-buffer boundary. It IS a
-        // char on screen, so the separator run keeps it.
         AppendSeparator('\'');
         if (_editWindowOpen)
             CloseEditWindow();
@@ -229,11 +176,6 @@ public sealed class TypedWordTracker
     {
         if (_buffer.Length == 0)
         {
-            // Consecutive boundaries are noise; a boundary never clears the
-            // previousWord context. It DOES push the committed word away from
-            // the caret, so the re-open gesture no longer concerns it — a
-            // Backspace here eats this extra boundary, not the commit's. The
-            // separator run keeps it: it is a char on screen (", " builds here).
             AppendSeparator(boundary);
             if (_editWindowOpen)
                 CloseEditWindow();
@@ -247,22 +189,13 @@ public sealed class TypedWordTracker
     {
         if (_buffer.Length > 0)
         {
-            _buffer.Length--; // drop the last char of the live word
+            _buffer.Length--;
             return;
         }
 
-        // Empty buffer: whatever this backspace eats (the boundary it re-opens,
-        // a noise separator, unknown territory), the separator run no longer
-        // matches the screen.
         InvalidateSeparators();
         if (_editWindowOpen && !_reopened && _lastCommittedWord is not null)
         {
-            // First backspace after a commit: eat the boundary, re-open the
-            // committed word as the live buffer, revert the context one step so
-            // the re-commit sees the same two left words it first saw. After an
-            // elision commit there IS no separate boundary on screen — this
-            // backspace already deleted the word's own trailing apostrophe, so
-            // the re-opened buffer drops it too, staying glued to the screen.
             _buffer.Append(_lastBoundaryAttached ? _lastCommittedWord[..^1] : _lastCommittedWord);
             _previousWord = _wordBeforeLast;
             _previousPreviousWord = _word2BeforeLast;
@@ -273,21 +206,11 @@ public sealed class TypedWordTracker
 
         if (_reopened)
         {
-            // We re-opened a word and backspaced it all away; one more eats
-            // past its start, into territory we no longer model — hard reset.
-            // Navigation is the closest fit (caret left the modeled span);
-            // BufferLimit stays reserved for cap overflow.
             Reset(ResetReason.Navigation);
             return;
         }
-
-        // No edit window, empty buffer — backspace is plain noise.
     }
 
-    // State lands BEFORE the events fire: a WordCommitted handler may react by
-    // injecting a correction and calling ReplaceLastCommitted — it must find
-    // the window already open, and nothing here may overwrite its realignment
-    // afterward.
     private void Commit(char boundary, double timestampMs)
     {
         string word = _buffer.ToString();
@@ -296,11 +219,6 @@ public sealed class TypedWordTracker
         bool wasReopened = _reopened;
         string? original = _originalForEdit;
 
-        // The run that stood between the previous word and this one — faithful
-        // only when nothing disturbed it, and never for a re-opened word (its
-        // original run was not re-tracked). The commit's own boundary seeds the
-        // next word's run, in its on-screen rendering (elision apostrophes live
-        // inside the word and render empty).
         string precedingSeparators = _separatorsValid && !wasReopened ? _separators.ToString() : string.Empty;
         _separators.Clear();
         _separators.Append(WordBoundaries.DisplaySeparator(boundary));
@@ -310,8 +228,6 @@ public sealed class TypedWordTracker
         _previousWord = word;
         _buffer.Clear();
 
-        // The two words before THIS one are what the context reverts to if the
-        // window re-opens.
         _lastCommittedWord = word;
         _lastBoundaryAttached = WordBoundaries.DisplaySeparator(boundary).Length == 0;
         _wordBeforeLast = wordBeforeThis;
@@ -352,8 +268,6 @@ public sealed class TypedWordTracker
         TrackerReset?.Invoke(reason, droppedPartialWord);
     }
 
-    // Grows the separator run with one on-screen char; a run past the cap is
-    // punctuation art, not a word gap — invalid rather than truncated.
     private void AppendSeparator(char c)
     {
         if (!_separatorsValid) return;

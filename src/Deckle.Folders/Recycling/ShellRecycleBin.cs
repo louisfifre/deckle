@@ -4,32 +4,7 @@ using static Deckle.Folders.ShellFileOperationInterop;
 
 namespace Deckle.Folders;
 
-// Sends files to the Windows Recycle Bin through the shell's IFileOperation,
-// so an item lands where File Explorer would put it and "Restaurer" works.
-// Shared by the photo tool, which recycles the photos marked for deletion,
-// and the file tool's row action.
-//
-// The shell's file operations want a single-threaded apartment, so a call runs
-// on a thread of its own, started for it and joined before it returns.
-//
-// One operation per file. An error returned from PreDeleteItem cancels the
-// whole operation and every one pending after it (Microsoft Learn,
-// IFileOperationProgressSink::PreDeleteItem), so a batch would let one file
-// that cannot be recycled stop the rest. Per file, it stops only itself.
-//
-// The guard against a deletion for good, in three layers:
-// 1. FOFX_RECYCLEONDELETE asks for the bin.
-// 2. PreDeleteItem refuses an item the shell announces without
-//    TSF_DELETE_RECYCLE_IF_POSSIBLE, that is one it would destroy.
-// 3. FOF_WANTNUKEWARNING: should the shell destroy one anyway, Windows' own
-//    "permanently delete?" question appears instead of a silent deletion
-//    (it "partially overrides FOF_NOCONFIRMATION", Microsoft Learn).
-// PostDeleteItem then tells the outcome: an item created in the bin, or none,
-// which means the file was destroyed and is reported as such.
-//
-// Not verified on this machine: a drive without a Recycle Bin, or a file too
-// large for it, to see layer 2 refuse in practice. The tests cover the common
-// path, a file on a drive that has a bin.
+// IFileOperation needs an STA thread, and an error from PreDeleteItem cancels the whole operation and all pending items.
 public sealed partial class ShellRecycleBin : IRecycleBin
 {
     private const uint Flags = FOFX_RECYCLEONDELETE | FOF_ALLOWUNDO | FOF_NOCONFIRMATION
@@ -62,11 +37,6 @@ public sealed partial class ShellRecycleBin : IRecycleBin
         if (failure is not null) throw new InvalidOperationException("The recycle thread failed.", failure);
     }
 
-    // Whatever one file throws (a COM exception from IFileOperation, an
-    // invalid cast, an IO error) is that file's failure: without this, the
-    // exception ended the loop, every outcome so far was lost to the caller and
-    // the files after it were never tried. The outer catch stays for what
-    // happens outside a file (onEach itself).
     private static RecycleOutcome RecycleOneSafely(string path)
     {
         try
@@ -125,8 +95,6 @@ public sealed partial class ShellRecycleBin : IRecycleBin
         }
     }
 
-    // A file or a folder: the file tool recycles either, and a folder goes to
-    // the bin whole, with what it holds, as File Explorer sends it.
     private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
     private static RecycleOutcome Refused(string reason, int hr, RecycleStatus status)
@@ -150,8 +118,6 @@ public sealed partial class ShellRecycleBin : IRecycleBin
             return HR_CANCELLED;
         }
 
-        // psiNewlyCreated is the item now in the Recycle Bin; NULL when the
-        // item was destroyed (Microsoft Learn, PostDeleteItem).
         public int PostDeleteItem(uint dwFlags, nint psiItem, int hrDelete, nint psiNewlyCreated)
         {
             DeleteResult = hrDelete;

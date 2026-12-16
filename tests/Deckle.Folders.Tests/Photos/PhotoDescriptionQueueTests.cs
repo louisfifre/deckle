@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// A folder run goes through the photos one after the other, skips those
-// already described, counts "n of total", can be stopped and counts a photo
-// that failed without stopping. A photo asked alone waits in the same line
-// and goes before the run's next photo.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PhotoDescriptionQueueTests
@@ -215,8 +211,6 @@ public sealed class PhotoDescriptionQueueTests
 
     static PhotoDescription Description(string text) => new(text, "test-model", DateTimeOffset.Now);
 
-    // Stands in for the model: answers "description of <name>" unless told
-    // to fail, throw, or hold until released or cancelled.
     internal sealed class ScriptedDescriber : IPhotoDescriber
     {
         private readonly ConcurrentDictionary<string, PhotoDescriptionFailure> _failures = new(StringComparer.OrdinalIgnoreCase);

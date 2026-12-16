@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// The guard used to reassert every HUD surface on any window shown or brought
-// forward, the HUD flickering while it was already on top; it now reasserts
-// only when a non-topmost window sits above the surface.
 [Trait("Category", "regression")]
 public sealed class TopmostIntrusionTests
 {

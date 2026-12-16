@@ -4,25 +4,8 @@ using System.Text;
 
 namespace Deckle.Diagnostics;
 
-// Factors the Win32 reads every window-positioning site needs for
-// `DeckleWindowingSource`.
-//
-// **No dependency on `Deckle.Core`.** The Diagnostics module sits beneath every
-// other technical brick, so the required P/Invokes are redeclared locally
-// (private) instead of referencing `Deckle.Core.NativeMethods`.
-//
-// **Strict gate before any cost.** Each `Emit*` method checks the Windowing
-// admission and the listener before any P/Invoke. The `Report*` methods are
-// the exception: they carry failures, which no verbosity control silences.
-//
-// Reading `GetWindowRect` after positioning captures the effective DWM-side
-// state, not the requested one.
 public static class WindowingProbe
 {
-    // ── Private P/Invokes ───────────────────────────────────────────────
-
-    // Includes the non-client frame; it equals the client rect only for windows
-    // that erase it through WM_NCCALCSIZE (HUD, HudOverlay).
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 
@@ -100,9 +83,6 @@ public static class WindowingProbe
         string FirstOccludingClassName,
         bool FirstOccludingTopmost);
 
-    // ── Emission Helpers ────────────────────────────────────────────────
-
-    // For windows whose HWND the app owns.
     public static void EmitWindowPositioned(IntPtr hwnd, string window, string anchor)
     {
         if (!OperationalLogAdmission.IsEnabled(OperationalLogActivity.Windowing)) return;
@@ -136,9 +116,6 @@ public static class WindowingProbe
             rect.right - rect.left, rect.bottom - rect.top);
     }
 
-    // For a popup whose HWND the app does not own (system FolderPicker
-    // dialog), pass `IntPtr.Zero`: position and size are then emitted as zero
-    // and only the anchoring intent (parent_rect) is traced.
     public static void EmitPopupAnchored(
         IntPtr hwnd, string popup,
         int parent_rect_x, int parent_rect_y,
@@ -220,27 +197,11 @@ public static class WindowingProbe
             setposOk, lastError);
     }
 
-    // ── Failure incidents ───────────────────────────────────────────────
-    //
-    // A show or placement call can keep failing: the taskbar cover re-asserts
-    // topmost on every foreground change, the HUD shows on every dictation.
-    // One (window, stage) pair is one incident. Its first failure is the
-    // Warning, because a window that did not appear is already visible to the
-    // person; the repeats are governed Verbose; the first success closes it
-    // with one Informational line. Call sites report every outcome, success
-    // included, so the incident can close.
-    //
-    // Not gated on the Windowing activity: failures always reach the log.
-
     private static readonly object _incidentGate = new();
     private static readonly Dictionary<(string Window, string Stage), int> _openIncidents = new();
 
-    // Lets a success skip the lock while no incident is open, the common case
-    // on the per-show and per-foreground-change paths.
     private static int _openIncidentCount;
 
-    // For a Win32 call: pass its BOOL result and, on failure,
-    // Marshal.GetLastWin32Error() read right after the call.
     public static void ReportShow(string window, string stage, bool ok, int win32Error = 0)
         => Report(show: true, window, stage, ok, hr: 0, win32Error, exType: "", exMessage: "");
 

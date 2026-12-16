@@ -3,12 +3,8 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// The sections that join a file's panel after its size, date and place, each
-// added only when it has something to say: the header, the groups, Links.
-// MapDetails draws the same header and the same lists for Map's own panel.
 internal static class FileDetailsSections
 {
-    // The header the file declares of itself; nothing when it declares none.
     public static void AddHeader(DetailsSheet sheet, MapHeader? header)
     {
         if (header is null) return;
@@ -19,7 +15,6 @@ internal static class FileDetailsSections
             (FoldersText.Get("Map_Header_Version"), header.Version));
     }
 
-    // The Song group of an audio file: each line only when the file holds it.
     public static void AddSong(DetailsSheet sheet, SongTags? song, PropertiesEditor editor)
     {
         if (song is null || song.IsEmpty) return;
@@ -33,9 +28,6 @@ internal static class FileDetailsSections
         editor.CaptionReadOnly(sheet);
     }
 
-    // Links, last: what the file cites, read from the file itself, and, when
-    // the window already holds Map's inventory of the folder, what cites it.
-    // Either side shows only when it holds a file; with neither, no section.
     public static void AddLinks(DetailsSheet sheet, string path, IReadOnlyList<MapCitation> cites, MapInventory? map)
     {
         MapItem? item = map?.FindFile(path);
@@ -51,7 +43,6 @@ internal static class FileDetailsSections
         if (links.Children.Count > 0) sheet.Section(FoldersText.Get("Map_Links_Section"), links);
     }
 
-    // A link both ways, known only when the inventory holds both files.
     private static bool Mutual(MapInventory? map, MapItem? item, string otherId) =>
         item is not null && map?.Find(otherId) is { } other
         && map.LinksFrom(item).Any(l => Same(l.ToId, other.Id))

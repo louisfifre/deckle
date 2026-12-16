@@ -7,8 +7,6 @@ public sealed partial class ConnectionStatus : UserControl
 {
     public ConnectionStatus() => InitializeComponent();
 
-    // A mailbox that cannot connect is a caution, one severity wherever it is
-    // named: its mail is still shown and nothing is lost.
     public void Show(ConnectionState state)
     {
         (string style, string key) = state switch

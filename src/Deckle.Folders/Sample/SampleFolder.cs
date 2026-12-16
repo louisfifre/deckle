@@ -1,43 +1,26 @@
 namespace Deckle.Folders;
 
-// A small folder tree made from nothing, for the self-check to open
-// Deckle Folders on: a few folders, a few files of different sizes, fixed dates so
-// two runs photograph the same thing. Nothing comes from the person's disk;
-// the caller places it under a data root of its own.
 public static class SampleFolder
 {
     public const string Name = "Exemple";
 
-    // A folder with nothing in it, for the file tool's "Ce dossier est vide."
     public const string EmptyFolderName = "Brouillons";
 
-    // A name far longer than any column, for the ellipsis and its tooltip in
-    // each display and the panel's title. Kept near 110 characters so the
-    // full path stays under Windows' 260 in the self-check's data root.
     public const string LongFileName =
         "Compte-rendu de l'assemblée générale de la copropriété du 14 mars 2026 et devis de ravalement de la façade.pdf";
 
-    // A real PDF and a Markdown file of several lines, for the gallery's
-    // previews: the first page of one, the beginning of the other's text. The
-    // other PDFs of the sample hold zeroes, so they show the type icon that a
-    // PDF Windows cannot read keeps.
     public const string PdfFileName = "Plan-du-jardin.pdf";
     public const string MarkdownFileName = "Lisez-moi.md";
 
-    // A code file, in Documents, for the gallery's text preview of code.
     public const string CodeFileName = "Sauvegarde.cs";
 
     private static readonly DateTime Base = new(2026, 11, 5, 10, 0, 0, DateTimeKind.Local);
 
-    // Builds <parent>\Exemple, replacing what a previous run left, and returns
-    // its path.
     public static string Create(string parent)
     {
         string root = System.IO.Path.Combine(parent, Name);
         if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
 
-        // Writing into a folder moves its date, so folder dates are set last,
-        // deepest first.
         var folderDates = new List<(string Path, DateTime Date)>();
         string Folder(string parentPath, string name, int days)
         {
@@ -97,7 +80,6 @@ public static class SampleFolder
         File.SetLastWriteTime(path, Base.AddDays(days));
     }
 
-    // The bytes are zeroes: only the size matters to the list.
     private static void Sized(string parent, string name, long bytes, int days)
     {
         string path = System.IO.Path.Combine(parent, name);

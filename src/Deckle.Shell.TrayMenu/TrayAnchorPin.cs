@@ -1,6 +1,5 @@
 namespace Deckle.Shell.TrayMenu;
 
-// Decides the position and size a shown anchor takes when Windows proposes another one: the pinned rect wins wherever the message moves or sizes.
 internal static class TrayAnchorPin
 {
     private const uint SWP_NOSIZE = 0x0001;

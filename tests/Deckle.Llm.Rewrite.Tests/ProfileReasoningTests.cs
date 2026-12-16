@@ -5,13 +5,9 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// A profile's reasoning level as settings.json holds it. A profile saved
-// before the setting existed must read back as "no level", which the engine
-// sends as Low and the page shows as Low.
 [Trait("Category", "unit")]
 public sealed class ProfileReasoningTests
 {
-    // LlmSettingsService's naming policy.
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     [Fact]

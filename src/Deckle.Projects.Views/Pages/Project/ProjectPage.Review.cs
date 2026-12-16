@@ -3,24 +3,16 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Projects.Views;
 
-// What the self-check drives and reads to photograph the project page in each of
-// its states (boards P1 to P4). Each step takes the path a click takes.
 internal sealed partial class ProjectPage
 {
-    // Completes when the first reading of the folder, the menu and the estimate
-    // is on screen, so an image shows the page settled.
     public Task SettledForReview => _initialLoad;
 
     public bool IsRenamingForReview => NameEditor.IsEditing;
 
-    // The box the person types in while the name is being edited, else null.
     public TextBox? RenameBoxForReview => NameEditor.Box;
 
-    // Turns the name into a text box, as clicking it or its pencil does (board P4).
     public void BeginRenameForReview() => NameEditor.BeginEdit();
 
-    // Opens the list of versions under the readout (board P2); false when the
-    // page found nothing worth listing.
     public bool OpenVersionsForReview()
     {
         if (!Readouts.InfoIsShown) return false;
@@ -32,7 +24,6 @@ internal sealed partial class ProjectPage
 
     public bool VersionsFlyoutIsOpenForReview => Readouts.FlyoutIsOpen;
 
-    // Presses "Copy the install command" (board P2); false when it is not shown.
     public bool CopyInstallCommandForReview()
     {
         if (Pinned.NoMenu.Visibility != Visibility.Visible) return false;
@@ -40,10 +31,6 @@ internal sealed partial class ProjectPage
         return true;
     }
 
-    // What the page says, line by line, so a check can compare it with the
-    // board: the breadcrumb, the name, the path, the header's buttons and
-    // their line, the readouts, the links and the cards. A line that is not
-    // drawn is not listed.
     public IReadOnlyList<string> OutlineForReview
     {
         get

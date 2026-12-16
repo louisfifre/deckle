@@ -3,15 +3,10 @@ using System.Net.Sockets;
 
 namespace Deckle.Browser;
 
-// HTTPS first: a top-level navigation to http://host/... becomes
-// https://host/... unless the host is local (localhost, a loopback or private
-// address) or the person already chose, in this run, to go on over http.
 public sealed class HttpsFirst
 {
     private readonly HashSet<string> _allowed = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The https form of an http address to navigate to instead, or
-    /// null when the address is left as it is.</summary>
     public Uri? Upgrade(Uri uri)
     {
         if (!uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttp) return null;
@@ -21,8 +16,6 @@ public sealed class HttpsFirst
         return builder.Uri;
     }
 
-    /// <summary>The person chose to go on over http to this host, for the rest
-    /// of the run.</summary>
     public void AllowHttp(string host) => _allowed.Add(host);
 
     public bool IsHttpAllowed(string host) => _allowed.Contains(host);

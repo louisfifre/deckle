@@ -36,7 +36,6 @@ public sealed class GatewayPayloadTests : IDisposable
     public void Same_content_gives_the_same_fingerprint_so_a_rebuild_keeps_the_running_gateway()
     {
         string first = GatewayPayload.Fingerprint(Payload)!;
-        // A rebuild rewrites the files with the same bytes.
         Write("Deckle.Anytype.dll", "lib");
 
         Assert.Equal(first, GatewayPayload.Fingerprint(Payload));
@@ -80,7 +79,6 @@ public sealed class GatewayPayloadTests : IDisposable
     public void A_copy_cut_short_is_staged_again_rather_than_run()
     {
         string fingerprint = GatewayPayload.Fingerprint(Payload)!;
-        // A folder without its completion marker: a crash during an earlier copy.
         Directory.CreateDirectory(Path.Combine(Versions, fingerprint));
         File.WriteAllText(Path.Combine(Versions, fingerprint, GatewayContract.ExecutableName), "partial");
 
@@ -103,8 +101,7 @@ public sealed class GatewayPayloadTests : IDisposable
         File.WriteAllText(Path.Combine(inUse, "b.dll"), "b");
 
         int removed;
-        // An open file stands for a running gateway's image: Windows refuses to
-        // rename its folder, so pruning must leave it whole.
+        // Windows refuses to rename the folder of a running image, so an open file stands for a running gateway.
         using (File.Open(Path.Combine(inUse, "b.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
             removed = GatewayPayload.Prune(Versions, fingerprint);
 

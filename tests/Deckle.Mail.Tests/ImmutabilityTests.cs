@@ -3,10 +3,6 @@ using static Deckle.Mail.Tests.SyntheticMail;
 
 namespace Deckle.Mail.Tests;
 
-/// <summary>
-/// The state is immutable, so a list a caller hands in must not change it
-/// afterwards behind the state's back.
-/// </summary>
 [Trait("Category", "unit")]
 public class ImmutabilityTests
 {

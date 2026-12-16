@@ -5,9 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // press_wait_ms: how long the press waited in the message queue before
-    // the take started. The capture opens right after (CaptureStarted), so
-    // the two timestamps and this wait give the speech lost at the start.
     [Event(EvtHotkeyStart,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -38,9 +35,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtHotkeyStop);
     }
 
-    // reason: chord_taken (win32_error 1409, another app owns the chord),
-    // key_not_on_layout (0, the key is absent from the active layout) or
-    // register_failed (any other code). chord=unbound when none is set.
     [Event(EvtHotkeyRegistrationFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -50,8 +44,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtHotkeyRegistrationFailed, action, chord, reason, win32_error);
     }
 
-    // One per press the app cannot act on. reason: engine_not_composed
-    // (speech not provisioned; the HUD tells the person how to set it up).
     [Event(EvtHotkeyPressIgnored,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -61,8 +53,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtHotkeyPressIgnored, reason);
     }
 
-    // win32_error 1409 = chord owned elsewhere; 0 = key absent from the
-    // active keyboard layout.
     [Event(EvtHotkeyRegistrationFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,

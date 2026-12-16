@@ -1,12 +1,7 @@
 namespace Deckle.Browser;
 
-// One filter source fetched and kept on disk. Shared by the lists and by uBlock
-// Origin's modules, so that a failed fetch is told the same way for both.
 public static class FilterDownload
 {
-    /// <summary>One source, fetched and written atomically (a temporary file beside it, then
-    /// moved over the old copy). A source that cannot be fetched is named to
-    /// <paramref name="failed"/> and left as it was; false is returned.</summary>
     public static async Task<bool> FetchAsync(
         HttpClient http, FilterLists.Source source, string path, Action<string>? failed, CancellationToken token)
     {

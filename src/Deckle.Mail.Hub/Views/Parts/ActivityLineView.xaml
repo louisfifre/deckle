@@ -4,10 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Mail.Hub">
 
-    <!-- A line of Activity holds the columns of a treated row of Triage: the
-         time, the sentence, Undo at the left edge of the task column with
-         what happened right after it, and the chevron that opens the subject
-         in the end column (spec, Activity). -->
     <Grid MinHeight="48" ColumnSpacing="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="40" />
@@ -19,8 +15,6 @@
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="UndoneStates">
                 <VisualState x:Name="Done" />
-                <!-- A line that was undone stays, greyed, saying its subject
-                     is back in Triage. -->
                 <VisualState x:Name="Undone">
                     <VisualState.Setters>
                         <Setter Target="SentenceText.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />

@@ -4,16 +4,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The v6 project-management manifest applied to a real, EMPTY Anytype space,
-// then read back and compared to the manifest. It is the proof the unit tests
-// cannot give: that the server accepts a declared option key and keeps it, and
-// that layouts, formats and per-type property order land as declared.
-//
-// An explicit maintenance test, like the Home recreation rehearsal: the
-// endpoint, its key and the space id come from variables, the machine's own
-// credentials and spaces.json are not read, and nothing is saved. It prints
-// counts and the mismatch list only. Run it with
-// /p:VSTestCLIRunSettings=xUnit.Explicit=only against a throwaway space.
 [Trait("Category", "maintenance")]
 public sealed class PmSchemaTrialTests
 {
@@ -32,13 +22,6 @@ public sealed class PmSchemaTrialTests
 
     static void Write(string text) => TestContext.Current.TestOutputHelper?.WriteLine(text);
 
-    // Mismatches the trial explains instead of failing on. Empty until a run
-    // shows one; each entry is a prefix of a mismatch line and carries its why.
-    //
-    // A fresh space is not bare: Anytype ships status, priority, done and
-    // due_date as properties and project and task as types. The planner renames
-    // them to the manifest's names; the manifest speaks the native priority keys
-    // p_0..p_5. What remains is what the API cannot change.
     static readonly (string Prefix, string Why)[] Classified =
     [
         ("option-extra status", "native To Do / In Progress / Done options stay beside the declared ones; the planner never deletes an option"),
@@ -79,7 +62,6 @@ public sealed class PmSchemaTrialTests
         string outcome = await gestures.ApplyAsync(TrialAlias, preview.PreviewId, node, confirm: true, Ct);
         Write($"Apply : {outcome.Split('\n').Length - 1} ligne(s) de résultat.");
 
-        // A second preview on the applied space: the plan must be empty.
         SchemaPreviewResult again = await gestures.PreviewResultAsync(TrialAlias, node, Ct);
         Write($"Second preview : {again.Actions.Count} action(s) restante(s).");
         foreach (SchemaPreviewAction action in again.Actions) Write($"  reste {action.Kind} {action.Key}");
@@ -88,8 +70,6 @@ public sealed class PmSchemaTrialTests
 
         Write($"Écarts : {mismatches.Count}.");
         foreach (string line in mismatches) Write("  " + line);
-        // The listing the server serves for the hand-checked properties, so a
-        // reading of order and keys needs no second run.
         Write("Options servies (clé/nom, dans l'ordre du serveur) :");
         var reader = new SchemaSnapshotReader(api);
         SchemaSnapshot liveSnapshot = await reader.ReadAsync(spaceId!, null, Ct);
@@ -138,9 +118,6 @@ public sealed class PmSchemaTrialTests
             if (spec.Tags.Count == 0 || !SchemaPlanner.IsTagFormat(spec.Format)) continue;
 
             IReadOnlyList<SchemaTagInfo> options = await reader.ReadTagListAsync(spaceId, property.Id, Ct);
-            // An option is found by its declared key (by name when the manifest
-            // declares none): its position in a listing is the server's, not
-            // the creation order, so order is judged apart below.
             foreach (TagSpec tag in spec.Tags)
             {
                 SchemaTagInfo? got = options.FirstOrDefault(o => tag.Key is not null ? o.Key == tag.Key : o.Name == tag.Name);
@@ -190,9 +167,6 @@ public sealed class PmSchemaTrialTests
             }
             if (ok) typesOk++;
 
-            // Live links include Anytype's own header and hidden relations;
-            // the manifest speaks only of its own keys, so compare the live
-            // list reduced to them, in live order.
             HashSet<string> declared = spec.Properties.ToHashSet(StringComparer.Ordinal);
             string[] liveOrder = type.PropertyLinks.Select(l => l.Key).Where(declared.Contains).ToArray();
             memberships += liveOrder.Length;

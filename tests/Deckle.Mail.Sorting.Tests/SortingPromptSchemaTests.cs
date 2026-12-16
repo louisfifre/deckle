@@ -21,8 +21,6 @@ public class SortingPromptSchemaTests
         Assert.False(root.GetProperty("additionalProperties").GetBoolean());
     }
 
-    // The Claude API answered 400 to every mail on 4 December 2026: "Enum value
-    // 'newsletter' does not match declared type ['string', 'null']".
     [Fact]
     public void EveryEnumSitsUnderOneTypeThatEachOfItsValuesHas()
     {
@@ -60,7 +58,6 @@ public class SortingPromptSchemaTests
 
         var examples = SortingPrompt.System.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("{\"asks\"", StringComparison.Ordinal)).ToList();
 
-        // The shape line and the three examples all start that way.
         Assert.True(examples.Count >= 3);
         foreach (var line in examples.Skip(1))
         {

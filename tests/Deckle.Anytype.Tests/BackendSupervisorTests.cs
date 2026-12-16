@@ -134,13 +134,9 @@ public sealed class BackendSupervisorTests
         process.Exit(1);
         await reconciler.ThirdCallEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
 
-        // The fault cost one rung of the ladder, not the supervision itself.
         Assert.Equal([TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)], time.Delays);
     }
 
-    // The restart ladder waits 2, 5, 15 then 60 s: after n attempts the controlled
-    // clock reads 2, 7, 22, 82, 142, 202, 262, 322, 382, 442 s. Five minutes of
-    // grace are therefore passed by the eighth attempt, the ninth call overall.
     private static BackendReconciliationResult StillUnready(
         int pid, BackendReplacement? replacement = null) =>
         new(BackendStartOutcome.TimedOut, null, "wait", "timed-out", pid, replacement);
@@ -167,9 +163,6 @@ public sealed class BackendSupervisorTests
     [Trait("Category", "regression")]
     public async Task A_serve_unready_past_the_grace_is_asked_to_be_replaced_exactly_once()
     {
-        // The startup wait and seven attempts name pid 52; the ninth call is the
-        // one asked to replace it. It leaves the serve in place (declined), and the
-        // two calls after it must not ask again.
         SequenceBackendReconciler reconciler = await RunToTheEnd(
             [
                 .. Unready(52, 8),
@@ -207,7 +200,6 @@ public sealed class BackendSupervisorTests
     [Trait("Category", "regression")]
     public async Task A_serve_unready_below_the_grace_is_never_asked_to_be_replaced()
     {
-        // Seven attempts, the last after 262 s: still inside the five minutes.
         SequenceBackendReconciler reconciler = await RunToTheEnd(
             [.. Unready(52, 7), Serving(60)]);
 
@@ -219,8 +211,6 @@ public sealed class BackendSupervisorTests
     [Trait("Category", "regression")]
     public async Task A_new_pid_starts_the_grace_again()
     {
-        // Pid 52 for the startup and three attempts, then pid 53 from the clock's
-        // 82 s: its grace ends at 382 s, which is the tenth call, not the ninth.
         SequenceBackendReconciler reconciler = await RunToTheEnd(
             [.. Unready(52, 4), .. Unready(53, 6), Serving(60)]);
 
@@ -233,8 +223,6 @@ public sealed class BackendSupervisorTests
     [Trait("Category", "regression")]
     public async Task An_attempt_that_is_not_a_wait_on_a_live_serve_starts_the_grace_again()
     {
-        // The rejected attempt at 82 s breaks the streak: pid 52 is seen anew at
-        // 142 s and is asked after 442 s, the eleventh call.
         SequenceBackendReconciler reconciler = await RunToTheEnd(
             [
                 .. Unready(52, 4),
@@ -248,7 +236,6 @@ public sealed class BackendSupervisorTests
         Assert.Equal(expected, reconciler.ReplaceRequests);
     }
 
-    // Startup succeeds, the first restart throws, the second ends the ladder.
     private sealed class FaultOnSecondCallReconciler(FakeBackendProcess process) : IBackendReconciler
     {
         private int _calls;

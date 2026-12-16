@@ -24,9 +24,6 @@ namespace deckle::util
 
     namespace
     {
-        // The instance named by the file beside the DLL, or empty. Only letters,
-        // digits and dashes, at most 32: anything else is ignored, so a stray file
-        // can never turn the pipe's name into a path.
         std::wstring InstanceName(HMODULE module)
         {
             std::wstring path = ModulePath(module);
@@ -62,10 +59,6 @@ namespace deckle::util
         ProcessIdToSessionId(GetCurrentProcessId(), &session);
         std::wstring name = L"\\\\.\\pipe\\Deckle.Taskbar." + std::to_wstring(session);
 
-        // One pipe per target process: explorer keeps the bare name, any other
-        // host (the Start menu's StartMenuExperienceHost) gets its executable's
-        // name appended, so two engines in two processes never share a pipe.
-        // Deckle's side spells the same (TaskbarTarget.PipeName).
         std::wstring image = ProcessImagePath();
         size_t slash = image.find_last_of(L"\\/");
         std::wstring file = slash == std::wstring::npos ? image : image.substr(slash + 1);
@@ -73,7 +66,6 @@ namespace deckle::util
         if (dot != std::wstring::npos) file.resize(dot);
         if (!file.empty() && _wcsicmp(file.c_str(), L"explorer") != 0) name += L"." + file;
 
-        // A side instance (the development console) last, so it never meets the app's pipe.
         std::wstring instance = InstanceName(module);
         if (!instance.empty()) name += L"." + instance;
         return name;

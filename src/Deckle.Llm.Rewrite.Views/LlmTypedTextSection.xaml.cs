@@ -4,15 +4,6 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ─── Autocorrect section of LlmPage: "Rewrite typed text" ──────────────────
-//
-// The switch of Autocorrect's paragraph correction, shown here beside
-// "Rewrite dictations" so each kind of text has its own switch on the
-// Rewriting page (Louis, 2026-12-09). The setting stays Autocorrect's: the
-// host reads and writes it (LlmSettingsModule.TypedTextRewrite), and the
-// Autocorrect page shows the same switch. The description names what does the
-// work, the Ollama provider (by the name the person gave it) and the pinned
-// model (ParagraphRewrite), since no profile applies here.
 public sealed partial class LlmTypedTextSection : UserControl
 {
     private const string Module = "Deckle.Llm.Rewrite.Views";

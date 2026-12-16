@@ -1,10 +1,5 @@
 namespace Deckle.Input;
 
-// Collapses exact WinEvent duplicates produced by accessibility providers.
-// Foreground and object-focus are distinct observations even when they arrive
-// for one window in one burst: the first keeps the password gate synchronous,
-// while the second lets consumers probe the object that actually received
-// keyboard focus.
 internal sealed class FocusEventCoalescer
 {
     internal const uint WindowMilliseconds = 50;
@@ -23,8 +18,6 @@ internal sealed class FocusEventCoalescer
             window == _window && objectId == _objectId && childId == _childId;
         bool shouldPublish = !sameBurst || !sameTarget;
 
-        // Keep the last observed native target, including suppressed callbacks,
-        // so only a consecutive exact duplicate disappears.
         _hasObserved = true;
         _eventType = eventType;
         _window = window;

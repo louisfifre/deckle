@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// What keeps Deckle Browser apart from the published Deckle: its identity
-// decides the data root, the log folder and the resident mutex, and its
-// composition carries the Browser alone.
 [Trait("Category", "unit")]
 public sealed class BrowserAppIdentityTests
 {
@@ -44,8 +41,6 @@ public sealed class BrowserAppIdentityTests
         Assert.Empty(host.Descriptors);
     }
 
-    // `--only browser/page-xaml` reaches a view of the walk, as `--only mail/...`
-    // does in Deckle Mail.
     [Fact]
     public void TheSelfCheckWalksTheBrowserWindowWithItsViews()
     {
@@ -56,7 +51,6 @@ public sealed class BrowserAppIdentityTests
         Assert.Contains("page-preview", walk.Views);
     }
 
-    // The host builds no window until one is asked for, so none of these runs.
     private sealed class NoWindowServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create) => throw new NotSupportedException();

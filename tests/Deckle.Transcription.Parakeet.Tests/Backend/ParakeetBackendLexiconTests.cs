@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Backend;
 
-// The lexicon through the backend, on the fake model that says "hello world.".
 [Trait("Category", "unit")]
 public sealed class ParakeetBackendLexiconTests
 {

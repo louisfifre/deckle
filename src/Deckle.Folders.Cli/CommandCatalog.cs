@@ -1,6 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// Every command, in the order --help lists them.
 internal static class CommandCatalog
 {
     private static readonly CommandInput Path = new("path", "Input.Path");

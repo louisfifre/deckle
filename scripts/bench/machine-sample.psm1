@@ -1,19 +1,8 @@
-# Machine sampler of the Deckle Browser quality rubric (points 8, 9 and 24).
-#
-# It reads LibreHardwareMonitor's local web server once a second, measures what
-# the other processes of the machine take of the processor, decides whether the
-# machine is at rest, and joins the samples to the records of a run by time.
-# Everything that decides is a pure function, tested without the machine.
-
 Set-StrictMode -Version Latest
 
 $script:ModulePath = $PSCommandPath
 
 function ConvertTo-LhmNumber {
-    # "12.3 %", "45.0 °C", "3,600.0 MHz", "12,3 %", "2 457,0 MB" -> value and unit.
-    # Both separators present: the last one is the decimal mark. A comma alone is
-    # a decimal comma (LHM prints one decimal for loads, clocks and sizes, so a
-    # lone "3,600" is not seen in practice). Several of one separator are thousands.
     param([AllowNull()][AllowEmptyString()][string]$Text)
     if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
     $m = [regex]::Match($Text.Trim(), '^(-?[0-9][0-9.,\s  ]*?)\s*([^0-9\s.,-].*)?$')
@@ -35,8 +24,6 @@ function ConvertTo-LhmNumber {
 }
 
 function Get-LhmSensors {
-    # Flattens the node tree into its sensors: a node with a SensorId (or a Type)
-    # and a value. Hardware and group nodes carry neither.
     param($Node)
     $stack = [Collections.Generic.Stack[object]]::new()
     $stack.Push($Node)
@@ -73,15 +60,12 @@ function ConvertFrom-LhmData {
 
     $cpuLoad = $cpu | Where-Object { $_.kind -eq 'load' -and $_.text -match '^(CPU )?Total$' } | Select-Object -First 1
 
-    # Package temperature when the CPU has one ("CPU Package" on Intel, "Tctl" on
-    # AMD, which is its package reading); else the highest CPU temperature.
     $temps = @($cpu | Where-Object { $_.kind -eq 'temperature' })
     $tempPackage = $temps | Where-Object { $_.text -match 'Package|Tctl' } | Select-Object -First 1
     $cpuTemp = $null
     if ($tempPackage) { $cpuTemp = $tempPackage.value }
     elseif ($temps.Count -gt 0) { $cpuTemp = ($temps | Measure-Object -Property value -Maximum).Maximum }
 
-    # Core clocks: "Core #n" only, not the "(Effective)" ones nor the bus speed.
     $clocks = @($cpu | Where-Object { $_.kind -eq 'clock' -and $_.text -match '^(CPU )?Core #\d+$' })
     $clockMax = $null; $clockAvg = $null
     if ($clocks.Count -gt 0) {
@@ -90,9 +74,6 @@ function ConvertFrom-LhmData {
         $clockAvg = [math]::Round($stats.Average, 1)
     }
 
-    # GPU load: the higher of the "GPU Core" and "D3D 3D" loads (the first is the
-    # engine's busy share, the second what Windows says drew 3D, and one of them
-    # can be missing by driver). With neither, the highest GPU load sensor.
     $gpuLoads = @($gpu | Where-Object { $_.kind -eq 'load' })
     $gpuMain = @($gpuLoads | Where-Object { $_.text -match '^(GPU Core|D3D 3D)$' })
     $gpuLoad = $null
@@ -142,7 +123,6 @@ function Get-LhmSample {
 }
 
 function Get-ProcessTree {
-    # The pids of the roots and of all their descendants, through CreatingProcessID.
     [CmdletBinding()]
     param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Rows, [Parameter(Mandatory)][int[]]$Roots)
     $children = @{}
@@ -164,9 +144,6 @@ function Get-ProcessTree {
 }
 
 function Get-OtherProcessCpu {
-    # PercentProcessorTime is per core: divided by the logical processor count it
-    # is a share of the whole processor. The CIM provider's own host (WmiPrvSE) is
-    # outside the tree and counts as another process: it is a few tenths of a percent.
     [CmdletBinding()]
     param([Parameter(Mandatory)][int[]]$ExcludeTreeOf)
     $rows = @(Get-CimInstance -ClassName Win32_PerfFormattedData_PerfProc_Process -Property IDProcess, CreatingProcessID, Name, PercentProcessorTime)
@@ -194,8 +171,6 @@ function Get-MachineSampleNow {
 }
 
 function Start-MachineSampler {
-    # A thread job: no window, no extra process. Its own CPU is in the runner's
-    # process, which the runner passes in ExcludeTreeOf, so it never counts in otherPct.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$OutFile,
@@ -228,8 +203,6 @@ function Stop-MachineSampler {
 }
 
 function Test-AtRest {
-    # At rest: the last RestSeconds samples all under RestPct, and the processor
-    # not hot (the last temperature, when known, under HotC).
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Samples,
@@ -285,7 +258,6 @@ function Wait-MachineAtRest {
 }
 
 function ConvertTo-UtcDateTime {
-    # ConvertFrom-Json turns ISO strings into DateTime on its own; accept both.
     param($Value)
     if ($null -eq $Value) { return $null }
     if ($Value -is [DateTime]) { return $Value.ToUniversalTime() }
@@ -320,9 +292,6 @@ function Get-MinOrNull {
 }
 
 function Join-ByTime {
-    # A sample covers its whole second [floor(utc), +1 s). A span record takes the
-    # samples whose second overlaps it. A point record takes the sample of its own
-    # second or, with none, the nearest within 1.5 s.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records,
@@ -370,8 +339,6 @@ function Join-ByTime {
 }
 
 function Set-ThrownAway {
-    # A run is thrown away when another process took more than OtherPct of the
-    # processor during it, or when no sample shows that none did.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Records,

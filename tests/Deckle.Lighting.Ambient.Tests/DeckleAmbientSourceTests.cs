@@ -15,8 +15,6 @@ public class DeckleAmbientSourceTests
         => OperationalLogAdmission.Configure(
             activity => activity == OperationalLogActivity.Ambient);
 
-    // Vision's terminal Error is the one Error the log shows for a lost
-    // capture; Ambient adds only its consequence, with the cause relayed.
     [Fact]
     public void CaptureLostIsAMilestoneConsequenceCarryingTheVisionReason()
     {

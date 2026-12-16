@@ -17,15 +17,6 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// The running app's leg of an update: wait for the person's explicit Install,
-// then fetch the new payload into a unique temp
-// folder (sidecar SHA-256 verified by the shared Downloader), extract it, and
-// hand off to the NEW payload's own `Deckle.exe --update-apply`. The binary
-// swap cannot run in this process, whose image is among the files to replace.
-//
-// On success the page completes the window and the App exits, freeing the
-// binaries for the --update-apply gate. On failure nothing was touched — the
-// temp folder is removed and Retry re-runs the whole fetch.
 public sealed partial class UpdateDownloadPage : Page
 {
     private SetupWindow? _setup;
@@ -52,15 +43,8 @@ public sealed partial class UpdateDownloadPage : Page
         RetryButton.Content = Loc.Get("Setup_Deploy_Retry");
 
         _cts = new CancellationTokenSource();
-        // Window closed (Cancel, X, Alt+F4) with the download in flight — the
-        // page never navigates away, so the window teardown is the abort signal.
         setup.Closed += (_, _) => _cts?.Cancel();
 
-        // Opened by the app (a toast click, or Settings), not by an explicit
-        // decision to install: nothing is fetched until the person says so.
-        // An update ends with the app quitting, so it is never a side effect
-        // of opening this window. Same shape as the repair offer in
-        // InstallingPage.
         string version = _context.PendingUpdate?.Version ?? "";
         setup.SetStepHeader(
             Loc.Get("Setup_StepTitle_UpdateReady"),
@@ -97,17 +81,12 @@ public sealed partial class UpdateDownloadPage : Page
         _ = DownloadAsync();
     }
 
-    // ── Orchestration ─────────────────────────────────────────────────────────
-
     private async Task DownloadAsync()
     {
         if (_setup is null || _context is null) return;
-        // One id per attempt: a Retry is a new attempt with its own start and end.
         string workId = WorkId.Next();
         if (_context.PendingUpdate is not { } update)
         {
-            // A download page without a resolved release is a wiring bug —
-            // surfaced as a terminal error rather than a silent no-op window.
             DeckleSetupSource.Log.UpdateDownloadFailed(workId, "no_pending_update", "resolve", "", "");
             ShowFailed(Loc.Format("Setup_Update_Failed_Format", "no pending update"));
             return;
@@ -152,7 +131,7 @@ public sealed partial class UpdateDownloadPage : Page
             {
                 Directory.CreateDirectory(payloadDir);
                 ZipFile.ExtractToDirectory(zipPath, payloadDir, overwriteFiles: true);
-                File.Delete(zipPath); // dead weight — the apply leg runs from the tree
+                File.Delete(zipPath);
             }, ct);
 
             string? newExe = FindDeckleExe(payloadDir);
@@ -172,15 +151,12 @@ public sealed partial class UpdateDownloadPage : Page
             DeckleSetupSource.Log.UpdateHandoff();
             DeckleSetupSource.Log.UpdateHandoffDetail(newExe, tempDir);
 
-            // The App awaits this completion and exits, releasing the binaries
-            // the spawned --update-apply process is waiting to replace.
             _setup.Complete(true);
         }
         catch (OperationCanceledException)
         {
             DeckleSetupSource.Log.UpdateDownloadCancelled(workId, step);
             if (tempDir is not null) TryDeleteTree(tempDir);
-            // Cancelled through the window teardown — nothing left to show.
         }
         catch (Exception ex)
         {
@@ -204,13 +180,10 @@ public sealed partial class UpdateDownloadPage : Page
         psi.ArgumentList.Add(tempDir);
         psi.ArgumentList.Add("--wait-pid");
         psi.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        // UseShellExecute=false: Start returns the child or throws, never null.
         using Process child = Process.Start(psi)!;
         DeckleSetupSource.Log.ChildProcessLaunchedDetail("update_apply", child.Id, newExe);
     }
 
-    // The release zip is flat; the shallowest match also tolerates a wrapping
-    // folder.
     private static string? FindDeckleExe(string root)
     {
         string direct = Path.Combine(root, "Deckle.exe");
@@ -220,8 +193,6 @@ public sealed partial class UpdateDownloadPage : Page
             .OrderBy(path => path.Count(c => c == Path.DirectorySeparatorChar))
             .FirstOrDefault();
     }
-
-    // ── UI helpers ────────────────────────────────────────────────────────────
 
     private void OnDownloadProgress(Downloader.DownloadProgress p)
     {
@@ -268,7 +239,6 @@ public sealed partial class UpdateDownloadPage : Page
         try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
         catch (Exception ex)
         {
-            // Best-effort: a leftover temp folder changes nothing for the user.
             DeckleSetupSource.Log.BestEffortFailedDetail("delete_temp", dir, ex.GetType().Name, ex.Message);
         }
     }

@@ -1,16 +1,11 @@
 namespace Deckle.Autocorrect;
 
-// On-disk shape of the personal dictionary — the only persisted text on the
-// default path, serialized indented so the file is humanly inspectable.
 public sealed class PersonalDictionaryData
 {
     public List<WordEntry> Words { get; set; } = new();
     public List<SuppressionEntry> Suppressions { get; set; } = new();
 }
 
-// The protection semantics an adopted word gets. Anglicism and Other are
-// case-insensitive; ProperNoun is case-sensitive, because the capital is part of
-// the protected form.
 public enum PersonalWordCategory
 {
     Other,
@@ -18,10 +13,6 @@ public enum PersonalWordCategory
     ProperNoun,
 }
 
-// A word whose clean typed occurrences may earn adoption. CleanOccurrences counts
-// only occurrences still considered clean; CleanDays stores the per-day counts so
-// a same-day re-edit can remove exactly the latest occurrence without destroying a
-// real recurrence on another day.
 public sealed class WordEntry
 {
     public string Word { get; set; } = string.Empty;
@@ -33,8 +24,6 @@ public sealed class WordEntry
     public DateTimeOffset LastSeenUtc { get; set; }
 }
 
-// A suppressed correction: (Original -> Replacement) must never fire on its own
-// again. Explicit, persisted, removable by the user.
 public sealed class SuppressionEntry
 {
     public string Original { get; set; } = string.Empty;

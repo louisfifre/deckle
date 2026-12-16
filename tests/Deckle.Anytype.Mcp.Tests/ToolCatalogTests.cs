@@ -19,8 +19,6 @@ public class ToolCatalogTests
         "create_person", "create_company",
     };
 
-    // Every read is typed and named by what it returns; a whole-object read
-    // would bring the measured context cost back.
     static readonly string[] TypedReadNames =
     {
         "task_properties", "task_checklist", "task_notes", "task_reports", "orchestration_overview",
@@ -30,8 +28,6 @@ public class ToolCatalogTests
 
     static IReadOnlyList<ToolDescriptor> BuildCatalog()
     {
-        // Dummy credentials suffice: the client constructor makes no request and
-        // Build only constructs descriptors whose handlers are lazy lambdas.
         var credentials = new AnytypeCredentials(
             "http://localhost:31009", "2025-11-08", "dummy-key", "dummy-space");
         var client = new AnytypeApiClient(credentials);
@@ -65,7 +61,6 @@ public class ToolCatalogTests
         IReadOnlyList<ToolDescriptor> tools = BuildCatalog();
 
         Assert.DoesNotContain("get", tools.Select(t => t.Name));
-        // The only non-typed reads are the two finders: a list and a search.
         Assert.Equal(
             TypedReadNames.Concat(["list_projects", "search"]).OrderBy(n => n),
             tools.Where(t => t.Execution.Change == ToolChangeKind.None)
@@ -100,7 +95,6 @@ public class ToolCatalogTests
         ToolDescriptor createTask = tools.Single(t => t.Name == "create_task");
         ToolDescriptor createProject = tools.Single(t => t.Name == "create_project");
 
-        // The done box is a task's signal; a project is refused and sent to archive.
         Assert.Contains("a task's built-in done checkbox", complete.Description);
         Assert.Contains("closed with archive", complete.Description);
         Assert.True(((JsonObject)complete.InputSchema["properties"]!).ContainsKey("object"));
@@ -111,9 +105,6 @@ public class ToolCatalogTests
         Assert.Contains("A Project is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
     }
 
-    // The model v6 retired the chantier renamed at each stage and the done box of
-    // a project: the words of the old model must not come back in what the server
-    // tells a client.
     [Fact]
     public void ProjectManagementTextsSpeakTheV6ModelAndNotTheOldOne()
     {
@@ -149,8 +140,6 @@ public class ToolCatalogTests
         }
     }
 
-    // An epic carries no état the tools write, and a project is created with its
-    // état, priority and broad done definition (model v6, section Project).
     [Fact]
     public void CreateEpicTakesOnlyANameAndCreateProjectTakesTheProjectFacts()
     {
@@ -184,8 +173,6 @@ public class ToolCatalogTests
         Assert.DoesNotContain(rule, McpSurfaceDescriptor.SchemaAdmin.Instructions);
     }
 
-    // The ritual lives in the instructions, not in a tool: an agent that skips
-    // it opens no report, or one with no task behind it.
     [Fact]
     public void ProjectManagementInstructionsCarryTheWorkRitual()
     {
@@ -195,14 +182,10 @@ public class ToolCatalogTests
         Assert.Contains("no report without a task", instructions);
         Assert.DoesNotContain("session_start", instructions);
         Assert.Contains("create it first", instructions);
-        // Typed reads take words, and the two writes that must not guess take an id.
         Assert.Contains("an exact name wins, else a single match wins", instructions);
         Assert.Contains("open_report and log take an id only", instructions);
     }
 
-    // A compaction shrinks the conversation into a summary; the instructions
-    // survive it, so they carry the resume rule for every client, where a
-    // client hook would serve only one.
     [Fact]
     public void ProjectManagementInstructionsResumeFromTheReportAfterASummary()
     {
@@ -226,8 +209,6 @@ public class ToolCatalogTests
     [Fact]
     public void BuildDoesNotExposeAnyDestructiveTool()
     {
-        // delete lives only in the supervised ManagementToolCatalog; the base
-        // surface must never carry it. complete covers task_done.
         var names = BuildCatalog().Select(t => t.Name).ToArray();
 
         Assert.DoesNotContain("delete", names);

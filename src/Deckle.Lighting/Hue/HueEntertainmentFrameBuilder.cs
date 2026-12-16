@@ -2,10 +2,6 @@ using System.Text;
 
 namespace Deckle.Lighting;
 
-// Builds HueStream v2 datagrams for a Hue Entertainment configuration.
-// The transport is a separate concern: callers hand the returned bytes to
-// the DTLS session. Keeping the frame format isolated makes it testable
-// without a bridge and keeps the protocol detail inside the Hue driver.
 internal static class HueEntertainmentFrameBuilder
 {
     public const int MaxChannelsPerFrame = 20;
@@ -34,13 +30,13 @@ internal static class HueEntertainmentFrameBuilder
             ProtocolName.CopyTo(frame, cursor);
             cursor += ProtocolName.Length;
 
-            frame[cursor++] = 0x02;      // version major
-            frame[cursor++] = 0x00;      // version minor
-            frame[cursor++] = unchecked((byte)(sequence + frames.Count)); // sequence number
-            frame[cursor++] = 0x00;      // reserved
-            frame[cursor++] = 0x00;      // reserved
-            frame[cursor++] = 0x00;      // RGB colour mode
-            frame[cursor++] = 0x00;      // no linear filter
+            frame[cursor++] = 0x02;
+            frame[cursor++] = 0x00;
+            frame[cursor++] = unchecked((byte)(sequence + frames.Count));
+            frame[cursor++] = 0x00;
+            frame[cursor++] = 0x00;
+            frame[cursor++] = 0x00;
+            frame[cursor++] = 0x00;
 
             configurationIdBytes.CopyTo(frame, cursor);
             cursor += configurationIdBytes.Length;
@@ -51,7 +47,6 @@ internal static class HueEntertainmentFrameBuilder
                 if (c.ChannelId is < 0 or > 255)
                     throw new ArgumentOutOfRangeException(nameof(colors), "Hue Entertainment channel ids must fit in one byte.");
 
-                // Each channel is 16 bits, most significant byte first.
                 frame[cursor++] = (byte)c.ChannelId;
                 frame[cursor++] = (byte)(c.Color.R16 >> 8);
                 frame[cursor++] = (byte)c.Color.R16;

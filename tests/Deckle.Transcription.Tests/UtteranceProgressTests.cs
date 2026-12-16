@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// Contract tests for the live progress signal. They feed the same 50 ms frames
-// the capture loop emits and keep the emitted utterances as the cut oracle. The
-// judge reads a window's loudest sample as its speech probability.
 [Trait("Category", "unit")]
 public sealed class UtteranceProgressTests
 {
@@ -34,7 +31,6 @@ public sealed class UtteranceProgressTests
         }
     }
 
-    // A dictation publishes this before it subscribes to the frames.
     [Fact]
     public void ASegmenterBeforeItsFirstFrameIsActiveWithNoPauseAndNothingCompleted()
     {
@@ -53,7 +49,6 @@ public sealed class UtteranceProgressTests
         var emitted = new List<Utterance>();
         var segmenter = Segmenter(emitted);
 
-        // 800 ms of voice ends on a window edge, so the silence reads exactly.
         Feed(segmenter, voiced: true, 800);
         Feed(segmenter, voiced: false, 150);
         Assert.False(segmenter.Progress.IsPausing);

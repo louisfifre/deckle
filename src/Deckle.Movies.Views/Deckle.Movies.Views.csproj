@@ -3,13 +3,9 @@
     <RootNamespace>Deckle.Movies.Views</RootNamespace>
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Generates the lib's own .pri so x:Uid lookups and Loc.GetFrom resolve
-         against the Deckle.Movies.Views/Resources subtree. -->
     <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
-  <!-- Deckle Movies window: its pane, its film list. Dependencies point one
-       way: this project reads Deckle.Movies, which knows nothing of it. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
@@ -24,8 +20,6 @@
     <ProjectReference Include="..\Deckle.Shell.WindowChrome\Deckle.Shell.WindowChrome.csproj" />
   </ItemGroup>
 
-  <!-- The self-check of the app drives the window through its review surface.
-       The app's assembly is DeckleMovies, not its project's name. -->
   <ItemGroup>
     <InternalsVisibleTo Include="DeckleMovies" />
   </ItemGroup>

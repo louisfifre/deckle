@@ -27,7 +27,6 @@ public class MailFactsTests
     [Fact]
     public void AReplyThatCorrectsItselfIsReadFromItsLastObject()
     {
-        // As a model answered on the synthetic set: a first object, a remark, a corrected one.
         var facts = MailFacts.Parse("""
             {"asks":"no","changes_something":false,"set_aside_reason":"promotion","title":"Soldes d'hiver {30 %}","deadline":null,"matter_numbers":[]}
 

@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- Tag is the search index's scroll-to handle (LabelKey "LlmModelsSection"). -->
     <catalog:SettingsSection x:Uid="LlmModelsBlock"
                              Tag="LlmModelsSection">
         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
@@ -15,7 +14,6 @@
                      Margin="0,0,0,4"
                      catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-            <!-- Dynamic model cards are inserted here by code-behind -->
             <StackPanel x:Name="ModelsContainer"
                         Spacing="{StaticResource SettingsCardSpacing}" />
 

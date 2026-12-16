@@ -11,27 +11,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Browser.App;
 
-// The real launch of the quality rubric's D1.1, D3.8, D6.5 and D6.7: three targets
-// that share one data root, the way a person's launches do.
-//
-//   browser/launch-seed     the first run, on a fresh data root that the harness keeps: five tabs (one of
-//                           them the cookie page, left selected) and six pinned sites, opened through the
-//                           window's own paths (the New Tab control, the address field, the pinned entry),
-//                           then the window closed as a person closes it, so that its Closed handler saves
-//                           the session and the engine writes its cookies. The pages are written inside the
-//                           data root (launch-pages), so that they outlive the run.
-//   browser/launch          a launch on that data root, before any gesture: the time from the process's start
-//                           to the first rendered frame that shows the window with its five tabs and six
-//                           pinned sites listed (launch.jsonl, one line), then D3.8 (only the shown tab loads)
-//                           and D6.7 (the cookie set before is read back) read three seconds later.
-//   browser/launch-damaged  a launch after the harness damaged the session file: D6.5's first two clauses
-//                           (an empty session, and the window says so); the third, the damaged file kept, is
-//                           the harness's.
-//
-// Nothing of the walk runs before the launch's own work: no local page is navigated first. What stays as in the
-// other targets: the blocker's engine is the one local rule (AdblockWalk.LocalEngine, built before the window is
-// created, a few milliseconds that the launch time includes), so that no filter-list server is reached; the
-// checks say so. Nothing is pressed in the launch target: it reads.
 internal static class LaunchWalk
 {
     public const string SeedSlug = "launch-seed";
@@ -63,7 +42,6 @@ internal static class LaunchWalk
         }
         catch (Exception ex)
         {
-            // The report keeps the message only; the frames say where (code positions, no address).
             File.WriteAllText(Path.Combine(context.OutputFolder, "launch-error.txt"), $"{ex.GetType().Name} 0x{ex.HResult:X8}{Environment.NewLine}{ex.StackTrace}");
             throw;
         }
@@ -73,13 +51,11 @@ internal static class LaunchWalk
         Environment.GetEnvironmentVariable(AppPaths.DataRootEnvVar) ?? throw new InvalidOperationException("no data root"),
         "launch-pages");
 
-    // A page of the walk: visible text, a title, an icon that asks for nothing.
     private static string Page(string title, string body, string script = "") =>
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title + "</title><link rel=\"icon\" href=\"data:,\">"
         + "</head><body style=\"margin:0;background:#1b4f72;color:#fff;font-family:Segoe UI,sans-serif\">"
         + "<h1 style=\"padding:48px\">" + body + "</h1>" + script + "</body></html>";
 
-    // On load: whether the lasting cookie was there, said in the title; set (one day) when it was not.
     private const string CookieScript =
         "<script>var had=document.cookie.split('; ').some(function(c){return c.indexOf('" + CookieName + "=')===0;});"
         + "if(!had){document.cookie='" + CookieName + "=1; max-age=86400; path=/; SameSite=Lax';}"
@@ -117,8 +93,6 @@ internal static class LaunchWalk
         return true;
     }
 
-    // ── The seed ─────────────────────────────────────────────────────────────
-
     private static async Task SeedAsync(BrowserWalkContext context)
     {
         string folder = context.OutputFolder;
@@ -128,7 +102,6 @@ internal static class LaunchWalk
         var browser = (BrowserWindow)context.Host.Ensure("browser");
         browser.CopyText = WalkClipboard.Record;
         OffscreenWindow.ShowInactive(browser);
-        // Synchronous after the window's creation: before the first web view's core exists.
         browser.MapVirtualHost(Host, PagesFolder);
         browser.SetPaneOpen(true);
 
@@ -148,8 +121,6 @@ internal static class LaunchWalk
             string file = cookie ? "cookie.html" : $"tab{n}.html";
             string url = $"{Origin}/{file}";
             if (!browser.TypeAddressForReview(url)) throw new InvalidOperationException($"the address field did not take the address of tab {n}: {browser.TypeAddressNote}");
-            // The field's focus event can come after the text was set and put the page's own address back
-            // (TimedWalk): set again until it holds.
             await Task.Delay(400);
             for (int again = 0; again < 5 && browser.AddressTextForReview != url; again++)
             {
@@ -167,22 +138,16 @@ internal static class LaunchWalk
 
         for (int n = 1; n <= Pinned; n++) browser.AddPinnedEntryForReview(new Uri($"{Origin}/pin{n}.html"));
         if (browser.Session.SelectedId != cookieTab) throw new InvalidOperationException("the cookie page is not the selected tab");
-        // Let the cookie reach the engine's store before the close.
         await Task.Delay(500);
 
-        // The report needs a view of the target it ran: the window as the seed leaves it.
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", SeedSlug, "The window after the seed", true, 0));
 
         string sessionPath = browser.SessionPath;
-        // As a person closes the window: its Closed handler saves the session, the engine is let go.
         browser.Close();
 
         (int tabs, int pinned, int selected) = ReadSession(sessionPath);
         bool saved = tabs == Tabs && pinned == Pinned && selected == Pinned + Tabs - 1;
-        // Nothing after the close may wait: the app's last window is closed, and the process ends as soon as the
-        // message loop is left (the report is then saved and the run ends on this same stack, with no await). The
-        // engine's exit from the root is the harness's to wait for, before the next launch.
         WalkChecks.Write(folder, "launch-seed-saved", saved && cookieTitleAtFirstLoad == CookieAbsent,
             $"session file: {tabs} tabs, {pinned} pinned, selected index {selected} (expected {Tabs}, {Pinned}, {Pinned + Tabs - 1}); "
             + $"cookie page first load said absent: {cookieTitleAtFirstLoad == CookieAbsent}; {PinnedNote}");
@@ -196,14 +161,10 @@ internal static class LaunchWalk
         return (root?["Tabs"]?.AsArray().Count ?? -1, root?["Pinned"]?.AsArray().Count ?? -1, (int?)root?["SelectedIndex"] ?? -2);
     }
 
-    // ── The launch ───────────────────────────────────────────────────────────
-
     private static async Task LaunchAsync(BrowserWalkContext context, bool damaged)
     {
         string folder = context.OutputFolder;
 
-        // The end is read on the rendering clock, as RenderedClock does it: on the UI thread, just after a frame
-        // is rendered. Subscribed before the window is created, so no frame is missed.
         BrowserWindow? browser = null;
         bool shown = false;
         int frames = 0, seenTabs = 0, seenPinned = 0;
@@ -219,8 +180,6 @@ internal static class LaunchWalk
             (int tabs, int pinned) = Listed(browser);
             bool holds = damaged ? tabs >= 1 : tabs == Tabs && pinned == Pinned;
             if (!holds) return;
-            // The frame's instant on the Stopwatch, and the same instant on the clock of the process's start time:
-            // the pair is read together, microseconds apart.
             frameAt = Stopwatch.GetTimestamp();
             frameUtc = DateTime.UtcNow;
             seenTabs = tabs;
@@ -235,7 +194,6 @@ internal static class LaunchWalk
             browser = (BrowserWindow)context.Host.Ensure("browser");
             browser.CopyText = WalkClipboard.Record;
             OffscreenWindow.ShowInactive(browser);
-            // Synchronous, before the first web view's core exists: the cookie page's host is mapped when it loads.
             browser.MapVirtualHost(Host, PagesFolder);
             shown = true;
 
@@ -258,8 +216,6 @@ internal static class LaunchWalk
             return;
         }
 
-        // The process's start time is the system's creation time, on the system clock (UTC here); the frame's
-        // instant was read on the same clock at the frame.
         DateTime startUtc;
         using (Process self = Process.GetCurrentProcess()) startUtc = self.StartTime.ToUniversalTime();
         double ms = Math.Round((frameUtc - startUtc).TotalMilliseconds, 1);
@@ -275,7 +231,6 @@ internal static class LaunchWalk
         await File.WriteAllTextAsync(Path.Combine(folder, "launch.jsonl"), line + Environment.NewLine);
         WalkChecks.Write(folder, "launch-window-listed", ms > 0, $"{seenTabs} tabs and {seenPinned} pinned listed at the first frame ({frames} frames), {ms.ToString("0.0", CultureInfo.InvariantCulture)} ms after the process started; {PinnedNote}");
 
-        // Still before any gesture: three seconds, then what was loaded and what was asked.
         await Task.Delay(SettleMs);
         List<Guid> ids = [.. browser!.Session.Pinned.Select(i => i.Id), .. browser.Session.Tabs.Select(i => i.Id)];
         Guid selected = browser.Session.SelectedId ?? Guid.Empty;
@@ -289,13 +244,11 @@ internal static class LaunchWalk
         WalkChecks.Write(folder, "d3.8-no-engine-process-for-pinned", renderers == 1,
             $"renderer processes of this data root: {renderers} (one expected, for the shown tab); all engine processes by type: {byType}; rows unreadable: {EngineProcesses.Unreadable}");
 
-        // The cookie page asks for its own document and nothing else (its icon is a data address).
         const int pageRequests = 1;
         long requests = browser.RequestsSeenForReview;
         WalkChecks.Write(folder, "d3.8-no-request-but-lists", requests <= pageRequests,
             $"requests the engine saw: {requests}; what the shown cookie page asks for itself: {pageRequests}; {PinnedNote}");
 
-        // D6.7: the lasting cookie set before the close, read back by the page when it loaded.
         string title = "";
         await Until(() => (title = browser.ShownTitleForReview) is CookiePresent or CookieAbsent, 10000);
         WalkChecks.Write(folder, "d6.7-cookie-read-back", title == CookiePresent,
@@ -305,8 +258,6 @@ internal static class LaunchWalk
             context.Run, browser, "browser", LaunchSlug, "The window after the launch", true, 0));
     }
 
-    // The tab lines and the pinned tiles the window has drawn: read from the visual tree through the window's
-    // read-only seams (a line or a tile is drawn when its container is realized and laid out).
     private static (int Tabs, int Pinned) Listed(BrowserWindow browser)
     {
         if (browser.ContentRoot is not { IsLoaded: true, ActualWidth: > 0, ActualHeight: > 0 }) return (0, 0);
@@ -321,7 +272,6 @@ internal static class LaunchWalk
         WalkChecks.Write(folder, "d6.5-empty-session", session.Pinned.Count == 0 && session.Tabs.Count <= 1 && blankTab,
             $"{session.Pinned.Count} pinned, {session.Tabs.Count} tabs after the damaged session file");
 
-        // An InfoBar of the window, open, with a message: read in the visual tree.
         List<InfoBar> open = [.. Descendants<InfoBar>(browser.ContentRoot).Where(b => b.IsOpen && b.Visibility == Visibility.Visible)];
         List<InfoBar> saying = [.. open.Where(b => !string.IsNullOrWhiteSpace(b.Message) || !string.IsNullOrWhiteSpace(b.Title))];
         List<InfoBar> all = [.. Descendants<InfoBar>(browser.ContentRoot)];
@@ -343,12 +293,8 @@ internal static class LaunchWalk
 
 internal sealed record EngineProcess(int Id, string Type);
 
-// The web engine's processes whose command line names this run's data root, by the type their command line
-// gives (--type=renderer, gpu-process, utility...; the browser process has none). The command lines are read
-// through WMI (Win32_Process), late-bound: no package is added for it.
 internal static class EngineProcesses
 {
-    /// <summary>How many rows of the last read could not be read (the process ended between the list and the read).</summary>
     public static int Unreadable { get; private set; }
 
     public static IReadOnlyList<EngineProcess> OfThisRoot()
@@ -371,7 +317,6 @@ internal static class EngineProcesses
             }
             catch (System.Runtime.InteropServices.COMException)
             {
-                // The process ended between the list and the read (the engine exits as the window closes).
                 Unreadable++;
                 continue;
             }

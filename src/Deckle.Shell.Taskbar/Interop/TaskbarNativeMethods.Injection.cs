@@ -2,10 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Shell.Taskbar;
 
-// The Win32 calls that put the native DLL into explorer.exe and that hear
-// explorer's taskbar being rebuilt. Windows loads a hook procedure's DLL into
-// the process of the thread the hook is installed on, which is what
-// SetWindowsHookEx is documented for.
+// SetWindowsHookEx makes Windows load the hook DLL into the process of the thread the hook is installed on.
 internal static partial class TaskbarNativeMethods
 {
     internal const int WH_CALLWNDPROC = 4;
@@ -40,7 +37,6 @@ internal static partial class TaskbarNativeMethods
     internal static partial nint SendMessageTimeout(
         nint hwnd, uint message, nint wParam, nint lParam, uint flags, uint timeoutMs, out nint result);
 
-    // The top-level window that receives the TaskbarCreated broadcast.
     [StructLayout(LayoutKind.Sequential)]
     internal struct WndClassEx
     {

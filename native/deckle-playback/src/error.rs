@@ -3,34 +3,20 @@ use std::io;
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// Why a file could not be read.
 #[derive(Debug)]
 pub enum Error {
-    /// The system refused or failed the read.
     Io(io::Error),
 
-    /// The file is not a Matroska file. `found` is what it declares instead,
-    /// when it declares anything.
     NotMatroska { found: Option<String> },
 
-    /// The bytes at `offset` do not follow the layout the format requires.
     Malformed { offset: u64, reason: &'static str },
 
-    /// The file holds no track list before its first block of media. A file
-    /// may legally keep the list at its end; this reader does not look there
-    /// yet.
     TracksNotFound,
 
-    /// The file is not an HEIF file (HEIC is HEIF holding HEVC pictures).
-    /// `found` is the brand it declares instead, when it declares one.
     NotHeif { found: Option<String> },
 
-    /// The file is well formed, but holds something this crate does not read
-    /// yet: another codec, a compressed track, a construction it skips.
     Unsupported { reason: &'static str },
 
-    /// A key frame could not be decoded into a picture. `reason` is the
-    /// decoder's own word for it.
     Decode { reason: String },
 }
 

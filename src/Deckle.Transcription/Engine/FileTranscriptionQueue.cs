@@ -2,9 +2,6 @@ using System.Threading.Channels;
 
 namespace Deckle.Transcription;
 
-// FIFO boundary between tray selections and the transcription engine. One
-// immutable selection leaves the queue as one engine lifecycle, so files from a
-// later picker action can never interleave the active batch.
 internal sealed class FileTranscriptionQueue
 {
     private readonly Channel<FileTranscriptionBatch> _batches =
@@ -44,8 +41,6 @@ internal sealed class FileTranscriptionQueue
         return accepted.Length;
     }
 
-    // Peeks first and removes only after the engine confirms Started. A busy
-    // state therefore leaves the head untouched for the next Idle transition.
     public bool TryStartNext(Func<FileTranscriptionBatch, ToggleResult> start)
     {
         ArgumentNullException.ThrowIfNull(start);
@@ -57,7 +52,6 @@ internal sealed class FileTranscriptionQueue
 
             if (start(batch) != ToggleResult.Started)
             {
-                // Answers "my files are waiting": a dictation holds the consumer.
                 DeckleWhispSource.Log.FileQueueChanged("deferred", batch.AudioFilePaths.Count, _fileCount);
                 return false;
             }
@@ -84,8 +78,6 @@ internal sealed class FileTranscriptionQueue
     }
 }
 
-// ReturnText set: the transcript goes back to the caller instead of a .txt
-// beside the audio (TranscriptionEngine.FileToText.cs).
 internal sealed record FileTranscriptionBatch(
     IReadOnlyList<string> AudioFilePaths,
     FileTextReturn? ReturnText = null);

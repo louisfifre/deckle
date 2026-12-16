@@ -5,8 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // ── Push ticks ──────────────────────────────────────────────────────
-
     [Event(EvtPushGroup,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -31,8 +29,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtPushMulti, pushed_lights, total_lights, colors, push_ms);
     }
 
-    // One raw attempt per failed push; the incident milestone opens past the
-    // threshold. retry_delay_ms is the back-off the loop applies next.
     [Event(EvtPushAttemptFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,
@@ -62,8 +58,6 @@ public sealed partial class DeckleAmbientSource
         if (IsEnabled()) WriteEvent(EvtPushRecovered);
     }
 
-    // status = the HTTP status of the rejection, 0 when the cause is not an
-    // HTTP response (a driver InvalidOperationException).
     [Event(EvtPushRejected,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Push,
@@ -84,14 +78,6 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtPushEpisodeDetail, outcome, failures, duration_ms, ex_type, ex_message);
     }
 
-    // push_* stats cover the pushes of the period; they are 0 when no push ran.
-    //
-    // The loop's summary, one line per period at every verbosity from Summary
-    // up: the Details verbosity adds the sparse per-change push lines beside
-    // it, never a line per frame. avg, p95 and max keep the shape of the
-    // push-time distribution for a reader; a curve over time would need one
-    // value per tick, which is a telemetry dataset's job, not the log's.
-    // A table row (AmbientTableTemplateTests).
     [Event(EvtHeartbeat,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,

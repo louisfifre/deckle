@@ -11,10 +11,6 @@ public sealed partial class AmbientEngine
         double elapsedMs = _heartbeatWindow.ElapsedTicks(now) * 1000.0 / Stopwatch.Frequency;
         if (elapsedMs < HeartbeatIntervalMs) return;
 
-        // Push stats over the elapsed window, as typed fields so a reader
-        // can aggregate them. They stay 0 when no push happened (static
-        // screen); pushed=0 on the same line says the zeros mean "no
-        // sample", not "instant pushes".
         double avg = 0, p95 = 0, max = 0;
         if (_hbPushDurationsMs is { Count: > 0 })
         {
@@ -31,8 +27,6 @@ public sealed partial class AmbientEngine
             p95 = sorted[p95Idx];
         }
 
-        // Counters reset whether or not the producer admits the line, so
-        // the next window starts from zero.
         DeckleAmbientSource.Log.Heartbeat(
             "multi",
             elapsedMs / 1000.0,

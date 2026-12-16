@@ -5,28 +5,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Mail.Hub;
 
-// ── The search of the title bar ───────────────────────────────────────────────
-//
-// It answers in the menu under the field as the person types; choosing a line
-// opens its subject. No page lists results (spec, The window). Matching and
-// the place of each subject are MailSearch's.
-//
-// Only QuerySubmitted opens a subject. SuggestionChosen also fires while the
-// person arrows through the menu (Learn, AutoSuggestBox: it exists to fill the
-// box as the selection moves), so navigating there opened the first line on
-// the first Down. UpdateTextOnSelect is off in the XAML: arrowing never
-// replaces what the person typed, and the box is emptied only once a subject
-// actually opens. The "no mail matches" line opens nothing and keeps the text.
-//
-// In a narrow window the field becomes a button (spec, A narrow window). The
-// measure is the zone the title bar gives the field, not the window's width:
-// the zone is the bar's one stretching column, so its width is the room the
-// bar really has, whatever the title, the scale and the problems button take.
-// Under SearchIconZoneWidth the field leaves for the button; a click on the
-// button stands the same field in SearchOverlay, under the bar, until it
-// loses the focus; above SearchInlineZoneWidth it goes back into the bar. The
-// 24 px between the two widths keep the swap from flickering on a boundary.
-// This is SettingsWindow.Search.cs's pattern, with its widths.
+// AutoSuggestBox.SuggestionChosen also fires while arrowing through the menu: only QuerySubmitted means a choice.
 public sealed partial class MailWindow
 {
     private const double SearchIconZoneWidth = 180.0;
@@ -55,8 +34,6 @@ public sealed partial class MailWindow
         if (target == _searchPresentation) return;
         _searchPresentation = target;
 
-        // The field lives in one of two hosts, the bar's zone or the overlay:
-        // move it first, then show what the state shows.
         if (target == SearchPresentation.Overlay)
         {
             SearchZone.Children.Remove(SearchBox);
@@ -77,8 +54,6 @@ public sealed partial class MailWindow
         SearchIconButton.Visibility = target == SearchPresentation.Inline ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    // The overlay closes when the field gives up the focus: Escape once its
-    // menu is closed, a press anywhere else, or a subject opening.
     private void OnSearchBoxKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != Windows.System.VirtualKey.Escape || SearchBox.IsSuggestionListOpen) return;
@@ -91,8 +66,6 @@ public sealed partial class MailWindow
     private void OnSearchBoxLostFocus(object sender, RoutedEventArgs e)
     {
         if (_searchPresentation != SearchPresentation.Overlay) return;
-        // The focus passes through the menu while a line is chosen: decide on
-        // where it has settled, one turn of the dispatcher later.
         DispatcherQueue.TryEnqueue(() =>
         {
             if (_searchPresentation != SearchPresentation.Overlay) return;
@@ -101,8 +74,6 @@ public sealed partial class MailWindow
         });
     }
 
-    // A press outside the field, on a page or the rail, which take no focus
-    // of their own: the overlay still closes.
     private void CloseSearchOverlayOnPressOutside(PointerRoutedEventArgs e)
     {
         if (_searchPresentation != SearchPresentation.Overlay) return;
@@ -138,7 +109,6 @@ public sealed partial class MailWindow
             Go(MailDestination.Subject(chosen));
             return;
         }
-        // Enter without a chosen line opens the first one.
         if (SearchLines(args.QueryText).FirstOrDefault() is { SubjectId: { } first })
         {
             sender.Text = "";
@@ -169,12 +139,6 @@ public sealed partial class MailWindow
 
 }
 
-// One line of the search menu. SubjectId is null for the notice that nothing
-// matches, which opens nothing. Where a subject stands is either plain grey
-// words (In Triage, the result of a gesture) or, when the sorting set it
-// aside, the state the sorting set, which is a framed label like everywhere
-// else (spec: a state the sorting sets on a row is a framed label, never
-// plain text).
 public sealed class SearchLine(string? subjectId, string sentence, string language, string where, string date, bool whereIsState = false)
 {
     public string? SubjectId { get; } = subjectId;
@@ -188,6 +152,5 @@ public sealed class SearchLine(string? subjectId, string sentence, string langua
     public static SearchLine Notice(string text)
         => new(null, text, "en-US", "", "");
 
-    // Narrator reads the line, not the type name.
     public override string ToString() => SubjectId is null ? Sentence : MailText.Format("Join_Comma3_Format", Sentence, Where, Date);
 }

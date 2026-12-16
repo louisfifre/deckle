@@ -5,13 +5,6 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// The bar at the top of the content, the one of every tool, held by the window
-// (IFoldersTool.cs says how a tool uses it): View (List, Large rows,
-// Gallery), Sort, Filter, Group, each a drop-down button that shows its
-// current choice. The bar holds the choices for the window's life, so they
-// stay from one folder and one tool to the next; the window reads Options and
-// is told by OptionsChanged and DisplayChosen. Every menu item calls one of the Choose
-// methods, which the self-check calls as well.
 internal sealed partial class ContentBar : UserControl
 {
     private readonly Dictionary<FileListDisplay, RadioMenuFlyoutItem> _displays = [];
@@ -51,16 +44,10 @@ internal sealed partial class ContentBar : UserControl
 
     public FileListDisplay Display { get; private set; } = FileListDisplay.List;
 
-    // False until the person picks a View in the menu: the bar starts on List,
-    // which a tool with a display of its own (Media's gallery) may override.
     public bool DisplayChosenByPerson { get; private set; }
 
-    // The tooltip of a View that cannot be chosen because the tool shows one
-    // display by its nature; null while the choice is open.
     public string? ViewLockedTip { get; private set; }
 
-    // The bar as it began: the list, not chosen by the person (the self-check
-    // puts it back after it chose a View).
     internal void ResetDisplayChoice()
     {
         DisplayChosenByPerson = false;
@@ -78,12 +65,9 @@ internal sealed partial class ContentBar : UserControl
 
     public event Action? OptionsChanged;
 
-    // "Apply marks…" and the Stop beside the progress, which the window answers.
     public event Action? ApplyRequested;
 
     public event Action? StopApplyRequested;
-
-    // ── What the menus call ───────────────────────────────────────────────
 
     internal void ChooseDisplay(FileListDisplay display)
     {
@@ -92,7 +76,6 @@ internal sealed partial class ContentBar : UserControl
         DisplayChosen?.Invoke(display);
     }
 
-    // The display shown, without telling the tool: it is the tool that moved.
     internal void ShowDisplay(FileListDisplay display)
     {
         Display = display;
@@ -106,8 +89,6 @@ internal sealed partial class ContentBar : UserControl
 
     internal void ChooseGroup(FileGrouping group) => Change(Options with { Group = group });
 
-    // A property of the large rows' line, ticked or unticked as a click does;
-    // the choice is kept by ViewProperties and the view that shows it follows.
     internal void ChooseLargeRowsProperty(string id, bool shown)
     {
         ViewProperties choice = FoldersToolCatalog.ViewProperties;
@@ -115,8 +96,6 @@ internal sealed partial class ContentBar : UserControl
         else choice.Remove(PropertyView.LargeRows, id);
     }
 
-    // The gallery's "Hide extensions", ticked or unticked as a click does; the
-    // choice is kept by ViewProperties and the gallery follows.
     internal void ChooseHideExtensions(bool hide)
     {
         _hideExtensionsItem.IsChecked = hide;
@@ -132,12 +111,9 @@ internal sealed partial class ContentBar : UserControl
         HiddenFamilies = shown ? Options.HiddenFamilies.Remove(family) : Options.HiddenFamilies.Add(family),
     });
 
-    // The grouping by one Labels property, as its item in the Group menu does.
     internal void ChooseGroupProperty(string propertyId) =>
         Change(Options with { Group = FileGrouping.Property, GroupPropertyId = propertyId });
 
-    // A label ticked or unticked under a property of the Filter. A property
-    // with no label ticked filters nothing.
     internal void ChooseLabel(string propertyId, string label, bool shown)
     {
         ImmutableHashSet<string> chosen = Options.RequiredLabels.GetValueOrDefault(propertyId) ?? [];
@@ -155,9 +131,6 @@ internal sealed partial class ContentBar : UserControl
         HiddenMarks = shown ? Options.HiddenMarks.Remove(mark) : Options.HiddenMarks.Add(mark),
     });
 
-    // ── What the tool tells the bar ───────────────────────────────────────
-
-    // The families the folder holds: the filter offers these only.
     internal void SetFamilies(IReadOnlyList<MapFileFamily> families)
     {
         if (!families.SequenceEqual(_families))
@@ -167,8 +140,6 @@ internal sealed partial class ContentBar : UserControl
         }
     }
 
-    // The labels the view's files carry, per property: the Filter offers one
-    // submenu per property that has some.
     internal void SetLabels(IReadOnlyDictionary<string, IReadOnlyList<string>> labels)
     {
         bool same = labels.Count == _labels.Count
@@ -178,14 +149,12 @@ internal sealed partial class ContentBar : UserControl
         BuildFilterMenu();
     }
 
-    // How many files the filters hide, which the Filter button says.
     internal void SetHidden(int hidden)
     {
         _hidden = hidden;
         Refresh();
     }
 
-    // "Apply marks…" is offered while the files of the view hold a Delete mark.
     internal void SetApplyAvailable(bool available) =>
         ApplyButton.Visibility = available && Applying.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed;
 
@@ -205,7 +174,6 @@ internal sealed partial class ContentBar : UserControl
         ApplyingText.Text = FoldersText.Format("Apply_Progress_Format", done, total);
     }
 
-    // The tool says whether to offer the button again once it has read the folder.
     internal void HideApplying() => Applying.Visibility = Visibility.Collapsed;
 
     private void OnApplyClick(object sender, RoutedEventArgs e) => ApplyRequested?.Invoke();
@@ -222,15 +190,10 @@ internal sealed partial class ContentBar : UserControl
 
     internal string ApplyTextForReview => ApplyButton.Content as string ?? "";
 
-    // For the self-check: the four buttons, and the families the filter offers.
     internal IReadOnlyList<DropDownButton> ButtonsForReview => [ViewButton, SortButton, FilterButton, GroupButton];
 
     internal IReadOnlyList<MapFileFamily> FamiliesForReview => _families;
 
-    // The single-choice menus of the bar as built: for each, the radio items
-    // it holds, the other items that are not separators (none, in a menu that
-    // is a choice), and the radio groups it draws (View one, Sort two: the key
-    // and the direction, Group one).
     internal IReadOnlyList<(string Menu, int Radios, int Others, int Groups)> ChoiceMenusForReview
     {
         get
@@ -242,8 +205,6 @@ internal sealed partial class ContentBar : UserControl
                 .. menus.Select(m =>
                 {
                     List<MenuFlyoutItemBase> items = [.. ((MenuFlyout)m.Item2.Flyout).Items.Where(i => i is not MenuFlyoutSeparator)];
-                    // The View menu's properties and extensions items belong to the
-                    // large rows and the gallery; only the radios are the choice.
                     List<RadioMenuFlyoutItem> radios = [.. items.OfType<RadioMenuFlyoutItem>()];
                     int others = m.Item1 == "View" ? 0 : items.Count - radios.Count;
                     return (m.Item1, radios.Count, others, radios.Select(r => r.GroupName).Distinct().Count());
@@ -266,8 +227,6 @@ internal sealed partial class ContentBar : UserControl
             return [.. _groupProperties.Values.Select(i => i.Text)];
         }
     }
-
-    // ── Building ──────────────────────────────────────────────────────────
 
     private void Change(FolderViewOptions options)
     {
@@ -299,11 +258,8 @@ internal sealed partial class ContentBar : UserControl
             _displays[display] = item;
             menu.Items.Add(item);
         }
-        // The properties of the large rows' line, offered while that is the
-        // view; built each time the menu opens, so a property made since is there.
         menu.Items.Add(_propertiesSeparator);
         menu.Items.Add(_propertiesMenu);
-        // The gallery's one option, offered while that is the view.
         menu.Items.Add(_hideExtensionsItem);
         menu.Opening += (_, _) =>
         {
@@ -325,7 +281,6 @@ internal sealed partial class ContentBar : UserControl
         }
     }
 
-    // For the self-check: the toggles the Properties submenu holds, with their state.
     internal IReadOnlyList<(string Text, bool IsChecked)> LargeRowsPropertiesForReview
     {
         get
@@ -386,8 +341,6 @@ internal sealed partial class ContentBar : UserControl
             _groupings[group] = item;
             menu.Items.Add(item);
         }
-        // One item per Labels property, Tags first: built again each time the
-        // menu opens, so a property made since is there.
         _groupMenu = menu;
         menu.Opening += (_, _) => BuildGroupProperties();
         return menu;
@@ -411,7 +364,6 @@ internal sealed partial class ContentBar : UserControl
         }
     }
 
-    // Two submenus of toggles: the families the folder holds, and the marks.
     private void BuildFilterMenu()
     {
         _filterMenu.Items.Clear();
@@ -437,9 +389,6 @@ internal sealed partial class ContentBar : UserControl
         }
         _filterMenu.Items.Add(marks);
 
-        // One submenu per Labels property that has labels among the view's
-        // files, Tags first then the person's own by name; a label ticked
-        // keeps the files that carry it.
         _labelMenus.Clear();
         foreach (ItemProperty property in _labels.Count == 0 ? [] : FoldersToolCatalog.ItemProperties.LabelsProperties())
         {
@@ -480,7 +429,6 @@ internal sealed partial class ContentBar : UserControl
         _propertiesSeparator.Visibility = Display == FileListDisplay.List ? Visibility.Collapsed : Visibility.Visible;
         _hideExtensionsItem.Visibility = hideExtensions;
         _propertiesMenu.Visibility = properties;
-        // A tool that shows a list by its nature shows it in the button too.
         FileListDisplay shown = ViewLockedTip is null ? Display : FileListDisplay.List;
         string view = Label("ContentBar_View", FoldersText.Get(shown switch
         {
@@ -513,10 +461,6 @@ internal sealed partial class ContentBar : UserControl
         Show(GroupButton, group, FoldersGlyphs.Group);
     }
 
-    // Whether the four buttons show only their glyph. The window sets it from
-    // the width the bar has (FoldersWindow.Widths.cs); each button then says
-    // its choice in its tooltip and to a screen reader, as it says it in words
-    // when there is room.
     public bool IsCompact { get; private set; }
 
     internal void SetCompact(bool compact)

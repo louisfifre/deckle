@@ -5,8 +5,6 @@ namespace deckle
 {
     Channel& Channel::Instance()
     {
-        // Leaked on purpose: a function-local static would be destroyed during
-        // the CRT's exit of explorer.exe, possibly after this DLL is gone.
         static Channel* instance = new Channel();
         return *instance;
     }
@@ -64,7 +62,6 @@ namespace deckle
 
             if (GetLastError() == ERROR_PIPE_BUSY)
             {
-                // The server exists and is serving another client: wait for a free instance.
                 WaitNamedPipeW(name.c_str(), 200);
             }
             else if (WaitForSingleObject(cancelEvent, 200) == WAIT_OBJECT_0)
@@ -89,7 +86,6 @@ namespace deckle
             if (GetLastError() != ERROR_IO_PENDING) return false;
         }
 
-        // A server that stopped reading must not hold this thread forever.
         if (WaitForSingleObject(m_writeEvent, 5000) != WAIT_OBJECT_0)
         {
             CancelIoEx(m_pipe, &overlapped);
@@ -144,7 +140,6 @@ namespace deckle
             return true;
         };
 
-        // The read must be finished or cancelled before `read` and `buffer` leave scope.
         auto finish = [&](EndReason reason) -> EndReason
         {
             if (readInFlight)
@@ -159,7 +154,6 @@ namespace deckle
 
         if (!issueRead()) return finish(EndReason::Disconnected);
 
-        // A record posted before the loop started is already waiting.
         SetEvent(m_queueEvent);
 
         for (;;)
@@ -202,7 +196,6 @@ namespace deckle
     void Channel::Flush(std::chrono::milliseconds timeout)
     {
         if (m_pipe == INVALID_HANDLE_VALUE) return;
-        // WriteAll bounds each write by its own timeout; the parameter caps the whole flush.
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (std::chrono::steady_clock::now() < deadline)
         {

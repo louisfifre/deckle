@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The runtime against a keyboard host and an injector that only record: which
-// sequence the setting turns into which sends, and what the host sees of it.
 [Trait("Category", "unit")]
 public sealed class WindowsKeyTaskbarFocusTests
 {

@@ -1,11 +1,7 @@
 namespace Deckle.Movies.Views;
 
-// One film of the list as its row draws it. Built in code from the entry and
-// its summary, so the row's template binds to plain properties (x:Bind), never
-// by reflection.
 internal sealed class FilmRow
 {
-    // Segoe Fluent Icons code points: Video, and Warning for a film the core refused.
     private const string FilmGlyph = "";
     private const string UnreadableGlyph = "";
 
@@ -23,10 +19,8 @@ internal sealed class FilmRow
     public string Name { get; }
     public string Glyph { get; }
 
-    // The second line: what the file declares, or why it cannot be read.
     public string Detail { get; }
 
-    // A screen reader says the row as a sighted person reads it.
     public string AccessibleName => Detail.Length == 0 ? Name : MoviesText.Format("Row_Accessible_Format", Name, Detail);
 
     public static FilmRow From(FilmEntry film)
@@ -34,7 +28,6 @@ internal sealed class FilmRow
         string name = FilmSummary.DisplayName(film);
         if (film.Reading.Description is not { } description)
         {
-            // Exactly one of Description and Failure is set.
             FilmReadFailureKind kind = film.Reading.Failure?.Kind ?? FilmReadFailureKind.CoreFailed;
             return new FilmRow(film, name, UnreadableGlyph, FilmFailureText.Of(kind));
         }

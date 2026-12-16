@@ -3,28 +3,10 @@ using System.Xml;
 
 namespace Deckle.Projects;
 
-// What the manifests found in a project say its version is (spec, Project
-// page, Readouts): Cargo.toml, package.json, *.csproj and
-// Directory.Build.props, pyproject.toml, gradle.properties (mod_version) and
-// build.gradle.
-//
-// Which files: inside a Git repository the candidates are the ones git lists
-// (tracked and untracked but not ignored), so node_modules and target never
-// appear and the listing is fast. In a folder that is not a repository, a
-// bounded walk stands in, skipping the folders that only hold build output.
-//
-// A file with no version, a version made of variables, one over a mebibyte or
-// one that cannot be parsed gives no source: a manifest never fails the
-// reading, it says one Verbose event naming its format.
 internal static class ManifestVersions
 {
-    // A repository with many package.json files gives more lines than are
-    // useful (the spec says so itself): the flyout lists this many and says
-    // how many more there are.
     public const int MaxSources = 20;
 
-    // How many candidate files are opened at most, so a monorepo with
-    // thousands of manifests costs a bounded read.
     public const int MaxCandidates = 400;
 
     public const long MaxFileBytes = 1024 * 1024;
@@ -43,9 +25,6 @@ internal static class ManifestVersions
         || fileName.Equals("gradle.properties", StringComparison.OrdinalIgnoreCase)
         || fileName.Equals("build.gradle", StringComparison.OrdinalIgnoreCase);
 
-    // The manifest files in a list of relative paths (git's, with "/" between
-    // segments), the shallowest first and alphabetical within a depth, so the
-    // root's manifest leads and a given project always lists in one order.
     public static IReadOnlyList<string> Candidates(IEnumerable<string> relativePaths) =>
         [.. relativePaths
             .Select(p => p.Replace('\\', '/'))
@@ -55,8 +34,6 @@ internal static class ManifestVersions
             .OrderBy(p => p.Count(c => c == '/'))
             .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)];
 
-    // The candidates of a folder that is not a repository: a walk of depth 4
-    // that skips the folders holding build output.
     public static IReadOnlyList<string> Walk(string root)
     {
         var found = new List<string>();
@@ -85,15 +62,12 @@ internal static class ManifestVersions
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // A folder that cannot be listed has no manifest to show.
         }
     }
 
     private static bool IsSkippedFolder(string name) =>
         SkippedFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
 
-    // Reads the candidates in order and keeps the ones that declare a version,
-    // up to MaxSources; the others that do are counted, not listed.
     public static ManifestScan Read(string root, IReadOnlyList<string> candidates)
     {
         var sources = new List<VersionSource>();
@@ -108,8 +82,6 @@ internal static class ManifestVersions
         return new ManifestScan(sources, more);
     }
 
-    // The version one manifest declares, or null. Public to the engine so the
-    // parsers are reached by file name the way the reading reaches them.
     public static string? Parse(string fileName, string text)
     {
         if (fileName.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)

@@ -25,7 +25,6 @@ public class ReadingTests
         Assert.True(expected.Unreadable == read.Unreadable, $"{id}: Unreadable expected {expected.Unreadable?.ToString() ?? "null"}, read {read.Unreadable?.ToString() ?? "null"}");
         Assert.True(expected.BulkHeaders == read.BulkHeaders, $"{id}: BulkHeaders expected {expected.BulkHeaders}");
         Assert.True(expected.AutoReply == read.AutoReply, $"{id}: AutoReply expected {expected.AutoReply}");
-        // The core keeps corrections per sender address, so every mail must yield one.
         Assert.True(read.Envelope.From.Address.Contains('@'), $"{id}: no sender address, read \"{read.Envelope.From.Address}\"");
         if (expected.TextContains is not null)
         {
@@ -47,7 +46,6 @@ public class ReadingTests
         Assert.True(
             expected.Place == MailPlace.SetAside || !expected.AcceptablePlaces.Contains(MailPlace.SetAside),
             $"{id}: a mail that is not set aside never accepts SetAside");
-        // The core gives a deadline only to a mail that asks (MailJudgment.Asks).
         Assert.True(expected.Deadline is null || expected.Place == MailPlace.Triage, $"{id}: only a mail that asks has a deadline");
 
         using var stream = File.OpenRead(corpusCase.EmlPath);

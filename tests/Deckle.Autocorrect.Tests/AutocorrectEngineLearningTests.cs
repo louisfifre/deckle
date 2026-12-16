@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The learning signals around the decision: a word the engine LEAVES ALONE
-// feeds adoption evidence, a CORRECTED word must not reinforce its own typo,
-// and the content guards (length, digits, apostrophe, known lexicon forms) keep
-// junk out. The personal dictionary runs for real on a temp file with a frozen
-// clock, so clean occurrence counts are exact.
 [Trait("Category", "integration")]
 public sealed class AutocorrectEngineLearningTests : IDisposable
 {
@@ -54,8 +49,6 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
 
         h.Type("ca ");
 
-        // The typo must not be learned, or repetition would adopt it and
-        // silently disable its own correction.
         Assert.DoesNotContain(dict.SnapshotWords(), w => w.Word == "ca");
     }
 
@@ -87,7 +80,7 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
         using var dict = NewDictionary();
         using var h = Harness(dict);
 
-        h.Type("abc' "); // "abc" is not an elision prefix, so the apostrophe joins it
+        h.Type("abc' ");
 
         Assert.DoesNotContain(dict.SnapshotWords(), w => w.Word == "abc'");
     }
@@ -140,12 +133,10 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
         h.Type("widget ");
 
         h.Type("cafe ");
-        h.Backspace();    // eats the boundary, re-opening "cafe"
+        h.Backspace();
         h.Backspace();
         h.Type("é ");
 
-        // The re-edit removes the bare occurrence from the clean count. The
-        // accented word is a fresh clean commit, not a special adoption boost.
         double baseline = Assert.Single(dict.SnapshotWords(), w => w.Word == "widget").EffectiveWeight;
         var entry = Assert.Single(dict.SnapshotWords(), w => w.Word == "café");
         Assert.Equal(baseline, entry.EffectiveWeight, precision: 3);
@@ -177,13 +168,12 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
         h.Type("widget ");
 
         h.Type("cat ");
-        h.Backspace();   // eats the boundary, re-opening "cat"
         h.Backspace();
         h.Backspace();
-        h.Backspace();   // empty, still re-opened
+        h.Backspace();
+        h.Backspace();
         h.Type("dog ");
 
-        // Fold("cat") != Fold("dog"), so the edit is not accent evidence.
         double baseline = Assert.Single(dict.SnapshotWords(), w => w.Word == "widget").EffectiveWeight;
         var dog = Assert.Single(dict.SnapshotWords(), w => w.Word == "dog");
         Assert.Equal(baseline, dog.EffectiveWeight, precision: 3);
@@ -195,7 +185,7 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
         using var dict = NewDictionary();
         using var h = Harness(dict);
 
-        h.Type(new string('a', 31) + " "); // past the 30-char content guard
+        h.Type(new string('a', 31) + " ");
 
         Assert.Empty(dict.SnapshotWords());
     }
@@ -204,13 +194,11 @@ public sealed class AutocorrectEngineLearningTests : IDisposable
     public void ASuppressedPairIsWithheldWhateverThePolicyWants()
     {
         using var dict = NewDictionary();
-        dict.RecordSuppression("ca", "ça"); // as the correction inlay's undo would write it
+        dict.RecordSuppression("ca", "ça");
         using var h = Harness(dict, ScriptedPolicy.Maps("ca", "ça"));
 
         h.Type("ca ");
 
-        // Enforced in the engine, so even a policy without dictionary access
-        // honors the suppression.
         Assert.Empty(h.Applied);
         Assert.Empty(h.Injector.Calls);
     }

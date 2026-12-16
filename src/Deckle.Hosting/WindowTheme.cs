@@ -4,18 +4,11 @@ using Microsoft.UI.Xaml;
 
 namespace Deckle.Hosting;
 
-// The theme every window of the process takes: one current choice, applied to
-// a window's content and title bar. An app with a Settings page sets it from
-// the stored choice; an app without follows the system, which is the default.
 public static class WindowTheme
 {
-    // A lazily created window reads these at creation.
     public static ElementTheme Current { get; private set; } = ElementTheme.Default;
     public static TitleBarTheme TitleBar { get; private set; } = TitleBarTheme.UseDefaultAppMode;
 
-    // The choice the stored theme name stands for: "Light", "Dark", anything
-    // else follows the system. Returns it without applying it, so the caller
-    // can log an unknown name and then push the theme to its open windows.
     public static ElementTheme FromName(string? themeName) => themeName switch
     {
         "Light" => ElementTheme.Light,
@@ -34,9 +27,6 @@ public static class WindowTheme
         };
     }
 
-    // A lazily created window takes the current theme as its initial one,
-    // hence the app-init default. A user switch passes its own source: pushing
-    // app-init unconditionally used to relabel every user switch.
     public static void Apply(Window? window, string source = "app-init")
     {
         if (window is null) return;

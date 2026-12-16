@@ -3,14 +3,8 @@ using Deckle.Hosting.SelfCheck;
 
 namespace Deckle.App.SelfCheck;
 
-// Turns the microphone probe's answer into the report's record: the one piece
-// of the self-check that needs Deckle.Audio, so it stays in the host that
-// probes a microphone and not in the shared harness.
 internal static class SelfCheckMicrophoneOutcome
 {
-    // From a probe: Ok, Stage, the classified kind, the code and its symbol.
-    // The stage decides first, because a library that did not load carries the
-    // same code (-10000) a refusing device can.
     public static SelfCheckMicrophone From(
         bool ok, string? stage, MicErrorKind kind, string errorName, string errorCode)
     {

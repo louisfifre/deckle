@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The step plan of a take (specs/dictation/deckle-dictation.md), with
-// example settings, the first step from 0 unless a test says:
-// Affinage in blocks of 600, Lissage from
-// 4,000 in blocks of 2,000, Arrangement from 12,000 in blocks of 6,000.
 [Trait("Category", "unit")]
 public sealed class RewriteProfileSelectionTests
 {
@@ -48,8 +44,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.Equal(profileId, Plan(Settings()).Highest(chars)?.Profile?.Id);
     }
 
-    // Page 4: with a first step from 1,000, a dictation of 600 characters
-    // stays as said.
     [Fact]
     public void ADictationBelowTheFirstStepStaysAsSaid()
     {
@@ -59,8 +53,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.Equal("aff", plan.Highest(1500)?.Profile?.Id);
     }
 
-    // Page 6 and Behaviours: each step carries its own block size, and the
-    // text closes at the first step's before any step is reached.
     [Fact]
     public void EachStepCarriesItsBlockSize()
     {
@@ -71,7 +63,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.Equal(6000, plan.Highest(20000)?.BlockChars);
     }
 
-    // Page 7: switching "Rewrite while I speak" changes no length.
     [Theory]
     [InlineData(3999, "aff")]
     [InlineData(4000, "lis")]
@@ -89,7 +80,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.True(Plan(Settings(whileSpeaking: true)).RewritesWhileSpeaking);
     }
 
-    // Page 3: when transcription does not stream, every step rewrites at Stop.
     [Fact]
     public void WithoutStreamingTranscriptionEveryStepRewritesAtStop()
     {
@@ -108,8 +98,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.Same(RewriteStepPlan.None, Plan(settings));
     }
 
-    // A profile's own shortcut asked for that rewrite: it holds even with
-    // "Rewrite dictations" off, and the steps play no part.
     [Fact]
     public void AProfileShortcutRewritesWithItsProfileWhateverTheSteps()
     {
@@ -123,8 +111,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.False(plan.RewritesWhileSpeaking);
     }
 
-    // A step whose profile was deleted is skipped: the step below it takes the
-    // dictation, and the plan names the profile it missed.
     [Fact]
     public void AStepWhoseProfileWasDeletedIsSkippedForTheStepBelow()
     {
@@ -139,7 +125,6 @@ public sealed class RewriteProfileSelectionTests
         Assert.Null(plan.MissingProfileAbove(20000));
     }
 
-    // Settings never normalized (no step) rewrite nothing rather than fail.
     [Fact]
     public void SettingsWithoutStepsLeaveNoStep()
     {

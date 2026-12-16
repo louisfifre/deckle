@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// What the person notices of Triage: the order of the list, a gesture that
-// greys its row in place, its undo, the cross, the end of the day, and the
-// gestures that cannot happen.
 [Trait("Category", "unit")]
 public sealed class TriageGestureTests
 {
@@ -79,8 +76,6 @@ public sealed class TriageGestureTests
         Assert.True(session.AcceptsClick("s-drive"));
     }
 
-    // The second click of a double click on Undo lands on the Add task that
-    // Undo brings back; it must not open the menu of days.
     [Fact]
     public void AClickInTheInstantAfterUndoIsDropped()
     {
@@ -121,8 +116,6 @@ public sealed class TriageGestureTests
         Assert.Equal(0, session.SetAsideCount(MailFilter.All));
     }
 
-    // The mails the sorting set aside wait in the mailbox until the person
-    // ends the day; no other gesture sends them.
     [Fact]
     public void SetAsideMailsGoToTheTrashWhenTheDayEndsAndNotBefore()
     {
@@ -179,8 +172,6 @@ public sealed class TriageGestureTests
         int dismissed = session.DismissAllInfo(MailFilter.All);
 
         Assert.Equal(0, session.SetAsideCount(MailFilter.All));
-        // The mails themselves still wait for the end of the day: only the
-        // lines were handed to the source.
         Assert.Equal(dismissed, source.Applied.Count);
         Assert.All(source.Applied, g => Assert.Equal(MailGestureKind.DismissInfo, g.Kind));
         Assert.Equal(setAside, session.Activity.Count(a => a.AwaitsEndOfDay));
@@ -245,7 +236,6 @@ public sealed class TriageGestureTests
     }
 }
 
-// A clock the test moves by hand, for the instant guard.
 internal sealed class ManualClock : TimeProvider
 {
     private DateTimeOffset _now = new(2026, 11, 9, 9, 0, 0, TimeSpan.Zero);

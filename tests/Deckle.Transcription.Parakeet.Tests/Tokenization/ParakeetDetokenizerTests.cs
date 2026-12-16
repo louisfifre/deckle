@@ -6,7 +6,6 @@ namespace Deckle.Transcription.Parakeet.Tests.Tokenization;
 [Trait("Category", "unit")]
 public sealed class ParakeetDetokenizerTests
 {
-    // Small invented vocabulary in the vocab.txt shape; the real one is never copied into the repo.
     private static readonly string[] Lines =
     [
         "<unk> 0",

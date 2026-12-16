@@ -9,8 +9,6 @@ function Assert-Equal($Actual, $Expected, [string]$Case) {
     if ($Actual -ne $Expected) { throw "${Case}: expected '$Expected', got '$Actual'" }
 }
 
-# Synthetic data.json in the shape LibreHardwareMonitor serves: a tree of nodes,
-# the sensors carrying SensorId, Type and a text Value.
 function New-Sensor([int]$Id, [string]$Text, [string]$Value, [string]$SensorId, [string]$Type) {
     @{ id = $Id; Text = $Text; Value = $Value; SensorId = $SensorId; Type = $Type; Children = @() }
 }
@@ -42,7 +40,6 @@ Assert-Equal $d.gpuLoadPct 9 'gpu load is the higher of GPU Core and D3D 3D'
 Assert-Equal $d.gpuMemoryUsedMb 2457 'gpu memory used'
 Assert-Equal $d.ramUsedPct 52.2 'ram used'
 
-# Sensors missing: nulls, no throw. Without a package sensor, the highest CPU temperature.
 $sparse = New-Data @(
     (New-Sensor 10 'Core (Tdie)' '50.0 °C' '/amdcpu/0/temperature/1' 'Temperature'),
     (New-Sensor 11 'CCD1' '61.5 °C' '/amdcpu/0/temperature/2' 'Temperature'),
@@ -58,7 +55,6 @@ Assert-True ($null -eq $empty.cpuLoadPct -and $null -eq $empty.cpuTempC -and $nu
 $noValue = ConvertFrom-LhmData -Json (New-Data @((New-Sensor 10 'CPU Total' '-' '/intelcpu/0/load/0' 'Load')))
 Assert-True ($null -eq $noValue.cpuLoadPct) 'a value that is not a number is null'
 
-# Comma decimals, with a space as thousands mark.
 $comma = New-Data @(
     (New-Sensor 10 'CPU Total' '12,3 %' '/intelcpu/0/load/0' 'Load'),
     (New-Sensor 12 'CPU Package' '45,5 °C' '/intelcpu/0/temperature/0' 'Temperature'),
@@ -70,7 +66,6 @@ Assert-Equal $c.cpuTempC 45.5 'comma decimal temperature'
 Assert-Equal $c.cpuClockMhzMax 3600 'comma decimal with a space as thousands'
 Assert-Equal $c.gpuMemoryUsedMb 2457.5 'comma decimal memory'
 
-# Process tree.
 $rows = @(
     [pscustomobject]@{ IDProcess = 100; CreatingProcessID = 1 },
     [pscustomobject]@{ IDProcess = 101; CreatingProcessID = 100 },
@@ -86,7 +81,6 @@ Assert-True ($two.Count -eq 6 -and $two.Contains(201)) 'two roots give two trees
 Assert-True ((Get-ProcessTree -Rows $rows -Roots @(300)).Count -eq 1) 'a process that is its own creator does not loop'
 Assert-True ((Get-ProcessTree -Rows $rows -Roots @(999)).Contains(999)) 'a root that has no row is still in the set'
 
-# At rest.
 function New-Run([double[]]$Other, $Temp = 50) { @($Other | ForEach-Object { [pscustomobject]@{ otherPct = $_; cpuTempC = $Temp } }) }
 $calm = New-Run (@(1) * 10)
 Assert-True (Test-AtRest -Samples $calm -RestPct 10 -RestSeconds 10 -HotC 95).atRest 'ten calm seconds are rest'
@@ -100,7 +94,6 @@ Assert-True (Test-AtRest -Samples (New-Run (@(1) * 10) $null) -RestPct 10 -RestS
 Assert-True (-not (Test-AtRest -Samples (New-Run (@(10) * 10)) -RestPct 10 -RestSeconds 10 -HotC 95).atRest) 'exactly the limit is not under it'
 Assert-True (-not (Test-AtRest -Samples @() -RestPct 10 -RestSeconds 10 -HotC 95).atRest) 'no sample is no rest'
 
-# Join by time.
 function New-Sample([string]$Utc, [double]$Other, [double]$Load = 10, [double]$Temp = 60, [double]$Clock = 4000, [double]$Gpu = 1) {
     [pscustomobject]@{ utc = $Utc; lhmOk = $true; otherPct = $Other; cpuLoadPct = $Load; cpuTempC = $Temp; cpuClockMhzMax = $Clock; gpuLoadPct = $Gpu }
 }
@@ -108,7 +101,6 @@ $samples = @(
     (New-Sample '2026-01-01T10:00:00.200Z' 2 10 60 4000 1),
     (New-Sample '2026-01-01T10:00:01.200Z' 5 40 62 3900 3),
     (New-Sample '2026-01-01T10:00:02.200Z' 25 90 64 3500 8),
-    # gap: nothing in the seconds 10:00:03 to 10:00:09
     (New-Sample '2026-01-01T10:00:10.200Z' 3 12 61 4000 1))
 $records = @(
     [pscustomobject]@{ name = 'point-same-second'; utc = '2026-01-01T10:00:01.900Z' },
@@ -127,7 +119,6 @@ Assert-True ($null -eq $records[0].PSObject.Properties['machine']) 'the input re
 $fromJson = @(Join-ByTime -Records @('{"utc":"2026-01-01T10:00:01.900Z"}' | ConvertFrom-Json) -Samples $samples)
 Assert-True ($fromJson[0].machine.samples -eq 1) 'a record read back from JSON (dates already parsed) joins too'
 
-# Thrown away.
 $thrown = @(Set-ThrownAway -Records $joined)
 Assert-True (-not $thrown[0].thrown -and $null -eq $thrown[0].thrownReason) 'a calm run is kept'
 Assert-True ($thrown[1].thrown -and $thrown[1].thrownReason -match '25') 'over 20 percent is thrown away'
@@ -137,7 +128,6 @@ Assert-True (-not $edge[0].thrown) 'exactly 20 percent is not over it'
 $strict = @(Set-ThrownAway -Records $joined -OtherPct 4)
 Assert-True ($strict[0].thrown) 'the limit is a parameter'
 
-# Live smoke: only when LibreHardwareMonitor answers on this machine.
 $live = $false
 try { $null = Invoke-WebRequest -Uri 'http://localhost:8085/data.json' -TimeoutSec 2 -UseBasicParsing; $live = $true } catch { }
 if ($live) {

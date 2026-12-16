@@ -11,17 +11,11 @@ using Windows.UI.Core;
 
 namespace Deckle.Paste.Views;
 
-// The paste: what the clipboard holds, read once, handed to the saver off the
-// UI thread, and the list given the rows of how it ended.
 public sealed partial class PasteWindow
 {
     private readonly PasteSaver _saver = new();
     private bool _pasting;
 
-    // Ctrl+V (and Shift+Insert, its old twin) at the window, whatever holds
-    // the focus. PreviewKeyDown, not a KeyboardAccelerator: the tunnelling
-    // event reaches the root before the focused element, so the zone's own
-    // TextBox never sees the keys, and no control can take them first.
     private void OnRootPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.KeyStatus.WasKeyDown) return;
@@ -42,14 +36,10 @@ public sealed partial class PasteWindow
 
     private void OnPasteMenuClick(object sender, RoutedEventArgs e) => _ = PasteAsync();
 
-    // What the clipboard gave: the content to save and, for an image, its
-    // row's preview, already scaled down.
     private sealed record ClipboardRead(PasteContent Content, SoftwareBitmap? Thumbnail);
 
     private async Task PasteAsync()
     {
-        // One paste at a time: a second Ctrl+V during a copy of large files
-        // waits for nothing and saves nothing.
         if (_pasting) return;
         _pasting = true;
         try
@@ -63,11 +53,7 @@ public sealed partial class PasteWindow
             }
             catch (Exception ex)
             {
-                // Another process holds the clipboard open, its data is gone, or
-                // its bitmap does not decode (the codec throws a bare Exception
-                // carrying an HRESULT). Any of them must end the saving sign:
-                // this task is not awaited, so an escaped exception would leave
-                // the ring spinning and a later paste refused.
+                // The bitmap codec throws a bare Exception carrying an HRESULT, and another process may hold the clipboard open.
                 PasteWindowLog.ClipboardUnreadable(ex);
                 ShowSaving(false);
                 AddPaste([PasteEntry.Problem(PasteEntryKind.NotSaved, PasteText.Get("Paste_Error_ClipboardUnreadable"))]);
@@ -84,8 +70,6 @@ public sealed partial class PasteWindow
 
             string? folder = _folderStore.Folder;
             PasteContent content = read.Content;
-            // The rows are built off the UI thread too: telling a copied
-            // folder from a file asks the disk.
             (PasteSaveResult result, IReadOnlyList<PasteEntry> rows) = await Task.Run(() =>
             {
                 PasteSaveResult saved = _saver.Save(content, folder);
@@ -111,9 +95,6 @@ public sealed partial class PasteWindow
         return null;
     }
 
-    // What the clipboard holds, by priority: copied files, then an image, then
-    // text. Null when it holds none of them. Read on the UI thread: the
-    // clipboard belongs to the thread that owns the window.
     private static async Task<ClipboardRead?> ReadClipboardAsync(double rasterizationScale)
     {
         DataPackageView view = Clipboard.GetContent();
@@ -140,10 +121,6 @@ public sealed partial class PasteWindow
         return null;
     }
 
-    // The clipboard's bitmap, decoded and written again as PNG, in memory,
-    // with its row's preview drawn from the same decoder. Straight alpha keeps
-    // a transparent image transparent; a 32-bit DIB without alpha decodes as
-    // opaque BGR, so a screenshot stays opaque.
     private static async Task<ClipboardRead> EncodePngAsync(RandomAccessStreamReference reference, double rasterizationScale)
     {
         using IRandomAccessStreamWithContentType source = await reference.OpenReadAsync();

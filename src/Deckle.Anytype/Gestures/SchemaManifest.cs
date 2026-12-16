@@ -65,13 +65,6 @@ internal sealed record SchemaManifest(
     }
 }
 
-// A section is a pinned sidebar folder: one collection object (built-in Anytype
-// type key "collection") whose members are the section's TYPE objects. The
-// manifest names the collection and lists the member type keys; actual sidebar
-// pinning has no API endpoint and stays an in-app gesture. Section icons are
-// emoji-only: the API refuses named icons on OBJECT creation (400 "icon name
-// and color are not supported for object") — the named-icon grammar belongs to
-// types.
 internal sealed record SectionSpec(
     string Name,
     TypeIconSpec? Icon,

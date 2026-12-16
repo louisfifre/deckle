@@ -4,14 +4,9 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// Each format gets its plain case and the traps its files really hold: a
-// version under another table, a version the workspace owns, a version made of
-// a variable, comments, a byte-order mark and Windows line endings.
 [Trait("Category", "unit")]
 public sealed class ManifestParsersTests
 {
-    // ── Cargo.toml ─────────────────────────────────────────────────────────
-
     [Fact]
     public void CargoReadsThePackageVersion()
     {
@@ -63,7 +58,6 @@ public sealed class ManifestParsersTests
     public void CargoSkipsCommentsAndReadsABomAndCrLf()
     {
         string text = "﻿# a comment\r\n[package] # the package\r\nname = \"a\" # not this\r\nversion = \"3.4.5\" # this one\r\n";
-        // The BOM sits before the first line, which is a comment here.
         Assert.Equal("3.4.5", CargoManifest.Version(text));
     }
 
@@ -72,8 +66,6 @@ public sealed class ManifestParsersTests
     {
         Assert.Equal("0.2.0", CargoManifest.Version("[package]\nversion = '0.2.0'\n"));
     }
-
-    // ── pyproject.toml ─────────────────────────────────────────────────────
 
     [Fact]
     public void PyProjectReadsTheProjectVersionThenPoetry()
@@ -89,8 +81,6 @@ public sealed class ManifestParsersTests
         Assert.Null(PyProjectManifest.Version("[project]\nname = \"x\"\ndynamic = [\"version\"]\n"));
         Assert.Null(PyProjectManifest.Version("[tool.black]\nversion = \"23.1\"\n[project]\nname = \"x\"\n"));
     }
-
-    // ── package.json ───────────────────────────────────────────────────────
 
     [Fact]
     public void PackageJsonReadsTheRootVersionAndNotANestedOne()
@@ -121,8 +111,6 @@ public sealed class ManifestParsersTests
     {
         Assert.ThrowsAny<JsonException>(() => PackageJsonManifest.Version("not json"));
     }
-
-    // ── MSBuild ────────────────────────────────────────────────────────────
 
     [Fact]
     public void MsBuildReadsVersionThenVersionPrefix()
@@ -164,8 +152,6 @@ public sealed class ManifestParsersTests
         Assert.ThrowsAny<XmlException>(() => MsBuildManifest.Version(text));
     }
 
-    // ── Gradle ─────────────────────────────────────────────────────────────
-
     [Fact]
     public void GradlePropertiesReadModVersion()
     {
@@ -199,8 +185,6 @@ public sealed class ManifestParsersTests
     {
         Assert.Null(GradleManifest.BuildScriptVersion(text));
     }
-
-    // ── Dispatch by file name ──────────────────────────────────────────────
 
     [Theory]
     [InlineData("Cargo.toml", true)]

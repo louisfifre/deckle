@@ -2,9 +2,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// From an API client and a tool profile, builds the tool set and descriptor for
-// one stateless request. The gesture graph is rebuilt on every call, so
-// concurrent requests never share mutable gesture state.
 public static class McpToolset
 {
     public static McpSurfaceBinding Build(
@@ -37,9 +34,6 @@ public static class McpToolset
             _ => McpSurfaceDescriptor.ProjectManagement,
         };
 
-        // Mount the supervised management catalog on demand, additive to the
-        // object-management surface only. The schema-admin surface has no object
-        // lifecycle to delete, so the flag is a no-op there.
         if (management && profile is ToolProfile.ProjectManagement)
         {
             tools = tools.Concat(ManagementToolCatalog.Build(managementGestures)).ToArray();

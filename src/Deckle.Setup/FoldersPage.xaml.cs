@@ -9,16 +9,11 @@ using Deckle.Localization;
 
 namespace Deckle.Setup;
 
-// Install mode only: collects the application folder (binaries, per user) and
-// the data folder (models, settings, logs), which DECKLE_DATA_ROOT can move off
-// a saturated C:.
 public sealed partial class FoldersPage : Page
 {
     private SetupWindow? _setup;
     private SetupContext? _context;
 
-    // The payload's on-disk size, walked once per navigation — the source
-    // tree doesn't change while the wizard is up.
     private long _payloadBytes;
 
     public FoldersPage()
@@ -47,8 +42,6 @@ public sealed partial class FoldersPage : Page
         BrowseAppButton.Content  = Loc.Get("Common_Browse");
         BrowseDataButton.Content = Loc.Get("Common_Browse");
 
-        // Between the two pages that change the total, so it stays in view
-        // here too; the folders move where it lands, not its size.
         setup.SetTotalEstimate(InstallPlan.DescribeTotal(_context));
 
         RefreshPaths();
@@ -68,8 +61,6 @@ public sealed partial class FoldersPage : Page
         if (_setup is null) return;
         if (_setup.Body.CanGoBack) _setup.Body.GoBack();
     }
-
-    // ── Browsing ──────────────────────────────────────────────────────────────
 
     private async void OnBrowseAppClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
@@ -93,7 +84,7 @@ public sealed partial class FoldersPage : Page
     {
         if (_setup is null) return null;
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
-        picker.FileTypeFilter.Add("*"); // required by the API for FolderPicker
+        picker.FileTypeFilter.Add("*");
 
         IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_setup);
         WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
@@ -109,8 +100,6 @@ public sealed partial class FoldersPage : Page
         DataPathText.Text = _context.DataDirectory;
     }
 
-    // ── Space recap + Next gate ───────────────────────────────────────────────
-
     private async Task MeasurePayloadAndRefreshAsync(string sourceDirectory)
     {
         long payloadBytes = await Task.Run(() => DirectorySize(sourceDirectory));
@@ -125,8 +114,6 @@ public sealed partial class FoldersPage : Page
     {
         if (_setup is null || _context is null) return;
 
-        // Per-drive requirement: payload on the app drive, pending downloads
-        // on the data drive, summed when both folders share a drive.
         var needed = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         void Add(string dir, long bytes)
         {
@@ -145,7 +132,6 @@ public sealed partial class FoldersPage : Page
             try { free = new DriveInfo(root).AvailableFreeSpace; }
             catch (Exception ex)
             {
-                // Unreadable drive: flag it on the page, don't crash.
                 free = -1;
                 DeckleSetupSource.Log.BestEffortFailedDetail("free_space", root, ex.GetType().Name, ex.Message);
             }
@@ -171,20 +157,15 @@ public sealed partial class FoldersPage : Page
         }
         catch (Exception ex)
         {
-            // A partial walk still beats no estimate.
             DeckleSetupSource.Log.BestEffortFailedDetail("measure_folder", dir, ex.GetType().Name, ex.Message);
         }
         return total;
     }
 
-    // ── Next ──────────────────────────────────────────────────────────────────
-
     private void OnNextRequested()
     {
         if (_setup is null || _context is null) return;
 
-        // Context.Location must be the chosen data root, not the default AppPaths
-        // froze on in this temp process.
         _context.Location = _context.DataDirectory;
 
         DeckleSetupSource.Log.FoldersChosen();

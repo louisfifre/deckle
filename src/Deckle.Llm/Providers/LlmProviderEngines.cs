@@ -2,13 +2,6 @@ using Deckle.Security;
 
 namespace Deckle.Llm;
 
-// ─── Provider → engine ───────────────────────────────────────────────────────
-//
-// Builds the engine a provider calls for and keeps it while the provider's
-// protocol and address stay the same, so a hosted client's connection pool is
-// reused across requests. The API key is not part of the cache key: an engine
-// reads it from the vault on each request, so a key saved in Settings takes
-// effect on the next rewrite without a restart.
 public sealed class LlmProviderEngines : IGenerationEngineResolver
 {
     private readonly Func<IReadOnlyList<LlmProvider>> _providers;
@@ -22,8 +15,6 @@ public sealed class LlmProviderEngines : IGenerationEngineResolver
         _vault = vault;
     }
 
-    /// <summary>The production resolver over the default vault. Cheap: the
-    /// vault file is not touched until a key is read.</summary>
     public static LlmProviderEngines CreateDefault(Func<IReadOnlyList<LlmProvider>> providers) =>
         new(providers, SecretVault.CreateDefault());
 

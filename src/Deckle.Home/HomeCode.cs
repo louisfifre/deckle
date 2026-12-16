@@ -45,8 +45,6 @@ public readonly record struct HomeElementCode(
     }
 }
 
-// Category vocabulary read from the target manifest. Recognizing a code is not
-// a classification rule.
 public static class HomeCategories
 {
     private static readonly IReadOnlyList<string> Codes =

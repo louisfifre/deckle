@@ -2,27 +2,18 @@ using System.Collections.ObjectModel;
 
 namespace Deckle.Orchestration;
 
-// View-model of the "Apps and games" page: the list of entries, and the add,
-// change and remove gestures. Every write goes through
-// OrchestrationSettingsService; the rows only call back here.
 public sealed class OrchestrationViewModel
 {
     private static OrchestrationSettingsService Service => OrchestrationSettingsService.Instance;
 
-    // Ordered by display name so the list reads the same across reloads.
     public ObservableCollection<AppEntryRow> Entries { get; } = new();
 
-    // The folders the scan walks besides Steam, in the order the user added them.
     public ObservableCollection<ScanFolderRow> ScanFolders { get; } = new();
 
-    // The HDR-capable monitors last enumerated, one per GDI device name. Kept
-    // so rows built by a reload or an addition get their monitor cards at once.
     private IReadOnlyList<DisplayTarget> _hdrMonitors = [];
 
     public OrchestrationViewModel() => Load();
 
-    // Rebuilt on every navigation: cheap, and it picks up entries a scan or
-    // another writer added while the page sat cached.
     public void Load()
     {
         Entries.Clear();
@@ -35,8 +26,6 @@ public sealed class OrchestrationViewModel
             ScanFolders.Add(new ScanFolderRow(folder, OnFolderRemoved));
     }
 
-    // Steam and the chosen folders, on a worker: the scan reads the disk. The
-    // list is reloaded afterwards on the caller's (UI) thread.
     public async Task<ScanResult> ScanAsync()
     {
         ScanResult result = await Task.Run(() => RegistryScan.Run(Service));
@@ -44,10 +33,8 @@ public sealed class OrchestrationViewModel
         return result;
     }
 
-    /// <summary>Add a folder to scan. False when it is already listed.</summary>
     public bool AddFolder(string path)
     {
-        // TrimEndingDirectorySeparator leaves a drive root ("D:\") whole.
         string trimmed = Path.TrimEndingDirectorySeparator(path);
         if (ScanFolders.Any(f => string.Equals(f.Path, trimmed, StringComparison.OrdinalIgnoreCase)))
             return false;
@@ -68,7 +55,6 @@ public sealed class OrchestrationViewModel
 
     public IReadOnlyList<AppEntry> Snapshot() => Service.Current.Entries;
 
-    /// <summary>Add an executable picked by the user. False when it is already listed.</summary>
     public bool AddExecutable(string path)
     {
         string processName = AppMatcher.NormalizeProcessName(path);
@@ -82,7 +68,6 @@ public sealed class OrchestrationViewModel
         });
     }
 
-    /// <summary>Add an app picked in the running-app dialog. False when it is already listed.</summary>
     public bool AddRunning(RunningApp app)
     {
         return Add(new AppEntry
@@ -95,7 +80,6 @@ public sealed class OrchestrationViewModel
         });
     }
 
-    /// <summary>Point a row at another executable. False when another entry already has it.</summary>
     public bool ChangeExecutable(AppEntryRow row, string path)
     {
         var candidate = new AppEntry { ExecutablePath = path };
@@ -111,9 +95,6 @@ public sealed class OrchestrationViewModel
         return true;
     }
 
-    // True when the entry repeats one already listed. Beyond the service's
-    // rule (same exe or install folder), an app whose path could not be read
-    // (an elevated process) repeats a path-less entry of the same name.
     public bool IsListed(AppEntry candidate)
     {
         var entries = Service.Current.Entries;
@@ -128,7 +109,6 @@ public sealed class OrchestrationViewModel
     {
         if (IsListed(entry) || !Service.AddEntry(entry)) return false;
 
-        // Insert in place rather than reload, so only the new row animates in.
         int index = 0;
         while (index < Entries.Count
                && StringComparer.CurrentCultureIgnoreCase.Compare(Entries[index].DisplayName, entry.DisplayName) <= 0)
@@ -137,11 +117,6 @@ public sealed class OrchestrationViewModel
         return true;
     }
 
-    /// <summary>
-    /// Show one HDR card per HDR-capable monitor under every entry. A monitor
-    /// that cannot do HDR gets no card (hidden, not greyed); clone mode lists
-    /// one device name twice, kept once.
-    /// </summary>
     internal void SetMonitors(IReadOnlyList<DisplayTarget> targets)
     {
         _hdrMonitors = targets
@@ -160,7 +135,6 @@ public sealed class OrchestrationViewModel
         return row;
     }
 
-    // Leave removes the key: an absent monitor and Leave mean the same.
     private static void OnRowHdrChanged(AppEntryRow row, string device, HdrRule rule) =>
         Service.UpdateEntry(row.Id, entry =>
         {

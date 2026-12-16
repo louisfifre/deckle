@@ -1,13 +1,7 @@
 namespace Deckle.Projects;
 
-// The text of the synthetic files the sample projects hold: a script menu stub
-// and the manifests that give a project several versions. Nothing here comes
-// from a real project.
 internal static class SampleManifests
 {
-    // A stand-in for scripts/menu.ps1: answers -List with the rows the real
-    // launcher prints (id, label, script, arguments, variant, tab-separated) and
-    // -Run with a one-line journal. Runs under Windows PowerShell 5.1 and 7.
     public static string MenuStub(params (string Id, string Label, string Script, string Variant)[] rows)
     {
         string table = string.Join(",\n", rows.Select(r => $"    @('{r.Id}', '{r.Label}', '{r.Script}', '', '{r.Variant}')"));

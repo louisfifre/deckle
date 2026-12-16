@@ -3,15 +3,10 @@ using Deckle.Core;
 
 namespace Deckle.Projects.Tests;
 
-// The sample world builds the shapes it promises, which the self-check
-// photographs: counts, tags, the manifest triple of P2, the estimates of P1 and
-// P2. Real repositories are made with git, so these skip without it.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ProjectsSampleWorldTests : IClassFixture<ProjectsSampleWorldTests.Built>
 {
-    // The world is built once for the class: nine folders and seven repositories
-    // take a few seconds, and no test but the last one changes it.
     public sealed class Built : IDisposable
     {
         internal ScratchFolder Scratch { get; } = new();

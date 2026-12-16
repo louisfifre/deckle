@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// TypedWordTracker is the pure state machine that accumulates the word under the
-// caret, commits it on a boundary, and harvests the « typed wrong, erased,
-// retyped » gesture as a WordEdit. No OS calls: time arrives on keystrokes and
-// effects leave as events, so everything is observable keystroke by keystroke.
 [Trait("Category", "unit")]
 public class TypedWordTrackerTests
 {
@@ -81,7 +77,7 @@ public class TypedWordTrackerTests
         Assert.Equal(3, rec.Commits.Count);
         Assert.Null(rec.Commits[1].PreviousPreviousWord);
         Assert.Equal("la", rec.Commits[2].PreviousWord);
-        Assert.Equal("de", rec.Commits[2].PreviousPreviousWord); // the trigram context
+        Assert.Equal("de", rec.Commits[2].PreviousPreviousWord);
     }
 
     [Fact]
@@ -91,7 +87,7 @@ public class TypedWordTrackerTests
         var rec = new Recorder(t);
 
         Type(t, "de la mer ");
-        Backspace(t);           // eats the boundary, re-opening "mer"
+        Backspace(t);
         Backspace(t, 3);
         Type(t, "lac ");
 
@@ -117,10 +113,6 @@ public class TypedWordTrackerTests
         Assert.Equal("l'", rec.Commits[1].PreviousWord);
     }
 
-    // The elision apostrophe lives INSIDE the word (« j' ») and never shows as a
-    // separate boundary, so the first backspace after an elision commit already
-    // ate it on screen; the reopened buffer drops it too to stay aligned with the
-    // screen.
     [Fact]
     public void ElisionReopenDropsTheTrailingApostropheAndRecommitsWithoutEdit()
     {
@@ -159,8 +151,6 @@ public class TypedWordTrackerTests
         Assert.Equal("je", edit.Replacement);
     }
 
-    // A NORMAL commit's space boundary did show on screen, so the first
-    // backspace eats only that boundary and reopens the WHOLE word.
     [Fact]
     public void NormalCommitReopensTheFullWordOnFirstBackspace()
     {
@@ -207,9 +197,9 @@ public class TypedWordTrackerTests
         var t = new TypedWordTracker();
         var rec = new Recorder(t);
 
-        Type(t, "l’an ");   // U+2019
+        Type(t, "l’an ");
 
-        Assert.Equal("l'", rec.Commits[0].Word); // U+0027 on output
+        Assert.Equal("l'", rec.Commits[0].Word);
         Assert.Equal("an", rec.Commits[1].Word);
     }
 
@@ -271,9 +261,6 @@ public class TypedWordTrackerTests
         Assert.Equal(string.Empty, t.CurrentWord);
     }
 
-    // The first backspace eats the boundary and REOPENS the committed word whole;
-    // the following ones nibble the word. So « francais » → « français » takes
-    // 1 (boundary) + 4 (« cais ») = 5 backspaces, leaving « fran ».
     [Fact]
     public void EditWindowHarvestsCorrectionAsWordEditAndRecommit()
     {
@@ -306,7 +293,7 @@ public class TypedWordTrackerTests
         var rec = new Recorder(t);
 
         Type(t, "chat ");
-        Backspace(t, 2);   // boundary + « t »
+        Backspace(t, 2);
         Type(t, "t ");
 
         Assert.Equal(2, rec.Commits.Count);
@@ -324,8 +311,7 @@ public class TypedWordTrackerTests
         rec.Commits.Clear();
         rec.Edits.Clear();
 
-        // The re-commit must chain on « le » (two-level memory), not on « chat ».
-        Backspace(t, 5);       // boundary + « chat »
+        Backspace(t, 5);
         Type(t, "chien ");
 
         var c = Assert.Single(rec.Commits);
@@ -340,7 +326,7 @@ public class TypedWordTrackerTests
         var t = new TypedWordTracker();
         var rec = new Recorder(t);
 
-        Type(t, "mot ");          // budget = boundary + 3 letters
+        Type(t, "mot ");
         Backspace(t, 4);
         Assert.Equal(string.Empty, t.CurrentWord);
         Assert.Empty(rec.Resets);
@@ -417,8 +403,6 @@ public class TypedWordTrackerTests
     [Fact]
     public void ResetMidWordReportsTheDroppedPartial()
     {
-        // A reset mid-word throws the typed prefix away; the signal tells the
-        // consumer that the rest of the word will commit as a fragment.
         var t = new TypedWordTracker();
         var rec = new Recorder(t);
 
@@ -469,10 +453,6 @@ public class TypedWordTrackerTests
         Assert.Equal("mot", rec.Commits[1].PreviousWord);
     }
 
-    // The engine reacts to a commit FROM the WordCommitted handler (reentrancy):
-    // it injects the correction then calls ReplaceLastCommitted to realign the
-    // tracker with the screen. The commit state must be set BEFORE the event
-    // fires, and nothing may overwrite the realignment afterwards.
     [Fact]
     public void ReplaceLastCommittedFromTheCommitHandlerRealignsTheChain()
     {
@@ -515,7 +495,7 @@ public class TypedWordTrackerTests
         var rec = new Recorder(t);
 
         Type(t, "mot  ");
-        Backspace(t);        // eats the noise space; does NOT reopen « mot »
+        Backspace(t);
         Assert.Equal(string.Empty, t.CurrentWord);
 
         Type(t, "deux ");
@@ -536,8 +516,6 @@ public class TypedWordTrackerTests
         Assert.Equal(4242.0, Assert.Single(rec.Commits).TimestampMs);
     }
 
-    // Parity with WordBoundaries.Tokenize: the tracker must split like the
-    // canonical tokenizer, elision « l' » included.
     [Fact]
     public void TrackerCommitsMatchCanonicalTokenization()
     {
@@ -552,11 +530,6 @@ public class TypedWordTrackerTests
         Assert.Equal(tokenized, committed);
     }
 
-    // ── The separator run (PrecedingSeparators) ──
-    // The characters on screen between the previous word and the committing one,
-    // the material of the boundary mistouch families. Faithful while nothing
-    // disturbed it; empty (unknown) otherwise, and the families abstain.
-
     [Fact]
     public void PrecedingSeparatorsCarryTheGluedBoundary()
     {
@@ -565,7 +538,7 @@ public class TypedWordTrackerTests
 
         Type(t, "qu;il ");
 
-        Assert.Equal("", rec.Commits[0].PrecedingSeparators);   // start of the run: unknown
+        Assert.Equal("", rec.Commits[0].PrecedingSeparators);
         Assert.Equal(";", rec.Commits[1].PrecedingSeparators);
     }
 
@@ -583,8 +556,6 @@ public class TypedWordTrackerTests
     [Fact]
     public void PrecedingSeparatorsRenderTheElisionBoundaryEmpty()
     {
-        // The elision apostrophe lives INSIDE the word (« l' »): nothing on screen
-        // separates it from the next word.
         var t = new TypedWordTracker();
         var rec = new Recorder(t);
 
@@ -596,8 +567,6 @@ public class TypedWordTrackerTests
     [Fact]
     public void PrecedingSeparatorsGoUnknownWhenBackspaceEatsTheRun()
     {
-        // A Backspace on an empty buffer eats a separator: the run no longer
-        // matches the screen, so it invalidates itself rather than lie.
         var t = new TypedWordTracker();
         var rec = new Recorder(t);
 
@@ -615,7 +584,7 @@ public class TypedWordTrackerTests
         var rec = new Recorder(t);
 
         Type(t, "un mot ");
-        Backspace(t, 4); // reopens « mot » and erases it
+        Backspace(t, 4);
         Type(t, "sot ");
 
         WordCommit recommit = rec.Commits[^1];

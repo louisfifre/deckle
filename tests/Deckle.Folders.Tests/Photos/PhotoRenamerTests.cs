@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// A renamed photo starts with the date it was taken, year then month then day.
 [Trait("Category", "unit")]
 public sealed class PhotoRenameRuleTests
 {
@@ -148,7 +147,6 @@ public sealed class PhotoRenamerTests
         SkippedRename skipped = Assert.Single(plan.Skipped);
         Assert.Equal("scan.jpg", skipped.Photo.Name);
         Assert.Equal(RenameSkipReason.NoDateTaken, skipped.Reason);
-        // Nothing changes before the plan is executed.
         Assert.Equal(["DSC_0001.JPG", "DSC_0002.JPG", "scan.jpg"], Directory.GetFiles(shoot).Select(Path.GetFileName).Order());
     }
 

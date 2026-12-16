@@ -3,9 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// One row of a folder: a file or a sub-folder. A folder has no size here, as
-// in File Explorer's details view (12.1 leaves the size cell empty); the size
-// of a folder is the Sizes tool's job.
 public sealed record FolderEntry(string Name, string Path, bool IsFolder, long? Size, DateTime Modified);
 
 public enum FolderListingFailure
@@ -23,16 +20,8 @@ public sealed record FolderListingResult(IReadOnlyList<FolderEntry> Entries, Fol
     public static FolderListingResult Failed(FolderListingFailure failure) => new([], failure);
 }
 
-// Reads one folder, one level deep. Hidden and system items are left out, as
-// File Explorer does by default. Folders come first, then files, each sorted
-// by name the way Explorer sorts: case ignored and numbers in order ("2" before
-// "10"). The listing touches the disk, so callers run it off the UI thread.
 public static class FolderListing
 {
-    // IgnoreInaccessible stays off: the listing is one level deep, so the only
-    // folder it could skip is the one asked for, and skipping it made a folder
-    // Windows refuses to list read as an empty one. Off, the refusal throws
-    // and the tool says the folder cannot be opened (FolderListingTests).
     private static readonly EnumerationOptions Options = new()
     {
         IgnoreInaccessible = false,
@@ -64,17 +53,12 @@ public static class FolderListing
         catch (IOException) { return Fail(FolderListingFailure.Unreadable); }
     }
 
-    // The sub-folders alone, for a chevron of the address bar (12.12a) and the
-    // address suggestions (12.12b).
     public static IReadOnlyList<FolderEntry> Subfolders(string folder)
     {
         FolderListingResult listing = List(folder);
         return [.. listing.Entries.Where(e => e.IsFolder)];
     }
 
-    // The children of a node of the folder tree: the sub-folders alone, by
-    // the rule of the listing above (hidden and system folders left out, name
-    // order), with the reason when the folder cannot be read. Never throws.
     public static FolderListingResult ListFolders(string folder)
     {
         FolderListingResult listing = List(folder);

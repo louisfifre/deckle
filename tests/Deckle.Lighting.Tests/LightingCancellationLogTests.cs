@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Tests;
 
-// A cancelled opening is a normal end: Informational, and in the log so the
-// log shows how the attempt ended without it being a warning.
 [Trait("Category", "observability")]
 [Collection(LightingObservabilityCollection.Name)]
 public sealed class LightingCancellationLogTests

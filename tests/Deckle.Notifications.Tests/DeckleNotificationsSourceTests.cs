@@ -8,13 +8,6 @@ using Xunit;
 
 namespace Deckle.Notifications.Tests;
 
-// Observability: pins the narrative the notification subsystem emits on the
-// Deckle-Notifications provider. Every event carries the transverse Push
-// keyword, and each Info milestone is followed by its Verbose detail.
-// Same collection as NotificationDispatcherTests: both drive the process-wide
-// NotificationDispatcher singleton, whose Initialize emits on the shared
-// provider — running the classes in parallel makes each listener see the
-// other class's emissions.
 [Collection(NotificationDispatcherCollection.Name)]
 [Trait("Category", "observability")]
 public class DeckleNotificationsSourceTests
@@ -33,7 +26,6 @@ public class DeckleNotificationsSourceTests
 
         var detail = Single(listener, DeckleNotificationsSource.EvtDispatcherInitializedDetail);
         Assert.Equal(EventLevel.Verbose, detail.Level);
-        // detail carries the channel names and their count.
         Assert.Equal("Toast", detail.Payload?[0]);
         Assert.Equal(1, detail.Payload?[1]);
 
@@ -50,7 +42,6 @@ public class DeckleNotificationsSourceTests
         var descriptor = Descriptors.Make("playground.shown", severity: NotificationSeverity.Warning);
         dispatcher.Catalog.Register(new[] { descriptor });
 
-        // Attach only around the prompt so init events from above stay out.
         using var listener = new TestEventListener("Deckle-Notifications");
         await dispatcher.PromptAsync(descriptor, ct: TestContext.Current.CancellationToken);
 
@@ -60,17 +51,17 @@ public class DeckleNotificationsSourceTests
 
         var shownDetail = Single(listener, DeckleNotificationsSource.EvtNotificationShownDetail);
         Assert.Equal(EventLevel.Verbose, shownDetail.Level);
-        Assert.Equal("playground.shown", shownDetail.Payload?[0]); // notification_id
-        Assert.Equal("Toast", shownDetail.Payload?[1]);            // channel
-        Assert.Equal("Warning", shownDetail.Payload?[2]);          // severity
+        Assert.Equal("playground.shown", shownDetail.Payload?[0]);
+        Assert.Equal("Toast", shownDetail.Payload?[1]);
+        Assert.Equal("Warning", shownDetail.Payload?[2]);
 
         var responded = Single(listener, DeckleNotificationsSource.EvtNotificationResponded);
         Assert.Equal(EventLevel.Informational, responded.Level);
 
         var respondedDetail = Single(listener, DeckleNotificationsSource.EvtNotificationRespondedDetail);
         Assert.Equal(EventLevel.Verbose, respondedDetail.Level);
-        Assert.Equal("playground.shown", respondedDetail.Payload?[0]); // notification_id
-        Assert.Equal("ok", respondedDetail.Payload?[1]);               // action_id
+        Assert.Equal("playground.shown", respondedDetail.Payload?[0]);
+        Assert.Equal("ok", respondedDetail.Payload?[1]);
 
         AssertOrdered(listener,
             DeckleNotificationsSource.EvtNotificationShown,
@@ -93,8 +84,6 @@ public class DeckleNotificationsSourceTests
         var dropped = Single(listener, DeckleNotificationsSource.EvtNotificationDropped);
         Assert.Equal(EventLevel.Warning, dropped.Level);
         Assert.True(dropped.HasKeyword(Keywords.Push));
-        // The log keeps Warnings whatever the verbosity, so the line itself
-        // names the notification and the reason.
         Assert.Equal(["notification_id", "reason"], dropped.PayloadNames);
         Assert.Equal("playground.dropped", dropped.Payload?[0]);
         Assert.Equal("channel_unavailable", dropped.Payload?[1]);
@@ -116,15 +105,12 @@ public class DeckleNotificationsSourceTests
         await dispatcher.PromptAsync(descriptor, ct: TestContext.Current.CancellationToken);
 
         var dropped = Single(listener, DeckleNotificationsSource.EvtNotificationDropped);
-        Assert.Equal("no_channel", dropped.Payload?[1]); // reason
+        Assert.Equal("no_channel", dropped.Payload?[1]);
     }
 
     [Fact]
     public async Task CancellingAShownPromptClosesTheStepWithCancelledThenItsVerboseMirror()
     {
-        // Park the channel so the token has a window to fire while the prompt is
-        // shown-but-unanswered — the exact moment the cancellation narrative is
-        // meant to cover.
         var channel = new FakeNotificationChannel
         {
             PendingCompletion = new TaskCompletionSource<NotificationResponse?>(),
@@ -147,7 +133,7 @@ public class DeckleNotificationsSourceTests
         var promptCancelled = Single(listener, DeckleNotificationsSource.EvtPromptCancelled);
         Assert.Equal(EventLevel.Verbose, promptCancelled.Level);
         Assert.True(promptCancelled.HasKeyword(Keywords.Push));
-        Assert.Equal("playground.cancel_obs", promptCancelled.Payload?[0]); // notification_id
+        Assert.Equal("playground.cancel_obs", promptCancelled.Payload?[0]);
 
         AssertOrdered(listener,
             DeckleNotificationsSource.EvtNotificationShown,
@@ -158,8 +144,6 @@ public class DeckleNotificationsSourceTests
     [Fact]
     public async Task AnUnansweredPromptClosesTheStepWithUnansweredAndNoResponded()
     {
-        // The channel was shown but settled with null — shown-but-never-answered,
-        // distinct from a drop (which never shows).
         var dispatcher = NotificationDispatcher.Initialize(
             new FakeNotificationChannel(returnsNull: true));
         var descriptor = Descriptors.Make("playground.unanswered_obs");
@@ -178,8 +162,8 @@ public class DeckleNotificationsSourceTests
         var unansweredDetail = Single(listener, DeckleNotificationsSource.EvtNotificationUnansweredDetail);
         Assert.Equal(EventLevel.Verbose, unansweredDetail.Level);
         Assert.True(unansweredDetail.HasKeyword(Keywords.Push));
-        Assert.Equal("playground.unanswered_obs", unansweredDetail.Payload?[0]); // notification_id
-        Assert.Equal("Toast", unansweredDetail.Payload?[1]);                     // channel
+        Assert.Equal("playground.unanswered_obs", unansweredDetail.Payload?[0]);
+        Assert.Equal("Toast", unansweredDetail.Payload?[1]);
 
         AssertOrdered(listener,
             DeckleNotificationsSource.EvtNotificationShown,
@@ -211,7 +195,6 @@ public class DeckleNotificationsSourceTests
         Assert.Equal(EventLevel.Warning, failed.Level);
         Assert.True(failed.HasKeyword(Keywords.Push));
 
-        // The cause rides on the Warning the log keeps, not on a Verbose mirror.
         Assert.Equal(["notification_id", "ex_type", "ex_message"], failed.PayloadNames);
         Assert.Equal("playground.failed_obs", failed.Payload?[0]);
         Assert.Equal("InvalidOperationException", failed.Payload?[1]);
@@ -225,8 +208,6 @@ public class DeckleNotificationsSourceTests
             e => e.EventId == DeckleNotificationsSource.EvtNotificationResponded);
     }
 
-    // A prompt waits on a person, so it is lasting work: its start and each way it
-    // can end reach the log carrying the notification id that pairs them.
     [Fact]
     public async Task AnAnsweredPromptTravelsInTheLogFromShownToResponded()
     {
@@ -283,8 +264,6 @@ public class DeckleNotificationsSourceTests
     {
         var dispatcher = NotificationDispatcher.Initialize(new FakeNotificationChannel());
 
-        // Attach BEFORE Register so the catalogue audit lands on this listener;
-        // the other tests attach after, to keep registration noise out.
         using var listener = new TestEventListener("Deckle-Notifications");
         dispatcher.Catalog.Register(new[]
         {
@@ -295,15 +274,10 @@ public class DeckleNotificationsSourceTests
         var registered = Single(listener, DeckleNotificationsSource.EvtCatalogRegistered);
         Assert.Equal(EventLevel.Verbose, registered.Level);
         Assert.True(registered.HasKeyword(Keywords.Push));
-        Assert.Equal("playground.cat_a,playground.cat_b", registered.Payload?[0]); // notification_ids
-        Assert.Equal(2, registered.Payload?[1]);                                   // descriptor_count
+        Assert.Equal("playground.cat_a,playground.cat_b", registered.Payload?[0]);
+        Assert.Equal(2, registered.Payload?[1]);
     }
 
-    // ── helpers ────────────────────────────────────────────────────────────
-
-    // The provider is a process-wide singleton. The classes that emit on it
-    // share this collection, so none runs beside these tests; selecting by
-    // EventId keeps each assertion off the other events of the same test.
     private static EventWrittenEventArgs Single(TestEventListener listener, int eventId)
         => Assert.Single(listener.Events, e => e.EventId == eventId);
 

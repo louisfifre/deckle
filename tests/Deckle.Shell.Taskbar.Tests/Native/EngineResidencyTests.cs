@@ -3,18 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// One engine per process (native residency.h). Two copies of the DLL are
-// started in this test process through the same entry explorer uses, the
-// exported hook procedure, each copy on a pipe of its own. The second copy
-// must leave without starting an engine: on 2026-11-10 a second engine beside
-// a live one (the development console's copy next to the app's) called
-// InitializeXamlDiagnosticsEx a second time in one explorer, which then failed
-// fast in Windows.UI.Xaml.dll (ExplorerReinjectionBugNotes.md).
-//
-// Only the refusal is reachable here: this process has no XAML core, so the
-// first copy's XAML Diagnostics never answer and it cannot park. Parking and
-// the hand-over to a later copy are checked in a live explorer (the bug note's
-// verification).
 [Trait("Category", "regression")]
 public sealed class EngineResidencyTests : IAsyncDisposable
 {
@@ -54,8 +42,6 @@ public sealed class EngineResidencyTests : IAsyncDisposable
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
-    // A copy of the built DLL in a folder of its own, named `instance` so it
-    // gets a pipe of its own, and the server of that pipe with what it hears.
     private (string Dll, List<NativeMessage> Heard) Copy(string instance)
     {
         string folder = Path.Combine(_root, instance);
@@ -64,7 +50,6 @@ public sealed class EngineResidencyTests : IAsyncDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, VersionedNativeCopy.DllName), dll);
         VersionedNativeCopy.WriteInstance(dll, instance);
 
-        // The DLL names its pipe after the process it runs in (util.cpp PipeName).
         string image = Path.GetFileNameWithoutExtension(Environment.ProcessPath)!;
         var target = new TaskbarTarget(TaskbarTargetKind.StartMenu, image, Packaged: false);
         var server = new TaskbarPipeServer(TaskbarPipeServer.NameFor(target, instance));
@@ -74,8 +59,6 @@ public sealed class EngineResidencyTests : IAsyncDisposable
         return (dll, heard);
     }
 
-    // What explorer does when Deckle's hook fires: runs the procedure on the
-    // registered message.
     private void Inject(string dll)
     {
         nint module = NativeLibrary.Load(dll);
@@ -118,7 +101,7 @@ public sealed class EngineResidencyTests : IAsyncDisposable
 
         Inject(second.Dll);
         await WaitForAsync(second.Heard, m => m is NativeLogRecord { Event: "engine_busy" });
-        await Task.Delay(500);   // anything the copy would say after its refusal
+        await Task.Delay(500);
 
         lock (second.Heard)
         {
@@ -126,8 +109,6 @@ public sealed class EngineResidencyTests : IAsyncDisposable
             Assert.DoesNotContain(second.Heard, m => m is NativeLogRecord { Event: "tap_connection" or "tap_failed" or "loaded" });
         }
 
-        // The first copy is still the process's engine: it ends its session on
-        // its own word.
         await _servers[0].Server.SendAsync(NativeCommand.Stop);
         await WaitForAsync(first.Heard, m => m is NativeLogRecord { Event: "unloading" or "parked" });
     }

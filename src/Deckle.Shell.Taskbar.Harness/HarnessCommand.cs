@@ -33,16 +33,11 @@ internal static class HarnessCommand
             return 2;
         }
 
-        // Never the app's own root: a build the app also runs would share its
-        // versioned folder, and the instance file beside the DLL would turn the
-        // app's engine to the console's pipe.
         var copy = new VersionedNativeCopy(options.Root ?? VersionedNativeCopy.DefaultRoot() + "-harness");
         var recorder = new VisualTreeRecorder();
         var stop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.TrySetResult(); };
 
-        // Its own pipe, so the console never meets the app's. The process's
-        // one engine serves it only while no other Deckle is connected there.
         await using var host = new TaskbarEngineHost(source, copy, options.Target, instance: HarnessInstance);
         long connectedAt = 0;
         host.MessageReceived += message =>
@@ -51,7 +46,7 @@ internal static class HarnessCommand
             {
                 case NativeHello hello:
                     connectedAt = Environment.TickCount64;
-                    recorder.Reset();   // a new DLL, a new explorer: the old trees are gone
+                    recorder.Reset();
                     Print($"hello   {options.Target.ProcessName} pid {hello.ProcessId}, protocol {hello.Protocol}, {hello.ModulePath}");
                     break;
                 case NativeLogRecord record:
@@ -85,13 +80,12 @@ internal static class HarnessCommand
         return await StopAsync(host, recorder, options);
     }
 
-    // Timers and the control file, on a background task.
     private static async Task WatchAsync(
         HarnessOptions options, TaskbarEngineHost host, VisualTreeRecorder recorder, TreeDumpCollector dumps,
         TaskCompletionSource stop, Func<long> connectedAt)
     {
         var started = Stopwatch.StartNew();
-        long sentFor = 0;   // the connection the --send document went to: a new one gets it again
+        long sentFor = 0;
         bool treeWritten = false;
         bool dumpRequested = false;
         while (!stop.Task.IsCompleted)
@@ -185,11 +179,7 @@ internal static class HarnessCommand
         bool stopped = await host.StopEngineAsync();
         Print(stopped ? "stop    the DLL reported that it stopped" : "stop    the DLL did NOT report a stop");
 
-        // The engine parks in the target on purpose and stays there until the
-        // process restarts (native residency.h): XAML Diagnostics are never
-        // initialized twice in one process. So a new DLL build reaches the
-        // target only after that restart, and the check that matters is that
-        // the target survived.
+        // XAML Diagnostics are never initialized twice in one process, so a new DLL build reaches the target only after restart.
         bool alive = explorer == 0 || IsProcessAlive(explorer);
         Print(alive ? "stop    the target is still running" : "stop    the target is GONE");
 
@@ -209,7 +199,6 @@ internal static class HarnessCommand
         }
     }
 
-    // The app's own lookup and cache: a first run on a build downloads its PDB.
     private static async Task<ExplorerFunction?> FindAsync(string module, string symbol)
     {
         FunctionLookup lookup = await ExplorerFunctionLocator.Instance.FindAsync(module, symbol);

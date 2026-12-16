@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// An object id is pasted into a REST path, so a model-supplied id such as
-// "../x" must never reach another route. These tests use made-up ids only.
 [Trait("Category", "unit")]
 public class AnytypeObjectIdTests
 {
@@ -48,7 +46,6 @@ public class AnytypeObjectIdTests
         Assert.Throws<ArgumentException>(() => AnytypeObjectId.Segment(value, "id"));
     }
 
-    // The space id is the one id with a dot (id, dot, suffix): kept, and escaped.
     [Fact]
     public void ASpaceIdWithADotIsEscapedNotRefused()
     {
@@ -80,7 +77,6 @@ public class AnytypeObjectIdTests
         Assert.Empty(handler.Requests);
     }
 
-    // The v1 client: a malformed id is refused before any request leaves.
     [Theory]
     [MemberData(nameof(Refused))]
     public async Task TheV1ClientSendsNothingForAMalformedId(string? value)

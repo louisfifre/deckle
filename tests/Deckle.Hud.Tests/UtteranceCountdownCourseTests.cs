@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// The course is the one place the pause's linear progress bends before it
-// reaches the mask. These tests pin the curve's shape, not its numbers.
 [Trait("Category", "unit")]
 public sealed class UtteranceCountdownCourseTests
 {
@@ -32,9 +30,6 @@ public sealed class UtteranceCountdownCourseTests
         Assert.Equal(1f, course.Solve(1.5f));
     }
 
-    // Louis, 2026-11-13: the course he kept eases in. The light barely moves
-    // through the first half of the pause, then runs faster and faster to
-    // the cut. It replaces the 2026-10-15 curve that braked at the end.
     [Fact]
     [Trait("Category", "regression")]
     public void TheDefaultCourseStartsSlowAndAcceleratesToTheCut()

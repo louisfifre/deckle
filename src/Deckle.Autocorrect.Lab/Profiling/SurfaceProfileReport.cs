@@ -5,10 +5,6 @@ using System.Text.Json;
 
 namespace Deckle.Autocorrect.Lab;
 
-// Renders the surface profiles twice: the markdown report a reviewer reads, and
-// the live JSON the engine's pause pass consumes. The JSON is the
-// SurfaceProfileStore contract (process → pauseThresholdMs, qualified surfaces
-// only): a measured artifact, never a configuration to edit.
 public static class SurfaceProfileReport
 {
     public static string RenderLiveJson(IReadOnlyList<SurfaceProfile> profiles)

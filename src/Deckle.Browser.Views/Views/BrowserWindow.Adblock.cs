@@ -10,60 +10,6 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: the ad blocker ──────────────────────────────────────────
-//
-// The engine is the process's (BrowserAdblock); this file hooks it to each web
-// view of the window:
-//   - every request a page makes, its frames' included, is put to the engine
-//     (WebResourceRequested); one it blocks gets a 403 and is counted for the
-//     item; the page itself (a Document request) is never blocked;
-//   - at each top-level navigation the engine's cosmetic answer for the target
-//     (selectors to hide, scriptlets) becomes the script run when the document
-//     is created, replacing the previous navigation's.
-//
-// NavigationStarting offers no deferral in this SDK, so the script is added
-// while the navigation starts, and nothing waits for it. The document's request
-// is never held for it: the add completes only once the navigation's response
-// begins (measured on real sites by NavigationSpeedWalk, 29 November 2026),
-// so a hold on that request waited for an add that waited for the request, ran
-// to its 500 ms limit on every page with cosmetic rules, and won no race.
-//
-// An add made during a navigation is not sure to reach that navigation's
-// document: WebView2 applies it to future navigations once its task completes.
-// A page from the cache, opened from about:blank (a new tab), is created before
-// it, and its script never ran (BrowserAdblockBugNotes.md). So the script marks
-// the page with its navigation's ticket and does nothing when the mark is
-// already there; at DOMContentLoaded the shell reads the mark and, when it is
-// missing, runs the same script in the page. Run that way it comes after the
-// page's own scripts have parsed: the hiding holds from then on, and the
-// scriptlets act late rather than never.
-//
-// Generic hiding: the engine's cosmetic answer holds the rules of the site and the
-// generic ones without a class or an id, but not the generic rules keyed by a class
-// or an id (##.ad-banner, ###ad-top), most of EasyList's. Those need the names the
-// page uses. The panel keeps the answer of the current top-level navigation (its
-// exceptions and generichide). A pass runs one fixed script that collects the class
-// names and ids not yet returned (a page global under Symbol.for('deckle.cosmetic')
-// remembers them, at most 5000 names a pass), asks the engine for their selectors
-// and appends one constructed stylesheet with them. The page never talks to the
-// shell (web messages stay off); the shell reads the page. Passes run for http and
-// https top-level pages whose answer has generichide false, while an engine is in
-// force: at DOMContentLoaded, at NavigationCompleted, then 2 s and 6 s after it, and
-// never after. A pass belongs to its navigation (the panel's ticket): one of an old
-// navigation does nothing, and none runs on a suspended view (never woken for it).
-// Limit: an element added more than 6 s after the load escapes the generic rules;
-// the per-site rules, which are in the document-created script, still apply to it.
-//
-// The person turns the blocker off for one site, and back on, with a switch in
-// the site settings (BlockerOffSites): on that site no request is put to the
-// engine and no cosmetic script is added, and the shield says the blocker is
-// off there. The windows of the process share one list, so a choice made in
-// one holds in the others and no window saves over another's. A private window
-// reads the list once and keeps its own changes in memory, never saved. The
-// engine's tracking prevention is the profile's, the same for every site: it
-// stays on.
-//
-// The site button's glyph is a state, not a toggle. Nothing here logs an address.
 public sealed partial class BrowserWindow
 {
     private static BlockerOffSites? _sharedBlockerOff;
@@ -82,8 +28,6 @@ public sealed partial class BrowserWindow
         return sites;
     }
 
-    // The site settings' switch: the blocker goes off or back on for the shown
-    // page's site, and the page reloads so that it shows at once.
     private void OnSiteBlockerToggled(object sender, RoutedEventArgs e)
     {
         using var gesture = new GestureScope(BrowserGesture.SiteBlockerToggle);
@@ -106,8 +50,6 @@ public sealed partial class BrowserWindow
 
     private void AdblockWire(PanelItem panel, CoreWebView2 core)
     {
-        // The overload with source kinds also covers the requests of frames and
-        // of workers, which the two-argument one leaves to the page's document.
         core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
         core.WebResourceRequested += (_, args) => OnWebResourceRequested(panel, args);
         core.DOMContentLoaded += (_, _) =>
@@ -117,8 +59,6 @@ public sealed partial class BrowserWindow
         };
     }
 
-    // The document-created script missed this navigation's document (its mark is absent):
-    // the same script runs in the page now. It guards itself, so a second run does nothing.
     private static async Task ApplyCosmeticIfMissedAsync(PanelItem panel, CoreWebView2 core, int ticket)
     {
         try
@@ -131,7 +71,6 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
         {
-            // The page went away: the next navigation tries again.
         }
     }
 
@@ -140,7 +79,6 @@ public sealed partial class BrowserWindow
     internal static string CosmeticMarkCheck(int ticket) =>
         "window[" + CosmeticMark + "]===" + ticket.ToString(CultureInfo.InvariantCulture);
 
-    // The page finished loading: one pass now, two later; all belong to this navigation.
     private void AdblockNavigationCompleted(PanelItem panel, CoreWebView2 core)
     {
         int ticket = panel.CosmeticTicket;
@@ -156,7 +94,6 @@ public sealed partial class BrowserWindow
         await GenericHidePassAsync(panel, core, ticket);
     }
 
-    // Collects the names the page has not yet returned (the page remembers them), at most 5000 a pass.
     private const string CollectNamesScript = """
         (function(){
           var k=Symbol.for('deckle.cosmetic');
@@ -199,7 +136,6 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException or JsonException)
         {
-            // The page went away or answered something else: the next pass tries again.
         }
     }
 
@@ -208,8 +144,6 @@ public sealed partial class BrowserWindow
             ? array.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToArray()
             : [];
 
-    // True while this navigation is still the panel's, the page is http(s) with generic hiding on,
-    // an engine is in force and the view is awake.
     private static bool GenericPassAllowed(PanelItem panel, CoreWebView2 core, int ticket, out AdblockEngine? engine, out CosmeticResources? cosmetic)
     {
         engine = BrowserAdblock.Engine;
@@ -225,7 +159,7 @@ public sealed partial class BrowserWindow
 
     private void OnWebResourceRequested(PanelItem panel, CoreWebView2WebResourceRequestedEventArgs args)
     {
-        long started = System.Diagnostics.Stopwatch.GetTimestamp(); // instrument: read by the speed measure
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         try { HandleWebResourceRequested(panel, args); }
         finally { Interlocked.Add(ref _handlerTicks, System.Diagnostics.Stopwatch.GetTimestamp() - started); }
     }
@@ -254,17 +188,10 @@ public sealed partial class BrowserWindow
         BrowserActivity.Blocked();
     }
 
-    // What the handler cost on the interface thread since the process began, in Stopwatch ticks:
-    // all of it, the engine's question (the site button no longer updates per request: its
-    // third figure stays 0). Read by the speed measure.
     private static long _handlerTicks, _engineTicks, _shieldTicks;
 
-    // A top-level navigation starts: the count restarts, and the cosmetic script
-    // of the target replaces the previous one.
     private void AdblockNavigationStarting(PanelItem panel, CoreWebView2 core, Uri target, bool redirected)
     {
-        // A redirect keeps the count but moves the page to the site it leads to,
-        // so the site settings and their switch name the site the page lands on.
         if (!redirected) panel.BlockedCount = 0;
         panel.PageUrl = target.Scheme is "http" or "https" ? target.AbsoluteUri : "";
         if (_shown == panel) UpdateSiteButton();
@@ -292,15 +219,10 @@ public sealed partial class BrowserWindow
         if (script is null) return;
 
         string id = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
-        // A later navigation already asked for its own script: this one is stale.
         if (ticket != panel.CosmeticTicket) core.RemoveScriptToExecuteOnDocumentCreated(id);
         else panel.CosmeticScriptId = id;
     }
 
-    /// <summary>The script that hides the selectors (a constructed stylesheet, which needs no
-    /// element of the page yet) and then runs the scriptlets, once a page: it marks the page with
-    /// the navigation's ticket and does nothing when that mark is already there. Null when there
-    /// is nothing to do.</summary>
     internal static string? CosmeticScript(CosmeticResources cosmetic, int ticket)
     {
         if (cosmetic.HideSelectors.Count == 0 && cosmetic.InjectedScript.Length == 0) return null;
@@ -321,8 +243,6 @@ public sealed partial class BrowserWindow
         return script.ToString();
     }
 
-    // ── The site button in the address field ─────────────────────────────────
-
     private void UpdateSiteButton()
     {
         bool offHere = _shown is { } shown && BlockerOff.IsOff(shown.PageUrl);
@@ -334,12 +254,8 @@ public sealed partial class BrowserWindow
         SiteSettingsGlyph.Glyph = (string)Application.Current.Resources[offHere ? "Icon.Browser.Shield" : "Icon.Browser.SiteSettings"];
     }
 
-    // ── For the self-check ───────────────────────────────────────────────────
-
-    /// <summary>Puts an engine of local rules in force in place of the lists'.</summary>
     public static void UseAdblockEngine(AdblockEngine engine) => BrowserAdblock.UseEngine(engine);
 
-    /// <summary>Sets a cookie in the shown page's profile (the by-hand probe's consent cookie).</summary>
     public void SetProbeCookie(string name, string value, string domain)
     {
         CoreWebView2? core = _shown?.View?.CoreWebView2;
@@ -349,8 +265,6 @@ public sealed partial class BrowserWindow
         core.CookieManager.AddOrUpdateCookie(cookie);
     }
 
-    /// <summary>What the request handler cost on the interface thread since the process began, in
-    /// milliseconds: in all, in the engine's question, in the shield's update.</summary>
     public (double HandlerMs, double EngineMs, double ShieldMs) AdblockCostForReview
     {
         get
@@ -360,8 +274,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>Adds or removes the request filter of the shown page (on: every request goes through
-    /// the handler, as in use; off: none does, the blocker is out of the request path).</summary>
     public void SetRequestFilterForReview(bool on)
     {
         CoreWebView2 core = _shown?.View?.CoreWebView2 ?? throw new InvalidOperationException("No page is shown.");
@@ -369,16 +281,12 @@ public sealed partial class BrowserWindow
         else core.RemoveWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
     }
 
-    /// <summary>The requests blocked for the shown page so far.</summary>
     public int BlockedCount => _shown?.BlockedCount ?? 0;
 
-    /// <summary>The site button's tooltip text, as a person reads it.</summary>
     public string SiteButtonTooltipText => ToolTipService.GetToolTip(SiteSettingsButton) as string ?? "";
 
     public bool SiteButtonShowsShield => SiteSettingsGlyph.Glyph == (string)Application.Current.Resources["Icon.Browser.Shield"];
 
-    /// <summary>The site settings' ad blocker switch of the shown page, as the flyout fills it
-    /// when it opens; null when it offers none.</summary>
     public bool? SiteBlockerSwitchForReview
     {
         get
@@ -388,7 +296,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>The site the site settings name, as the flyout fills it when it opens.</summary>
     public string SiteSettingsTitleForReview
     {
         get
@@ -398,7 +305,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>What the site settings say of the shown page's connection; empty when they say nothing.</summary>
     public string SiteConnectionTextForReview
     {
         get
@@ -409,10 +315,8 @@ public sealed partial class BrowserWindow
         }
     }
 
-    /// <summary>Whether the blocker is stored off for the site of this address.</summary>
     public bool BlockerOffForReview(string pageUrl) => BlockerOff.IsOff(pageUrl);
 
-    /// <summary>Turns that switch over, which runs what a click on it runs; false when there is none.</summary>
     public bool ToggleSiteBlockerForReview()
     {
         FillSiteSettings();

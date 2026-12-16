@@ -5,12 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// What the tools of the real catalog do to the Anytype space when an agent
-// calls them. Each test calls a tool by its name with its JSON arguments, as a
-// client does, against a fake space that keeps its objects, then reads what the
-// space holds. An argument sent to the wrong place (two swapped in a handler)
-// shows as an object that did not change, or one that changed when it should
-// not have.
 [Trait("Category", "integration")]
 public sealed class ToolCatalogWiringTests : IDisposable
 {
@@ -47,8 +41,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         _space.Dispose();
     }
 
-    // A clock the test moves, whose local zone is UTC so the journal stamps do
-    // not depend on the machine running the tests.
     sealed class Clock(DateTime start) : TimeProvider
     {
         DateTime _now = start;
@@ -60,8 +52,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
-    // The arguments travel as JSON text and are parsed back, as a client's
-    // request reaches the host: numbers come out of the parser, not out of C#.
     async Task<string> Call(string tool, JsonObject arguments) =>
         (await _tools.Single(t => t.Name == tool)
             .Handler((JsonObject)JsonNode.Parse(arguments.ToJsonString())!, Ct)).Text;
@@ -69,8 +59,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
     FakeAnytypeSpace.Stored AddReport(string id, params string[] taskIds) =>
         _space.Add(id, DevSpace.Types.Report, "", "# Journal 2026-11-24",
             (DevSpace.Props.Tasks, FakeAnytypeSpace.Ids(taskIds)));
-
-    // ── open_report ──────────────────────────────────────────────────────────
 
     [Fact]
     public async Task OpenReportOpensAReportOnTheTaskItIsGivenAndNamesTheTaskAndItsProject()
@@ -87,8 +75,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         Assert.Equal([TaskId], report.Ids(DevSpace.Props.Tasks));
         Assert.Equal($"report_id : {report.Id}\nÉcrire les tests · Anytype", answer);
     }
-
-    // ── log ──────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task LogWritesTheLineInTheReportItIsGivenAndInNoOtherOne()
@@ -107,8 +93,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         Assert.Equal(otherBefore, other.Markdown);
         Assert.Equal("Noté.", answer);
     }
-
-    // ── close_report ─────────────────────────────────────────────────────────
 
     [Fact]
     public async Task CloseReportWritesItsClosingEntryInTheReportAndTheTimeOnEachTaskItCarries()
@@ -132,8 +116,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
             report.Markdown);
         Assert.Equal(elsewhereBefore, elsewhere.Markdown);
 
-        // Only the task named in done is ticked; the two hours are shared by
-        // the two tasks the report carries.
         Assert.True(_space[TaskId].Checkbox(DevSpace.Props.Done));
         Assert.False(_space[OtherTaskId].Checkbox(DevSpace.Props.Done));
         Assert.Equal(1, _space[TaskId].Number(DevSpace.Props.TimeActual));
@@ -143,11 +125,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         Assert.Contains("[ ] Relire", answer);
     }
 
-    // ── closing twice ────────────────────────────────────────────────────────
-
-    // The tool says « Closing again replaces the figure; a report never counts
-    // twice »: a report worked from 9:00 to 10:00, then closed at 11:00 is
-    // worth two hours, and closing it again to mend the summary leaves it so.
     [Fact]
     public async Task ClosingAReportAgainKeepsItsFigureAndDoesNotCountItTwice()
     {
@@ -194,8 +171,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         await Call("close_report", new JsonObject { ["report"] = ReportId, ["summary"] = "Fini." });
     }
 
-    // ── update ───────────────────────────────────────────────────────────────
-
     [Fact]
     public async Task UpdateRenamesAndSetsThePropertiesOfTheObjectItIsGivenAndOfNoOtherOne()
     {
@@ -214,8 +189,6 @@ public sealed class ToolCatalogWiringTests : IDisposable
         Assert.Equal("Autre tâche", _space[OtherTaskId].Name);
         Assert.Empty(_space[OtherTaskId].Properties);
     }
-
-    // ── create_task ──────────────────────────────────────────────────────────
 
     [Fact]
     public async Task CreateTaskMakesATaskUnderTheProjectWithEachValueInItsOwnProperty()

@@ -7,21 +7,7 @@ using Windows.UI.ViewManagement;
 
 namespace Deckle.Mail.Hub;
 
-// ── The motion of Windows' own controls ───────────────────────────────────────
-//
-// WinUI 3 keeps animating its controls when the person has turned "Animation
-// effects" off in Windows: a page still slides in, a menu still unfolds, the
-// navigation pane still glides open. Nothing in the framework reads the
-// preference for them, so each place that would move asks here and stands
-// still when the preference is off.
-//
-// Only Windows' preference is read. Deckle's own Animations setting governs
-// the motion Deckle adds to signal something (the HUD); it never turns a
-// Windows control's motion back on.
-//
-// The preference is read when a window, a page or a menu is built: a change
-// made while the Mail window is open applies to what is built after it, and to
-// the whole window the next time it opens.
+// WinUI 3 keeps animating its controls when Windows "Animation effects" is off; nothing in the framework reads it.
 internal static partial class ComponentMotion
 {
     private static readonly UISettings Settings = new();
@@ -38,31 +24,17 @@ internal static partial class ComponentMotion
     public static NavigationTransitionInfo PageTransition(bool suppress = false)
         => suppress || !IsEnabled ? new SuppressNavigationTransitionInfo() : new EntranceNavigationTransitionInfo();
 
-    // A menu or a flyout appears whole, without its unfolding.
     public static T Still<T>(T flyout) where T : FlyoutBase
     {
         flyout.AreOpenCloseAnimationsEnabled = IsEnabled;
         return flyout;
     }
 
-    // A row that joins or leaves a list does so at once, and its neighbours
-    // take their place without sliding.
     public static void Still(ListViewBase list)
     {
         if (!IsEnabled) list.ItemContainerTransitions = new TransitionCollection();
     }
 
-    // The pane of a NavigationView opens and folds at once. Its glide lives in
-    // the visual transitions of the SplitView inside the control's template,
-    // and the control exposes no switch for it. The SplitView asks its state
-    // manager for each state "with transitions"; a state manager of our own,
-    // set on the root of its template, answers the same request without them,
-    // so every state lands whole and the template stays Windows' own.
-    //
-    // Two other ways were tried on 11 November 2026 and both broke the window:
-    // removing the transitions from the template left the pane folded while
-    // the page kept the room of an open one, and speeding their storyboards up
-    // crashed the window as it opened.
     public static void Still(NavigationView navigation)
     {
         if (!IsEnabled) WhenLoaded(navigation, () => StillPaneOf(navigation));

@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Views.Tests;
 
-// What the Autocorrect page offers around paragraph correction: when its
-// section shows, when its bar speaks, and that the settings search reaches the
-// two cards the page gained. The module's flags are statics the App sets, so
-// each test sets them and puts them back.
 [Trait("Category", "unit")]
 public sealed class ParagraphCorrectionPageTests : IDisposable
 {

@@ -45,11 +45,6 @@ public partial class App
                 _milestones!.Add($"{name} +{_stopwatch!.ElapsedMilliseconds}ms");
         }
 
-        // Every piece of the resident app composes through here, so the
-        // log names what started, what was skipped and why, and what
-        // failed. The exception goes on as before: App.xaml.cs's net handles
-        // it, and this line is what says which module it came from. Starting
-        // goes out first so a module that hangs is still named.
         internal void Compose(string module, Action compose)
         {
             DeckleAppSource.Log.ModuleStarting(module);
@@ -66,9 +61,6 @@ public partial class App
             Milestone(module);
         }
 
-        // For a module whose start reports failure by returning false: the
-        // boot goes on without it, so no exception, and the log says the
-        // module refused rather than leaving a ModuleStarted that is not true.
         internal void ComposeOrRefuse(string module, string refusalReason, Func<bool> compose)
         {
             DeckleAppSource.Log.ModuleStarting(module);
@@ -112,13 +104,6 @@ public partial class App
 
     private void InitializeStartupFoundation(StartupContext context)
     {
-        // First, before any settings load: a listener only sees events emitted
-        // after it subscribes, so these ungated local sinks must exist for a
-        // failure in the very first boot step to land in log.jsonl.
-        // Before the first event: a provider hides the data root in the paths
-        // it writes (PathRedaction), and Diagnostics cannot resolve it alone
-        // since it sits below Deckle.Core. A root registered late would let the
-        // first lines of the log carry it in clear.
         PathRedaction.AddRoot(PathRedaction.DataRootToken, AppPaths.UserDataRoot);
         AppDiagnosticsBootstrap.InitializeLocalSinks(AppPaths.DiagnosticsDirectory);
         DeckleAppSource.Log.AppStarting();
@@ -132,13 +117,9 @@ public partial class App
         EmitLoggingPolicy();
         context.Milestone("logging-policy");
 
-        // Before any module is composed or registered: every gate below reads
-        // these flags.
         RegisterModulesAndReadPresence(context);
         context.Milestone("modules");
 
-        // Injected so Deckle.Core reads the storage directory without depending
-        // on the telemetry module.
         Deckle.Core.CorpusPaths.ConfigureStorageDirectoryOverride(() =>
         {
             string s = TelemetrySettingsService.Instance.Current.StorageDirectory;
@@ -157,8 +138,6 @@ public partial class App
 
         ReportCrashDumpCapture();
 
-        // Checked here so the path payloads are not even read when Verbose is
-        // not admitted.
         if (DeckleAppSource.Log.IsEnabled(
                 System.Diagnostics.Tracing.EventLevel.Verbose,
                 (System.Diagnostics.Tracing.EventKeywords)Keywords.Lifecycle))
@@ -170,21 +149,12 @@ public partial class App
                 AppPaths.ModelsDirectory);
         }
 
-        // Read now, before any Deckle window exists, so the foreground it
-        // records is the one the launch handed over.
         LaunchContextProbe.Emit();
 
-        // After the diagnostics listeners, so the dispatcher's audit events route
-        // from the first emission, and before any surface that could raise a
-        // notification. A duplicate descriptor id fails the boot.
         var toastChannel = new Deckle.Notifications.ToastChannel();
         var dispatcher = Deckle.Notifications.NotificationDispatcher.Initialize(toastChannel);
-        // The updater is shell, not a presence-gated module, so it always registers.
         dispatcher.Catalog.Register(Deckle.Setup.SetupNotifications.All);
-        // Appearance is shell too: the offer of Deckle's own animations.
         dispatcher.Catalog.Register(AnimationNotifications.All);
-        // The MCP delete asks its second validation here. Registered whatever
-        // the Anytype runtime does, since the approval only shows it on demand.
         dispatcher.Catalog.Register(AnytypeNotifications.All);
         Deckle.Anytype.DeletionApproval.Current = new ToastDeletionApproval();
         if (context.AutocorrectPresent)
@@ -192,8 +162,6 @@ public partial class App
         context.Milestone("notifications");
     }
 
-    // Shared with the self-check: the registry first, then the presence flags
-    // that every gate of the composition reads.
     private static void RegisterModulesAndReadPresence(StartupContext context)
     {
         AppModules.RegisterAll();
@@ -214,9 +182,6 @@ public partial class App
         "Release";
 #endif
 
-    // Right after AppStarting, while only the local sinks exist: the boot
-    // replay carries it to the later ones, and the log has it even if the
-    // next boot step is the one that fails.
     private static void EmitRunIdentity()
     {
         string[] cliArgs = Environment.GetCommandLineArgs();
@@ -232,11 +197,6 @@ public partial class App
             switches:      CommandLineSwitches.Names(cliArgs.Skip(1)));
     }
 
-    // Marks this run in progress and, when the previous run left its mark behind,
-    // says so: a run that is killed or loses power writes no end line, and this
-    // is the only place that can tell. Only the resident run gets here, after
-    // it owns the instance gate, so a rejected second instance never overwrites
-    // the mark of the run it lost to.
     private static void ReportPreviousRunEnd()
     {
         RunMarker.PreviousRun? previous = RunMarker.Begin(
@@ -252,10 +212,6 @@ public partial class App
             previous.StartedAt?.ToString("o", System.Globalization.CultureInfo.InvariantCulture) ?? "unknown");
     }
 
-    // The second instances turned away since the last start could not write to
-    // the log, which this run holds open: they left their fact in
-    // second-instance.txt. It is copied into the log now, one line per fact,
-    // or as one count line past MaxRejectedFactsListed, and the file is cleared.
     private const int MaxRejectedFactsListed = 10;
 
     private static void ReportRejectedSecondInstances()
@@ -273,13 +229,9 @@ public partial class App
             DeckleAppSource.Log.SecondInstanceRejected(note.At, note.Text);
     }
 
-    // Idempotent and limited to this run's own mark, so it can be called from
-    // the orderly shutdown and again from the process-exit handler.
     private static void MarkRunEnded() =>
         RunMarker.End(AppPaths.DiagnosticsDirectory, DeckleEventSource.SessionId);
 
-    // Once the settings are readable: the line says what the logs of this
-    // run can contain, and a flag flipped later is logged by the settings page.
     private static void EmitLoggingPolicy()
     {
         var logging = LoggingSettingsService.Instance.Current;

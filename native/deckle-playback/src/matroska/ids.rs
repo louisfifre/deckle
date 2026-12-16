@@ -1,6 +1,3 @@
-//! The identifiers of the Matroska elements this crate reads, as RFC 9559
-//! and RFC 8794 write them. Indentation follows the tree of a file.
-
 pub(super) const EBML_HEADER: u32 = 0x1A45_DFA3;
 pub(super) const DOC_TYPE: u32 = 0x4282;
 

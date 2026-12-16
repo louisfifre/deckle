@@ -4,19 +4,12 @@ using System.Reflection;
 
 namespace Deckle.Browser;
 
-// The registrable domain of a host (the public suffix plus one label, "eTLD+1"),
-// from the Public Suffix List (ICANN and private sections, wildcard and
-// exception rules). It is the part of an address a person can trust to say who
-// runs the site: "mail.example.co.uk" is "example.co.uk".
 public static class RegistrableDomain
 {
     private static readonly Lazy<Rules> List = new(Load);
 
     private sealed record Rules(HashSet<string> Plain, HashSet<string> Wildcard, HashSet<string> Exceptions);
 
-    /// <summary>The registrable domain of <paramref name="host"/>, in its ASCII
-    /// (punycode) form. An IP literal, "localhost", a single label or a host
-    /// that is itself a public suffix comes back as it is.</summary>
     public static string Of(string host) => Of(host, List.Value);
 
     private static string Of(string host, Rules rules)
@@ -33,7 +26,6 @@ public static class RegistrableDomain
         return string.Join('.', labels[(labels.Length - suffixLength - 1)..]);
     }
 
-    // Lower case, no trailing dot, no brackets, ASCII form of the labels.
     internal static string Normalize(string host)
     {
         string name = host.Trim().TrimEnd('.').Trim('[', ']').ToLowerInvariant();
@@ -43,8 +35,6 @@ public static class RegistrableDomain
         catch (ArgumentException) { return name; }
     }
 
-    // The number of labels of the public suffix the rules give this host: an
-    // exception rule wins, then the longest matching rule, else one label.
     private static int SuffixLength(string[] labels, Rules rules)
     {
         int best = 1;
@@ -75,7 +65,6 @@ public static class RegistrableDomain
         foreach (string raw in text.Split('\n'))
         {
             string line = raw.Trim();
-            // A rule is the first word of a line; "//" opens a comment.
             int space = line.IndexOfAny([' ', '\t']);
             if (space >= 0) line = line[..space];
             if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal)) continue;

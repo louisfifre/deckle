@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// A record prints all its members, so a credentials object written to a log, an
-// exception message or a debugger would show the API key. The key is made up here.
 [Trait("Category", "unit")]
 public class AnytypeCredentialsToStringTests
 {

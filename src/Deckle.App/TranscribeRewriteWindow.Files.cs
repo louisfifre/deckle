@@ -11,23 +11,11 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.App;
 
-// Several files at once (specs/transcribe-and-rewrite/deckle-transcribe-and-rewrite.md, Transcribing many recordings).
-// The list takes the field's place: each file is transcribed in turn and its
-// .txt written beside its audio as soon as its text comes, so a long batch
-// loses nothing if Deckle quits. A header says how far the batch is and where
-// the texts go, once for the whole list. A line holds the file's state, its
-// name and the opening of its text; a click on it opens the whole text in the
-// field, where every change is written back to the file's .txt (.AutoSave.cs).
-// Files chosen while the list is there join it. FileTranscriptionRun does the
-// work; this part only shows it.
 public sealed partial class TranscribeRewriteWindow
 {
     private readonly ObservableCollection<FileTranscriptionItem> _files = [];
     private bool _showingFiles;
 
-    // A batch of the list runs (a transcription or a Rewrite all), apart from
-    // _running, which belongs to the field: a file can be opened and edited
-    // while the others are still transcribing.
     private bool _filesRunning;
     private bool _filesRewriting;
     private CancellationTokenSource? _stopFiles;
@@ -55,9 +43,6 @@ public sealed partial class TranscribeRewriteWindow
         }
     }
 
-    // Several files chosen with no list: a new list. Files chosen while a list
-    // exists join it; a file already there that failed or was stopped is tried
-    // again, one already done or waiting is left as it is.
     private async Task AddFilesAsync(IReadOnlyList<string> paths)
     {
         if (TranscribeFile is null) return;
@@ -81,7 +66,6 @@ public sealed partial class TranscribeRewriteWindow
         HideNotice();
         ShowFiles();
 
-        // A run in progress reads the list live and takes the new files.
         if (_filesRunning) return;
         await RunFilesAsync();
     }
@@ -94,8 +78,6 @@ public sealed partial class TranscribeRewriteWindow
         CancellationToken stop = BeginFilesRun(rewriting: false);
         try
         {
-            // Again while files wait: one added just as a pass ended. After
-            // Stop, one more pass marks whatever still waits as stopped.
             do await run.RunAsync(_files, stop);
             while (_files.Any(f => f.State == FileTranscriptionState.Waiting));
         }
@@ -120,7 +102,6 @@ public sealed partial class TranscribeRewriteWindow
         }
     }
 
-    // Each line shows its own progress, so the list has no outline.
     private CancellationToken BeginFilesRun(bool rewriting)
     {
         _filesRunning = true;
@@ -137,7 +118,6 @@ public sealed partial class TranscribeRewriteWindow
         UpdateCommands();
     }
 
-    // The batch is over, or the self-check moves to another state.
     private void ResetFilesRun()
     {
         _filesRunning = false;
@@ -146,7 +126,6 @@ public sealed partial class TranscribeRewriteWindow
         _stopFiles = null;
     }
 
-    // The file in progress finishes; the button stays, dimmed, until it has.
     private void OnStopClick(object sender, RoutedEventArgs e)
     {
         _stopFiles?.Cancel();
@@ -180,9 +159,6 @@ public sealed partial class TranscribeRewriteWindow
         if (e.ClickedItem is FileTranscriptionItem { HasText: true } item) OpenFile(item);
     }
 
-    // The whole text in the field, its file named above it. A fresh Undo: an
-    // earlier text must never come back here, since it would be saved over
-    // this file.
     private void OpenFile(FileTranscriptionItem item)
     {
         ShowField();
@@ -206,7 +182,6 @@ public sealed partial class TranscribeRewriteWindow
         }
     }
 
-    // The folder the texts go to: the first file's, its .txt selected once written.
     private void OnOpenFilesFolderClick(Microsoft.UI.Xaml.Documents.Hyperlink sender,
         Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args)
     {
@@ -232,7 +207,6 @@ public sealed partial class TranscribeRewriteWindow
         }
     }
 
-    // "3 of 5 saved · 1 failed · 1 not transcribed".
     private void UpdateFilesSummary()
     {
         int saved = _files.Count(f => f.IsDone);
@@ -245,9 +219,6 @@ public sealed partial class TranscribeRewriteWindow
         FilesSummary.Text = string.Join(" · ", parts);
     }
 
-    // The duration Windows' property system reads for the file, in words a
-    // clock reading cannot be mistaken for; nothing for a format it does not
-    // describe.
     private static async Task ReadDurationAsync(FileTranscriptionItem item)
     {
         try
@@ -268,8 +239,6 @@ public sealed partial class TranscribeRewriteWindow
         : d.TotalMinutes >= 1 ? Loc.Format("FileTranscription_DurationMinutes", (int)Math.Round(d.TotalMinutes))
         : Loc.Format("FileTranscription_DurationSeconds", (int)Math.Round(d.TotalSeconds));
 
-    // The line under a file's name: its state when it is not simply saved,
-    // then its duration.
     public static string DetailOf(FileTranscriptionState state, bool rewriteFailed, bool rewritten, string duration)
     {
         string status = state switch
@@ -287,7 +256,6 @@ public sealed partial class TranscribeRewriteWindow
         return string.Join(" · ", new[] { status, duration }.Where(s => s.Length > 0));
     }
 
-    // One status slot per line: a ring while it works, then one mark.
     public static Visibility SavedMark(FileTranscriptionState state, bool rewriteFailed)
         => state == FileTranscriptionState.Done && !rewriteFailed ? Visibility.Visible : Visibility.Collapsed;
 

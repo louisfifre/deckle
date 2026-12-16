@@ -2,12 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// WinEvent hook plumbing for focus-change observation. SetWinEventHook
-// with WINEVENT_OUTOFCONTEXT delivers callbacks via the host thread's
-// message pump (no DLL injection), which is why the hooks must be
-// installed from the thread that owns the pump — that thread is where
-// WinEventProc fires. The delegate handed to SetWinEventHook must stay
-// rooted for the hook's lifetime, same GC rule as a WndProc.
 public static class WinEventInterop
 {
     public const uint WINEVENT_OUTOFCONTEXT   = 0x0000;

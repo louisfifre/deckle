@@ -3,13 +3,6 @@ using Deckle.Transcription.Parakeet.Tokenization;
 
 namespace Deckle.Transcription.Parakeet;
 
-// Opens the encoder, decoder-joint and vocabulary of a model folder, and the mel front end Deckle ships.
-// Placement follows the measured spike: the mel
-// front end and decoder_joint are small and run on the CPU; the encoder is the heavy part and
-// goes to DirectML (about 3.5x faster than the CPU in steady state), falling back to the CPU
-// when the device cannot be used. Encoder precision is the caller's choice (FP32 by default).
-
-/// <summary>Builds a <see cref="ParakeetLoadedModel"/> on ONNX sessions.</summary>
 internal sealed class OnnxParakeetModelLoader : IParakeetModelLoader
 {
     public ParakeetLoadOutcome Load(ParakeetModelFiles files, ParakeetEncoderPrecision precision, bool useGpu)
@@ -39,14 +32,11 @@ internal sealed class OnnxParakeetModelLoader : IParakeetModelLoader
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Nothing half-open stays behind: the next attempt starts from a clean process.
             foreach (IDisposable session in opened) session.Dispose();
             return ParakeetLoadOutcome.Failed("init_failed", files.Directory, ex.GetType().Name, ex.Message);
         }
     }
 
-    // DirectML first when asked; any device refusal is a fallback to the CPU, reported to the
-    // caller so it can log what was asked and what was obtained.
     private static (OnnxModelSession Session, string Accelerator, string? FallbackType) OpenEncoder(string path, bool useGpu)
     {
         if (useGpu)
@@ -57,7 +47,6 @@ internal sealed class OnnxParakeetModelLoader : IParakeetModelLoader
             }
             catch (OnnxDeviceUnavailableException ex)
             {
-                // The encoder is big: leave a core or two to the rest of the app.
                 int threads = Math.Max(1, Environment.ProcessorCount / 2);
                 return (new OnnxModelSession(path, OnnxSessionOptions.Cpu(threads)), ParakeetAccelerators.Cpu, ex.GetType().Name);
             }

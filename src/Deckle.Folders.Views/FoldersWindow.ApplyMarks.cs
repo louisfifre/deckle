@@ -4,19 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// "Apply marks…", the one command of every tool that gives marks (spec,
-// "Marking files to keep or delete" 4 to 7). The bar offers it, in the same
-// place whatever the tool, while the files the tool shows hold a Delete mark;
-// it acts on those files, the filters applied, and on nothing else.
-//
-// Nothing changes on the disk until the person has seen what will happen: a
-// ContentDialog says how many files go to the Recycle Bin and what they weigh,
-// that they can be recovered, and that the kept and the unmarked do not
-// change. Only its main button moves them. Afterwards the folder is shown
-// again, so the moved files leave the view, and what could not be moved is
-// named in a bar, each file with its reason (ApplyFailure); a file that
-// stayed keeps its mark. Stop, beside the progress in the bar, skips the
-// files not yet done.
 public sealed partial class FoldersWindow
 {
     private string? _marksFolder;
@@ -27,7 +14,6 @@ public sealed partial class FoldersWindow
     private ContentDialog? _summary;
     private MarksPlan? _summaryPlan;
 
-    // Raised when the summary is on screen, for the self-check to photograph it.
     internal event Action? SummaryOpened;
 
     bool IFoldersToolHost.ApplyingMarks => _applyingMarks;
@@ -38,7 +24,6 @@ public sealed partial class FoldersWindow
         _marksDeletes = folder is null || files is null ? 0 : deletes;
         _marksFiles = files;
         Bar.SetApplyAvailable(_marksDeletes > 0);
-        // The bar of a folder the last apply was about closes in another folder.
         if (ApplyNotice.IsOpen && _applyNoticeFolder is { } noticed
             && (folder is null || !FolderPaths.Comparer.Equals(noticed, folder)))
         {
@@ -48,7 +33,6 @@ public sealed partial class FoldersWindow
 
     private string? _applyNoticeFolder;
 
-    // async void's edge is the bar's event; this is what it and the self-check call.
     internal async Task ApplyMarksAsync()
     {
         try
@@ -71,7 +55,6 @@ public sealed partial class FoldersWindow
         if (Content?.XamlRoot is not { } root) return;
 
         IReadOnlyList<PhotoFile> files = filesOf();
-        // After any mark write the queue still holds, so the plan reads the marks as given.
         MarksPlan plan = await FoldersToolCatalog.MarkQueue.Run(() =>
             MarksApplier.Plan(files, FoldersToolCatalog.MarkStoreOf));
         if (plan.IsEmpty) return;
@@ -102,26 +85,18 @@ public sealed partial class FoldersWindow
         int total = plan.Recycles.Count;
         Bar.ShowApplying(total);
 
-        // Progress<T> made here posts its reports back to the UI thread.
         var progress = new Progress<int>(done => Bar.ReportApplying(done, total));
-        // Stop bounds the wait: the files not yet recycled come back "not done"
-        // and stay in the folder with their marks. The queue's turn is not given
-        // up (a file being recycled finishes), only the rest is skipped.
         using var cancel = new CancellationTokenSource();
         _applyCancel = cancel;
         MarksOutcome? outcome = null;
         try
         {
-            // The files may lie in several folders (the Map's): each folder's
-            // shared store settles its own marks.
             outcome = await FoldersToolCatalog.MarkQueue.Run(() =>
                 MarksApplier.Execute(plan, FoldersToolCatalog.MarkStoreOf, new ShellRecycleBin(), progress, cancel.Token,
                     FoldersToolCatalog.DescriptionsOf, FoldersToolCatalog.ItemProperties));
         }
         catch (Exception ex)
         {
-            // Some files may be in the bin already, so the folder is read
-            // again below as it is now.
             DeckleFoldersSource.Log.MarksApplyFailed(ex.GetType().Name);
         }
         finally
@@ -135,8 +110,6 @@ public sealed partial class FoldersWindow
         _applyNoticeFolder = folder;
         if (outcome is not null) ShowApplyOutcome(outcome);
         else ShowApplyFailed();
-        // The moved files leave the view: the tool reads the folder again, and
-        // tells the bar what is left to apply.
         if (Place is { } place && FolderPaths.Comparer.Equals(place.Path, folder)) await ShowPlaceAsync();
     }
 
@@ -155,10 +128,6 @@ public sealed partial class FoldersWindow
         ApplyNotice.IsOpen = true;
     }
 
-    // A file that stayed in its folder is a warning: nothing was lost and its
-    // mark is still on it, so applying again retries it. One destroyed instead
-    // of recycled is an error, said plainly; the bin's guard should never let
-    // it happen. A run where every file reached the bin says nothing.
     private void ShowApplyOutcome(MarksOutcome outcome)
     {
         IReadOnlyList<string> destroyed = outcome.Destroyed;
@@ -181,8 +150,6 @@ public sealed partial class FoldersWindow
         }
     }
 
-    // One line per file: its name, then its reason in words. A long list
-    // scrolls inside the bar rather than push the folder off the window.
     private static ScrollViewer FailureList(IReadOnlyList<ApplyFailure> failures)
     {
         var lines = new StackPanel { Spacing = 2 };
@@ -201,14 +168,8 @@ public sealed partial class FoldersWindow
     internal static string FailureLine(ApplyFailure failure) =>
         FoldersText.Format("Apply_Failure_Format", failure.Name, FoldersText.Get(failure.ResourceKey));
 
-    // ── What the self-check reads and does ───────────────────────────────
-
-    // Whether "Apply marks…" is offered in the bar now, and its words.
     public (bool Shown, string Text) ApplyButtonForReview() => (Bar.ApplyShownForReview, Bar.ApplyTextForReview);
 
-    // Presses "Apply marks…" as a click does and returns once the summary is
-    // on screen, with what it says; null when it did not open in five seconds.
-    // The summary stays open: CloseApplySummaryForReview cancels it.
     public async Task<ApplySummaryReview?> OpenApplySummaryForReviewAsync()
     {
         var opened = new TaskCompletionSource<bool>();
@@ -228,7 +189,6 @@ public sealed partial class FoldersWindow
         }
     }
 
-    // Cancel: nothing moves.
     public void CloseApplySummaryForReview() => CloseSummary();
 }
 

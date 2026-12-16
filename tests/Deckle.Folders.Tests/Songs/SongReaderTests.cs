@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// What a song's format holds reaches the Details pane's Song group: only the
-// audio formats are read, a value the file lacks stays out, and a file that
-// cannot be read gives no group instead of an error.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "unit")]
 public sealed class SongReaderTests

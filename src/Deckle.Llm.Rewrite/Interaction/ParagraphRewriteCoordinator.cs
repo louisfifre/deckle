@@ -2,11 +2,6 @@ using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
 
-// Owns the asynchronous offer lifecycle. Every input mutation advances the
-// revision and cancels the in-flight request, so a result can surface only for
-// the exact caret state that requested it. A request has no time limit: the
-// offer shows whenever the model is done, however long that takes, and only
-// typing again (a mutation) takes it back.
 public sealed class ParagraphRewriteCoordinator : IDisposable
 {
     private readonly IRewriteService _service;
@@ -64,9 +59,6 @@ public sealed class ParagraphRewriteCoordinator : IDisposable
         CancellationTokenSource request,
         CancellationToken token)
     {
-        // One settled line per request, whatever became of it: without it a
-        // paragraph that never got an offer leaves no trace of why. Stays
-        // "failed" unless a branch below says otherwise.
         string outcome = "failed";
         int edits = 0, rejectedEdits = 0;
         try
@@ -74,8 +66,6 @@ public sealed class ParagraphRewriteCoordinator : IDisposable
             GenerationResult result = _service.RewriteParagraph(paragraph, token);
             if (result.Text is null)
             {
-                // The service already logged a failure or its cancellation;
-                // this only says which one the offer saw.
                 outcome = token.IsCancellationRequested ? "cancelled" : "no_result";
                 return;
             }
@@ -105,10 +95,6 @@ public sealed class ParagraphRewriteCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            // This runs as a fire-and-forget Task.Run: an exception here (the
-            // gate, an OfferReady handler) would otherwise surface only as an
-            // unobserved task exception, long after and without context. The
-            // offer is optional, so it is dropped and its cause logged.
             DeckleLlmSource.Log.ParagraphRewriteFailed(ex.GetType().Name, ex.Message);
         }
         finally

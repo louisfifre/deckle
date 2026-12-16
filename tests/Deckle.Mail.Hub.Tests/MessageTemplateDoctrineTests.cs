@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// Every template of the Mail window's provider follows the shape of its
-// level, as TemplateDoctrine states it.
 [Trait("Category", "observability")]
 public sealed class MessageTemplateDoctrineTests
 {

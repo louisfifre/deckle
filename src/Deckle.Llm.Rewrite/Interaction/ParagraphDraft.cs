@@ -2,9 +2,6 @@ using System.Text;
 
 namespace Deckle.Llm.Rewrite;
 
-// The observed text between two paragraph returns. It deliberately models only
-// forward typing plus Backspace; any caret move or opaque editing gesture resets
-// it, because an incomplete model must never drive a later replacement.
 public sealed class ParagraphDraft
 {
     internal const int Capacity = 4096;
@@ -59,9 +56,6 @@ public sealed class ParagraphDraft
         _valid = true;
     }
 
-    /// <summary>Mirrors a bounded correction already applied to the observed
-    /// paragraph. It does so only when the original occurs exactly once; zero or
-    /// several occurrences invalidate the draft instead of guessing.</summary>
     public void ApplyCorrection(string original, string replacement)
     {
         if (!_valid || string.IsNullOrEmpty(original)) return;

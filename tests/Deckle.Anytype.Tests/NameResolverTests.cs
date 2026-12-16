@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Name resolution over the v2 search (a `query` plus one `type` per search),
-// with synthetic rows shaped like the live answers measured on 2026-10-22.
 [Trait("Category", "unit")]
 public class NameResolverTests
 {
@@ -20,7 +18,6 @@ public class NameResolverTests
 
     static NameResolver ResolverOver(FakeV2Handler handler)
     {
-        // The v1 client is never reached: the default space rides on v2.
         var v1 = new AnytypeApiClient(V2Credentials);
         return new NameResolver(v1, new AnytypeV2Client(V2Credentials, null, handler));
     }
@@ -108,8 +105,6 @@ public class NameResolverTests
             () => ResolverOver(several).ResolveAsync("Refonte", [DevSpace.Types.Project], NameMatch.Tolerant, Ct));
     }
 
-    // A write never acts on an object a name merely resembles: the lone hit is
-    // refused and handed back as a candidate to retry with its id.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AWriteRefusesALoneInexactMatchAndListsItAsACandidate()
@@ -148,9 +143,6 @@ public class NameResolverTests
             () => ResolverOver(handler).ResolveAsync("Inconnu", [DevSpace.Types.Task], NameMatch.Exact, Ct));
     }
 
-    // The first page is only what the server ranks first: the exact name can sit
-    // behind it, and a write that settled for the first page would refuse (or,
-    // worse, act on) the wrong object.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AWriteFindsTheExactNameOnALaterPage()
@@ -172,7 +164,6 @@ public class NameResolverTests
     [Fact]
     public async Task AWriteStopsPagingWhenTheServerServesNothingMore()
     {
-        // has_more stays true but the server serves nothing more: the loop ends.
         var handler = new FakeV2Handler()
             .Reply(HttpStatusCode.OK, Page(true, (FirstId, "Refonte A", "project")))
             .Reply(HttpStatusCode.OK, Page(true));
@@ -206,8 +197,6 @@ public class NameResolverTests
             () => ResolverOver(handler).ResolveAsync("Inconnu", [DevSpace.Types.Task], NameMatch.Tolerant, Ct));
     }
 
-    // The v2 search takes a single type, so each wanted type is one search; the
-    // hits are merged and an object found twice counts once.
     [Fact]
     public async Task SeveralTypesCostOneSearchEachAndMergeTheirHits()
     {
@@ -250,10 +239,6 @@ public class NameResolverTests
         Assert.Contains("(sans titre)", error.Message);
     }
 
-    // An idea's title is the first line of its body, which a v2 row cannot
-    // carry: on v2 every idea read « (sans titre) » and idea_text refused the
-    // exact title of an idea search had just shown. Body-titled types are
-    // resolved on the v1 search, whose snippet carries the title.
     [Theory]
     [Trait("Category", "regression")]
     [InlineData(NameMatch.Tolerant)]
@@ -287,7 +272,6 @@ public class NameResolverTests
         };
     }
 
-    // The v2 client is bound to one space: another space is searched on v1.
     [Fact]
     public async Task AnotherSpaceIsSearchedThroughV1AndNeverTouchesV2()
     {

@@ -4,9 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Mail.Hub;
 
-// A row of Triage, bound to its TriageRow for the life of the page. Its
-// gestures go to the session; Refresh redraws it from the row, in place, so
-// the focus stays where the hand is.
 public sealed partial class SubjectRowView : UserControl
 {
     private readonly TriageSession _session;
@@ -25,7 +22,6 @@ public sealed partial class SubjectRowView : UserControl
         SentenceText.Language = subject.Language;
         if (subject.HasAttachment)
         {
-            // A non-breaking space ties the clip to the last word.
             ClipRun.Text = "  " + Deckle.Catalog.Glyphs.Mail.Attachment;
         }
         if (subject.Mark != SubjectMark.None)
@@ -40,8 +36,6 @@ public sealed partial class SubjectRowView : UserControl
 
     public TriageRow Row { get; }
 
-    // The task column, for the self-check and the keyboard: focus goes to
-    // Undo after a gesture.
     public TaskColumn TaskColumn => Task;
 
     public void Refresh()
@@ -76,8 +70,6 @@ public sealed partial class SubjectRowView : UserControl
         RemoveButton.Visibility = treated ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // After a gesture the focus goes on Undo of the same row (Open 31 leaves
-    // 31FG and 32FN open; frame 8.3 draws this one).
     private void FocusUndo()
     {
         if (Task.UndoTarget.FocusState == FocusState.Unfocused && XamlRoot is not null)

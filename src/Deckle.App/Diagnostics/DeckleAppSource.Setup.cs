@@ -5,14 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // ── Transactional modes (install, update-apply, relocate) ───────────
-    //
-    // mode is the phase InstallModeEnteredDetail names: wizard, continuation,
-    // update-apply, relocate. Each mode ends the process, so the exit line is
-    // written just before Environment.Exit or the relaunch that ends it.
-
-    // outcome: completed, cancelled or refused (the mode would not start on
-    // what it was given; reason says why).
     [Event(EvtTransactionalModeExited,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -33,7 +25,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtTransactionalModeFailed, mode, ex_type, ex_message, duration_ms);
     }
 
-    // Best-effort: a leftover temp folder costs disk space, nothing else.
     [Event(EvtInstallTempCleanupFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -42,11 +33,6 @@ public sealed partial class DeckleAppSource
     {
         if (IsEnabled()) WriteEvent(EvtInstallTempCleanupFailed, path, ex_type, ex_message);
     }
-
-    // ── Relocated data root cleanup ─────────────────────────────────────
-    //
-    // A recursive delete of a whole data root: Warning before it runs, so the
-    // log names the folder even if the process dies mid-delete.
 
     [Event(EvtDataRootCleanupStarting,
            Level = EventLevel.Warning,
@@ -58,8 +44,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtDataRootCleanupStarting, path);
     }
 
-    // outcome: completed, or skipped when a guard refused the folder
-    // (reason: is_live_root, not_found, not_a_data_root).
     [Event(EvtDataRootCleanupFinished,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -80,8 +64,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtDataRootCleanupFailed, ex_type, ex_message, elapsed_ms);
     }
 
-    // ── Update checks and the in-app update flow ────────────────────────
-
     [Event(EvtUpdateChecksStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -91,9 +73,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtUpdateChecksStarted, interval_h);
     }
 
-    // outcome: disabled, up_to_date, available, already_prompted, failed.
-    // UpdateService and the notification dispatcher narrate their own
-    // failures, so a failed check stays Verbose here.
     [Event(EvtUpdateCheckOutcome,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -122,8 +101,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtUpdateFlowStarted, version);
     }
 
-    // The person asked for the update (toast or Settings) and nothing opens.
-    // reason: no_pending_update, install_not_registered.
     [Event(EvtUpdateFlowRefused,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -133,8 +110,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtUpdateFlowRefused, reason);
     }
 
-    // outcome: completed (this process now quits for --update-apply) or
-    // cancelled (the window closed or the download failed; the app runs on).
     [Event(EvtUpdateFlowFinished,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

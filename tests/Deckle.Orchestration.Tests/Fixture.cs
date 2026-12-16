@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Orchestration.Tests;
 
-// Reads a file of Fixtures\ embedded in this assembly, by file name.
 internal static class Fixture
 {
     public static string Read(string fileName)

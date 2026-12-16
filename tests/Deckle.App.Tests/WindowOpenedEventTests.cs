@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// A window opened reaches log.jsonl, which keeps Informational lines only when
-// they carry the milestone tag, and names the window alone.
 [Trait("Category", "observability")]
 public sealed class WindowOpenedEventTests
 {

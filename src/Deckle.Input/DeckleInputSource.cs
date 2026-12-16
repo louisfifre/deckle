@@ -3,13 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Input;
 
-// Input module provider. Covers the Raw Input host lifecycle (dedicated
-// thread + message-only window), Precision Touchpad device presence
-// (Bluetooth arrivals and removals) and the keyboard host's periodic rollup.
-//
-// Frames themselves are never logged, nor aggregated into a rollup — at report
-// cadence they would drown the LogWindow — nor recorded to disk since
-// 2026-11-13; the EventSource carries the lifecycle milestones.
 [EventSource(Name = "Deckle-Input")]
 public sealed class DeckleInputSource : DeckleEventSource
 {
@@ -25,50 +18,19 @@ public sealed class DeckleInputSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Input, Log, level, keywords);
 
-    // The keyboard rollup is the summary of its loop, admitted from Summary up
-    // on Autocorrect's control while that activity runs.
     internal static bool IsAutocorrectSummaryEnabled(EventLevel level, EventKeywords keywords)
         => OperationalLogAdmission.IsScopedSummaryEnabled(
             OperationalLogActivity.Autocorrect, Log, level, keywords);
 
-    // Host names carried by the events both input hosts share.
     internal const string TouchpadHost = "touchpad";
     internal const string KeyboardHost = "keyboard";
 
-    // 1 retired.
-    // 2 retired.
-    // 3 retired.
     public const int EvtTouchpadDetected         = 4;
     public const int EvtTouchpadDetectedDetail   = 5;
     public const int EvtTouchpadAbsent           = 6;
     public const int EvtTouchpadArrived          = 7;
     public const int EvtTouchpadRemoved          = 8;
-    // 9 retired.
-    // 10 retired.
-    // 11 retired: FrameRollup (5 s touchpad frame cadence, low-level noise, 2026-11-21).
-    // 12 retired: RecordingStarted (raw contact frame recording, 2026-11-13).
-    // 13 retired.
-    // 14 retired.
-    // 15 retired.
-    // 16 retired.
-    // 17 retired.
-    // 18 retired.
-    // 19 retired.
-    // 20 retired.
-    // 21 retired.
-    // 22 retired.
-    // 23 retired.
     public const int EvtKeyboardRollup           = 24;
-    // 25 retired: WheelRecordingStarted (wheel event recording, 2026-11-13).
-    // 26 retired.
-    // 27 retired.
-    // 28 retired.
-    // 29 retired.
-    // 30 retired.
-    // 31 retired: WheelDeviceObserved.
-    // 32 retired.
-    // 33 retired.
-    // 34 retired.
     public const int EvtHostStarted                = 35;
     public const int EvtHostStartedDetail          = 36;
     public const int EvtHostStopped                = 37;
@@ -85,21 +47,8 @@ public sealed class DeckleInputSource : DeckleEventSource
     public const int EvtMouseHookSilenceEnded      = 48;
     public const int EvtInputRelayDegraded         = 49;
     public const int EvtInputRelayRecovered        = 50;
-    // 51 retired.
-    // 52 retired.
-    // 53 retired.
-    // 54 retired.
-    // 55 retired.
-    // 56 retired.
-    // 57 retired.
     public const int EvtTouchpadEnumerationFailed  = 58;
-    // 59 retired: SettingsLoadWarning of the mouse wheel settings store.
-    // 60 retired.
 
-    // ── Raw input host lifecycle ─────────────────────────────────────────
-
-    // Emitted once the boot probe has run, so the run log states how
-    // many touchpads the host found without any verbosity turned on.
     [Event(EvtHostStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -119,9 +68,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHostStartedDetail, hwnd, thread_id);
     }
 
-    // outcome is completed for a clean quit; failed when the pump died on its
-    // own or did not quit in time, with reason get_message_failed, exception
-    // or stop_timed_out.
     [Event(EvtHostStopped,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -141,8 +87,6 @@ public sealed class DeckleInputSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtHostStartFailed, ex_type, ex_message, win32_error);
     }
-
-    // ── Touchpad presence ────────────────────────────────────────────────
 
     [Event(EvtTouchpadDetected,
            Level = EventLevel.Informational,
@@ -193,9 +137,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTouchpadRemoved);
     }
 
-    // The boot probe could not list the HID devices at all, so "touchpads=0" in
-    // the host's start line means "unknown" and not "none". step is count or list;
-    // win32_error is the last error of the failing call.
     [Event(EvtTouchpadEnumerationFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -205,7 +146,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTouchpadEnumerationFailed, step, win32_error);
     }
 
-    // reason is one of TouchpadParser's snake_case failure words.
     [Event(EvtParserCreateFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -215,10 +155,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtParserCreateFailed, reason);
     }
 
-    // ── Keyboard host lifecycle ──────────────────────────────────────────
-
-    // mouse_hook=false means the host runs on Raw Input alone: precision
-    // scrolling cannot intercept and synthesized touchpad clicks are unseen.
     [Event(EvtKeyboardHostStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -258,11 +194,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtKeyboardHostStartFailed, ex_type, ex_message, win32_error);
     }
 
-    // ── Shared host failures ─────────────────────────────────────────────
-
-    // host is touchpad or keyboard. reason is get_message_failed (win32_error
-    // set) or exception (ex_type/ex_message set). The pump is gone: the host
-    // observes nothing more until it is restarted.
     [Event(EvtInputPumpFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -281,9 +212,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHostStopTimedOut, host, timeout_ms);
     }
 
-    // ── Keyboard activity rollup (30 s aggregate while input flows) ──────
-    // Never carries typed text: counters only.
-
     [Event(EvtKeyboardRollup,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,
@@ -295,8 +223,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         WriteEvent(EvtKeyboardRollup, keys, injected_filtered, pointer_downs, wheel, focus_changes);
     }
 
-    // ── Mouse hook health ────────────────────────────────────────────────
-
     [Event(EvtMouseHookFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -306,9 +232,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMouseHookFailed, win32_error);
     }
 
-    // Windows removes a low-level hook without notice when it times out. The
-    // only witness is Raw Input still reporting physical wheel detents that
-    // the hook never pairs; unpaired counts them.
     [Event(EvtMouseHookSilenceStarted,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -318,7 +241,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMouseHookSilenceStarted, reason, unpaired);
     }
 
-    // reason is hook_wheel_seen or host_stopped.
     [Event(EvtMouseHookSilenceEnded,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Capture,
@@ -329,10 +251,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMouseHookSilenceEnded, reason, unpaired);
     }
 
-    // The relay from hook and timers to the pump lost work. reason is the last
-    // cause seen: queue_full (a hook wheel was dropped), post_failed (a thread
-    // message was refused) or timer_failed (wheel correlation fell back to an
-    // immediate flush). occurrences counts every loss of the incident so far.
     [Event(EvtInputRelayDegraded,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -342,7 +260,6 @@ public sealed class DeckleInputSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtInputRelayDegraded, reason, win32_error, occurrences);
     }
 
-    // reason is relay_quiet or host_stopped.
     [Event(EvtInputRelayRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,

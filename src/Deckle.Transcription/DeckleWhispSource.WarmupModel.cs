@@ -5,11 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Warmup clip ──────────────────────────────────────────────────────
-
-    // The clip ships with the app, so its absence is an incomplete install or a
-    // build without its assets. The warm-up then runs on silence, the input on
-    // which a speech model can decode subtitle credits: a reader must see it.
     [Event(EvtWarmupClipMissing,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -73,13 +68,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtWarmupClipLoadFailed, ex_type, ex_message);
     }
 
-    // ── Warmup pipeline ──────────────────────────────────────────────────
-    //
-    // WarmupStart always ends with WarmupComplete, WarmupCancelled or
-    // WarmupFailed: EnsurePrimed emits one on every exit, thrown ones included.
-    // The pair travels in the log and shares `work_id`, which is not the id
-    // of the model load the warmup triggers: that load is its own work.
-
     [Event(EvtWarmupStart,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -100,7 +88,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtWarmupComplete, work_id, elapsed_ms);
     }
 
-    // A Stop or Dispose that lands during the prime; the next take primes again.
     [Event(EvtWarmupCancelled,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -111,12 +98,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtWarmupCancelled, work_id, elapsed_ms);
     }
 
-    // reason (closed vocabulary): model_load_failed, whose cause the
-    // ModelUnavailable incident already carries (ex_type empty); test_failed,
-    // the test inference failed on both attempts, whose causes the two
-    // WarmupTestFailed lines carry (ex_type empty); or prime_exception, an
-    // exception outside the test inference. None of them throws: the gate
-    // yields false and the take ends as a failure.
     [Event(EvtWarmupFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -126,15 +107,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtWarmupFailed, work_id, reason, ex_type, ex_message, elapsed_ms);
     }
 
-    // The test inference that opens every take failed: the backend threw, or
-    // returned a native error code. attempt is 1 for the first test and 2 for
-    // the one after the engine unloaded and reloaded the model; the first
-    // failure is retried silently, a second ends the take. reason (closed
-    // vocabulary): exception (ex_type and ex_message carry it) | bad_result
-    // (result_code carries the native code, ex_message the backend's reason).
-    // The four memory fields are read at the moment of the failure, in
-    // megabytes: available and total physical memory, available commit and
-    // commit limit. All zero means the query failed.
     [Event(EvtWarmupTestFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -148,16 +120,6 @@ public sealed partial class DeckleWhispSource
                 avail_phys_mb, total_phys_mb, avail_commit_mb, commit_limit_mb, elapsed_ms);
     }
 
-    // Every take: prime_ms is the model load (zero work when the model was
-    // already resident) plus the test inference,
-    // gate_wait_ms how long the first real backend call waited for it, and
-    // gate_phase (closed vocabulary) where that wait sat, which sets its meaning:
-    //   at_stop          (monolithic) — post-Stop latency the user perceived;
-    //                     ≈ 0 means the recording hid the whole cold cost.
-    //   during_recording (segmented)  — the consumer waited while capture ran;
-    //                     a large value is hidden cost, not user-facing latency.
-    //   during_file_decode, during_recovery — the batch or the launch recovery
-    //                     waited for the model; nobody is recording meanwhile.
     [Event(EvtPrimeOverlap,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -167,15 +129,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtPrimeOverlap, prime_ms, gate_wait_ms, gate_phase);
     }
 
-    // ── Model lifecycle ─────────────────────────────────────────────────
-
-    // The load of the model is lasting work: ModelLoading opens it and
-    // ModelLoaded or ModelUnavailable closes it, sharing `work_id`. While the
-    // "no transcription" incident is open every take retries the load, and
-    // only the first failure is told: those retries start with
-    // ModelLoadRetrying instead, which stays out of the log like their
-    // ModelLoadRetryFailed end. The success that ends the incident is
-    // ModelRecovered, which repeats the id of the ModelUnavailable it closes.
     [Event(EvtModelLoading,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -195,14 +148,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtModelLoadRetrying, work_id);
     }
 
-    // Opens the "no transcription" incident, once until a load succeeds.
-    // reason is the backend's ErrorReason, load_failed when it gave none, or
-    // load_exception when the load threw; ex_type and ex_message are empty
-    // unless it threw. model_path is the file the load aimed at (redacted to
-    // its root token) and use_gpu what it asked for, as ModelLoadStarting says
-    // it; both are empty/false when the load threw before the backend could
-    // report them. The backend's own ModelLoadFailed carries the device that
-    // answered.
     [Event(EvtModelUnavailable,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -214,7 +159,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtModelUnavailable, work_id, reason, PathRedaction.Redact(model_path), use_gpu, ex_type, ex_message);
     }
 
-    // A later attempt that fails while the incident is open.
     [Event(EvtModelLoadRetryFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -224,10 +168,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtModelLoadRetryFailed, work_id, reason, ex_type, ex_message);
     }
 
-    // work_id is the one of the load whose failure opened the incident, so the
-    // file pairs the ModelUnavailable that opened it with this line that closes
-    // it. load_ms and device describe the load that succeeded. device is the
-    // backend's accelerator word ("CPU", "DirectML", "unknown").
     [Event(EvtModelRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -266,10 +206,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtModelIdleUnloadSkipped, state);
     }
 
-    // The idle-unload timer runs on the thread pool, where an escaping
-    // exception ends the process; the model then stays loaded until the next
-    // take re-arms the timer. Transcription goes on, so this is a degradation
-    // (a Warning), not a stop.
     [Event(EvtModelIdleUnloadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

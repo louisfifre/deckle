@@ -5,15 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Clipboard ───────────────────────────────────────────────────────
-    //
-    // One line per copy, the one that says how it ended. The allocation and
-    // the opening each had a line of their own (events 54 and 56, retired):
-    // their bytes and handle now ride on the ending line, and ok=True is what
-    // reaching ClipboardCopyComplete already means. h_mem is the GlobalAlloc
-    // handle, printed in hex as Windows tools show handles; 0 on an
-    // allocation failure tells it from a lock failure, which got a handle.
-
     [Event(EvtClipboardAllocFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Push,

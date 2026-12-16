@@ -12,8 +12,6 @@ public class TrayAnchorPinTests
 
     private static readonly (int Left, int Top, int Right, int Bottom) Icon = (-16, 1560, 80, 1608);
 
-    // Activation pushed the anchor onto the work area's edge and the menu
-    // opened 80 px away from the icon.
     [Fact]
     [Trait("Category", "regression")]
     public void AMoveOffTheIconIsPutBackOnIt()

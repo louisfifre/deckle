@@ -1,15 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The xunit.v3 / MTP harness comes from tests\Directory.Build.props. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Deckle.Mail.Sorting\Deckle.Mail.Sorting.csproj" />
-    <!-- The measure calls Claude through the provider list and the key a rewrite uses. -->
     <ProjectReference Include="..\..\src\Deckle.Llm.Rewrite\Deckle.Llm.Rewrite.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The synthetic mails and what a correct reading finds in them. -->
     <None Include="Corpus\**" CopyToOutputDirectory="PreserveNewest" />
-    <!-- A second set, never mixed with the first in a measure: see Corpus.cs. -->
     <None Include="HeldOut\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

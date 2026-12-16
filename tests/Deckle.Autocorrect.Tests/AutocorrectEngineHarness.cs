@@ -4,14 +4,6 @@ using Deckle.Input;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Shared rig for the AutocorrectEngine orchestration tests. Only the engine's
-// three OS-facing ports are substituted (keyboard host, surface prober, text
-// injector); the KeyDecoder and TypedWordTracker run for real, so a test drives
-// raw key events and exercises the genuine decode → track → decide → inject
-// chain — what actually happens at runtime, minus the desktop.
-//
-// Set Prober.Surface and Settings BEFORE Start(): Start seeds the surface and
-// reports its enrollment from the settings read then.
 internal sealed class AutocorrectEngineHarness : IDisposable
 {
     public readonly FakeKeyboardInputHost Host = new();
@@ -20,8 +12,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
     public readonly RecordingInjector Injector;
     public readonly TypedWordTracker Tracker = new();
     public readonly ICorrectionPolicy Policy;
-    // The default surface is a notepad process, so the harness enrolls it: the
-    // settings' own default enrolls no app.
     public AutocorrectSettings Settings = new() { Apps = { ["notepad"] = true } };
     public readonly AutocorrectEngine Engine;
 
@@ -32,8 +22,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
 
     public double TimeMs { get; set; }
 
-    // Counts character-key decode attempts (one per ToUnicode call) — lets a
-    // test prove the password gate cut BEFORE decoding, not merely before tracking.
     public int DecodeCharCount { get; private set; }
     public string VisibleText => Surface.Text;
 
@@ -51,9 +39,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
         Policy = policy ?? NeverCorrects;
         Injector = new RecordingInjector(Surface);
 
-        // Fake layout: a key produces whatever char Type() registered for its
-        // synthetic VK. Control/navigation keys are classified by the decoder
-        // structurally and never reach this.
         _decoder = new KeyDecoder((vk, _, _, buffer) =>
         {
             DecodeCharCount++;
@@ -75,8 +60,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
 
     public bool Start() => Engine.Start();
 
-    // ── Driving input ────────────────────────────────────────────────────
-
     public void Type(string text) => Type(text, interKeyMs: 0);
 
     public void Type(string text, int interKeyMs)
@@ -95,24 +78,24 @@ internal sealed class AutocorrectEngineHarness : IDisposable
     public void Backspace()
     {
         Surface.Backspace();
-        RaiseDown(0x08); // VK_BACK
+        RaiseDown(0x08);
     }
-    public void Enter() { Surface.Type('\n'); RaiseDown(0x0D); } // VK_RETURN
+    public void Enter() { Surface.Type('\n'); RaiseDown(0x0D); }
     public void ShiftEnter()
     {
         Surface.Type('\n');
-        RaiseTransition(0x10, isDown: true);  // VK_SHIFT
-        RaiseTransition(0x0D, isDown: true); // VK_RETURN
+        RaiseTransition(0x10, isDown: true);
+        RaiseTransition(0x0D, isDown: true);
         RaiseTransition(0x0D, isDown: false);
         RaiseTransition(0x10, isDown: false);
     }
-    public void Tab() { Surface.Type('\t'); RaiseDown(0x09); }   // VK_TAB
-    public void Escape() => RaiseDown(0x1B);                     // VK_ESCAPE
-    public void Delete() => RaiseDown(0x2E);                     // VK_DELETE
-    public void NavigateLeft() => RaiseDown(0x25);               // VK_LEFT
+    public void Tab() { Surface.Type('\t'); RaiseDown(0x09); }
+    public void Escape() => RaiseDown(0x1B);
+    public void Delete() => RaiseDown(0x2E);
+    public void NavigateLeft() => RaiseDown(0x25);
     public void ControlShortcut(char c)
     {
-        RaiseTransition(0x11, isDown: true); // VK_CONTROL
+        RaiseTransition(0x11, isDown: true);
         ushort vk = VkFor(c);
         _layout[vk] = c;
         RaiseTransition(vk, isDown: true);
@@ -127,7 +110,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
         Host.RaiseFocusChanged();
     }
 
-    /// <summary>Raises a key that carries the injected signature — the engine must ignore it.</summary>
     public void RaiseInjected(char c)
     {
         ushort vk = VkFor(c);
@@ -137,8 +119,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
             ExtraInfo: unchecked((uint)SendInputInterop.InjectionTag.ToInt64())));
     }
 
-    // A synthetic key from another producer is visible but must never join the
-    // modeled word/sentence. The engine should invalidate its state on receipt.
     public void RaiseForeignInjected(char c)
     {
         ushort vk = VkFor(c);
@@ -149,8 +129,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
             ExtraInfo: 0x12345678));
     }
 
-    // A real foreign autocorrect burst: the surface changes first, then Raw
-    // Input reports Backspace and VK_PACKET transitions with hDevice == 0.
     public void ForeignReplaceSuffix(string current, string target)
     {
         if (!Surface.ReplaceSuffix(current, target))
@@ -164,7 +142,7 @@ internal sealed class AutocorrectEngineHarness : IDisposable
         }
         foreach (char unit in plan.Text)
         {
-            RaiseForeignTransition(0xE7, unit, isDown: true); // VK_PACKET
+            RaiseForeignTransition(0xE7, unit, isDown: true);
             RaiseForeignTransition(0xE7, unit, isDown: false);
         }
     }
@@ -179,30 +157,24 @@ internal sealed class AutocorrectEngineHarness : IDisposable
     private void RaiseTransition(ushort vk, bool isDown) => Host.RaiseKey(new KeyboardKeyEvent(
         vk, ScanCode: 0, IsKeyDown: isDown, IsExtended: false, IsInjected: false, TimestampMs: TimeMs));
 
-    // Synthetic VK for a character. Letters/digits use their natural codes;
-    // boundary punctuation uses its OEM code; anything else (accented letters)
-    // uses the code point — all outside the control/navigation VK range the
-    // decoder intercepts before character translation.
     private static ushort VkFor(char c) => c switch
     {
         ' ' => 0x20,
         >= 'a' and <= 'z' => (ushort)('A' + (c - 'a')),
         >= 'A' and <= 'Z' => (ushort)c,
         >= '0' and <= '9' => (ushort)c,
-        '\'' => 0xDE, // VK_OEM_7
-        '-' => 0xBD,  // VK_OEM_MINUS
-        '.' or '…' => 0xBE, // VK_OEM_PERIOD
-        ',' => 0xBC,        // VK_OEM_COMMA
-        ';' or ':' => 0xBA, // VK_OEM_1
-        '?' => 0xBF,        // VK_OEM_2
-        '!' => 0x31,        // shifted 1 on the physical layout
-        '"' => 0xDE,        // shifted VK_OEM_7
-        '(' => 0x39,        // shifted 9
-        ')' => 0x30,        // shifted 0
-        _ => 0xE2,          // VK_OEM_102; fake layout supplies the character
+        '\'' => 0xDE,
+        '-' => 0xBD,
+        '.' or '…' => 0xBE,
+        ',' => 0xBC,
+        ';' or ':' => 0xBA,
+        '?' => 0xBF,
+        '!' => 0x31,
+        '"' => 0xDE,
+        '(' => 0x39,
+        ')' => 0x30,
+        _ => 0xE2,
     };
-
-    // ── Surface factories ────────────────────────────────────────────────
 
     public static FocusedSurface Editable(string process = "notepad") =>
         new(process, IsPassword: false, IsTextEditable: true);
@@ -217,8 +189,6 @@ internal sealed class AutocorrectEngineHarness : IDisposable
 
     public void Dispose() => Engine.Dispose();
 }
-
-// ── Port substitutes ─────────────────────────────────────────────────────
 
 internal sealed class FakeKeyboardInputHost : IKeyboardInputHost
 {

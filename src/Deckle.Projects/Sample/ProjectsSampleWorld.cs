@@ -2,9 +2,6 @@ using Deckle.FolderMap;
 
 namespace Deckle.Projects;
 
-// The names of the sample projects. Invented, except the product's own public
-// name: the mockups show the maintainer's real project names, and none of them
-// belongs in code, a fixture or a log.
 public static class SampleProjectNames
 {
     public const string Deckle = "deckle";
@@ -23,8 +20,6 @@ public static class SampleProjectNames
 
 public sealed record SampleProject(string Name, string Path, string? Category);
 
-// What the sample world built: where, which projects, whether git was there to
-// make the repositories. The walk reads projects by name from here.
 public sealed class ProjectsSample
 {
     internal ProjectsSample(string root, IReadOnlyList<SampleProject> projects, bool gitAvailable)
@@ -38,17 +33,10 @@ public sealed class ProjectsSample
 
     public IReadOnlyList<SampleProject> Projects { get; }
 
-    // False when git is not on the machine: the sample's projects are then
-    // plain folders, and the walk records the degraded readouts rather than
-    // failing the run.
     public bool GitAvailable { get; }
 
     public string PathOf(string name) => Projects.Single(p => p.Name == name).Path;
 
-    // Registers the sample in a store the way a person would have: the two
-    // categories in order, the projects in each, two without a category, and the
-    // actions pinned on the two projects that carry a script menu. Run on a
-    // fresh store (a self-check's own data root), never on the maintainer's.
     public void Populate(ProjectStore store)
     {
         ProjectCategory development = store.CreateCategory(SampleProjectNames.Development);
@@ -80,25 +68,10 @@ public sealed class ProjectsSample
     }
 }
 
-// Builds synthetic projects under a folder the caller owns (the self-check's
-// data root), never anything from the person's disk. Each is a real folder; the
-// ones that need it are real Git repositories made with the git command line,
-// with one commit, tags, and the uncommitted files a card counts. The mockups'
-// shapes are all here: a project with a main action, one with a version the
-// manifests contradict (the P2 shape: a tag and two manifests that disagree, and
-// no script menu), one with no tag, one that is not a repository.
-//
-//   Development   deckle, scripts-kit, home-server, ui-toolkit
-//   Leisure       voxel-mods, terrain-preview, city-mods
-//   no category   personal-site, tiny-notes
-//
-// Dates are fixed, so two runs photograph the same thing.
 public static class ProjectsSampleWorld
 {
     public const string FolderName = "sample-projects";
 
-    // The tokens the two projects with agent files read as (the mockups' P1 and
-    // P2): the text is padded until the map's own estimate gives exactly these.
     public const int DeckleAgentTokens = 1880;
     public const int VoxelModsAgentTokens = 1460;
 
@@ -153,8 +126,6 @@ public static class ProjectsSampleWorld
 
         Make(SampleProjectNames.PersonalSite, null, path =>
         {
-            // Not a repository: "Uncommitted" reads "Not a Git repository", and
-            // the manifest still gives its version.
             Write(path, "index.html", "<!doctype html><title>Sample</title>\n");
             Write(path, "package.json", SampleManifests.PackageJson("personal-site", "1.0.0"));
         });
@@ -170,8 +141,6 @@ public static class ProjectsSampleWorld
         return new ProjectsSample(root, projects, SampleGit.IsAvailable);
     }
 
-    // The project with a main action, two pinned actions, a remote, three
-    // uncommitted files and the estimate of P1.
     private static void BuildDeckle(string path)
     {
         Write(path, "README.md", "# Deckle sample\n\nA sample project.\n");
@@ -192,14 +161,11 @@ public static class ProjectsSampleWorld
         if (!SampleGit.IsAvailable) return;
         SampleGit.Run(path, "remote", "add", "origin", "https://github.com/sample/deckle.git");
 
-        // One modified and two untracked: "3 uncommitted".
         Write(path, "README.md", "# Deckle sample\n\nA sample project, edited.\n");
         Write(path, "scratch.txt", "x\n");
         Write(path, "draft.md", "x\n");
     }
 
-    // The P2 shape: a tag without a "v" that two manifests disagree with, nothing
-    // uncommitted, no script menu.
     private static void BuildVoxelMods(string path)
     {
         Write(path, "README.md", "# Voxel mods\n\nSample mods.\n");
@@ -212,11 +178,6 @@ public static class ProjectsSampleWorld
         SampleGit.InitializeAndCommit(path, "0.31.0", "0.32.0");
     }
 
-    // Grows AGENTS.md until the map's own estimate of what an agent reads at the
-    // start of a session gives exactly the target: the same count the page shows,
-    // measured by the code the page uses. Each pass adds or removes the characters
-    // the missing tokens stand for (four a token) and measures again, so whatever
-    // the map counts twice or not at all, the loop settles on the target.
     private static void PadAgentContext(string root, int targetTokens)
     {
         string path = Path.Combine(root, "AGENTS.md");
@@ -239,7 +200,6 @@ public static class ProjectsSampleWorld
         }
     }
 
-    // Text of exactly this many characters, a line break every 80.
     private static string Filler(int length)
     {
         const string sentence = "Keep the context short and the rules few. ";
@@ -255,8 +215,6 @@ public static class ProjectsSampleWorld
         File.WriteAllText(path, content.ReplaceLineEndings("\n"));
     }
 
-    // A git repository's objects are read-only files: clear the attribute before
-    // deleting, as a plain recursive delete would stop on them.
     private static void DeleteTree(string root)
     {
         if (!Directory.Exists(root)) return;

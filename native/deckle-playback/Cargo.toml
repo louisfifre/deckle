@@ -6,6 +6,4 @@ license = "GPL-3.0-or-later"
 description = "Deckle's playback core: from a media file to the samples and frames it carries."
 publish = false
 
-# No dependency, on purpose: every format this crate reads is read by code
-# written here, so that each step from the file to the output can be followed.
 [dependencies]

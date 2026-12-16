@@ -18,8 +18,6 @@ function Assert-Equal($Expected, $Actual, [string]$Case) {
     if ($Expected -cne $Actual) { throw "${Case}: expected '$Expected', got '$Actual'" }
 }
 
-# Each app names the project that exists in the repository and the exe its
-# csproj builds.
 foreach ($app in Get-StandaloneAppNames) {
     $release = Get-StandaloneAppRelease -App $app -RepoRoot $RepoRoot -Version '0.149.1'
     if (-not (Test-Path -LiteralPath $release.Csproj)) { throw "$app names a missing project: $($release.Csproj)" }
@@ -29,8 +27,6 @@ foreach ($app in Get-StandaloneAppNames) {
     Assert-Equal "$app-v0.149.1" $release.Tag "$app tag"
     Assert-Equal "$assembly-v0.149.1.zip" $release.ZipName "$app archive"
     Assert-Equal "$assembly-v0.149.1.zip.sha256" $release.ShaName "$app checksum"
-    # Deckle's installer and updater read only exact vX.Y.Z releases: an app's
-    # tag must never take that form.
     if ($release.Tag -cmatch '^v\d+\.\d+\.\d+$') { throw "$app tag $($release.Tag) would be read as a Deckle release" }
 }
 Assert-Equal 'folders mail' ((Get-StandaloneAppNames) -join ' ') 'the standalone apps'
@@ -39,13 +35,11 @@ Assert-Throws { Get-StandaloneAppRelease -App 'projects' -RepoRoot $RepoRoot -Ve
 Assert-Throws { Get-StandaloneAppRelease -App 'deckle' -RepoRoot $RepoRoot -Version '0.149.1' } 'not ''deckle'''
 Assert-Throws { Get-StandaloneAppRelease -App 'folders' -RepoRoot $RepoRoot -Version 'v0.149.1' } 'MAJOR.MINOR.PATCH'
 
-# The publish is self-contained and lands in the asked folder.
 $publishArgs = Get-StandaloneAppPublishArguments -PublishDir 'C:\Code\out\publish'
 foreach ($expected in '/t:Publish', '/p:_IsPublishing=true', '/p:SelfContained=true', '/p:RuntimeIdentifierOverride=win-x64', '/p:PublishDir=C:\Code\out\publish\') {
     if ($publishArgs -cnotcontains $expected) { throw "publish arguments lack $expected" }
 }
 
-# The upload is a draft, and nothing in it makes a release public or Latest.
 $release = Get-StandaloneAppRelease -App 'mail' -RepoRoot $RepoRoot -Version '0.149.1'
 $ghArgs = Get-StandaloneAppDraftArguments -Release $release -OwnerRepo 'owner/deckle' -HeadSha ('a' * 40) -ZipPath 'z.zip' -ShaPath 'z.zip.sha256' -NotesPath 'n.md'
 Assert-Equal 'release create mail-v0.149.1 z.zip z.zip.sha256' ($ghArgs[0..4] -join ' ') 'the upload creates the app release with its two assets'

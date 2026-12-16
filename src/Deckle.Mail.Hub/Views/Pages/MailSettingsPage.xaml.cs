@@ -57,7 +57,6 @@ public sealed partial class MailSettingsPage : Page
         AnytypeStatus.Show(_session.IsAnytypeConnected ? ConnectionState.Connected : ConnectionState.NotConnected);
     }
 
-    // The name is the header; the address and the number of aliases under it.
     private static string Describe(Mailbox mailbox)
     {
         string aliases = mailbox.Aliases.Count switch

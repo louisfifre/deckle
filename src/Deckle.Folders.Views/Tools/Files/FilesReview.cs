@@ -3,23 +3,14 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// What the self-check drives to photograph the file tool in its displays.
-// The step takes the path a click on a display button takes. The view is
-// found in the window's tree, so the window itself needs no hook for one tool.
 public static class FilesReview
 {
-    // Returns once the next layout has realized the display's containers and
-    // their icons have been asked for.
     public static async Task ShowDisplayAsync(Window window, FileListDisplay display)
     {
         Find(window).ShowDisplay(display);
         await Task.Delay(300);
     }
 
-    // Sets the sort and the grouping through the handlers the bar's menus call,
-    // then requires the first file to be that one and the section headers to
-    // be these, with their counts. Throws otherwise, so the image of the
-    // grouped list fails.
     public static async Task SortAndGroupAsync(
         FoldersWindow window, FileSortKey sort, bool descending, FileGrouping group, string firstName, params string[] headers)
     {
@@ -35,9 +26,6 @@ public static class FilesReview
             throw new InvalidOperationException(problem);
     }
 
-    // Groups by a Labels property (by name: Tags, or one of the person's own)
-    // through the handler the Group menu's item calls, and requires the Group
-    // menu to offer it and the section headers to be these, with their counts.
     public static async Task GroupByPropertyAsync(FoldersWindow window, string property, params string[] headers)
     {
         if (!window.GroupPropertiesForReview.Contains(property))
@@ -50,8 +38,6 @@ public static class FilesReview
                 $"Grouped by {property}, the sections are [{string.Join(" | ", held)}], not [{string.Join(" | ", headers)}].");
     }
 
-    // Ticks or unticks a label under a property of the Filter through the
-    // handler its toggle calls, and requires the rows to be as many as `rows`.
     public static async Task FilterByLabelAsync(FoldersWindow window, string property, string label, bool shown, int rows)
     {
         if (!window.FilterLabelsForReview.Any(p => p.Property == property && p.Labels.Any(l => l.Label == label)))
@@ -65,9 +51,6 @@ public static class FilesReview
         FoldersToolCatalog.ItemProperties.LabelsProperties().FirstOrDefault(p => p.Name == name)?.Id
         ?? throw new InvalidOperationException($"There is no Labels property named {name}.");
 
-    // The row of that name with its two actions shown, as the pointer over it
-    // shows them; nothing is pressed. Throws when the row is not on screen,
-    // so the image that should show it fails.
     public static async Task ShowRowActionsAsync(Window window, string name)
     {
         if (!Find(window).ShowRowActionsForReview(name))
@@ -77,33 +60,22 @@ public static class FilesReview
 
     public static void HideRowActions(Window window) => Find(window).HideRowActionsForReview();
 
-    // How far the button of three dots of that row stands from the right edge
-    // of its container, and the padding the container keeps there, in the
-    // display shown. Throws when the row or its button is not on screen.
     public static (double Gap, double Padding) RowMenuGap(Window window, string name) =>
         Find(window).RowMenuGapForReview(name)
         ?? throw new InvalidOperationException($"The row {name} has no button of three dots on screen in the file tool.");
 
-    // The keys of the menu of that file's row, top to bottom (the same keys
-    // the map's menus are compared with). Throws when it is not in the folder.
     public static IReadOnlyList<string> MenuKeys(Window window, string name) =>
         Find(window).MenuKeysForReview(name)
         ?? throw new InvalidOperationException($"The row {name} is not in the file tool's folder.");
 
-    // A launcher that only records, in place of Windows': what Open and Show in
-    // File Explorer ask of it never leaves the app.
     public static void UseLauncher(Window window, IFileLauncher launcher) => Find(window).LauncherForReview = launcher;
 
-    // The menu entry of that key (as MenuKeys names them) on that row, run as
-    // a click on it runs it. Throws when the row or the entry is absent.
     public static void InvokeMenu(Window window, string name, string key)
     {
         if (!Find(window).InvokeMenuForReview(name, key))
             throw new InvalidOperationException($"The menu of {name} in the file tool has no entry {key}.");
     }
 
-    // K, X, U or Enter pressed with the rows selected, as the keyboard sends
-    // it to the list. Throws when the list does not take the key.
     public static async Task PressKeyAsync(Window window, char key)
     {
         Windows.System.VirtualKey pressed = key switch
@@ -119,18 +91,10 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
-    // The names of the rows selected in the file tool now, in the list's order.
     public static IReadOnlyList<string> SelectedNames(Window window) => Find(window).SelectedNamesForReview;
 
-    // The Delete key on that one row, selected alone, as the keyboard sends it
-    // to the list: the row leaves the list, its file goes to the Recycle Bin
-    // with no question. Throws when it does not.
     public static Task PressDeleteAsync(Window window, string name) => Find(window).PressDeleteForReviewAsync(name);
 
-    // Marks that file as the menu's Keep, Delete or Clear mark does, then
-    // requires its row, in the shown display, to show the word of that mark
-    // beside its sign (none for FileMark.None) and its accessible name to say
-    // it. Throws when it does not, so the image of the marked row fails.
     public static async Task MarkAsync(Window window, string name, FileMark mark)
     {
         FilesView view = Find(window);
@@ -141,9 +105,6 @@ public static class FilesReview
             throw new InvalidOperationException(problem);
     }
 
-    // Requires the item's row to show the word of that mark (none for
-    // FileMark.None) once the store has been read again: a mark given in the
-    // Details pane reaches the row. Throws with what is wrong.
     public static async Task RequireMarkWordAsync(Window window, string name, FileMark mark)
     {
         FilesView view = Find(window);
@@ -157,8 +118,6 @@ public static class FilesReview
         throw new InvalidOperationException(problem);
     }
 
-    // Several items selected as Ctrl+click on each selects them, with the
-    // panel of the group. Throws when one is not in the folder.
     public static async Task SelectAsync(Window window, params string[] names)
     {
         if (!Find(window).SelectForReview(names))
@@ -166,11 +125,6 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
-    // One plain click on that item with Windows' click mode forced to single,
-    // through the handler a click takes. Throws when the item is not on
-    // screen, or when the window is not in a folder of that name afterwards,
-    // so the folder did not open. The window stays in that folder: the walk
-    // goes back itself.
     public static async Task SingleClickOpensAsync(FoldersWindow window, string name)
     {
         FilesView view = Find(window);
@@ -189,15 +143,10 @@ public static class FilesReview
             throw new InvalidOperationException($"One click on {name} did not open it.");
     }
 
-    // "Rename by date taken…" on those photos through the menu's handler: the
-    // dialog's lines as it drew them, the dialog then cancelled so nothing
-    // moves. Throws when the dialog did not open.
     public static async Task<IReadOnlyList<(string Current, string New)>> RenameByDateAsync(Window window, params string[] names) =>
         await Find(window).RenameByDateForReviewAsync(names, TimeSpan.FromSeconds(10))
             ?? throw new InvalidOperationException("The dialog of Rename by date taken did not open in the file tool.");
 
-    // A click on the empty part of the list, which clears the selection, as
-    // in File Explorer. Throws when nothing was selected or something stays.
     public static async Task TapEmptyAsync(Window window)
     {
         if (!Find(window).TapEmptyForReview())
@@ -205,8 +154,6 @@ public static class FilesReview
         await Task.Delay(200);
     }
 
-    // Throws when the tool holds a number of rows other than this one: after
-    // entering a folder it must hold that folder's rows, not the folder left.
     public static void RequireRowCount(Window window, int count)
     {
         int held = Find(window).RowCountForReview;
@@ -214,9 +161,6 @@ public static class FilesReview
             throw new InvalidOperationException($"The file tool holds {held} rows after entering a folder with {count}.");
     }
 
-    // Throws when the name of that item, on screen in the shown display, has
-    // no tooltip with its full text, so the image of a long name fails
-    // without one: a tooltip is a popup, which no image keeps open.
     public static async Task RequireNameToolTipAsync(Window window, string name)
     {
         await Task.Delay(200);
@@ -224,10 +168,6 @@ public static class FilesReview
             throw new InvalidOperationException(problem);
     }
 
-    // Waits until the tile of each item, on screen in the gallery, shows the
-    // preview of its content: a picture for a PDF, its text for a Markdown
-    // file. Throws after a few seconds with the items still without one, so
-    // the image of the previews fails rather than shows icons.
     public static async Task RequirePreviewsAsync(Window window, params string[] names)
     {
         FilesView view = Find(window);
@@ -240,8 +180,6 @@ public static class FilesReview
             $"No preview on the gallery tile of {string.Join(", ", view.MissingPreviewsForReview(names))}.");
     }
 
-    // Requires the file tool's row of that folder to show a size (one the
-    // sizes tool measured in this session) when `known`, a blank one when not.
     public static void RequireFolderSize(Window window, string name, bool known)
     {
         string? size = Find(window).SizeTextForReview(name);
@@ -250,8 +188,6 @@ public static class FilesReview
         if (!known && size.Length != 0) throw new InvalidOperationException($"The file tool shows a size ({size}) for {name}, which was never measured.");
     }
 
-    // Requires the gallery tile of this code file to show the beginning of its
-    // text, in a monospace font, with the text starting as given.
     public static void RequireCodePreview(Window window, string name, string startsWith)
     {
         (string Text, bool Monospace)? preview = Find(window).TextPreviewForReview(name);
@@ -261,8 +197,6 @@ public static class FilesReview
         if (!preview.Value.Monospace) throw new InvalidOperationException($"The text of the tile of {name} is not in a monospace font.");
     }
 
-    // Waits until the large row of each item shows its picture in place of the
-    // icon. Throws after a few seconds with the items still without one.
     public static async Task RequireLargePicturesAsync(Window window, params string[] names)
     {
         FilesView view = Find(window);
@@ -275,10 +209,6 @@ public static class FilesReview
             $"No picture on the large row of {string.Join(", ", view.MissingLargePicturesForReview(names))}.");
     }
 
-    // Ticks or unticks the gallery's Hide extensions through the handler the
-    // bar's View menu toggle calls, then requires the tile of each name to
-    // draw the name with or without its extension, as asked, and the toggle to
-    // be offered and ticked as set.
     public static async Task ChooseHideExtensionsAsync(FoldersWindow window, bool hide, params string[] names)
     {
         if (!window.HideExtensionsMenuShownForReview)
@@ -297,17 +227,12 @@ public static class FilesReview
         }
     }
 
-    // Requires the Hide extensions toggle not to be offered (any view but the gallery).
     public static void RequireNoHideExtensionsToggle(FoldersWindow window)
     {
         if (window.HideExtensionsMenuShownForReview)
             throw new InvalidOperationException("The Hide extensions toggle is offered outside the gallery.");
     }
 
-    // Waits until the details panel of the file selected holds its size, date
-    // and place and then its header, in that order and nothing else: the header
-    // is read off the UI thread and joins the panel when it is read. Throws
-    // after a few seconds with the sections the panel holds.
     public static async Task RequireHeaderAfterDetailsAsync(FoldersWindow window)
     {
         string[] expected = [FoldersText.Get("Details_Section"), FoldersText.Get("Map_Header_Section")];
@@ -322,11 +247,6 @@ public static class FilesReview
             $"The details of a Markdown file hold [{string.Join(", ", held)}] instead of [{string.Join(", ", expected)}].");
     }
 
-    // ── The properties the list and the large rows show ──────────────────
-
-    // Ticks or unticks a property of the list's headings menu through the
-    // handler its toggles call, then requires the headings, as the header
-    // draws them, to be Name and the names of these properties, in order.
     public static async Task ChooseListPropertyAsync(Window window, string id, bool shown, params string[] headings)
     {
         FilesView view = Find(window);
@@ -347,8 +267,6 @@ public static class FilesReview
                 $"The headings are [{string.Join(" | ", view.HeadingsForReview)}], not [{string.Join(" | ", expected)}].");
     }
 
-    // Requires the row of that name, on screen in the list, to show in its
-    // cells the text of the property: not empty and the row's own.
     public static async Task RequireCellAsync(Window window, string name, string id)
     {
         FilesView view = Find(window);
@@ -361,8 +279,6 @@ public static class FilesReview
                 $"The cells of {name} are [{string.Join(" | ", cells)}], without \"{value}\" of {ListColumn.NameOf(id)}.");
     }
 
-    // The headings' menu lists every property as a toggle, Name ticked and
-    // out of reach, the others ticked as the list shows them.
     public static void RequireColumnsMenu(Window window, params string[] ticked)
     {
         var menu = Find(window).ColumnsMenuForReview;
@@ -377,8 +293,6 @@ public static class FilesReview
             throw new InvalidOperationException($"The headings' menu ticks [{string.Join(" | ", shown)}], not [{string.Join(" | ", wanted)}].");
     }
 
-    // Requires the choice of a view that the file holds to be the one shown:
-    // a new reading of the file gives the same ids.
     public static void RequireChoiceSaved(PropertyView view)
     {
         string folder = System.IO.Path.GetDirectoryName(FoldersToolCatalog.ViewProperties.FilePath)!;
@@ -388,7 +302,6 @@ public static class FilesReview
             throw new InvalidOperationException($"The file holds [{string.Join(", ", saved)}] for {view}, not [{string.Join(", ", held)}].");
     }
 
-    // Requires the file to hold the Hide extensions choice that is shown.
     public static void RequireHideExtensionsSaved()
     {
         string folder = System.IO.Path.GetDirectoryName(FoldersToolCatalog.ViewProperties.FilePath)!;
@@ -396,16 +309,12 @@ public static class FilesReview
             throw new InvalidOperationException("The file does not hold the Hide extensions choice that is shown.");
     }
 
-    // Ticks or unticks a property of the bar's View > Properties submenu,
-    // through the handler its toggles call.
     public static async Task ChooseLargeRowsPropertyAsync(FoldersWindow window, string id, bool shown)
     {
         window.ChooseLargeRowsPropertyForReview(id, shown);
         await Task.Delay(300);
     }
 
-    // Requires the submenu to be offered only while Large rows is the view,
-    // to list every property and to tick these.
     public static void RequireLargeRowsMenu(FoldersWindow window, bool offered, params string[] ticked)
     {
         if (window.LargeRowsPropertiesMenuShownForReview != offered)
@@ -421,9 +330,6 @@ public static class FilesReview
             throw new InvalidOperationException($"The Properties submenu ticks [{string.Join(" | ", shown)}], not [{string.Join(" | ", wanted)}].");
     }
 
-    // Requires the large rows' row of that name to draw under its name the
-    // chosen properties' values that it has, joined by " · ", on one line
-    // that never wraps and is cut by an ellipsis.
     public static async Task RequireLargeRowsLineAsync(Window window, string name, params string[] ids)
     {
         FilesView view = Find(window);
@@ -440,12 +346,8 @@ public static class FilesReview
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IFoldersToolHost, TaskCompletionSource> Gates = new();
 
-    // The gate the next listing of the file tool in this window waits at, or
-    // null: in the app nothing ever sets one.
     internal static Task? GateFor(IFoldersToolHost host) => Gates.TryGetValue(host, out TaskCompletionSource? gate) ? gate.Task : null;
 
-    // From now on, the file tool's next folder reads wait after the disk was
-    // asked, until ReleaseReading, so a read can be seen while it lasts.
     public static void HoldReading(FoldersWindow window) => Gates.AddOrUpdate(window, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 
     public static void ReleaseReading(FoldersWindow window)
@@ -454,9 +356,6 @@ public static class FilesReview
         Gates.Remove(window);
     }
 
-    // Null when grey shapes stand in the file tool in the layout of the
-    // display shown, as many as it draws, and the folder's rows are not there;
-    // otherwise what is wrong, for the step to fail with.
     public static string? CheckReadingShownForReview(Window window)
     {
         FilesView view = Find(window);
@@ -467,7 +366,6 @@ public static class FilesReview
         return view.RowNamesForReview.Count == 0 ? null : "The old rows are still up under the grey shapes.";
     }
 
-    // Null when no grey shape stands in the file tool any more.
     public static string? CheckReadingGoneForReview(Window window) =>
         Find(window).ReadingForReview.IsShown ? "The grey shapes are still up after the rows arrived." : null;
 
@@ -478,8 +376,6 @@ public static class FilesReview
     {
         if (element is null) return null;
         if (element is FilesView view) return view;
-        // A view just placed in the window's centre is its ContentPresenter's
-        // content before the next layout makes it a visual child.
         if (element is Microsoft.UI.Xaml.Controls.ContentPresenter { Content: FilesView placed }) return placed;
         int count = VisualTreeHelper.GetChildrenCount(element);
         for (int i = 0; i < count; i++)

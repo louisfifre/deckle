@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The preview scan is lasting work of its own: its start and its end travel
-// in the log with one work_id, and an end is written only for a scan that
-// started. The capture itself needs a display, so the scan's start is not
-// exercised here.
 [Trait("Category", "observability")]
 public sealed class AmbientPreviewScanLogTests
 {

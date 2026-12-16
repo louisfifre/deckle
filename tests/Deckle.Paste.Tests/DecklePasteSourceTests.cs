@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The provider says how each paste ended, never what was pasted nor where.
-// Each test subscribes its own listener on the provider singleton, so every
-// suite that emits on it shares this collection.
 [Collection(PasteProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class DecklePasteSourceTests
@@ -96,7 +93,6 @@ public sealed class DecklePasteSourceTests
         Assert.Equal(EventLevel.Warning, ev.Level);
     }
 
-    // A paste that stopped in the window, before the saver, left no event.
     [Fact]
     [Trait("Category", "regression")]
     public void AnUnreadableClipboardIsOneWarningWithTheErrorTypeAndCode()
@@ -127,8 +123,6 @@ public sealed class DecklePasteSourceTests
         Assert.Equal("NothingToSave", ev.Payload?[0]);
     }
 
-    // A folder picker that did not open left the click without effect and
-    // the log without a trace.
     [Fact]
     [Trait("Category", "regression")]
     public void AFolderPickerThatDidNotOpenIsOneWarning()

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The chosen folder persists in the data directory and survives a missing or
-// broken file.
 [Collection(PasteProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PasteFolderStoreTests
@@ -89,8 +87,6 @@ public sealed class PasteFolderStoreTests
         Assert.True(new PasteFolderStore(scratch.Folder("data")).SetFolder(scratch.Folder("A")));
     }
 
-    // The window caught an exception SetFolder never let out, so a choice
-    // that would not survive a restart looked saved.
     [Fact]
     [Trait("Category", "regression")]
     public void AStoreThatCannotBeRememberedStillTellsTheCallerSo()

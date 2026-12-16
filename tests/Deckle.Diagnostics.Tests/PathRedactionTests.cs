@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The registered roots are process-wide, so the tests that add one run one after
-// the other and forget it when they end.
 [Collection(PathRedactionCollection.Name)]
 [Trait("Category", "unit")]
 public sealed class PathRedactionTests : IDisposable

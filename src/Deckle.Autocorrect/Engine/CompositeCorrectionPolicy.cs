@@ -1,7 +1,5 @@
 namespace Deckle.Autocorrect;
 
-// The first decision wins, so order is precedence. AutocorrectPolicySet owns the
-// production order.
 public sealed class CompositeCorrectionPolicy : ICorrectionPolicy
 {
     private readonly ICorrectionPolicy[] _policies;

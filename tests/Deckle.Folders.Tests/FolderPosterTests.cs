@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The poster of a folder: the file folder.jpg, whatever the case of its name,
-// directly in the folder and nowhere deeper.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class FolderPosterTests

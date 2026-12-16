@@ -3,20 +3,8 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// The destructive tools the base catalog withholds, mounted only on the client
-// surfaces that opt in (McpClients). Every other surface is served none of
-// these.
-//
-// Same validation discipline as ToolCatalog: a handler throw becomes an
-// isError:true result the model can read and self-correct on.
 public static class ManagementToolCatalog
 {
-    // Appended to the host's instructions when this catalog is mounted, so a
-    // consumer (and a small model) learns when the bin is the right gesture and
-    // the two-step delete contract up front. The chat OK is a rule of conduct the
-    // server cannot check; the toast and the refusals are what it enforces.
-    // delete bins any object, so its safety is a confirmation that says what is
-    // binned: the preview and the toast both state the links the bin would empty.
     public const string Instructions =
         "Management tools are mounted. archive and delete answer two different wishes. "
         + "archive ticks « Archivé »: the object had a life and should only stop showing; it is the normal gesture. "
@@ -46,8 +34,6 @@ public static class ManagementToolCatalog
                 ToolExecutionContract.DestructiveVerifiable),
         };
     }
-
-    // ── Schema + argument helpers (local copies, as in the other catalogs) ────
 
     static JsonObject Schema(IReadOnlyList<(string Name, JsonObject Schema)>? required = null,
                              IReadOnlyList<(string Name, JsonObject Schema)>? optional = null)

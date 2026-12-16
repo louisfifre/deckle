@@ -31,7 +31,6 @@ $official = { param($Executable) 'anytype-cli v0.5.4 (2026-11-17 21:14:00)' }
 
 $root = Join-Path ([IO.Path]::GetTempPath()) "deckle-anytype-backend-$([guid]::NewGuid())"
 try {
-    # The pin is read from the app's own source, the one the deploy reads.
     $real = Get-AnytypeBackendPin -SourceText (Get-Content -Raw -LiteralPath (Join-Path $Repo 'src\Deckle.Anytype\Backend\BackendInstallation.cs'))
     if ($real.Version -notmatch '^\d+\.\d+\.\d+$' -or $real.Sha256 -notmatch '^[0-9a-f]{64}$' -or $real.SizeBytes -le 0) {
         throw 'The pin of BackendInstallation.cs was not parsed'
@@ -47,7 +46,6 @@ public static BackendBundle CurrentBundle { get; } = new(
     if ($pin.Version -cne '9.8.7' -or $pin.SizeBytes -ne 50396862) { throw 'The pin fields were not parsed' }
     Assert-Throws { Get-AnytypeBackendPin -SourceText 'class Empty {}' } 'CurrentBundle declaration not found'
 
-    # Each state the deploy summary names.
     $cases = @(
         @{ Name = 'aligned'; Versions = @('0.5.4'); Active = '0.5.4' }
         @{ Name = 'staged';  Versions = @('0.5.0', '0.5.4'); Active = '0.5.0' }
@@ -59,13 +57,11 @@ public static BackendBundle CurrentBundle { get; } = new(
         $provider = New-Provider (Join-Path $root "status-$($case.Name)") $case.Versions $case.Active
         $status = Get-AnytypeBackendPinStatus -PinnedVersion '0.5.4' -ProviderDirectory $provider
         if ($status.State -cne $case.Name) { throw "Expected state $($case.Name), got $($status.State): $($status.Line)" }
-        # The line names the switch script; that script must exist where it says.
         foreach ($named in [regex]::Matches($status.Line, 'scripts/[\w/-]+\.ps1')) {
             if (-not (Test-Path -LiteralPath (Join-Path $Repo $named.Value))) { throw "The status line names a missing script: $($named.Value)" }
         }
     }
 
-    # A preview writes nothing, even with every blocker running.
     $switchRoot = Join-Path $root 'switch'
     $provider = New-Provider $switchRoot @('0.5.0', '0.5.4') '0.5.0'
     $data = Join-Path $switchRoot 'anytype\data'
@@ -85,11 +81,9 @@ public static BackendBundle CurrentBundle { get; } = new(
     if ((Get-Content -Raw -LiteralPath (Join-Path $provider 'active.json')) -cne $activeBefore) { throw 'The preview wrote active.json' }
     if (Test-Path -LiteralPath "$data.backup-test") { throw 'The preview copied the data' }
 
-    # A running blocker refuses the switch before anything is copied.
     Assert-Throws { Invoke-AnytypeBackendSwitch @arguments -Blockers $blockers -Apply } 'Still running: bot PID 1'
     if (Test-Path -LiteralPath "$data.backup-test") { throw 'A refused switch copied the data' }
 
-    # An executable that is not the version asked for is refused.
     $wrongBuild = $arguments.Clone()
     $wrongBuild.ReadVersion = { param($Executable) 'anytype-cli v0.5.0-dirty (deckle)' }
     Assert-Throws { Invoke-AnytypeBackendSwitch @wrongBuild -Apply } 'not anytype-cli v0.5.4'

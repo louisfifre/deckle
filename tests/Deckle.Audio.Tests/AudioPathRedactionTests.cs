@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// The settings load line quotes the file it read, which sits in the profile.
 [Collection("Audio operational observability")]
 [Trait("Category", "observability")]
 public sealed class AudioPathRedactionTests

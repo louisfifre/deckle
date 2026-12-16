@@ -4,23 +4,12 @@ using Deckle.Mail.Sorting.Reading;
 
 namespace Deckle.Mail.Sorting.Extraction;
 
-/// <summary>The words sent to the model to sort one mail. Every value of the user text passes through the masker.</summary>
 internal static class SortingPrompt
 {
-    /// <summary>How much of the text the model reads.</summary>
     public const int TextLimit = 6000;
 
-    // The reply is about 150 tokens; the cap leaves room for the model's own
-    // thinking (Claude counts it in max_tokens) and stops a runaway answer. A
-    // reply cut short is unparsable and its mail waits in Triage, never set aside.
     public const int MaxReplyTokens = 2048;
 
-    // The reply System asks for, as a schema the provider enforces where it can.
-    // Every property is required and none is added: the structured-output
-    // subset of the providers takes nothing looser. A value that may be null
-    // is an anyOf with {"type": "null"}: the Claude API refuses an enum under a
-    // type list such as ["string", "null"]. MailFacts.Parse still validates,
-    // for a provider that drops the schema.
     public const string ResponseSchema = """
         {
           "type": "object",
@@ -93,8 +82,6 @@ internal static class SortingPrompt
         {"asks":"no","changes_something":false,"set_aside_reason":"newsletter","title":"Weekly digest of the example.com garden club","deadline":null,"matter_numbers":[]}
         """;
 
-    /// <param name="maskedText">The text of the mail, already masked.</param>
-    /// <param name="masker">Masks every other value of the user text: sender, recipient, subject.</param>
     public static string UserText(ReadMail mail, string maskedText, Masker masker)
     {
         ArgumentNullException.ThrowIfNull(mail);
@@ -110,8 +97,6 @@ internal static class SortingPrompt
         var text = new StringBuilder();
         text.Append("Received: ").Append(received).Append('\n');
         text.Append("From: ").Append(masker.Mask(sender)).Append('\n');
-        // The addressees as written: a request to someone else, with the owner
-        // in copy, is not the owner's. A mail with no To (Bcc) shows where it was delivered.
         var to = mail.To.Count > 0 ? string.Join(", ", mail.To) : envelope.DeliveredTo;
         text.Append("To: ").Append(masker.Mask(to)).Append('\n');
         if (mail.Cc.Count > 0)

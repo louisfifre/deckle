@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Setup.Tests;
 
-// What the wizard installs for the Transcription module: the Parakeet speech
-// model and the Silero voice-detection model, nothing native and no choice of
-// model. Nothing here downloads.
 [Trait("Category", "integration")]
 public sealed class InstallPlanTests : IDisposable
 {
@@ -18,7 +15,6 @@ public sealed class InstallPlanTests : IDisposable
         try { Directory.Delete(_folder, recursive: true); } catch { }
     }
 
-    // Install mode: the plan then reads no settings, so the machine's own do not leak into the test.
     private SetupContext ContextWith(params string[] modules) => new()
     {
         InstallMode = true,
@@ -62,7 +58,6 @@ public sealed class InstallPlanTests : IDisposable
         InstallItem item = InstallPlan.ParakeetModelItem(_folder, Fp32);
         Assert.False(item.IsInstalled());
 
-        // Every file the loader opens, but not at the pinned size: a download cut short.
         var files = new ParakeetModelFiles(_folder);
         foreach (string path in files.RequiredFor(Fp32))
         {

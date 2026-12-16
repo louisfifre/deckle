@@ -5,38 +5,7 @@ using Deckle.Browser.Views;
 
 namespace Deckle.Browser.App;
 
-// The race between a page and the cosmetic script, on a local page only. The
-// engine in force holds the rule 127.0.0.1##.walk-ad (AdblockWalk.LocalRule).
-//
-// The page is not served from the mapped host browser.test: a request to a
-// host mapped by SetVirtualHostNameToFolderMapping never reaches
-// WebResourceRequested, so the window could not hold the document there, as it
-// does for a real site. The walk starts a minimal HTTP server on the loopback
-// address (TcpListener, port 0: the system picks a free port; HTTPS-first
-// exempts loopback), so the page loads as a real site's would.
-//
-// race.html has a block of class walk-ad and, right after it, a script that
-// records whether the block was already hidden when that first script ran. The
-// page is loaded 20 times, each with its own query: the odd loads by the shell
-// (NavigateAsync, as the address field does), the even ones by the page itself
-// (location.href set from a script). The link a person follows is a navigation
-// started by the page; no pointer is used here, so the link is followed by
-// script, which reaches the same navigation. A load whose first script saw the
-// block still shown is a load whose document was created before the browser
-// process had the cosmetic script: a miss, and a failure.
-//
-// The same loads pin that the document's request is never held for the script
-// (a regression: a hold of up to 500 ms waited for a script add that itself
-// waited for the request, on every page with cosmetic rules). On the loopback
-// server the first byte comes in a few milliseconds; a load whose first byte
-// (Navigation Timing's responseStart) comes 250 ms or more after its start fails.
-//
-// Then a page the browser keeps in its cache (cached.html, max-age an hour) is
-// loaded once, and 10 times more, each from about:blank, as a new tab opens it:
-// such a document is created before the script added at its navigation's start
-// is in place (a regression: on those loads the hiding never came). A load
-// passes when the block is hidden within a second of the page's load, as a person sees it;
-// whether it was already hidden at the page's first script is noted, not judged.
+// WebView2 requests to a host mapped by SetVirtualHostNameToFolderMapping never reach WebResourceRequested
 internal static class CosmeticRaceWalk
 {
     private const int Loads = 20;
@@ -129,7 +98,6 @@ internal static class CosmeticRaceWalk
         {
             await browser.NavigateAsync(new Uri("about:blank"));
             bool ready = await browser.NavigateAsync(page);
-            // The shell's own run of the script comes a few milliseconds after the load on so small a page.
             string after = "false";
             var waited = System.Diagnostics.Stopwatch.StartNew();
             while (waited.ElapsedMilliseconds < HiddenWithinMs

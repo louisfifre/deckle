@@ -6,32 +6,10 @@ using Deckle.Localization;
 
 namespace Deckle.Catalog;
 
-// ─── ConsentService ────────────────────────────────────────────────────────
-//
-// The one consent dialog. Every opt-in that starts a recording of the person's
-// data (text corpus, audio, typed text, traces, telemetry) asks through here,
-// so the rules of a consent live in one place:
-//
-//   * the shape is fixed: an intro, then "What is recorded", "Where it is
-//     stored", "How to stop";
-//   * the safe button is the default. Enter, like Escape, grants nothing: the
-//     person has to reach for "Enable" on purpose. Windows documents the safe,
-//     non-destructive button as the one every dialog must offer, and the
-//     default button as an optional emphasis; a consent that records data
-//     emphasizes the refusal.
-//
-// Copy-agnostic like ConfirmationService: the caller passes its own title and
-// paragraphs already resolved; the section headers and the two verbs are the
-// strings every consent shares.
-
 public sealed record ConsentRequest(string Title, string Intro, string What, string Where, string Remind)
 {
-    // A consent grants nothing by default. Kept as a member, not a literal in
-    // the service, so a test can pin the rule without showing a dialog.
     public ContentDialogButton DefaultButton => ContentDialogButton.Close;
 
-    // The body, top to bottom. A null header is the intro, which has none.
-    // The Where text is a filesystem path and is shown as given.
     public IReadOnlyList<ConsentSection> Sections { get; } = new[]
     {
         new ConsentSection(null, Intro),

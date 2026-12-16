@@ -4,11 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Folders.Views">
 
-    <!-- The details panel of the sizes tool (12.7): about the folder the
-         person is in, whatever is selected (spec, Open 24, as drawn). The
-         head and the analysis section come from DetailsSheet so the panel
-         reads like every other tool's; the heaviest files are a list of
-         their own, because a click on one selects it in the main list. -->
     <UserControl.Resources>
         <x:Double x:Key="ListViewItemMinHeight">40</x:Double>
     </UserControl.Resources>
@@ -22,16 +17,11 @@
                     BorderThickness="0,1,0,0">
             <TextBlock x:Name="HeaviestTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
 
-            <!-- The list's items sit 4 px in from their rounded fill; the
-                 negative margin lines their text up with the title above. -->
             <ListView x:Name="Heaviest"
                       Margin="-16,0"
                       SelectionMode="Single"
                       ContainerContentChanging="OnHeaviestContainerContentChanging"
                       SelectionChanged="OnHeaviestSelectionChanged">
-                <!-- No transitions: entering a folder or a new list shows its rows at
-                     once, as File Explorer does, without the rows' fold and rise
-                     (Louis, 2026-12-02). -->
                 <ListView.ItemContainerTransitions>
                     <TransitionCollection />
                 </ListView.ItemContainerTransitions>
@@ -49,8 +39,6 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <!-- Level with the name's first line, a caption
-                                 line about 16 px high. -->
                             <Image Source="{x:Bind Icon, Mode=OneWay}"
                                    Width="16"
                                    Height="16"

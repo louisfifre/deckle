@@ -1,13 +1,5 @@
 namespace Deckle.Mail.Hub;
 
-// The synthetic mail of the sample, one scenario at a time. Every person,
-// company and address is invented, on the domains the spec uses (example.com,
-// .example); the sentences are those of the frames, in French as the mails
-// they stand for would be.
-//
-// The sorting's day is fixed on Monday 9 November 2026, the day the frames
-// draw, so a proposed day reads « Fri 13 » and the menu « Mon 9 » on every
-// run, whatever the clock says.
 internal static class SampleWorld
 {
     public static readonly DateOnly Today = new(2026, 11, 9);
@@ -28,8 +20,6 @@ internal static class SampleWorld
         List<MailSubject> subjects = [];
         List<ActivityEntry> activity = [];
 
-        // The four subjects of a normal day; on a day already done they are
-        // treated, and their gestures are today's lines of Activity.
         SubjectPlace today = nothingWaiting ? SubjectPlace.Treated : SubjectPlace.Waiting;
         subjects.Add(Drive(today));
         subjects.Add(FranceTravail(today));
@@ -81,7 +71,6 @@ internal static class SampleWorld
                 [new MailAlias("al-alertes", "alertes@example.com")],
                 MailboxConnection.Connected, HasSavedPassword: true, infomaniak,
                 SortsByAlias: true, NamesAliasesFromAddress: true, At(9, 9, 41)),
-            // Added without a name: the window shows its address.
             new Mailbox("mb-maison", "maison@example.com", null, [],
                 maisonCannotConnect ? MailboxConnection.CannotConnect : MailboxConnection.Connected,
                 HasSavedPassword: !maisonCannotConnect, infomaniak,
@@ -89,8 +78,6 @@ internal static class SampleWorld
                 maisonCannotConnect ? At(9, 8, 12) : At(9, 9, 41)),
         ];
     }
-
-    // ── The subjects of the day ──────────────────────────────────────────────
 
     private static MailSubject Drive(SubjectPlace place) => new(
         "s-drive", "mb-perso", "al-shop",
@@ -158,10 +145,6 @@ internal static class SampleWorld
                 []),
         ], place);
 
-    // ── The marks of frame 2.5 ───────────────────────────────────────────────
-
-    // A sender that failed the checks: the sentence names it by its address,
-    // never by the name it gave itself, and the row offers the trash only.
     private static MailSubject Colis() => new(
         "s-colis", "mb-perso", null,
         "livraison@colis-suivi.example : frais de douane à régler pour un colis retenu", Fr, null,
@@ -174,8 +157,6 @@ internal static class SampleWorld
                 "Service Livraison"),
         ], SubjectPlace.Waiting, SubjectMark.SenderNotVerified);
 
-    // A mail of images only: its own subject is its sentence, and it waits
-    // with its reason rather than being set aside unread.
     private static MailSubject Releve() => new(
         "s-releve", "mb-perso", null,
         "Relevé de situation novembre", Fr, null,
@@ -185,8 +166,6 @@ internal static class SampleWorld
                 [],
                 [new MailAttachment("Releve-novembre.pdf", "PDF", 212 * 1024)]),
         ], SubjectPlace.Waiting, SubjectMark.Unreadable);
-
-    // ── What the person did before this day ──────────────────────────────────
 
     private static void AddHistory(List<MailSubject> subjects, List<ActivityEntry> activity)
     {
@@ -218,8 +197,6 @@ internal static class SampleWorld
         activity.Add(ByYou("a-assurance", At(7, 11, 20), assurance, GestureResult.Task(new DateOnly(2026, 12, 30))));
     }
 
-    // ── What the sorting set aside ───────────────────────────────────────────
-
     private static void AddSetAside(List<MailSubject> subjects, List<ActivityEntry> activity, bool awaitsEndOfDay, bool franceTravailBack)
     {
         void Add(string id, string mailboxId, string? aliasId, string sentence, SetAsideReason reason,
@@ -249,14 +226,10 @@ internal static class SampleWorld
         Add("sa-fnac-expedie", "mb-perso", "al-shop", "Fnac : commande expédiée", SetAsideReason.Receipt,
             At(8, 11, 5), "Fnac", "commandes@fnac.example", "Votre commande a été expédiée.", today: false);
 
-        // A mail the person brought back from the sorting this morning: the
-        // line stays, saying its subject is back in Triage.
         if (franceTravailBack)
             activity.Add(new ActivityEntry("a-ft-back", ActivityPart.ByDeckle, At(9, 8, 31), "s-france-travail", "mb-perso", null,
                 "France Travail : actualisation à faire avant le 15 novembre", Fr, null, SetAsideReason.NoActionNeeded, Undone: true));
     }
-
-    // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static MailSubject Treated(string id, string mailboxId, string? aliasId, string sentence, DateOnly? deadline,
         string sender, string address, DateTimeOffset at, string summary, params string[] body)
@@ -272,6 +245,5 @@ internal static class SampleWorld
         IReadOnlyList<string> body, IReadOnlyList<MailAttachment> attachments, bool isFromYou = false)
         => new(id, sender, address, isFromYou, at, summary, body, attachments);
 
-    // A moment of November 2026, Paris time.
     private static DateTimeOffset At(int day, int hour, int minute) => new(2026, 11, day, hour, minute, 0, Paris);
 }

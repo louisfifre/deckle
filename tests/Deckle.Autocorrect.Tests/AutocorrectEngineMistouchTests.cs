@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The mistouch families through the whole live chain — raw keys through the
-// real decoder and tracker, out as injection bursts. These pin the wiring the
-// unit layers cannot see: the tracker's separator run reaching the corrector,
-// the repair only firing where correction is armed, and the span injection
-// carrying the on-screen boundary.
 [Trait("Category", "unit")]
 public class AutocorrectEngineMistouchTests
 {
@@ -81,9 +76,6 @@ public class AutocorrectEngineMistouchTests
     [Fact]
     public void ABackspaceIntoTheRunDisarmsTheRepair()
     {
-        // The screen really holds the glued comma, but the tracker can no longer
-        // vouch for the run it saw, so the family abstains rather than inject
-        // against a screen it cannot prove.
         using var h = NewHarness();
         h.Prober.Surface = AutocorrectEngineHarness.Editable();
         Assert.True(h.Start());
@@ -98,9 +90,6 @@ public class AutocorrectEngineMistouchTests
     [Fact]
     public void ARetypedRunIsFaithfulAgainAndRepairs()
     {
-        // The retype re-commits « qu » on a fresh « ; », so the run matches the
-        // screen again and the family repairs the NEXT word; only the reopened
-        // word itself is exempt.
         using var h = NewHarness();
         h.Prober.Surface = AutocorrectEngineHarness.Editable();
         Assert.True(h.Start());
@@ -117,9 +106,6 @@ public class AutocorrectEngineMistouchTests
     [Trait("Category", "regression")]
     public void ADeclaredWordCountsAsAWordForTheRepair()
     {
-        // The engine used to ask only the personal dictionary, so a word the
-        // person declared in the lexicon left « fait,Deckle » unrepaired while
-        // the policies already treated it as theirs.
         using var h = new AutocorrectEngineHarness(
             french: new StubFrequencyLexicon(new() { ["fait"] = 1000 }),
             mistouchFamilies: Families,
