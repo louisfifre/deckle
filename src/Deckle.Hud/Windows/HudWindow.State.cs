@@ -143,32 +143,34 @@ public sealed partial class HudWindow : Window
                 break;
         }
 
+        HudTransition transition = HudTransitionPolicy.Choose(
+            from, next, AnimationPreference.Instance.AnimationsEnabled);
+
         switch (next)
         {
             case HudState.Hidden:
-                CancelFadeIn();
-                Chrono.ApplyState(HudState.Hidden);
-                Chrono.Visibility  = Visibility.Visible;
-                Message.Visibility = Visibility.Collapsed;
-                DisableProximity();
-                SetAlphaImmediate(MAX_ALPHA);
-                IconAssets.ApplyToWindow(AppWindow, recording: false);
-                NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
+                CancelContentSwap();
+                if (transition == HudTransition.FadeOut)
+                    StartFadeOut(CompleteHide);
+                else if (!IsFadingOut)
+                {
+                    CancelFadeIn();
+                    CompleteHide();
+                }
                 return;
 
             case HudState.Message:
                 if (msg is null)
                     throw new ArgumentNullException(nameof(msg), "Message state requires a payload");
-                Chrono.ApplyState(HudState.Hidden);
-                Chrono.Visibility  = Visibility.Collapsed;
-                Message.Visibility = Visibility.Visible;
-                Message.Show(msg);
                 _messageKind = msg.Kind;
                 IconAssets.ApplyToWindow(AppWindow, recording: false);
-                bool shouldFadeMessage = ShouldFadeIn(wasShown);
-                if (shouldFadeMessage) SetAlphaImmediate(0);
-                ShowNoActivate();
-                ApplyShowAlpha(targetAlpha: MAX_ALPHA, shouldFadeIn: shouldFadeMessage);
+                ShowContent(transition, () =>
+                {
+                    Chrono.ApplyState(HudState.Hidden);
+                    Chrono.Visibility  = Visibility.Collapsed;
+                    Message.Visibility = Visibility.Visible;
+                    Message.Show(msg);
+                });
                 ArmMessageHideTimer(msg.Duration);
                 return;
 
@@ -176,16 +178,36 @@ public sealed partial class HudWindow : Window
             case HudState.Recording:
             case HudState.Transcribing:
             case HudState.Rewriting:
-                Chrono.ApplyState(next);
-                Message.Visibility = Visibility.Collapsed;
-                Chrono.Visibility  = Visibility.Visible;
                 IconAssets.ApplyToWindow(AppWindow, recording: next == HudState.Recording);
-                bool shouldFadeChrono = ShouldFadeIn(wasShown);
-                if (shouldFadeChrono) SetAlphaImmediate(0);
-                ShowNoActivate();
-                ApplyShowAlpha(targetAlpha: MAX_ALPHA, shouldFadeIn: shouldFadeChrono);
+                ShowContent(transition, () =>
+                {
+                    Chrono.ApplyState(next);
+                    Message.Visibility = Visibility.Collapsed;
+                    Chrono.Visibility  = Visibility.Visible;
+                });
                 return;
         }
+    }
+
+    private void ShowContent(HudTransition transition, Action applyContent)
+    {
+        SwapContent(applyContent, crossFade: transition == HudTransition.CrossFade);
+        bool fadeIn = transition == HudTransition.FadeIn;
+        if (fadeIn && !IsFadingOut) SetAlphaImmediate(0);
+        ShowNoActivate();
+        ApplyShowAlpha(targetAlpha: MAX_ALPHA, shouldFadeIn: fadeIn);
+    }
+
+    private void CompleteHide()
+    {
+        Chrono.ApplyState(HudState.Hidden);
+        Chrono.Visibility  = Visibility.Visible;
+        Message.Visibility = Visibility.Collapsed;
+        DisableProximity();
+        IconAssets.ApplyToWindow(AppWindow, recording: false);
+        NativeMethods.ShowWindow(_hwnd, NativeMethods.SW_HIDE);
+        SetAlphaImmediate(MAX_ALPHA);
+        RootGrid.Opacity = 1;
     }
 
     private void ArmFirstFrame(HudState next, HudState from, long pressTimestamp)
@@ -207,9 +229,6 @@ public sealed partial class HudWindow : Window
 
     private readonly HudFirstFrameProbe _firstFrame = new();
     private bool _firstFrameHooked;
-
-    private static bool ShouldFadeIn(bool wasShown) =>
-        !wasShown && AnimationPreference.Instance.AnimationsEnabled;
 
     private void ApplyShowAlpha(byte targetAlpha, bool shouldFadeIn)
     {
