@@ -48,19 +48,19 @@ public static class SettingsSearch
             Keywords = ["exclusive", "wasapi", "raw", "direct", "latency", "lock"],
         },
 
+        // Transcription pre-processing toggle (composed).
+        new SettingSearchEntry
+        {
+            LabelKey = "RecordingPagePreprocessingCard",
+            Keywords = ["dsp", "noise", "gain", "boost"],
+        },
+
         // Voice level (composed number field), with the voice meter under it:
         // the meter is not a card, so its words find the field it serves.
         new SettingSearchEntry
         {
             LabelKey = "RecordingVoiceLevelCard",
             Keywords = ["threshold", "dbfs", "speech", "sensitivity", "noise", "meter", "listen"],
-        },
-
-        // Transcription pre-processing toggle (composed).
-        new SettingSearchEntry
-        {
-            LabelKey = "RecordingPagePreprocessingCard",
-            Keywords = ["dsp", "noise", "gain", "boost"],
         },
 
         // Microphone level check command + advice (bespoke — command and InfoBars).
