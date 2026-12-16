@@ -4,16 +4,9 @@ using Xunit;
 
 namespace Deckle.Transcription.Views.Tests;
 
-// Dictation > General as the search and the page's cards agree on it. A search
-// hit lands on the card whose Tag equals the entry's LabelKey, and the composer
-// stamps that Tag from the descriptor's LabelKey, so the entries and the
-// manifests the page composes must name the same top-level cards. The strings of
-// an entry must exist in the resw of the assembly it is registered under.
 [Trait("Category", "unit")]
 public class DictationGeneralPageTests
 {
-    // The manifests TranscriptionPage composes where they are always shown, in
-    // page order.
     private static IEnumerable<string> ShownCards()
     {
         var vm = new TranscriptionViewModel();
@@ -28,7 +21,6 @@ public class DictationGeneralPageTests
             .Select(d => d.LabelKey);
     }
 
-    // The silence and noise filtering fold: developer mode only, so never searched.
     private static IEnumerable<string> SilenceGuardCards()
     {
         var vm = new TranscriptionViewModel();
