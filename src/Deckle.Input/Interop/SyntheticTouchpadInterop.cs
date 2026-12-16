@@ -2,10 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// Win32 Precision Touchpad injection. The 26100 SDK does not declare
-// CreateSyntheticPointerDevice2, and only recent Windows builds export it from
-// user32. Resolve that optional entry by name so older systems fail closed
-// instead of throwing EntryPointNotFoundException.
+// CreateSyntheticPointerDevice2 is absent from the 26100 SDK and exported by user32 only on recent builds: resolve by name.
 internal static unsafe class SyntheticTouchpadInterop
 {
     public const uint PT_TOUCHPAD = 5;
@@ -82,8 +79,6 @@ internal static unsafe class SyntheticTouchpadInterop
         public uint Pressure;
     }
 
-    // POINTER_TYPE_INFO is a DWORD followed by an 8-byte-aligned union on x64.
-    // Deckle is x64-only; the explicit offset mirrors winuser.h exactly.
     [StructLayout(LayoutKind.Explicit, Size = 152)]
     internal struct PointerTypeInfo
     {

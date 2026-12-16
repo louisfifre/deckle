@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// Enter picks the default button, so the default is the safety decision: a
-// consent or a destructive confirmation must default to Cancel (Close), and
-// only a plain confirmation keeps its verb as default.
 [Trait("Category", "unit")]
 public class DialogDefaultButtonTests
 {

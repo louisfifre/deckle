@@ -2,15 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Autocorrect;
 
-// Candidates are stored lowercase, but the user typed a case the correction
-// must honour: "Ecole" → "École", "FRANCAIS" → "FRANÇAIS". This transfers the
-// typed word's case shape onto the replacement.
-//
-// Three recognised shapes, everything else passes through unchanged (the
-// conservative default — an irregular shape is left to the lowercase form):
-//   all-lower            → replacement as-is
-//   first-upper-rest-low → capitalise the replacement's first letter
-//   all-upper (len > 1)  → uppercase the whole replacement
 public static class CasePattern
 {
     public static string Apply(string typed, string replacement)
@@ -20,9 +11,6 @@ public static class CasePattern
 
         bool firstUpper = char.IsUpper(typed[0]);
 
-        // Title shape: a single uppercase char, or first-upper with no other
-        // uppercase. Capitalise the replacement's head (É must survive, hence
-        // ToUpperInvariant on a possibly-accented letter).
         if (firstUpper && (typed.Length == 1 || !HasUpperAfter(typed, 1)))
         {
             return string.Concat(

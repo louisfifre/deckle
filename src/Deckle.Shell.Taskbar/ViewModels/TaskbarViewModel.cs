@@ -3,15 +3,8 @@ using Microsoft.UI.Dispatching;
 
 namespace Deckle.Shell.Taskbar;
 
-// The page's state. Every value is a setting: a change writes it and saves, and
-// applying it belongs to the App, which observes the store. The tray promoter
-// carries "show all tray icons", WindowsKeyTaskbarFocus the Windows key and
-// TaskbarCustomizer the rest. The page only reads back how each ended: the
-// promoter's last pass, and the parts the engine could not put in effect.
 public partial class TaskbarViewModel : ObservableObject
 {
-    // Raised so the composer re-reads every advisory and every switch; no
-    // binding reads it.
     public const string StatusPropertyName = "Status";
 
     private readonly TrayIconPromoter _tray;
@@ -134,13 +127,6 @@ public partial class TaskbarViewModel : ObservableObject
         TaskbarSettingsService.Instance.Save();
     }
 
-    /// <summary>
-    /// Starts following the outcome of the tray promoter and of the engines.
-    /// Both are process-wide and outlive the page, so the page attaches on
-    /// Loaded and detaches on Unloaded, and a closed Settings window leaves no
-    /// subscriber behind. The outcome changes on any thread and is raised on
-    /// <paramref name="dispatcher"/>.
-    /// </summary>
     public void AttachStatus(DispatcherQueue dispatcher)
     {
         if (_dispatcher is not null) return;

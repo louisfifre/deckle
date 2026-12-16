@@ -5,24 +5,6 @@ using Deckle.Localization;
 
 namespace Deckle.App.Tests;
 
-// Why this test exists. A user-visible string read from code (Loc.Get,
-// Loc.Format) resolves against the host app's resource map only, so every key
-// a module reads that way lives twice: in the module's
-// Strings/en-US/Resources.resw and in Deckle.App's. The comments in the App
-// file declare the module copy the source of truth for wording and ask to
-// "keep this mirror in sync", and nothing enforced it: three reviews of
-// 2026-11-07 found copies that had drifted (a dialog describing what its
-// buttons no longer did), and a module key read by code but absent from the
-// App copy, which Release shows as an empty string.
-//
-// Two rules, each failure naming every key at fault:
-//   1. a key present in a module copy and in the App copy has the same value;
-//   2. a key a module or the App reads through Loc.Get / Loc.Format with a
-//      literal name exists in the App copy.
-//
-// What it cannot see: keys built at run time (descriptor keys, "$"-strings,
-// ternaries). Those stay the author's care. Keys read with Loc.GetFrom resolve
-// against the module's own map and need no mirror, so they are not scanned.
 [Trait("Category", "integration")]
 public sealed class ReswMirrorTests
 {

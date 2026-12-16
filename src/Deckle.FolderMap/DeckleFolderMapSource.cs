@@ -3,11 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.FolderMap;
 
-// The map's provider. What it writes describes the machine: counts, durations,
-// reasons and error types. A mapped folder's path is the person's own disk, so
-// no event carries a path or a name. The five events were Deckle-Folders's
-// before the map became support code shared with Deckle Projects: a log filter
-// saved on Deckle-Folders no longer sees them.
 [EventSource(Name = "Deckle-FolderMap")]
 public sealed class DeckleFolderMapSource : DeckleEventSource
 {
@@ -15,9 +10,7 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
 
     private DeckleFolderMapSource() { }
 
-    // ── EventIds ────────────────────────────────────────────────────────
-    // IDs are public in the ETW manifest: never reuse one after deleting an
-    // event, a consumer may still need it to decode a dump.
+    // Event ids are public in the ETW manifest; never reuse an id after deleting an event
     public const int EvtMapInventoryBuilt      = 1;
     public const int EvtMapInventoryFailed     = 2;
     public const int EvtMapInventoryTruncated  = 3;
@@ -35,7 +28,6 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMapInventoryBuilt, items, links, skipped, elapsed_ms);
     }
 
-    // The folder vanished or is not readable: the map shows it as such.
     [Event(EvtMapInventoryFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -45,8 +37,6 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMapInventoryFailed, reason);
     }
 
-    // A folder larger than the limit: the map shows what it saw and says it
-    // is partial.
     [Event(EvtMapInventoryTruncated,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -56,7 +46,6 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMapInventoryTruncated, max_entries);
     }
 
-    // The person left the folder or the tool before the map was done.
     [Event(EvtMapInventoryCancelled,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -66,7 +55,6 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMapInventoryCancelled, elapsed_ms);
     }
 
-    // The person stopped the reading: the map shows the items found so far.
     [Event(EvtMapInventoryStopped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -85,8 +73,6 @@ public sealed class DeckleFolderMapSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtMapConfigUnreadable, ex_type);
     }
 
-    // One file read on its own for the Details pane (its header, its links)
-    // could not be read: the pane shows it without them.
     [Event(EvtMapFileUnreadable,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

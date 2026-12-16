@@ -52,7 +52,6 @@ public sealed partial class Window
 }
 
 try {
-    # D3.9: a timer under a second started in a constructor is a finding; one at 2 s is not.
     New-Root 'timer-fast'
     New-Source 'src\Deckle.Browser.Views\Window.cs' (Get-TimerWindow 'FromMilliseconds(100)')
     $r = Invoke-Scan
@@ -74,7 +73,6 @@ try {
     $r = Invoke-Scan
     Assert-True $r.'d3.9'.holds 'a fast timer started only by a gesture holds'
 
-    # D10.5: a log call per request is a finding; a counter a summary carries is not.
     $events = @'
 namespace Fake;
 public sealed class FakeSource
@@ -125,7 +123,6 @@ static class Activity
     Assert-True $r.'d10.5'.frequentSources[0].counted 'the source is counted'
     Assert-Equal $r.'d10.5'.frequentSources[0].summary 'Summary' 'the summary event is named'
 
-    # D10.8: a measure without its unit, an event no test names.
     New-Root 'vocabulary'
     New-Source 'src\Deckle.Browser.Views\FakeSource.cs' @'
 namespace Fake;

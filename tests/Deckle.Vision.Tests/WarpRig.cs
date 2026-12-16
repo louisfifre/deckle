@@ -5,17 +5,12 @@ using Windows.Graphics.DirectX.Direct3D11;
 
 namespace Deckle.Vision.Tests;
 
-// A Direct3D 11 device on WARP, the software rasteriser: the sampler's
-// shaders and copies run for real, with no GPU and no display, so the tests
-// that use it run on any build agent. Owns the textures it creates.
 internal sealed class WarpRig : IDisposable
 {
     private readonly List<nint> _textures = [];
 
     public IDirect3DDevice Device { get; } = ScreenCaptureInterop.CreateWarpDirect3DDevice();
 
-    // A single-level, shader-readable texture filled from tightly packed
-    // pixels: 4 bytes (B, G, R, A) per pixel in SDR, 8 (four halves) in HDR.
     public unsafe nint CreateTexture(int width, int height, bool hdr, byte[] pixels)
     {
         int bytesPerPixel = hdr ? 8 : 4;

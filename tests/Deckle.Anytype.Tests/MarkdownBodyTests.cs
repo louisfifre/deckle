@@ -3,31 +3,19 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Unit tests for the pure body-edit engine. No I/O: these pin the section-splice
-// behavior, the strict not-found / ambiguous outcomes, and the normalization that
-// makes matching and read-after-write verification survive Anytype's escaping and
-// hard-break reflow.
 [Trait("Category", "unit")]
 public class MarkdownBodyTests
 {
-    // ── PrepareForWrite: what the server's parser gets ─────────────────────────
-
     [Theory]
-    // Four spaces under « - » (the render's form) shifted un.b under un.a.
     [InlineData("- un\n    - un.a\n    - un.b\n- deux", "- un\n  - un.a\n  - un.b\n- deux")]
     [InlineData("- a\n    - b\n        - c\n    - d", "- a\n  - b\n    - c\n  - d")]
-    // Under « 1. » the content column is 3 (measured to nest).
     [InlineData("1. un\n    - un.a\n2. deux\n    1. deux.a", "1. un\n   - un.a\n2. deux\n   1. deux.a")]
     [InlineData("- [ ] case\n    - [x] case.a", "- [ ] case\n  - [x] case.a")]
-    // A tab counts four columns; an item at the margin stays there.
     [InlineData("- a\n\t- b", "- a\n  - b")]
     [InlineData("  - a\n  - b", "- a\n- b")]
-    // Short of the parent's content column is a sibling, as in CommonMark.
     [InlineData("- a\n - b", "- a\n- b")]
     [InlineData("10. dix\n    - dix.a", "10. dix\n    - dix.a")]
-    // A thematic break is no item and ends the list.
     [InlineData("- a\n* * *\n  - b", "- a\n* * *\n- b")]
-    // Four columns outside any list is an indented code block.
     [InlineData("Texte\n\n    - code", "Texte\n\n    - code")]
     public void ReindentListsPutsEachItemAtItsParentsContentColumn(string sent, string expected)
     {
@@ -44,19 +32,15 @@ public class MarkdownBodyTests
 
     [Theory]
     [InlineData("_slot et slot_", "\\_slot et slot\\_")]
-    // Inside a word an underscore is literal already, and stays as written.
     [InlineData("__init__ et due_date", "\\_\\_init\\_\\_ et due_date")]
-    // Already escaped, inside an inline code span, or in a fence: untouched.
     [InlineData("deja\\_echappe", "deja\\_echappe")]
     [InlineData("`code_garde` puis _cle", "`code_garde` puis \\_cle")]
     [InlineData("``a_`b`` _d", "``a_`b`` \\_d")]
     [InlineData("```\nx_y\n```", "```\nx_y\n```")]
-    // An address keeps its underscores bare: a backslash would land in it.
     [InlineData("<https://x.com/_a_> et _b", "<https://x.com/_a_> et \\_b")]
     [InlineData("voir https://x.com/_a puis _b", "voir https://x.com/_a puis \\_b")]
     [InlineData("[_lien_](https://x.com/_a) _b", "[\\_lien\\_](https://x.com/_a) \\_b")]
     [InlineData("<_pas une adresse_>", "<\\_pas une adresse\\_>")]
-    // Emphasis written with « * » is the caller's and stays.
     [InlineData("*vrai italique*", "*vrai italique*")]
     public void EscapeUnderscoresKeepsEveryBareUnderscoreLiteral(string sent, string expected)
     {
@@ -71,8 +55,6 @@ public class MarkdownBodyTests
         Assert.True(MarkdownBody.SectionContentMatches(reread, "État", "1. un\n   - un.a\n- [ ] case\n    - [ ] case.a"));
         Assert.False(MarkdownBody.SectionContentMatches(reread, "État", "1. un\n- un.a\n- [ ] case\n  - [ ] case.a"));
     }
-
-    // ── ReplaceSection: splice keeps every other section verbatim ──────────────
 
     [Fact]
     public void ReplaceSectionRewritesOnlyTheTargetAndCopiesSiblingsVerbatim()
@@ -115,13 +97,9 @@ public class MarkdownBodyTests
         Assert.Equal("## A\n## B\ny", edit.Body);
     }
 
-    // ── ReplaceSection: matching is escape- and case-insensitive ───────────────
-
     [Fact]
     public void ReplaceSectionMatchesThroughAnytypeUnderscoreEscapingAndCase()
     {
-        // The stored heading is escaped as Anytype re-exports it; the caller passes
-        // the natural, unescaped, differently-cased form.
         const string body = "### entropy\\_thold   \nancien\n### autre\nz";
 
         MarkdownBody.SectionEdit edit = MarkdownBody.ReplaceSection(body, "ENTROPY_THOLD", "nouveau");
@@ -129,8 +107,6 @@ public class MarkdownBodyTests
         Assert.Equal(MarkdownBody.EditStatus.Replaced, edit.Status);
         Assert.Equal("### entropy\\_thold   \nnouveau\n### autre\nz", edit.Body);
     }
-
-    // ── ReplaceSection: strict outcomes ────────────────────────────────────────
 
     [Fact]
     public void ReplaceSectionReturnsNotFoundWhenNoHeadingMatchesAndLeavesBodyUntouched()
@@ -165,13 +141,9 @@ public class MarkdownBodyTests
         Assert.Equal(MarkdownBody.EditStatus.NotFound, edit.Status);
     }
 
-    // ── SectionContentMatches: read-after-write intent check ───────────────────
-
     [Fact]
     public void SectionContentMatchesThroughEscapingAndTrailingWhitespace()
     {
-        // The re-read body is Anytype's normalized render: underscore escaped, GFM
-        // hard-break trailing spaces. The intent is the natural form.
         const string reread = "## État\nEn cours sur module\\_X.   \n## Fin\nz";
 
         Assert.True(MarkdownBody.SectionContentMatches(reread, "État", "En cours sur module_X."));
@@ -201,8 +173,6 @@ public class MarkdownBodyTests
         Assert.False(MarkdownBody.SectionContentMatches(reread, "État", "x"));
     }
 
-    // ── HeadingTexts: the section-set guard source ─────────────────────────────
-
     [Fact]
     public void HeadingTextsListsEveryHeadingNormalizedInDocumentOrder()
     {
@@ -213,15 +183,12 @@ public class MarkdownBodyTests
             MarkdownBody.HeadingTexts(body));
     }
 
-    // ── TryReadSection: the raw content under a heading ─────────────────────────
-
     [Fact]
     public void TryReadSectionReturnsTheRawContentUpToTheNextHeadingOfTheSameLevel()
     {
         const string body = "## Un\nalpha\\_x   \n### sous\nbeta\n## Deux\nomega";
 
         Assert.True(MarkdownBody.TryReadSection(body, "un", out string content));
-        // Raw: sub-headings stay, escapes and trailing spaces are not touched.
         Assert.Equal("alpha\\_x   \n### sous\nbeta", content);
     }
 
@@ -232,8 +199,6 @@ public class MarkdownBodyTests
         Assert.Equal("", content);
     }
 
-    // ── Preamble: what comes before the first heading ──────────────────────────
-
     [Fact]
     public void PreambleIsTheLinesBeforeTheFirstHeading()
     {
@@ -243,7 +208,6 @@ public class MarkdownBodyTests
     [Fact]
     public void PreambleIsTheWholeBodyWhenItHasNoHeading()
     {
-        // « #tag » without a space is text, not a heading.
         const string body = "Texte\n#tag ici";
 
         Assert.Equal(body, MarkdownBody.Preamble(body));
@@ -255,14 +219,9 @@ public class MarkdownBodyTests
         Assert.Equal("", MarkdownBody.Preamble("## A\nx"));
     }
 
-    // ── Outline: headings with the size of their cleaned content ───────────────
-
     [Fact]
     public void OutlineListsEveryHeadingWithItsLevelAndCleanedContentSizeSubSectionsIncluded()
     {
-        // « Titre » holds everything below it: intro, ## A, abc, ### A1, xy, ## B
-        // once cleaned (5 + 4 + 3 + 6 + 2 + 4 chars, 5 line breaks, the divider
-        // and the blank line dropped). « A » stops at « B » and keeps « A1 ».
         const string body = "# Titre\nintro\n## A\nabc\n### A1\nxy\n## B\n---\n";
 
         Assert.Equal(
@@ -279,8 +238,6 @@ public class MarkdownBodyTests
     [Fact]
     public void OutlineNormalizesHeadingsAndMeasuresUnescapedContent()
     {
-        // The preamble « #tag line » is not a heading; the escaped underscore
-        // counts as one character once cleaned (« corps_x » is 7).
         const string body = "#tag line\n## Entropy\\_thold   \ncorps\\_x";
 
         Assert.Equal(
@@ -294,14 +251,9 @@ public class MarkdownBodyTests
         Assert.Empty(MarkdownBody.Outline("Texte seul.\n- [ ] une case"));
     }
 
-    // ── ChecklistItems: the subtasks of a body ─────────────────────────────────
-
     [Fact]
     public void ChecklistItemsReturnsTheItemsInOrderUnescapedAndSkipsEmptySlots()
     {
-        // Markers - * + and an indent are accepted, [x] and [X] are both done;
-        // « - [ ] » and « - [ ]» are the template's empty slot, « - pas… » and
-        // plain text are not items.
         const string body =
             "- [x] fait\n  * [ ] module\\_X   \n+ [X] Majuscule\n- [ ] \n- [ ]\nTexte\n- pas une case";
 
@@ -331,12 +283,9 @@ public class MarkdownBodyTests
         Assert.False(MarkdownBody.TryChecklistLine("- [?] inconnu", out _, out _));
     }
 
-    // ── Clean: body text as a reader wants it ──────────────────────────────────
-
     [Fact]
     public void CleanUnescapesDropsTrailingSpacesBlankLinesAndDividers()
     {
-        // The escaped set is _ * ` | and the backslash itself; indentation is kept.
         const string raw = "a\\_b   \n\n---\n  \n---   \n  - c\\*d\\|e\\`f\\\\g  \nh";
 
         Assert.Equal("a_b\n  - c*d|e`f\\g\nh", MarkdownBody.Clean(raw));
@@ -348,7 +297,6 @@ public class MarkdownBodyTests
         Assert.Equal("", MarkdownBody.Clean("\n---\n   \n"));
     }
 
-    // The v2 render spells the divider with a space on each side.
     [Fact]
     public void CleanDropsTheSpacedDividerOfTheV2Render()
     {
@@ -395,8 +343,6 @@ public class MarkdownBodyTests
         Assert.Equal(body, MarkdownBody.DropSnippetHeader(body));
     }
 
-    // ── JournalEntries: the unit a report tail counts ─────────────────────────
-
     [Fact]
     public void JournalEntriesGroupAStampWithTheTextAfterIt()
     {
@@ -411,8 +357,6 @@ public class MarkdownBodyTests
             MarkdownBody.JournalEntries(body));
     }
 
-    // Only a line that is exactly a stamp opens an entry: a text that starts
-    // with a date stays text.
     [Fact]
     public void JournalEntriesTakeOnlyAWholeStampLineAsAStamp()
     {
@@ -421,9 +365,6 @@ public class MarkdownBodyTests
             MarkdownBody.JournalEntries("- 2026-07-21 10:00 fait\n2026-07-21 10:00 fait"));
     }
 
-    // session_log puts a divider between two entries; it is layout, not the
-    // text of the entry before it. The body is the v2 render as served
-    // (measured 2026-10-23): hard-break spaces, the divider as « --- ».
     [Fact]
     public void JournalEntriesLeaveTheDividerBetweenEntriesOut()
     {
@@ -440,8 +381,6 @@ public class MarkdownBodyTests
     {
         Assert.Equal("module_X * \\q", MarkdownBody.Unescape("module\\_X \\* \\q"));
     }
-
-    // ── regressions: code fences, journal lines opening with « # », CRLF ──────
 
     const string FencedBody =
         "## A\n```sh\n# not a heading\n- [ ] not a task\n```\n## B\nx";

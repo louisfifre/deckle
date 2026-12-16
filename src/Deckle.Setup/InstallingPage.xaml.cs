@@ -38,9 +38,6 @@ public sealed partial class InstallingPage : Page
         setup.SetCurrentStep(SetupStep.Install);
         setup.SetBackEnabled(false);
 
-        // Opened by the app, not by the person: nothing is fetched until they
-        // say so. The rows show what the download brings, the footer offers
-        // Download and Cancel.
         if (_context.RepairNotice is { } notice)
         {
             setup.SetStepHeader(Loc.Get("Setup_StepTitle_Repair"), notice);
@@ -73,11 +70,10 @@ public sealed partial class InstallingPage : Page
         _setup.SetStepHeader(
             Loc.Get("Setup_StepTitle_Installing"),
             Loc.Get("Setup_StepSubtitle_Installing"));
-        // The rows report the bytes from here on; the estimate has done its job.
         _setup.SetTotalEstimate(null);
         _setup.SetNextEnabled(false);
         _setup.SetNextVisible(false);
-        _setup.SetCancelVisible(false); // inline Cancel install button instead
+        _setup.SetCancelVisible(false);
 
         _ = InstallAllAsync();
     }
@@ -96,8 +92,6 @@ public sealed partial class InstallingPage : Page
         CancelDownloadButton.IsEnabled = false;
     }
 
-    // ── Orchestration ─────────────────────────────────────────────────────────
-
     private async Task InstallAllAsync()
     {
         if (_setup is null || _context is null) return;
@@ -109,8 +103,6 @@ public sealed partial class InstallingPage : Page
         IReadOnlyList<ItemRow> rows = BuildItemRows(plan);
         GlobalProgress.Maximum = plan.Count;
 
-        // A re-entry (SummaryPage's Retry) starts a fresh result set — stale
-        // failures must not survive a run that may now succeed.
         _context.Results.Clear();
 
         for (int i = 0; i < plan.Count; i++)
@@ -148,8 +140,6 @@ public sealed partial class InstallingPage : Page
             }
             catch (Exception ex)
             {
-                // An item must never take the run down — the failure lands in
-                // its row and the next item still gets its chance.
                 thrown = ex;
                 outcome = ProvisioningResult.Fail($"{ex.GetType().Name}: {ex.Message}");
             }
@@ -187,12 +177,8 @@ public sealed partial class InstallingPage : Page
 
         UpdateGlobalStep(plan.Count, Loc.Get("Setup_Install_Done"));
 
-        // Frame.Navigate needs the UI thread: every await above resumes on it,
-        // so none of them may take ConfigureAwait(false).
         _setup.Body.Navigate(typeof(SummaryPage), _setup);
     }
-
-    // ── Rows ──────────────────────────────────────────────────────────────────
 
     private IReadOnlyList<ItemRow> BuildItemRows(IReadOnlyList<InstallItem> plan)
     {
@@ -247,8 +233,6 @@ public sealed partial class InstallingPage : Page
 
         return rows;
     }
-
-    // ── UI helpers (must run on UI thread) ────────────────────────────────────
 
     private void OnDownloadProgress(Downloader.DownloadProgress p, ItemRow row)
     {

@@ -10,9 +10,6 @@
     </windowsSettings>
   </application>
 
-  <!-- Common Controls v6: without this dependency the msctls_progress32 bar falls
-       back to the pre-XP flat style. The v6 comctl32 also carries the visual-styles
-       theming the progress window relies on. -->
   <dependency>
     <dependentAssembly>
       <assemblyIdentity

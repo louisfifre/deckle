@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The icon the app picks for a folder it adds: its name first, then a
-// repository at its top, then the kind of file that makes half of its files.
 [Trait("Category", "unit")]
 public sealed class FolderIconRuleTests
 {
@@ -27,7 +25,6 @@ public sealed class FolderIconRuleTests
     [Fact]
     public void AWordInsideAnotherWordDoesNotCount()
     {
-        // "photographe" holds "photo" but is not the word.
         Assert.Equal(IconSymbol.Folder, FolderIconRule.Pick("Photographe", []));
     }
 

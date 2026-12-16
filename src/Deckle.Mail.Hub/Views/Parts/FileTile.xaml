@@ -4,9 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     HorizontalAlignment="Left">
 
-    <!-- A file attached to a mail: a tile with its name, kind and size, which
-         opens the file in the app Windows uses for its kind. A standard
-         button, so it has the hover, press and focus of every button. -->
     <Button x:Name="TileButton" Padding="12,8,16,8">
         <StackPanel Orientation="Horizontal" Spacing="12">
             <FontIcon Glyph="{StaticResource Icon.Mail.File}" FontSize="20" />

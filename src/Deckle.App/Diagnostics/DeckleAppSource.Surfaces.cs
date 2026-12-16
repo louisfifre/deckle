@@ -5,8 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // HudFeedbackSink matches this event by name. Severity 0/1/2 =
-    // Info/Warning/Error, role 0/1 = Replacement/Overlay.
     [Event(EvtUserFeedbackEmitted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -16,9 +14,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtUserFeedbackEmitted, severity, title, body, role);
     }
 
-    // Each time the person opens a window, created or already there:
-    // milestone-tagged so log.jsonl says what was on screen. Only the
-    // window's name: settings, log, transcribe-rewrite, paste-to-folder.
     [Event(EvtWindowOpened,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -29,7 +24,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtWindowOpened, window);
     }
 
-    // toggle is the TrayToggle id; the hotkey path also logs HotkeyToggle.
     [Event(EvtTrayToggleChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -39,8 +33,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtTrayToggleChanged, toggle, enabled);
     }
 
-    // The capture started from the tray menu wrote its images, but Explorer
-    // did not open on them, the only sign the person would have had.
     [Event(EvtCaptureFolderOpenFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -50,7 +42,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtCaptureFolderOpenFailed, ex_type, ex_message);
     }
 
-    // source: app-init for the boot apply, user for a change from Settings.
     [Event(EvtThemeApplied,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Theme,

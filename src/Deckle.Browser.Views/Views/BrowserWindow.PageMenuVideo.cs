@@ -8,34 +8,10 @@ using Windows.Storage.Streams;
 
 namespace Deckle.Browser.Views;
 
-// ─── Browser window: the video entries of the page menu ──────────────────────
-//
-// A right click on a video adds Loop, Show controls, Save video frame as, Copy
-// video frame and Picture in picture to the menu (PageMenu). The engine says a
-// video was reached, not which one: a script registered on every page before
-// its first document (VideoMarkScript) listens, in the capture phase, to
-// 'contextmenu' and puts a data attribute on the video under the pointer, taking
-// it off the previous one. The entries then read and act on that video.
-//
-// What reaches only the top document: the script of the window runs in the main
-// frame, so a video inside a frame of another origin cannot be found by it, and
-// its menu has the page's entries alone (ReadMarkedVideoAsync finds none).
-// A video in a shadow tree is not found either (querySelector does not cross
-// it). Both are the cases where the attribute is not there to be read.
-//
-// Loop and Show controls are switches (SwitchMenuItem) that show the video's
-// state as read before the menu shows. Picture in picture runs the card's
-// script on that video, as a user gesture (the engine refuses a request no
-// gesture made). The frame is the video's rectangle captured by the engine's
-// own DevTools method Page.captureScreenshot, so it is what the person sees
-// (the frame as composited, with the page's zoom), saved as PNG or put on the
-// clipboard as a bitmap.
 public sealed partial class BrowserWindow
 {
     private const string MarkAttribute = "data-deckle-video";
 
-    // A capture-phase listener, in every frame of every page. It looks at the element under the pointer and, as
-    // a page's own overlay can sit over the video (a player's controls), at the elements stacked there.
     private const string VideoMarkScript =
         "(function(){try{var A='" + MarkAttribute + "';"
         + "addEventListener('contextmenu',function(e){try{"
@@ -51,19 +27,14 @@ public sealed partial class BrowserWindow
     private const string ReadVideoScript =
         "(function(){var v=" + MarkedVideo + ";return v?{loop:v.loop,controls:v.controls}:null;})()";
 
-    // The video's visible rectangle in the page's coordinates (the capture's clip is in them: the viewport's
-    // offset is added), in CSS pixels. The scale stays 1: the engine gives the image the display's pixels
-    // itself (seen at 200 %: a clip scale of 2 made an image four times the video's area).
     private const string VideoRectScript =
         "(function(){var v=" + MarkedVideo + ";if(!v)return null;var r=v.getBoundingClientRect();"
         + "var x0=Math.max(r.left,0),y0=Math.max(r.top,0),x1=Math.min(r.right,innerWidth),y1=Math.min(r.bottom,innerHeight);"
         + "if(x1-x0<1||y1-y0<1)return null;var vv=window.visualViewport;"
         + "return {x:x0+(vv?vv.pageLeft:scrollX),y:y0+(vv?vv.pageTop:scrollY),width:x1-x0,height:y1-y0,scale:1};})()";
 
-    /// <summary>What the page's video says of its two settings when the menu opens.</summary>
     private sealed record VideoState(bool Loop, bool Controls);
 
-    // The video the right click reached, null when the top document has none marked.
     private static async Task<VideoState?> ReadMarkedVideoAsync(CoreWebView2 core)
     {
         string json = await core.ExecuteScriptAsync(ReadVideoScript);
@@ -73,7 +44,6 @@ public sealed partial class BrowserWindow
         return new VideoState(root.GetProperty("loop").GetBoolean(), root.GetProperty("controls").GetBoolean());
     }
 
-    // Loop and Show controls flip the property of the marked video.
     private static async Task ToggleMarkedVideoAsync(CoreWebView2 core, string property, BrowserGesture kind)
     {
         using var gesture = new GestureScope(kind);
@@ -102,8 +72,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // The marked video's rectangle as a PNG, null when there is none to capture (it left the page, or it is
-    // out of the viewport).
     private static async Task<byte[]?> CaptureVideoFrameAsync(CoreWebView2 core)
     {
         string rect = await core.ExecuteScriptAsync(VideoRectScript);
@@ -114,8 +82,6 @@ public sealed partial class BrowserWindow
         return Convert.FromBase64String(document.RootElement.GetProperty("data").GetString() ?? "");
     }
 
-    // Save video frame as: the save dialog, PNG, named for the site and the time. The frame is captured first,
-    // so a person who cancels waited for nothing.
     private async Task SaveVideoFrameAsync(CoreWebView2 core)
     {
         using var gesture = new GestureScope(BrowserGesture.VideoSaveFrame);
@@ -147,7 +113,6 @@ public sealed partial class BrowserWindow
         }
     }
 
-    // Copy video frame: the same image, on the clipboard as a bitmap.
     private async Task CopyVideoFrameAsync(CoreWebView2 core)
     {
         using var gesture = new GestureScope(BrowserGesture.VideoCopyFrame);
@@ -173,15 +138,10 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException)
         {
-            // Another app holds the clipboard open, or the page is gone: nothing is copied.
             gesture.Outcome = "failed";
         }
     }
 
-    // ── What the walk reads ──────────────────────────────────────────────────
-
-    /// <summary>The frame of the marked video as the menu's two entries capture it (a PNG), null when there is
-    /// none. No dialog and no clipboard: the walk reads the image itself.</summary>
     public Task<byte[]?> CaptureVideoFrameForReviewAsync() =>
         ShownCore is { } core ? CaptureVideoFrameAsync(core) : Task.FromResult<byte[]?>(null);
 }

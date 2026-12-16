@@ -3,8 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli;
 
-// The one shape of standard output: a single line of JSON, camelCase, with
-// accented letters and the like left readable.
 internal static class JsonOutput
 {
     private static readonly JsonSerializerOptions Options = new()

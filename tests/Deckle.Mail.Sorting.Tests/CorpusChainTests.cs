@@ -16,7 +16,6 @@ public class CorpusChainTests
         return MailReader.Read(stream, "perso");
     }
 
-    /// <summary>The place the core gives the judgment: its own rules for doubt, unverified sender and unread mail.</summary>
     internal static MailPlace CorePlace(ReadMail read, MailJudgment judgment)
     {
         var change = TriageState.Empty.Sort(read.Envelope, judgment, read.Envelope.ReceivedAt);
@@ -61,7 +60,6 @@ public class CorpusChainTests
             "Camille Martin", "Martin Camille", "Camille", "Martin", "06 39 98 12 34", "0639981234", "12 rue des Exemples",
         })
         {
-            // As a word of its own: "Saint-Martin" holds the family name, "saintmartin" does not.
             var word = @"(?<![\p{L}\p{N}])" + Regex.Escape(value) + @"(?![\p{L}\p{N}])";
             Assert.False(Regex.IsMatch(sent, word, RegexOptions.IgnoreCase), $"{id}: the text sent holds \"{value}\"");
         }

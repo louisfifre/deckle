@@ -1,7 +1,5 @@
 namespace Deckle.Input.PrecisionScroll;
 
-// The complete calibration surface for the gesture model. Each value expresses
-// a distinct observable behaviour: distance, first-step pacing, or release timing.
 public sealed record PrecisionScrollTuning
 {
     public const double DistancePerDetentMinimum = 0.25;

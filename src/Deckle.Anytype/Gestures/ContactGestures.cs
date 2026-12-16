@@ -3,18 +3,6 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// The actors of the model v6: a person and a company, created in two gestures
-// (a person never needs a company), then linked from the work they took part
-// in with link. Both carry the shared coordinates: email, phone, website and
-// address.
-//
-// The role is a select whose options the person creates in Anytype, never this
-// code: it is looked for live, and a person asked with a role the space cannot
-// hold is still created, with the answer saying so.
-//
-// Both creations go through the v2 writer, whose Idempotency-Key keeps a
-// resend from making a second person. The property values are plain strings:
-// the email and phone formats are not measured on a v2 create.
 public sealed class ContactGestures(AnytypeApiClient api, NameResolver resolver, AnytypeV2Client v2)
 {
     readonly AnytypeV2ObjectReader _reader = new(v2);
@@ -27,7 +15,6 @@ public sealed class ContactGestures(AnytypeApiClient api, NameResolver resolver,
         long t0 = Stopwatch.GetTimestamp();
         name = RequireName(name);
 
-        // Every read and refusal before the create.
         string? companyId = null, companyName = null;
         if (!string.IsNullOrWhiteSpace(company))
         {
@@ -85,10 +72,6 @@ public sealed class ContactGestures(AnytypeApiClient api, NameResolver resolver,
         return $"Entreprise créée : {name}\nid : {id}";
     }
 
-    // The id comes back at the root of the receipt (measured on open_report).
-    // It is answered because a fresh object is not found by its name until
-    // the search index catches up (some twenty seconds, seen on 2026-11-09),
-    // and the next gesture is often a link to it.
     async Task<string> CreateAsync(string type, string name, JsonObject props, CancellationToken ct)
     {
         var payload = new JsonObject { ["type"] = type, ["name"] = name };

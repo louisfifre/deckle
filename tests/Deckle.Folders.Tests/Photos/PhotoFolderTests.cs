@@ -49,7 +49,6 @@ public sealed class VideoFormatsTests
     }
 }
 
-// The photo tool lists the photos of the folder it is in, nothing else.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PhotoFolderTests

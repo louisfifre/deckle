@@ -16,7 +16,6 @@
                                             x:Uid="HotkeysPageHeader"
                                             ResetAllRequested="ResetAll_Click" />
 
-                <!-- ── Dictation ───────────────────────────────────────────── -->
                 <catalog:SettingsSection x:Name="DictationSection"
                                          x:Uid="HotkeysPageDictationSection"
                                          HasReset="True"
@@ -24,14 +23,11 @@
                     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
                         <StackPanel x:Name="DictationHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
-                        <!-- One read-only card per rewrite profile that has a
-                             shortcut; it is set in the profile (LoadProfileHotkeys). -->
                         <StackPanel x:Name="ProfileHotkeysHost"
                                     Spacing="{StaticResource SettingsCardSpacing}" />
                     </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- ── Input ───────────────────────────────────────────────── -->
                 <catalog:SettingsSection x:Name="InputSection"
                                          x:Uid="HotkeysPageInputSection"
                                          HasReset="True"
@@ -40,7 +36,6 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
-                <!-- ── Display and lights ──────────────────────────────────── -->
                 <catalog:SettingsSection x:Name="DisplaySection"
                                          x:Uid="HotkeysPageDisplaySection"
                                          HasReset="True"

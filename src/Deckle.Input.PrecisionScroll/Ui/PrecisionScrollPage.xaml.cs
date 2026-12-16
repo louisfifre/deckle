@@ -23,7 +23,6 @@ public sealed partial class PrecisionScrollPage : Page
         _scrollingComposer = new SettingsComposer(ScrollingHost, ViewModel);
         _scrollingComposer.Compose(ViewModel.ScrollingManifest);
 
-        // Reset all is active only while a composed value differs from its default.
         _switchComposer.DirtyChanged += (_, _) => GateResetAll();
         _scrollingComposer.DirtyChanged += (_, _) => GateResetAll();
         ViewModel.PropertyChanged += (_, args) =>
@@ -38,21 +37,13 @@ public sealed partial class PrecisionScrollPage : Page
     {
         base.OnNavigatedTo(e);
         ViewModel.Load();
-        // Load() may raise no PropertyChanged on a clean profile, so no composer
-        // DirtyChanged would fire — settle the gate and the section off the
-        // freshly-loaded values.
         SyncSectionVisibility();
         GateResetAll();
     }
 
-    // Settings-UX doctrine: what does not apply while the module is off is
-    // hidden, title included, not greyed.
     private void SyncSectionVisibility() =>
         ScrollingSection.Visibility = ViewModel.Enabled ? Visibility.Visible : Visibility.Collapsed;
 
-    // The module switch (_switchComposer) is the person's choice, not a value:
-    // neither the gate nor the reset reads it (2026-11-07). The header asks
-    // before firing.
     private void GateResetAll()
     {
         Header.IsResetAllEnabled = _scrollingComposer.IsDirty();

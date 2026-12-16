@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Identify ────────────────────────────────────────────────────────
-
     [Event(EvtIdentifyFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,
@@ -25,8 +23,6 @@ public sealed partial class DeckleLightingSource
         if (!IsHueDetailEnabled(Keywords.Push)) return;
         WriteEvent(EvtLightIdentified, light_id, alert, phase);
     }
-
-    // ── Lights listing ──────────────────────────────────────────────────
 
     [Event(EvtListingLightsInGroup,
            Level = EventLevel.Informational,

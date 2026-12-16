@@ -4,16 +4,8 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Projects.Views;
 
-// The flyout the info button beside "Version" opens (board P2): how many
-// versions Deckle found, one line per source with its value written without
-// the "v", and the sentence that says different versions can be normal.
-//
-// A Flyout, not a panel drawn in the page: the presenter brings the theme's own
-// flyout background, border and shadow, and the light dismiss.
 internal static class VersionsFlyout
 {
-    // The content's width; with the presenter's 16 DIP padding the flyout is
-    // 380 DIP wide, as the board draws it.
     private const double ContentWidth = 348;
 
     public static Flyout Build(VersionReading version)
@@ -52,7 +44,6 @@ internal static class VersionsFlyout
         foreach (VersionSource source in version.Sources) AddRow(source.Label, source.Value);
         panel.Children.Add(rows);
 
-        // The engine caps the manifests it lists; the rest is counted, not shown.
         if (version.MoreSources > 0)
         {
             TextBlock more = Themed.Text("TextFillColorSecondaryBrush");
@@ -68,8 +59,6 @@ internal static class VersionsFlyout
         return new Flyout { Content = panel, Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
     }
 
-    // "3 versions found", or "1 version found" when the only source is the one
-    // the page reads without a tag.
     public static string HeadingFor(VersionReading version) =>
         version.Count == 1
             ? ProjectsText.Get("Project_VersionFoundOne")

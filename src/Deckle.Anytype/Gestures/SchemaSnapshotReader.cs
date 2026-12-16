@@ -24,9 +24,6 @@ public sealed class SchemaSnapshotReader(AnytypeApiClient api)
             : await WithTypeDescriptionsAsync(spaceId, manifest, snapshot, ct).ConfigureAwait(false);
     }
 
-    // The types surface never returns a description, so the live value comes
-    // from each type's OBJECT face — one bounded GetObject per manifest type
-    // that declares one.
     private async Task<SchemaSnapshot> WithTypeDescriptionsAsync(
         string spaceId, SchemaManifest manifest, SchemaSnapshot snapshot, CancellationToken ct)
     {
@@ -46,9 +43,6 @@ public sealed class SchemaSnapshotReader(AnytypeApiClient api)
             : new SchemaSnapshot(types, snapshot.Properties, snapshot.TagsByProperty);
     }
 
-    // Public provider boundary for domains backed by Anytype. Reads the complete
-    // type/property shape and, when requested, the live options of selected
-    // select properties. Callers name property keys, never Anytype ids.
     public async Task<SchemaSnapshot> ReadAsync(
         string spaceId,
         IReadOnlyCollection<string>? tagPropertyKeys = null,
@@ -105,10 +99,6 @@ public sealed class SchemaSnapshotReader(AnytypeApiClient api)
         return result;
     }
 
-    // The options of one select property, once each, in the order v1 serves
-    // them. v1 because it is the only version that names an option by id and
-    // key: v2's option rows carry a name and a color, nothing else (measured
-    // 2026-11-04), and a kanban view names its groups by option id.
     internal async Task<IReadOnlyList<SchemaTagInfo>> ReadTagListAsync(
         string spaceId, string propertyId, CancellationToken ct)
     {

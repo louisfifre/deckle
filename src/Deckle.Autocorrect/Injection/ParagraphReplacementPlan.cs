@@ -2,22 +2,11 @@ using System.Globalization;
 
 namespace Deckle.Autocorrect;
 
-// One key event of a replacement gesture, before it becomes a SendInput record.
-// VirtualKey 0 means a Unicode character: Unit carries its UTF-16 code unit.
 internal readonly record struct PlannedKey(ushort VirtualKey, ushort Unit, bool Release)
 {
     public bool IsUnicode => VirtualKey == 0;
 }
 
-// The key gesture that replaces the paragraph sitting just before a Shift+Enter
-// line return: erase the paragraph and the return, type the replacement, then
-// recreate the return as a real Shift+Enter. The caret must still be directly
-// after that return when the gesture runs.
-//
-// One Backspace per visible character (a text element, so a letter plus its
-// combining accent or an emoji sequence counts once), plus one for the return.
-// Counting UTF-16 code units or code points here would erase text the user
-// wants to keep.
 internal static class ParagraphReplacementPlan
 {
     public const ushort VkBack = 0x08;

@@ -9,14 +9,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Browser.Views;
 
-// ─── Settings: the history ───────────────────────────────────────────────────
-//
-// "Keep history" is the switch of BrowserSettings; off, no new visit is kept and
-// the address field's suggestions stop growing (the window sets History.IsRecording).
-// "Clear history" is a command, and an action hard to undo: it asks first
-// (the shared confirmation gate, the safe button by default), then empties the
-// history and its file, and says so in place. Nothing a person visited enters
-// the log: the gestures are names.
 public sealed partial class HistorySettings : UserControl, ISettingsSection
 {
     private BrowserSettingsContext? _context;
@@ -65,7 +57,6 @@ public sealed partial class HistorySettings : UserControl, ISettingsSection
         _context.SaveSettings();
     }
 
-    // The gate first; its verb is the one deleting, and Cancel is the default.
     private async void OnClearClick(object sender, RoutedEventArgs e)
     {
         bool confirmed = await ConfirmationService.RequestAsync(
@@ -87,9 +78,6 @@ public sealed partial class HistorySettings : UserControl, ISettingsSection
         ClearedNote.Visibility = Visibility.Visible;
     }
 
-    // ── What the walk presses and reads ──────────────────────────────────────
-
-    /// <summary>Flips the switch through its own automation peer when it is not at the state asked.</summary>
     internal bool KeepForReview(bool keep)
     {
         if (KeepSwitch.IsOn != keep)
@@ -100,9 +88,7 @@ public sealed partial class HistorySettings : UserControl, ISettingsSection
         return KeepSwitch.IsOn == keep;
     }
 
-    /// <summary>What the confirmed Clear does, without the dialog: the walk's data root is the self-check's own.</summary>
     internal void ClearForReview() => Clear();
 
-    /// <summary>Whether the clear says it is done in place.</summary>
     internal bool ClearedShownForReview => ClearedNote.Visibility == Visibility.Visible;
 }

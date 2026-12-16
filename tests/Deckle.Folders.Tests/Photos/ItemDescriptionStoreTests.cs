@@ -3,9 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Tests;
 
-// The descriptions sit in the module's store, never next to the photos, come
-// back after a restart, and a photo renamed or deleted outside the app breaks
-// nothing.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ItemDescriptionStoreTests
@@ -101,8 +98,6 @@ public sealed class ItemDescriptionStoreTests
     }
 }
 
-// The model that describes photos is one stored choice; with nothing stored
-// there is none.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PhotoDescriptionModelChoiceStoreTests

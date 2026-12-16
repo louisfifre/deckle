@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Modules.Tests;
 
-// Behavior tests of the selector cascade, the contract between the catalogue
-// (DependsOn edges) and the checklist page. They assert what the cascade
-// PRODUCES (the resulting checked set), not how it works.
 [Trait("Category", "unit")]
 public class ModuleGraphTests
 {
@@ -17,7 +14,6 @@ public class ModuleGraphTests
         DependsOn = deps,
     };
 
-    // rewrite → transcription mirrors the real catalogue (AppModules).
     private static readonly IReadOnlyList<ModuleDescriptor> Catalog =
     [
         Module("transcription"),
@@ -69,7 +65,6 @@ public class ModuleGraphTests
             Module("c", "b"),
         ];
 
-        // b is unchecked; unchecking a must still expel c through it.
         var result = ModuleGraph.WithoutDependents(chain, ["a", "c"], "a");
 
         Assert.Empty(result);
@@ -111,9 +106,6 @@ public class ModuleGraphTests
         Assert.Equal(new HashSet<string> { "ambient" }, uncheck);
     }
 
-    // Checking only ever adds modules the catalogue knows, while unchecking
-    // removes whatever id it is given: a stale recorded id can always be cleared
-    // but never created.
     [Fact]
     public void AnUnknownIdCannotBeCheckedButCanBeUnchecked()
     {
@@ -166,7 +158,6 @@ public class ModuleGraphTests
             Module("d"),
         ];
 
-        // a is missing, so b goes, and c goes through b.
         var result = ModuleGraph.WithoutUnmetDependencies(chain, ["b", "c", "d"]);
 
         Assert.Equal(new HashSet<string> { "d" }, result);

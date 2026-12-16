@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Hosting.Tests;
 
-// The resident gate's outcomes for every app of the suite, driven through the mutex factory. Each test
-// uses a mutex name of its own so nothing touches the running Deckle's gate.
 [Trait("Category", "regression")]
 public sealed class ResidentInstanceTests
 {
@@ -75,7 +73,6 @@ public sealed class ResidentInstanceTests
         {
             keep = new Mutex(true, name);
             created.Set();
-            // Ends without releasing: the mutex becomes abandoned.
         });
         dying.Start();
         created.Wait(TestContext.Current.CancellationToken);

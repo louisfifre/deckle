@@ -1,19 +1,5 @@
 namespace Deckle.Input;
 
-// Reassembles contact frames from the report stream — the hybrid-mode
-// rule from the Precision Touchpad spec: the first report of a frame
-// declares the frame's total contact count, every following report of
-// the same frame declares 0, and all reports of one frame share the same
-// scan time. A frame is complete when the declared number of contacts
-// has been gathered.
-//
-// Valid contacts occupy the leading slots of a report, so the assembler
-// takes from the front and ignores trailing padding slots.
-//
-// Anomalies (an orphan continuation, a frame opened before the previous
-// one completed, a scan-time mismatch inside a frame) are dropped or
-// flushed and counted — the counters feed the host's periodic rollup so
-// real Bluetooth sessions reveal how the device actually behaves.
 public sealed class ContactFrameAssembler
 {
     private readonly List<TouchpadContact> _pending = new();
@@ -26,17 +12,10 @@ public sealed class ContactFrameAssembler
     public long IncompleteFlushes   { get; private set; }
     public long ScanTimeMismatches  { get; private set; }
 
-    /// <summary>
-    /// Feeds one decoded report; returns the completed frame when this
-    /// report closes one, null while a fragmented frame is still
-    /// accumulating (or the report had to be dropped).
-    /// </summary>
     public ContactFrame? Add(TouchpadReport report, double timestampMs)
     {
         if (report.ContactCount > 0)
         {
-            // A declared count opens a frame. If one was still pending,
-            // the device never completed it — flush the loss and move on.
             if (_pendingTarget > 0)
             {
                 IncompleteFlushes++;

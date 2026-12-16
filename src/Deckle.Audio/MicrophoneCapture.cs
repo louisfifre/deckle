@@ -8,73 +8,28 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Audio;
 
-// Microphone capture engine: opens the microphone through PortAudio (its
-// WASAPI host API on Windows), runs the capture loop, keeps the per-recording
-// RMS log that feeds the tail diagnostic.
-//
-// The signal. The microphone is opened in the raw processing mode when the
-// device gives it (no effects, no gain control, no noise suppression between
-// the device and Deckle), and in the default mode otherwise, which is logged
-// as a fallback; exclusive when the setting asks for it, shared otherwise. The
-// device delivers its own format; the conversion to 16 kHz mono float is
-// Deckle's own code (CapturePipeline), so the processing is identical on every
-// machine.
-//
-// Capture has no notion of pipeline state: it just blocks in Record() until the
-// cancellation token fires or the duration cap hits, then returns the captured
-// float[] and a structured outcome.
-//
-// Probe() and Record() are NOT re-entrant on a single instance: the
-// orchestrator's state machine (Idle -> Starting -> Recording -> Stopping)
-// serializes them.
-//
-// All public events fire from the recording thread (the thread that called
-// Record()). Subscribers are responsible for marshaling to the UI thread.
 public sealed class MicrophoneCapture : IMicrophoneCapture
 {
     private readonly ICaptureEndpointProvider _provider;
 
-    // Per-recording RMS history: one linear-RMS sample per 50 ms sub-window,
-    // appended by CapturePipeline. Cleared at every Record() entry. Drives the
-    // tail diagnostic at Stop.
     private readonly List<float> _rmsLog = new(capacity: 20 * 60 * 10);
 
-    // Microphone level, linear RMS [0, 1], one emission per 50 ms sub-window
-    // (~20 Hz).
     public event System.Action<float>? AudioLevel;
 
-    // Per-sub-window capture frame (50 ms of 16 kHz mono float[-1, 1] + its
-    // linear RMS). Opt-in: when nothing is subscribed at Record() entry, no
-    // frame array is allocated for the whole take, so a consumer must subscribe
-    // before calling Record().
     public event System.Action<CaptureFrame>? Frame;
 
-    // The level of each device packet (10 ms on most microphones), for an
-    // instrument that follows the voice as it happens. Opt-in like Frame.
     public event System.Action<CaptureLevel>? Level;
 
-    // Fired once the microphone is open and started, with how it was opened
-    // (device, processing mode, format, period).
     public event System.Action<CaptureSource>? Opened;
 
-    // Fired after the stream starts: the mic is now live and the first packet is
-    // on its way. The orchestrator closes its hotkey-to-capture latency
-    // stopwatch on it.
     public event System.Action? CaptureStarted;
 
-    // Fired once during a Record() call when the live low-audio tracker crossed
-    // its threshold (no sustained healthy voice in the first 5 s). The
-    // orchestrator surfaces the localized warning; Capture itself stays free of
-    // any Loc.Get dependency.
     public event System.Action? LowAudioDetected;
 
     public MicrophoneCapture() : this(new PortAudioEndpointProvider())
     {
     }
 
-    // The endpoint provider is the seam a test stands a scripted device behind.
-    // The sleep is the capture loop's poll wait, replaced by a test that drives
-    // the loop without waiting.
     internal MicrophoneCapture(ICaptureEndpointProvider provider, Action<int>? sleep = null)
     {
         _provider = provider;
@@ -83,16 +38,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
 
     private readonly Action<int>? _sleep;
 
-    // ── Pre-flight probe ──────────────────────────────────────────────────────
-    //
-    // Opens and closes the microphone with the configured endpoint, shared,
-    // as a dictation would first try it. If it passes, we know the recording
-    // session can start; otherwise the code maps to a MicErrorKind for the
-    // orchestrator to localize. An empty id is the system default device.
-    //
-    // A refused probe logs the step that refused, as a refused Record() does.
-    // The code alone cannot tell a missing portaudio.dll (stage load) from a
-    // device that refuses (stage open): both can end as the same PortAudio error.
     private const string ProbePurpose = "probe";
 
     public ProbeResult Probe(string endpointId)
@@ -112,33 +57,16 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         return new ProbeResult(true, MicErrorKind.None, 0);
     }
 
-    // The kind an error code stands for. Public because Record() returns the
-    // raw code (CaptureResult.ErrorCode) and a caller that reacts to a failed
-    // capture, not only to a failed probe, needs the same reading of it.
     public static MicErrorKind ClassifyError(uint code) => CaptureErrors.Classify(code);
 
-    // An error code as a person quotes it and its source documents it: an
-    // HRESULT in hex as Microsoft writes it (0x88890004), a PortAudio error in
-    // decimal as its header lists it (-9996).
     public static string FormatErrorCode(uint code) => CaptureErrors.Format(code);
 
-    // The symbol of an error code (paNotInitialized, AUDCLNT_E_DEVICE_IN_USE),
-    // for a reader who does not have the headers at hand.
     public static string ErrorName(uint code) => CaptureErrors.Name(code);
 
-    // ── Audio recording ──────────────────────────────────────────────────────
-    //
-    // Captures the microphone continuously into a single resizable buffer.
-    // When `ct` fires (set by RequestToggle on Recording -> Stopping CAS in the
-    // orchestrator) or the cap-duration branch hits internally, returns all
-    // accumulated audio as float[] mono 16 kHz. No chunking here: a consumer
-    // that needs utterances cuts them from the Frame stream.
     public CaptureResult Record(IAudioRecordingHost host, CancellationToken ct)
     {
         string purpose = host.RecordingPurpose;
         string configuredEndpoint = host.AudioInputEndpointId ?? "";
-        // Pairs RecordingStarted, RecordingCompleted or RecordingFailed and the
-        // anomaly summary of this recording in the log.
         string workId = WorkId.Next();
         var startClock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -149,8 +77,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         }
         catch (System.Exception ex)
         {
-            // No RecordingStarted was emitted, so this is the take's only
-            // trace; the caller still receives the exception.
             DeckleAudioSource.Log.RecordingFailed(
                 purpose, ex.GetType().Name, ex.Message, startClock.ElapsedMilliseconds, workId);
             throw;
@@ -172,16 +98,11 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
             return MicError(unchecked((uint)open.ErrorCode));
         }
 
-        // From here the endpoint is released by the finally of exactly one of
-        // the two blocks below.
         ICaptureEndpoint endpoint = open.Endpoint;
         CaptureEndpointInfo info = endpoint.Info;
         DeckleAudioSource.Log.CaptureStarted(
             configuredEndpoint, info.InputLatencyMs, info.Exclusive, host.MaxRecordingDurationSeconds);
 
-        // A refused start is a returned code, not a throw, and the take then ends
-        // as a MicError, the outcome the pipelines already surface for a refused
-        // open.
         int startCode;
         try
         {
@@ -209,11 +130,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
             info.Mode == CaptureMode.Raw ? "raw" : "default", info.Exclusive,
             info.Format.SampleRate, info.Format.Channels, workId);
 
-        // From here every exit releases the device in the finally and closes the
-        // take with exactly one end: RecordingFailed on a throw (rethrown),
-        // RecordingCompleted after the release otherwise. The Opened and
-        // CaptureStarted subscribers run inside the try so a throwing one no
-        // longer leaks the open device.
         var takeClock = System.Diagnostics.Stopwatch.StartNew();
         PumpResult pump = default;
         bool pumped = false;
@@ -223,8 +139,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 device.Name, info.Mode, info.Exclusive, info.Format.SampleRate, info.Format.Channels, info.InputLatencyMs));
             CaptureStarted?.Invoke();
 
-            // Reset the per-recording RMS series: the previous session's tail
-            // must not leak into this run's tail diagnostic.
             _rmsLog.Clear();
 
             pump = CaptureLoop.Pump(
@@ -232,8 +146,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 host:                host,
                 rmsLog:              _rmsLog,
                 audioLevelCallback:  rms => AudioLevel?.Invoke(rms),
-                // Gate the frame array on a subscriber present at entry: null
-                // here means no float[] is ever materialised per window.
                 frameCallback:       Frame is null ? null : frame => Frame?.Invoke(frame),
                 levelCallback:       Level is null ? null : level => Level?.Invoke(level),
                 onLowAudioDetected:  () => LowAudioDetected?.Invoke(),
@@ -250,12 +162,8 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         }
         finally
         {
-            // The loop has already stopped the stream; this closes it, and stops
-            // it first after a throw.
             endpoint.Dispose();
 
-            // After a throw the pump never returned, so there is nothing to say
-            // about the release.
             if (pumped)
                 ObserveRelease(pump.ReleaseStage, pump.ReleaseCode);
         }
@@ -268,8 +176,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         }
 
         float[] pcm = pump.Pcm;
-        // The pump's own total, not pcm: a host that retains no audio returns an
-        // empty buffer for a take that still had a length.
         double totalSec = pump.TotalSamples / (double)CapturePipeline.OutputRate;
 
         DeckleAudioSource.Log.RecordingCompleted(
@@ -286,8 +192,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 EventLevel.Verbose,
                 (EventKeywords)Keywords.Capture))
         {
-            // Full-buffer aggregate exists only for the operational detail.
-            // Refuse it before the O(n) pass when details are disabled.
             double aggSumSq = 0;
             double aggPeak  = 0;
             for (int i = 0; i < pcm.Length; i++)
@@ -305,9 +209,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 rmsAvg, aggPeak, dbfsAvg);
         }
 
-        // The tail diagnostic is operational detail only: it tells a reader of
-        // the log whether the take ended on speech (the last words may be
-        // clipped) or on silence.
         var tail = RecordingTailCalculator.ComputeTail(_rmsLog);
         if (tail is null)
         {
@@ -342,10 +243,6 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         DrainDuration: System.TimeSpan.Zero,
         ErrorCode:     code);
 
-    // Release incident across takes, process-wide: a held device outlives the
-    // MicrophoneCapture instance that failed to stop it (the Settings testers
-    // use a fresh one per take), so the state is static. Locked because the
-    // Settings testers and a dictation can each run a take on their own thread.
     private static readonly object s_releaseLock = new();
     private static int s_releaseFailures;
 
@@ -370,7 +267,5 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
 
     public void Dispose()
     {
-        // No persistent native resource: the audio client is scoped to a single
-        // Record() call and released in its `finally`.
     }
 }

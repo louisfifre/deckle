@@ -8,55 +8,18 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ─── Dictation section of LlmPage: the dictation steps ─────────────────────
-//
-// specs/dictation/deckle-dictation.md. "Rewrite dictations" alone; while
-// it is on, one panel: "Rewrite while I speak" (one switch for every step, on
-// streaming transcription only), then, whatever that switch says, the
-// timeline (RewriteStepTimeline, which shows and never writes), one row per
-// step (LlmSettings.Dictation.Steps), then "Add a step". A step row holds
-// its profile, its length with about as many words and, while rewriting as
-// the person speaks, its block size. Every row reads "From" and a length, the
-// first one too (0: from the beginning). The rows share one grid, so their
-// columns line up whatever each one's word count reads.
-//
-// The steps are kept in the order of their lengths, and that order is the
-// only one: nothing moves a step by hand. Any step can be removed while two
-// or more exist; the others keep their own lengths, so removing the first
-// makes the next one the first, from where it already started (a dictation
-// shorter than it is no longer rewritten, which its "From" and the timeline
-// say). A single step has no remove button, since one step always exists.
-//
-// The lists depend on the defined profiles: the host must call Reload() after
-// any mutation of the Profiles section so added, renamed or removed profiles
-// show up here. It also depends on the transcription strategy, which lives in
-// another module: the host gives it through LlmSettingsModule.TranscriptionStreams,
-// and Reload reads it again on every navigation.
-//
-// Each length field is bounded by its neighbours, so a step stops short of
-// them rather than pushing one out of order.
 public sealed partial class LlmDictationSection : UserControl
 {
     private const string Module = "Deckle.Llm.Rewrite.Views";
 
-    // Where a second step lands when the first starts from the beginning:
-    // about three minutes, the length past which a dictation starts reading
-    // as a text.
     private const int SecondStepChars = 2000;
 
     private bool _loading;
 
-    // The length field of each step row, in step order. A committed length moves its neighbours' bounds in
-    // place: rebuilding the rows would pull the field out from under the
-    // pointer between two clicks on its arrows.
     private readonly List<NumberBox> _lengthBoxes = new();
 
-    // Set while code writes a length field, so its ValueChanged is not taken
-    // for the person's edit.
     private bool _syncingLengths;
 
-    // The "in blocks of" field of each step row: shown while the steps
-    // rewrite as the person speaks, hidden and kept otherwise (Page 6).
     private readonly List<FrameworkElement> _blockFields = new();
 
     public LlmDictationSection()
@@ -67,13 +30,8 @@ public sealed partial class LlmDictationSection : UserControl
     private static LlmSettings Settings => LlmSettingsService.Instance.Current;
     private static DictationRewriteSettings Dictation => Settings.Dictation;
 
-    // Page 3: without streaming transcription nothing is transcribed before
-    // Stop, so "Rewrite while I speak" is hidden and every step rewrites at
-    // Stop.
     private static bool TranscriptionStreams => LlmSettingsModule.TranscriptionStreams?.Invoke() ?? true;
 
-    // Whether the steps rewrite as the person speaks on this machine: the
-    // switch, where it applies.
     private static bool RewritesWhileSpeaking => TranscriptionStreams && Dictation.RewriteWhileSpeaking;
 
     public void Reload()
@@ -85,8 +43,6 @@ public sealed partial class LlmDictationSection : UserControl
         RebuildSteps();
     }
 
-    // Page 7: the switch moves no length; it shows or hides the block sizes
-    // and redraws the timeline in the other mode.
     private void WhileSpeakingToggle_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading || WhileSpeakingToggle.IsOn == Dictation.RewriteWhileSpeaking) return;
@@ -107,9 +63,6 @@ public sealed partial class LlmDictationSection : UserControl
     {
         if (NextStep() is not var (index, chars)) return;
 
-        // Taken by the first profile no step names yet (else the first
-        // profile, or none while no profile exists), with the block size of
-        // the step before it: the fields and the list move it from there.
         List<RewriteStep> steps = Dictation.Steps;
         string profileId = (Settings.Profiles.FirstOrDefault(p => !steps.Any(step => step.ProfileId == p.Id))
             ?? Settings.Profiles.FirstOrDefault())?.Id ?? "";
@@ -118,12 +71,6 @@ public sealed partial class LlmDictationSection : UserControl
         RebuildSteps();
     }
 
-    // Where a new step lands, as its place in the list and its length. After
-    // the last one, at twice its start (SecondStepChars after a first step
-    // from the beginning): doubling keeps the steps growing apart as
-    // dictations lengthen. Once the last one is at the maximum, halfway
-    // through the widest gap between two steps, so "Add a step" still adds
-    // one. Null only when no length is left between any two steps.
     private static (int Index, int Chars)? NextStep()
     {
         List<RewriteStep> steps = Dictation.Steps;
@@ -146,7 +93,6 @@ public sealed partial class LlmDictationSection : UserControl
         return widest;
     }
 
-    // One row per step, between the timeline and "Add a step".
     private void RebuildSteps()
     {
         StepRows.Children.Clear();
@@ -167,8 +113,6 @@ public sealed partial class LlmDictationSection : UserControl
     private void ApplyState()
     {
         StepsPanel.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
-        // Page 3: without streaming transcription the switch does not apply
-        // and is hidden; the timeline and the steps stay.
         WhileSpeakingCard.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
         Visibility blocks = RewritesWhileSpeaking ? Visibility.Visible : Visibility.Collapsed;
         foreach (FrameworkElement field in _blockFields) field.Visibility = blocks;
@@ -185,11 +129,6 @@ public sealed partial class LlmDictationSection : UserControl
             TranscriptionStreams));
     }
 
-    // Each field stops one grain short of its neighbours, so the steps stay
-    // strictly increasing whatever is typed. A step's bounds always hold its
-    // own value, so moving them never changes it. The arrows step by the grain
-    // of the current length, so they move finely on a short length and
-    // coarsely on a long one.
     private void UpdateLengthBounds()
     {
         List<RewriteStep> steps = Dictation.Steps;
@@ -199,7 +138,6 @@ public sealed partial class LlmDictationSection : UserControl
             for (int i = 0; i < _lengthBoxes.Count && i < steps.Count; i++)
             {
                 NumberBox box = _lengthBoxes[i];
-                // The first step goes down to 0, from the beginning.
                 box.Minimum = i > 0 ? DictationRewriteSettings.Above(steps[i - 1].FromChars) : 0;
                 box.Maximum = i + 1 < steps.Count
                     ? Math.Max(box.Minimum, DictationRewriteSettings.Below(steps[i + 1].FromChars))
@@ -210,7 +148,6 @@ public sealed partial class LlmDictationSection : UserControl
         finally { _syncingLengths = false; }
     }
 
-    // [Profile ▾]   From [6000] characters (about 1,000 words)   in blocks of [600]   [🗑]
     private void AddStepRow(int index)
     {
         RewriteStep step = Dictation.Steps[index];
@@ -235,8 +172,6 @@ public sealed partial class LlmDictationSection : UserControl
         length.Children.Add(BuildLengthBox(step, words));
         length.Children.Add(words);
 
-        // Page 6: the size of the stretch this step's profile rewrites in one
-        // go, shown only while the steps rewrite as the person speaks.
         var blocks = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -245,14 +180,9 @@ public sealed partial class LlmDictationSection : UserControl
             Visibility = RewritesWhileSpeaking ? Visibility.Visible : Visibility.Collapsed,
         };
         blocks.Children.Add(Caption(Loc.GetFrom(Module, "LlmStep_InBlocksOf")));
-        // The unit is the length's, just before it, as the mockup reads:
-        // a second "characters" would push the row past its width.
         blocks.Children.Add(BuildBlockBox(step));
         _blockFields.Add(blocks);
 
-        // A step alone cannot be removed: its row keeps the room of the
-        // button, laid out but not shown, so its fields stay on the same
-        // edges as when a second step comes.
         var remove = new Button
         {
             Content = new FontIcon { Glyph = (string)Application.Current.Resources["Icon.Delete"], FontSize = 14 },
@@ -272,7 +202,6 @@ public sealed partial class LlmDictationSection : UserControl
             LlmSettingsService.Instance.Save();
             RebuildSteps();
         };
-        // The remove button takes the last column, against the right edge.
         profileCombo.HorizontalAlignment = HorizontalAlignment.Stretch;
         Place(profileCombo, 0);
         Place(length, 1);
@@ -299,14 +228,9 @@ public sealed partial class LlmDictationSection : UserControl
         AutomationProperties.SetName(lengthBox, Loc.GetFrom(Module, "LlmStep_LengthName"));
         _lengthBoxes.Add(lengthBox);
 
-        // ValueChanged on a NumberBox is the commit (Enter, focus loss, an
-        // arrow click), the end of the gesture, so it writes at once.
         lengthBox.ValueChanged += (_, _) =>
         {
             if (_syncingLengths) return;
-            // A cleared field gives NaN: the stored length comes back rather
-            // than an empty field. A typed figure is kept on the grain and
-            // between the neighbours, here rather than trusting the control.
             int chars = double.IsNaN(lengthBox.Value)
                 ? step.FromChars
                 : Math.Clamp(DictationRewriteSettings.Snap(lengthBox.Value),
@@ -328,8 +252,6 @@ public sealed partial class LlmDictationSection : UserControl
         return lengthBox;
     }
 
-    // The block size: on the grain of its size, within the block bounds, and
-    // written at the commit of the field, like a length.
     private NumberBox BuildBlockBox(RewriteStep step)
     {
         var blockBox = NewNumberBox(step.BlockChars);
@@ -363,12 +285,10 @@ public sealed partial class LlmDictationSection : UserControl
     private static NumberBox NewNumberBox(int value) => new()
     {
         Value = value,
-        // Arrows on hover and focus, in a flyout that pushes no layout.
         SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
         ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
         MinWidth = 96,
         VerticalAlignment = VerticalAlignment.Center,
-        // Digits only, no grouping, as every number field of the app.
         NumberFormatter = new Windows.Globalization.NumberFormatting.DecimalFormatter
         {
             IntegerDigits = 1,
@@ -377,8 +297,6 @@ public sealed partial class LlmDictationSection : UserControl
         },
     };
 
-    // The arrows step by the grain of the current value, finely on a short
-    // one and coarsely on a long one.
     private static void SetGrain(NumberBox box, int chars)
     {
         int grain = DictationRewriteSettings.GrainAt(chars);
@@ -392,10 +310,6 @@ public sealed partial class LlmDictationSection : UserControl
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    // Scope: the steps, back to one first step from the beginning; the
-    // profiles stay, and so does "Rewrite dictations", the person's choice
-    // rather than a value to tune (the rule LlmResetDefaults keeps for the
-    // module switch). No confirmation: the steps come back in a few clicks.
     private void ResetSection_Click(object sender, RoutedEventArgs e)
     {
         bool enabled = Dictation.Enabled;

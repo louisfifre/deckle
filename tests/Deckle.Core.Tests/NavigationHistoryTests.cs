@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// Back and Forward behave as in File Explorer.
 [Trait("Category", "unit")]
 public sealed class NavigationHistoryTests
 {

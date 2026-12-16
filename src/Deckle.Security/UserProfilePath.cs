@@ -1,9 +1,5 @@
 namespace Deckle.Security;
 
-// A file path as it may appear in an exception message: the Windows user name is
-// replaced by the variable that stands for its folder. The message reaches the log
-// and the screen, and a path under the profile names the person; the variable
-// names the same place on every machine and the reader can still open it.
 public static class UserProfilePath
 {
     public static string Mask(string path)
@@ -18,7 +14,6 @@ public static class UserProfilePath
         return full;
     }
 
-    // The narrower folder first: %LOCALAPPDATA% sits inside %USERPROFILE%.
     private static readonly (string, Environment.SpecialFolder)[] Roots =
     [
         ("%LOCALAPPDATA%", Environment.SpecialFolder.LocalApplicationData),

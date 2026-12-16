@@ -1,6 +1,5 @@
 namespace Deckle.Anytype;
 
-// The halves of an object a read can ask for. Both is the server default.
 [Flags]
 public enum AnytypeV2ObjectParts
 {
@@ -8,18 +7,6 @@ public enum AnytypeV2ObjectParts
     Blocks = 2,
 }
 
-// What a GET on an object returns, as the served read options allow:
-//
-//   • Outline — every block's {indent, id, type} plus its text cut to 80 runes,
-//     instead of the blocks. The cheap way to find where to edit. A checkbox
-//     entry does not say whether it is ticked.
-//   • Block — only that block's subtree. Mutually exclusive with Outline; the
-//     server answers 400, so the combination is refused before it is sent.
-//   • Parts — properties, blocks or both (null, the default).
-//   • FullIds — the export shape, with full ids everywhere. The default
-//     compact shape relabels minted block ids to short suffixes, which the
-//     write ops accept back.
-//   • Markdown — the markdown rendering instead of the AnyBlock document.
 public sealed record AnytypeV2ObjectReadOptions
 {
     public bool Outline { get; init; }

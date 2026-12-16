@@ -19,11 +19,6 @@ public sealed class ExceptionTypeNameTests
         Assert.Equal("", ExceptionTypeName.Of(null));
     }
 
-    // The doctrine: one spelling of ex_type across providers. The namespace-
-    // qualified spelling was the one that strayed, so a provider that asks the
-    // type for its FullName brings the split back. Moving every remaining
-    // `GetType().Name` onto the helper is a second pass, so this test holds
-    // only the line that is already clean.
     [Fact]
     [Trait("Category", "contract")]
     public void No_provider_computes_ex_type_with_the_full_type_name()

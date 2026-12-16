@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// What is open, in which order, and when a listener hears of it. Each test
-// builds its own registry, so the process-wide instance stays out of it.
 [Trait("Category", "unit")]
 public sealed class UserIncidentRegistryTests
 {

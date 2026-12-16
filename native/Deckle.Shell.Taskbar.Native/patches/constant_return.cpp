@@ -14,8 +14,6 @@ namespace
     constexpr size_t PatchLength = FunctionSite::PrologueLength;
     using Bytes = std::array<uint8_t, PatchLength>;
 
-    // mov rax, imm64 (48 B8 + 8 bytes) ; movq xmm0, rax (66 48 0F 6E C0) ; ret (C3).
-    // A double comes back in xmm0 on x64.
     Bytes PatchFor(double value)
     {
         Bytes bytes{ 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0x66, 0x48, 0x0F, 0x6E, 0xC0, 0xC3 };
@@ -37,7 +35,7 @@ namespace
     };
 
     std::mutex g_lock;
-    std::vector<Patched> g_patched;   // what is in force, under g_lock
+    std::vector<Patched> g_patched;
 
     bool Write(uint8_t* address, Bytes const& bytes)
     {
@@ -88,7 +86,6 @@ namespace deckle::patches
         std::lock_guard guard(g_lock);
         bool changed = false;
 
-        // First the functions that leave the set get their bytes back.
         for (auto it = g_patched.begin(); it != g_patched.end();)
         {
             bool kept = std::any_of(set.begin(), set.end(), [&](ConstantReturn const& entry) { return entry.site.id == it->id; });

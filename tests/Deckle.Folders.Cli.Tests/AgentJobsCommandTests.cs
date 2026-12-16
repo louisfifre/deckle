@@ -3,8 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// describe, rename and sort through the handler, with a fake model, a fake
-// date taken and a Recycle Bin that sets files aside.
 [Trait("Category", "integration")]
 public sealed class AgentJobsCommandTests
 {

@@ -4,25 +4,7 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// Why this test exists. Deckle.App is the published Deckle: the copy the
-// maintainer's prod runs and the one a release would hand to other people.
-// Mail, Deckle Folders and Deckle Projects ship as their own apps
-// (Deckle.Mail.App, Deckle.Folders.App, Deckle.Projects.App) and the published
-// build must not carry them. WinUI cannot load compiled XAML from an assembly the host did
-// not reference at build time (microsoft/microsoft-ui-xaml#6299), so the only
-// way one of them could reach the published app is a project reference, direct
-// or through a library the app keeps. That second path is the one that went
-// unseen: Deckle.Projects referenced Deckle.Folders for months.
-//
-// Three rules, each failure naming every project at fault:
-//   1. the recursive ProjectReference closure of Deckle.App.csproj (read from
-//      the XML, no build) holds none of the unpublished projects;
-//   2. the Deckle.deps.json the build produced lists none of them either, so
-//      a package or a path the XML walk cannot see is caught too;
-//   3. anchors: the closure does hold Deckle.Settings and Deckle.Core
-//      (proof that the walk reads something), and no src project but the
-//      app executables references Deckle.Mail.Hub, Deckle.Folders.Views or
-//      Deckle.Projects.Views.
+// WinUI cannot load compiled XAML from an assembly the host did not reference at build time (microsoft-ui-xaml#6299).
 [Trait("Category", "integration")]
 public sealed class PublishedClosureTests
 {
@@ -58,7 +40,6 @@ public sealed class PublishedClosureTests
             .Select(p => p.Name.Split('/')[0])
             .ToList();
 
-        // Anchor: the list is not empty and holds a published project.
         Assert.Contains("Deckle.Settings", libraries);
 
         var offenders = libraries.Where(IsForbidden).ToList();
@@ -91,8 +72,6 @@ public sealed class PublishedClosureTests
             "only the app executables may reference the view libraries of an unpublished app:\n  " + string.Join("\n  ", offenders));
     }
 
-    // Every project reachable from Deckle.App.csproj, with the project that
-    // pulled it in first (for the failure message).
     private static Dictionary<string, string> Closure()
     {
         string root = Path.Combine(RepoRoot(), "src", "Deckle.App", "Deckle.App.csproj");

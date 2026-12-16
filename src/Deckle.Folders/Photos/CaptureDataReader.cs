@@ -4,26 +4,9 @@ using MetadataExtractor.Formats.Exif;
 
 namespace Deckle.Folders;
 
-// Reads what the camera recorded in a photo. The only file of the library that
-// touches MetadataExtractor, so replacing the parser is one file.
-//
-// Why MetadataExtractor and not Windows' WIC: WIC reads a raw file only through
-// a codec, and for most raw formats that codec is the Store's optional Raw
-// Image Extension; without it a NEF yields nothing. MetadataExtractor parses
-// the headers itself (EXIF, XMP, maker notes; TIFF-based raws, CR3, RAF, HEIF)
-// without decoding a pixel, so reading 400 raws is fast and needs nothing
-// installed. Apache-2.0, plain .NET.
-//
-// The values are looked up across every EXIF directory the file holds, in the
-// order the parser returns them: a raw often carries several IFDs, and the
-// tags a camera writes land in one or the other.
-//
-// Privacy (spec, Behaviours): what this returns stays in the process. No event
-// carries a value read here; a failure logs the extension and the error type.
+// WIC reads raw files only through a codec (Store Raw Image Extension); without it a NEF yields nothing
 public static class CaptureDataReader
 {
-    // EXIF tag numbers (EXIF 2.32, CIPA DC-008). Spelled here rather than taken
-    // from the parser's constants so the meaning is read where it is used.
     private const int TagMake = 0x010F;
     private const int TagModel = 0x0110;
     private const int TagExposureTime = 0x829A;
@@ -102,8 +85,6 @@ public static class CaptureDataReader
     {
         foreach (ExifDirectoryBase d in exif)
         {
-            // EXIF writes "yyyy:MM:dd HH:mm:ss"; a camera with no clock set
-            // writes zeros or blanks, which fail to parse and count as absent.
             string? raw = d.GetString(tag)?.Trim();
             if (raw is not null && DateTime.TryParseExact(raw, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime value))
                 return value;
@@ -132,7 +113,6 @@ public static class CaptureDataReader
         return null;
     }
 
-    // "+02:00" or "-05:30", as EXIF 2.31 writes OffsetTimeOriginal.
     private static TimeSpan? Offset(string? raw)
     {
         if (raw is null || raw.Length != 6 || (raw[0] != '+' && raw[0] != '-')) return null;
@@ -140,8 +120,6 @@ public static class CaptureDataReader
         return raw[0] == '-' ? span.Negate() : span;
     }
 
-    // A camera without a fix sometimes writes 0° 0'; that point in the Gulf of
-    // Guinea is read as no place.
     private static GeoPoint? Place(IReadOnlyList<MetadataExtractor.Directory> directories)
     {
         foreach (GpsDirectory gps in directories.OfType<GpsDirectory>())

@@ -1,7 +1,5 @@
 namespace Deckle.Transcription;
 
-// Live capture feedback, in audio time. Completion is cumulative so a consumer
-// can never lose a cut when speech resumes before the next rendered frame.
 public readonly record struct UtteranceProgress(
     bool IsActive,
     bool IsPausing,

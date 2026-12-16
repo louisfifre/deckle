@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Folders.App.Tests;
 
-// The adapter between Deckle Folders' description seam and Deckle.Llm: it reads
-// the one stored choice, sends only to a provider on this machine, and words
-// each failure as a kind a view can say. The engine is a fake: no server runs.
 [Trait("Category", "unit")]
 public sealed class LlmPhotoDescriptionModelTests
 {
@@ -40,8 +37,6 @@ public sealed class LlmPhotoDescriptionModelTests
         Assert.Equal("image/jpeg", sent.Image?.MediaType);
     }
 
-    // What the panel and the folder command read before offering a button:
-    // the same answer a request would get, without asking a server.
     [Fact]
     public void ReadinessSaysWhatIsMissingWithoutCallingTheEngine()
     {

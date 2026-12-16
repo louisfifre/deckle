@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Mail.Sorting.Extraction;
 
-/// <summary>Whether a mail asks something of the owner, as the model answers.</summary>
 public enum Asking
 {
     Yes,
@@ -11,10 +10,8 @@ public enum Asking
     Unsure,
 }
 
-/// <summary>A deadline as the model states it, with the words of the text that state it.</summary>
 public sealed record FactDeadline(DateOnly Date, TimeOnly? Time, string Quote);
 
-/// <summary>The typed facts the model returns for one mail; rules turn them into the core's judgment.</summary>
 public sealed record MailFacts
 {
     public required Asking Asks { get; init; }
@@ -24,14 +21,10 @@ public sealed record MailFacts
     public FactDeadline? Deadline { get; init; }
     public IReadOnlyList<string> MatterNumbers { get; init; } = [];
 
-    /// <exception cref="FormatException">The reply holds no usable facts.</exception>
     public static MailFacts Parse(string reply)
     {
         ArgumentNullException.ThrowIfNull(reply);
 
-        // Models wrap the object in code fences or add a sentence around it, and
-        // sometimes answer, notice a mistake, and answer again: the last complete
-        // object is the one they settled on.
         JsonDocument? document = null;
         string? error = null;
         foreach (var candidate in TopLevelObjects(reply))
@@ -80,7 +73,6 @@ public sealed record MailFacts
         }
     }
 
-    // Each balanced {...} run outside JSON strings, in order.
     private static IEnumerable<string> TopLevelObjects(string reply)
     {
         var depth = 0;

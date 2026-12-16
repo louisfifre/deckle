@@ -3,48 +3,9 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype;
 
-// Management gestures: the destructive operations the base catalog withholds.
-// One responsibility — taking objects out of the space — served only to a
-// supervised consumer (the host mounts this only on the client surface that
-// opts in).
-//
-// delete moves an object to Anytype's RESTORABLE bin, not a hard delete. The
-// danger is therefore not irreversibility but a wrong bin going unnoticed: the
-// v2 search leaves binned objects out, so no later read shows it again. The
-// bin is for what should never have existed (a duplicate, a botched creation);
-// « Archivé » (archive) is the gesture for what had a life and should only stop
-// showing. So delete is a two-step, stateless gesture pinned by id:
-//
-//   • first call (confirm:false) — looks the target up and returns its identity
-//     (name, type, id, snippet) and how many objects link to it, WITHOUT
-//     deleting anything;
-//   • second call (confirm:true) — asks the person through IDeletionApproval
-//     (a toast the agent does not answer in the chat), then commits.
-//
-// Any object may be binned, whatever its type (a rapport included) and whatever
-// links to it: the safety is the confirmation, so the confirmation must say what
-// is being binned. Objects that link to the target (a task a rapport cites, a
-// chantier holding its tasks) are not a refusal but a fact stated in the preview
-// and on the toast: the bin empties those links. Only a count is told, because
-// the backlinks read gives ids and nothing more, and an extra read per linking
-// object is not worth the names.
-//
-// What stays a refusal is not knowing: when the links cannot be read, the
-// confirmation could not say what the bin empties, so nothing is binned. The
-// links are read again after the person's answer; if their count moved while the
-// toast waited, the person approved something other than what is now true, so the
-// call refuses and a new preview is asked for.
-//
-// The id returned by the preview IS the confirmation handle: confirming with
-// that id pins the commit to exactly what was shown, with no server-side token
-// to track. A name that resolves ambiguously throws AmbiguousNameException
-// (candidate ids listed) before any preview, so the confirm step always targets
-// one object.
 public sealed class ManagementGestures(
     AnytypeApiClient api, NameResolver resolver, IDeletionApproval? approval = null)
 {
-    // Long enough to read a toast and click, short enough that the MCP call and
-    // the host's shutdown drain are not held for minutes by a toast nobody saw.
     public static readonly TimeSpan ApprovalWindow = TimeSpan.FromSeconds(60);
 
     private readonly IDeletionApproval _approval = approval ?? DeletionApproval.Current;
@@ -75,9 +36,6 @@ public sealed class ManagementGestures(
         if (outcome != DeletionApprovalOutcome.Approved)
             throw Refusal(outcome, type, id, name);
 
-        // The person answered on the links the toast showed; what links to the
-        // object may have changed while it waited, and then they approved
-        // something other than what the bin would empty now.
         int linksNow = await ReadLinksAsync(id, name, type, ct);
         if (linksNow != links)
         {
@@ -88,8 +46,6 @@ public sealed class ManagementGestures(
                 + "Refais un aperçu (delete sans confirm), remontre-le à la personne, puis confirme.");
         }
 
-        // The lookup above doubles as existence + identity check; the write lock
-        // guards only the destructive call itself (delete is not a read-modify-write).
         using var _ = await api.AcquireWriteScopeAsync("delete", id, ct);
         await api.DeleteObjectAsync(id, ct);
 
@@ -98,8 +54,6 @@ public sealed class ManagementGestures(
         return $"Mis en corbeille : {name} ({type}). Restaurable depuis la corbeille Anytype.";
     }
 
-    // The window is the gesture's own policy, so an approval that never answers
-    // reads as Unanswered here rather than as a cancelled call.
     async Task<DeletionApprovalOutcome> AskAsync(DeletionCandidate candidate, CancellationToken ct)
     {
         using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -114,10 +68,6 @@ public sealed class ManagementGestures(
         }
     }
 
-    // How many objects link to this one. Links that cannot be read are the one
-    // refusal left on this side: the preview and the toast exist to say what the
-    // bin empties, and without the links they could not say it, so a bin never
-    // goes through on a confirmation that was unclear.
     async Task<int> ReadLinksAsync(string id, string name, string type, CancellationToken ct)
     {
         BacklinkCount backlinks = await CountBacklinksAsync(id, ct);
@@ -134,12 +84,6 @@ public sealed class ManagementGestures(
         return count;
     }
 
-    // What links to the object, the object itself left out. Null when it
-    // cannot be told: a failed search, or no row for the id (the search never
-    // lists a binned object). Unknown is never read as zero: a bin must not go
-    // through on a guess about what it empties. An unknown count says why, as an
-    // error type and code or as not_listed, so the refusal that follows is not a
-    // mystery.
     async Task<BacklinkCount> CountBacklinksAsync(string id, CancellationToken ct)
     {
         try
@@ -167,7 +111,6 @@ public sealed class ManagementGestures(
         }
     }
 
-    // The references of an object, or why they could not be read.
     readonly record struct BacklinkCount(int? Count, string ExType, string Cause);
 
     static InvalidOperationException Refusal(DeletionApprovalOutcome outcome, string type, string id, string name)
@@ -189,16 +132,11 @@ public sealed class ManagementGestures(
         return new InvalidOperationException(message);
     }
 
-    // archive exists only where the type carries the « Archivé » checkbox. Told
-    // only when links exist, the case where hiding without emptying them matters.
     static string ArchiveHint(string type) =>
         DevSpace.PropertiesFor(type).Any(p => p.Key == DevSpace.Props.Archive)
             ? "\nPour seulement ne plus le voir, archive suffit et garde ces liens."
             : "";
 
-    // The id is spelled out so the model copies it verbatim into the confirming
-    // call. The links are stated before the instruction to show the target, so
-    // that what the person is asked to approve includes what the bin empties.
     static string Preview(string id, string name, string type, JsonObject obj, int links)
     {
         var sb = new System.Text.StringBuilder();

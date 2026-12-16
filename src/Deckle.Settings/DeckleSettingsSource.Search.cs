@@ -5,8 +5,6 @@ namespace Deckle.Settings;
 
 public sealed partial class DeckleSettingsSource
 {
-    // ── Settings module nav registry ────────────────────────────────────
-
     [Event(EvtSettingsModuleRegistered,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -34,8 +32,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtSettingsModuleParentMissing, id, parent_id);
     }
 
-    // ── Settings cross-page search index ────────────────────────────────
-
     [Event(EvtSearchEntrySkipped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -44,8 +40,6 @@ public sealed partial class DeckleSettingsSource
     {
         if (IsEnabled()) WriteEvent(EvtSearchEntrySkipped, page_tag, label_key);
     }
-
-    // ── Settings cross-page search (TitleBar box) ───────────────────────
 
     [Event(EvtSearchExecuted,
            Level = EventLevel.Verbose,
@@ -73,8 +67,6 @@ public sealed partial class DeckleSettingsSource
     {
         if (IsEnabled()) WriteEvent(EvtSearchNavigatedDetail, page_tag, card_tag);
     }
-
-    // ── Settings TitleBar layout & search presentation ───────────────────
 
     [Event(EvtTitleBarLayout,
            Level = EventLevel.Verbose,

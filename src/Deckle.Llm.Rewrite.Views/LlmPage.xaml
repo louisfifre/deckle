@@ -15,15 +15,10 @@
                         HorizontalAlignment="Stretch"
                         Spacing="{StaticResource SettingsCardSpacing}">
 
-                <!-- The shared header block: breadcrumb, one line of description,
-                     Reset all on the trailing edge. The page asks with its own
-                     dialog (it says what the reset wipes), so the header's generic
-                     confirmation is off (see the constructor). -->
                 <catalog:SettingsPageHeader x:Name="Header"
                                             x:Uid="LlmPageHeader"
                                             ResetAllRequested="ResetAll_Click" />
 
-                <!-- Open only while an enabled Ollama provider does not answer. -->
                 <InfoBar x:Name="OllamaStatusBar"
                          x:Uid="LlmPage_OllamaStatusBar"
                          Severity="Warning"
@@ -32,9 +27,6 @@
                          Margin="0,0,0,8"
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-                <!-- Open only while an enabled hosted provider (Claude, an
-                     OpenAI-compatible server) does not answer the model
-                     listing; the message names each one and why. -->
                 <InfoBar x:Name="ProviderStatusBar"
                          x:Uid="LlmPage_ProviderStatusBar"
                          Severity="Warning"
@@ -43,14 +35,6 @@
                          Margin="0,0,0,8"
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
-                <!-- No master switch (2026-12-11): each kind of text has its
-                     own, at the head of its section. Order: Dictation first,
-                     with "Rewrite dictations" and its steps; Autocorrect, with
-                     "Rewrite typed text" (shown by code, only with the
-                     Autocorrect module); then what both use, the profiles the
-                     steps pick from and the providers they send to; then the
-                     Ollama models (shown by code, only while an Ollama
-                     provider answers). -->
                 <llm:LlmDictationSection x:Name="DictationSection" />
                 <llm:LlmTypedTextSection x:Name="TypedTextSection"
                                          Visibility="Collapsed" />
@@ -59,9 +43,6 @@
                 <llm:LlmModelsSection x:Name="ModelsSection"
                                       Visibility="Collapsed" />
 
-                <!-- The model that describes Deckle Folders' photos: not
-                     rewriting, so not behind the switch; shown by code only
-                     when Deckle Folders is installed. -->
                 <llm:LlmPhotoDescriptionSection x:Name="PhotoDescriptionSection"
                                                 Visibility="Collapsed" />
 

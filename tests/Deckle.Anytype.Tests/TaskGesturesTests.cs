@@ -8,18 +8,12 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// Integration tests for TaskGestures over FakeAnytypeServer (below). These
-// assert the WIRE EFFECT of a gesture: the exact payload the API receives, not
-// the digest string. Selectors are always bafy* ids so the resolver
-// short-circuits and no /search route is needed.
 [Trait("Category", "integration")]
 public class TaskGesturesTests
 {
     const string TaskId = "bafyreitaskaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // The v1 server answers the property list create reads for the slot: by
-    // default a space without « Créneau », as the space of 2026-11-04.
     static TaskGestures NewGestures(FakeAnytypeServer server, FakeV2Handler? v2 = null, bool withSlot = false)
     {
         if (withSlot)
@@ -57,23 +51,14 @@ public class TaskGesturesTests
         return new TaskGestures(client, new NameResolver(client), v2Client);
     }
 
-    // ── CreateAsync ─────────────────────────────────────────────────────────────
-    //
-    // task_create goes through the v2 client: one POST of the object, then,
-    // only when a checklist or notes were given, one read of the new task and
-    // one batch of block ops. The v1 server is only there for the name
-    // resolver, which a bafy* id short-circuits.
-
     const string ProjectId = "bafyreiprojectaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const string ObjectsPath = "/v2/spaces/space-1/objects";
 
     static string TypeName(string type) => DevSpace.TaskType.NameFor(DevSpace.TaskType.Resolve(type)!)!;
 
-    // The reply of a create: the new object's id (the schema's CreateResult).
     static FakeV2Handler CreateReply(FakeV2Handler? handler = null)
         => (handler ?? new FakeV2Handler()).Reply(HttpStatusCode.Created, $"{{\"id\":\"{TaskId}\"}}");
 
-    // A create, then the read of the new task, then the batch that fills it.
     static FakeV2Handler CreateReadThenAccept(string readJson, string? etag = ETag)
     {
         var handler = CreateReply();
@@ -82,11 +67,6 @@ public class TaskGesturesTests
         return handler.Reply(HttpStatusCode.OK, "{}");
     }
 
-    // The task template as the survey measured it, with what a flat read of a
-    // task born from it carries and the fixture above leaves out: property
-    // blocks, a divider, a row of two columns (indent 2 for their children), an
-    // inline dataview, and a notes heading with a trailing space. The notes
-    // section holds a dataview of its own.
     static JsonObject[] BornFromTemplateBlocks() =>
     [
         Block("pb1", "relation"),
@@ -121,11 +101,7 @@ public class TaskGesturesTests
         JsonObject body = (JsonObject)JsonNode.Parse(post.Body!)!;
         Assert.Equal(DevSpace.Types.Task, body["type"]!.GetValue<string>());
         Assert.Equal("Ma tâche", body["name"]!.GetValue<string>());
-        // No template is named: the type's default one applies, so a space
-        // recreated with other template ids needs no code change.
         Assert.False(body.ContainsKey("template"));
-        // No body on the POST: the template shapes the document, and a markdown
-        // here would land under its last section.
         Assert.False(body.ContainsKey("markdown"));
         Assert.False(body.ContainsKey("template_id"));
 
@@ -137,12 +113,9 @@ public class TaskGesturesTests
         Assert.Contains("Tâche créée : Ma tâche", digest);
         Assert.Contains($"id : {TaskId}", digest);
         Assert.Contains("Priorité : 3", digest);
-        // The v1 server is only asked whether the space has a slot.
         Assert.All(server.Requests, r => Assert.Equal($"/v1/spaces/{FakeAnytypeServer.Space}/properties", r.Path));
     }
 
-    // A task born under an orchestration task points to it through « Orchestré par »,
-    // and an orchestration task is created with the new type option, named.
     [Fact]
     public async Task CreateTakesTheOrchestratorAndTheOrchestrationType()
     {
@@ -285,16 +258,11 @@ public class TaskGesturesTests
         string digest = await NewGestures(server, v2).CreateAsync(
             ProjectId, "Ma tâche", type: "production", checklist: ["  ", ""], notes: "   ", ct: Ct);
 
-        // Only the POST: no read, no batch. Blank entries count as nothing.
         Assert.Equal("POST", Assert.Single(v2.Requests).Method);
         Assert.DoesNotContain("Priorité", digest);
         Assert.DoesNotContain("Sous-tâches", digest);
     }
 
-    // The v1 gesture created the task, then PATCHed the whole body, which wiped
-    // the template's dividers, dataviews, property blocks and columns. The fill
-    // is now a batch that deletes nothing: the first item takes the template's
-    // empty checkbox, the rest follow it in one insert, in the order given.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CreateFillsTheEmptySlotThenInsertsTheRestWithoutDeletingAnything()
@@ -329,10 +297,7 @@ public class TaskGesturesTests
             Assert.False(b["checked"]!.GetValue<bool>());
         });
 
-        // The placements come from what the read saw, so the write is
-        // conditioned on its ETag.
         Assert.Equal(ETag, SentPatch(v2).Header("If-Match"));
-        // Blank entries are not subtasks: the digest counts what was written.
         Assert.Contains("Sous-tâches : 3", digest);
     }
 
@@ -359,18 +324,13 @@ public class TaskGesturesTests
         await NewGestures(server, v2).CreateAsync(
             ProjectId, "Ma tâche", type: "production", notes: "  Attention au cache.  ", ct: Ct);
 
-        // The slot is left as the template made it: no checklist, no op on it.
         JsonObject op = OnlyOp(v2);
         Assert.Equal("insert_blocks", op["op"]!.GetValue<string>());
-        // The heading is the template's, with its trailing space; the dataview
-        // that follows it is not deleted nor replaced.
         Assert.Equal("h2", op["after"]!.GetValue<string>());
         Assert.Equal("Attention au cache.", op["markdown"]!.GetValue<string>());
         Assert.Equal(ETag, SentPatch(v2).Header("If-Match"));
     }
 
-    // task_notes reads « À savoir » as well as « Details »; the fill must put
-    // the notes where that read looks.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CreateInsertsTheNotesUnderARenamedNotesHeading()
@@ -405,9 +365,6 @@ public class TaskGesturesTests
         Assert.Equal("h2", ops[2]!["after"]!.GetValue<string>());
     }
 
-    // Without a slot the items follow the last checkbox (the rule of
-    // task_subtask), never the end of the body, where they would sit under the
-    // notes.
     [Fact]
     public async Task CreateWithoutASlotInsertsTheItemsAfterTheLastCheckbox()
     {
@@ -470,9 +427,6 @@ public class TaskGesturesTests
         Assert.False(SentPatch(v2).HasHeader("If-Match"));
     }
 
-    // The task exists once the POST is answered. If its sections cannot be
-    // filled, the error says so with the id, so the caller completes it rather
-    // than creating a second one.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CreateNamesTheCreatedTaskWhenTheFillFails()
@@ -509,8 +463,6 @@ public class TaskGesturesTests
         Assert.DoesNotContain(v2.Requests, r => r.Method == "PATCH");
     }
 
-    // HttpClient's own timeout surfaces as a TaskCanceledException the caller
-    // did not ask for. It must not escape bare after the POST succeeded.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CreateNamesTheCreatedTaskWhenTheFillTimesOut()
@@ -557,13 +509,6 @@ public class TaskGesturesTests
         Assert.Empty(v2.Requests);
     }
 
-    // ── SubtaskAsync ──────────────────────────────────────────────────────────
-    //
-    // task_subtask edits the checklist through the v2 client (over
-    // FakeV2Handler): one read of the document, then one PATCH of block ops.
-    // The v1 server is only there for the name resolver, which a bafy* id
-    // short-circuits, so a subtask test expects it to see no request at all.
-
     const string TaskPath = "/v2/spaces/space-1/objects/" + TaskId;
     const string ETag = "\"e1\"";
 
@@ -575,15 +520,12 @@ public class TaskGesturesTests
         return block;
     }
 
-    // A v2 object read: the title as a property and the blocks in reading order.
     static string V2Task(params JsonObject[] blocks) => new JsonObject
     {
         ["properties"] = new JsonObject { ["name"] = "Ma tâche" },
         ["blocks"] = new JsonArray(blocks.Select(b => (JsonNode)b.DeepClone()).ToArray()),
     }.ToJsonString();
 
-    // The task template as the survey measured it: the checklist heading, a
-    // divider, one empty checkbox, then the notes section.
     static JsonObject[] TemplateBlocks() =>
     [
         Block("h1", "heading_2", ReadGestures.ChecklistHeading),
@@ -602,7 +544,6 @@ public class TaskGesturesTests
         return handler.Reply(HttpStatusCode.OK, "{}");
     }
 
-    // The single PATCH the gesture sent, as its parsed ops array.
     static JsonArray SentOps(FakeV2Handler handler)
     {
         FakeV2Handler.Seen patch = Assert.Single(handler.Requests, r => r.Method == "PATCH");
@@ -615,10 +556,6 @@ public class TaskGesturesTests
     static FakeV2Handler.Seen SentPatch(FakeV2Handler handler)
         => Assert.Single(handler.Requests, r => r.Method == "PATCH");
 
-    // A match is one update_block that sets the exact requested state on the
-    // block named by its id: a set, never a toggle, so it is the same call
-    // whichever way the item stood. It depends on nothing else the read saw,
-    // so it carries no If-Match.
     [Theory]
     [InlineData(true, "Sous-tâche cochée dans Ma tâche : brief")]
     [InlineData(false, "Sous-tâche décochée dans Ma tâche : brief")]
@@ -638,7 +575,6 @@ public class TaskGesturesTests
         Assert.Single(op["set"]!.AsObject());
         Assert.False(SentPatch(v2).HasHeader("If-Match"));
         Assert.Equal(answer, response);
-        // Nothing went through v1: the whole gesture is the read and the write.
         Assert.Empty(server.Requests);
     }
 
@@ -655,9 +591,6 @@ public class TaskGesturesTests
         Assert.True(op["set"]!["checked"]!.GetValue<bool>());
     }
 
-    // Anytype escapes markdown in the text it serves (`get\_task` for
-    // get_task). Matching the raw label never found an item with an
-    // underscore and added a ticked duplicate instead.
     [Fact]
     [Trait("Category", "regression")]
     public async Task SubtaskMatchesAnEscapedLabelTypedNaturally()
@@ -691,8 +624,6 @@ public class TaskGesturesTests
         Assert.DoesNotContain(v2.Requests, request => request.Method == "PATCH");
     }
 
-    // The checklist is not always at the top level: the template can hold its
-    // checkboxes inside a row and its columns (indent 2 is measured).
     [Fact]
     [Trait("Category", "regression")]
     public async Task SubtaskFindsACheckboxNestedInsideColumns()
@@ -712,9 +643,6 @@ public class TaskGesturesTests
         Assert.Equal("a2", op["id"]!.GetValue<string>());
     }
 
-    // The task template ships an empty checkbox under its checklist heading;
-    // the first subtask fills it instead of leaving it behind. The fill depends
-    // on the slot still being empty, so it carries the ETag of the read.
     [Fact]
     [Trait("Category", "regression")]
     public async Task SubtaskFillsTheTemplatesEmptySlotBeforeAddingABlock()
@@ -733,9 +661,6 @@ public class TaskGesturesTests
         Assert.Equal("Sous-tâche ajoutée à Ma tâche : première", response);
     }
 
-    // The fill above depends on the read: if the task changed since, the server
-    // refuses it whole (409) and the caller is told, in French, that nothing
-    // was written and that a retry starts from the current version.
     [Fact]
     [Trait("Category", "regression")]
     public async Task SubtaskTurnsAStaleETagOnANewItemIntoARetryRefusal()
@@ -754,9 +679,6 @@ public class TaskGesturesTests
         Assert.Equal(["GET", "PATCH"], v2.Requests.Select(r => r.Method));
     }
 
-    // A new item joins the checklist after its last item, never the end of the
-    // body, where it would sit under the notes section. A paragraph of the
-    // notes that happens to read like the label is not an item.
     [Fact]
     [Trait("Category", "regression")]
     public async Task SubtaskWithNoMatchFollowsTheLastItemNotTheNotes()
@@ -782,8 +704,6 @@ public class TaskGesturesTests
         Assert.Equal(ETag, SentPatch(v2).Header("If-Match"));
     }
 
-    // No item and no empty slot, but the checklist heading is there: the new
-    // item goes right after it, not at the end of the body.
     [Fact]
     public async Task SubtaskWithNoMatchFollowsTheChecklistHeadingWhenThereIsNoItem()
     {
@@ -809,8 +729,6 @@ public class TaskGesturesTests
     public async Task SubtaskWithNoChecklistAtAllAppendsAtTheEnd(bool blocksKeyPresent)
     {
         using var server = new FakeAnytypeServer();
-        // An empty body, with or without a blocks array, and a body that has
-        // blocks but no checklist, both end up at the end of the document.
         string read = blocksKeyPresent
             ? V2Task(Block("p0", "paragraph", "Du texte."))
             : "{\"properties\":{\"name\":\"Ma tâche\"}}";
@@ -826,7 +744,6 @@ public class TaskGesturesTests
         Assert.Equal(ETag, SentPatch(v2).Header("If-Match"));
     }
 
-    // The condition is the ETag of the read: a read that gave none sends none.
     [Fact]
     public async Task SubtaskSendsNoIfMatchWhenTheReadGaveNoETag()
     {
@@ -838,8 +755,6 @@ public class TaskGesturesTests
         Assert.False(SentPatch(v2).HasHeader("If-Match"));
     }
 
-    // A replay of the same call finds the item the first one added and sets the
-    // same state on it: one item, in the requested state.
     [Fact]
     public async Task SubtaskReplayKeepsOneItemInTheRequestedState()
     {
@@ -880,22 +795,8 @@ public class TaskGesturesTests
     }
 }
 
-// Minimal loopback HTTP server standing in for the local Anytype REST API,
-// shared by the integration tests. It:
-//   • listens on a loopback port leased from LoopbackHttpListenerLease,
-//   • answers the n-th request to a (method, path) with the n-th canned
-//     response registered for it, repeating the last one,
-//   • serves a list registered through OnPaged* from the offset and limit of
-//     the query, under an optional page ceiling the way the real server
-//     does, so an exhaustive read can be tested against a capped page,
-//   • records every received request (method, path, query, body) so a test
-//     can assert on the exact payload the gesture sent.
-//
-// An unmatched request gets 404 — a test hitting an unexpected route fails
-// loudly rather than hanging.
 internal sealed class FakeAnytypeServer : IDisposable
 {
-    // Fixed space id so the path prefix is deterministic in assertions.
     public const string Space = "test-space";
 
     readonly LoopbackHttpListenerLease _listenerLease;
@@ -909,7 +810,6 @@ internal sealed class FakeAnytypeServer : IDisposable
     sealed record Route(string Method, string Path, int Status, string Json);
     sealed record Pager(string Method, string Path, IReadOnlyList<JsonNode> Rows, int? PageCap);
     readonly List<Pager> _pagers = new();
-    // Query is the raw query string ("?offset=0&limit=1000"), empty when absent.
     public readonly record struct Received(string Method, string Path, string Query, string Body);
 
     public FakeAnytypeServer()
@@ -924,8 +824,6 @@ internal sealed class FakeAnytypeServer : IDisposable
         new(_prefix.TrimEnd('/'), "2025-11-08", "test-key", Space);
 
     string SpacePath => $"/v1/spaces/{Space}";
-
-    // ── Route registration ────────────────────────────────────────────────────
 
     public void OnGetObject(string id, JsonObject response) =>
         _routes.Add(new("GET", $"{SpacePath}/objects/{id}", 200, response.ToJsonString()));
@@ -966,26 +864,18 @@ internal sealed class FakeAnytypeServer : IDisposable
     public void OnSearch(JsonObject response) =>
         _routes.Add(new("POST", $"{SpacePath}/search", 200, response.ToJsonString()));
 
-    // The v2 search the client built from these credentials reaches: same
-    // listener, /v2 prefix.
     public void OnV2Search(JsonObject response) =>
         _routes.Add(new("POST", $"/v2/spaces/{Space}/search", 200, response.ToJsonString()));
 
-    // Any other /v2 read, by its path under the space (types/task,
-    // queries/{id}/views); the status lets a test stand in for a refusal.
     public void OnV2Get(string relativePath, JsonObject response, int status = 200) =>
         _routes.Add(new("GET", $"/v2/spaces/{Space}/{relativePath}", status, response.ToJsonString()));
 
-    // Raw JSON payload for the list-add route — the live endpoint answers a bare
-    // JSON string, which a JsonObject-based registration could not express.
     public void OnPostListObjects(string listId, string rawJson) =>
         _routes.Add(new("POST", $"{SpacePath}/lists/{listId}/objects", 200, rawJson));
 
     public void OnDeleteListObject(string listId, string objectId, string rawJson = "\"removed\"") =>
         _routes.Add(new("DELETE", $"{SpacePath}/lists/{listId}/objects/{objectId}", 200, rawJson));
 
-    // The serve loop routes on AbsolutePath, so the ?offset&limit query is
-    // ignored.
     public void OnListProperties(JsonObject response) =>
         _routes.Add(new("GET", $"{SpacePath}/properties", 200, response.ToJsonString()));
 
@@ -995,14 +885,6 @@ internal sealed class FakeAnytypeServer : IDisposable
     public void OnPostPropertyTag(string propertyId, JsonObject response) =>
         _routes.Add(new("POST", $"{SpacePath}/properties/{propertyId}/tags", 201, response.ToJsonString()));
 
-    // ── Paged lists ───────────────────────────────────────────────────────────
-    //
-    // A list the way the live API serves it: from the query's offset, at most
-    // its limit and at most pageCap rows (the server ceiling a client cannot
-    // see), with pagination.has_more telling the truth about what remains. The
-    // canned routes above ignore the query, so only these can tell a loop that
-    // advances by the rows it received from one that advances by what it asked.
-    // A pager answers before any canned route of the same method and path.
     public void OnPagedSearch(IEnumerable<JsonObject> rows, int? pageCap = null) =>
         OnPaged("POST", $"{SpacePath}/search", rows, pageCap);
 
@@ -1045,9 +927,6 @@ internal sealed class FakeAnytypeServer : IDisposable
         };
     }
 
-    // ── Request introspection ─────────────────────────────────────────────────
-
-    // A missing call is a test failure, not null.
     public JsonObject LastBodyFor(string method)
     {
         Received last = _received.Where(r => r.Method == method).LastOrDefault();
@@ -1058,15 +937,13 @@ internal sealed class FakeAnytypeServer : IDisposable
 
     public IReadOnlyList<Received> Requests => _received.ToArray();
 
-    // ── Serve loop ────────────────────────────────────────────────────────────
-
     async Task ServeAsync()
     {
         while (_listener.IsListening)
         {
             HttpListenerContext ctx;
             try { ctx = await _listener.GetContextAsync(); }
-            catch { return; } // listener stopped
+            catch { return; }
 
             string method = ctx.Request.HttpMethod;
             Uri url = ctx.Request.Url!;

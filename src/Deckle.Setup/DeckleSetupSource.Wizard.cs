@@ -5,10 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── Wizard lifecycle ──────────────────────────────────────────────────────
-
-    // The setup window is the host of the install, update and relocate modes:
-    // its open and close frame the whole run, so both go to the log.
     [Event(EvtWindowOpened,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -41,12 +37,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtWindowClosingDetail, success);
     }
 
-    // ── Wizard-wide best-effort operations ────────────────────────────────────
-
-    // Temp-folder cleanup, size and free-space probes, a copy attempt that has
-    // a retry, opening Explorer: each failure leaves the user's result as it
-    // was, so it stays Verbose, but a reader chasing a leftover folder or a
-    // missing hint needs the operation, the path and the cause.
     [Event(EvtBestEffortFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -57,11 +47,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtBestEffortFailedDetail, operation, path, ex_type, ex_message);
     }
 
-    // The bounded wait for the app that started an update ran out. The
-    // running-process gate that follows still decides whether the payload is
-    // replaced, but the hand-off did not happen as designed: the old app was
-    // still alive after the wait, the likely cause of a blocked update that
-    // follows. A degradation, so a Warning, which the log keeps.
     [Event(EvtPredecessorWaitTimedOut,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -72,11 +57,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtPredecessorWaitTimedOut, pid, timeout_ms);
     }
 
-    // The wait itself failed (the OS refused the handle, or the process object
-    // was no longer usable), so the hand-off was not waited for at all. Like the
-    // timeout, the running-process gate that follows still decides, and the
-    // update goes on; the Warning names the error so a blocked update that
-    // follows can be traced back to it.
     [Event(EvtPredecessorWaitFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -87,8 +67,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtPredecessorWaitFailed, pid, ex_type, hresult);
     }
 
-    // The pid ties this process's log to the child's: install-continue and
-    // update-apply each start a new Deckle that writes its own run.
     [Event(EvtChildProcessLaunchedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

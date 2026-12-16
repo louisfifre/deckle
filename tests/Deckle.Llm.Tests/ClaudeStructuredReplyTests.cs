@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// What the Messages API is sent for a schema and an output cap, read without
-// a network call.
 [Trait("Category", "unit")]
 public sealed class ClaudeStructuredReplyTests
 {

@@ -4,20 +4,15 @@ using System.Text;
 
 namespace Deckle.Projects;
 
-// What one run of git left: its exit code and its output, or the reason it
-// could not be asked at all.
 public enum GitFailure
 {
     None,
 
-    // git is not on the PATH (the process could not start).
     NotFound,
 
-    // It did not answer within the time limit and was killed.
     TimedOut,
 
-    // Git refuses a folder owned by another account (exit 128 and a message
-    // saying so). The project reads as "not readable", never as an error.
+    // Git refuses a folder owned by another account (exit 128 and a message saying so).
     DubiousOwnership,
 }
 
@@ -25,35 +20,18 @@ public sealed record GitResult(int ExitCode, string Output, string Error, GitFai
 {
     public bool Succeeded => Failure == GitFailure.None && ExitCode == 0;
 
-    // "fatal: not a git repository": the folder is fine, it is just not one.
     public bool IsNotARepository =>
         Failure == GitFailure.None && ExitCode != 0
         && Error.Contains("not a git repository", StringComparison.OrdinalIgnoreCase);
 }
 
-// The seam the readouts stand on: tests of the reading rules give it canned
-// answers, and the integration tests give it the real command.
 public interface IGit
 {
     Task<GitResult> RunAsync(string directory, IReadOnlyList<string> arguments, CancellationToken cancellation);
 }
 
-// Git is the `git` command line, run as a hidden process.
-//
-// Why not a library: the spec's rule is "everything on screen is found without
-// a model", the project's own scripts already shell out to git, and a library
-// would add a package for what three commands answer.
-//
-// Every call is `git -C <dir> -c core.quotepath=off ...` with
-// GIT_OPTIONAL_LOCKS=0, so reading the status never takes the index lock and
-// never disturbs the person's own git command running in another terminal.
-// LC_ALL=C keeps git's messages in English, the one text this class reads
-// ("dubious ownership"); GIT_TERMINAL_PROMPT=0 makes a command that would ask
-// for a password fail instead of waiting.
 public sealed class GitCommand : IGit
 {
-    // A command that has not answered by then is killed: a project on a
-    // network drive must not hold a page open.
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
     private readonly TimeSpan _timeout;
@@ -93,7 +71,6 @@ public sealed class GitCommand : IGit
 
         using (process)
         {
-            // Nothing is ever typed to git.
             process.StandardInput.Close();
             Task<string> output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
             Task<string> error = process.StandardError.ReadToEndAsync(CancellationToken.None);
@@ -107,7 +84,6 @@ public sealed class GitCommand : IGit
             catch (OperationCanceledException)
             {
                 Kill(process);
-                // The person leaving the page is not a timeout.
                 cancellation.ThrowIfCancellationRequested();
                 return new GitResult(-1, "", "", GitFailure.TimedOut);
             }

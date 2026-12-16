@@ -1,8 +1,5 @@
 namespace Deckle.Lighting;
 
-// Narrow public seam for consumers that own Hue pairing state but must
-// not know how Deckle stores the Entertainment DTLS PSK. Ambient keeps
-// bridge ip/id/username in its settings; Lighting owns the secret store.
 public static class HueClientKeyStore
 {
     public static void StoreClientKey(string bridgeId, string username, string clientKey)

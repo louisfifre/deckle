@@ -1,8 +1,5 @@
 namespace Deckle.Mail.Hub;
 
-// What the Settings pages of the window change, in memory only. Nothing
-// connects: a mailbox added here is shown, not reached. An app password is
-// never part of it; the session keeps only whether one is saved.
 public sealed partial class TriageSession
 {
     public void RenameMailbox(string mailboxId, string? name)
@@ -21,8 +18,6 @@ public sealed partial class TriageSession
     public void SetNamesAliasesFromAddress(string mailboxId, bool on)
         => Replace(mailboxId, m => m with { NamesAliasesFromAddress = on });
 
-    // Save password and Forget password. The password itself stays in the
-    // control that took it: here is only the fact that one is saved.
     public void SetPasswordSaved(string mailboxId, bool saved)
         => Replace(mailboxId, m => m with { HasSavedPassword = saved });
 
@@ -39,8 +34,6 @@ public sealed partial class TriageSession
               | SessionChange.Activity | SessionChange.Problems);
     }
 
-    // The mailbox is shown at once, connected and empty: the sample has no
-    // mail to sort for it.
     public Mailbox AddMailbox(string address, string? name, MailServer server)
     {
         var mailbox = new Mailbox(

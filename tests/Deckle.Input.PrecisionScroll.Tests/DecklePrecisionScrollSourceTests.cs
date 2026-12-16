@@ -60,8 +60,6 @@ public sealed class DecklePrecisionScrollSourceTests
         Assert.Equal("boom", faulted.Payload?[1]);
     }
 
-    // The settings store reports in free text. A damaged file at load is a
-    // Warning (degraded, defaults in use) and a failed write an Error.
     [Fact]
     public void ADamagedSettingsFileSurfacesAsAWarningAndAFailedWriteAsAnError()
     {

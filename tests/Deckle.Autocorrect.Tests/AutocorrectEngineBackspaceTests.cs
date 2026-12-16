@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Backspace after a correction is a PLAIN Backspace: it never restores the typo,
-// never writes a suppression, and no time window governs it. A correction is
-// taken back only through the correction inlay. Backspace still re-opens the
-// corrected word for re-editing, so the tracker's realignment holds.
 [Trait("Category", "integration")]
 public sealed class AutocorrectEngineBackspaceTests
 {
@@ -17,7 +13,7 @@ public sealed class AutocorrectEngineBackspaceTests
         h.Prober.Surface = AutocorrectEngineHarness.Editable();
         h.Start();
         h.Type("ca ");
-        Assert.Single(h.Applied); // self-certify: a correction really landed before we test the Backspace
+        Assert.Single(h.Applied);
         return h;
     }
 
@@ -49,8 +45,6 @@ public sealed class AutocorrectEngineBackspaceTests
         Assert.Empty(dict.SnapshotSuppressions());
     }
 
-    // The re-opened word is the one ReplaceLastCommitted realigned, so a retyped
-    // form re-commits in the same slot with the corrected form as its Original.
     [Fact]
     public void ABackspaceReopensTheCorrectedWordNotTheTypo()
     {
@@ -61,7 +55,7 @@ public sealed class AutocorrectEngineBackspaceTests
 
         h.Backspace();
         h.Backspace();
-        h.Type("o ");   // a different form, so an edit fires
+        h.Type("o ");
 
         Assert.NotNull(edited);
         Assert.Equal("ça", edited!.Original);
@@ -82,20 +76,17 @@ public sealed class AutocorrectEngineBackspaceTests
         Assert.DoesNotContain(("ça", "ca"), h.Injector.Calls);
     }
 
-    // A reopened, retyped word is exempt from the commit stage: the deliberate
-    // keystroke asserts intent, so the policy is not even consulted. The sentence
-    // stage, absent from this rig, keeps the right to revise it from full context.
     [Fact]
     public void AReopenedRetypedWordIsExemptFromTheCommitStage()
     {
         using var h = Corrected();
         var scripted = (ScriptedPolicy)h.Policy;
-        Assert.Single(scripted.Calls); // self-certify: the commit stage ran once, for the first « ca »
+        Assert.Single(scripted.Calls);
 
         h.Backspace();
         h.Backspace();
-        h.Backspace(); // empty, still a reopened slot
-        h.Type("ca "); // deliberately the form the policy corrects
+        h.Backspace();
+        h.Type("ca ");
 
         Assert.Single(scripted.Calls);
         Assert.Single(h.Applied);

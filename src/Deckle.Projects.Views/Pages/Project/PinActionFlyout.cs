@@ -5,19 +5,8 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Projects.Views;
 
-// "Pin an action..." (spec, Pinned actions): the entries the project's script
-// menu gives, where the person pins and unpins them and marks one pinned entry
-// as the main action. The spec draws no such list; this is a flyout under the
-// button, a native Flyout holding one row per entry.
-//
-// An entry with variants has one row per variant, because an entry is pinned
-// with one of them ("self-check.ps1 · Debug"). A pin whose entry the menu no
-// longer gives still has a row, at the end, so it can be unpinned: its card
-// would otherwise stay on the page for good.
 internal static class PinActionFlyout
 {
-    // read gives the listing when the page does not hold one yet; the flyout
-    // opens at once with a progress ring and fills when it arrives.
     public static Flyout Build(
         ProjectsContext context, string projectId, ScriptMenuListing? known, Func<Task<ScriptMenuListing>> read) =>
         new()
@@ -43,7 +32,6 @@ internal sealed class PinActionList : UserControl
         _context = context;
         _projectId = projectId;
         Width = ListWidth;
-        // A flyout closed before the menu answered must not be filled after.
         Unloaded += (_, _) => _gone = true;
 
         if (known is ScriptMenuListing.Listed listed) Show(listed.Entries);
@@ -54,7 +42,6 @@ internal sealed class PinActionList : UserControl
         }
     }
 
-    // The rows' pin toggles, for the self-check.
     public int RowCount => _rows.Count;
 
     private async Task ReadAsync(Func<Task<ScriptMenuListing>> read)
@@ -189,14 +176,10 @@ internal sealed class PinActionList : UserControl
 
     private void OnMainClick(Row row)
     {
-        // A single choice among the pinned rows; pressing the main one again
-        // leaves the project with no main action.
         _context.Store.SetMain(_projectId, row.Main.IsChecked == true ? row.Action : null);
         Sync();
     }
 
-    // Draws the toggles as the store holds them. The rows themselves stay, so
-    // the button that was pressed keeps the focus.
     private void Sync()
     {
         ProjectEntry? project = _context.Store.Find(_projectId);
@@ -204,9 +187,6 @@ internal sealed class PinActionList : UserControl
         {
             bool pinned = project?.IsPinned(row.Action) == true;
             row.Pin.IsChecked = pinned;
-            // "Main" keeps its place when it is not offered: collapsed, it
-            // would give its column back and "Pin" would jump left under the
-            // pointer, so a second click would land on "Main".
             row.Main.Opacity = pinned ? 1 : 0;
             row.Main.IsHitTestVisible = pinned;
             row.Main.IsTabStop = pinned;

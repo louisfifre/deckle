@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins how device frames become one mono stream: the plain mean of the
-// channels, and silence for a sample that is not a finite number.
 public class MonoConverterTests
 {
     private static float[] Convert(float[] interleaved, int channels, int frames)

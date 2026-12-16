@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The reader and the writer through the same fake backend as the transport.
 [Trait("Category", "unit")]
 public class AnytypeV2ReadWriteTests
 {
@@ -13,8 +12,6 @@ public class AnytypeV2ReadWriteTests
 
     private static AnytypeV2Client ClientOver(FakeV2Handler handler) =>
         new(new AnytypeCredentials("http://127.0.0.1:31012", "2025-11-08", "test-bearer", "space-1"), null, handler);
-
-    // ---- reader ----
 
     [Fact]
     public async Task TheReaderTakesTheEtagFromTheHeader()
@@ -85,8 +82,6 @@ public class AnytypeV2ReadWriteTests
         await Assert.ThrowsAsync<HttpRequestException>(() =>
             new AnytypeV2ObjectReader(client).ReadAsync("bafyreiobjectaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ct: Ct));
     }
-
-    // ---- writer ----
 
     private static IReadOnlyList<AnytypeV2Op> OneOp() =>
         [AnytypeV2BlockOps.SetChecked(AnytypeV2BlockRef.ById("b1"), true)];
@@ -189,7 +184,7 @@ public class AnytypeV2ReadWriteTests
         Assert.Equal("POST", seen.Method);
         Assert.Equal("/v2/spaces/space-1/objects", seen.PathAndQuery);
         Assert.Equal("""{"type_key":"task","name":"A"}""", seen.Body);
-        Assert.NotNull(body["type_key"]); // the caller's node stays usable
+        Assert.NotNull(body["type_key"]);
     }
 
     [Fact]
@@ -205,8 +200,6 @@ public class AnytypeV2ReadWriteTests
 
         Assert.Equal(0, error.OpIndex);
     }
-
-    // ---- receipt ----
 
     [Fact]
     public void ATypeDefaultTemplateIsReadFromTheTopLevelReceipt()

@@ -5,8 +5,6 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The labels of one property drawn as chips in a wrapping ItemsRepeater: read
-// only to read, or each with a button that takes it off while the person edits.
 internal static class LabelChips
 {
     public static ItemsRepeater Build(IReadOnlyList<string> labels, Action<string>? remove)
@@ -57,8 +55,6 @@ internal static class LabelChips
         };
     }
 
-    // Makes the chip of each label as the repeater asks; nothing is recycled,
-    // a property holds few labels.
     private sealed class ChipFactory(Func<string, UIElement> make) : IElementFactory
     {
         public UIElement GetElement(ElementFactoryGetArgs args) => make((string)args.Data);

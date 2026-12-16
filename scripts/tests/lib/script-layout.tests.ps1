@@ -10,8 +10,6 @@ if ($testsOutsideTestDir.Count -gt 0) {
     throw "PowerShell tests must live under scripts/tests: $($testsOutsideTestDir.FullName -join ', ')"
 }
 
-# The vendored Deckle Scripts files follow their own repository's rules; the
-# manifest names them.
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $ScriptsDir '.deckle-scripts\manifest.json') | ConvertFrom-Json
 $vendored = @($manifest.files.PSObject.Properties.Name | ForEach-Object { [IO.Path]::GetFullPath((Join-Path $RepoRoot $_)) })
 
@@ -28,8 +26,6 @@ if ($libraryEntryPoints.Count -gt 0) {
     throw "Library files must be imported, not invoked as commands: $($libraryEntryPoints -join ', ')"
 }
 
-# A Header fails silently when voided, so every script either has a valid one
-# or none at all; tests are exempt because their fixtures break Headers on purpose.
 Import-Module (Join-Path $LibDir 'script-discovery.psm1') -Force
 $headerFaults = @(Get-ChildItem -LiteralPath $ScriptsDir -Recurse -File -Include '*.ps1' |
     Where-Object { -not $_.FullName.StartsWith($TestDir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) } |

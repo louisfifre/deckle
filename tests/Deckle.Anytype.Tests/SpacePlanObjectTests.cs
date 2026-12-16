@@ -6,17 +6,11 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The plan's « objects » section as linked demo content: « object:<Name> »
-// references resolved to ids, a single reference sent as an array for an
-// « objects » property, an existing object found again by its recorded id, a
-// reference to nothing refused before any call, and a body sent as blocks.
 [Trait("Category", "unit")]
 public sealed class SpacePlanObjectTests
 {
     static string Id(char c) => "bafyrei" + new string(c, 52);
 
-    // Answers a creation with the next id and an object read with an empty body;
-    // keeps every creation body.
     sealed class Recorder : HttpMessageHandler
     {
         public List<JsonObject> Created = [];
@@ -87,7 +81,6 @@ public sealed class SpacePlanObjectTests
 
         JsonObject beta = server.Created[1]["properties"]!.AsObject();
         Assert.Equal([Id('a'), Id('h')], beta["projects"]!.AsArray().Select(n => n!.GetValue<string>()));
-        // A string without the prefix goes unchanged.
         Assert.Equal("object-ish text", beta["owner_note"]!.GetValue<string>());
     }
 
@@ -188,11 +181,9 @@ public sealed class SpacePlanObjectTests
         Assert.Equal("Details.", first[1]!["text"]!.GetValue<string>());
         Assert.Equal("Sell templates", server.Created[0]["properties"]!["name"]!.GetValue<string>());
         Assert.Equal(2, server.Created[1]["blocks"]!.AsArray().Count);
-        // A type that is not a note keeps its body as written.
         Assert.Single(server.Created[2]["blocks"]!.AsArray());
     }
 
-    // Answers a search with one row of type « idea » whose name is empty.
     sealed class NoteSearch : HttpMessageHandler
     {
         public List<JsonObject> Searches = [];

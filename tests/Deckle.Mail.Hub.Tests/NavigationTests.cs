@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// The navigation as the person reads it: what it lists, the numbers it
-// wears, folded and unfolded, and where back leads.
 [Trait("Category", "unit")]
 public sealed class NavigationTests
 {
@@ -79,8 +77,6 @@ public sealed class NavigationTests
         Assert.Equal("Boutique", MailNames.Alias(new MailAlias("a", "shop@example.com", "Boutique"), true));
     }
 
-    // A gesture changes numbers, not the items: the window keeps its items
-    // (focus, selection) and only refreshes the badges.
     [Fact]
     public void AGestureKeepsTheShapeOfTheRail()
     {

@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Setup.Tests;
 
-// A cancelled download is a normal end: Informational, and in the log next to
-// the failed sibling, so the log shows how every item ended.
 [Trait("Category", "observability")]
 public sealed class SetupCancellationLogTests
 {

@@ -2,8 +2,6 @@ using Deckle.Security;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// Stands in for the DPAPI-sealed store so a test mints and reads bearers without
-// touching disk or the developer's machine. Not thread-safe: each test builds its own.
 sealed class FakeSecretVault : ISecretVault
 {
     private readonly Dictionary<string, string> _store = new(StringComparer.Ordinal);

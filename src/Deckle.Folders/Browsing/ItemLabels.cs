@@ -2,21 +2,11 @@ using System.Collections.Immutable;
 
 namespace Deckle.Folders;
 
-// Where the bar's label filter and label grouping read an item's labels
-// (spec, "Giving labels and properties" 4): the Labels properties it may
-// filter or group by, and the labels an item path carries under one of them.
-// Tools build it from the properties store; a tool with no labels passes None.
 public sealed record ItemLabels(IReadOnlyList<string> PropertyIds, Func<string, string, IReadOnlyList<string>> Of)
 {
     public static readonly ItemLabels None = new([], (_, _) => []);
 }
 
-// What the bar's label choices do to one view's items. The labels offered are
-// those the items carry, per property, in alphabetical order. A filter keeps
-// an item that carries at least one of the labels ticked under a property
-// (OR) and does so for every property with a tick (AND). A tick on a label no
-// item of the view carries is ignored, so a choice made in one folder never
-// empties another where its label is unknown.
 public sealed class LabelView
 {
     private static readonly StringComparer Order = StringComparer.CurrentCultureIgnoreCase;
@@ -44,7 +34,6 @@ public sealed class LabelView
         }
     }
 
-    // The labels the items carry, per Labels property that has some.
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Present { get; }
 
     public bool Keeps(string path) =>

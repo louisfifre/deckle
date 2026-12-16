@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// The per-call usage line (tokens, cache, timings) is the LLM activity's
-// detail: off by default, admitted by Detailed logs > Language model calls,
-// so a person compares calls and cost only when they asked to. It is the
-// only test of this suite that sets the process-wide admission.
 [Trait("Category", "observability")]
 public sealed class LlmUsageLogTests : IDisposable
 {
@@ -35,8 +31,6 @@ public sealed class LlmUsageLogTests : IDisposable
         Assert.Equal(900, Field<int>(line, "cache_read_tokens"));
     }
 
-    // The template reads from the general to the particular: the profile,
-    // then the tokens, before the timings and the sizes.
     [Fact]
     public void TheUsageLineNamesTheProfileThenTheTokens()
     {

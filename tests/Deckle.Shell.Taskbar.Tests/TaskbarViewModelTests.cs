@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The page's cards against a real registry tree, never the keys Windows reads:
-// the tray promoter works on a temporary tree under HKCU\Software\Deckle.Tests\<guid>,
-// and the ViewModel loads from the isolated data root. The customizer is one
-// that never starts an engine. The wording is not under test, the .resw key is.
 [Trait("Category", "integration")]
 [Collection(TaskbarProfileCollection.Name)]
 public sealed class TaskbarViewModelTests : IDisposable
@@ -45,7 +41,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         settings.WindowsKeyShowsTaskbar = false;
     }
 
-    // An engine is never created: the settings stay off, and a status is raised by hand.
     private TaskbarCustomizer Customizer(TaskbarSettings? settings = null, Func<TaskbarTarget, ITaskbarEngine>? engines = null) =>
         new(() => settings ?? new TaskbarSettings(), () => _vertical,
             engines ?? (_ => throw new FileNotFoundException("no engine in this test")),
@@ -70,8 +65,6 @@ public sealed class TaskbarViewModelTests : IDisposable
 
     private static SettingDescriptor Card(TaskbarViewModel viewModel, string labelKey) =>
         Cards(viewModel).Single(card => card.LabelKey == labelKey);
-
-    // ── Writing the settings ─────────────────────────────────────────────────
 
     [Fact]
     public void EveryCardWritesItsSettingAndDefaultsToOff()
@@ -104,8 +97,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         Assert.Equal(false, Card(viewModel, "TaskbarPage_WindowsKeyShowsTaskbarCard").Default!());
     }
 
-    // The pitch sits in its switch's fold, writes the setting as a whole pixel
-    // held to its range, and resets to the compact pitch.
     [Theory]
     [InlineData("TaskbarPage_CompactTrayCard", "TaskbarPage_TrayIconPitchCard")]
     [InlineData("TaskbarPage_CompactTaskButtonsCard", "TaskbarPage_TaskButtonPitchCard")]
@@ -126,8 +117,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         Assert.Equal(((MagnitudeArgs)pitch.Args!).Maximum, written);
     }
 
-    // The width is a choice whose fold holds the value, shown under Custom only;
-    // the fold's reset goes back to Windows' own width.
     [Fact]
     public void TheStartMenuWidthIsAChoiceWhoseValueShowsUnderCustomOnly()
     {
@@ -170,10 +159,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         Assert.False(viewModel.CompactClock);
     }
 
-    // ── What the page says ───────────────────────────────────────────────────
-
-    // The page says nothing while the tray works, and which line it says when a
-    // pass failed follows the switch: keeping the icons on, or giving them back.
     [Fact]
     public void ATrayThatCouldNotBeKeptCompleteIsToldOnTheCard()
     {
@@ -219,8 +204,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         Assert.Null(viewModel.CompactTaskButtonsMessageKey);
     }
 
-    // The customizer says a part is in error (here: no engine could be started);
-    // the page says so under that card and under no other, and only while it is on.
     [Fact]
     public async Task APartTheEngineCouldNotApplyIsToldOnItsCardAlone()
     {
@@ -250,10 +233,6 @@ public sealed class TaskbarViewModelTests : IDisposable
         Assert.All(Cards(viewModel).Where(card => card.Advisory is not null), card => Assert.Null(card.Advisory!()));
     }
 
-    // ── Search ───────────────────────────────────────────────────────────────
-
-    // A hit scrolls to the card whose LabelKey it names: a search entry without
-    // its card is a dead hit.
     [Fact]
     public void EverySearchEntryNamesACardOfThePage()
     {

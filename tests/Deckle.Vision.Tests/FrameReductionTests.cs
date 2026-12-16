@@ -5,22 +5,6 @@ using Xunit;
 
 namespace Deckle.Vision.Tests;
 
-// The compute-shader reduction replaces GenerateMips; the grid it publishes
-// must mean the same thing, because AmbientZoneSampler and everything
-// downstream read it unchanged. Both paths run here on WARP, the software
-// rasteriser, over synthetic desktops, and are compared cell by cell.
-//
-// Stated tolerances (8-bit channels):
-//  - against an exact CPU box mean, 1 level: the shader rounds once;
-//  - against the legacy mip chain on a size the chain halves evenly, 2
-//    levels: the chain rounds to 8 bits at each of its six levels;
-//  - against the legacy chain on a real 4K size (2160 rows do not halve to
-//    a whole number of cells), 8 levels on smooth content (6 measured on
-//    WARP). Hard edges are
-//    left out of that case on purpose: the chain's odd levels (135 -> 67 ->
-//    33 rows) stretch and blend, so a cell that straddles an edge can
-//    differ by tens of levels from the shader's exact bounds. Neither is
-//    wrong; the shader's cell is the exact mean of its share of the frame.
 [Trait("Category", "integration")]
 public sealed class FrameReductionTests
 {
@@ -90,10 +74,6 @@ public sealed class FrameReductionTests
         var legacy = await Sample(rig, width, height, hdr: false, texture, FrameSamplerPath.Legacy);
         var reduced = await Sample(rig, width, height, hdr: false, texture, FrameSamplerPath.GpuReduction);
 
-        // 8 % relative: on WARP the 4K mip chain reads the vertical gradient
-        // about 2 % compressed (it behaves as if 48 of the 2160 rows were
-        // cropped), which moves the linear mean by about 5 %. Not seen on a
-        // real GPU, whose GenerateMips may differ.
         AssertClose(legacy.AverageLinear.R, reduced.AverageLinear.R, 0.08f);
         AssertClose(legacy.AverageLinear.G, reduced.AverageLinear.G, 0.08f);
         AssertClose(legacy.AverageLinear.B, reduced.AverageLinear.B, 0.08f);
@@ -118,7 +98,6 @@ public sealed class FrameReductionTests
     [Fact]
     public async Task ABlackFrameStaysExactlyBlack()
     {
-        // The engine's black gate relies on an exact (0, 0, 0) average.
         const int width = 1920, height = 1056;
         using var rig = new WarpRig();
         nint texture = rig.CreateTexture(width, height, hdr: false, new byte[width * height * 4]);
@@ -139,8 +118,6 @@ public sealed class FrameReductionTests
         Assert.Equal(FrameSamplerPath.GpuReduction, normal.ActivePath);
     }
 
-    // ── The read-back ring ───────────────────────────────────────────────
-
     [Fact]
     public async Task TheFirstFrameIsPublishedWithoutAnotherFrame()
     {
@@ -151,8 +128,6 @@ public sealed class FrameReductionTests
 
         Assert.True(sampler.Process(new CapturedFrame(red, width, height, 1)));
 
-        // A still screen sends no second frame: the first must already be
-        // readable.
         Assert.Equal(Color.FromArgb(255, 255, 0, 0), sampler.LatestSample!.Grid[0]);
     }
 
@@ -169,9 +144,6 @@ public sealed class FrameReductionTests
             Assert.True(sampler.Process(new CapturedFrame(red, width, height, 1 + i)));
         Assert.True(sampler.Process(new CapturedFrame(blue, width, height, 100)));
 
-        // No further Process: the capture thread's wake on a still screen
-        // must reach the last frame, within a few wakes while the GPU
-        // finishes.
         var deadline = DateTime.UtcNow.AddSeconds(5);
         Color last;
         do
@@ -219,10 +191,7 @@ public sealed class FrameReductionTests
         }
         return pixels;
     }
-    // ── Synthetic desktops ───────────────────────────────────────────────
 
-    // Smooth gradients on every channel, plus a hard-edged bright block whose
-    // edges fall on grid-cell borders when the height is a multiple of 33.
     private static byte[] SdrDesktop(int width, int height, bool withBlock = true)
     {
         var pixels = new byte[width * height * 4];
@@ -244,8 +213,6 @@ public sealed class FrameReductionTests
         return pixels;
     }
 
-    // scRGB values from 0 up to 3.0 (240 nits), the range above 1.0 that the
-    // tone-map exists for.
     private static byte[] HdrDesktop(int width, int height)
     {
         var pixels = new byte[width * height * 8];
@@ -265,8 +232,6 @@ public sealed class FrameReductionTests
         static void Write(byte[] buffer, int offset, float value)
             => BitConverter.TryWriteBytes(buffer.AsSpan(offset, 2), (Half)value);
     }
-
-    // ── Running a path and comparing ─────────────────────────────────────
 
     private static async Task<SampledFrame> Sample(
         WarpRig rig, int width, int height, bool hdr, nint texture, FrameSamplerPath path)
@@ -297,8 +262,6 @@ public sealed class FrameReductionTests
         return worst;
     }
 
-    // The exact mean of each cell's source block, rounded once, computed on
-    // the CPU with the same cell bounds as the shader.
     private static Color[] ExpectedSdrGrid(byte[] pixels, int width, int height, int cols, int rows)
     {
         var grid = new Color[cols * rows];

@@ -2,9 +2,6 @@ using Deckle.Catalog;
 
 namespace Deckle.Hud;
 
-// Semantic palette + Segoe Fluent glyphs for HUD message badges. Each kind
-// maps to a brush key local to HudMessage.xaml, where the brush is declared
-// with {ThemeResource SystemFillColor*}, plus its semantic glyph.
 internal static class HudPalette
 {
     internal readonly record struct Entry(string BrushKey, string Glyph);

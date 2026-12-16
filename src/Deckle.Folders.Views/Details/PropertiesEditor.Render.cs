@@ -9,11 +9,8 @@ using Microsoft.UI.Input;
 
 namespace Deckle.Folders.Views;
 
-// What the group draws, to read and to edit; the writes are in PropertiesEditor.
 internal sealed partial class PropertiesEditor
 {
-    // The names a person reads: the built-in ones are resources, the person's
-    // own is what they typed.
     private static string NameOf(ItemProperty property) => property.Id switch
     {
         ItemProperty.DescriptionId => FoldersText.Get("Properties_Name_Description"),
@@ -45,7 +42,6 @@ internal sealed partial class PropertiesEditor
     internal IEnumerable<ItemPropertyValue> ReadingValues() =>
         _values.Where(v => v.HasValue && !(DescriptionShownApart && v.Property.Id == ItemProperty.DescriptionId));
 
-    // The properties that have a value, each name with its value after it.
     private void RenderReading()
     {
         var grid = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
@@ -87,7 +83,6 @@ internal sealed partial class PropertiesEditor
         return text;
     }
 
-    // A description a model wrote says so, until the person changes it.
     private static TextBlock ModelLine(string model)
     {
         TextBlock line = Caption(FoldersText.Format("Properties_Description_Model_Format", model));
@@ -95,7 +90,6 @@ internal sealed partial class PropertiesEditor
         return line;
     }
 
-    // Every property, empty ones included, then Add a property.
     private void RenderEditing()
     {
         foreach (ItemPropertyValue value in _values)
@@ -139,7 +133,6 @@ internal sealed partial class PropertiesEditor
         _description = box;
         block.Children.Add(box);
 
-        // The model's name stays while the text is the model's.
         TextBlock? model = null;
         if (value.Model.Length > 0)
         {
@@ -158,7 +151,6 @@ internal sealed partial class PropertiesEditor
         };
     }
 
-    // Ctrl+Enter saves the description where it stands.
     private static bool SavesOnKey(VirtualKey key, bool ctrl) => key == VirtualKey.Enter && ctrl;
 
     private void EditLabels(StackPanel block, ItemPropertyValue value)
@@ -182,16 +174,12 @@ internal sealed partial class PropertiesEditor
         block.Children.Add(box);
     }
 
-    // What a choice or Enter in a property's box does: the label is given to
-    // every item, new or already offered.
     private async Task SubmitQueryAsync(AutoSuggestBox box, string propertyId, string text)
     {
         box.Text = "";
         await AddLabelAsync(propertyId, text);
     }
 
-    // The property's list of labels, filtered by what is typed, without the
-    // ones the items carry already.
     private List<string> Offered(string propertyId, IReadOnlyList<string> carried, string typed) =>
     [
         .. _store.LabelsOffered(propertyId).Where(l =>
@@ -199,8 +187,6 @@ internal sealed partial class PropertiesEditor
             && l.Contains(typed.Trim(), StringComparison.CurrentCultureIgnoreCase)),
     ];
 
-    // A press of Keep or Delete, once the toggle has taken its new state: the
-    // mark when it is on, none when the press released it.
     private Task PressMarkAsync(FileMark pressed)
     {
         ToggleButton? toggle = pressed == FileMark.Keep ? _keepToggle : _deleteToggle;
@@ -208,7 +194,6 @@ internal sealed partial class PropertiesEditor
         return SetMarkAsync(toggle.IsChecked == true ? pressed : FileMark.None, _keepToggle, _deleteToggle);
     }
 
-    // Keep and Delete, one at most.
     private void EditMark(StackPanel block, ItemPropertyValue value)
     {
         string? held = value.Labels.FirstOrDefault();
@@ -237,7 +222,6 @@ internal sealed partial class PropertiesEditor
         return button;
     }
 
-    // At the end: a name, and Add; a refusal says why in words.
     private UIElement AddPropertyBlock()
     {
         var block = new StackPanel { Spacing = 4 };

@@ -2,10 +2,6 @@ using System.Text;
 
 namespace Deckle.Movies;
 
-// Invented films for the tests and for the self-check of the app: none carries
-// a real title. They are written as the head of a Matroska file, so the real
-// reader reads them and the app shows what a library holds, including a file
-// the core refuses and a track whose values the format fills in.
 public static class SampleFilms
 {
     public const string HarbourLights = "Harbour Lights.mkv";
@@ -15,13 +11,9 @@ public static class SampleFilms
     public const string Broken = "broken.mkv";
     public const string NotAFilm = "readme.txt";
 
-    // Every .mkv, the broken one included.
     public const int FilmCount = 5;
-    // The films the core reads.
     public const int ReadableCount = 4;
 
-    // Creates the folder, or empties it and creates it again, then writes the
-    // samples beneath it.
     public static void Create(string root)
     {
         if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
@@ -34,7 +26,6 @@ public static class SampleFilms
             Video(1, "V_MPEG4/ISO/AVC", 1920, 1080),
             new SampleTrack(2, MatroskaSampleWriter.AudioTrackType, "A_DTS", Language: "fre", Default: true,
                 Audio: new SampleAudio(48000, 6)),
-            // Single precision here, double elsewhere: both forms are read.
             new SampleTrack(3, MatroskaSampleWriter.AudioTrackType, "A_AC3", Language: "eng", Default: false,
                 Audio: new SampleAudio(48000, 6, SingleFloat: true)),
             new SampleTrack(4, MatroskaSampleWriter.SubtitleTrackType, "S_HDMV/PGS", Language: "fre", Forced: true),
@@ -49,8 +40,6 @@ public static class SampleFilms
             new SampleTrack(3, MatroskaSampleWriter.SubtitleTrackType, "S_TEXT/UTF8", Language: "fre"),
         ]));
 
-        // The audio and the subtitle write no language, no default flag, no
-        // channels and no sampling frequency: the format fills each in.
         MatroskaSampleWriter.Write(At(NightTrain), new SampleFilm(null, Seconds(1, 31, 40),
         [
             Video(1, "V_MPEG4/ISO/AVC", 1280, 720),
@@ -65,7 +54,6 @@ public static class SampleFilms
                 Audio: new SampleAudio(48000, 2, BitDepth: 16)),
         ]));
 
-        // A file the core refuses, and a file that is no film at all.
         File.WriteAllText(At(Broken), "not a film", Encoding.ASCII);
         File.WriteAllText(At(NotAFilm), "These samples are invented.", Encoding.ASCII);
     }

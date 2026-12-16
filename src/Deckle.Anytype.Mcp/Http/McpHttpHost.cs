@@ -12,21 +12,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Deckle.Anytype.Mcp;
 
-// The one resident Streamable HTTP MCP host, run by the Anytype gateway process
-// apart from Deckle (ADR-0008). Kestrel owns HTTP
-// framing, request draining and the loopback listener; the official MCP SDK owns
-// protocol negotiation and JSON-RPC. Deckle keeps the security boundary around
-// both: a present Origin must be local and every request must authenticate with
-// the bearer that selects its tool surface.
 public sealed class McpHttpHost : IAsyncDisposable
 {
-    // The gateway's port, shared with the supervisor that recognizes it.
     public const int DefaultPort = GatewayContract.Port;
 
     public const string EndpointPath = "/mcp";
 
-    // A legitimate tool call is kilobytes. Kestrel rejects anything past 4 MiB
-    // before the MCP transport buffers or parses it.
     public const long MaxRequestBodyBytes = 4L * 1024 * 1024;
 
     private static readonly object ClientProfileKey = new();
@@ -43,12 +34,8 @@ public sealed class McpHttpHost : IAsyncDisposable
     private Task? _disposeTask;
     private bool _started;
 
-    // Rejections since the last admitted request; requests run concurrently,
-    // hence Interlocked.
     private int _rejectedInIncident;
 
-    // keyFingerprint is GatewayKeyFingerprint.Of the API key api was built with;
-    // without it the host serves no health answer.
     public McpHttpHost(
         AnytypeApiClient api, McpClientTokens tokens, int port = DefaultPort, string? keyFingerprint = null)
         : this(api, tokens, port, McpRequestRateLimit.Default, keyFingerprint)
@@ -74,8 +61,6 @@ public sealed class McpHttpHost : IAsyncDisposable
 
     public string BaseUrl => $"http://127.0.0.1:{_port}{EndpointPath}";
 
-    // Kestrel is fully started before true is returned, so external clients
-    // never observe a URL that Deckle has announced but not yet bound.
     public bool Start()
     {
         lock (_stateGate)
@@ -128,8 +113,6 @@ public sealed class McpHttpHost : IAsyncDisposable
             .AddMcpServer()
             .WithHttpTransport(options =>
             {
-                // Explicit even though SDK v2 defaults to stateless: this is the
-                // architecture contract, not an incidental package default.
                 options.Stateless = true;
                 options.ConfigureSessionOptions = (context, serverOptions, _) =>
                 {
@@ -146,8 +129,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // Reached only when the client's wait queue is full: say when to
-            // retry, in the header and in words an agent's transcript shows.
             options.OnRejected = async (context, ct) =>
             {
                 Reject("rate-limit", StatusCodes.Status429TooManyRequests);
@@ -170,10 +151,6 @@ public sealed class McpHttpHost : IAsyncDisposable
                     return RateLimitPartition.GetNoLimiter("unauthenticated");
                 }
 
-                // A token bucket, not a fixed window: a waiting request gets
-                // the next permit that comes back instead of sitting out the
-                // rest of a minute, and the queue bounds both the wait and what
-                // a runaway client can hold open (McpRequestRateLimit).
                 return RateLimitPartition.GetTokenBucketLimiter(
                     client.Id,
                     _ => new TokenBucketRateLimiterOptions
@@ -197,8 +174,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         return application;
     }
 
-    // Placed after the rate limiter: a request that reaches it passed every
-    // gate, so it closes the rejection incident Reject opened.
     private Task CloseRejectionIncidentAsync(HttpContext context, RequestDelegate next)
     {
         if (context.Items.ContainsKey(ClientProfileKey))
@@ -218,8 +193,6 @@ public sealed class McpHttpHost : IAsyncDisposable
             return;
         }
 
-        // Stateless Streamable HTTP has one request channel. Standalone GET and
-        // session DELETE were removed by the 2026-07-28 protocol revision.
         if (!HttpMethods.IsPost(context.Request.Method))
         {
             Reject("method-not-allowed", StatusCodes.Status405MethodNotAllowed);
@@ -228,10 +201,6 @@ public sealed class McpHttpHost : IAsyncDisposable
             return;
         }
 
-        // Refused on the announced length, the body unread: Kestrel then closes
-        // the connection rather than drain it. A client still streaming that
-        // body may read a reset instead of this 413; only one that awaits
-        // 100-continue is sure to see it (McpHostBugNotes.md).
         if (context.Request.ContentLength is > MaxRequestBodyBytes)
         {
             Reject("body-too-large", StatusCodes.Status413PayloadTooLarge);
@@ -262,9 +231,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         await next(context).ConfigureAwait(false);
     }
 
-    // Open to any local caller, like the port itself, but it answers a browser
-    // page nothing: a present Origin must be local, as for /mcp. What it holds is
-    // a digest of the key, never the key.
     private IResult ServeHealth(HttpContext context)
     {
         string origin = context.Request.Headers.Origin.ToString();
@@ -298,8 +264,6 @@ public sealed class McpHttpHost : IAsyncDisposable
             || uri.Host == "127.0.0.1";
     }
 
-    // The limiter computes when enough permits will be back for the queue
-    // ahead; without that, one replenishment interval. Whole seconds, at least 1.
     private int RetryAfterSeconds(RateLimitLease lease)
     {
         TimeSpan delay = lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan advertised)
@@ -326,10 +290,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         }
     }
 
-    // Stops accepting new requests and positively reports whether every active
-    // request drained within the caller's shutdown budget. A false result leaves
-    // the application and its AnytypeApiClient alive: process exit may finish the
-    // teardown, but Deckle must not dispose the API under a handler still using it.
     public async Task<bool> StopAsync(CancellationToken ct)
     {
         WebApplication? application;
@@ -342,8 +302,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         try
         {
             await application.StopAsync(ct).ConfigureAwait(false);
-            // Kestrel may consume shutdown cancellation and complete normally;
-            // an expired caller budget still cannot certify a complete drain.
             if (!ct.IsCancellationRequested)
                 return true;
             DeckleAnytypeMcpSource.Log.HostStopFailed("drain_timeout", "", "");
@@ -370,9 +328,6 @@ public sealed class McpHttpHost : IAsyncDisposable
         bool drained = false;
         try
         {
-            // StopAsync first closes the listener, then waits for active requests.
-            // The caller owns any outer shutdown budget; the host itself never
-            // abandons a tool call and disposes its dependencies underneath it.
             drained = await StopAsync(CancellationToken.None).ConfigureAwait(false);
         }
         finally
@@ -386,7 +341,6 @@ public sealed class McpHttpHost : IAsyncDisposable
                 DeckleAnytypeMcpSource.Log.HostStopFailed("dispose_failed", ex.GetType().Name, ex.Message);
                 throw;
             }
-            // A failed stop already reported itself; "stopped" would contradict it.
             if (drained)
                 DeckleAnytypeMcpSource.Log.HostStopped();
         }

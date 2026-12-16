@@ -12,10 +12,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Mcp.Tests;
 
-// What the MCP host leaves in the log: how each tool call ended and why, the
-// clients whose token is missing, a start that was refused and how often a
-// framework problem kept happening. The tests share one process-wide provider, so
-// they run one at a time (AssemblyInfo.cs).
 [Trait("Category", "observability")]
 public sealed class McpObservabilityTests
 {
@@ -68,7 +64,6 @@ public sealed class McpObservabilityTests
         "mcp-token-probe",
         "DECKLE_MCP_TOKEN_PROBE");
 
-    // A host over the probe surface alone, on the first free loopback port.
     private sealed class ProbeHost : IAsyncDisposable
     {
         private readonly AnytypeApiClient _api;
@@ -139,7 +134,6 @@ public sealed class McpObservabilityTests
             "refused", new Dictionary<string, object?>(), cancellationToken: Ct);
         await client.CallToolAsync("plain", new Dictionary<string, object?>(), cancellationToken: Ct);
 
-        // The client still gets the message; the log never does.
         Assert.True(refused.IsError);
 
         EventWrittenEventArgs[] failures = listener.Events
@@ -195,8 +189,6 @@ public sealed class McpObservabilityTests
     public void ClientsWhoseTokenIsMissingFromTheVaultAreAWarningInTheLog()
     {
         using var listener = new TestEventListener(Provider);
-        // No EnsureMinted: every client is missing, so no environment variable is
-        // written (the method writes real User variables when a token exists).
         var tokens = new McpClientTokens(new FakeSecretVault());
 
         tokens.MaterializeEnvironmentVariables();
@@ -253,7 +245,6 @@ public sealed class McpObservabilityTests
         bridge.Dispose();
 
         EventWrittenEventArgs[] logged = listener.Events.Where(TravelsInTheLog).ToArray();
-        // One Warning announces it; the count follows at 10, then at 25 when the host closes.
         Assert.Single(logged, e => e.EventId == DeckleAnytypeMcpSource.EvtHostInternalLog);
         Assert.Equal(
             ["10", "25"],

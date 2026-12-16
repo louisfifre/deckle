@@ -7,28 +7,10 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders.Views;
 
-// The menu of an item of the map (spec, "Moving among folders" 10 and "Looking
-// at files" 6, "Marking files to keep or delete"): the file tool's one menu
-// (ItemMenu), from the right click and the menu key on a row of the list, from
-// the button of three dots at the row's right edge, and from a right click on
-// a file's node in the graph, so the four cannot differ.
-//
-// A file item has every entry the file tool's menu has for a file: Open, Show
-// in File Explorer, Move to the Recycle Bin, Keep, Delete and Clear mark (only
-// when the file carries a mark). Rename by date is for photos, and the map
-// lists none. A server is a few lines of a configuration file shared with other
-// items, not a file of its own: it takes no mark and is never sent to the bin
-// from here (that would remove the file that declares the others too), so its
-// menu holds Open and Show in File Explorer, which act on the configuration
-// file that declares it.
-//
-// A mark goes through SetMarks, to the folder's shared store, so the file tool
-// and the photo tool show it too and the bar's "Apply marks…" follows at once.
 internal sealed partial class MapView
 {
     private readonly IRecycleBin _bin;
 
-    // The menu last shown, so the self-check can close it.
     private MenuFlyout? _shownMenu;
 
     private void OnRowMenuClick(object sender, RoutedEventArgs e)
@@ -36,9 +18,6 @@ internal sealed partial class MapView
         if (sender is FrameworkElement { DataContext: MapRow row } anchor) ShowMenu(BuildMenu(row), anchor);
     }
 
-    // Right click, menu key, Shift+F10 and press and hold all come here. A
-    // pointer gives its position; the keyboard does not, and the menu opens on
-    // the focused row.
     private void OnRowsContextRequested(UIElement sender, ContextRequestedEventArgs e)
     {
         if ((e.OriginalSource as FrameworkElement)?.DataContext is not MapRow row) return;
@@ -58,10 +37,6 @@ internal sealed partial class MapView
     private void ShowMenu(MenuFlyout menu, FrameworkElement anchor)
     {
         _shownMenu = menu;
-        // The self-check's window stands off every monitor, and a menu left
-        // free to leave the window is brought back onto one, where the run's
-        // guard sees it: shown for the review, it stays in the window, as the
-        // window's own review menus do (FoldersWindow.ShowReviewMenu).
         if (_menuInWindowForReview) menu.ShouldConstrainToRootBounds = true;
         _menuInWindowForReview = false;
         menu.ShowAt(anchor);
@@ -69,18 +44,12 @@ internal sealed partial class MapView
 
     private bool _menuInWindowForReview;
 
-    // The row asked on is selected first, as the file tool does, so the menu
-    // never acts on what the person cannot see chosen.
     internal MenuFlyout BuildMenu(MapRow row)
     {
         if (!SelectedRows().Any(r => r.Item.Id == row.Item.Id)) Rows.SelectedItem = row;
         return BuildMenu(row.Item, [.. SelectedRows().Select(r => r.Item)]);
     }
 
-    // The menu of an item wherever it is asked: a row, or a node of the graph,
-    // which does not change the selection. Open, Show in File Explorer and the
-    // bin act on the item asked on; a mark goes to every item selected, as in
-    // the file tool.
     internal MenuFlyout BuildMenu(MapItem item) => BuildMenu(item, [item]);
 
     private MenuFlyout BuildMenu(MapItem item, IReadOnlyList<MapItem> marked)
@@ -118,10 +87,6 @@ internal sealed partial class MapView
         Notice.IsOpen = true;
     }
 
-    // One file to the Recycle Bin, as the file tool's menu sends one item,
-    // with no question first. The folder is read again once it has left, so
-    // every item of that file goes from the list and the graph; a file Windows
-    // kept stays, and the bar says so.
     private async Task RecycleAsync(MapItem item)
     {
         if (_host.ApplyingMarks || _place is not { } place) return;
@@ -151,20 +116,14 @@ internal sealed partial class MapView
         Notice.IsOpen = true;
     }
 
-    // ---- The self-check's ways to the menus and the marks' signs ----
-
     private MapRow? RowForReview(string name) => _rows.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    // The keys of the menu a right click on that row asks for, top to bottom.
     internal IReadOnlyList<string>? MenuKeysForReview(string name) =>
         RowForReview(name) is { } row ? ItemMenu.Keys(BuildMenu(row)) : null;
 
-    // The entry of that key of the row's menu, run as a click on it runs it.
     internal bool InvokeMenuForReview(string name, string key) =>
         RowForReview(name) is { } row && ItemMenu.Invoke(BuildMenu(row), key);
 
-    // Presses the button of three dots of that row, which shows the menu; the
-    // keys it holds, or null when the row is not on screen.
     internal IReadOnlyList<string>? ShowRowMenuForReview(string name)
     {
         if (RowForReview(name) is not { } row) return null;
@@ -185,28 +144,17 @@ internal sealed partial class MapView
         _shownMenu = null;
     }
 
-    // The keys of the menu a right click on a node of the graph asks for; null
-    // when the panel shows no graph or no node bears the name.
     internal IReadOnlyList<string>? GraphMenuKeysForReview(string? name) =>
         _graph?.MenuForReview(name) is { } menu ? ItemMenu.Keys(menu) : null;
 
-    // The pointer over the node of that name in the graph (the middle one for
-    // null), then away from it: each node's opacity, so the self-check can
-    // require the node, its links' ends lit and the rest dimmed, then all lit
-    // again. Null when the panel shows no graph or no node bears the name.
     internal (IReadOnlyList<(string Name, double Opacity)> Over, IReadOnlyList<(string Name, double Opacity)> Away)? GraphHoverForReview(string? name)
     {
         if (_graph?.HoverForReview(name) is not { } over) return null;
         return (over, _graph.LeaveForReview());
     }
 
-    // The tooltip of each link's line in the panel's graph, by the neighbour's
-    // name; null when the panel shows no graph.
     internal IReadOnlyList<(string Name, string? ToolTip)>? GraphLineTipsForReview() => _graph?.LineTipsForReview();
 
-    // The lines of the panel's lists ("Cites", "Cited by") as they read, each
-    // with the type beside its name. The lists are in the panel whichever form
-    // the toggle shows.
     internal IReadOnlyList<string> LinkListLinesForReview()
     {
         var lines = new List<string>();
@@ -221,8 +169,6 @@ internal sealed partial class MapView
         }
     }
 
-    // Null when the row, on screen, shows the word of the mark beside its sign
-    // (none for no mark); otherwise what is wrong.
     internal string? CheckMarkWordForReview(string name, FileMark mark)
     {
         if (RowForReview(name) is not { } row) return $"The item {name} is not in the map's list.";

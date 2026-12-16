@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The minimal diff: how many Backspaces, which suffix to type. Only the
-// observable contract (the Backspaces/Text pair) is asserted, never how the
-// common prefix is computed. The surrogate-pair cases are load-bearing: an
-// astral char cut into two half-surrogates would inject corrupt text.
 [Trait("Category", "unit")]
 public class InjectionPlanTests
 {
@@ -25,7 +21,7 @@ public class InjectionPlanTests
     {
         var plan = InjectionPlan.Compute("francais ", "français ");
 
-        Assert.Equal(5, plan.Backspaces);  // c-a-i-s-space
+        Assert.Equal(5, plan.Backspaces);
         Assert.Equal("çais ", plan.Text);
         Assert.False(plan.IsNoOp);
     }
@@ -51,7 +47,6 @@ public class InjectionPlanTests
     [Fact]
     public void SurrogatePairIsNeverSplit()
     {
-        // U+1D11E is two UTF-16 units but one code point, so one Backspace.
         var plan = InjectionPlan.Compute("ab\U0001D11E", "abc");
 
         Assert.Equal(1, plan.Backspaces);

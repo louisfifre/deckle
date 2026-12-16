@@ -1,6 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// mark set, mark list.
 internal static class MarkCommands
 {
     public static object Set(CommandContext context)

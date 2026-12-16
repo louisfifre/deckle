@@ -1,9 +1,5 @@
 namespace Deckle.FolderMap;
 
-// The YAML block between two "---" lines at the top of a skill, a rule or a
-// subagent. Only what the map asks is read: top-level keys with a plain value,
-// a folded or literal block (description: >), or a list, whose presence is
-// enough. Not a YAML parser; a key it cannot read is simply absent.
 internal sealed class FrontMatter
 {
     public static readonly FrontMatter None = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
@@ -53,14 +49,12 @@ internal sealed class FrontMatter
                 values[key] = Unquote(value);
             }
         }
-        // No closing "---": not front matter.
         return None;
 
         void Close()
         {
             if (blockKey is null) return;
             string joined = string.Join(' ', block.Where(l => l.Length > 0 && !l.StartsWith('-')));
-            // A list (paths:, globs:) keeps a marker so Has() and a non-null value both hold.
             values[blockKey] = joined.Length > 0 ? joined : block.Count > 0 ? "[list]" : "";
             blockKey = null;
             block.Clear();

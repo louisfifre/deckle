@@ -4,8 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.Hud;
 
-// Puts a visible HUD surface back on top only when a non-topmost window sits
-// above it; TopmostGuard calls it.
 internal static class TopmostReassert
 {
     internal static void Apply(IntPtr hwnd, string surface)

@@ -20,27 +20,15 @@
                                             x:Uid="TrackpadPageHeader"
                                             ResetAllRequested="ResetAll_Click" />
 
-                <!-- The module switch comes first on the page, alone and outside
-                     any section. -->
                 <StackPanel x:Name="EnabledHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
-                <!-- ── Three-finger drag ────────────────────────────────────── -->
-                <!-- Hidden with its title while the module is off (mask, never
-                     grey); the code-behind follows ViewModel.Enabled. -->
                 <catalog:SettingsSection x:Name="DragSection"
                                          x:Uid="TrackpadPageDragSection">
                     <StackPanel x:Name="DragHost"
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
-                <!-- The raw-frame recording lives on Settings > Diagnostics, the
-                     one editor of what Deckle records (Detailed logs > Touchpad
-                     frames, 2026-11-13). -->
-
-                <!-- ── Windows integration ──────────────────────────────────── -->
-                <!-- Hand-authored: imperative commands with their own success
-                     reporting, not settable values the composer can drive. -->
                 <catalog:SettingsSection x:Name="WindowsSection"
                                          x:Uid="TrackpadPageWindowsSection">
                     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
@@ -53,9 +41,6 @@
                             </Button>
                         </controls:SettingsCard>
 
-                        <!-- "Start elevated" sits on Settings > General, under
-                             "Start with Windows": a logon task for the whole
-                             app, not a trackpad setting (2026-10-15). -->
                     </StackPanel>
                 </catalog:SettingsSection>
 

@@ -3,13 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Orchestration;
 
-// Persistence of the apps and games registry at
-// <UserDataRoot>/modules/orchestration/settings.json, and the only writer of it.
-//
-// Every mutation builds a NEW list and assigns it to Current.Entries under one
-// write lock. The runtime reads Entries from thread-pool threads without the
-// lock; swapping the reference means it only ever sees a complete old or new
-// list, never one being edited.
 public sealed class OrchestrationSettingsService
 {
     private const string ModuleId = "orchestration";
@@ -25,9 +18,6 @@ public sealed class OrchestrationSettingsService
 
     private readonly JsonSettingsStore<OrchestrationSettings> _store;
 
-    // Serializes read-copy-write of the lists. The page writes from the UI
-    // thread; the scan writes from a worker. Without the lock two writers
-    // would each copy the old list and one addition would be lost.
     private readonly object _writeLock = new();
 
     private event Action? _changed;
@@ -56,8 +46,6 @@ public sealed class OrchestrationSettingsService
             logError: DeckleOrchestrationSource.Log.SettingsLoadError);
     }
 
-    // Consumers react to the in-memory value at once; only the disk write is
-    // debounced by the store.
     public void Save()
     {
         _changed?.Invoke();
@@ -66,7 +54,6 @@ public sealed class OrchestrationSettingsService
 
     public void Flush() => _store.Flush();
 
-    /// <summary>Add one entry. False when it repeats an existing one (same exe or install folder).</summary>
     public bool AddEntry(AppEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -81,7 +68,6 @@ public sealed class OrchestrationSettingsService
         }
     }
 
-    /// <summary>Add every entry that repeats neither an existing one nor an earlier one in the batch.</summary>
     public int AddEntriesIfNew(IEnumerable<AppEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
@@ -110,7 +96,6 @@ public sealed class OrchestrationSettingsService
         }
     }
 
-    /// <summary>Change one entry: the mutation runs on a copy, then the list is swapped.</summary>
     public void UpdateEntry(string id, Action<AppEntry> mutate)
     {
         ArgumentNullException.ThrowIfNull(mutate);
@@ -140,7 +125,6 @@ public sealed class OrchestrationSettingsService
         }
     }
 
-    // Internal so the observability test checks the exact pair the service emits.
     internal static void LogAdded(AppEntry entry)
     {
         DeckleOrchestrationSource.Log.EntryAdded();

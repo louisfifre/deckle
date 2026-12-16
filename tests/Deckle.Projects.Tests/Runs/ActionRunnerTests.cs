@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The runner with a terminal that is not one, a clock moved by hand and a probe
-// that says which shells are alive: no process starts and no timer ticks. The
-// files the wrapper would write are written by the test.
 [Collection(ProjectsProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class ActionRunnerTests : IDisposable
@@ -42,12 +39,9 @@ public sealed class ActionRunnerTests : IDisposable
     private static PinnedAction Pin(string id, string label, string? variant = null) =>
         new(new ActionRef(id, variant), label, "script.ps1");
 
-    // The folder the runner made for the run, where the wrapper writes.
     private string RunFolder() => Directory.GetDirectories(_runs).Single();
 
     private static void Write(string folder, string file, string text) => File.WriteAllText(Path.Combine(folder, file), text);
-
-    // ── Starting and refusing ──────────────────────────────────────────────
 
     [Fact]
     public async Task AStartOpensOneTerminalInTheProjectsFolderRunningTheWrapper()
@@ -154,8 +148,6 @@ public sealed class ActionRunnerTests : IDisposable
         Assert.True(_board.LastResult(project.Id, new ActionRef("a.0"))!.UsedFallback);
     }
 
-    // ── Following to the end ───────────────────────────────────────────────
-
     [Fact]
     public async Task AResultOfZeroEndsAsSucceededAndTheFolderGoes()
     {
@@ -253,7 +245,6 @@ public sealed class ActionRunnerTests : IDisposable
         ProjectEntry project = NewProject();
         await runner.StartAsync(project, Pin("a.0", "A"));
         Write(RunFolder(), RunWrapper.StartedFile, "4242");
-        // 4242 is not in the probe's alive set: its shell is gone.
 
         runner.PollOnce();
 
@@ -297,8 +288,6 @@ public sealed class ActionRunnerTests : IDisposable
         Assert.Equal([project.Id, project.Id], changes);
     }
 
-    // ── Showing the terminal ───────────────────────────────────────────────
-
     [Fact]
     public async Task ShowTerminalBringsTheWindowCarryingTheRunsTitleToTheFront()
     {
@@ -337,7 +326,6 @@ public sealed class ActionRunnerTests : IDisposable
 
         Assert.False(runner.TerminalIsOpen(project.Id, pin.Action));
 
-        // The wrapper waits for a key, so the window is still there after the end.
         windows.Windows.Add(new TopWindow(9, outcome.Run!.Title));
         Assert.True(runner.TerminalIsOpen(project.Id, pin.Action));
         Assert.True(runner.TryShowTerminal(project.Id, pin.Action));
@@ -377,8 +365,6 @@ public sealed class ActionRunnerTests : IDisposable
         Assert.Equal([pin.Action], runner.ActionsWithOpenTerminal(project.Id, [pin.Action, never.Action]));
     }
 
-    // ── The runs folder ────────────────────────────────────────────────────
-
     [Fact]
     public void RunFoldersOlderThanADayAreDeletedAtStartAndAFreshOneIsKept()
     {
@@ -392,8 +378,6 @@ public sealed class ActionRunnerTests : IDisposable
         Assert.False(Directory.Exists(stale));
         Assert.True(Directory.Exists(fresh));
     }
-
-    // ── Events ─────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task AStartAndItsEndAreTwoMilestonesPairedByOneRunId()

@@ -2,15 +2,12 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The run of the window's file list: each file in turn, a failure that stops
-// only its own file, and a rewrite that never costs the transcript.
 [Trait("Category", "unit")]
 public sealed class FileTranscriptionRunTests
 {
     private static FileTranscriptionItem[] Items(params string[] paths)
         => [.. paths.Select(p => new FileTranscriptionItem(p))];
 
-    // A disk in memory: write creates "<audio>.txt", overwrite replaces it.
     private sealed class Disk
     {
         public Dictionary<string, string> Files { get; } = [];
@@ -56,8 +53,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal(FileTranscriptionState.Done, items[1].State);
     }
 
-    // The review of 2026-11-14: an exception left its file spinning and the
-    // files after it waiting forever.
     [Fact]
     public async Task ATranscriptionThatThrowsStopsOnlyItsFile()
     {
@@ -87,8 +82,6 @@ public sealed class FileTranscriptionRunTests
         Assert.False(items[0].RewriteFailed);
     }
 
-    // The raw transcript is on disk before the rewrite runs, so a Deckle that
-    // quits during a long rewrite keeps it.
     [Fact]
     public async Task TheTranscriptIsOnDiskWhileTheRewriteRuns()
     {
@@ -140,7 +133,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal(FileTranscriptionState.Done, items[1].State);
     }
 
-    // The line shows what the .txt holds: the transcript, then its rewrite.
     [Fact]
     public async Task EachFileHoldsTheTextOfItsTxt()
     {
@@ -154,7 +146,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal(disk.Files[@"C:\a.mp3.txt"], items[0].Text);
     }
 
-    // A three-hour transcript never reaches a list line whole.
     [Fact]
     public void ALongTextIsCutForItsLine()
     {
@@ -216,7 +207,6 @@ public sealed class FileTranscriptionRunTests
         Assert.All(items, i => Assert.Equal(FileTranscriptionState.Done, i.State));
     }
 
-    // A second Rewrite all that succeeds clears the mark of a first that failed.
     [Fact]
     public async Task ASuccessfulRewriteClearsAnEarlierFailure()
     {
@@ -229,9 +219,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal("fine", disk.Files[@"C:\a.mp3.txt"]);
     }
 
-    // Stop lets the file in progress finish and gives up the ones that wait:
-    // the engine cannot drop a file halfway, and a file never started was
-    // never transcribed.
     [Fact]
     public async Task StopLetsTheCurrentFileFinishAndMarksTheWaitingOnesStopped()
     {
@@ -251,7 +238,6 @@ public sealed class FileTranscriptionRunTests
         Assert.False(disk.Files.ContainsKey(@"C:\b.mp3.txt"));
     }
 
-    // A file chosen while the batch runs is read live and transcribed in its turn.
     [Fact]
     public async Task AFileAddedDuringTheRunIsTranscribed()
     {
@@ -272,7 +258,6 @@ public sealed class FileTranscriptionRunTests
         Assert.True(disk.Files.ContainsKey(@"C:\late.mp3.txt"));
     }
 
-    // A file already done or already failed is not run again by a later pass.
     [Fact]
     public async Task AFileThatIsNotWaitingIsSkipped()
     {
@@ -293,7 +278,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal(FileTranscriptionState.Stopped, items[2].State);
     }
 
-    // A stopped file chosen again goes back to Waiting and the next pass takes it.
     [Fact]
     public async Task AStoppedFileSetBackToWaitingIsTranscribed()
     {
@@ -309,7 +293,6 @@ public sealed class FileTranscriptionRunTests
         Assert.Equal(FileTranscriptionState.Done, items[0].State);
     }
 
-    // The mark that tells a rewritten text from the raw transcript.
     [Fact]
     public async Task ASuccessfulRewriteMarksTheFileRewritten()
     {
@@ -347,7 +330,6 @@ public sealed class FileTranscriptionRunTests
         Assert.All(items, i => Assert.True(i.Rewritten));
     }
 
-    // Stop between two files: the one being rewritten finishes, the next is left as it is.
     [Fact]
     public async Task RewriteAllHonoursStop()
     {

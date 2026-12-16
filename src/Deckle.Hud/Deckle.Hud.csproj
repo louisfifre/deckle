@@ -1,21 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Deckle.Hud</RootNamespace>
-    <!-- WinUI 3 XAML compilation in a class library: required so the compiler
-         generates HudChrono.g.cs / HudWindow.g.cs / etc.
-         (InitializeComponent + x:Name fields) from the .xaml files. -->
+    <!-- The library's own .pri is generated only with this flag set (WindowsAppSDK#3451); the host loads the main .pri. -->
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Ensures the lib .pri is generated. The host (Deckle.exe) loads the
-         main .pri; the keys consumed here are standard Win11 ThemeResources,
-         resolved against the MainResourceMap at runtime.
-         Mirrors the flag set on Deckle.App.csproj (cf. WindowsAppSDK#3451). -->
     <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Versions strictly aligned with Deckle.App.csproj: a single WinAppSDK
-         runtime loaded per process. Synchronous bump required. -->
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
   </ItemGroup>

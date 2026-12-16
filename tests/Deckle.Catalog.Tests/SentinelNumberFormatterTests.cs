@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// A number field with a sentinel shows the word in its place and reads the word
-// back, so a person reads "Auto" where the engine stores -1; every other value
-// reads and parses as the plain field would.
 [Trait("Category", "unit")]
 public class SentinelNumberFormatterTests
 {

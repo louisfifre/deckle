@@ -14,7 +14,6 @@ public sealed class JsonlSinkRegressionTests
         string directory = Path.Combine(AppContext.BaseDirectory, $"jsonl-unterminated-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "cut.jsonl");
-        // What a crash between a row and its newline leaves behind.
         File.WriteAllText(path, "{\"left\":\"unterminated\"}");
 
         var sink = new JsonlSink(path, "test", static _ => true);

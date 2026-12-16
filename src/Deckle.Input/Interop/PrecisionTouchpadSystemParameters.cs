@@ -2,8 +2,6 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Input;
 
-// Reads the user's native Precision Touchpad direction so injected contact
-// motion preserves the semantic direction of the physical mouse wheel.
 public static class PrecisionTouchpadSystemParameters
 {
     public static bool TryGetScrollDirectionReversed(out bool reversed, out int error)
@@ -32,8 +30,6 @@ internal static class TouchpadParametersInterop
     public const uint LatestVersion = 1;
     public const uint ScrollDirectionReversed = 1u << 9;
 
-    // Native TOUCHPAD_PARAMETERS_V1. The two bit-field groups are represented
-    // by their underlying 32-bit storage words.
     [StructLayout(LayoutKind.Sequential)]
     internal struct TouchpadParameters
     {

@@ -3,14 +3,10 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// A paste becomes files in the chosen folder, never overwrites one, and a
-// paste that cannot be saved says why instead of throwing. The saver emits on
-// the provider singleton, so the suites that call it share one collection.
 [Collection(PasteProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class PasteSaverTests
 {
-    // 14:23:05 on 18 November 2026, in the clock's own offset.
     private static readonly DateTimeOffset Moment = new(2026, 11, 18, 14, 23, 5, TimeSpan.FromHours(1));
 
     private static PasteSaver Saver() => new(() => Moment);
@@ -178,8 +174,6 @@ public sealed class PasteSaverTests
         Assert.Equal(["one.txt"], Directory.EnumerateFileSystemEntries(album).Select(Path.GetFileName));
     }
 
-    // A copy that failed part way left a half-copied folder in the target,
-    // and the retry put a full one beside it under "(2)".
     [Fact]
     [Trait("Category", "regression")]
     public void AFolderCopyThatFailsPartWayLeavesNothingBehind()
@@ -216,9 +210,6 @@ public sealed class PasteSaverTests
         Assert.Equal(["Album", "Album (2)"], Directory.EnumerateDirectories(folder).Select(Path.GetFileName).Order());
     }
 
-    // A drive root ("C:\") passed the self-containment check, which compared
-    // against "C:\\", so a pasted drive was copied into a folder on itself.
-    // Checked on the comparison alone: the failing case copies a whole drive.
     [Theory]
     [Trait("Category", "regression")]
     [InlineData(@"C:\", @"C:\Pastes\Out", true)]

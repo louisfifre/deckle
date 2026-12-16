@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The curve editor's own arithmetic: the easing the plot draws and the frame
-// that places the unit square in the plot's data space. Both are pure, so the
-// contract is checked without a control.
 [Trait("Category", "unit")]
 public class CubicBezierTests
 {
@@ -45,7 +42,6 @@ public class CubicBezierTests
     [Fact]
     public void AFrameMapsTheUnitSquareOntoItsBox()
     {
-        // The dictation's decay: from (15 s, 5 s delay) down to (120 s, 0.5 s).
         var frame = new CurveFrame(OriginX: 15, OriginY: 5, EndX: 120, EndY: 0.5, XMax: 140, YMax: 5, Axes: true, "s", "s");
 
         Assert.Equal(15, frame.DataX(0));

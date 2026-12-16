@@ -1,10 +1,5 @@
 namespace Deckle.Autocorrect.Lab;
 
-// On-disk shape of the observation harvest, sealed at rest with DPAPI by
-// HarvestStore. Two filtered signal streams, nothing else: the backspace-retype
-// correction pairs, and the committed words the French lexicon does not know.
-// The raw typed stream is never persisted. Aggregation is pure in-memory
-// mutation, time passed in, so it is testable without disk or DPAPI.
 public sealed class HarvestData
 {
     public List<HarvestedEdit> Edits { get; set; } = new();
@@ -55,8 +50,6 @@ public sealed class HarvestData
     }
 }
 
-// A correction the user made by hand: typed Original, went back, retyped
-// Replacement.
 public sealed class HarvestedEdit
 {
     public string Original { get; set; } = string.Empty;

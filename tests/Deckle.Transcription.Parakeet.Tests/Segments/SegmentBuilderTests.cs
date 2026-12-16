@@ -31,7 +31,7 @@ public sealed class SegmentBuilderTests
         var s = Assert.Single(SegmentBuilder.Build([T("\u2581Hi", 10), T(".", 12)]));
 
         Assert.Equal(80, s.T0Cs);
-        Assert.Equal(13 * 8, s.T1Cs); // end of the last token's frame
+        Assert.Equal(13 * 8, s.T1Cs);
     }
 
     [Fact]
@@ -77,13 +77,12 @@ public sealed class SegmentBuilderTests
     [Fact]
     public void Build_NoPunctuation_CutsAtMaxLengthOnAWordBoundary()
     {
-        // 8 cs per frame, max 40 cs = 5 frames: words on frames 0, 2, 4, 6, 8.
         var segs = SegmentBuilder.Build(
             [T("\u2581a", 0), T("b", 1), T("\u2581c", 2), T("\u2581d", 4), T("\u2581e", 6), T("\u2581f", 8)],
             maxSegmentCs: 40);
 
         Assert.Equal(["ab c d", "e f"], segs.Select(s => s.Text));
-        Assert.Equal(6 * 8, segs[1].T0Cs); // timeline stays continuous
+        Assert.Equal(6 * 8, segs[1].T0Cs);
     }
 
     [Fact]

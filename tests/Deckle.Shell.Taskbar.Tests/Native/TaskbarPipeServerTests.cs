@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The DLL's side of the pipe played by a NamedPipeClientStream: the same
-// connect-then-lines conversation, without explorer.
 [Trait("Category", "integration")]
 public sealed class TaskbarPipeServerTests : IAsyncDisposable
 {
@@ -74,8 +72,6 @@ public sealed class TaskbarPipeServerTests : IAsyncDisposable
         Assert.Equal("connected", record.Event);
     }
 
-    // The pipe is a byte stream: a message can arrive in pieces, and two can
-    // arrive in one read.
     [Fact]
     public async Task ALineSplitAcrossWritesIsJoinedAndTwoLinesInOneWriteAreSeparated()
     {
@@ -95,7 +91,7 @@ public sealed class TaskbarPipeServerTests : IAsyncDisposable
     {
         await using NamedPipeClientStream client = await ConnectAsync();
         byte[] bytes = Encoding.UTF8.GetBytes("""{"t":"log","level":"info","event":"e","msg":"é∶","fields":{}}""" + "\n");
-        int cut = Array.IndexOf(bytes, (byte)0xC3) + 1;   // between the two bytes of "é"
+        int cut = Array.IndexOf(bytes, (byte)0xC3) + 1;
 
         await client.WriteAsync(bytes.AsMemory(0, cut));
         await Task.Delay(50);
@@ -109,7 +105,7 @@ public sealed class TaskbarPipeServerTests : IAsyncDisposable
     {
         await using NamedPipeClientStream client = await ConnectAsync();
         await WriteAsync(client, """{"t":"hello","protocol":"1","pid":"1","module":"m"}""" + "\n");
-        await NextAsync();   // the server has accepted: it can write
+        await NextAsync();
 
         bool sent = await _server.SendAsync(NativeCommand.Stop);
 
@@ -123,7 +119,6 @@ public sealed class TaskbarPipeServerTests : IAsyncDisposable
         Assert.False(await _server.SendAsync(NativeCommand.Ping));
     }
 
-    // After an explorer restart a new DLL connects to the same pipe.
     [Fact]
     public async Task ASecondClientCanConnectAfterTheFirstLeft()
     {

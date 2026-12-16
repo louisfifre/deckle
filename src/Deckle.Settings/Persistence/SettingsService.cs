@@ -4,13 +4,6 @@ using Deckle.Core;
 
 namespace Deckle.Settings;
 
-// ── SettingsService ───────────────────────────────────────────────────────────
-//
-// Singleton owner of the shell AppSettings POCO, persisted to
-// <UserDataRoot>/settings.json via JsonSettingsStore<AppSettings>. Each module
-// persists its own settings through its own service.
-//
-// Thread-safety: see JsonSettingsStore<T>.
 public sealed class SettingsService
 {
     private static readonly Lazy<SettingsService> _instance = new(() => new SettingsService());
@@ -28,10 +21,6 @@ public sealed class SettingsService
 
     internal string ConfigPath => _store.Path;
 
-    /// <summary>
-    /// Raised after a successful disk write or a Reload, never on an
-    /// in-memory edit alone.
-    /// </summary>
     public event Action? Changed
     {
         add    => _store.Changed += value;
@@ -40,7 +29,6 @@ public sealed class SettingsService
 
     private SettingsService()
     {
-        // No CreateDirectory: the AppPaths static ctor creates UserDataRoot.
         _store = new JsonSettingsStore<AppSettings>(
             path:        AppPaths.SettingsFilePath,
             mutexName:   AppPaths.SettingsMutexName,
@@ -51,16 +39,13 @@ public sealed class SettingsService
             logError:    msg => DeckleSettingsSource.Log.SettingsLoadError(msg));
     }
 
-    /// <summary>Schedule a debounced disk write (300 ms).</summary>
     public void Save()
         => _store.Save();
 
-    /// <summary>Synchronous flush. Use before process exit / restart.</summary>
     public void Flush() => _store.Flush();
 
     public void Reload() => _store.Reload();
 
-    // The returned path may not exist yet; CreateBackup creates it.
     public string ResolveBackupDirectory()
     {
         string user = Current.Paths.BackupDirectory;

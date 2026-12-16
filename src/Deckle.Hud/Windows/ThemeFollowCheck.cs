@@ -28,10 +28,7 @@ public static class ThemeFollow
 
 public sealed class ThemeFollowCheck
 {
-    // Held for the process: a UISettings nothing references stops raising ColorValuesChanged.
     private static readonly UISettings SystemColors = new();
-    // A system switch reaches XAML and the material after ColorValuesChanged, and a
-    // window's material takes its theme after the window's first frames.
     private static readonly TimeSpan SettleDelay = TimeSpan.FromSeconds(1);
 
     private readonly Window _window;

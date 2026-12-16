@@ -5,29 +5,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Deckle.Autocorrect.Views;
 
-// ViewModel for LexicalDomainsPage. Every user change routes back through
-// AutocorrectSettingsService, which owns the write.
-//
-// The domain catalogue is built once, in the constructor: it is fixed by the
-// build (LexicalDomain.Shipped × DomainPack.Shipped), and the page's SelectorBar
-// items are built from it — rebuilding the collection on every navigation would
-// invalidate them for nothing. Load() only re-seeds what the model can change
-// underneath: the master switch this page's section hangs on, and each row's
-// activation.
 public sealed partial class LexicalDomainsViewModel : ObservableObject
 {
-    // Mirror of the module's master switch, read-only here.
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
-    // The domains this build can teach, in shipped order. Every domain is listed
-    // whether or not the user has met it — what a domain brings must be readable
-    // before enabling anything in it.
     public ObservableCollection<LexicalDomainTab> Domains { get; } = new();
 
-    // The SelectorBar is the sole owner: the page mirrors every selection here,
-    // the first included, so nothing is seeded from this side. Nothing is
-    // persisted either; a tab is a view, not a setting.
     [ObservableProperty]
     public partial LexicalDomainTab? SelectedDomain { get; set; }
 
@@ -37,9 +21,6 @@ public sealed partial class LexicalDomainsViewModel : ObservableObject
         Load();
     }
 
-    // The term counts come from each pack's shipped manifest, read here rather
-    // than held live — they are fabrication output and only change when a new
-    // pack ships.
     private void BuildDomains()
     {
         var settings = AutocorrectSettingsService.Instance.Current;
@@ -76,10 +57,6 @@ public sealed partial class LexicalDomainsViewModel : ObservableObject
                 language.Sync(DomainActivation.IsActive(settings, language.Pack, systemLanguages));
     }
 
-    // Turning a language on changes the effective lexicon, which is merged at
-    // engine build — the App notices the key change and rebuilds. Nothing to do
-    // here beyond persisting the choice, which is also what turns the row's
-    // default from "follows Windows" into an explicit decision.
     private static void OnLanguageToggled(DomainLanguageRow row, bool active)
         => AutocorrectSettingsService.Instance.SetDomainPackActive(row.PackId, active);
 }

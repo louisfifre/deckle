@@ -3,17 +3,6 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// ── RestorationEvaluator ────────────────────────────────────────────────────
-//
-// The measuring harness. It reads accented reference text, strips the accents
-// off each token to synthesize what a QWERTY-US typist produces, feeds that to
-// a correction policy exactly as the live engine would, and scores the output
-// against the original reference.
-//
-// Tokenization and sentence splitting MUST match the trainer (and through it
-// the live tracker): the previous word handed to the policy has to be the same
-// previous word the engine would see, or the eval measures a different model
-// than the one that ships.
 public static class RestorationEvaluator
 {
     private static readonly char[] SentenceBreaks = { '.', '!', '?', ';', ':', '…' };
@@ -38,8 +27,6 @@ public static class RestorationEvaluator
         {
             foreach (string sentence in SplitSentences(line))
             {
-                // Two-deep left context, carried within a sentence: prev1 is the
-                // immediate previous output, prev2 the one before it.
                 string? prev1 = null;
                 string? prev2 = null;
 
@@ -47,8 +34,6 @@ public static class RestorationEvaluator
                 {
                     if (!HasLetter(token))
                     {
-                        // Non-word tokens are not scored, but they still break
-                        // left context — the policy would see them as prev.
                         prev2 = prev1;
                         prev1 = token.ToLowerInvariant();
                         continue;
@@ -60,7 +45,6 @@ public static class RestorationEvaluator
                         break;
                     }
 
-                    // What the typist produces: accents stripped, case kept.
                     string typed = AccentFolding.StripDiacritics(token);
                     CorrectionDecision? decision = policy.Evaluate(typed, LeftContext(prev2, prev1));
                     string output = decision?.Replacement ?? typed;
@@ -85,7 +69,6 @@ public static class RestorationEvaluator
         return report;
     }
 
-    // Output is compared to the reference ordinally: accents and case must match.
     private static void Classify(
         RestorationReport report,
         string token, string typed, string output,
@@ -125,7 +108,7 @@ public static class RestorationEvaluator
             else
             {
                 report.FalseCorrections++;
-                Bump(falseCorrections, token); // the word the typist got right.
+                Bump(falseCorrections, token);
                 BumpStage(byStage, decision, correct: false);
             }
         }
@@ -157,9 +140,6 @@ public static class RestorationEvaluator
         return list;
     }
 
-    // Mirrors PairModelTrainer.SplitSentences exactly — same notion of a
-    // sentence boundary, blank fragments skipped — so the eval feeds the policy
-    // the same left context the trainer learned from.
     private static IEnumerable<string> SplitSentences(string line)
     {
         int start = 0;
@@ -186,7 +166,6 @@ public static class RestorationEvaluator
         return false;
     }
 
-    // Most recent last, as the policy expects.
     private static IReadOnlyList<string> LeftContext(string? prev2, string? prev1) =>
         prev1 is null ? Array.Empty<string>()
         : prev2 is null ? new[] { prev1 }
@@ -195,6 +174,5 @@ public static class RestorationEvaluator
 
 public sealed record EvaluatorOptions
 {
-    // Scored tokens before stopping; 0 means no cap.
     public int MaxTokens { get; init; } = 0;
 }

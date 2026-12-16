@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// A mistyped Ollama endpoint is an error the Rewriting page can show, never a
-// quiet switch to the default address.
 [Trait("Category", "unit")]
 public sealed class OllamaServiceEndpointTests
 {

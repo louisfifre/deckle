@@ -5,8 +5,6 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The history: whether visits are kept, and a command that forgets them
-         all once confirmed. -->
     <catalog:SettingsSection x:Name="Section" x:Uid="HistorySettingsSection">
         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
             <controls:SettingsCard x:Name="KeepCard" x:Uid="HistorySettingsKeep">
@@ -21,7 +19,6 @@
                         x:Uid="HistorySettingsClearButton"
                         Click="OnClearClick" />
             </controls:SettingsCard>
-            <!-- Said in place once it is done. -->
             <TextBlock x:Name="ClearedNote"
                        x:Uid="HistorySettingsCleared"
                        Style="{StaticResource CaptionTextBlockStyle}"

@@ -5,12 +5,6 @@
     xmlns:local="using:Deckle.App"
     Title="Transcribe and rewrite">
 
-    <!-- specs/transcribe-and-rewrite/deckle-transcribe-and-rewrite.md, form C: one text field at the
-         centre, the way in (a file) top left, what to do with the text top
-         right, the rewrite bottom left and its settings alone bottom right.
-         Several files chosen at once put the list of those files where the
-         field was (TranscribeRewriteWindow.Files.cs); the rows around it stay,
-         and a header above it says where the texts are saved. -->
     <Grid x:Name="RootGrid">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="OnSaveAccelerator" />
@@ -44,16 +38,12 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                    <!-- Its label and tooltip change with the window: it opens a
-                         file into the field, or adds files to the list
-                         (TranscribeRewriteWindow.Commands.cs, UpdateCommands). -->
                     <Button x:Name="TranscribeFileButton" Click="OnTranscribeFileClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE8E5;" FontSize="16" />
                             <TextBlock x:Name="TranscribeFileLabel" />
                         </StackPanel>
                     </Button>
-                    <!-- A batch of the list in progress: the file running finishes. -->
                     <Button x:Name="StopButton" Click="OnStopClick" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE71A;" FontSize="16" />
@@ -62,8 +52,6 @@
                     </Button>
                 </StackPanel>
 
-                <!-- What to do with the field's text: nothing to do on the list,
-                     where each file is already saved beside its audio. -->
                 <StackPanel x:Name="TextCommands" Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <Button x:Name="UndoButton" Click="OnUndoClick" IsEnabled="False">
                         <FontIcon Glyph="&#xE7A7;" FontSize="16" />
@@ -88,13 +76,6 @@
 
             <InfoBar x:Name="Notice" Grid.Row="1" Margin="0,8,0,0" IsOpen="False" IsClosable="True" />
 
-            <!-- The outline host lies over the field and takes no input: the
-                 HUD's processing stroke is attached to it while a run works.
-                 The field takes the overlay radius, 8 dip, the one the stroke
-                 is drawn with, so field, stroke and clip share their corners.
-                 Its border is one even line in every state (Louis, 2026-11-14):
-                 the stronger bottom line and the accent bar of focus belong
-                 to a single-line box, not to a page of text. -->
             <Grid x:Name="EditorArea" Grid.Row="3" Margin="0,8,0,0">
                 <RichEditBox x:Name="Editor"
                              x:Uid="TranscribeRewriteEditor"
@@ -107,8 +88,6 @@
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              TextChanged="OnEditorTextChanged"
                              Paste="OnEditorPaste">
-                    <!-- Per theme, so a theme switch swaps the brushes; High
-                         Contrast keeps the system's own text-box border. -->
                     <RichEditBox.Resources>
                         <ResourceDictionary>
                             <ResourceDictionary.ThemeDictionaries>
@@ -130,8 +109,6 @@
                 <Grid x:Name="OutlineHost" IsHitTestVisible="False" />
             </Grid>
 
-            <!-- Above the list: how far the batch is, and where the texts go,
-                 once for every file. -->
             <StackPanel x:Name="FilesHeader" Grid.Row="2" Margin="0,8,0,0" Spacing="2" Visibility="Collapsed">
                 <TextBlock x:Name="FilesSummary" Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <TextBlock Style="{StaticResource CaptionTextBlockStyle}"
@@ -140,8 +117,6 @@
                 </TextBlock>
             </StackPanel>
 
-            <!-- Above a file of the list opened in the field: where it sits in
-                 the list, and that its changes save themselves. -->
             <StackPanel x:Name="FileHeader" Grid.Row="2" Margin="0,8,0,0" Spacing="2" Visibility="Collapsed">
                 <BreadcrumbBar x:Name="FileCrumbs" ItemClicked="OnFileCrumbClick" />
                 <TextBlock x:Uid="TranscribeRewriteAutoSavedCaption"
@@ -149,10 +124,6 @@
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
-            <!-- The files of the list: a status mark, the file's name, its state
-                 and duration, and the opening of its text. A click opens the
-                 whole text in the field; the context menu shows the file in its
-                 folder. -->
             <ListView x:Name="FileList"
                       Grid.Row="3"
                       Margin="0,8,0,0"
@@ -175,7 +146,6 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <!-- One status slot: a ring while it works, then one mark. -->
                             <Grid VerticalAlignment="Top" Height="24">
                                 <ProgressRing Width="16" Height="16"
                                               IsActive="{x:Bind IsWorking, Mode=OneWay}" />
@@ -229,7 +199,6 @@
                         Style="{StaticResource AccentButtonStyle}"
                         Click="OnRewriteClick"
                         IsEnabled="False">
-                    <!-- Rewrite on the field, Rewrite all on the list: set in code. -->
                     <TextBlock x:Name="RewriteLabel" />
                 </Button>
                 <ComboBox x:Name="ProfileBox"

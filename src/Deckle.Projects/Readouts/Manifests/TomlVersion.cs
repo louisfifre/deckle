@@ -1,16 +1,7 @@
 namespace Deckle.Projects;
 
-// The few lines of TOML that Cargo.toml and pyproject.toml are read with: a
-// table header and a `version = "x"` key under it. A real TOML parser would
-// add a package to read one string, and a manifest that holds anything the
-// small reader does not follow (multi-line strings that mimic a header, say)
-// gives no version, which the page shows as no source, never as an error.
 internal static class TomlVersion
 {
-    // The value of `key = "..."` found in the first of the given tables that
-    // has one, tried in order. Null when none has it, when the value is not a
-    // plain string (`version.workspace = true`, `version = { workspace = true }`)
-    // or when it is built from variables.
     public static string? Read(string text, string key, params string[] tables)
     {
         foreach (string table in tables)
@@ -31,8 +22,6 @@ internal static class TomlVersion
 
             if (line[0] == '[')
             {
-                // "[package]" and "[[bin]]" alike open a table; only the first
-                // is ever one of ours.
                 current = line.StartsWith("[[", StringComparison.Ordinal) ? null : TableName(line);
                 continue;
             }
@@ -52,7 +41,6 @@ internal static class TomlVersion
     {
         int close = header.IndexOf(']');
         string inside = close > 0 ? header[1..close] : header[1..];
-        // "tool . poetry" is the same table as "tool.poetry".
         return string.Join('.', inside.Split('.').Select(part => Unquote(part.Trim())));
     }
 
@@ -68,7 +56,6 @@ internal static class TomlVersion
     private static string Unquote(string text) =>
         text.Length >= 2 && (text[0] is '"' or '\'') && text[^1] == text[0] ? text[1..^1] : text;
 
-    // A '#' outside a quoted string starts a comment.
     private static string StripComment(string line)
     {
         char quote = '\0';

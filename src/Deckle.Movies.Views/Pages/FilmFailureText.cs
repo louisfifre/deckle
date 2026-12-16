@@ -1,6 +1,5 @@
 namespace Deckle.Movies.Views;
 
-// A film the core could not read, said in words.
 internal static class FilmFailureText
 {
     public static string Of(FilmReadFailureKind kind) => MoviesText.Get(kind switch

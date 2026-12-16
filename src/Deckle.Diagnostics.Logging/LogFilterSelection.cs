@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Diagnostics.Logging;
 
-// A filter is an inclusion lens over EventEntry. Empty dimensions accept every
-// value; values inside one dimension are OR-ed, while active dimensions are
-// AND-ed. The type is UI-agnostic so each consumer owns an independent
-// instance without sharing state or persistence policy.
 public sealed class LogFilterSelection
 {
     private readonly HashSet<EventLevel> _severities = [];
@@ -17,17 +13,9 @@ public sealed class LogFilterSelection
 
     public event EventHandler? Changed;
 
-    // The tokens a person picked in the three dimensions. The detail switch
-    // below is not one of them: it has its own control and its own notice.
     public int Count => _severities.Count + _modules.Count + _categories.Count;
     public bool IsEmpty => Count == 0;
 
-    // Whether Verbose entries, the per-step detail, pass. One switch for all
-    // of it, apart from the severity dimension, so a single gesture shows or
-    // hides the detail whatever else is picked. On by default, so a selection
-    // that never touches it filters nothing; the log window's own selection
-    // starts with it off (LogWindowFilterSession). Hiding is a lens: no entry
-    // is dropped.
     public bool ShowDetail
     {
         get => _showDetail;
@@ -100,8 +88,6 @@ public sealed class LogFilterSelection
         return MatchesTokens(entry);
     }
 
-    // True for an entry the detail switch alone keeps out of view: Verbose,
-    // and matching every token picked. What a notice counts as hidden.
     public bool IsHiddenDetail(EventEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);

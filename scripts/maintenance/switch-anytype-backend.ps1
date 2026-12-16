@@ -15,19 +15,10 @@
     action: Switch / Anytype backend | -Apply | danger | Copies the Anytype data, then points the backend at the pinned version. Deckle, the bot and Anytype Desktop must be closed.
 #>
 
-# Why a gesture of its own: the supervisor spawns what active.json names and
-# never reads the pin (BackendInstallation.CurrentBundle), and the setup
-# wizard, the only code that provisions the pin, does not run on a machine
-# that already has a backend. A live copy of a running database is not a
-# backup, so the switch refuses while anything that writes the data runs.
-
 [CmdletBinding()]
 param(
-    # The version to activate. Defaults to the pin of this checkout's
-    # src/Deckle.Anytype/Backend/BackendInstallation.cs.
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
-    # Copy, back up and write. Without it, nothing is written.
     [switch]$Apply,
     [string]$ProviderDirectory
 )
@@ -92,8 +83,6 @@ $wayBack = if ($plan.ActivationBackup) {
 $check = "After Deckle starts: Get-CimInstance Win32_Process -Filter `"Name='anytype.exe'`" | Select-Object ProcessId, ExecutablePath  # must show versions\$Version"
 
 if (-not $Apply) {
-    # Deckle first: while it runs, its supervisor respawns a bot that was
-    # stopped. The bot then, since it outlives a Deckle that closes.
     $next = @()
     if ($blockers | Where-Object Kind -eq 'Deckle') { $next += 'Quit Deckle from its tray icon.' }
     $bots = @($blockers | Where-Object Kind -eq 'bot' | ForEach-Object Id)

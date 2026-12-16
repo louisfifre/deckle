@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The registrable domain (public suffix plus one label), from the embedded
-// Public Suffix List.
 [Trait("Category", "unit")]
 public sealed class RegistrableDomainTests
 {
@@ -25,7 +23,6 @@ public sealed class RegistrableDomainTests
         Assert.Equal(expected, RegistrableDomain.Of(host));
     }
 
-    // *.ck makes "bar.ck" a suffix; !www.ck makes "www.ck" a registrable name.
     [Theory]
     [InlineData("foo.bar.ck", "foo.bar.ck")]
     [InlineData("a.foo.bar.ck", "foo.bar.ck")]

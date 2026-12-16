@@ -4,18 +4,9 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// A string read from code goes through FoldersText, which asks the resource
-// map for the key as written. The catalog names an x:Uid string "Name.Text",
-// and code reaches that entry only as "Name/Text": asked with the dot, the map
-// finds nothing, and the string is empty in Release ("[!...]" in Debug). The
-// Name heading in the bar's menus read "FilesHeaderName.Text" so, seen by the
-// self-check of 4 December 2026. The views cannot run in a unit suite, so the
-// sources and the catalog are read.
 [Trait("Category", "regression")]
 public sealed class FoldersTextKeyTests
 {
-    // A whole literal key: a prefix the code completes ("ContentBar_Sort_" + x)
-    // is built at run time and left out.
     private static readonly Regex LiteralKey = new(
         @"\bFoldersText\.(?:Get|Format)\(\s*""(?<key>[^""]+)""\s*[,)]", RegexOptions.Compiled);
 

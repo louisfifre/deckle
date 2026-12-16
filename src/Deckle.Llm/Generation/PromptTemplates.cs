@@ -1,16 +1,5 @@
 namespace Deckle.Llm;
 
-// ─── Prompt templates by model family ────────────────────────────────────────
-//
-// Ollama's "raw" mode in /api/generate sends the prompt as-is to the
-// tokenizer, without Modelfile TEMPLATE substitution, so the caller must
-// produce the format the model family expects.
-//
-// Formats are those documented by each publisher. The server-side tokenizer
-// adds BOS (<s>, <|begin_of_text|>) itself; do not prefix it. An unknown
-// family falls back to ChatML, which many recent models use (Yi, DeepSeek,
-// Nous-*, OpenChat).
-
 public static class PromptTemplates
 {
     public static (string Prompt, string[] Stops, string Family) Build(string model, string system, string user)
@@ -35,9 +24,6 @@ public static class PromptTemplates
         return (ChatMl(system, user), new[] { "<|im_end|>", "<|endoftext|>" }, "chatml");
     }
 
-    /// <summary>
-    /// Some runtimes leave stop tokens in the returned text.
-    /// </summary>
     public static string StripStops(string text, string family)
     {
         string[] tokens = family switch
@@ -61,8 +47,6 @@ public static class PromptTemplates
                 return true;
         return false;
     }
-
-    // ── Formats by family ─────────────────────────────────────────────────
 
     static string MistralInst(string system, string user)
     {
@@ -102,7 +86,6 @@ public static class PromptTemplates
         return sb.ToString();
     }
 
-    // Gemma has no native system role: the system prompt opens the user turn.
     static string Gemma(string system, string user)
     {
         string merged = string.IsNullOrWhiteSpace(system) ? user : $"{system}\n\n{user}";

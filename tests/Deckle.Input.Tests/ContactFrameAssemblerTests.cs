@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Input.Tests;
 
-// Every contact is Tip=true: the assembler reads only the declared count,
-// never the tip state, so the value is neutral here.
 [Trait("Category", "unit")]
 public class ContactFrameAssemblerTests
 {
@@ -15,7 +13,6 @@ public class ContactFrameAssemblerTests
     public void CompleteReportEmitsFrameImmediatelyClampedToDeclaredCount()
     {
         var assembler = new ContactFrameAssembler();
-        // The device declares two contacts; the third slot is padding.
         var report = new TouchpadReport(
             ScanTime: 100,
             ContactCount: 2,

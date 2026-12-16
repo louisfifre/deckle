@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// WebView2's word for a request's purpose, in the blocker's.
 [Trait("Category", "unit")]
 public sealed class RequestKindTests
 {

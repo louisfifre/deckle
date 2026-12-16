@@ -2,24 +2,14 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RootNamespace>Deckle.Movies.App</RootNamespace>
-    <!-- DeckleMovies.exe: Deckle.Movies is the logic library's assembly, and
-         Deckle.exe is the published Deckle. The name decides nothing else:
-         the identity (AppIdentity "movies") decides the data root, the log
-         folder and the resident mutex, so this app and the published Deckle
-         never share a file nor a lock. -->
     <AssemblyName>DeckleMovies</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The same mark as the published Deckle until the app has one of its own. -->
     <ApplicationIcon>..\Deckle.App\Assets\Icons\deckle--state--rest.ico</ApplicationIcon>
     <DefaultLanguage>en-US</DefaultLanguage>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <!-- Generates this app's .pri, as in Deckle.App: Loc and the compiled XAML
-         of the referenced views libraries resolve through it. -->
     <EnableMsixTooling>true</EnableMsixTooling>
-    <!-- Program.cs owns Main: the app's identity is declared before AppPaths
-         or XAML touches anything. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
     <EnableSourceLink>true</EnableSourceLink>
@@ -30,9 +20,6 @@
     <InternalsVisibleTo Include="Deckle.Movies.App.Tests" />
   </ItemGroup>
 
-  <!-- The version of a build is the highest vX.Y.Z tag reachable from HEAD
-       (see ReadVersionFromGit in Deckle.App.csproj, which this target repeats:
-       the app shows the same number as the published Deckle). -->
   <Target Name="ReadVersionFromGit" BeforeTargets="GetAssemblyVersion">
     <Exec Command="git -C &quot;$(MSBuildProjectDirectory)&quot; tag --merged HEAD --list &quot;v[0-9]*&quot; --sort=-v:refname"
           ConsoleToMSBuild="true"
@@ -65,8 +52,6 @@
     <ProjectReference Include="..\Deckle.Movies\Deckle.Movies.csproj" />
     <ProjectReference Include="..\Deckle.Movies.Views\Deckle.Movies.Views.csproj" />
     <ProjectReference Include="..\Deckle.Catalog\Deckle.Catalog.csproj" />
-    <!-- Catalog's compiled XAML dictionaries (icons, page header brushes): the
-         app references them, the views name them by URI. -->
     <ProjectReference Include="..\Deckle.Catalog.Themes\Deckle.Catalog.Themes.csproj" />
     <ProjectReference Include="..\Deckle.Contributions\Deckle.Contributions.csproj" />
     <ProjectReference Include="..\Deckle.Core\Deckle.Core.csproj" />
@@ -76,8 +61,6 @@
     <ProjectReference Include="..\Deckle.Modules\Deckle.Modules.csproj" />
   </ItemGroup>
 
-  <!-- The mark the window and its title bar show (IconAssets reads
-       Assets\Icons beside the exe); the files stay in Deckle.App. -->
   <ItemGroup>
     <Content Include="..\Deckle.App\Assets\Icons\**\*" Link="Assets\Icons\%(RecursiveDir)%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

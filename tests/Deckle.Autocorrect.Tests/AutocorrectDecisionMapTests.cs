@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The per-app decision map is the activation grid the engine reads live on its
-// input thread. Two invariants break easily: each transform returns a NEW map,
-// so a concurrent reader only ever sees a complete reference, never a half-built
-// one; and the map stays case-insensitive, because the engine matches process
-// names regardless of case.
 [Trait("Category", "unit")]
 public class AutocorrectDecisionMapTests
 {

@@ -29,7 +29,7 @@ public sealed class LowLevelMouseHookInteropTests
     [Theory]
     [InlineData(LowLevelMouseHookInterop.WM_MOUSEWHEEL)]
     [InlineData(LowLevelMouseHookInterop.WM_MOUSEHWHEEL)]
-    [InlineData(0x0200)] // WM_MOUSEMOVE
+    [InlineData(0x0200)]
     public void MovementAndWheelMessagesAreNotPointerInteractions(int message)
     {
         Assert.False(LowLevelMouseHookInterop.IsButtonDown(message));

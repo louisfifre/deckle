@@ -33,7 +33,6 @@ public class ActivityTests
     [Fact]
     public void LinesAreGroupedByDayNewestFirst()
     {
-        // Named after when each subject is trashed, not when it arrived.
         var trashedYesterday = To(minutesAgo: 60);
         var trashedThisMorning = To(minutesAgo: 50);
         var trashedLater = To(minutesAgo: 40);
@@ -54,7 +53,6 @@ public class ActivityTests
     [Fact]
     public void ALineStaysOnTheDayItWasMadeAfterTheClockChanges()
     {
-        // 00:30 on 20 October in summer time is 23:30 on 19 October in winter time.
         var summerNight = new DateTimeOffset(2026, 10, 20, 0, 30, 0, TimeSpan.FromHours(2));
         var mail = To();
         var state = Sorted((mail, MailJudgment.Asks("A")));
@@ -149,7 +147,6 @@ public class ActivityTests
     [Fact]
     public void UndoOnASortingLineBringsTheSubjectBackWhateverItBecameSince()
     {
-        // Set aside, then turned into an information line by a later mail, then dismissed and trashed.
         var onItsWay = To(minutesAgo: 600);
         var delivered = To(minutesAgo: 60) with { InReplyTo = onItsWay.Id };
         var state = Sorted(

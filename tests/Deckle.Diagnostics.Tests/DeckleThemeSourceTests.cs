@@ -26,9 +26,6 @@ public class DeckleThemeSourceTests
         Assert.Equal("user", ev.Payload?[3]);
     }
 
-    // One theme request re-themes every open window; when their handlers ran
-    // after the loop of writes, the read-once probe labelled the first window
-    // and left the others as "system".
     [Fact]
     [Trait("Category", "regression")]
     public void ThemeRequestSourceProbeLabelsEveryWindowOfOneRequest()

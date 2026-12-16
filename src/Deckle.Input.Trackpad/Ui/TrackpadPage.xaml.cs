@@ -7,22 +7,10 @@ using Deckle.Localization;
 
 namespace Deckle.Input.Trackpad;
 
-// ── TrackpadPage ────────────────────────────────────────────────────────────
-//
-// Settings page for the Trackpad module. Resolved by the Settings NavigationView
-// via the item Tag "Deckle.Input.Trackpad.TrackpadPage, Deckle.Input.Trackpad".
-//
-// The Windows-integration act (neutralize / restore gestures) can fail, so the
-// page never assumes success: its handler guards against exceptions, disables its
-// control for the duration of the call, then re-reads the real state back
-// into the UI. The elevated logon task lives on Settings > General
-// (GeneralViewModel.StartupSettings): it starts the whole app, not the drag.
 public sealed partial class TrackpadPage : Page
 {
     public TrackpadViewModel ViewModel { get; } = new();
 
-    // Held in fields so their subscriptions to the ViewModel live as long as the
-    // cached page.
     private SettingsComposer? _enabledComposer;
     private SettingsComposer? _dragComposer;
 
@@ -35,7 +23,6 @@ public sealed partial class TrackpadPage : Page
         RefreshGesturesLabel();
     }
 
-    // ── Composed persisted settings ──────────────────────────────────────────
     private void ComposeSettings()
     {
         _enabledComposer = new SettingsComposer(EnabledHost, ViewModel);
@@ -57,27 +44,15 @@ public sealed partial class TrackpadPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        // Re-read the act-backed control — a neutralize could have happened
-        // elsewhere while the page was cached.
         ViewModel.Load();
         RefreshGesturesLabel();
-        // Load() raises no PropertyChanged on a clean profile, so no composer
-        // DirtyChanged fires and these calls settle the section and the gate.
         SyncSectionVisibility();
         GateResetAll();
     }
 
-    // Settings-UX doctrine: what does not apply while the module is off is
-    // hidden, title included, not greyed.
     private void SyncSectionVisibility() =>
         DragSection.Visibility = ViewModel.Enabled ? Visibility.Visible : Visibility.Collapsed;
 
-    // ── Whole-page "Reset all" ───────────────────────────────────────────────
-    //
-    // The Windows-integration acts are commands, not settings, so Reset all
-    // leaves them alone. So does the module switch (_enabledComposer): on or off
-    // is the person's choice, not a value to tune, so neither the reset nor its
-    // gate reads it (2026-11-07).
     private void GateResetAll()
     {
         Header.IsResetAllEnabled = _dragComposer?.IsDirty() ?? false;
@@ -88,15 +63,6 @@ public sealed partial class TrackpadPage : Page
         _dragComposer?.ResetAll();
     }
 
-    // ── Windows three-finger gestures : turn off / restore ──────────────────
-
-    // Three states, because "restore" is only honest when Deckle holds the
-    // backup. Gestures active → offer to turn them off. Gestures off with a
-    // Deckle backup → offer to restore that backup. Gestures off with no
-    // backup (the user turned them off themselves, in Windows Settings) →
-    // nothing Deckle can restore and nothing to offer, so the whole section is
-    // hidden rather than showing a disabled button that only states a fact.
-    // The control's state is owned by a service rather than by settings.
     private void RefreshGesturesLabel()
     {
         bool neutralized = SafeAreNeutralized();
@@ -132,8 +98,6 @@ public sealed partial class TrackpadPage : Page
         }
         catch (Exception ex)
         {
-            // An act failure must never crash the page — the label refresh
-            // below reflects whatever state actually took effect.
             DeckleTrackpadSource.Log.ActFailed("gestures", ex.GetType().Name, ex.Message);
         }
         finally
@@ -141,10 +105,6 @@ public sealed partial class TrackpadPage : Page
             RefreshGesturesLabel();
         }
     }
-
-    // ── Defensive reads ─────────────────────────────────────────────────────
-    // Each act's state query can throw (registry access) ; a query failure
-    // resolves to the safe "off" reading rather than bringing the page down.
 
     private static bool SafeAreNeutralized()
     {

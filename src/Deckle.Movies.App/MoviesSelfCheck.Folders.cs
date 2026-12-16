@@ -3,12 +3,8 @@ using Deckle.Movies.Views;
 
 namespace Deckle.Movies.App;
 
-// The walk of the added folders and their lists: the empty state, a folder
-// added, the same folder added again, All films, a folder nested in another,
-// and a folder that vanished from the disk.
 internal static partial class MoviesSelfCheck
 {
-    // The invented films' names, as the list shows them.
     private static readonly string[] SampleNames =
         ["broken", "Harbour Lights", "night-train-1987", "Paper Moon Station", "Snow Garden"];
 
@@ -39,8 +35,6 @@ internal static partial class MoviesSelfCheck
             Check(window.CanGoBackForReview, "Back is not enabled after the folder's page opened.");
         });
 
-        // The same folder, written in another case and with a trailing
-        // separator, from another page: no second item, and its page shows.
         await capture("folder-again", async () =>
         {
             await window.ShowAllFilmsForReviewAsync();
@@ -65,9 +59,6 @@ internal static partial class MoviesSelfCheck
         });
     }
 
-    // The folder 'Drama' of the sample, added too: its films belong to both
-    // folders and All films lists each once. Then a folder made for the walk and
-    // deleted from the disk.
     private static async Task WalkNestedAndUnreachableAsync(MoviesWindow window, string sample, MoviesCapture capture)
     {
         string drama = Path.Combine(sample, "Drama");
@@ -118,13 +109,11 @@ internal static partial class MoviesSelfCheck
                 "All films loses films of the folders that can be reached.");
         });
 
-        // Gone from the pane: the states that follow show the two reachable folders.
         await window.RemoveFolderForReviewAsync(vanished);
         await SettleAsync(window, 100);
         Check(window.Store.Folders.Count == 2, "The vanished folder is still among the added ones.");
     }
 
-    // What the sample folder's list must show, in the order the list sorts by.
     private static void CheckSampleList(MoviesWindow window)
     {
         IReadOnlyList<string> names = window.ShownFilmNamesForReview;

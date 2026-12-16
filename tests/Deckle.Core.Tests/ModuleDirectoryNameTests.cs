@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// A module id names one folder under modules\. Path.Combine returns a rooted
-// second argument as is and does not look at "..", so an id that was not a
-// single plain segment would point outside the modules folder.
 [Trait("Category", "unit")]
 public sealed class ModuleDirectoryNameTests
 {

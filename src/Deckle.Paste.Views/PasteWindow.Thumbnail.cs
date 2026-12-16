@@ -4,19 +4,10 @@ using Windows.Graphics.Imaging;
 
 namespace Deckle.Paste.Views;
 
-// The small preview a pasted image's row shows: drawn once from the decoded
-// clipboard bitmap, scaled down to the row's square in physical pixels, so
-// the window never keeps the full image after the save. A preview that
-// cannot be drawn is a fallback, not a failure: the paste goes on and the
-// row shows the image icon.
 public sealed partial class PasteWindow
 {
-    // The row's square (PasteWindow.xaml), in DIPs.
     private const double ThumbnailDip = 28;
 
-    // Scaled so the shorter side covers the square (the row fills it,
-    // cropping the rest), never scaled up. Premultiplied BGRA, the format
-    // SoftwareBitmapSource takes.
     private static async Task<SoftwareBitmap?> DecodeThumbnailAsync(BitmapDecoder decoder, double rasterizationScale)
     {
         try
@@ -41,7 +32,6 @@ public sealed partial class PasteWindow
         }
     }
 
-    // The decoded preview made something a row can draw, on the UI thread.
     private static async Task<ImageSource?> ToImageSourceAsync(SoftwareBitmap? thumbnail)
     {
         if (thumbnail is null) return null;

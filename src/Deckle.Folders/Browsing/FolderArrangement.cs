@@ -18,15 +18,9 @@ public enum FileGrouping
     Type,
     Mark,
 
-    // By the labels of the property FolderViewOptions.GroupPropertyId names.
     Property,
 }
 
-// What the bar at the top of the content holds: the sort, the grouping and the
-// filters (spec, "Moving among folders" 7). The window keeps one of these for
-// its life, so the choices stay from one folder to the next. A filter is kept
-// as what it hides: nothing hidden is the default, and a family that appears in
-// a later folder is shown.
 public sealed record FolderViewOptions
 {
     public FileSortKey Sort { get; init; } = FileSortKey.Name;
@@ -35,26 +29,19 @@ public sealed record FolderViewOptions
     public ImmutableHashSet<MapFileFamily> HiddenFamilies { get; init; } = [];
     public ImmutableHashSet<FileMark> HiddenMarks { get; init; } = [];
 
-    // The labels ticked in the Filter, per Labels property id: an item stays
-    // when it carries one of the labels ticked under each property that has
-    // a tick. Nothing ticked is no filter.
     public ImmutableDictionary<string, ImmutableHashSet<string>> RequiredLabels { get; init; } =
         ImmutableDictionary<string, ImmutableHashSet<string>>.Empty;
 
-    // The property a grouping by property sorts into sections.
     public string? GroupPropertyId { get; init; }
 }
 
 public enum FolderSectionKind
 {
-    // The one section of an ungrouped folder.
     All,
     Folders,
     Family,
     Mark,
 
-    // One label of the property grouped by; a null Label is the last section,
-    // the items with none.
     Label,
 }
 
@@ -62,11 +49,6 @@ public sealed record FolderSection(
     FolderSectionKind Kind, MapFileFamily? Family, FileMark? Mark, IReadOnlyList<FolderEntry> Entries,
     string? Label = null);
 
-// The families the folder's files hold (before any filter, so a hidden family
-// can be shown again), the sections, how many files the filters hide, and the
-// labels the files carry per property (also before any filter). Grouped by a
-// property, a file with two labels is in two sections, so Entries then lists
-// it twice.
 public sealed record FolderArranged(
     IReadOnlyList<FolderSection> Sections, int Hidden, IReadOnlyList<MapFileFamily> FamiliesPresent,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? LabelsPresent = null)
@@ -74,11 +56,6 @@ public sealed record FolderArranged(
     public IEnumerable<FolderEntry> Entries => Sections.SelectMany(s => s.Entries);
 }
 
-// Sorts, filters and groups a folder's entries. Folders stay before files
-// whatever the sort, as in File Explorer, and no filter hides a folder: a
-// folder is where the person goes next, and it has neither a family nor a
-// mark. When the entries are grouped, the folders are a first section of their
-// own. Ties always fall back on the name, ascending.
 public static class FolderArrangement
 {
     public static FolderArranged Arrange(
@@ -140,10 +117,6 @@ public static class FolderArrangement
         if (section.Entries.Count > 0) sections.Add(section);
     }
 
-    // A folder has one type: that sort leaves the folders by name. A folder
-    // has a size only where something measured it (Sizes hands its entries
-    // the measured size): sorted by size, folders with one go by it, and those
-    // with none, which is every folder in the file tool, stay by name.
     private static int CompareFolders(FolderEntry a, FolderEntry b, FolderViewOptions options)
     {
         int sign = options.Descending ? -1 : 1;
@@ -180,12 +153,6 @@ public static class FolderArrangement
         primary != 0 ? primary : FolderNameOrder.Comparer.Compare(a.Name, b.Name);
 }
 
-// One section per label of a property, the same for the files of a folder and
-// the items of the map (spec, "Giving labels and properties" 4): the items
-// come in the order the sort gave them and keep it inside each section; an item
-// with two labels is in both; the sections go by label, and the items with no
-// label in that property are the last section, whose label is null. A section
-// with no item is not made.
 public static class LabelGrouping
 {
     public static IReadOnlyList<(string? Label, IReadOnlyList<T> Items)> Group<T>(

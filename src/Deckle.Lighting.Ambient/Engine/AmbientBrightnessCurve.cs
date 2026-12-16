@@ -21,9 +21,6 @@ internal readonly struct AmbientBrightnessCurve
         _ay = 1.0 - _cy - _by;
     }
 
-    // Shapes the encoded max channel through the curve and scales the
-    // three channels by the same factor, so the chromaticity holds and
-    // only the brightness moves. Black stays black.
     public static SrgbColor Apply(
         SrgbColor color,
         double x1,

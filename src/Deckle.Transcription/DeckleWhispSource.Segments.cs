@@ -5,10 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Segment callback ────────────────────────────────────────────────
-
-    // A table row (DictationTableTemplateTests): one per segment, so the
-    // segments of a take compare column by column.
     [Event(EvtSegmentRecognized,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

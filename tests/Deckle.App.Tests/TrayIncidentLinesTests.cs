@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The tray's reading of the user incidents: which line each one folds into,
-// in what order, and where the lines sit in the left-click menu. Built from
-// UserIncident records by hand, so the process-wide registry is never touched.
 [Trait("Category", "unit")]
 public sealed class TrayIncidentLinesTests
 {

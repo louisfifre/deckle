@@ -10,16 +10,7 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
 
     private DecklePrecisionScrollSource() { }
 
-    // 1 retired.
-    // 2 retired.
     public const int EvtEngineStoppedDetail = 3;
-    // 4 retired.
-    // 5 retired.
-    // 6 retired.
-    // 7 retired.
-    // 8 retired.
-    // 9 retired.
-    // 10 retired.
     public const int EvtEngineStarted = 11;
     public const int EvtEngineStartedDetail = 12;
     public const int EvtEngineStopped = 13;
@@ -61,9 +52,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
                 distance_per_detent_mm, initial_step_duration_ms, quiet_period_scale, queue_capacity);
     }
 
-    // outcome is completed when the setting turned the engine off, failed
-    // when the worker ended on its own; reason then names why (injection_failed,
-    // worker_faulted, queue_full) and stays empty for a requested stop.
     [Event(EvtEngineStopped,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -83,8 +71,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtEngineStoppedDetail, detents, gestures, rollovers);
     }
 
-    // reason: create_failed, api_missing or thread_start_failed. The exception
-    // fields stay empty when a Win32 call reported the failure.
     [Event(EvtUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -105,9 +91,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtTouchpadSettingsUnavailable, win32_error);
     }
 
-    // Error, not Warning: a refused frame ends the worker and the wheel goes
-    // native. PrecisionScrollRuntime then restarts it once; when that one stops
-    // too, FellBackToNativeWheel says it stays off.
     [Event(EvtInjectionFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Push,
@@ -135,8 +118,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtQueueOverloaded, reason, queue_capacity);
     }
 
-    // The engine runs but cannot see a suppressible wheel: without the
-    // low-level hook, every detent stays native.
     [Event(EvtInactive,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -155,9 +136,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtStopSlow, timeout_ms);
     }
 
-    // The worker ended on its own and the runtime will start it again once,
-    // after delay_ms. reason is the engine's: queue_full, injection_failed or
-    // worker_faulted. The engine's own line already told the log why it ended.
     [Event(EvtRestartScheduledDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -167,11 +145,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRestartScheduledDetail, reason, delay_ms);
     }
 
-    // Opens the incident "the wheel is native although the switch is on": the
-    // restart did not hold or could not start. It stays down, with no further
-    // attempt, until the person toggles the switch. reason is the engine's
-    // (queue_full, injection_failed, worker_faulted) or restart_failed when the
-    // restart itself could not start.
     [Event(EvtFellBackToNativeWheel,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -182,10 +155,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFellBackToNativeWheel, reason);
     }
 
-    // Closes the incident FellBackToNativeWheel opened, when the person
-    // switches the feature off. Only that closes it: once the wheel stays
-    // native nothing restarts the engine, so no start can end the incident
-    // before the person acts.
     [Event(EvtFallbackRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -196,7 +165,6 @@ public sealed class DecklePrecisionScrollSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtFallbackRecovered, previous_reason);
     }
 
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

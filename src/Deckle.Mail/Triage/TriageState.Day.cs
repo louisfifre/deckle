@@ -2,12 +2,6 @@ namespace Deckle.Mail;
 
 public sealed partial record TriageState
 {
-    /// <summary>
-    /// The command that ends the day. It removes the rows already treated and
-    /// dismisses every information line, as Dismiss all does. Mail the sorting
-    /// set aside goes to the trash now, not before: the trash stays a gesture
-    /// of the person (spec Open 1, the reading the spec currently writes).
-    /// </summary>
     public TriageChange EndDay(DateTimeOffset now)
     {
         var next = CloseTreatedRows(_ => true);
@@ -34,10 +28,8 @@ public sealed partial record TriageState
         return delivered with { Intents = [.. dismissed.Intents, .. delivered.Intents] };
     }
 
-    /// <summary>The window was closed or refreshed: every treated row leaves.</summary>
     public TriageChange RemoveTreatedRows() => new(CloseTreatedRows(_ => true), []);
 
-    /// <summary>The treated rows older than the fixed lifetime leave by themselves; no short timer removes a row.</summary>
     public TriageChange RemoveExpiredRows(DateTimeOffset now) =>
         new(CloseTreatedRows(treatment => now - treatment.At >= Options.TreatedRowLifetime), []);
 

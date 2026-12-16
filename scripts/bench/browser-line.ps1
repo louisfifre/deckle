@@ -39,13 +39,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# With pwsh -File a list arrives as one comma-joined word: split it, then check it.
 $Steps = @($Steps | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($s in $Steps) { if ($s -notin 'smoke', 'walks', 'timed', 'd1.3', 'launch', 'rest', 'tests', 'scan', 'd4.1') { throw "Unknown step '$s': smoke, walks, timed (or d1.3), launch, rest, tests, scan, d4.1." } }
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
-# The unit tests that decide gates during the run: rule, then the test classes
-# (of tests/Deckle.Browser.Tests) that decide it. The next rules are added here.
 $TestProject = 'tests/Deckle.Browser.Tests/Deckle.Browser.Tests.csproj'
 $TestClasses = [ordered]@{
     'D7.2' = @('SiteNameTests')
@@ -96,17 +93,11 @@ Save-Record
 
 function New-Folder([string]$Path) { $null = New-Item -ItemType Directory -Force -Path $Path; return $Path }
 
-# One self-check call; its output goes to a text file of the step folder. The
-# timeout is the self-check's own: it kills the app and says so in its output.
 function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [switch]$KeepData, [string]$DataRoot) {
-    # -Capture render: the rubric's walks read no system-composed pixel, so they
-    # do not depend on the system's composition of the off-screen window.
-    # Without -Only the run is a full one: every walk, in one launch.
     $arguments = @('-NoProfile', '-File', $selfCheck, '-App', 'browser', '-Configuration', $Configuration)
     if ($Only) { $arguments += @('-Only', $Only) }
     $arguments += @('-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-Capture', 'render')
     if ($KeepData) { $arguments += '-KeepData' }
-    # A data root the caller made (under the temp folder): self-check.ps1 keeps it, and the caller removes it.
     if ($DataRoot) { $arguments += @('-DataRoot', $DataRoot) }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $lines = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
@@ -114,19 +105,13 @@ function Invoke-SelfCheck([string]$Only, [string]$OutputFolder, [string]$TextFil
     $clock.Stop()
     $text = $lines -join "`n"
     Set-Content -LiteralPath $TextFile -Value $text -Encoding utf8
-    # self-check.ps1's own removal fails while the app still holds the folder;
-    # by now it has quit, so nothing of the walk is left in the temp folder.
     if (-not $KeepData) { Remove-KeptDataRoot (Get-DataRoot $OutputFolder) }
     $cause = $null
     if ($text -match '(?m)^FAILED: timeout:.*$') { $cause = $Matches[0] }
-    # A void run measured a value that cannot be true: its reason is the void lines.
     $voidReason = Get-SelfCheckVoid $text
     [pscustomobject]@{ exitCode = $code; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 2); text = $text; cause = $cause; void = ($null -ne $voidReason); voidReason = $voidReason }
 }
 
-# The run's own folder in the temp folder (<temp>\deckle-self-check\<stamp>).
-# The report names the app's data root inside it (data\apps\browser), while the
-# app's log is under data\diagnostics\browser: both go with the run's folder.
 function Get-DataRoot([string]$OutputFolder) {
     $reportPath = Join-Path $OutputFolder 'report.json'
     if (-not (Test-Path -LiteralPath $reportPath)) { return $null }
@@ -142,19 +127,15 @@ function Get-DataRoot([string]$OutputFolder) {
     return $null
 }
 
-# The run's folder is deleted once read; only a folder the self-check made in
-# the temp folder is ever removed.
 function Remove-KeptDataRoot([string]$DataRoot) {
     if (-not $DataRoot -or -not (Test-Path -LiteralPath $DataRoot)) { return }
     $allowed = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check')) + [IO.Path]::DirectorySeparatorChar
     $full = [IO.Path]::GetFullPath($DataRoot)
     if (-not $full.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase)) { return }
-    # A junction goes first so the removal never follows it into the maintainer's folders.
     foreach ($folder in 'data\native', 'data\models') {
         $link = Join-Path $full $folder
         if (Test-Path -LiteralPath $link) { (Get-Item -LiteralPath $link).Delete() }
     }
-    # The web view's processes may hold a file for a few seconds after the app quits.
     foreach ($try in 1..10) {
         try { Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop } catch { }
         if (-not (Test-Path -LiteralPath $full)) { return }
@@ -163,8 +144,6 @@ function Remove-KeptDataRoot([string]$DataRoot) {
     Write-Warning "browser-line: could not remove $full"
 }
 
-# The app's log (and its trace, when the data root's diagnostics folder holds
-# one) copied into the step's folder, before the data root is removed.
 function Copy-AppLog([string]$DataRoot, [string]$Folder) {
     $diagnostics = if ($DataRoot) { Join-Path $DataRoot 'data\diagnostics\browser' } else { $null }
     $logPath = if ($diagnostics) { Join-Path $diagnostics 'log.jsonl' } else { $null }
@@ -187,7 +166,6 @@ $smokeVoid = $false
 try {
     $sampler = Start-MachineSampler -OutFile (Join-Path $run 'machine.jsonl') -ExcludeTreeOf $PID
 
-    # Each step: a name, a body returning its outcome. A body that throws is a failed step.
     function Invoke-Step([string]$Name, [scriptblock]$Body) {
         $begin = Get-Date
         $outcome = $null
@@ -203,7 +181,6 @@ try {
         Write-Host ("browser-line: {0}: {1}" -f $Name, $outcome)
     }
 
-    # 3. smoke
     if (& $wants 'smoke') {
         Invoke-Step 'smoke' {
             $folder = New-Folder (Join-Path $run 'smoke')
@@ -213,8 +190,6 @@ try {
             [void](Copy-AppLog $smokeData $folder)
             Remove-KeptDataRoot $smokeData
             $checks = @(Read-JsonLines (Join-Path $folder 'out\checks.jsonl'))
-            # A void self-check measured a value that cannot be true: the smoke is
-            # void, neither passed nor failed, and nothing else runs.
             if ($result.void) {
                 Save-Json ([ordered]@{ passed = $false; void = $true; seconds = $result.seconds; lhmOk = [bool]$lhm.lhmOk; exitCode = $result.exitCode; checks = $checks; reason = $result.voidReason }) (Join-Path $folder 'smoke.json')
                 $script:smokePassed = $false
@@ -238,7 +213,6 @@ try {
         }
     }
 
-    # 4. walks: every walk in one launch (point 30), a full self-check
     if ($smokePassed -and (& $wants 'walks')) {
         Invoke-Step 'walks' {
             $folder = New-Folder (Join-Path $run 'walks')
@@ -255,7 +229,6 @@ try {
         }
     }
 
-    # 5. timed: every timed gesture of D1 in one launch (D1.3 first, then D1.2, D1.4, D1.5, D1.6, D1.7)
     if ($smokePassed -and ((& $wants 'timed') -or (& $wants 'd1.3'))) {
         Invoke-Step 'timed' {
             $folder = New-Folder (Join-Path $run 'timed')
@@ -274,7 +247,6 @@ try {
             }
             $dataRoot = Get-DataRoot $walk
             $timedRuleNames = @('d1.2', 'd1.3', 'd1.4', 'd1.5', 'd1.6', 'd1.7')
-            # What a rule's file says when nothing was measured: no press, so void, with the reason.
             $noMeasure = {
                 param([string]$Why)
                 foreach ($rule in $timedRuleNames) {
@@ -286,7 +258,6 @@ try {
                 Remove-KeptDataRoot $dataRoot
                 return "void: $($result.voidReason)"
             }
-            # The sampler writes once a second: let it write the last one.
             Start-Sleep -Seconds 2
 
             $pinnedLines = @(Read-JsonLines (Join-Path $walk 'pinned-return.jsonl'))
@@ -301,7 +272,6 @@ try {
             $samples = @(Read-JsonLines (Join-Path $run 'machine.jsonl'))
             $presses = @(ConvertTo-PressRecords -Lines $pinnedLines -Gesture 'pinned-return') + @(ConvertTo-PressRecords -Lines $timedLines)
             $joined = @(Set-ThrownAway -Records @(Join-ByTime -Records $presses -Samples $samples) -OtherPct 20)
-            # D1.3 and D1.4 are each other's reverse: a press on the wrong state is the other rule's.
             $judged = @(foreach ($r in $joined) {
                     $one = @(Set-VoidThrownAway -Records @($r))
                     if ($r.PSObject.Properties['gesture'] -and $r.gesture -eq 'pinned-return') { $one = @(Set-AsleepThrownAway -Records $one) }
@@ -319,7 +289,6 @@ try {
                 Save-Json $file (Join-Path $folder "$rule.json")
             }
 
-            # The run's own log, with the machine sample of each line's second.
             $logPath = if ($dataRoot) { Join-Path $dataRoot 'data\diagnostics\browser\log.jsonl' } else { $null }
             if ($logPath -and (Test-Path -LiteralPath $logPath)) {
                 Copy-Item -LiteralPath $logPath -Destination (Join-Path $folder 'log.jsonl')
@@ -339,7 +308,6 @@ try {
             return "measured: $line"
         }
     }
-    # 5b. launch: the real launch of D1.1, D3.8, D6.5 and D6.7 on one data root (LaunchWalk.cs)
     if ($smokePassed -and (& $wants 'launch')) {
         Invoke-Step 'launch' {
             $folder = New-Folder (Join-Path $run 'launch')
@@ -347,7 +315,6 @@ try {
             Save-Json $rest (Join-Path $folder 'rest.json')
             if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
 
-            # One data root under the temp folder, the run's own; it is removed at the end, whatever happens.
             $tempBase = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'deckle-self-check'))
             $null = New-Item -ItemType Directory -Force -Path $tempBase
             $root = Join-Path $tempBase ('launch-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
@@ -356,7 +323,6 @@ try {
             $maxThrown = 5
             $wanted = 20
             try {
-                # The seed: five tabs, six pinned sites, closed as a person closes the window.
                 $seedFolder = Join-Path $folder 'seed'
                 $seed = Invoke-SelfCheck -Only 'browser/launch-seed' -OutputFolder $seedFolder -TextFile (Join-Path $folder 'seed.txt') -TimeoutSeconds $launchTimeout -KeepData -DataRoot $root
                 $seedChecks = @(Read-JsonLines (Join-Path $seedFolder 'checks.jsonl'))
@@ -365,7 +331,6 @@ try {
                     return "failed: the seed launch did not complete (exit code $($seed.exitCode))$(if ($seed.void) { ', void' })"
                 }
 
-                # The launches: each starts once nothing of the browser or its engine from this root is left.
                 $records = [Collections.Generic.List[object]]::new()
                 $launchChecks = [Collections.Generic.List[object]]::new()
                 $made = 0
@@ -413,8 +378,6 @@ try {
                 $file.rest = $rest
                 Save-Json $file (Join-Path $folder 'd1.1.json')
 
-                # D6.5: the session file damaged, then one more launch. Not the first clause's business here:
-                # "keeps the damaged file" is read in the data root after the launch.
                 $damagedChecks = @()
                 if (-not $failure) {
                     $clear = Wait-NoLaunchLeftovers -DataRoot $root -OutputBase $folder -MaxWaitSec 30
@@ -422,7 +385,6 @@ try {
                     if (-not $clear.clear) { $failure = "the damaged launch did not start: $($clear.left) process(es) were left" }
                     elseif ($sessionFiles.Count -ne 1) { $failure = "the data root holds $($sessionFiles.Count) session files, one expected" }
                     else {
-                        # Bytes that are not JSON, with a mark of their own that no other file holds.
                         $mark = [guid]::NewGuid().ToString('N')
                         $bytes = [byte[]](@(0x7B, 0x22, 0x54, 0x61, 0x62, 0x73, 0x22, 0x3A, 0x5B, 0xFF, 0xFE, 0x00, 0x01) + [Text.Encoding]::ASCII.GetBytes("DAMAGED-$mark"))
                         [IO.File]::WriteAllBytes($sessionFiles[0].FullName, $bytes)
@@ -456,8 +418,6 @@ try {
             }
         }
     }
-    # 5c. rest: the browser at rest and Deckle Mail's window at rest, read from outside (D3.1, D3.3, D3.6, D3.7, D3.10).
-    # Asked by name (-Steps smoke,rest): the walk holds three windows of 5 minutes (RestWalk.cs).
     if ($smokePassed -and (& $wants 'rest')) {
         Invoke-Step 'rest' {
             $folder = New-Folder (Join-Path $run 'rest')
@@ -465,7 +425,6 @@ try {
             Save-Json $rest (Join-Path $folder 'rest.json')
             if (-not $rest.atRest) { return "skipped: $($rest.reason)" }
 
-            # What a background self-check is: the same script, its output in a text file, no window.
             $startSelfCheck = {
                 param([string]$App, [string]$Only, [string]$OutputFolder, [string]$TextFile, [int]$TimeoutSeconds, [string]$DataRoot)
                 $arguments = @('-NoProfile', '-File', $selfCheck, '-App', $App, '-Configuration', $Configuration, '-Only', $Only, '-OutputFolder', $OutputFolder, '-TimeoutSeconds', $TimeoutSeconds, '-DataRoot', $DataRoot)
@@ -482,7 +441,6 @@ try {
             $walk = Join-Path $folder 'walk'
             $mailOut = Join-Path $folder 'mail'
             try {
-                # The browser: three windows of 5 minutes, a fourth only when one was thrown away (the self-check's own limit is 30 minutes).
                 $proc = & $startSelfCheck 'browser' 'browser/rest' $walk (Join-Path $folder 'self-check.txt') 1800 $root
                 $windows = @(Watch-RestWindows -WalkFolder $walk -ReadTree { Get-RestTreeSample -OutputFolder $walk -DataRoot $root } `
                         -ReadMachine { @(Read-JsonLines (Join-Path $run 'machine.jsonl')) } -HasExited { $proc.HasExited } `
@@ -498,7 +456,6 @@ try {
                 $runReasons = @()
                 if ($voidReason) { $runReasons += "the self-check is void: $voidReason" }
                 elseif ($exitCode -ne 0) { $runReasons += "the rest target ended with exit code $exitCode" }
-                # D3.3: Deckle Mail's window at rest, read three times from outside, one minute.
                 $mailReasons = @()
                 $mailProc = & $startSelfCheck 'mail' 'mail/rest' $mailOut (Join-Path $folder 'mail-self-check.txt') 180 $mailRoot
                 $mailBytes = @(Watch-MailRest -OutputFolder $mailOut `
@@ -522,14 +479,11 @@ try {
             }
         }
     }
-    # 6. tests: the unit tests that decide gates, through build-locked.ps1
     if ($smokePassed -and (& $wants 'tests')) {
         Invoke-Step 'tests' {
             $folder = New-Folder (Join-Path $run 'tests')
             $classes = @($TestClasses.Values | ForEach-Object { $_ })
             $filter = ($classes | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
-            # Extra dotnet arguments go as the script's remaining arguments:
-            # the two-dash form is the contract of build-locked.ps1.
             $arguments = @('-NoProfile', '-File', (Join-Path $RepoRoot 'scripts\build-locked.ps1'), '-Test', '-Project', (Join-Path $RepoRoot $TestProject),
                 '-Configuration', $Configuration, '--filter', $filter, '--logger', 'trx;LogFileName=browser-tests.trx', '--results-directory', $folder)
             $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -556,7 +510,6 @@ try {
         }
     }
 
-    # 7. scan: the product's code names no test page and no test host (point 17)
     if ($smokePassed -and (& $wants 'scan')) {
         Invoke-Step 'scan' {
             $folder = New-Folder (Join-Path $run 'scan')
@@ -566,12 +519,9 @@ try {
             return "scanned: $(@($scan.hits).Count) hit(s), holds $($scan.holds)"
         }
     }
-    # 8. d4.1
     if ($smokePassed -and (& $wants 'd4.1')) {
         Invoke-Step 'd4.1' {
             $folder = New-Folder (Join-Path $run 'd4.1')
-            # The framework's render of the window, not the system's capture: on 28 November
-            # the system's capture of the off-screen window came back white (WindowRender.cs).
             $tabs = Join-Path $run 'walks\captures\browser-tabs-xaml.png'
             if (-not (Test-Path -LiteralPath $tabs)) { throw 'the tabs render of step walks is missing (that step did not run, or rendered nothing)' }
             $zen = @(Get-ChildItem -LiteralPath $ZenCaptures -Filter 'zen-*.png' -File)

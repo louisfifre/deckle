@@ -3,8 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Modules;
 
-// Covers catalogue registration (ModuleRegistry) and the presence choice's
-// load/save lifecycle (ModulePresence / PresenceFile).
 [EventSource(Name = "Deckle-Modules")]
 public sealed class DeckleModulesSource : DeckleEventSource
 {
@@ -12,19 +10,14 @@ public sealed class DeckleModulesSource : DeckleEventSource
 
     private DeckleModulesSource() { }
 
-    // ── Catalogue ──
     public const int EvtModuleRegistered          = 1;
 
-    // ── Presence choice lifecycle ──
     public const int EvtPresenceLoaded            = 2;
     public const int EvtPresenceLoadedDetail      = 3;
     public const int EvtPresenceSaved             = 4;
     public const int EvtPresenceSavedDetail       = 5;
     public const int EvtPresenceLoadFailed        = 6;
-    // 7 retired.
 
-    // Plumbing detail with ids ⇒ Verbose, no milestone (it fires once per
-    // module at every boot).
     [Event(EvtModuleRegistered,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -70,11 +63,6 @@ public sealed class DeckleModulesSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtPresenceSavedDetail, present, known);
     }
 
-    // The presence file could not be used, so every module counts as present:
-    // the Warning names what was asked (the file) and what was obtained. reason
-    // is an exception type or a value of PresenceLoadFailureReasons; neither the
-    // exception message nor the path is written, since framework messages quote
-    // the absolute path under the user's profile.
     [Event(EvtPresenceLoadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -87,7 +75,6 @@ public sealed class DeckleModulesSource : DeckleEventSource
 
     public static class PresenceLoadFailureReasons
     {
-        // Valid JSON, but no "present" list: nothing says which modules were chosen.
         public const string PresentListMissing = "present_list_missing";
     }
 }

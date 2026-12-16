@@ -1,21 +1,5 @@
 namespace Deckle.Lighting;
 
-// Conversion sRGB → Hue's preferred colour representation : CIE 1931
-// xy chromaticity + a 1..254 brightness byte. The xy part follows the
-// Philips Hue developer guide (Wide Gamut RGB D65 transform) and then
-// clips client-side to the lamp's Gamut C triangle to avoid the
-// bridge's edge-projection for out-of-gamut points. The brightness
-// part deliberately doesn't follow the developer guide.
-//
-// Why we don't use Y for brightness. Y * 254 from the same transform is
-// photometrically correct but sends pure blue at bri=12, barely above
-// off. Chromaticity says what colour, brightness says how much of it:
-// brightness is max(R, G, B), so a saturated colour reaches bri=254
-// whatever its hue.
-//
-// Pure black (0, 0, 0) returns (0, 0) for xy and brightness 0 so the
-// caller knows to send `on:false` instead of pushing a degenerate xy
-// value.
 internal static class HueColorMath
 {
     public static (HueXy Xy, byte Brightness) RgbToHueXyBri(LightColor c)
@@ -31,9 +15,6 @@ internal static class HueColorMath
         double g = SrgbGammaToLinear(gs);
         double b = SrgbGammaToLinear(bs);
 
-        // Wide Gamut RGB → XYZ (D65) — Philips Hue reference matrix.
-        // Source : developers.meethue.com/develop/application-design-guidance/
-        //          color-conversion-formulas-rgb-to-xy-and-back/
         double X = r * 0.664511 + g * 0.154324 + b * 0.162028;
         double Y = r * 0.283881 + g * 0.668433 + b * 0.047685;
         double Z = r * 0.000088 + g * 0.072310 + b * 0.986039;
@@ -44,7 +25,6 @@ internal static class HueColorMath
 
         HueXy clipped = ClipToGamutC(new HueXy(xc, yc));
 
-        // Floor of 1 keeps the lamp lit; pure black took the early-out above.
         int maxByte = Math.Max(c.R, Math.Max(c.G, c.B));
         byte brightness = (byte)Math.Clamp(
             (int)Math.Round(maxByte * 254.0 / 255.0), 1, 254);
@@ -57,13 +37,6 @@ internal static class HueColorMath
             ? Math.Pow((v + 0.055) / 1.055, 2.4)
             : v / 12.92;
 
-    // Gamut C corners (Philips Hue Play / Iris / E14 / Lightstrip Plus
-    // gen 2+). Published in the Hue developer docs as the chromaticity
-    // primaries the lamp can physically reach. The bridge's own handling
-    // of a deep blue just outside the blue corner lands on the B-G edge
-    // and renders turquoise; the client-side nearest-edge clip keeps the
-    // blue saturated at the blue corner. Projection toward D65 or sigmoid
-    // hull compression would desaturate that corner.
     private const double GamutCRedX   = 0.6915, GamutCRedY   = 0.3083;
     private const double GamutCGreenX = 0.17,   GamutCGreenY = 0.7;
     private const double GamutCBlueX  = 0.1532, GamutCBlueY  = 0.0475;
@@ -88,8 +61,6 @@ internal static class HueColorMath
         return new HueXy(p3.x, p3.y);
     }
 
-    // A point on an edge (sign == 0) counts as inside, so the clip leaves
-    // boundary points unchanged.
     private static bool IsInsideGamutC(double px, double py)
     {
         double d1 = EdgeSign(px, py, GamutCRedX,   GamutCRedY,   GamutCGreenX, GamutCGreenY);

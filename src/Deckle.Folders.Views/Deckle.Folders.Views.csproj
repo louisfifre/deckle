@@ -3,15 +3,9 @@
     <RootNamespace>Deckle.Folders.Views</RootNamespace>
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Generates the lib's own .pri so x:Uid lookups and Loc.GetFrom resolve
-         against the Deckle.Folders.Views/Resources subtree. -->
     <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
-  <!-- Deckle Folders window and its tools. Dependencies point one way: this
-       project reads Deckle.Folders, which knows nothing of it. A tool lives
-       in its own folder under Tools/ and joins the window through one line
-       of FoldersToolCatalog. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />

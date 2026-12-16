@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
-// The window's block, ids 50 to 59. The host already writes the window's own
-// milestones (opened, loaded); these are what a page adds: which one was shown
-// and how long it took, and the one that failed. kind is home, category or
-// project.
 public sealed partial class DeckleProjectsSource
 {
     public const int EvtProjectsPageShown  = 50;
@@ -22,10 +18,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtProjectsPageShown, kind, elapsed_ms);
     }
 
-    // A page that throws while it is built or while it reads again: the window
-    // shows a message in place of one that could not be built and keeps the pane
-    // and the other pages. The same event records a card's main-action button
-    // that threw (kind "card"): nothing to show, the click did nothing.
     [Event(EvtProjectsPageFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -35,8 +27,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtProjectsPageFailed, kind, ex_type);
     }
 
-    // The system's folder picker could not open: no project is added and the
-    // window goes on as it was.
     [Event(EvtFolderPickFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

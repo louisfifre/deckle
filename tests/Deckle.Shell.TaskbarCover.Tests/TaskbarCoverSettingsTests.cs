@@ -5,16 +5,11 @@ using Xunit;
 
 namespace Deckle.Shell.TaskbarCover.Tests;
 
-// The rule under test (2026-11-07): the approach distance is stored as a
-// figure in device-independent pixels. Read and written through the store's
-// own JSON options.
 [Trait("Category", "unit")]
 public class TaskbarCoverSettingsTests
 {
     private static TaskbarCoverSettings Read(string json)
         => JsonSerializer.Deserialize<TaskbarCoverSettings>(json, TaskbarCoverSettingsService.JsonOptions)!;
-
-    // ── The DIP figure ───────────────────────────────────────────────────────
 
     [Fact]
     public void AFileWithoutTheSettingTakesTheDefault()
@@ -45,8 +40,6 @@ public class TaskbarCoverSettingsTests
         Assert.Equal(expected, settings.ApproachDistanceDip);
     }
 
-    // Regression: the card showed "px" beside a DIP figure, and the
-    // maintainer read it as physical pixels ("still in pixels, not in DIP").
     [Trait("Category", "regression")]
     [Theory]
     [InlineData("px")]

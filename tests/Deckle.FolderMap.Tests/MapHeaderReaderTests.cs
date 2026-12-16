@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The header of each kind of file the map lists, read without a model.
 [Trait("Category", "unit")]
 public sealed class MapHeaderReaderTests
 {

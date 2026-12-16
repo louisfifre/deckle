@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// The gesture rule of a magnitude's slider: the model is written once, when the
-// pointer is released, never on every detent crossed while dragging. A step with
-// no press of its own (keyboard, wheel) writes at once. The hold is pure state,
-// so the contract is exercised without a control.
 [Trait("Category", "unit")]
 public class GestureHoldTests
 {
@@ -44,8 +40,6 @@ public class GestureHoldTests
     [Fact]
     public void EndingTwiceWritesTheHeldValueOnlyOnce()
     {
-        // Release and capture loss both end the gesture; the second must find
-        // nothing to write.
         var hold = new GestureHold();
         hold.Begin();
         hold.Offer(7);

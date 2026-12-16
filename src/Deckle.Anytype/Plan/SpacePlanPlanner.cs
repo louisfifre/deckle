@@ -2,18 +2,8 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// One thing the builder will do (or, in a check, would do). Kind is a stable word;
-// Key says on what; Detail says why in a sentence a person reads. The planner
-// only describes: the executor makes the calls.
 internal sealed record PlanStep(string Kind, string Key, string Detail, JsonObject? Data = null);
 
-// What a plan still has to do in a space, given what the space holds now, as the
-// reader returned it. Pure: the same plan and the same live read give the same
-// steps, which is what lets a check run with no write and a preview be trusted.
-//
-// The order of the steps is the order of creation: a collection or a query comes
-// before the templates and pages whose in-body views point at it, a template
-// before the type that makes it its default, every type's panel before its views.
 internal static class SpacePlanPlanner
 {
     public static IReadOnlyList<PlanStep> Plan(
@@ -31,12 +21,9 @@ internal static class SpacePlanPlanner
         JsonObject? LiveType(string key) =>
             liveTypes.OfType<JsonObject>().FirstOrDefault(t => Str(t, "key") == key);
 
-        // 0. Colours of options that exist. The schema stage creates an option with
-        // its colour and never touches one that exists; v2 has no way to recolour.
         if (includeSchema)
             OptionColourSteps(steps, plan, live);
 
-        // 1. Panels.
         foreach (TypeSpec type in plan.Manifest.Types)
         {
             if (!plan.TypeExtras.TryGetValue(type.Key, out PlanTypeExtras? extras)) continue;
@@ -46,7 +33,6 @@ internal static class SpacePlanPlanner
             PanelSteps(steps, type.Key, "hidden", extras.Hidden, Strings(liveType?["panel"]?["hidden"]));
         }
 
-        // 1b. How each type draws its objects: header in a list or inline, page width.
         foreach (TypeSpec type in plan.Manifest.Types)
         {
             if (!plan.TypeExtras.TryGetValue(type.Key, out PlanTypeExtras? extras) || extras.Display is null) continue;
@@ -59,7 +45,6 @@ internal static class SpacePlanPlanner
                     new JsonObject { ["type"] = type.Key, ["set"] = set }));
         }
 
-        // 2. Collections, then queries: bodies and widgets point at them.
         JsonArray liveCollections = live["collections"] as JsonArray ?? [];
         foreach (JsonObject collection in plan.Collections)
         {
@@ -94,7 +79,6 @@ internal static class SpacePlanPlanner
             ViewSteps(steps, "query:" + name, query["views"] as JsonArray, existing?["views"] as JsonArray);
         }
 
-        // 3. Templates, then each type's default.
         JsonArray liveTemplates = live["templates"] as JsonArray ?? [];
         var rebuilt = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonObject template in plan.Templates)
@@ -127,16 +111,12 @@ internal static class SpacePlanPlanner
                     new JsonObject { ["type"] = type.Key, ["template"] = extras.DefaultTemplate }));
         }
 
-        // 4. Type views.
         foreach (TypeSpec type in plan.Manifest.Types)
         {
             if (!plan.TypeExtras.TryGetValue(type.Key, out PlanTypeExtras? extras) || extras.Views is null) continue;
             ViewSteps(steps, "type:" + type.Key, extras.Views, LiveType(type.Key)?["views"] as JsonArray);
         }
 
-        // 5. Pages. A page that differs has its body rewritten in place, in one
-        // edit: the page keeps its id, so the links and widgets that point at it
-        // still do.
         JsonArray livePages = live["pages"] as JsonArray ?? [];
         foreach (JsonObject page in plan.Pages)
         {
@@ -153,7 +133,6 @@ internal static class SpacePlanPlanner
                     $"page « {name} » : corps réécrit ({string.Join("; ", differences.Take(3))})", page));
         }
 
-        // 6. Objects, only when asked for.
         if (includeObjects)
             foreach (JsonObject obj in plan.Objects)
             {
@@ -162,7 +141,6 @@ internal static class SpacePlanPlanner
                     steps.Add(new PlanStep("object_create", key, $"objet « {Str(obj, "name")} » ({Str(obj, "type")}) absent", obj));
             }
 
-        // 7. The sidebar, owner only.
         if (includeWidgets)
         {
             JsonArray liveWidgets = live["widgets"] as JsonArray ?? [];
@@ -181,17 +159,12 @@ internal static class SpacePlanPlanner
             }
         }
 
-        // 8. Prune, only when asked: what the space holds and a stated section of the
-        // plan leaves out. Last, and in reverse order of creation, so nothing is
-        // removed while something still points at it.
         if (prune)
             PruneSteps(steps, plan, live, includeSchema, includeWidgets);
 
         return steps;
     }
 
-    // Types and properties the space brings itself: never removed, even when a
-    // plan leaves them out, since the app relies on them.
     private static readonly HashSet<string> NativeTypes =
         new(SpacePlanReader.SystemTypeKeys.Concat(["project", "task"]), StringComparer.Ordinal);
 
@@ -239,8 +212,6 @@ internal static class SpacePlanPlanner
             }
         }
 
-        // Objects: templates, queries, collections. The API bins only what the key
-        // that deletes created; the others are reported as refused when applied.
         if (plan.States("templates"))
             foreach (JsonObject template in (live["templates"] as JsonArray ?? []).OfType<JsonObject>())
                 if (!plan.Templates.Any(t => Str(t, "name") == Str(template, "name") && Str(t, "for") == Str(template, "for")))
@@ -279,8 +250,6 @@ internal static class SpacePlanPlanner
                     steps.Add(new PlanStep("property_delete", key, $"propriété {key} absente du plan", new JsonObject { ["property"] = key }));
                 continue;
             }
-            // Options: only a property that lists its own is pruned; one with no
-            // `tags` says nothing about them.
             if (wanted.Tags.Count == 0) continue;
             foreach (JsonObject tag in (property["tags"] as JsonArray ?? []).OfType<JsonObject>())
                 if (wanted.Tags.All(t => t.Name != Str(tag, "name")))
@@ -290,7 +259,6 @@ internal static class SpacePlanPlanner
         }
     }
 
-    // The template members a plan states, in the shape the reader returns.
     private static JsonObject Wanted(JsonObject template)
     {
         var wanted = new JsonObject();
@@ -319,9 +287,6 @@ internal static class SpacePlanPlanner
                 new JsonObject { ["type"] = typeKey, ["section"] = section, ["order"] = new JsonArray(wanted.Select(w => (JsonNode?)w).ToArray()) }));
     }
 
-    // One step per host whose views differ. The executor reads the host's views
-    // again just before writing and works from that, so the step only says that a
-    // view is missing, different, extra or out of order.
     private static void ViewSteps(List<PlanStep> steps, string host, JsonArray? wanted, JsonArray? live)
     {
         if (wanted is null) return;

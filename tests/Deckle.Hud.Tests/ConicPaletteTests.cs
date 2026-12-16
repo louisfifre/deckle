@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// The cone's two materials. Each state picks one, and the grey is a
-// flat colour from one lightness, never the colour wheel desaturated: the
-// desaturated wheel once carried a dark red band into the countdown gauge
-// (bug note beside this file). The wheel itself is baked by the clamping
-// conversion, so a hue past the sRGB gamut darkens rather than bleaches.
 [Trait("Category", "unit")]
 public sealed class ConicPaletteTests
 {
@@ -29,8 +24,6 @@ public sealed class ConicPaletteTests
         }
     }
 
-    // Perceptual steps: the middle of the range is a mid grey to the eye,
-    // which in sRGB bytes sits well above 128.
     [Fact]
     public void TheGreyMaterialRisesWithLightness()
     {
@@ -44,9 +37,6 @@ public sealed class ConicPaletteTests
         Assert.InRange(HudComposition.GreyMaterialColor(0.5f).R, 90, 140);
     }
 
-    // The default wheel asks more chroma than sRGB carries at L 0.75. The
-    // clamp keeps the red saturated and lets it darken; the gamut mapping
-    // would keep the lightness and lose the chroma. This pins the choice.
     [Fact]
     public void TheWheelKeepsItsRedSaturatedPastTheGamut()
     {
@@ -57,8 +47,6 @@ public sealed class ConicPaletteTests
         Assert.True(red.G < 80 && red.B < 120, $"red carries too much green ({red.G}) or blue ({red.B})");
     }
 
-    // The gamut-mapped conversion stays a pure primitive: lightness held
-    // for every hue, channels inside [0, 1], untouched when already in gamut.
     [Fact]
     public void TheInGamutConversionHoldsTheLightnessForEveryHue()
     {
@@ -80,9 +68,6 @@ public sealed class ConicPaletteTests
         Assert.InRange(MathF.Abs(mapped.B - clamped.B), 0f, 1e-6f);
     }
 
-    // Recording and Transcribing open on the grey, Rewriting on the colour
-    // wheel: the look the HUD shipped with before the material became a
-    // per-state setting.
     [Fact]
     public void EachStateOpensOnItsShippingMaterial()
     {
@@ -93,9 +78,6 @@ public sealed class ConicPaletteTests
         Assert.Equal(HudMaterial.Colour, config.RewritingMaterial);
     }
 
-    // A state on Colour shows the full wheel turned by its own hue shift; a
-    // state on Grey shows the flat grey, where a hue shift has nothing to
-    // turn. Each state answers from its own fields, never another state's.
     [Theory]
     [InlineData(ProcessingVariant.Recording)]
     [InlineData(ProcessingVariant.Transcribing)]

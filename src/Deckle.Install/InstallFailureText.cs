@@ -4,17 +4,12 @@ using System.Net.Http;
 
 namespace Deckle.Install;
 
-// The sentence a person reads in the stub's message box when the install fails.
-// Lives here, below the stub, so the mapping is testable without a window. The
-// stub is a NativeAOT Win32 program with no resource loader, so its text is
-// inline, as for every other message it shows.
 public static class InstallFailureText
 {
-    // Win32 codes Process.Start raises when Windows refuses to run the wizard.
-    private const int ErrorAccessDeniedByPolicy = 1260; // ERROR_ACCESS_DISABLED_BY_POLICY
-    private const int ErrorVirusInfected = 225;         // ERROR_VIRUS_INFECTED, also an antivirus block
+    // Process.Start raises ERROR_ACCESS_DISABLED_BY_POLICY or ERROR_VIRUS_INFECTED (antivirus) when Windows blocks the wizard.
+    private const int ErrorAccessDeniedByPolicy = 1260;
+    private const int ErrorVirusInfected = 225;
 
-    // The sentence shown when the installer refuses the machine, with the reason in plain words.
     public static string For(MachineRefusal refusal) => refusal switch
     {
         MachineRefusal.UnsupportedArchitecture =>

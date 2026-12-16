@@ -9,7 +9,6 @@ using RECT = Deckle.Core.NativeMethods.RECT;
 
 namespace Deckle.App;
 
-// Where the tray menu lands beside an anchor on the taskbar edge, once the anchor is pushed onto the work area's edge as Windows did on activation, and whether the anchor stays on the icon; on demand only, since it shows a menu on the real desktop and takes the foreground.
 public partial class App
 {
     private const int TrayMenuOpenings = 20;
@@ -117,7 +116,6 @@ public partial class App
 
     private static string Box(RECT r) => $"({r.left},{r.top},{r.right},{r.bottom})";
 
-    // The self-check process does not hold the foreground the shell grants on an icon click; sharing the foreground thread's input state lets SetForegroundWindow succeed.
     private static void ShowWithForeground(TrayMenuHost menu)
     {
         uint current = GetCurrentThreadId();

@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// What a list does with a row once the bin has answered: an item no longer in
-// its folder leaves the list, one still there keeps its row.
 [Trait("Category", "unit")]
 public sealed class RecycleOutcomeTests
 {

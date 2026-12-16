@@ -5,8 +5,6 @@ namespace Deckle.Llm;
 
 public sealed partial class DeckleLlmSource
 {
-    // ── OllamaService ───────────────────────────────────────────────────
-
     [Event(EvtListModelsInvalidJson,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -16,8 +14,6 @@ public sealed partial class DeckleLlmSource
         if (IsEnabled()) WriteEvent(EvtListModelsInvalidJson, ex_type, ex_message);
     }
 
-    // The first 200 characters of Ollama's answer: model names and sizes,
-    // never prompt or completion text.
     [Event(EvtListModelsInvalidJsonDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Pairing ─────────────────────────────────────────────────────────
-
     [Event(EvtPairingStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -47,8 +45,6 @@ public sealed partial class DeckleLightingSource
     }
 
 
-    // error_type stays a literal: 101 (link button not pressed) is the only
-    // bridge error that keeps the poll going; every other one is rejected.
     [Event(EvtPairingWaiting,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

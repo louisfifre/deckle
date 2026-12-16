@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// A language row's default follows the Windows language list, and the toggle
-// the user flips is an override that detection never takes back. That rule is
-// the whole product here — the settings file records decisions, not detections,
-// so a language added in Windows later still reaches the packs nobody touched.
 [Trait("Category", "unit")]
 public class DomainActivationTests
 {
@@ -55,9 +51,6 @@ public class DomainActivationTests
         Assert.True(DomainActivation.IsActive(settings, Pack, Languages("sv")));
     }
 
-    // Two states, one table: refusing a pack and never meeting it outside your
-    // languages describe the same lexicon, so the engine must not rebuild when
-    // one becomes the other.
     [Fact]
     public void EffectiveLexiconKey_MatchesForADeclinedAndAnUndecidedPack()
     {

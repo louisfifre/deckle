@@ -4,25 +4,19 @@ namespace Deckle.Folders;
 
 public enum RenameSkipReason
 {
-    // The file holds no date taken: the rule has nothing to start the name with.
     NoDateTaken,
-    // The name already follows the rule.
     AlreadyNamed,
 }
 
 public enum RenameStatus
 {
     Renamed,
-    // The photo was gone when its turn came.
     Missing,
-    // Something took the new name since the plan was made; nothing moved.
     TargetTaken,
-    // The disk refused; the photo and its sidecars keep their names.
     Failed,
     NotDone,
 }
 
-// Names inside the photo's folder, not paths: a renaming never moves a file.
 public readonly record struct SidecarRename(string From, string To);
 
 public sealed record PlannedRename(PhotoFile Photo, string NewName, IReadOnlyList<SidecarRename> Sidecars);
@@ -36,20 +30,11 @@ public sealed record RenamePlan(IReadOnlyList<PlannedRename> Renames, IReadOnlyL
 
 public sealed record RenameResult(PhotoFile Photo, string NewName, RenameStatus Status);
 
-// Renames photos by the date they were taken (PhotoRenameRule), in two steps
-// like the application of the marks: a plan the person can read, then its
-// execution with one result per photo. Several files in one step (spec,
-// Behaviours, "Sorting photos" 10); nothing changes on the disk before the
-// person has seen the plan and confirmed it.
 public static class PhotoRenamer
 {
-    // The plan with each date read from the photo's own capture data.
     public static RenamePlan Plan(string folder, IEnumerable<PhotoFile> photos) =>
         Plan(folder, photos, p => CaptureDataReader.Read(p.Path).Data.Taken);
 
-    // takenOf gives each photo's date taken, null when the file holds none.
-    // Collisions are resolved against every name in the folder and every name
-    // the plan already gave, sidecars included.
     public static RenamePlan Plan(string folder, IEnumerable<PhotoFile> photos, Func<PhotoFile, DateTime?> takenOf)
     {
         var occupied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -95,11 +80,6 @@ public static class PhotoRenamer
         return new RenamePlan(renames, skipped);
     }
 
-    // Runs the plan in order. A photo moves first, then its sidecars; if a
-    // sidecar cannot follow, what moved is put back, so a photo is never
-    // parted from its darktable edits. A photo's mark and description follow
-    // its new name, and so do its labels and the person's own properties, in
-    // the stores given.
     public static IReadOnlyList<RenameResult> Execute(RenamePlan plan, FileMarkStore? marks, ItemDescriptionStore? descriptions = null,
                                                       IProgress<int>? progress = null, CancellationToken cancel = default,
                                                       ItemPropertyStore? properties = null)

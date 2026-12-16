@@ -2,34 +2,20 @@ using System.Runtime.InteropServices;
 
 namespace Deckle.Audio.Internal;
 
-// The MME device a playback actually ran on, as the log names it. DeviceId is
-// the waveOut index, -1 when even the wave mapper could not say which device it
-// resolves to. The capture names its device by endpoint id instead
-// (CaptureDeviceIdentity).
 internal readonly record struct WaveDeviceIdentity(int DeviceId, string Name, bool IsDefault)
 {
     public const string UnknownName = "unknown";
 
-    // Used when no listener is attached: resolving the name costs driver calls
-    // that only the log needs.
     public static WaveDeviceIdentity Unresolved(int requestedDeviceId)
         => new(requestedDeviceId, UnknownName, requestedDeviceId < 0);
 }
 
-// winmm and kernel32 entry points the playback (SpeakerOutput) needs and that
-// Deckle.Core.NativeMethods does not declare. Kept
-// module-local so the device identity and the native error names stay beside
-// the events that carry them.
 internal static class WaveDeviceInterop
 {
     public const uint WAVE_MAPPER = 0xFFFFFFFF;
 
-    // DRVM_MAPPER (0x2000) + 21, mmddk.h: asks the wave mapper which device it
-    // currently resolves to, the system default device.
     private const uint DRVM_MAPPER_PREFERRED_GET = 0x2015;
 
-    // (HWAVEOUT)WAVE_MAPPER in C zero-extends the UINT, so the mapper handle is
-    // 0x00000000FFFFFFFF on x64, not a sign-extended -1.
     private static readonly System.IntPtr MapperHandle = new(0xFFFFFFFFL);
 
     [DllImport("winmm.dll")]
@@ -52,15 +38,10 @@ internal static class WaveDeviceInterop
         public uint dwSupport;
     }
 
-    // SetLastError so a failed event creation carries its win32_error (the
-    // capture turns it into an HRESULT); the Deckle.Core declaration does not
-    // ask the marshaller to keep it.
     [DllImport("kernel32.dll", EntryPoint = "CreateEventW", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern System.IntPtr CreateEvent(
         System.IntPtr lpEventAttributes, bool bManualReset, bool bInitialState, string? lpName);
 
-    // Playback always goes through the wave mapper, so the identity is the
-    // device the mapper resolves to at the moment of the call.
     public static WaveDeviceIdentity ResolvePlayback()
     {
         if (waveOutMessage(MapperHandle, DRVM_MAPPER_PREFERRED_GET, out uint id, out _) != 0)
@@ -74,8 +55,6 @@ internal static class WaveDeviceInterop
         return new WaveDeviceIdentity((int)id, name, IsDefault: true);
     }
 
-    // Symbolic name of an MMRESULT, mmsystem.h, so a reader of the log does not
-    // need the header to tell "allocated" from "no driver".
     public static string MmsysName(uint err) => err switch
     {
         0  => "MMSYSERR_NOERROR",

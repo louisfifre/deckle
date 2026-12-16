@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// Pins what an app's identity decides: where its data and its logs live, and
-// the name of its resident mutex. AppPaths applies AppRoots to the real root
-// once per process, so the rule is tested here on strings.
 public class AppIdentityTests
 {
     private const string SuiteRoot = @"C:\Users\someone\AppData\Local\Deckle";
@@ -44,8 +41,6 @@ public class AppIdentityTests
         Assert.Equal(3, logs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
-    // The published Deckle's mutex is the name its single-instance guard has
-    // always used; a change would let a new build run beside an old one.
     [Fact]
     [Trait("Category", "regression")]
     public void SuiteApp_KeepsTheResidentMutexNameOfTheDeckleExe()

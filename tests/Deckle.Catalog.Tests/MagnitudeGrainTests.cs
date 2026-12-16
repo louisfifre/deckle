@@ -5,13 +5,9 @@ using Xunit;
 
 namespace Deckle.Catalog.Tests;
 
-// A magnitude control forwards the slider's raw double to the model. Binary
-// arithmetic makes 0.05 + 2 * 0.05 equal 0.15000000000000002, so the grain helper
-// must put every detent on the exact decimal the field shows.
 [Trait("Category", "regression")]
 public class MagnitudeGrainTests
 {
-    // Reaction speed, Exposure, and a whole-number range.
     [Theory]
     [InlineData(0.05, 1.0)]
     [InlineData(-2.0, 2.0)]
@@ -24,12 +20,10 @@ public class MagnitudeGrainTests
 
         for (int k = 0; k <= positions; k++)
         {
-            // The slider's own detent arithmetic, in doubles.
             double raw = minimum + k * step;
 
-            // The expected value is built in decimal, where 0.05 + 2 * 0.05 is exact.
             double exact = (double)((decimal)minimum + k * (decimal)step);
-            double expected = exact == 0 ? 0 : exact; // decimal keeps a sign on zero
+            double expected = exact == 0 ? 0 : exact;
 
             double stored = MagnitudeGrain.Snap(raw, decimals);
 

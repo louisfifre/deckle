@@ -1,13 +1,5 @@
 namespace Deckle.FolderMap;
 
-// Reads the header of a file from its text, without a model, by what its
-// kind of file declares at the top:
-//   Markdown with front matter: name, description, version;
-//   Markdown without: the first "#" heading as name, the first paragraph of
-//     prose after it as description;
-//   PowerShell: .SYNOPSIS (else .DESCRIPTION) of the first <# ... #> block;
-//   other scripts: the comment lines at the top, after a shebang.
-// A file that declares nothing has no header (null).
 internal static class MapHeaderReader
 {
     internal const int MaxDescription = 300;
@@ -68,7 +60,6 @@ internal static class MapHeaderReader
         return Make(name, Truncate(paragraph.Count == 0 ? null : string.Join(' ', paragraph)), null);
     }
 
-    // Not prose: a list item, a quote, a table, a tag, an image or a badge, an import.
     private static bool IsProse(string line) =>
         !(line[0] is '-' or '*' or '+' or '>' or '|' or '<' or '!' or '@' or ':' or '=')
         && !line.StartsWith("[![")
@@ -133,7 +124,6 @@ internal static class MapHeaderReader
     private static MapHeader? Make(string? name, string? description, string? version) =>
         name is null && description is null && version is null ? null : new MapHeader(name, description, version);
 
-    // The first 300 characters, cut at a word, with an ellipsis.
     internal static string? Truncate(string? text)
     {
         if (text is null || text.Length <= MaxDescription) return text;

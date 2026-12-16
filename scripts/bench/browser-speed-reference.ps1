@@ -28,7 +28,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The metrics script, evaluated in the page after each measured load.
 $MetricsScript = @'
 new Promise(function(resolve){
   var nav=performance.getEntriesByType('navigation')[0]||{};
@@ -38,8 +37,6 @@ new Promise(function(resolve){
   setTimeout(function(){resolve(JSON.stringify({status:nav.responseStatus||null,ttfb:nav.responseStart||null,fcp:fcpEntry?fcpEntry.startTime:null,dcl:nav.domContentLoadedEventEnd||null,load:nav.loadEventEnd||null,lcp:lcp,cosmeticSheets:(document.adoptedStyleSheets||[]).filter(function(x){return x.cssRules.length>=400&&x.cssRules[0].cssText.indexOf('display: none !important')>=0;}).length}));},100);
 })
 '@
-
-# ---------- WebSocket helpers ----------
 
 function Connect-Socket {
     param([string]$Url, [int]$TimeoutMs = 5000)
@@ -62,8 +59,6 @@ function Connect-Socket {
     }
 }
 
-# Receive one whole JSON message (all frames); $null when nothing came within the time.
-# The receive task is kept pending on a timeout, so the socket stays usable.
 function Receive-Json {
     param($Conn, [int]$TimeoutMs)
     $deadline = [Diagnostics.Stopwatch]::StartNew()
@@ -75,7 +70,6 @@ function Receive-Json {
         $left = [Math]::Max(0, $TimeoutMs - [int]$deadline.ElapsedMilliseconds)
         if (-not $Conn.Pending.Wait($left)) {
             if ($stream.Length -gt 0) {
-                # Rare: a message is half read. Keep waiting for the rest.
                 if ($deadline.ElapsedMilliseconds -lt $TimeoutMs + 5000) { continue }
             }
             return $null
@@ -93,13 +87,11 @@ function Receive-Json {
     return ($text | ConvertFrom-Json -Depth 50)
 }
 
-# Store an event message with the time it was read.
 function Add-EventMessage {
     param($Conn, $Msg)
     $Conn.Events.Add([pscustomobject]@{ Method = $Msg.method; Ts = [Diagnostics.Stopwatch]::GetTimestamp(); Msg = $Msg })
 }
 
-# Send a command and wait for its reply; events met on the way are kept.
 function Send-Command {
     param($Conn, [string]$Method, $Params = @{}, [int]$TimeoutMs = 30000, [string]$Dialect = 'cdp')
     $Conn.NextId++
@@ -128,7 +120,6 @@ function Send-Command {
     }
 }
 
-# Wait for an event by method name (buffered ones count); returns its timestamp.
 function Wait-EventMessage {
     param($Conn, [string]$Method, [int]$TimeoutMs)
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -159,8 +150,6 @@ function Round1 {
     if ($null -eq $Value) { return $null }
     return [Math]::Round([double]$Value, 1)
 }
-
-# ---------- Finding the browsers ----------
 
 function Find-Edge {
     $core = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Microsoft\EdgeCore\*\msedge.exe" -ErrorAction SilentlyContinue |
@@ -196,8 +185,6 @@ function Find-Zen {
     }
     return $exe
 }
-
-# ---------- One load in each protocol ----------
 
 function ConvertTo-Metrics {
     param([string]$Text, $Row)
@@ -260,8 +247,6 @@ function Measure-ZenLoad {
     ConvertTo-Metrics -Text $reply.result.result.value -Row $Row
     $Row['ok'] = $true
 }
-
-# ---------- One browser, one launch ----------
 
 function Invoke-BrowserRun {
     param([string]$Name, [string]$Exe, [string[]]$Pages, [string]$OutFile)
@@ -347,8 +332,6 @@ function Invoke-BrowserRun {
         }
     }
 }
-
-# ---------- Main ----------
 
 $pages = @(Get-Content -LiteralPath $PagesFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 if ($pages.Count -eq 0) { throw "No page in $PagesFile" }

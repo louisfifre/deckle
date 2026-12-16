@@ -10,20 +10,6 @@ using System.Collections.Concurrent;
 
 namespace Deckle.App;
 
-// Host bridge for the paragraph-retaille interaction. Business state lives in
-// Deckle.Llm.Rewrite and the offer window in Deckle.Llm.Rewrite.Views; this
-// file wires the process-shared Raw Input
-// stream to that surface through a keystroke state machine (OnParagraphKey:
-// text and Backspace grow the draft, Shift+Enter closes it and requests an
-// offer, any other key, click or focus change invalidates it, and a surface
-// where paragraph correction does not act drops it). It also probes the
-// focused surface and restores the captured target before an accepted offer
-// is injected.
-//
-// The host is held only while paragraph correction is on and Ollama holds the
-// pinned model on this PC (ReconcileParagraphRewrite). It is Autocorrect that
-// decides when it acts (ParagraphCorrectionGate): the Rewriting switch is not
-// read here.
 public partial class App
 {
     private ParagraphDraft? _paragraphDraft;
@@ -40,21 +26,13 @@ public partial class App
     private volatile bool _paragraphOfferVisible;
     private bool _paragraphRewriteStarted;
 
-    // Without the Autocorrect module there is no switch to read, and paragraph
-    // correction is off.
     private bool _paragraphAutocorrectPresent;
 
-    // Paragraph rewriting needs the local Ollama and the pinned model on this
-    // PC (ParagraphRewriteAvailabilityMonitor). The shared keyboard and mouse
-    // host is held only while that is true and paragraph correction is switched on;
-    // everything else on this file is built once and sleeps in between.
     private Microsoft.UI.Dispatching.DispatcherQueue? _paragraphUi;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _paragraphProbeRetry;
     private string? _paragraphProbedProvider;
     private bool _paragraphHostFailureReported;
 
-    // A PC where Ollama starts after Deckle, or where it is installed later,
-    // finds the feature without a restart; an available PC is not polled.
     private static readonly TimeSpan ParagraphProbeRetryInterval = TimeSpan.FromSeconds(30);
 
     private void InitializeParagraphRewrite()
@@ -81,8 +59,6 @@ public partial class App
         _paragraphProbeRetry.Interval = ParagraphProbeRetryInterval;
         _paragraphProbeRetry.Tick += OnParagraphProbeRetry;
 
-        // The provider's address (Rewriting) and the two switches (Autocorrect)
-        // both change what the reconcile decides.
         LlmSettingsService.Instance.Changed += OnParagraphSettingsChanged;
         if (_paragraphAutocorrectPresent)
             AutocorrectSettingsService.Instance.Changed += OnParagraphSettingsChanged;
@@ -91,8 +67,6 @@ public partial class App
         ReconcileParagraphRewrite();
     }
 
-    // Both notifications arrive on any thread; the reconcile runs on the UI
-    // thread, where the host and the offer window are handled.
     private void OnParagraphSettingsChanged() =>
         _paragraphUi?.TryEnqueueOrLog(ReconcileParagraphRewrite, "REWRITE", "paragraph rewrite settings");
 
@@ -102,20 +76,13 @@ public partial class App
     private void OnParagraphProbeRetry(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args) =>
         ProbeParagraphAvailability();
 
-    // Start and Stop of the host are paired through _paragraphRewriteStarted,
-    // so a reconcile that changes nothing costs nothing.
     private void ReconcileParagraphRewrite()
     {
         if (_paragraphRewriteCoordinator is null) return;
 
-        // Wanted: the person's side of the gate, whatever the PC can serve; a
-        // PC that cannot is probed and retried, one that is not wanted asks
-        // nothing.
         bool enabled = ParagraphCorrectionAllowed(surface: null, ollamaAvailable: true);
         ParagraphRewriteAvailabilityMonitor monitor = ParagraphRewriteAvailabilityMonitor.Instance;
 
-        // The answer is stale when the provider's address changed or nothing
-        // has been asked yet (null); a switched-off module asks nothing.
         string provider = ParagraphProviderKey();
         if (enabled && provider != _paragraphProbedProvider)
             ProbeParagraphAvailability();
@@ -131,9 +98,6 @@ public partial class App
         else if (!retrying && _paragraphProbeRetry!.IsRunning) _paragraphProbeRetry.Stop();
     }
 
-    // The one question every gate asks, answered by Autocorrect's gate: the
-    // Autocorrect settings, the focused surface (null at the host level) and
-    // what the PC can serve.
     private bool ParagraphCorrectionAllowed(FocusedSurface? surface, bool ollamaAvailable) =>
         _paragraphAutocorrectPresent
         && ParagraphCorrectionGate.IsActive(
@@ -149,8 +113,6 @@ public partial class App
         return provider is null ? "" : provider.Endpoint;
     }
 
-    // The probe is an HTTP call on the loopback: it runs off the UI thread and
-    // answers through the monitor's Changed event.
     private void ProbeParagraphAvailability()
     {
         _paragraphProbedProvider = ParagraphProviderKey();
@@ -167,8 +129,6 @@ public partial class App
         _keyboardMouseHost.DrainRequested += OnParagraphDrainRequested;
         if (!_keyboardMouseHost.Start())
         {
-            // Every later reconcile tries again; the log names it once until
-            // a start succeeds.
             DetachParagraphHandlers();
             if (!_paragraphHostFailureReported)
             {
@@ -216,9 +176,6 @@ public partial class App
         Keystroke? stroke = _paragraphKeyDecoder.Decode(e);
         if (stroke is null) return;
 
-        // Once the user explicitly enters the inset, its native controls own
-        // Tab, Enter, and Escape. The global observer must not interpret those
-        // keys as edits in the target paragraph.
         if (_paragraphOfferVisible
             && _paragraphRewriteWindow is not null
             && NativeMethods.GetForegroundWindow() == _paragraphRewriteWindow.Hwnd)
@@ -306,8 +263,6 @@ public partial class App
 
         window.DispatcherQueue.TryEnqueueOrLog(() =>
         {
-            // The offer is a gate too: the switch, the app or the model may
-            // have changed while the model was answering.
             if (_paragraphRewriteCoordinator?.IsCurrent(offer.Revision) != true
                 || !ParagraphCorrectionAllowed(_paragraphSurface, ParagraphOllamaAvailable())
                 || _paragraphTargetHwnd == IntPtr.Zero
@@ -338,10 +293,6 @@ public partial class App
 
         if (target == IntPtr.Zero || _paragraphInjector is null) return;
 
-        // The offer window still owns the foreground here. That makes this a
-        // user-authorized activation transfer and, critically, keeps the focus
-        // event caused by hiding the offer from invalidating the revision before
-        // the replacement has been attempted.
         if (!NativeMethods.SetForegroundWindow(target)
             || NativeMethods.GetForegroundWindow() != target)
             return;

@@ -1,8 +1,5 @@
 namespace Deckle.Folders;
 
-// The running totals of one scan, written by every worker and read by the view
-// at its own pace. Each counter is one interlocked add; reading them takes no
-// lock, so a view may poll as often as it draws.
 internal sealed class ScanCounters
 {
     private long _files;

@@ -1,9 +1,5 @@
 namespace Deckle.Anytype;
 
-// What the guard proved about the fixed endpoint right now. Only Trusted lets a
-// request go out; the other two both refuse, but they tell the person different
-// things: NotListening is a backend that is not serving yet (nothing untrusted
-// is there), Untrusted is something that must not receive the bearer.
 internal enum BackendEndpointVerdict
 {
     Trusted,
@@ -16,9 +12,6 @@ internal interface IBackendEndpointTrust
     BackendEndpointVerdict Inspect();
 }
 
-// Re-proves the identity boundary immediately before a credentialed REST call.
-// Supervision establishes liveness over time; this guard prevents a process
-// that later takes the fixed port from receiving Deckle's Anytype bearer.
 internal sealed class BackendEndpointTrust(
     IBackendProviderCatalog provider,
     IBackendProcessHost processes,
@@ -41,10 +34,6 @@ internal sealed class BackendEndpointTrust(
     {
         BackendListenerSnapshot snapshot = listener.Inspect();
 
-        // Only an unbound port reads as "nothing listens". An unreadable table
-        // or several owners prove nothing about who holds the port, so they
-        // stay refused as Untrusted: the bearer goes out on a proof, never on
-        // a guess.
         if (snapshot.State == BackendListenerState.Unbound)
             return BackendEndpointVerdict.NotListening;
         if (snapshot.State != BackendListenerState.Owned)

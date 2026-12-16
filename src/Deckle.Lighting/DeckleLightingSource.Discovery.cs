@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Discovery ───────────────────────────────────────────────────────
-
     [Event(EvtDiscoveryStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,

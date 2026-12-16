@@ -5,21 +5,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// One analysis of a place: the size of every folder beneath it and its heaviest
-// files. It starts at once on the thread pool; the view polls Progress and
-// Snapshot() while it runs, awaits Completion for the final report, and stops
-// it with Cancel. Running the analysis again (F5, 12.21) is a new scan: a scan
-// never restarts, so a report in hand never changes under the view.
-//
-// How it reads. A queue of folders and a few workers: each worker takes a
-// folder, reads its entries once (FolderReader), queues its sub-folders and
-// goes on. A folder completes when its last sub-folder does, which adds its
-// total to its parent (SizeNode), so no worker ever waits on another. Workers
-// = 1 reads the same way in one thread.
-//
-// Errors. A folder that cannot be read is counted and the scan goes on; only a
-// place that cannot be opened at all, or an exception nobody expected, fails
-// the scan. Cancelling keeps what was measured.
 public sealed class SizeScan
 {
     private static long s_lastId;
@@ -68,8 +53,6 @@ public sealed class SizeScan
         try { _cancel.Cancel(); } catch (ObjectDisposedException) { }
     }
 
-    // What is measured so far, for the list while the scan runs (12.23): a
-    // sub-folder not measured yet has no size.
     public SizeReport Snapshot() =>
         new(Place, _root, State, _placeFailure, _finishedAt, _clock.Elapsed);
 
@@ -84,8 +67,6 @@ public sealed class SizeScan
         }
         catch (Exception ex)
         {
-            // An exception the design did not plan for: the view shows the
-            // analysis as failed, the log says what threw.
             DeckleFoldersSource.Log.SizeScanFailed(_id, ex.GetType().Name);
             outcome = SizeScanState.Failed;
         }
@@ -146,8 +127,6 @@ public sealed class SizeScan
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            // Fail the whole scan rather than leave a folder that never
-            // completes and a view waiting on it.
             _rootDone.TrySetException(ex);
         }
     }
@@ -174,7 +153,6 @@ public sealed class SizeScan
         Release(node);
     }
 
-    // Climbs from a node as far as each release completes a folder.
     private void Release(SizeNode node)
     {
         SizeNode? current = node;

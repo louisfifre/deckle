@@ -69,11 +69,11 @@ public sealed class KeyValuesReaderTests
     }
 
     [Theory]
-    [InlineData("\"root\" { \"a\" \"1\"", 1)]       // block never closed
-    [InlineData("\"a\" \"1\"\n}", 2)]               // stray closing brace
-    [InlineData("\"a\"", 1)]                        // key without a value
-    [InlineData("\"a\"\n\"unterminated", 2)]        // string never closed
-    [InlineData("{ \"a\" \"1\" }", 1)]              // block without a key
+    [InlineData("\"root\" { \"a\" \"1\"", 1)]
+    [InlineData("\"a\" \"1\"\n}", 2)]
+    [InlineData("\"a\"", 1)]
+    [InlineData("\"a\"\n\"unterminated", 2)]
+    [InlineData("{ \"a\" \"1\" }", 1)]
     public void MalformedTextThrowsWithTheLineNumber(string text, int line)
     {
         var error = Assert.Throws<FormatException>(() => KeyValuesReader.Parse(text));

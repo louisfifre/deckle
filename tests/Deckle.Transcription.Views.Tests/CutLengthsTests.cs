@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Views.Tests;
 
-// The two cut lengths of Dictation > General, shown in seconds over settings
-// kept in milliseconds, read from and written to the transcription settings of
-// the isolated data root.
 [Trait("Category", "integration")]
 public sealed class CutLengthsTests : IDisposable
 {

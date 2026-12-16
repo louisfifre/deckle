@@ -9,24 +9,6 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The comfort part of the Browser self-check: the history's suggestions, find in
-// page, the usual shortcuts and the media card, on local pages only (the virtual
-// host browser.test mapped to the walk's pages folder, so nothing leaves the
-// machine). Each gesture is a step with its duration, in measures.txt and in the
-// history line of the run (WalkMeasures), as the gestures walk does.
-//
-// How each is pressed: a button through its UI Automation peer (the find bar's
-// previous, next and close; the media card's play/pause, mute, close and title);
-// a text box by its text (the address field, the find box), which makes the
-// suggestions and the search as typing does. Not pressed through the control:
-//   - Ctrl+F, and every other shortcut: the window is shown with WS_EX_NOACTIVATE
-//     and never takes the keyboard, and a key sent to the system would reach what the
-//     maintainer is typing into. The walk runs the command a shortcut runs
-//     ("via handler") and says so; no key is pressed.
-//   - a line of the address field's list, when the line offers no invoke: the
-//     field's own handler is run with the suggestion (the walk says which).
-//   - the audio's first start, which a page needs a gesture for: a script run
-//     through the DevTools protocol with userGesture, the way a click would count.
 internal static class ComfortWalk
 {
     private const string Host = "browser.test";
@@ -77,11 +59,6 @@ internal static class ComfortWalk
         + "<script>if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Walk tone', artist: 'Deckle' });</script>"
         + "</body></html>";
 
-    // A page with a playlist: a video that plays the tone, a media session with
-    // next and previous handlers that count their calls. The page replaces
-    // requestPictureInPicture by a counter that resolves: the walk must never open a
-    // real picture-in-picture window, which would show on the screen outside the
-    // off-screen window. The real window is left to Louis's trial.
     private const string PlaylistPage =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Playlist page</title></head>"
         + "<body style=\"margin:0;background:#1e5631;color:#fff;font-family:Segoe UI,sans-serif\">"
@@ -96,11 +73,6 @@ internal static class ComfortWalk
         + "}</script>"
         + "</body></html>";
 
-    // A page with a video that has a picture and a sound, from a canvas and a
-    // WebAudio oscillator (a file with a video track cannot be written here): the
-    // one page of the walk whose requestPictureInPicture is the engine's own, so
-    // the real window opens, and closes again before the step ends. The sound is
-    // about -54 dBFS, and the walk starts it muted.
     private const string VideoPage =
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Video page</title></head>"
         + "<body style=\"margin:0;background:#7b241c;color:#fff;font-family:Segoe UI,sans-serif\">"
@@ -118,14 +90,8 @@ internal static class ComfortWalk
         + " await v.play(); };"
         + "</script></body></html>";
 
-    // The tone's amplitude, of 32767: about -61 dBFS, as in PinnedReturnWalk. Each
-    // page that plays it is muted at its web view before it starts, so nothing
-    // reaches the maintainer's speakers; the amplitude keeps a slip of the mute
-    // inaudible, yet above Chromium's silence threshold, so the page still counts
-    // as playing and the media card shows.
     private const int ToneAmplitude = 30;
 
-    // A tone in a WAV file: 16-bit mono, 6 seconds, generated here.
     private static byte[] Tone()
     {
         const int rate = 22050, seconds = 6;
@@ -244,7 +210,6 @@ internal static class ComfortWalk
         browser.SetPaneOpen(true);
         await Task.Delay(400);
 
-        // ── History: three local pages visited, then the suggestions ─────
         Guid home = browser.Session.SelectedId ?? Guid.Empty;
         var visited = new List<Guid>();
         foreach ((string file, _) in Pages)
@@ -281,7 +246,6 @@ internal static class ComfortWalk
             await WaitUntil(() => browser.ShownTitleForReview == "Comfort page two", "the chosen page's title");
         });
 
-        // ── Shortcuts, as their commands run ─────────────────────────────
         await Gesture("shortcut-reopen-closed-tab", async s =>
         {
             s.Via = "handler (no key is pressed: the window never takes the keyboard)";
@@ -348,9 +312,6 @@ internal static class ComfortWalk
             await WaitUntil(() => !browser.DownloadsFlyoutOpenForReview, "the downloads flyout closed");
         });
 
-        // Ctrl+H: two pages of the local server are visited, the shortcut opens the history flyout and
-        // its lines are read: the most recent page is the first line, under the heading of today. Escape
-        // (the handler's own close, as the walk presses no key) closes it. Titles of the walk's own pages only.
         await Gesture("shortcut-show-history", async s =>
         {
             s.Via = "handler (no key is pressed: the window never takes the keyboard)";
@@ -360,7 +321,6 @@ internal static class ComfortWalk
             await Task.Delay(300);
             Guid second = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[1].File}"));
             await WaitUntil(() => browser.ShownTitleForReview == Pages[1].Title, "the second page's title");
-            // The title can arrive before the navigation completes, which is when the visit is recorded.
             await WaitUntil(() => browser.NewestHistoryTitleForReview == Pages[1].Title, "the second page recorded as the newest visit");
             s.Mark();
             browser.ShowHistoryForReview();
@@ -380,10 +340,6 @@ internal static class ComfortWalk
             await browser.SelectAsync(before);
         });
 
-        // Ctrl+D and Ctrl+Shift+O: a page of the local server is kept, the confirmation says so (and says
-        // "Already" the second time), the name is renamed from it, the bookmarks flyout shows the line, renames it
-        // through the line's path, removes it and says the list is empty. The file is read back from disk, empty.
-        // Handlers' own paths, no key is pressed; titles of the walk's own page only.
         await Gesture("shortcut-bookmarks", async s =>
         {
             s.Via = "handler (no key is pressed: the window never takes the keyboard)";
@@ -427,8 +383,6 @@ internal static class ComfortWalk
             await browser.SelectAsync(before);
         });
 
-        // Ctrl+Shift+C: the shown page's whole address reaches the clipboard seam
-        // (the walk's recorder, never the real clipboard); counts and booleans only.
         {
             var shownUri = new Uri($"{Origin}/{Pages[0].File}");
             await browser.OpenTabAsync(shownUri);
@@ -443,10 +397,6 @@ internal static class ComfortWalk
             if (!(copied && matches)) failures.Add("Ctrl+Shift+C did not copy the shown page's whole address");
         }
 
-        // ── D5.4, as data: every way a tab is closed here can be undone ───
-        // Each way closes a tab on a known page, then the shortcut that opens the closed
-        // tab again runs; it holds when the tab is back, showing its page. A way that
-        // cannot be pressed (no close button, no menu entry) is false, not skipped.
         async Task<(bool Closed, bool Back)> CloseThenReopen(Func<Guid, Task<bool>> close)
         {
             Guid extra = await browser.OpenTabAsync(new Uri($"{Origin}/{Pages[2].File}"));
@@ -465,7 +415,6 @@ internal static class ComfortWalk
 
         Undone("d5.4-close-button-undone", await CloseThenReopen(async id =>
         {
-            // The line's container and its button are realized on a later layout pass: pressed again until there.
             bool pressed = false;
             await Until(() => pressed = browser.ClickCloseButtonOfTabForReview(id), 5000);
             return pressed;
@@ -477,16 +426,8 @@ internal static class ComfortWalk
         }));
         Undone("d5.4-middle-click-undone", await CloseThenReopen(id => Task.FromResult(browser.MiddleClickTabForReview(id))));
 
-        // The other controls that destroy something, found by reading the views (a "Remove"
-        // beside each stored site permission in the site settings flyout, BrowserWindow.Security):
-        // told here as a count; the manager decides what it means.
         WalkChecks.Write(context.OutputFolder, "d5.4-other-destroying-controls", true, "found=1");
 
-        // ── D9.3, the part seen without real keys: Edge's standard shortcuts the table lacks ──
-        // A measure, not a gate: each name is mapped to the gesture Edge gives it and the
-        // command of the table that should run it (null: the table has no such command at
-        // all). It is missing when the table does not map that gesture to that command.
-        // (A tab by number is Ctrl+1..8 in Edge, Ctrl+1 stands for it; Ctrl+= and Ctrl+- zoom.)
         (string Name, KeyGesture Gesture, ShortcutCommand? Command)[] edge =
         [
             ("NewTab", new KeyGesture("T", Ctrl: true), ShortcutCommand.NewTab),
@@ -503,10 +444,8 @@ internal static class ComfortWalk
             ("ZoomIn", new KeyGesture("Add", Ctrl: true), null),
             ("ZoomOut", new KeyGesture("Subtract", Ctrl: true), null),
             ("ZoomReset", new KeyGesture("Number0", Ctrl: true), null),
-            // Edge documents F6 as "switch focus to next pane"; from the page the next pane is the address field.
             ("F6", new KeyGesture("F6"), ShortcutCommand.NextPane),
         ];
-        // The zoom keys are the engine's own (ZoomKeys, EngineZoomKeys), not the table's.
         var engineZoom = new Dictionary<string, int> { ["Add"] = 0x6B, ["Subtract"] = 0x6D, ["Number0"] = 0x30 };
         bool Present((string Name, KeyGesture Gesture, ShortcutCommand? Command) e) => e.Command is null
             ? engineZoom.TryGetValue(e.Gesture.Key, out int vk) && ZoomKeys.IsZoomChord(vk, e.Gesture.Ctrl, e.Gesture.Alt)
@@ -520,9 +459,6 @@ internal static class ComfortWalk
         await browser.SelectAsync(home);
         await Task.Delay(300);
 
-        // ── D9.3: F6 and Shift+F6 move the focus between the panes ──
-        // From the page: the address field, the tab list, the page again; Shift+F6 from the page goes to the
-        // tab list. The command is run by the handler (no key is pressed); the detail tells where the focus was.
         {
             async Task<string> Step(ShortcutCommand? run, string expected)
             {
@@ -541,8 +477,6 @@ internal static class ComfortWalk
                 $"from the page, F6 put the focus in: {first}, then {second}, then {third}; Shift+F6 from the page: {back} (start: {start})");
             browser.FocusPageForReview();
 
-            // The same from the page by the key: F6 posted to the engine's input window, as a pressed key reaches it.
-            // One step only (the address field): the tab list would mean the key ran twice.
             async Task<string> Pressed(bool shift)
             {
                 browser.FocusPageForReview();
@@ -563,10 +497,6 @@ internal static class ComfortWalk
             browser.FocusPageForReview();
         }
 
-        // ── The zoom keys ────────────────────────────────────────────────
-        // Ctrl+Plus, Ctrl+Minus and Ctrl+0 with the page focused: the keys are posted to the engine's input
-        // window with Ctrl held in the thread's key state (EngineKeys), the path a pressed key takes from there.
-        // The step is compared with the one a Ctrl+wheel notch gives, the engine's own.
         await Gesture("zoom-keys", async s =>
         {
             s.Via = "the keys posted to the engine's input window (no key of the keyboard is pressed)";
@@ -603,7 +533,6 @@ internal static class ComfortWalk
             Check(browser.EngineShortcutsOnForReview == false, "the engine's shortcuts stayed on");
         });
 
-        // ── Find in page ─────────────────────────────────────────────────
         browser.SetPaneOpen(false);
         await Task.Delay(500);
         browser.SetPaneOpen(true);
@@ -654,15 +583,12 @@ internal static class ComfortWalk
             await WaitUntil(() => !browser.FindBarShownForReview, "the bar hidden");
         });
 
-        // Typing while no field of the page has the focus opens the search with
-        // what was typed; typing in a field of the page stays the page's.
         await Gesture("find-by-typing", async s =>
         {
             s.Via = "a character posted to the engine's input window (no key of the keyboard is pressed)";
             browser.FocusPageForReview();
             await Task.Delay(300);
             s.Mark();
-            // k is in the page once ("haystack"); the last search, "needle", three times.
             Check(EngineKeys.Type('k'), "the page's input window is not focused");
             await WaitUntil(() => browser.FindBarShownForReview, "the find bar opened by typing");
             Check(browser.FindTextForReview == "k", $"the find box holds \"{browser.FindTextForReview}\", not the typed k");
@@ -738,7 +664,6 @@ internal static class ComfortWalk
         await browser.SelectAsync(home);
         await Task.Delay(300);
 
-        // ── The media card ───────────────────────────────────────────────
         browser.SetPaneOpen(false);
         await Task.Delay(500);
         browser.SetPaneOpen(true);
@@ -746,14 +671,12 @@ internal static class ComfortWalk
         await Note($"panel open before the media card: {browser.PaneOpenForReview} (narrow state {browser.PaneOverPageForReview})");
         Guid audio = await browser.OpenTabAsync(new Uri($"{Origin}/audio.html"));
         await Task.Delay(300);
-        // Muted before the sound starts: no walk reaches the speakers.
         if (!browser.SetMutedForReview(audio, true)) failures.Add("the audio page has no web view to mute");
         await browser.ExecuteScriptAsync("document.getElementById('a').play(); 0");
         bool shown = await Until(() => browser.MediaCardShownForReview, 4000);
         string startedBy = "ExecuteScriptAsync";
         if (!shown)
         {
-            // A page may not start sound on its own: the start is made a gesture's (DevTools protocol, userGesture).
             await browser.CallDevToolsForReviewAsync("Runtime.evaluate",
                 "{\"expression\":\"document.getElementById('a').play()\",\"userGesture\":true,\"awaitPromise\":true}");
             startedBy = "a DevTools Runtime.evaluate with userGesture (ExecuteScriptAsync alone started no sound)";
@@ -769,8 +692,6 @@ internal static class ComfortWalk
             await Note($"media: the card is {browser.MediaCardHeightForReview} px high");
             if (browser.MediaTitleForReview != "Walk tone") failures.Add($"the media card's title read \"{browser.MediaTitleForReview}\"");
 
-            // D5.7, as data: what the card says of what plays and of the tab it plays in. The
-            // card is read as it stands (every TextBlock of it); it is not changed to pass.
             WalkChecks.Write(context.OutputFolder, "d5.7-card-shows-what-plays", browser.MediaTitleForReview == "Walk tone",
                 $"titleRead={browser.MediaTitleForReview == "Walk tone"}");
             IReadOnlyList<string> cardTexts = browser.MediaCardTextsForReview;
@@ -812,8 +733,6 @@ internal static class ComfortWalk
             });
             WalkChecks.Write(context.OutputFolder, "d5.7-play-pause-acts-on-tab", pausePressed && audioPausedByCard,
                 $"pressed={pausePressed}; audioPaused={audioPausedByCard}");
-            // Paused from the card, the card stays; its reads must not keep the
-            // stall watch awake: at rest, nothing ticks.
             var pausedRest = Stopwatch.StartNew();
             bool restsPaused = await Until(() => !browser.StallWatchRunningForReview, 12000);
             await Note($"media: paused from the card, the stall watch rests: {(restsPaused ? "pass" : "FAIL")} (waited {pausedRest.ElapsedMilliseconds} ms)");
@@ -826,9 +745,6 @@ internal static class ComfortWalk
                 Check(browser.ClickMediaPlayPauseForReview(), "the play/pause button offered no invoke");
                 await WaitUntil(() => !browser.MediaPausedForReview, "the card reading playing");
             });
-            // The page is muted from its start (above), so the button is pressed
-            // to unmute it, then to mute it again: both ways are checked, and the
-            // page ends muted.
             await Gesture("media-mute", async s =>
             {
                 Check(browser.MediaMutedForReview, "the page was not muted before the gesture");
@@ -877,7 +793,6 @@ internal static class ComfortWalk
         await browser.SelectAsync(home);
         await Task.Delay(300);
 
-        // ── The media card on a page with a playlist ─────────────────────
         Guid playlist = await browser.OpenTabAsync(new Uri($"{Origin}/playlist.html"));
         await Task.Delay(300);
         if (!browser.SetMutedForReview(playlist, true)) failures.Add("the playlist page has no web view to mute");
@@ -1081,7 +996,6 @@ internal static class ComfortWalk
         await browser.SelectAsync(home);
         await Task.Delay(300);
 
-        // ── A video that plays goes on in picture-in-picture when its tab is left ──
         Guid video = await browser.OpenTabAsync(new Uri($"{Origin}/video.html"));
         await Task.Delay(300);
         if (!browser.SetMutedForReview(video, true)) failures.Add("the video page has no web view to mute");
@@ -1109,7 +1023,6 @@ internal static class ComfortWalk
 
             await Gesture("media-leaving-a-playing-video-enters-picture-in-picture", async s =>
             {
-                // The sound is the video's own, at about -54 dBFS: unmuted for this step only.
                 Check(browser.SetMutedForReview(video, false), "the video page has no web view to unmute");
                 s.Mark();
                 await browser.SelectAsync(home);
@@ -1238,11 +1151,6 @@ internal static class ComfortWalk
         }
     }
 
-    // The first thing the media card's source was tried against: whether Windows
-    // lists a media session for the tone the page plays (the global transport
-    // controls the volume flyout and the media keys use). Only whether one carries the
-    // tone's title, and how many sessions there are, are noted: what the other
-    // sessions play is the maintainer's and is not read.
     private static async Task SessionProbe(Func<string, Task> note)
     {
         try

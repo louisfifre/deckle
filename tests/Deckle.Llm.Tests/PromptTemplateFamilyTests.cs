@@ -2,9 +2,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// What each local model family is sent in Ollama's raw mode, and which tokens
-// stop it. A wrong template does not fail loudly: the model answers badly or
-// never stops, and the rewrite the user reads is garbage.
 [Trait("Category", "unit")]
 public sealed class PromptTemplateFamilyTests
 {

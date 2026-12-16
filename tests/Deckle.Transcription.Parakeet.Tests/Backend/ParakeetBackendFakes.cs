@@ -7,8 +7,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Backend;
 
-// The Deckle-Parakeet provider is process-wide and the tests listen to it, so the tests that
-// run the backend do not run in parallel with each other.
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class ParakeetBackendCollection
 {
@@ -24,7 +22,6 @@ internal sealed class FakeHost : ITranscriptionEngineHost
     public string ResolveModelsDirectory() => Path.GetTempPath();
 }
 
-// Vocabulary: 0 <unk> (silent), 1 "hello", 2 "world", 3 ".", 4 blank.
 internal static class FakeVocabulary
 {
     public const int Hello = 1, World = 2, Period = 3, Blank = 4, Unknown = 0;
@@ -33,7 +30,6 @@ internal static class FakeVocabulary
         ["<unk> 0", "▁hello 1", "▁world 2", ". 3", "<blk> 4"]);
 }
 
-// One frame per 80 ms (1280 samples); frame[0] carries its own index so the joint can read it.
 internal sealed class FakeEncoder : IParakeetEncoder
 {
     public int Calls { get; private set; }
@@ -50,7 +46,6 @@ internal sealed class FakeEncoder : IParakeetEncoder
     }
 }
 
-// Emits Script[t] on frame t (blank after the script), always jumping one frame.
 internal sealed class FakeJoint : ITdtJoint
 {
     public required int[] Script { get; init; }

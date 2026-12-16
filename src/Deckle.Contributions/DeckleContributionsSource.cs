@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Contributions;
 
-// Covers a composition's registration, the start hooks of its contributions
-// and the opens the host refused. A window's creation, placement and load
-// are reported by the executable's own provider and DeckleWindowingSource.
 [EventSource(Name = "Deckle-Contributions")]
 public sealed class DeckleContributionsSource : DeckleEventSource
 {
@@ -18,7 +15,6 @@ public sealed class DeckleContributionsSource : DeckleEventSource
     public const int EvtWindowNotOpened        = 3;
     public const int EvtComposeFailed          = 4;
 
-    // One line per contribution at every start, so it stays detail.
     [Event(EvtContributionRegistered,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -28,7 +24,6 @@ public sealed class DeckleContributionsSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtContributionRegistered, id, windows, walks);
     }
 
-    // The composition stops here: the exception follows and ends the start.
     [Event(EvtRegistrationRefused,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -39,8 +34,6 @@ public sealed class DeckleContributionsSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRegistrationRefused, id, reason);
     }
 
-    // Work that does not happen says why, tagged like a start. reason is a
-    // value of WindowRefusals.
     [Event(EvtWindowNotOpened,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -51,7 +44,6 @@ public sealed class DeckleContributionsSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWindowNotOpened, window, reason);
     }
 
-    // The contribution runs without the hooks it asked for; the host starts.
     [Event(EvtComposeFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

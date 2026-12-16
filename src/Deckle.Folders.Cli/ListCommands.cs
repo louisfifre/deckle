@@ -2,11 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Folders.Cli;
 
-// list --folder <folder> [--properties a,b]: the items of a folder, folders
-// first then files in the order of the file tool (FolderListing), each with the
-// properties the screen can show for it: type, size, date (modified), mark,
-// tags, description and the properties of the person's own. The name is always
-// there. Without --properties every property the screen offers is given.
 internal static class ListCommands
 {
     public static object Run(CommandContext context)
@@ -39,7 +34,6 @@ internal static class ListCommands
 
     private static bool IsStored(string id) => id is not (ViewPropertyId.Modified or ViewPropertyId.Type or ViewPropertyId.Size);
 
-    // The ids asked for, once each, the screen's offered ones when none were.
     private static string[] Chosen(ItemPropertyStore store, string? asked)
     {
         if (asked is null) return [.. ViewProperties.Offered(store)];

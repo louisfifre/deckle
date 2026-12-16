@@ -2,7 +2,6 @@ using System.Text;
 
 namespace Deckle.Folders.Cli;
 
-// The plain English usage --help prints.
 internal static class HelpText
 {
     public static string Overview()

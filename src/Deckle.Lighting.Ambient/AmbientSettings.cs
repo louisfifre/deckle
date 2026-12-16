@@ -1,199 +1,53 @@
 namespace Deckle.Lighting.Ambient;
 
-// Container POCO grouping every Ambient-Light-scoped section under a
-// single node persisted at <UserDataRoot>/modules/ambient/settings.json.
-// Each module owns its own settings POCO; the consumer code reads from
-// AmbientSettingsService.Instance.Current.
-//
-// Hue bridge coordinates stored here are the Ambient user's selected
-// target: bridge IP / id, the application username, and the last
-// selected Entertainment area. The Entertainment v2 DTLS pre-shared key
-// (clientkey) is intentionally not stored in this JSON file; the Hue
-// driver persists it in Deckle.Security's DPAPI-backed vault.
 public sealed class AmbientSettings
 {
-    // Master toggle for the Ambient Light module. When false, the
-    // AmbientEngine never starts — no screen capture, no Hue traffic.
     public bool Enabled { get; set; } = false;
-
-    // ── Hue bridge persistence ─────────────────────────────────────
-    //
-    // HuePairingService writes the bridge fields at pairing and restores
-    // the HueBridgeClient from them on first access, with no new
-    // link-button press: the bridge keeps the username valid until it is
-    // revoked from the Hue mobile app. Null means "not paired"; Forget
-    // clears all four.
 
     public string? HueBridgeIp { get; set; }
 
     public string? HueBridgeId { get; set; }
 
-    /// <summary>Application username (CLIP API key) issued by the bridge
-    /// at pairing. Sensitive but revocable from the Hue mobile app.</summary>
     public string? HueUsername { get; set; }
 
-    /// <summary>CLIP v1 id of the selected Entertainment area's group
-    /// (e.g. "5"), not a v2 UUID. A room or zone stored before Ambient ran
-    /// through Entertainment only fails the start with its reason.</summary>
     public string? HueLastGroupId { get; set; }
 
-    /// <summary>Selected capture source. Null = follow whichever monitor
-    /// Windows currently marks primary. Non-null = a Win32 device name like
-    /// "\\\\.\\DISPLAY1" from <c>ScreenCaptureService.GetAvailableMonitors</c>;
-    /// the capture service falls back to primary while that output is
-    /// disconnected.</summary>
     public string? SelectedMonitorDeviceName { get; set; }
 
-    // No capture-rate setting: the rate is fixed in code at 60 frames a
-    // second (AmbientCaptureCap). A settings
-    // file written before 2026-11-07 may still carry "captureFrameRateHz";
-    // the deserializer ignores members this class no longer declares, and the
-    // next save drops the key.
-
-    // ── Zones ───────────────────────────────────────────────────────
-    //
-    // Ambient pushes one colour per zone — top / bottom / left / right
-    // border of the screen — and every light that follows a zone receives
-    // that colour. It is the only mode (Louis, 2026-11-25): the single-colour
-    // group mode left, and with it the "useMultiLight" switch; a settings
-    // file that still carries the key loads without it, and the next save
-    // drops it.
-
-    /// <summary>The person's per-light zone picks, keyed by the driver's
-    /// opaque light id (Hue : CLIP v1 integer-as-string). A light absent
-    /// from the map follows the edge its place in the Hue Entertainment area
-    /// suggests (LightZoneAssignment); a pick, <see cref="LightZone.None"/>
-    /// included, overrides it, so No zone is stored, not removed.</summary>
     public Dictionary<string, LightZone> LightZones { get; set; } = new();
 
-    /// <summary>Per-light brightness multiplier in [0, 1], keyed by the
-    /// driver's opaque light id. Scaling R/G/B also scales Hue's derived
-    /// <c>bri</c>. 0 = off: the floor is skipped and Hue receives
-    /// <c>on:false</c>. Light ids missing from the map default to 1.0.
-    /// Stored separately from <see cref="LightZones"/> so the user can
-    /// dim a single lamp without losing its zone assignment.</summary>
     public Dictionary<string, double> LightBrightness { get; set; } = new();
 
-    /// <summary>Which scale <see cref="BorderDepth"/> and
-    /// <see cref="BorderCells"/> are interpreted on. By-share keeps the
-    /// same fraction on every edge (the top band ends up thinner than
-    /// the lateral bands on a 16:9 screen because there are fewer rows
-    /// than columns in the sampler grid). By-cells keeps the same
-    /// sampler-cell count on every edge.</summary>
     public BorderThicknessMode BorderMode { get; set; } = BorderThicknessMode.Share;
 
-    /// <summary>Border-band depth in <see cref="BorderThicknessMode.Share"/>
-    /// mode, as a fraction of the matching grid dimension: the top zone
-    /// reads y ∈ [0, depth], the bottom y ∈ [1 − depth, 1], and likewise
-    /// on x for left and right.</summary>
     public double BorderDepth { get; set; } = 0.33;
 
-    /// <summary>Border-band depth in <see cref="BorderThicknessMode.Cells"/>
-    /// mode, in sampler-grid cells (the grid is 60×33 on a 4K or 1080p
-    /// screen), the same count on every edge.</summary>
     public int BorderCells { get; set; } = 8;
 
-    // ── Tuning ─────────────────────────────────────────────────────
-    //
-    // User-tunable colour-grading controls (exposure / saturation /
-    // floor / response curve) and motion controls (reaction speed /
-    // change threshold). AmbientEngine reads them on every tick, so
-    // changes apply live without restarting the pipeline. They apply to
-    // SDR and HDR alike: HDR is tone-mapped to 8 bits before this stage.
-    //
-    // The initializers are the shipping defaults: one source for a fresh
-    // install, the per-card reset and the page reset.
-    //
-    // Why these four :
-    //   - Exposure compensates for scRGB content peaking well below
-    //     the display's reported MaxLuminance on a typical scene,
-    //     which leaves the post-tone-map output dim.
-    //   - Saturation boost compensates for the de-saturation that
-    //     happens when spatially averaging bright + dark pixels (the
-    //     average drifts toward grey). Applied in OKLCh so hue stays
-    //     stable and perceived luminance doesn't drift across the
-    //     hue wheel.
-    //   - Min brightness compensates for HueColorMath deriving bri
-    //     from max(R,G,B): a mid-tone scene comes out dim enough that
-    //     the lamp's diffuser swallows the colour. The floor has its
-    //     own switch so the user can choose between true black and a
-    //     readable low-light floor without losing the floor value.
-    //   - Brightness curve reshapes the max-channel response through
-    //     one cubic-Bézier easing, applied as a uniform RGB scale so
-    //     xy chromaticity stays invariant — only bri moves.
-
-    /// <summary>Exposure compensation in EV (stops of light) applied
-    /// in linear-light before the tone-map. 0 = no change, +1 doubles
-    /// brightness, -1 halves it.</summary>
     public double ExposureEv { get; set; } = 0.0;
 
-    /// <summary>Chroma multiplier applied to each sampled colour
-    /// before push. 1.0 = no change, 2.0 = double saturation, 0.0 =
-    /// greyscale.</summary>
     public double SaturationBoost { get; set; } = 1.0;
 
-    /// <summary>Whether <see cref="MinBrightness"/> is applied to the
-    /// derived Hue <c>bri</c>. False lets black / near-black scenes go
-    /// fully dark; true lifts every scene, including black, to the
-    /// stored floor.</summary>
     public bool MinBrightnessEnabled { get; set; } = true;
 
-    /// <summary>Floor for the bri value pushed to Hue, in the bridge's
-    /// 0–254 range. The derived bri (max-channel based) is raised to
-    /// this floor whenever <see cref="MinBrightnessEnabled"/> is true,
-    /// so neither mid-tone nor black scenes can dim the lamp below it.
-    /// Pure black has no chromaticity, so it becomes neutral RGB at the
-    /// floor. 254 forces full brightness. The default keeps a readable
-    /// tint on the lamp in a dim scene while the room stays close to
-    /// dark.</summary>
     public int MinBrightness { get; set; } = 40;
 
-    /// <summary>First cubic-Bézier control point X coordinate in [0, 1].
-    /// The anchors are fixed at (0,0) and (1,1), so the four stored
-    /// values are directly equivalent to CSS <c>cubic-bezier()</c>.
-    /// The default curve is near-linear (provisional).</summary>
     public double BrightnessCurveX1 { get; set; } = 0.33;
 
-    /// <summary>First cubic-Bézier control point Y coordinate in [0, 1].
-    /// Lower values squash dim scenes ; higher values lift them.</summary>
     public double BrightnessCurveY1 { get; set; } = 0.33;
 
     public double BrightnessCurveX2 { get; set; } = 0.67;
 
     public double BrightnessCurveY2 { get; set; } = 0.67;
 
-    /// <summary>The smallest picture change a light aims at, as the sum of
-    /// absolute channel deltas against its current aim, on the 0-765 scale.
-    /// It acts before the smoothing (AmbientColorSmoother): a smaller change
-    /// keeps the previous aim, so a lamp stays still on a still picture, and
-    /// the smoothing glides to each new aim, so a fade never shows steps of
-    /// the threshold's size. Exact black is always adopted. 0 aims at every
-    /// change. It was fixed in code from 2026-11-25 and is a setting again
-    /// (Louis, 2026-12-06).</summary>
     public int ChangeThreshold { get; set; } = 8;
 
-    /// <summary>Exponential moving average factor applied to the colour
-    /// pushed to each light, in [0, 1]. 1.0 disables the filter.
-    /// Lower values trade reactivity for stability. The value is defined
-    /// per push tick at the 15 Hz reference rate and adapted to the
-    /// measured time between push ticks (AmbientPushCadence.AdaptSmoothingAlpha);
-    /// it does not depend on the capture rate. Applied per light.</summary>
     public double SmoothingAlpha { get; set; } = 0.15;
 }
 
-/// <summary>How the zone-sampling band thickness is expressed in
-/// <see cref="AmbientSettings"/>. Lets the user pick the scale that
-/// matches their mental model of "thickness" — equal share of the
-/// screen on each side, or equal sampler-cell count.</summary>
 public enum BorderThicknessMode
 {
-    /// <summary>Thickness as a fraction of the matching grid dimension
-    /// (top / bottom use the row count, left / right use the column
-    /// count).</summary>
     Share,
 
-    /// <summary>Thickness as a fixed cell count, applied identically on
-    /// every edge, so widescreen top and bottom bands do not feel thin
-    /// next to the sides.</summary>
     Cells,
 }

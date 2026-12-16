@@ -5,8 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    // ── AmbientPage UI surface ──────────────────────────────────────────
-
     [Event(EvtAmbientPagePairFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -25,8 +23,6 @@ public sealed partial class DeckleAmbientSource
         if (IsEnabled()) WriteEvent(EvtAmbientPageListGroupsFailed, ex_type, ex_message);
     }
 
-    // ── AmbientViewModel setters ────────────────────────────────────────
-
     [Event(EvtTuningChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -36,8 +32,6 @@ public sealed partial class DeckleAmbientSource
         if (!IsAmbientDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;
         WriteEvent(EvtTuningChanged, setting, value);
     }
-
-    // ── Settings persistence ────────────────────────────────────────────
 
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,

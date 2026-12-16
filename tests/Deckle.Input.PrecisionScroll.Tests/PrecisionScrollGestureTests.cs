@@ -7,7 +7,6 @@ namespace Deckle.Input.PrecisionScroll.Tests;
 [Trait("Category", "unit")]
 public sealed class PrecisionScrollGestureTests
 {
-    // Injector coordinates are himetric units, 1/100 mm (PrecisionTouchpadInjector).
     private const double HimetricPerMillimeter = 100;
 
     [Fact]
@@ -286,15 +285,11 @@ public sealed class PrecisionScrollGestureTests
         public int EndAtMs => Frames.Last(item =>
             item.Frame.Kind == PrecisionScrollFrameKind.End).AtMs;
 
-        // Throws when the replay holds no terminal segment (the last Move before an
-        // End): a missing segment must fail the test, not read as a speed of 0 and
-        // satisfy "settles to zero" vacuously.
         public double TerminalSpeed => Segments()
             .Where(segment => segment.Terminal)
             .Select(segment => segment.Speed)
             .Last();
 
-        // Throws when nothing moved, for the same reason: 0 / 0 is not "settled".
         public double TerminalToPeakSpeedRatio => PeakSpeed == 0
             ? throw new InvalidOperationException("The replay produced no motion.")
             : TerminalSpeed / PeakSpeed;

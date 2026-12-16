@@ -5,30 +5,6 @@ using Windows.Storage.Streams;
 
 namespace Deckle.Folders;
 
-// The picture a model is handed for a description: a JPEG of about a
-// thousand pixels on its long side, made from the photo with what Windows
-// ships. A vision model reads a few hundred pixels at most (it tiles or
-// shrinks what it gets), so a 24-megapixel original would only cost the
-// transfer and the decoding on the server.
-//
-// The original is only read: opened for reading, shared so the person's
-// other apps keep it, never written. The JPEG is encoded from pixels alone,
-// so none of the photo's metadata (date, camera, place) travels with it.
-//
-// Where the pixels come from, in order:
-// 1. A raw file's embedded preview (BitmapDecoder.GetPreviewAsync): the
-//    camera's own JPEG, much faster than developing the raw. Kept only if it
-//    is at least half the size asked; some cameras embed a tiny one.
-// 2. The file itself through Windows Imaging Component's codec for its type:
-//    JPEG, TIFF, HEIF with its extension, and the raw formats the Raw Image
-//    Extension decodes.
-// 3. The shell's thumbnail of the file, the picture File Explorer shows,
-//    for a format with a thumbnail provider but no codec.
-// None of them answers: the photo is unreadable, and the caller says so.
-//
-// Off the interface thread: the decoding runs on the thread pool (WinRT
-// imaging is free-threaded), the shell's thumbnail on a ShellWorkQueue's own
-// thread, as the shell asks (ShellWorkQueue's header).
 public static class PhotoPictureReducer
 {
     public const int DefaultLongSide = 1024;
@@ -61,8 +37,6 @@ public static class PhotoPictureReducer
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            // No codec for the type (WINCODEC_ERR_COMPONENTNOTFOUND), a file
-            // gone or locked, a damaged file: the next source is tried.
             DeckleFoldersSource.Log.PhotoPictureSourceFailed("codec", Path.GetExtension(path).ToLowerInvariant(), ex.GetType().Name);
             return null;
         }
@@ -80,7 +54,6 @@ public static class PhotoPictureReducer
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            // No embedded preview: the raw codec develops the file instead.
             DeckleFoldersSource.Log.PhotoPictureSourceFailed("preview", "", ex.GetType().Name);
             return null;
         }
@@ -88,9 +61,6 @@ public static class PhotoPictureReducer
 
     private static async Task<byte[]> EncodeAsync(BitmapDecoder decoder, int longSide, CancellationToken ct)
     {
-        // The scale is set on the frame as stored; the Exif orientation is
-        // applied after it, so a portrait photo comes out upright with its
-        // proportions (checked by PhotoPictureReducerTests).
         (uint width, uint height) = Fit(decoder.PixelWidth, decoder.PixelHeight, longSide);
         var transform = new BitmapTransform
         {
@@ -136,8 +106,6 @@ public static class PhotoPictureReducer
         return copy.ToArray();
     }
 
-    // The size that fits longSide on the long side, keeping the proportions;
-    // a picture already smaller is never enlarged.
     internal static (uint Width, uint Height) Fit(uint width, uint height, int longSide)
     {
         uint longest = Math.Max(width, height);

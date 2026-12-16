@@ -6,11 +6,6 @@ namespace Deckle.Transcription.Tests;
 [Trait("Category", "regression")]
 public sealed class PhantomUtteranceFilterTests
 {
-    // 2026-10-21: a 0.55 s noise blip about 1.5 s before the Stop press was
-    // flushed at Stop, boosted by +16 dB and decoded as 12 text tokens
-    // (avg_p 0.601, min_p 0.079, no_speech 0.000). Nothing rejected it. At 21.8
-    // tokens/s it is the token_rate route that catches it; the low_confidence
-    // route has its own tests below.
     [Fact]
     public void ABriefBlipDecodedIntoManyDoubtfulTokensIsRejected()
     {
@@ -25,9 +20,6 @@ public sealed class PhantomUtteranceFilterTests
         Assert.Equal(12, verdict.TextTokens);
     }
 
-    // Few tokens at a plausible rate, but the model doubts them: low average AND a
-    // collapsed token. Both bounds are read from the filter, so a retune moves the
-    // inputs with it.
     [Fact]
     public void AShortDecodeTheModelDoubtsIsRejectedAsLowConfidence()
     {
@@ -42,8 +34,6 @@ public sealed class PhantomUtteranceFilterTests
         Assert.True(verdict.TokensPerSecond < PhantomUtteranceFilter.MaxPlausibleTokensPerSecond);
     }
 
-    // The bounds are strict (< on both), and both must hold: at either edge the
-    // decode is kept.
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -62,9 +52,6 @@ public sealed class PhantomUtteranceFilterTests
         Assert.False(PhantomUtteranceFilter.Evaluate([segment], 0.8).Rejected);
     }
 
-    // Several segments are judged as one decode: the average is weighted by tokens
-    // (a plain mean of the two segments would reject this one) and the minimum is
-    // the lowest of the segments that carry text.
     [Fact]
     public void SegmentsAreJudgedTogetherWithATokenWeightedAverage()
     {
@@ -90,7 +77,6 @@ public sealed class PhantomUtteranceFilterTests
         Assert.False(PhantomUtteranceFilter.Evaluate([oui], 0.45).Rejected);
     }
 
-    // A single hesitant word is not a phantom: the average carries it.
     [Fact]
     public void ADoubtfulMinimumAloneDoesNotRejectAShortAnswer()
     {
@@ -116,8 +102,6 @@ public sealed class PhantomUtteranceFilterTests
         Assert.Equal("token_rate", verdict.Reason);
     }
 
-    // The same doubtful numbers on a full-length utterance are a hard
-    // sentence, not a blip.
     [Fact]
     public void ALongUtteranceIsNeverRejected()
     {

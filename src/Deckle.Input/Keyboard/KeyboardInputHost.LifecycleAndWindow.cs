@@ -13,14 +13,6 @@ public sealed partial class KeyboardInputHost
 
     public bool IsRunning { get { lock (_stateLock) return _refCount > 0; } }
 
-    /// <summary>
-    /// Registers a consumer. The first call spawns the input thread, creates
-    /// the window, registers for keyboard and mouse raw input and installs
-    /// the focus hooks; later calls just take a reference and return true.
-    /// Returns false (and logs) when the native setup failed — the app keeps
-    /// running without keyboard, pointer or wheel observation. Every Start
-    /// that returns true must be balanced by one <see cref="Stop"/>.
-    /// </summary>
     public bool Start()
     {
         lock (_stateLock)
@@ -77,11 +69,6 @@ public sealed partial class KeyboardInputHost
         }
     }
 
-    /// <summary>
-    /// Releases a consumer. The last release posts WM_QUIT to the input
-    /// thread and joins it; earlier releases just drop a reference. Balanced
-    /// against <see cref="Start"/>; calling it once more than Start is a no-op.
-    /// </summary>
     public void Stop()
     {
         Thread? thread;
@@ -97,14 +84,11 @@ public sealed partial class KeyboardInputHost
         RawInputInterop.PostThreadMessage(_threadId, RawInputInterop.WM_QUIT, IntPtr.Zero, IntPtr.Zero);
         if (!thread.Join(StopTimeoutMs))
         {
-            // The thread still owns the window, the registration and the
-            // hooks; the host is reported stopped because no consumer holds it.
             DeckleInputSource.Log.HostStopTimedOut(DeckleInputSource.KeyboardHost, StopTimeoutMs);
             DeckleInputSource.Log.KeyboardHostStopped("failed", "stop_timed_out");
             return;
         }
 
-        // Join orders the input thread's last write of _pumpFailure before this read.
         string failure = _pumpFailure;
         _pumpFailure = "";
         DeckleInputSource.Log.KeyboardHostStopped(failure.Length == 0 ? "completed" : "failed", failure);
@@ -120,18 +104,12 @@ public sealed partial class KeyboardInputHost
             NotePostFailure();
     }
 
-    // ── Input thread ─────────────────────────────────────────────────────
-
     private void SetupWindow()
     {
         _threadId = RawInputInterop.GetCurrentThreadId();
 
-        // A drain posted to the previous run's dying thread must not open an
-        // incident on this one.
         Interlocked.Exchange(ref _postFailures, 0);
 
-        // Setup failures throw Win32Exception so Start can log the native code
-        // as its own field instead of burying it in the message.
         _hInstance = NativeMethods.GetModuleHandle(null);
         if (_hInstance == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "GetModuleHandle failed");
@@ -190,8 +168,6 @@ public sealed partial class KeyboardInputHost
         }
         _rawInputRegistered = true;
 
-        // Both hooks are required: without either one the focused surface can
-        // go stale and the password gate is no longer trustworthy.
         _winEventDelegate = WinEventProc;
         uint flags = WinEventInterop.WINEVENT_OUTOFCONTEXT | WinEventInterop.WINEVENT_SKIPOWNPROCESS;
         _foregroundHook = WinEventInterop.SetWinEventHook(
@@ -204,8 +180,6 @@ public sealed partial class KeyboardInputHost
         int focusError = _focusHook == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
         if (_foregroundHook == IntPtr.Zero || _focusHook == IntPtr.Zero)
         {
-            // Two hooks, two codes: the first non-zero one becomes the
-            // exception's native code, both stay in the message.
             throw new Win32Exception(
                 foregroundError != 0 ? foregroundError : focusError,
                 $"SetWinEventHook failed (foreground_error={foregroundError}, "
@@ -220,8 +194,6 @@ public sealed partial class KeyboardInputHost
             0);
         if (_mouseHook == IntPtr.Zero)
         {
-            // Read before any other call: an EventSource write can itself
-            // overwrite the thread's last error.
             int hookError = Marshal.GetLastWin32Error();
             DeckleInputSource.Log.MouseHookFailed(hookError);
         }
@@ -238,8 +210,7 @@ public sealed partial class KeyboardInputHost
             int result;
             while ((result = RawInputInterop.GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0)
             {
-                // A bare thread message (hwnd == 0) never reaches WndProc via DispatchMessage —
-                // WndProc only handles WM_INPUT — so the drain must be relayed here, in the loop body.
+                // A bare thread message (hwnd == 0) never reaches WndProc through DispatchMessage, so handle it in the loop body.
                 if (msg.message == WM_APP_DRAIN)
                 {
                     DrainRequested?.Invoke();
@@ -259,7 +230,6 @@ public sealed partial class KeyboardInputHost
                 RawInputInterop.DispatchMessage(ref msg);
             }
 
-            // -1 is GetMessage's error return; 0 is the WM_QUIT Stop posted.
             if (result < 0)
             {
                 int err = Marshal.GetLastWin32Error();
@@ -277,10 +247,6 @@ public sealed partial class KeyboardInputHost
         TearDownInputThread();
     }
 
-    // A fault inside the pump is still fatal, as before; logging it here first
-    // names the host that died, which the process-wide crash handler cannot.
-    // The flag keeps a fault seen in a callback from being logged again when
-    // it unwinds through RunPump.
     private void LogPumpException(Exception ex)
     {
         if (_pumpFailure.Length != 0) return;

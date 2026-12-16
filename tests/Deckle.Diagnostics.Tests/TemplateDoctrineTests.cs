@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The check every suite runs on its providers' templates. Its verdicts are
-// pinned here on literal templates, so a wrong verdict cannot hide behind a
-// suite's list of known breaches.
 [Trait("Category", "unit")]
 public sealed class TemplateDoctrineTests
 {
@@ -97,8 +94,6 @@ public sealed class TemplateDoctrineTests
         Assert.Contains("stale: FakeSource.Renamed", failure);
     }
 
-    // MicrophoneUnavailable(string, uint) wrote its code as text in v0.88.0:
-    // the call bound to WriteEvent(string, long).
     [Theory]
     [InlineData(nameof(BindingSource.Widened))]
     [InlineData(nameof(BindingSource.MixedIntAndLong))]
@@ -127,7 +122,6 @@ public sealed class TemplateDoctrineTests
         Assert.All(failures, f => Assert.StartsWith("binding: BindingSource.", f));
     }
 
-    // Only the [Event] attributes are read, so the methods need no EventSource.
     private sealed class FakeSource
     {
         [Event(1, Level = EventLevel.Informational, Message = "The work started")]

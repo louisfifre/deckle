@@ -2,34 +2,17 @@
 #
 # Downloads the raw lexical sources for the French diacritics autocorrect
 # into <OutputRoot>\raw\. This is stage 0 of the autocorrect pipeline: it
-# only acquires data, it does not transform it. A later stage builds the
-# diacritics dictionary from these files.
-#
-# OutputRoot lives under artifacts\ (gitignored) — these are large,
-# regenerable inputs, never versioned.
 
 [CmdletBinding()]
 param(
-    # Root for the downloaded data. raw\ is created beneath it. Defaults to
-    # <repo>\artifacts\autocorrect-data — under the gitignored artifacts\.
     [string]$OutputRoot,
 
-    # Wikipedia FR train-corpus size target, in MB. Articles are appended
-    # until the file reaches at least this size.
     [double]$TrainMB = 8,
 
-    # Wikipedia FR eval-corpus size target, in MB. Filled after train, from
-    # a disjoint set of articles (no article appears in both).
     [double]$EvalMB = 1.5,
 
-    # Also fetch the kaikki.org wiktionary raw extractions (~3.3 GB gz in
-    # total, one per pack language), the source of the domain packs. Opt-in:
-    # the default gesture stays light and the dumps are only needed when
-    # rebuilding a pack.
     [switch]$IncludeKaikki,
 
-    # Re-download / rebuild even when a target already exists at a plausible
-    # size.
     [switch]$Force
 )
 
@@ -70,13 +53,6 @@ trap {
 
 function Get-SizeMB($path) { [math]::Round((Get-Item $path).Length / 1MB, 2) }
 
-# curl.exe ships with Windows and is fast on large files. Every URL is https.
-# With $expectedSha256 the file lands under a .part name and takes its place
-# only when its SHA-256 matches: a wrong download is deleted and never replaces
-# a good file, and a file already there counts as present only by that hash.
-# Without one (a file whose bytes are not pinned: a zip whose content is
-# checked after extraction, the rolling kaikki dumps) $expectedMinBytes is a
-# coarse "present and roughly complete" gate. $urls are tried in order.
 function Download([string[]]$urls, $dst, $expectedSha256, $expectedMinBytes = 0) {
     $name = Split-Path $dst -Leaf
     if (-not $Force -and (Test-Path $dst)) {
@@ -114,9 +90,6 @@ function Download([string[]]$urls, $dst, $expectedSha256, $expectedMinBytes = 0)
     throw "$name was not downloaded, the bad file was deleted. $($failures -join ' | ')"
 }
 
-# The next pipeline stage and most line-oriented tooling choke on a leading
-# BOM. Set-Content's utf8 writes one on Windows PowerShell; the explicit .NET
-# encoding avoids it on every PowerShell version.
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $swTotal = [System.Diagnostics.Stopwatch]::StartNew()
@@ -129,11 +102,6 @@ if (-not (Test-Path $RawDir)) {
     Write-WorkflowMessage -Output $WorkflowOutput -Message "exists  $RawDir"
 }
 
-# Lexique 3.83, CC BY-SA 4.0: its frequency-ranked French ortho column is the
-# backbone of the accented-form dictionary. Primary host is lexique.org over
-# https. Fallback is the openlexicon GitHub mirror, which serves the same
-# dataset over https raw. Both are held to the same SHA-256, pinned from the
-# primary host's file of 2026-11-21 (version 3.83 is frozen).
 Write-WorkflowStep -Output $WorkflowOutput -Message 'Lexique 3.83 (French inflected forms + frequencies)'
 $lexiqueDst = Join-Path $RawDir 'Lexique383.tsv'
 $lexiqueUrls = @(
@@ -148,23 +116,14 @@ $lexiqueCols   = $lexiqueHeader -split "`t"
 if ($lexiqueCols -notcontains 'ortho' -or -not ($lexiqueCols -match 'freq')) {
     Write-WorkflowMessage -Output $WorkflowOutput -Message "header does not look like Lexique (no 'ortho' / 'freq' column) — got: $lexiqueHeader" -Role Warning
 }
-# Measure-Object streams the file rather than loading it whole.
 $lexiqueLines = (Get-Content $lexiqueDst | Measure-Object -Line).Lines
 $lexiqueRows  = $lexiqueLines - 1
 Write-WorkflowMessage -Output $WorkflowOutput -Message "header columns ($($lexiqueCols.Count)): $($lexiqueCols -join ', ')"
 Write-WorkflowMessage -Output $WorkflowOutput -Message "data rows: $lexiqueRows"
 
-# Morphalou 3.1 closes the conjugation / vocabulary gap Lexique leaves
-# (captes, renommes…): build-data overlays these forms at an epsilon frequency.
-# The "tout en un" CSV lives behind an ORTOLANG content URL (the market page is
-# JS-only; the content API serves the zip directly). Only the CSV is kept from
-# the archive — the bundled HTML conjugation tree is dead weight. LGPL-LR (see
-# NOTICE.md).
 Write-WorkflowStep -Output $WorkflowOutput -Message 'Morphalou 3.1 (French inflected-form coverage)'
 $morphalouCsv = Join-Path $RawDir 'Morphalou3.1_CSV.csv'
 $morphalouUrl = 'https://repository.ortolang.fr/api/content/morphalou/3/Morphalou3.1_formatCSV_toutEnUn.zip'
-# The pin is the SHA-256 of the extracted CSV (pinned from the 2026-11-21
-# archive), checked right after extraction; the zip itself carries no pin.
 $morphalouSha256 = '448d61c5d4d07fcf88bec23e7234e5bf7924179533b912ff90f7b32a7815659b'
 
 if ($Force -or -not (Test-DeckleFileSha256 -Path $morphalouCsv -ExpectedSha256 $morphalouSha256)) {
@@ -194,12 +153,9 @@ if ($Force -or -not (Test-DeckleFileSha256 -Path $morphalouCsv -ExpectedSha256 $
     Write-WorkflowMessage -Output $WorkflowOutput -Message "already present Morphalou3.1_CSV.csv ($(Get-SizeMB $morphalouCsv) MB, SHA-256 verified)"
 }
 
-# Norvig's English unigram counts tell English words (left untouched) from
-# French ones (re-accenting candidates).
 Write-WorkflowStep -Output $WorkflowOutput -Message 'Norvig count_1w.txt (English word counts)'
 $norvigDst = Join-Path $RawDir 'count_1w.txt'
 $norvigUrl = 'https://norvig.com/ngrams/count_1w.txt'
-# Pinned from the 2026-11-21 file (~4.7 MB, ~333k lines).
 $norvigSha256 = '51df159fd3de12b20e403c108f526e96dbd723d9cabdd5f17955cdc16059e690'
 Download @($norvigUrl) $norvigDst $norvigSha256 | Out-Null
 
@@ -212,17 +168,9 @@ $norvigRows = (Get-Content $norvigDst | Measure-Object -Line).Lines
 Write-WorkflowMessage -Output $WorkflowOutput -Message "shape ok: $norvigShapeOk (sample: $($norvigSample[0]))"
 Write-WorkflowMessage -Output $WorkflowOutput -Message "rows: $norvigRows"
 
-# The restricted globish seed is built from the <Equivalent langue="en"> entries
-# of the official FranceTerme export. The canonical XML lives on the
-# culture.gouv.fr public export — the remote resource the data.gouv.fr dataset
-# points to — served over https as text/xml, ~9 MB, no auth. Licence Ouverte /
-# Etalab (see NOTICE.md).
 Write-WorkflowStep -Output $WorkflowOutput -Message 'FranceTerme.xml (French terminology — English equivalents)'
 $franceTermeDst = Join-Path $RawDir 'FranceTerme.xml'
 $franceTermeUrl = 'https://www.franceterme.culture.gouv.fr/public/FranceTerme.xml'
-# A live export that the ministry republishes: this pin is the 2026-11-21 file
-# (~9 MB). When a download is refused on this hash alone, read the new export,
-# judge it, and pin its SHA-256 here.
 $franceTermeSha256 = '845d2f58255c09b06f2a703c0636d21c0436a716e09e63e28711ee9303fb7bf3'
 Download @($franceTermeUrl) $franceTermeDst $franceTermeSha256 | Out-Null
 
@@ -231,22 +179,14 @@ if ($franceTermeHead -notmatch '<\?xml') {
     Write-WorkflowMessage -Output $WorkflowOutput -Message "FranceTerme.xml does not begin with an XML declaration — got: $franceTermeHead" -Role Warning
 }
 
-# The kaikki wiktextract JSONL dumps — the surface-form deposits the domain
-# packs are fabricated from (entries carry their topical categories and their
-# inline inflections). kaikki's topic-subset JSONLs are deprecated, so the pack
-# builder streams these raw dumps. One entry per pack language:
-# the URLs are not templatable, kaikki serves the English hub under /dictionary/
-# and every other language under its own /<lang>wiktionary/ path. Dual-licensed
-# CC BY-SA / GFDL (see NOTICE.md).
+# kaikki serves English under /dictionary/ and other languages under /<lang>wiktionary/; URLs are not templatable
 $KaikkiDumps = @(
     @{ Name = 'raw-wiktextract-frwiktionary.jsonl.gz'
        Url  = 'https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz'
-       # ~676 MB compressed; 600 MB is a safe completeness floor.
        MinBytes = 600MB
        Label = 'French Wiktionary (~676 MB)' }
     @{ Name = 'raw-wiktextract-enwiktionary.jsonl.gz'
        Url  = 'https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz'
-       # ~2.64 GB compressed; 2.4 GB is a safe completeness floor.
        MinBytes = 2400MB
        Label = 'English Wiktionary (~2.64 GB)' }
 )
@@ -254,13 +194,10 @@ $KaikkiDumps = @(
 if ($IncludeKaikki) {
     foreach ($dump in $KaikkiDumps) {
         Write-WorkflowStep -Output $WorkflowOutput -Message "Kaikki raw extraction — $($dump.Label)"
-        # https, but no pin: kaikki rebuilds these dumps on a rolling basis.
         Download @($dump.Url) (Join-Path $RawDir $dump.Name) $null $dump.MinBytes | Out-Null
     }
 }
 
-# Wikipedia FR plaintext is a real-prose corpus for evaluating the
-# autocorrect end to end.
 Write-WorkflowStep -Output $WorkflowOutput -Message 'Wikipedia FR plaintext corpus (train + eval)'
 $trainDst = Join-Path $RawDir 'wiki-fr-train.txt'
 $evalDst  = Join-Path $RawDir 'wiki-fr-eval.txt'
@@ -275,16 +212,11 @@ if (-not $Force -and $trainOk -and $evalOk) {
     $apiBase = 'https://fr.wikipedia.org/w/api.php'
     $headers = @{ 'User-Agent' = $UA }
 
-    # Quality categories, in priority order. "Article de qualité" is the
-    # top tier (a few thousand articles); "Bon article" is the second tier,
-    # tapped only if the first runs dry before the targets are met.
     $categories = @(
         'Catégorie:Article de qualité',
         'Catégorie:Bon article'
     )
 
-    # Wikimedia API etiquette: descriptive UA, maxlag, one retry on transient
-    # failure, and the callers sleep between requests.
     function Invoke-WikiApi($query) {
         $url = "$apiBase`?$query&format=json&formatversion=2&maxlag=5"
         for ($attempt = 1; $attempt -le 2; $attempt++) {
@@ -318,7 +250,6 @@ if (-not $Force -and $trainOk -and $evalOk) {
         }
     }
 
-    # explaintext renders section headings as "== Titre ==" lines.
     function Get-ArticleText($title) {
         $q = "action=query&prop=extracts&explaintext=1&titles=$([uri]::EscapeDataString($title))"
         $j = Invoke-WikiApi $q
@@ -328,7 +259,6 @@ if (-not $Force -and $trainOk -and $evalOk) {
             $_ -notmatch '^\s*=+\s.*\s=+\s*$'
         }
         $text = ($lines -join "`n")
-        # Stripped headings leave runs of blank lines; collapse them to one.
         $text = $text -replace "(`n\s*){3,}", "`n`n"
         return $text.Trim()
     }
@@ -348,7 +278,7 @@ if (-not $Force -and $trainOk -and $evalOk) {
                 $text = Get-ArticleText $title
                 Start-Sleep -Milliseconds 400
                 if (-not $text) { continue }
-                if ($count -gt 0) { $writer.Write("`n") }  # blank line between articles
+                if ($count -gt 0) { $writer.Write("`n") }
                 $writer.Write($text)
                 $writer.Write("`n")
                 $count++
@@ -365,8 +295,6 @@ if (-not $Force -and $trainOk -and $evalOk) {
         return $count
     }
 
-    # The shared seen-set keeps train and the held-out eval disjoint by
-    # article. Train is filled first, eval second from whatever titles remain.
     $seen = @{}
     Write-WorkflowMessage -Output $WorkflowOutput -Message "building train corpus (target $TrainMB MB) ..."
     $trainCount = Build-Corpus $allTitles $trainDst ($TrainMB * 1MB) 'train' $seen

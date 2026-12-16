@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// Pins the parameter order and types: a reordered or retyped parameter would
-// otherwise only show when a listener consumed it.
 [Trait("Category", "observability")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public class DeckleNetworkSourceTests
@@ -40,8 +38,6 @@ public class DeckleNetworkSourceTests
         Assert.Equal(0, ev.Payload?[3]);
     }
 
-    // A Wi-Fi name can identify a place, and the log travels to another
-    // machine: the snapshot says the kind of link, never the name of the network.
     [Fact]
     public void NetworkStatusChangedHasNoFieldThatCouldHoldANetworkName()
     {
@@ -67,8 +63,6 @@ public class DeckleNetworkSourceTests
     }
 }
 
-// A WinRT query that throws is a degradation, reported once and closed by one
-// recovery; it is never a connectivity state.
 [Trait("Category", "observability")]
 [Collection(DiagnosticsProviderCollection.Name)]
 public class NetworkQueryIncidentsTests

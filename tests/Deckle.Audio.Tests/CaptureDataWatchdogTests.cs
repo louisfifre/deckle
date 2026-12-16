@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// The watchdog closes a blind spot: a microphone that opens and starts but
-// never hands back audio, with every device call reporting success. Times are
-// the capture clock in milliseconds, driven by hand; every bound is expressed
-// from ThresholdMs so the tests follow a tuned threshold.
 [Trait("Category", "unit")]
 public sealed class CaptureDataWatchdogTests
 {
@@ -86,9 +82,9 @@ public sealed class CaptureDataWatchdogTests
 
         watchdog.ObserveData(0);
         watchdog.ObserveIdle(T);
-        watchdog.ObserveData(T + 200);           // gap T + 200
+        watchdog.ObserveData(T + 200);
         watchdog.ObserveIdle(3 * T);
-        watchdog.Close(4 * T);                   // gap 4T - (T + 200)
+        watchdog.Close(4 * T);
 
         Assert.Equal(3 * T - 200, watchdog.LongestGapMs);
     }

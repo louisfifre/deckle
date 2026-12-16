@@ -4,21 +4,6 @@ using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
 
-// ─── LlmPage Photo descriptions section ──────────────────────────────────────
-//
-// The one setting of Deckle Folders that concerns a model: which provider and
-// which model describe photos. It sits on this page because this is where
-// Deckle keeps its providers and their models, and the person who adds an
-// Ollama here finds the photo choice beside it.
-//
-// Only providers whose address is on this PC are offered: a picture never
-// leaves the machine (Deckle Folders' adapter refuses any other address again
-// before sending). The value is Deckle Folders' (PhotoDescriptionModelSetting),
-// written when its gesture ends: a provider picked, a model chosen or typed
-// and left. Nothing chosen is the default, and the section's reset returns to
-// it.
-//
-// Not gated by the rewriting switch: describing photos is not rewriting.
 public sealed partial class LlmPhotoDescriptionSection : UserControl
 {
     private const string Module = "Deckle.Llm.Rewrite.Views";
@@ -35,8 +20,6 @@ public sealed partial class LlmPhotoDescriptionSection : UserControl
         InitializeComponent();
     }
 
-    // Shown only when the host gave the setting, that is when Deckle Folders is
-    // installed.
     public void Reload()
     {
         _setting = LlmSettingsModule.PhotoDescriptionModel;
@@ -69,7 +52,6 @@ public sealed partial class LlmPhotoDescriptionSection : UserControl
         ProviderCard.Description = none ? Loc.GetFrom(Module, "LlmPhotoDescription_NoLocalProvider") : null!;
     }
 
-    // The model depends on the provider: hidden until one is picked.
     private void ShowModelCard() =>
         ModelCard.Visibility = ProviderBox.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
 
@@ -81,8 +63,6 @@ public sealed partial class LlmPhotoDescriptionSection : UserControl
         _ = ListModelsAsync();
     }
 
-    // What the picked provider serves, as suggestions; a provider that does
-    // not answer leaves the field free to type in.
     private async Task ListModelsAsync()
     {
         int version = ++_listingVersion;
@@ -124,8 +104,6 @@ public sealed partial class LlmPhotoDescriptionSection : UserControl
 
     private void ModelBox_LostFocus(object sender, RoutedEventArgs e) => Save();
 
-    // A choice is a provider and a model: with either missing, nothing is
-    // chosen, and Deckle Folders says so where photos are described.
     private void Save()
     {
         if (_setting is null) return;

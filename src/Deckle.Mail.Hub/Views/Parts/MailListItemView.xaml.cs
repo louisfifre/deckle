@@ -5,8 +5,6 @@ namespace Deckle.Mail.Hub;
 
 public sealed partial class MailListItemView : UserControl
 {
-    // showAddress: a sender not verified is named by its address, never by
-    // the name it gave itself.
     public MailListItemView(SubjectMail mail, string language, DateOnly today, bool showAddress = false)
     {
         InitializeComponent();

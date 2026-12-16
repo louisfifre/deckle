@@ -7,10 +7,6 @@ namespace Deckle.Shell.Taskbar.Tests;
 [Trait("Category", "unit")]
 public sealed class TaskbarSettingsModuleTests
 {
-    // The cover nests under this id by naming it as its ParentId, a string the
-    // two modules each spell (the cover cannot reference this module), and the
-    // store writes under modules/<ModuleId>. The cover's own tests pin the same
-    // literal on their side.
     [Fact]
     public void TheNodeAnswersToTheIdTheCoverNestsUnder()
     {
@@ -21,8 +17,6 @@ public sealed class TaskbarSettingsModuleTests
         Assert.Null(descriptor.ParentId);
     }
 
-    // The shell navigates by resolving PageTag to a type; a tag that names no
-    // page leaves the node's General entry blank.
     [Fact]
     public void ThePageTagResolvesToTheModulePage()
     {
