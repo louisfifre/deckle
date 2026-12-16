@@ -1690,6 +1690,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HudHidePolicy.cs
 │   │   │   ├── HudPalette.cs
 │   │   │   ├── HudState.cs
+│   │   │   ├── HudTransition.cs
 │   │   │   └── MessageKind.cs
 │   │   ├── Transcript/
 │   │   │   ├── TranscriptPanelLayout.cs
@@ -1707,6 +1708,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HudWindow.Fade.cs
 │   │   │   ├── HudWindow.Proximity.cs
 │   │   │   ├── HudWindow.State.cs
+│   │   │   ├── HudWindow.Transition.cs
 │   │   │   ├── HudWindow.Windowing.cs
 │   │   │   ├── HudWindow.xaml
 │   │   │   ├── HudWindow.xaml.cs
@@ -3508,6 +3510,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HudMessageFitTests.cs
 │   │   ├── HudObservabilityCollection.cs
 │   │   ├── HudShippedValuesTests.cs
+│   │   ├── HudTransitionPolicyTests.cs
 │   │   ├── HudWindowShadowTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
