@@ -295,79 +295,6 @@ function ico(draw) {
   return Buffer.concat([head, ...frames.map(fr => fr.data)]);
 }
 
-function sheet(forms) {
-  const sizes = [16, 20, 24, 32, 48, 64, 128];
-  const n = v => Math.round(v * 10) / 10;
-  const symbols = Object.entries(forms).map(([name, blades]) => {
-    const v = markView(blades);
-    return `<symbol id="${name}" viewBox="${n(v.x)} ${n(v.y)} ${n(v.side)} ${n(v.side)}"><g filter="url(#shadow)">`
-      + blades.map(b => `<path class="${b.id}" d="${pathData(b.corners)}"/>`).join('') + `</g>`
-      + blades.map(b => `<path class="sheen" d="${pathData(b.corners)}"/>`).join('') + `</symbol>`;
-  });
-  const cell = (name, state, s) => {
-    const blades = forms[name], size = `width="${s}" height="${s}"`;
-    const img = `<img ${size} alt="" src="data:image/png;base64,${png(raster(blades, STATES[state], s), s).toString('base64')}">`;
-    return `<td><svg class="${state}" ${size}><use href="#${name}" width="100%" height="100%"/></svg>${img}</td>`;
-  };
-  const names = Object.keys(forms);
-  let rows = '';
-  for (const state of Object.keys(STATES)) names.forEach((name, i) => {
-    rows += `<tr${i ? '' : ' class="first"'}>${i ? '' : `<th rowspan="${names.length}">${state}</th>`}${sizes.map(s => cell(name, state, s)).join('')}</tr>\n`;
-  });
-  const group = (name, label, options) => `<div class="param"><span>${label}</span>` + options.map(([id, text], i) =>
-    `<input type="radio" name="${name}" id="${name}-${id}"${i ? '' : ' checked'}><label for="${name}-${id}">${text}</label>`).join('') + `</div>`;
-
-  return `<!doctype html>
-<!-- Written by logo/generate.mjs: change the generator, not this file. -->
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deckle — logo sheet</title><style>
-:root{--bg:#000;--fg:#fff;--line:#242424}
-body:has(#mode-light:checked){--bg:#fff;--fg:#000;--line:#e6e6e6}
-body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:12px/16px "Cascadia Mono",Consolas,monospace}
-h1{font-size:12px;font-weight:400;margin:0 0 20px;text-transform:uppercase;letter-spacing:.12em}
-p{margin:0 0 24px;max-width:64ch;opacity:.7}
-form{display:flex;gap:40px;margin-bottom:24px}
-.param{display:flex;gap:16px}
-.param>span{opacity:.5}
-input{position:absolute;opacity:0;pointer-events:none}
-label{cursor:pointer;opacity:.5;border-bottom:1px solid transparent}
-label:hover{opacity:1}
-input:checked+label{opacity:1;border-bottom-color:var(--fg)}
-input:focus-visible+label{outline:1px solid var(--fg);outline-offset:3px}
-table{border-collapse:collapse;table-layout:fixed}
-col.state{width:104px}
-th,td{height:80px;padding:0;font-weight:400;text-align:center;vertical-align:middle}
-thead th{height:32px}
-th{opacity:.5;text-align:left;white-space:nowrap}
-thead th:nth-child(n+3){text-align:center}
-thead tr>*,tr.first>*{border-top:1px solid var(--line)}
-td svg,td img{display:block;margin:auto}
-td img,body:has(#rendering-pixels:checked) td svg{display:none}
-body:has(#rendering-pixels:checked) td img{display:block;image-rendering:pixelated}
-svg{--rest:url(#rest);--a:var(--rest);--e:var(--rest)}
-svg.recording{--a:url(#ember)}
-svg.rewriting{--a:url(#ember);--e:url(#ember)}
-path{fill:var(--rest)}path.a{fill:var(--a)}path.e{fill:var(--e)}path.sheen{fill:url(#sheen)}
-</style><body><h1>Deckle — logo sheet</h1>
-<p>The mark has one form, four blades, bare as Windows 11 icons are, and stands everywhere: the taskbar, the tray and the title bars. A blade lights up while Deckle works: one while it records, two while it rewrites. The icon pixels carry the shadow from ${SHADOW_MIN_SIZE} px up.</p>
-<svg width="0" height="0" style="position:absolute"><defs>
-${restGradient(0, 0)}
-${emberGradient(0, 0)}
-${sheenGradient}
-${shadowFilter}
-${symbols.join('\n')}
-</defs></svg>
-<form>
-${group('mode', 'Windows mode', [['dark', 'dark'], ['light', 'light']])}
-${group('rendering', 'Show', [['drawing', 'the drawing'], ['pixels', 'the icon pixels']])}
-</form>
-<table>
-<colgroup><col class="state">${sizes.map(s => `<col style="width:${s + 32}px">`).join('')}</colgroup>
-<thead><tr><th>state</th>${sizes.map(s => `<th>${s} px</th>`).join('')}</tr></thead>
-${rows}</table>
-</body></html>
-`;
-}
-
 const blades = buildBlades(FORM);
 const beside = name => fileURLToPath(new URL(name, import.meta.url));
 const iconFile = name => fileURLToPath(new URL(`../src/Deckle.App/Assets/Icons/${name}`, import.meta.url));
@@ -381,5 +308,3 @@ for (const [state, lit] of Object.entries(STATES)) {
     writeFileSync(iconFile(`deckle--state--${state}${incident ? '--incident--true' : ''}.ico`), ico(size => raster(blades, lit, size, { incident })));
   writeFileSync(iconFile(`deckle--state--${state}--32px.png`), png(raster(blades, lit, 32), 32));
 }
-
-writeFileSync(beside('sheet.html'), sheet({ normal: blades }));
