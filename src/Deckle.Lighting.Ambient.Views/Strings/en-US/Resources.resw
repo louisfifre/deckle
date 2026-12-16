@@ -515,4 +515,22 @@
   <data name="SettingsModuleNavLabel" xml:space="preserve">
     <value>Ambient Light</value>
   </data>
+  <data name="AmbientTuningProfileSaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="AmbientTuningProfileSaveButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save the current tuning as a profile</value>
+  </data>
+  <data name="AmbientTuningProfileNamePlaceholder" xml:space="preserve">
+    <value>Profile name</value>
+  </data>
+  <data name="AmbientTuningProfileDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="AmbientTuningProfileReplaceTitle" xml:space="preserve">
+    <value>Replace your current tuning?</value>
+  </data>
+  <data name="AmbientTuningProfileReplaceBody" xml:space="preserve">
+    <value>Your current tuning is not saved in a profile and will be lost.</value>
+  </data>
 </root>
