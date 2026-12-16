@@ -384,6 +384,46 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── update-readme-stats.ps1  — Update the README pulse Regenerate the small "Development pulse" section in README.md from the local Gi…
 │   ├── verify-branch-server.ps1
 │   └── verify-branch.ps1  — Verify a branch on win-serv Sends a committed branch to the verification machine, win-serv, which builds it…
+├── specs/
+│   ├── ambient-lighting/
+│   │   ├── deckle-ambient-lighting.md
+│   │   └── GLOSSARY.md
+│   ├── browser/
+│   │   ├── deckle-browser.md
+│   │   └── GLOSSARY.md
+│   ├── dictation/
+│   │   ├── deckle-dictation.md
+│   │   └── GLOSSARY.md
+│   ├── folders/
+│   │   ├── deckle-folders.md
+│   │   └── GLOSSARY.md
+│   ├── home-inventory/
+│   │   ├── deckle-home-inventory.md
+│   │   └── GLOSSARY.md
+│   ├── mail/
+│   │   ├── deckle-mail.md
+│   │   └── GLOSSARY.md
+│   ├── movies/
+│   │   ├── deckle-movies.md
+│   │   └── GLOSSARY.md
+│   ├── navigation-pane/
+│   │   ├── deckle-navigation-pane.md
+│   │   └── GLOSSARY.md
+│   ├── paste-to-folder/
+│   │   ├── deckle-paste-to-folder.md
+│   │   └── GLOSSARY.md
+│   ├── projects/
+│   │   ├── deckle-projects.md
+│   │   └── GLOSSARY.md
+│   ├── transcribe-and-rewrite/
+│   │   ├── prompts/
+│   │   │   ├── structured-arrangement.en.md
+│   │   │   └── structured-arrangement.fr.md
+│   │   ├── deckle-transcribe-and-rewrite.md
+│   │   └── GLOSSARY.md
+│   ├── deckle.md
+│   ├── deckle.rules.md
+│   └── GLOSSARY.md
 ├── src/
 │   ├── Deckle.Anytype/
 │   │   ├── Api/
@@ -4348,6 +4388,7 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── Directory.Packages.props
 ├── favicon.svg
 ├── global.json
+├── GLOSSARY-MAP.md  — glossary-map-deckle Index of Deckle's bounded-context glossaries — where each module's GLOSSARY.md…
 ├── LICENSE
 ├── NOTICE.md
 ├── README.md
