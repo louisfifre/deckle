@@ -122,7 +122,7 @@ public static class SettingsSearch
         {
             LabelKey = "LexiconAddCard",
             Keywords = ["vocabulary", "words", "names", "proper nouns", "dictionary",
-                        "capital", "case", "hotwords"],
+                        "capital", "case", "hotwords", "heard", "forms", "replace"],
         },
         new SettingSearchEntry
         {

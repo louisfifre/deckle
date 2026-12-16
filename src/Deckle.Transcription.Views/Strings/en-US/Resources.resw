@@ -399,6 +399,18 @@
   <data name="LexiconRemoveButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="LexiconHeardAsCard.Header" xml:space="preserve">
+    <value>Heard as</value>
+  </data>
+  <data name="LexiconHeardAsCard.Description" xml:space="preserve">
+    <value>How dictation mishears this word, separated by commas. It writes the word in their place.</value>
+  </data>
+  <data name="LexiconHeardAsBox.PlaceholderText" xml:space="preserve">
+    <value>e.g. des cols, Decal</value>
+  </data>
+  <data name="LexiconHeardAsBox_Format" xml:space="preserve">
+    <value>Heard as, for {0}</value>
+  </data>
   <data name="LexiconBoostCard.Header" xml:space="preserve">
     <value>Favor these words when listening</value>
   </data>
