@@ -124,30 +124,8 @@ public partial class App
             Settings.SettingsSearchIndex.Register(page, entries);
         }
 
-        // Diagnostics is the one editor of what Deckle records about itself. A
-        // module hands it its dataset opt-ins through the registry, beside its own
-        // page and under the same presence test, and the search lists those cards
-        // under the Diagnostics page with the module's assembly, where their words
-        // live. Described once here because every contribution needs its page
-        // coordinates before the page itself registers, further down.
-        var diagnostics = Diagnostics.Logging.Views.DiagnosticsSettingsModule.Describe(order: 600);
-
-        void ContributeDiagnostics(
-            Catalog.DiagnosticsContribution contribution,
-            string owningAssembly,
-            System.Collections.Generic.IReadOnlyList<Catalog.SettingSearchEntry> entries)
-        {
-            Catalog.DiagnosticsRegistry.Register(contribution);
-            Settings.SettingsSearchIndex.RegisterPage(
-                diagnostics.PageTag,
-                owningAssembly,
-                diagnostics.Glyph,
-                Deckle.Localization.Loc.GetFrom(diagnostics.OwningAssembly, diagnostics.LabelKey),
-                entries);
-        }
-
         // The Lexicon page gathers sections lent by the modules present, through
-        // its registry, the way Diagnostics gathers the dataset opt-ins; the
+        // its registry; the
         // search lists each module's cards under that page with the module's
         // assembly, where their words live.
         Catalog.SettingsModuleDescriptor lexicon = LexiconSettingsPage.Describe();
@@ -181,10 +159,6 @@ public partial class App
             // level, a developer capture, is the Diagnostics page's own card
             // under Detailed logs, no longer a contribution.
             DictationSettingsPages.Register(RegisterSettingsModule);
-            ContributeDiagnostics(
-                Transcription.Views.TranscriptionTelemetryViewModel.Contribution(order: 100),
-                "Deckle.Transcription.Views",
-                Transcription.Views.SettingsSearch.TelemetryEntries);
         }
 
         if (context.RewritePresent)
@@ -259,7 +233,7 @@ public partial class App
         RegisterSettingsModule(Shell.TaskbarCover.TaskbarCoverSettingsModule.Describe(order: 581), Shell.TaskbarCover.SettingsSearch.Entries);
         // Diagnostics is shell-level observability, not a presence module —
         // always registered.
-        RegisterSettingsModule(diagnostics, Diagnostics.Logging.Views.SettingsSearch.Entries);
+        RegisterSettingsModule(Diagnostics.Logging.Views.DiagnosticsSettingsModule.Describe(order: 600), Diagnostics.Logging.Views.SettingsSearch.Entries);
 
         // General and Shortcuts are static nav anchors of the shell, not registry
         // modules, so their cards register with the values their NavigationViewItems
