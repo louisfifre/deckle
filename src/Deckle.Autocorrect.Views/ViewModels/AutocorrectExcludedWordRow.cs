@@ -5,7 +5,7 @@ using Deckle.Localization;
 
 namespace Deckle.Autocorrect.Views;
 
-// One entry of the exclusion register on AutocorrectPage. The row never
+// One entry of the exclusion register in ExcludedWordsSection. The row never
 // persists anything: the undo calls back into the view-model.
 //
 // The word is shown exactly as it is stored, lowercased: it names a lexicon

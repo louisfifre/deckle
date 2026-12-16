@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Deckle.Autocorrect.Views;
 
-// ViewModel for AutocorrectPage. Load() seeds the bound state with writes
+// ViewModel for AutocorrectPage and ExcludedWordsSection. Load() seeds the bound state with writes
 // suppressed (_isSyncing), then each user change routes back through the
 // service that owns it.
 public sealed partial class AutocorrectViewModel : ObservableObject

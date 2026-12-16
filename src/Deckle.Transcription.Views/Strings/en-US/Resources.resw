@@ -373,14 +373,12 @@
   <data name="TranscriptionSetupButton.Content" xml:space="preserve">
     <value>Set up</value>
   </data>
-  <!-- The Lexicon page (LexiconPage, TranscriptionViewModel.Lexicon.cs). -->
-  <data name="SettingsModuleNavLabel_Lexicon" xml:space="preserve">
-    <value>Lexicon</value>
+  <!-- The words section of the Lexicon page (LexiconWordsSection,
+       TranscriptionViewModel.Lexicon.cs). -->
+  <data name="LexiconWordsSection.Title" xml:space="preserve">
+    <value>Your words</value>
   </data>
-  <data name="LexiconPageHeader.Title" xml:space="preserve">
-    <value>Lexicon</value>
-  </data>
-  <data name="LexiconPageHeader.Description" xml:space="preserve">
+  <data name="LexiconWordsSection.Caption" xml:space="preserve">
     <value>Words dictation writes exactly as you type them.</value>
   </data>
   <data name="LexiconAddCard.Header" xml:space="preserve">

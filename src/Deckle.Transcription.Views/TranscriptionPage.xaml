@@ -130,9 +130,10 @@
                 </StackPanel>
                 </catalog:SettingsSection>
 
-                <!-- The lexicon lives on its own page, LexiconPage, and the
-                     microphone on the Microphone page (RecordingPage), both nested
-                     under this module in the rail. The dictation's dataset
+                <!-- The lexicon lives on the Lexicon page at the root of the
+                     rail (LexiconWordsSection), and the microphone on the
+                     Microphone page (RecordingPage), nested under this module
+                     in the rail. The dictation's dataset
                      consents (latency, audio corpus) live on Settings >
                      Diagnostics, the one editor of what Deckle records
                      (TranscriptionTelemetryViewModel, 2026-10-14). -->

@@ -5,14 +5,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Deckle.Autocorrect.Views;
 
-// ViewModel for LexicalDomainsPage. Every user change routes back through
+// ViewModel for LexicalDomainsSection. Every user change routes back through
 // AutocorrectSettingsService, which owns the write.
 //
 // The domain catalogue is built once, in the constructor: it is fixed by the
-// build (LexicalDomain.Shipped × DomainPack.Shipped), and the page's SelectorBar
-// items are built from it — rebuilding the collection on every navigation would
-// invalidate them for nothing. Load() only re-seeds what the model can change
-// underneath: the master switch this page's section hangs on, and each row's
+// build (LexicalDomain.Shipped × DomainPack.Shipped), and the section's
+// SelectorBar items are built from it — rebuilding the collection on every visit
+// would invalidate them for nothing. Load() only re-seeds what the model can
+// change underneath: the master switch the section hangs on, and each row's
 // activation.
 public sealed partial class LexicalDomainsViewModel : ObservableObject
 {
@@ -25,7 +25,7 @@ public sealed partial class LexicalDomainsViewModel : ObservableObject
     // before enabling anything in it.
     public ObservableCollection<LexicalDomainTab> Domains { get; } = new();
 
-    // The SelectorBar is the sole owner: the page mirrors every selection here,
+    // The SelectorBar is the sole owner: the section mirrors every selection here,
     // the first included, so nothing is seeded from this side. Nothing is
     // persisted either; a tab is a view, not a setting.
     [ObservableProperty]

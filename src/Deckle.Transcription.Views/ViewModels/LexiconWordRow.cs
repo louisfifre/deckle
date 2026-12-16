@@ -5,7 +5,7 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Views;
 
-// One word of the lexicon on LexiconPage, shown with the capitals the person
+// One word of the lexicon in LexiconWordsSection, shown with the capitals the person
 // typed. The row persists nothing: its remove calls back into the view model.
 public sealed partial class LexiconWordRow
 {

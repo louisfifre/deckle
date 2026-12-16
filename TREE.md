@@ -713,6 +713,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FileTranscriptionRun.cs
 │   │   ├── HudCompletionMessage.cs
 │   │   ├── InterfaceCaptureGate.cs
+│   │   ├── LexiconSettingsPage.cs
 │   │   ├── LogWindow.Chrome.cs
 │   │   ├── LogWindow.Interaction.cs
 │   │   ├── LogWindow.Model.cs
@@ -789,11 +790,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── IMicrophoneCapture.cs
 │   │   ├── ListeningTake.cs
 │   │   ├── ListeningTester.cs
-│   │   ├── MicLevelTester.cs
 │   │   ├── MicrophoneCapture.cs
 │   │   ├── MicrophoneLevelFeed.cs
 │   │   ├── MicrophoneLevelFeedFailure.cs
 │   │   ├── ProbeResult.cs
+│   │   ├── RecentAudio.cs
 │   │   ├── RecordingLimit.cs
 │   │   ├── RecordingTailCalculator.cs
 │   │   ├── SpeakerOutput.cs
@@ -809,7 +810,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingPage.xaml.cs
 │   │   ├── RecordingSettingsModule.cs
 │   │   ├── RecordingViewModel.cs
-│   │   ├── RecordingViewModel.ListeningTest.cs
+│   │   ├── RecordingViewModel.MicrophoneTest.cs
 │   │   ├── RecordingViewModel.Settings.cs
 │   │   ├── SettingsSearch.cs
 │   │   ├── VoiceLevelMeter.xaml
@@ -942,8 +943,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AutocorrectPage.xaml.cs
 │   │   ├── AutocorrectSettingsModule.cs
 │   │   ├── Deckle.Autocorrect.Views.csproj
-│   │   ├── LexicalDomainsPage.xaml
-│   │   ├── LexicalDomainsPage.xaml.cs
+│   │   ├── ExcludedWordsSection.xaml
+│   │   ├── ExcludedWordsSection.xaml.cs
+│   │   ├── LexicalDomainsSection.xaml
+│   │   ├── LexicalDomainsSection.xaml.cs
 │   │   ├── ParagraphCorrectionSection.cs
 │   │   └── SettingsSearch.cs
 │   ├── Deckle.Browser/
@@ -1157,6 +1160,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Catalog.csproj
 │   │   ├── DiagnosticsRegistry.cs
 │   │   ├── Glyphs.cs
+│   │   ├── LexiconRegistry.cs
 │   │   ├── SettingSearchEntry.cs
 │   │   ├── SettingsModuleDescriptor.cs
 │   │   ├── SettingsNavigation.cs
@@ -2608,6 +2612,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AudioCorpusConsentDialog.cs
 │   │   │   └── CorpusConsentDialog.cs
 │   │   ├── Modules/
+│   │   │   ├── LexiconSettingsModule.cs
 │   │   │   └── SettingsModuleRegistry.cs
 │   │   ├── Pages/
 │   │   │   ├── GeneralPage.ElevatedStartup.cs
@@ -2618,7 +2623,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HomePage.xaml
 │   │   │   ├── HomePage.xaml.cs
 │   │   │   ├── HotkeysPage.xaml
-│   │   │   └── HotkeysPage.xaml.cs
+│   │   │   ├── HotkeysPage.xaml.cs
+│   │   │   ├── LexiconPage.xaml
+│   │   │   └── LexiconPage.xaml.cs
 │   │   ├── Persistence/
 │   │   │   ├── AppSettings.cs
 │   │   │   ├── SettingsBackupService.cs
@@ -2977,8 +2984,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CutTimeline.xaml
 │   │   ├── CutTimeline.xaml.cs
 │   │   ├── Deckle.Transcription.Views.csproj
-│   │   ├── LexiconPage.xaml
-│   │   ├── LexiconPage.xaml.cs
+│   │   ├── LexiconWordsSection.xaml
+│   │   ├── LexiconWordsSection.xaml.cs
 │   │   ├── SettingsSearch.cs
 │   │   ├── TranscriptionPage.xaml
 │   │   ├── TranscriptionPage.xaml.cs
@@ -3157,6 +3164,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HudCompletionTests.cs
 │   │   ├── HudFeedbackSinkTests.cs
 │   │   ├── InterfaceCaptureGateTests.cs
+│   │   ├── LexiconSettingsPageTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── OpenFileAutoSaveTests.cs
@@ -3199,6 +3207,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PortAudioDeploymentBugNotes.md
 │   │   ├── PortAudioDeploymentTests.cs
 │   │   ├── PortAudioInteropTests.cs
+│   │   ├── RecentAudioTests.cs
 │   │   ├── RecordingTailCalculatorTests.cs
 │   │   ├── StreamingResamplerTests.cs
 │   │   ├── SubWindowAssemblerTests.cs
@@ -3209,7 +3218,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── VoiceLevelMeterScaleTests.cs
 │   ├── Deckle.Audio.Views.Tests/
 │   │   ├── Deckle.Audio.Views.Tests.csproj
-│   │   └── MicrophonePageTests.cs
+│   │   ├── MicrophonePageTests.cs
+│   │   └── MicrophoneTestTests.cs
 │   ├── Deckle.Autocorrect.Tests/
 │   │   ├── AccentFoldingTests.cs
 │   │   ├── AccentIndexTests.cs

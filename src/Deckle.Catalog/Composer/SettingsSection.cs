@@ -281,13 +281,17 @@ public sealed partial class SettingsSection : UserControl
     // module's switch card goes: the same 16 px on every page, instead of the
     // 44 px that stood over the first section and over nothing (2026-10-14).
     // A sibling that takes no room (collapsed, or an InfoBar that is not open)
-    // does not count as something above.
+    // does not count as something above. A section that is the whole content of
+    // a module's UserControl, as on the Lexicon page, reads the siblings of that
+    // control.
     private void ApplyTopGap()
     {
         bool underHeader = false;
-        if (VisualTreeHelper.GetParent(this) is Panel panel)
+        UIElement self = this;
+        while (VisualTreeHelper.GetParent(self) is UserControl wrapper) self = wrapper;
+        if (VisualTreeHelper.GetParent(self) is Panel panel)
         {
-            int index = panel.Children.IndexOf(this);
+            int index = panel.Children.IndexOf(self);
             for (int i = index - 1; i >= 0; i--)
             {
                 UIElement sibling = panel.Children[i];

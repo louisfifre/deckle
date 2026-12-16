@@ -1,36 +1,33 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Navigation;
 using Deckle.Catalog;
 
 namespace Deckle.Transcription.Views;
 
-// The Lexicon page of the Dictation node. Its own view model instance
-// reloads from the persisted settings on every navigation, like the module's
-// other pages, so an edit made on another page is picked up and this page never
-// writes a stale copy.
-public sealed partial class LexiconPage : Page
+// The person's own words and the switch of the boost, the first section of the
+// Lexicon page. Its own view model reloads from the persisted settings each
+// time the section enters the tree, so an edit made on another page is picked
+// up and this section never writes a stale copy.
+public sealed partial class LexiconWordsSection : UserControl
 {
+    public static LexiconContribution Contribution(int order) =>
+        new("transcription-words", order, () => new LexiconWordsSection());
+
     public TranscriptionViewModel ViewModel { get; } = new();
 
-    // Held so it lives as long as the cached page.
+    // Held so it lives as long as the section.
     private readonly SettingsComposer _composer;
 
-    public LexiconPage()
+    public LexiconWordsSection()
     {
         InitializeComponent();
-        NavigationCacheMode = NavigationCacheMode.Required;
 
-        // Composed before the first Load() (OnNavigatedTo), so its subscription
-        // catches Load()'s refresh.
+        // Composed before the first Load() so its subscription catches
+        // Load()'s refresh.
         _composer = new SettingsComposer(BoostHost, ViewModel);
         _composer.Compose(ViewModel.LexiconSettingsManifest);
-    }
 
-    protected override void OnNavigatedTo(NavigationEventArgs e)
-    {
-        base.OnNavigatedTo(e);
-        ViewModel.Load();
+        Loaded += (_, _) => ViewModel.Load();
     }
 
     // Enter adds what is in the box, the gesture a field with an add button
