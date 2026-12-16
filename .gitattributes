@@ -24,4 +24,3 @@ scripts/lib/hooks/commit-msg text eol=lf
 *.svg  text eol=lf
 
 logo/generate.mjs linguist-detectable=false
-logo/sheet.html   linguist-generated
