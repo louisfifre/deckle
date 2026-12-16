@@ -378,6 +378,12 @@
     <value>Live preview</value>
   </data>
 
+  <!-- The Live preview link on the Behaviour and Fine tuning titles
+       (AmbientPage, Loc.GetFrom): its words and its accessible name. -->
+  <data name="AmbientPreviewLink" xml:space="preserve">
+    <value>Live preview</value>
+  </data>
+
   <!-- AmbientPreviewCard (x:Uid). The block's empty text shows only
        when no display can be read; otherwise the stage shows the display's frame. -->
   <data name="AmbientPreviewBlock.EmptyHeader" xml:space="preserve">
