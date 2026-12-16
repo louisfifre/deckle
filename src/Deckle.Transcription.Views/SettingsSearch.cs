@@ -103,7 +103,8 @@ public static class SettingsSearch
         },
     ];
 
-    // The Lexicon page: the person's words and the switch of the boost.
+    // The words section of the Lexicon page: the person's words and the switch
+    // of the boost. Registered under that page with this module's assembly.
     public static IReadOnlyList<SettingSearchEntry> LexiconEntries { get; } =
     [
         new SettingSearchEntry

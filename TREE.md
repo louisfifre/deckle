@@ -713,6 +713,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FileTranscriptionRun.cs
 │   │   ├── HudCompletionMessage.cs
 │   │   ├── InterfaceCaptureGate.cs
+│   │   ├── LexiconSettingsPage.cs
 │   │   ├── LogWindow.Chrome.cs
 │   │   ├── LogWindow.Interaction.cs
 │   │   ├── LogWindow.Model.cs
@@ -942,8 +943,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── AutocorrectPage.xaml.cs
 │   │   ├── AutocorrectSettingsModule.cs
 │   │   ├── Deckle.Autocorrect.Views.csproj
-│   │   ├── LexicalDomainsPage.xaml
-│   │   ├── LexicalDomainsPage.xaml.cs
+│   │   ├── ExcludedWordsSection.xaml
+│   │   ├── ExcludedWordsSection.xaml.cs
+│   │   ├── LexicalDomainsSection.xaml
+│   │   ├── LexicalDomainsSection.xaml.cs
 │   │   ├── ParagraphCorrectionSection.cs
 │   │   └── SettingsSearch.cs
 │   ├── Deckle.Browser/
@@ -2981,8 +2984,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── CutTimeline.xaml
 │   │   ├── CutTimeline.xaml.cs
 │   │   ├── Deckle.Transcription.Views.csproj
-│   │   ├── LexiconPage.xaml
-│   │   ├── LexiconPage.xaml.cs
+│   │   ├── LexiconWordsSection.xaml
+│   │   ├── LexiconWordsSection.xaml.cs
 │   │   ├── SettingsSearch.cs
 │   │   ├── TranscriptionPage.xaml
 │   │   ├── TranscriptionPage.xaml.cs
@@ -3161,6 +3164,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HudCompletionTests.cs
 │   │   ├── HudFeedbackSinkTests.cs
 │   │   ├── InterfaceCaptureGateTests.cs
+│   │   ├── LexiconSettingsPageTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── OpenFileAutoSaveTests.cs

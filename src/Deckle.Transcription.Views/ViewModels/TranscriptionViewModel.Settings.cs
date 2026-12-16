@@ -9,7 +9,7 @@ namespace Deckle.Transcription.Views;
 
 // ── TranscriptionViewModel — settings manifest ──────────────────────────────────────
 //
-// The declarative half of the module's pages (General, Lexicon),
+// The declarative half of the module's surfaces (General, the Lexicon words section),
 // kept beside the ViewModel that owns the values rather than in the page
 // code-behind. Each entry declares one setting — its kind, its
 // localization key (the x:Uid the hand-authored card carried, so the composer

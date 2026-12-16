@@ -125,7 +125,7 @@ public sealed partial class TranscriptionPage : Page
         ComposeRegion(UseGpuHost, ViewModel.UseGpuSettingsManifest);
 
         ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _segmentationComposers);
-        // The lexicon manifest composes on LexiconPage, this module's other
+        // The lexicon manifest composes in LexiconWordsSection, on the Lexicon
         // page; the dataset consents compose on the Diagnostics page
         // (TranscriptionTelemetryViewModel).
     }
@@ -306,7 +306,7 @@ public sealed partial class TranscriptionPage : Page
         // Resets exactly the cards this page shows: every card is composed, so
         // each composer drives its cards to their POCO-sourced defaults. The
         // lexicon values live in the same TranscriptionSettings but belong to
-        // their own page, so they stay; so does the streaming switch, and the
+        // the Lexicon page, so they stay; so does the streaming switch, and the
         // Segmentation values while the section is hidden. The overlay card
         // lives in AppSettings and the recording length in the capture settings.
         foreach (SettingsComposer composer in ResettableComposers().ToList()) composer.ResetAll();

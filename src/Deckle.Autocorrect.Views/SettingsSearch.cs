@@ -18,9 +18,10 @@ public static class SettingsSearch
 {
     // ── AutocorrectPage ──────────────────────────────────────────────────────
     //
-    // A getter, not a list built once: two cards exist only when the App has
-    // said the module they lead to is present (the flags of
-    // AutocorrectSettingsModule), and the App sets them before it registers.
+    // A getter, not a list built once: the paragraph card exists only when the
+    // App has said the Rewrite module is present
+    // (AutocorrectSettingsModule.ParagraphCorrectionPresent), and the App sets
+    // it before it registers.
     public static IReadOnlyList<SettingSearchEntry> Entries
     {
         get
@@ -28,27 +29,17 @@ public static class SettingsSearch
             var entries = new List<SettingSearchEntry>(PageEntries);
             if (AutocorrectSettingsModule.ParagraphCorrectionPresent)
                 entries.Insert(1, ParagraphEntry);
-            if (AutocorrectSettingsModule.TranscriptionLexiconPresent)
-                entries.Add(YourWordsEntry);
             return entries;
         }
     }
 
-    // The two bespoke labels are supplied inline, like the exclusion register's:
-    // the card is a hand-placed one whose hit must read the same without the
-    // page ever being composed.
+    // The bespoke labels are supplied inline: the card is a hand-placed one
+    // whose hit must read the same without the page ever being composed.
     private static readonly SettingSearchEntry ParagraphEntry = new()
     {
         LabelKey = "AutocorrectPage_ParagraphCard",
         LiteralLabel = "Correct a paragraph with Shift+Enter",
         Keywords = ["paragraph", "shift+enter", "ollama", "correction", "correct", "rewrite", "local"],
-    };
-
-    private static readonly SettingSearchEntry YourWordsEntry = new()
-    {
-        LabelKey = "AutocorrectPage_DeclaredWordsCard",
-        LiteralLabel = "Lexicon",
-        Keywords = ["lexicon", "dictation", "keep", "vocabulary", "declared"],
     };
 
     private static readonly SettingSearchEntry[] PageEntries =
@@ -59,28 +50,32 @@ public static class SettingsSearch
             Keywords = ["spelling", "typo", "accents", "correction"],
         },
 
-        // The exclusion register sits on this page, not on a child, because an
-        // exclusion holds against every domain and every app at once. Its title is
-        // a SettingsSection title the index does not probe, so the label is
-        // supplied inline.
+        new SettingSearchEntry
+        {
+            LabelKey = "AutocorrectPage_LexiconCard",
+            LiteralLabel = "Lexicon",
+            Keywords = ["lexicon", "words", "vocabulary", "excluded", "domains"],
+        },
+    ];
+
+    // ── The sections lent to the Lexicon page ────────────────────────────────
+    //
+    // Registered under that page with this module's assembly. Their titles are
+    // SettingsSection titles the index does not probe, so the labels are
+    // supplied inline.
+    public static IReadOnlyList<SettingSearchEntry> LexiconEntries { get; } =
+    [
         new SettingSearchEntry
         {
             LabelKey = "AutocorrectPage_Section_Exclusions",
             LiteralLabel = "Excluded words",
             Keywords = ["exclude", "exception", "ignore", "never correct", "stop correcting", "word"],
         },
-    ];
 
-    // ── LexicalDomainsPage ───────────────────────────────────────────────────
-    public static IReadOnlyList<SettingSearchEntry> LexicalDomainsEntries { get; } =
-    [
-        // The label names the section, not the page: "Lexical domains" is already
-        // the rail entry and this page's own title, so reusing it here would put
-        // two hits with the same words in the list.
         new SettingSearchEntry
         {
             LabelKey = "LexicalDomainsPage_Section_Domains",
-            LiteralLabel = "Domains and languages",
+            LiteralLabel = "Lexical domains",
             Keywords =
             [
                 "domain", "dictionary", "computing", "jargon", "terms", "lexicon",

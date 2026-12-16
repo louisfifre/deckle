@@ -5,7 +5,7 @@ using Deckle.Localization;
 
 namespace Deckle.Autocorrect.Views;
 
-// One language row inside a lexical domain on LexicalDomainsPage. The row never
+// One language row inside a lexical domain in LexicalDomainsSection. The row never
 // persists anything itself: toggling Active calls back into the view-model,
 // which routes to AutocorrectSettingsService.
 //
