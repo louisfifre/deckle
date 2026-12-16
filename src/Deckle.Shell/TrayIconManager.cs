@@ -51,15 +51,24 @@ public sealed class TrayIconManager : IDisposable
     // while native code holds its function pointer.
     private NativeMethods.WndProc? _wndProcDelegate;
 
-    // Status kept before Register, so the add carries it: the App sets the
-    // initial status before the icon goes live. The recording state arrives
+    // State kept before Register, so the add carries it: the App sets the
+    // initial state before the icon goes live. The recording state arrives
     // on the engine's threads and the incident dot on the UI thread; the gate
-    // keeps each update's tip and icon from mixing two callers' halves.
+    // keeps each update's icon from mixing two callers' halves.
     private readonly object _statusGate = new();
-    private string _tip = "";
+    private readonly string _tip;
     private bool   _isRecording;
     private bool   _isRewriting;
     private bool   _hasIncident;
+
+    public TrayIconManager() : this(Loc.Get("Tray_Tooltip")) { }
+
+    internal TrayIconManager(string tip) => _tip = tip;
+
+    internal void UseRegistration(TrayIconRegistration registration)
+    {
+        lock (_statusGate) _registration = registration;
+    }
 
     /// <summary>
     /// Raised on left-click of the tray icon, on the message pump thread of
@@ -285,21 +294,19 @@ public sealed class TrayIconManager : IDisposable
 
     // ── Status update ───────────────────────────────────────────────────────
     //
-    // The host supplies the semantic state separately: this shell primitive
-    // never interprets the localized status text. Before Register the status
+    // The tip is the app's name whatever the state. Before Register the state
     // is only kept; the add then carries it.
-    public void UpdateStatus(string status, bool isRecording)
+    public void UpdateStatus(bool isRecording)
     {
         lock (_statusGate)
         {
-            _tip = Loc.Format("Tray_Tooltip_Format", status);
             _isRecording = isRecording;
             _registration?.Update(_tip, CurrentIcon());
         }
     }
 
     // Lights or dims the blade that says a rewrite is running. The host names
-    // the phase; the tooltip keeps following UpdateStatus.
+    // the phase.
     public void SetRewritingIndicator(bool shown)
     {
         lock (_statusGate)
