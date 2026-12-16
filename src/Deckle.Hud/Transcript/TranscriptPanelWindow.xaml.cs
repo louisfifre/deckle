@@ -238,7 +238,7 @@ public sealed partial class TranscriptPanelWindow : Window
 
     // ── Show / hide (UI thread) ──────────────────────────────────────────────
 
-    public void KeepOnTop() => TopmostReassert.Apply(_hwnd);
+    public void KeepOnTop() => TopmostReassert.Apply(_hwnd, "transcript-panel");
 
     private void ShowFirst()
     {
