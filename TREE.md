@@ -2609,6 +2609,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── AudioCorpusConsentDialog.cs
 │   │   │   └── CorpusConsentDialog.cs
 │   │   ├── Modules/
+│   │   │   ├── LexiconSettingsModule.cs
 │   │   │   └── SettingsModuleRegistry.cs
 │   │   ├── Pages/
 │   │   │   ├── GeneralPage.ElevatedStartup.cs
@@ -2619,7 +2620,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── HomePage.xaml
 │   │   │   ├── HomePage.xaml.cs
 │   │   │   ├── HotkeysPage.xaml
-│   │   │   └── HotkeysPage.xaml.cs
+│   │   │   ├── HotkeysPage.xaml.cs
+│   │   │   ├── LexiconPage.xaml
+│   │   │   └── LexiconPage.xaml.cs
 │   │   ├── Persistence/
 │   │   │   ├── AppSettings.cs
 │   │   │   ├── SettingsBackupService.cs
