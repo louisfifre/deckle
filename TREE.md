@@ -339,13 +339,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── browser-ui-scan.tests.ps1
 │   │   │   ├── build-locked.tests.ps1
 │   │   │   ├── build-server-watchdog.tests.ps1
-│   │   │   ├── BuildServerWatchdogBugNotes.md
 │   │   │   ├── deploy-prod.tests.ps1
-│   │   │   ├── DeployProdBugNotes.md
 │   │   │   ├── draft-release-notes.tests.ps1
 │   │   │   ├── fetch-autocorrect-data.tests.ps1
 │   │   │   ├── inspect-context.tests.ps1
-│   │   │   ├── InspectContextBugNotes.md
 │   │   │   ├── launch-app.tests.ps1
 │   │   │   ├── machine-sample.tests.ps1
 │   │   │   ├── merge-branch.tests.ps1
@@ -387,46 +384,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── update-readme-stats.ps1  — Update the README pulse Regenerate the small "Development pulse" section in README.md from the local Gi…
 │   ├── verify-branch-server.ps1
 │   └── verify-branch.ps1  — Verify a branch on win-serv Sends a committed branch to the verification machine, win-serv, which builds it…
-├── specs/
-│   ├── ambient-lighting/
-│   │   ├── deckle-ambient-lighting.md
-│   │   └── GLOSSARY.md
-│   ├── browser/
-│   │   ├── deckle-browser.md
-│   │   └── GLOSSARY.md
-│   ├── dictation/
-│   │   ├── deckle-dictation.md
-│   │   └── GLOSSARY.md
-│   ├── folders/
-│   │   ├── deckle-folders.md
-│   │   └── GLOSSARY.md
-│   ├── home-inventory/
-│   │   ├── deckle-home-inventory.md
-│   │   └── GLOSSARY.md
-│   ├── mail/
-│   │   ├── deckle-mail.md
-│   │   └── GLOSSARY.md
-│   ├── movies/
-│   │   ├── deckle-movies.md
-│   │   └── GLOSSARY.md
-│   ├── navigation-pane/
-│   │   ├── deckle-navigation-pane.md
-│   │   └── GLOSSARY.md
-│   ├── paste-to-folder/
-│   │   ├── deckle-paste-to-folder.md
-│   │   └── GLOSSARY.md
-│   ├── projects/
-│   │   ├── deckle-projects.md
-│   │   └── GLOSSARY.md
-│   ├── transcribe-and-rewrite/
-│   │   ├── prompts/
-│   │   │   ├── structured-arrangement.en.md
-│   │   │   └── structured-arrangement.fr.md
-│   │   ├── deckle-transcribe-and-rewrite.md
-│   │   └── GLOSSARY.md
-│   ├── deckle.md
-│   ├── deckle.rules.md
-│   └── GLOSSARY.md
 ├── src/
 │   ├── Deckle.Anytype/
 │   │   ├── Api/
@@ -3011,17 +2968,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FakeAnytypeSpace.cs
 │   │   ├── FakeSecretVault.cs
 │   │   ├── ManagementToolCatalogTests.cs
-│   │   ├── McpClientTokensBugNotes.md
 │   │   ├── McpClientTokensTests.cs
 │   │   ├── McpHealthEndpointTests.cs
-│   │   ├── McpHostBugNotes.md
 │   │   ├── McpHttpHostTests.cs
 │   │   ├── McpObservabilityTests.cs
-│   │   ├── McpRateLimitBugNotes.md
 │   │   ├── McpToolsetTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
-│   │   ├── ProviderKeywordsBugNotes.md
 │   │   ├── ProviderKeywordsTests.cs
 │   │   ├── SchemaAdminToolCatalogTests.cs
 │   │   ├── SpacePlanToolCatalogTests.cs
@@ -3032,7 +2985,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── Experiences/
 │   │   │       ├── deckle.en-US.experience.fixture.json
 │   │   │       └── deckle.en-US.experience.zip
-│   │   ├── AnytypeApiClientBugNotes.md
 │   │   ├── AnytypeApiClientReplayTests.cs
 │   │   ├── AnytypeCredentialsTests.cs
 │   │   ├── AnytypeCredentialsToStringTests.cs
@@ -3055,13 +3007,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BackendEndpointTrustTests.cs
 │   │   ├── BackendListenerOwnerTests.cs
 │   │   ├── BackendOwnerPathTests.cs
-│   │   ├── BackendProviderStoreBugNotes.md
 │   │   ├── BackendProviderStoreTests.cs
 │   │   ├── BackendRealProcessTests.cs
 │   │   ├── BackendReconcilerTests.cs
 │   │   ├── BackendReconciliationLeaseTests.cs
 │   │   ├── BackendRestartIncidentTests.cs
-│   │   ├── BackendSupervisionBugNotes.md
 │   │   ├── BackendSupervisorTests.cs
 │   │   ├── BackendTestFakes.cs
 │   │   ├── BackendUserIncidentTests.cs
@@ -3069,7 +3019,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ContactGesturesTests.cs
 │   │   ├── Deckle.Anytype.Tests.csproj
 │   │   ├── DeletionApprovalRelayTests.cs
-│   │   ├── DevSpaceBugNotes.md
 │   │   ├── DevSpaceTests.cs
 │   │   ├── DocumentGesturesTests.cs
 │   │   ├── EditRefusalTests.cs
@@ -3078,53 +3027,37 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GatewayPayloadTests.cs
 │   │   ├── GatewayReconciliationTests.cs
 │   │   ├── GatewaySupervisorTests.cs
-│   │   ├── ListingPagingBugNotes.md
 │   │   ├── ListingPagingTests.cs
 │   │   ├── LiveTagResolverTests.cs
-│   │   ├── ManagementGesturesBugNotes.md
 │   │   ├── ManagementGesturesTests.cs
-│   │   ├── MarkdownBodyBugNotes.md
 │   │   ├── MarkdownBodyTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
-│   │   ├── NameResolverBugNotes.md
 │   │   ├── NameResolverTests.cs
-│   │   ├── OperationRecoveryBugNotes.md
 │   │   ├── PagedReadLogTests.cs
 │   │   ├── PlanLocalizerTests.cs
 │   │   ├── PmSchemaManifestTests.cs
 │   │   ├── PmSchemaTrialTests.cs
 │   │   ├── PmTermsTests.cs
-│   │   ├── ProjectGesturesBugNotes.md
 │   │   ├── ProjectGesturesTests.cs
-│   │   ├── ProviderKeywordsBugNotes.md
 │   │   ├── ProviderKeywordsTests.cs
-│   │   ├── QueryGesturesBugNotes.md
 │   │   ├── QueryGesturesTests.cs
-│   │   ├── ReadGesturesBugNotes.md
 │   │   ├── ReadGesturesTests.cs
 │   │   ├── ReportLinesTests.cs
 │   │   ├── ReportTimeTests.cs
 │   │   ├── SchemaAdminGesturesTests.cs
-│   │   ├── SessionGesturesBugNotes.md
 │   │   ├── SessionGesturesTests.cs
 │   │   ├── SpaceCleanGesturesTests.cs
-│   │   ├── SpacePlanBugNotes.md
 │   │   ├── SpacePlanFragmentsTests.cs
 │   │   ├── SpacePlanObjectTests.cs
 │   │   ├── SpacePlanTests.cs
 │   │   ├── SpacePlanTrialTests.cs
-│   │   ├── SpaceWriteLockBugNotes.md
 │   │   ├── SpaceWriteLockTests.cs
-│   │   ├── TaskGesturesBugNotes.md
 │   │   └── TaskGesturesTests.cs
 │   ├── Deckle.App.Tests/
 │   │   ├── Deckle.App.Tests.csproj
-│   │   ├── DictationRecoveryBugNotes.md
 │   │   ├── DictationSettingsPagesTests.cs
-│   │   ├── ExeIconBugNotes.md
 │   │   ├── ExeIconTests.cs
-│   │   ├── FileTranscriptionBugNotes.md
 │   │   ├── FileTranscriptionRunTests.cs
 │   │   ├── HudCompletionTests.cs
 │   │   ├── HudFeedbackSinkTests.cs
@@ -3137,7 +3070,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PublishedClosureTests.cs
 │   │   ├── QuitSequenceTests.cs
 │   │   ├── ReswMirrorTests.cs
-│   │   ├── SelfCheckBugNotes.md
 │   │   ├── SelfCheckTests.cs
 │   │   ├── TranscribeRewriteHistoryTests.cs
 │   │   ├── TrayDeveloperMenuTests.cs
@@ -3157,7 +3089,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FloatTakeBufferTests.cs
 │   │   ├── ListeningTakeTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
-│   │   ├── MicLevelCheckBugNotes.md
 │   │   ├── MicLevelCheckTests.cs
 │   │   ├── MicrophoneCaptureTests.cs
 │   │   ├── MicrophoneErrorClassificationTests.cs
@@ -3168,7 +3099,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PcmBufferTests.cs
 │   │   ├── PcmConversionTests.cs
 │   │   ├── PortAudioCaptureSystemTests.cs
-│   │   ├── PortAudioDeploymentBugNotes.md
 │   │   ├── PortAudioDeploymentTests.cs
 │   │   ├── PortAudioInteropTests.cs
 │   │   ├── RecordingTailCalculatorTests.cs
@@ -3245,12 +3175,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── Deckle.Browser.Adblock.Tests.csproj
 │   ├── Deckle.Browser.App.Tests/
 │   │   ├── AdblockRefreshFailedEventTests.cs
-│   │   ├── BrowserAdblockBugNotes.md
 │   │   ├── BrowserAppIdentityTests.cs
 │   │   ├── BrowserEventShapeTests.cs
 │   │   ├── BrowserLoggingGuardTests.cs
-│   │   ├── BrowserObservabilityBugNotes.md
-│   │   ├── BrowserWindowLifetimeBugNotes.md
 │   │   ├── Deckle.Browser.App.Tests.csproj
 │   │   ├── DeckleBrowserAppSourceTests.cs
 │   │   ├── OpenRequestsTests.cs
@@ -3307,14 +3234,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── GestureHoldTests.cs
 │   │   ├── HotkeyChordTextTests.cs
 │   │   ├── MagnitudeFieldFormatterTests.cs
-│   │   ├── MagnitudeGrainBugNotes.md
 │   │   ├── MagnitudeGrainIntegerTests.cs
 │   │   ├── MagnitudeGrainTests.cs
 │   │   ├── ResetAllWordingTests.cs
-│   │   ├── ResetWheelBugNotes.md
 │   │   ├── SentinelNumberFormatterTests.cs
 │   │   ├── SettingFactoryTests.cs
-│   │   ├── SettingsExpanderItemsBugNotes.md
 │   │   └── SettingValueTextTests.cs
 │   ├── Deckle.Contributions.Tests/
 │   │   ├── Fakes/
@@ -3336,7 +3260,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderNameOrderTests.cs
 │   │   ├── FolderPathsTests.cs
 │   │   ├── HotkeyChordTests.cs
-│   │   ├── JsonSettingsStoreBugNotes.md
 │   │   ├── JsonSettingsStoreTests.cs
 │   │   ├── ModuleDirectoryNameTests.cs
 │   │   ├── NavigationHistoryTests.cs
@@ -3347,9 +3270,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── LogFilterSelectionTests.cs
 │   │   ├── LoggingSettingsTests.cs
 │   │   ├── LogTransferTests.cs
-│   │   ├── LogWindowScrollBugNotes.md
 │   │   ├── OperationalSinkRoutingTests.cs
-│   │   ├── RangeObservableCollectionBugNotes.md
 │   │   ├── RangeObservableCollectionRegressionTests.cs
 │   │   └── RangeObservableCollectionTests.cs
 │   ├── Deckle.Diagnostics.Telemetry.Tests/
@@ -3359,12 +3280,10 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── BoundedWriteQueueRegressionTests.cs
 │   │   ├── CommandLineSwitchesTests.cs
 │   │   ├── CrashDumpCaptureTests.cs
-│   │   ├── CrashRelaunchPolicyBugNotes.md
 │   │   ├── CrashRelaunchPolicyRegressionTests.cs
 │   │   ├── CrashRelaunchPolicyTests.cs
 │   │   ├── Deckle.Diagnostics.Tests.csproj
 │   │   ├── DeckleCancellationSourceTests.cs
-│   │   ├── DeckleNetworkSourceBugNotes.md
 │   │   ├── DeckleNetworkSourceTests.cs
 │   │   ├── DeckleResourceSourceTests.cs
 │   │   ├── DeckleSettingsUxSourceTests.cs
@@ -3372,20 +3291,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DeckleThreadingSourceTests.cs
 │   │   ├── DeckleWindowingSourceTests.cs
 │   │   ├── DiagnosticsProviderCollection.cs
-│   │   ├── DispatchEventListenerBugNotes.md
 │   │   ├── DispatchEventListenerIncidentTests.cs
 │   │   ├── DispatchEventListenerRegressionTests.cs
 │   │   ├── DispatchEventListenerTests.cs
 │   │   ├── ExceptionTypeNameTests.cs
 │   │   ├── JsonlLineSerializerRegressionTests.cs
 │   │   ├── JsonlLineSerializerTests.cs
-│   │   ├── JsonlSinkBugNotes.md
 │   │   ├── JsonlSinkLifecycleTests.cs
 │   │   ├── JsonlSinkMaintenanceTests.cs
 │   │   ├── JsonlSinkRegressionTests.cs
 │   │   ├── JsonlSinkRotationTests.cs
 │   │   ├── LogLineFormatterTests.cs
-│   │   ├── LoopPulseBugNotes.md
 │   │   ├── LoopPulseTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── NoteFileTests.cs
@@ -3395,9 +3311,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PathRedactionTests.cs
 │   │   ├── RoutedJsonlSinkRegressionTests.cs
 │   │   ├── RunMarkerTests.cs
-│   │   ├── SinkCallbackBugNotes.md
 │   │   ├── SinkCallbackFaultTests.cs
-│   │   ├── SurvivedExceptionBugNotes.md
 │   │   ├── SurvivedExceptionLedgerTests.cs
 │   │   ├── TableTemplateTests.cs
 │   │   ├── TemplateDoctrineTests.cs
@@ -3483,11 +3397,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── FolderArrangementTests.cs
 │   │   ├── FolderGroupingTests.cs
 │   │   ├── FolderIconRuleTests.cs
-│   │   ├── FolderListingBugNotes.md
 │   │   ├── FolderListingTests.cs
-│   │   ├── FolderPaneBugNotes.md
 │   │   ├── FolderPosterTests.cs
-│   │   ├── FoldersEventIdBugNotes.md
 │   │   ├── FoldersProviderCollection.cs
 │   │   ├── FoldersTextKeyTests.cs
 │   │   ├── HeaviestFilesTests.cs
@@ -3501,13 +3412,11 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── SelectionSummaryTests.cs
 │   │   ├── SizeAnalysisMomentTests.cs
 │   │   ├── SizeReportReuseTests.cs
-│   │   ├── SizesBugNotes.md
 │   │   ├── SizeScanEventsTests.cs
 │   │   ├── SizeScanGateTests.cs
 │   │   ├── SizeScanTests.cs
 │   │   ├── SizesSampleTests.cs
 │   │   ├── ViewPropertiesTests.cs
-│   │   ├── WindowShortcutBugNotes.md
 │   │   └── WindowShortcutTooltipTests.cs
 │   ├── Deckle.Home.Tests/
 │   │   ├── AssemblyInfo.cs
@@ -3517,7 +3426,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HomeBodyTests.cs
 │   │   ├── HomeCodeTests.cs
 │   │   ├── HomeDeleteApprovalTests.cs
-│   │   ├── HomeGesturesBugNotes.md
 │   │   ├── HomeGesturesTests.cs
 │   │   ├── HomeMcpTests.cs
 │   │   ├── HomeNameMatchTests.cs
@@ -3525,7 +3433,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HomePartialWriteTests.cs
 │   │   ├── HomeRelationTests.cs
 │   │   ├── HomeSchemaAlignmentTests.cs
-│   │   ├── HomeSchemaBugNotes.md
 │   │   ├── HomeSchemaIncidentTests.cs
 │   │   ├── HomeSearchTests.cs
 │   │   ├── HomeToolCatalogTests.cs
@@ -3542,7 +3449,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Hud.Tests/
 │   │   ├── AnimationGateTests.cs
 │   │   ├── AnimationOfferTests.cs
-│   │   ├── AnimationPreferenceBugNotes.md
 │   │   ├── AnimationPreferenceTests.cs
 │   │   ├── ChronoDigitsTests.cs
 │   │   ├── ConicPaletteTests.cs
@@ -3552,22 +3458,17 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── HudMessageFitTests.cs
 │   │   ├── HudObservabilityCollection.cs
 │   │   ├── HudShippedValuesTests.cs
-│   │   ├── HudThemeBugNotes.md
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
-│   │   ├── OverlayCardBugNotes.md
 │   │   ├── OverlayCardCloseObservabilityTests.cs
 │   │   ├── ProcessingMaterialVisibilityTests.cs
 │   │   ├── ProximityFadeTests.cs
 │   │   ├── ProximityRollupAggregatorTests.cs
 │   │   ├── RecordingLevelStepTests.cs
-│   │   ├── RecordingOutlineBugNotes.md
 │   │   ├── ThemeFollowTests.cs
 │   │   ├── TopmostIntrusionTests.cs
-│   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
 │   │   ├── TranscriptSubjectBreaksTests.cs
-│   │   ├── UtteranceCountdownBugNotes.md
 │   │   ├── UtteranceCountdownCourseTests.cs
 │   │   ├── UtteranceCountdownGeometryTests.cs
 │   │   └── UtteranceCountdownStateTests.cs
@@ -3584,7 +3485,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DecklePrecisionScrollSourceTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── PerceptualBaselineTests.cs
-│   │   ├── PrecisionScrollBugNotes.md
 │   │   ├── PrecisionScrollGestureTests.cs
 │   │   ├── PrecisionScrollObservabilityCollection.cs
 │   │   ├── PrecisionScrollRuntimeTests.cs
@@ -3600,7 +3500,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MouseInteractionRouterTests.cs
 │   │   ├── MouseWheelTimestampTests.cs
-│   │   ├── RawInputProbeBugNotes.md
 │   │   ├── RepeatingIncidentTests.cs
 │   │   ├── SummaryTagTests.cs
 │   │   ├── SyntheticTouchpadFrameBuilderTests.cs
@@ -3609,10 +3508,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Input.Trackpad.Tests.csproj
 │   │   ├── DeckleTrackpadSourceTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
-│   │   ├── ThreeFingerDragRecognizerBugNotes.md
 │   │   ├── ThreeFingerDragRecognizerTests.cs
 │   │   ├── TrackpadEnginePressDelayTests.cs
-│   │   ├── TrackpadObservabilityBugNotes.md
 │   │   ├── TrackpadObservabilityCollection.cs
 │   │   ├── TrackpadSettingsTests.cs
 │   │   └── WindowsGestureNeutralizerTests.cs
@@ -3622,27 +3519,21 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── InstallFailureTextTests.cs
 │   │   ├── InstallPathsTests.cs
 │   │   ├── MachineRequirementsTests.cs
-│   │   ├── ReleaseResolverBugNotes.md
 │   │   ├── ReleaseResolverRegressionTests.cs
-│   │   ├── ReleaseResolverTests.cs
-│   │   └── RunningProcessesBugNotes.md
+│   │   └── ReleaseResolverTests.cs
 │   ├── Deckle.Lighting.Ambient.Tests/
-│   │   ├── AmbientBrightnessBugNotes.md
 │   │   ├── AmbientBrightnessCurveTests.cs
 │   │   ├── AmbientCaptureCapTests.cs
 │   │   ├── AmbientCaptureCostInteractiveTests.cs
-│   │   ├── AmbientCaptureStartBugNotes.md
 │   │   ├── AmbientColorSmootherTests.cs
 │   │   ├── AmbientHeartbeatWindowTests.cs
 │   │   ├── AmbientNearBlackTests.cs
 │   │   ├── AmbientObservabilityCollection.cs
-│   │   ├── AmbientPreviewBugNotes.md
 │   │   ├── AmbientPreviewGeometryTests.cs
 │   │   ├── AmbientPreviewRobustnessTests.cs
 │   │   ├── AmbientPreviewScanLogTests.cs
 │   │   ├── AmbientPushCadenceTests.cs
 │   │   ├── AmbientPushGateTests.cs
-│   │   ├── AmbientRunBugNotes.md
 │   │   ├── AmbientRunLogTests.cs
 │   │   ├── AmbientStartFailureTests.cs
 │   │   ├── AmbientStartSettingsTests.cs
@@ -3653,7 +3544,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Lighting.Ambient.Tests.csproj
 │   │   ├── DeckleAmbientSourceTests.cs
 │   │   ├── FrameProcessingCauseTests.cs
-│   │   ├── HueCredentialPayloadBugNotes.md
 │   │   ├── HueEndpointResolverTests.cs
 │   │   ├── HueGroupSelectionTests.cs
 │   │   ├── LightPlacementResolverTests.cs
@@ -3668,9 +3558,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Lighting.Tests.csproj
 │   │   ├── HueBridgeClientIdentityTests.cs
 │   │   ├── HueBridgeClientNoAnswerRegressionTests.cs
-│   │   ├── HueCredentialPayloadBugNotes.md
 │   │   ├── HueCredentialVaultTests.cs
-│   │   ├── HueEntertainmentBugNotes.md
 │   │   ├── HueEntertainmentFrameBuilderTests.cs
 │   │   ├── HueEntertainmentLightOutputTests.cs
 │   │   ├── HueEntertainmentRestoreRegressionTests.cs
@@ -3690,7 +3578,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DictationStepsNormalizerTests.cs
 │   │   ├── LlmResetDefaultsTests.cs
 │   │   ├── LlmRewriteObservabilityCollection.cs
-│   │   ├── LlmSettingsBugNotes.md
 │   │   ├── LlmSettingsFileTests.cs
 │   │   ├── LlmSettingsFixtures.cs
 │   │   ├── LlmSettingsNormalizerTests.cs
@@ -3699,7 +3586,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── ParagraphRewriteAvailabilityTests.cs
 │   │   ├── ParagraphRewriteCoordinatorTests.cs
 │   │   ├── ProfileReasoningTests.cs
-│   │   ├── ProfilesSectionBugNotes.md
 │   │   ├── ProfileUsersTests.cs
 │   │   ├── RewriteDiffGateTests.cs
 │   │   ├── RewriteFailureMessageTests.cs
@@ -4099,15 +3985,13 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DefaultChoiceTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── ModuleGraphTests.cs
-│   │   ├── PresenceBugNotes.md
 │   │   ├── PresenceChoiceTests.cs
 │   │   ├── PresenceFileTests.cs
 │   │   └── PresenceObservabilityTests.cs
 │   ├── Deckle.Movies.App.Tests/
 │   │   ├── Deckle.Movies.App.Tests.csproj
 │   │   ├── DeckleMoviesAppSourceTests.cs
-│   │   ├── MoviesAppIdentityTests.cs
-│   │   └── MoviesSelfCheckBugNotes.md
+│   │   └── MoviesAppIdentityTests.cs
 │   ├── Deckle.Movies.Tests/
 │   │   ├── Deckle.Movies.Tests.csproj
 │   │   ├── DeckleMoviesSourceEventIdTests.cs
@@ -4129,7 +4013,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── NotificationCatalogTests.cs
 │   │   ├── NotificationDispatcherCollection.cs
 │   │   ├── NotificationDispatcherTests.cs
-│   │   ├── ToastChannelBugNotes.md
 │   │   ├── ToastElevationIncidentTests.cs
 │   │   └── ToastWithdrawIncidentTests.cs
 │   ├── Deckle.Orchestration.Tests/
@@ -4154,7 +4037,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── OrchestrationAppNameTests.cs
-│   │   ├── OrchestrationBugNotes.md
 │   │   ├── OrchestrationIncidentTests.cs
 │   │   ├── OrchestrationObservabilityCollection.cs
 │   │   ├── ProfileTransactionTests.cs
@@ -4173,7 +4055,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── PasteNamesTests.cs
 │   │   ├── PasteProviderCollection.cs
 │   │   ├── PasteSaverTests.cs
-│   │   ├── PasteWindowDragBugNotes.md
 │   │   ├── ScratchFolder.cs
 │   │   └── WindowDragGestureTests.cs
 │   ├── Deckle.Projects.App.Tests/
@@ -4188,7 +4069,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── ProjectOpenerTests.cs
 │   │   ├── Presentation/
 │   │   │   ├── ActionStatesTests.cs
-│   │   │   ├── HomeLayoutBugNotes.md
 │   │   │   ├── HomeLayoutTests.cs
 │   │   │   └── PresentationTests.cs
 │   │   ├── Readouts/
@@ -4232,7 +4112,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   ├── Deckle.Security.Tests/
 │   │   ├── Deckle.Security.Tests.csproj
 │   │   ├── SecretVaultTests.cs
-│   │   ├── UserProfilePathBugNotes.md
 │   │   └── UserProfilePathTests.cs
 │   ├── Deckle.Settings.Tests/
 │   │   ├── AppSettingsLegacyFieldTests.cs
@@ -4242,28 +4121,22 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── PageOpenedEventTests.cs
 │   │   ├── RetiredPerformanceModeTests.cs
-│   │   ├── SettingsBackupBugNotes.md
 │   │   └── SettingsBackupRoundTripTests.cs
 │   ├── Deckle.Setup.Tests/
-│   │   ├── DataRootRelocatorBugNotes.md
 │   │   ├── DataRootRelocatorTests.cs
-│   │   ├── DataRootTreeBugNotes.md
 │   │   ├── DataRootTreeRegressionTests.cs
 │   │   ├── DataRootTreeTests.cs
 │   │   ├── Deckle.Setup.Tests.csproj
 │   │   ├── DeckleSetupSourceTests.cs
 │   │   ├── InstallPlanTests.cs
-│   │   ├── LocMirrorBugNotes.md
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── PayloadDeploymentTests.cs
 │   │   ├── SetupCancellationLogTests.cs
 │   │   ├── SetupStringMirrorTests.cs
-│   │   ├── UpdateHandoffBugNotes.md
 │   │   ├── UpdatePredecessorTests.cs
 │   │   └── UpdateToastRoutingTests.cs
 │   ├── Deckle.Shell.Foreground.Tests/
 │   │   ├── Deckle.Shell.Foreground.Tests.csproj
-│   │   ├── ForegroundBugNotes.md
 │   │   ├── FullscreenGeometryTests.cs
 │   │   ├── FullscreenNotificationStateTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
@@ -4274,8 +4147,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ClockCultureTests.cs
 │   │   │   ├── CompositionDiagGuardTests.cs
 │   │   │   ├── EngineResidencyTests.cs
-│   │   │   ├── ExplorerCompositionDiagBugNotes.md
-│   │   │   ├── ExplorerReinjectionBugNotes.md
 │   │   │   ├── InjectionBreakerTests.cs
 │   │   │   ├── JsonLineFramingTests.cs
 │   │   │   ├── ModuleIdentityTests.cs
@@ -4302,7 +4173,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── IsolatedDataRoot.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
-│   │   ├── TaskbarBugNotes.md
 │   │   ├── TaskbarCustomizationTests.cs
 │   │   ├── TaskbarObservabilityCollection.cs
 │   │   ├── TaskbarPlatformGateTests.cs
@@ -4320,7 +4190,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── EdgeColorTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
-│   │   ├── TaskbarCoverBugNotes.md
 │   │   ├── TaskbarCoverSettingsModuleTests.cs
 │   │   ├── TaskbarCoverSettingsTests.cs
 │   │   ├── TaskbarFadeTests.cs
@@ -4331,15 +4200,12 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── DispatcherQueueExtensionsTests.cs
 │   │   ├── ElevatedStartupServiceTests.cs
 │   │   ├── GlobalHotkeyBindingsTests.cs
-│   │   ├── HotkeyBugNotes.md
 │   │   ├── HotkeyDesktopPolicyTests.cs
-│   │   ├── MessageOnlyHostBugNotes.md
 │   │   ├── MessageOnlyHostTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── SessionEndSignalTests.cs
 │   │   ├── ShellObservabilityCollection.cs
-│   │   ├── TrayIconBugNotes.md
 │   │   ├── TrayIconFallbackObservabilityTests.cs
 │   │   ├── TrayIconRegistrationTests.cs
 │   │   ├── TrayIconTipTests.cs
@@ -4349,7 +4215,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Shell.TrayMenu.Tests.csproj
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── TrayAnchorPinTests.cs
-│   │   ├── TrayMenuBugNotes.md
 │   │   ├── TrayMenuPlacementTests.cs
 │   │   └── TrayWindowOwnershipTests.cs
 │   ├── Deckle.Shell.WindowChrome.Tests/
@@ -4393,7 +4258,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── ParakeetModelFilesTests.cs
 │   ├── Deckle.Transcription.Tests/
 │   │   ├── Lexicon/
-│   │   │   ├── LexiconBugNotes.md
 │   │   │   ├── LexiconRecaserTests.cs
 │   │   │   ├── LexiconSettingsFileTests.cs
 │   │   │   └── LexiconTermsTests.cs
@@ -4401,7 +4265,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Transcription.Tests.csproj
 │   │   ├── DeckleWhispSourceEventIdTests.cs
 │   │   ├── DeckleWhispSourceTests.cs
-│   │   ├── DictationRecoveryBugNotes.md
 │   │   ├── DictationRecoveryStoreTests.cs
 │   │   ├── DictationTableTemplateTests.cs
 │   │   ├── EngineChoiceSettingsTests.cs
@@ -4414,7 +4277,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
 │   │   ├── OperationalObservabilityCollection.cs
-│   │   ├── PhantomUtteranceBugNotes.md
 │   │   ├── PhantomUtteranceFilterTests.cs
 │   │   ├── PreparedFileChannelTests.cs
 │   │   ├── QuitDuringWorkTests.cs
@@ -4428,11 +4290,9 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── StreamingStepsRewriteTests.cs
 │   │   ├── SummaryTagTests.cs
 │   │   ├── SystemAwakeDuringTranscriptionTests.cs
-│   │   ├── TakeAudioRecoveryBugNotes.md
 │   │   ├── TakeAudioRecoveryEngineTests.cs
 │   │   ├── TakeAudioRecoveryStoreTests.cs
 │   │   ├── TakeAudioRecoveryTests.cs
-│   │   ├── TakeStartCheckBugNotes.md
 │   │   ├── TakeStartCheckTests.cs
 │   │   ├── TestVoiceJudges.cs
 │   │   ├── TrailingNoisePadTests.cs
@@ -4443,8 +4303,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── TranscriptionObservabilityContractTests.cs
 │   │   ├── UtteranceProgressTests.cs
 │   │   ├── VadServiceIncidentTests.cs
-│   │   ├── WhispEventIdBugNotes.md
-│   │   ├── WhispModelLifecycleBugNotes.md
 │   │   └── WhispModelLifecycleTests.cs
 │   ├── Deckle.Transcription.Views.Tests/
 │   │   ├── CutLengthsTests.cs
@@ -4457,19 +4315,16 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── SileroSpeechTimestampsTests.cs
 │   │   ├── SpeechEdgesTests.cs
-│   │   ├── VadBugNotes.md
 │   │   ├── VadObservabilityCollection.cs
 │   │   ├── VadPathRedactionTests.cs
 │   │   └── VadServiceSingleDownloadTests.cs
 │   ├── Deckle.Vision.Tests/
-│   │   ├── CaptureIncidentsBugNotes.md
 │   │   ├── CaptureIncidentsTests.cs
 │   │   ├── CapturePacerTests.cs
 │   │   ├── ContentPeakReleaseTests.cs
 │   │   ├── Deckle.Vision.Tests.csproj
 │   │   ├── DeckleVisionSourceTests.cs
 │   │   ├── FrameReductionTests.cs
-│   │   ├── FrameSamplerBugNotes.md
 │   │   ├── InterfaceCaptureNamesTests.cs
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   ├── MilestoneClosersTests.cs
@@ -4493,7 +4348,6 @@ _Generated from `git ls-files` — do not edit by hand._
 ├── Directory.Packages.props
 ├── favicon.svg
 ├── global.json
-├── GLOSSARY-MAP.md  — glossary-map-deckle Index of Deckle's bounded-context glossaries — where each module's GLOSSARY.md…
 ├── LICENSE
 ├── NOTICE.md
 ├── README.md
