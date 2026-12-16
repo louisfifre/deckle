@@ -111,7 +111,7 @@ public sealed partial class LlmModelsSection : UserControl
                     catch (OperationCanceledException) when (_sectionCts.IsCancellationRequested)
                     {
                         DeckleCancellationSource.Log.OperationCancelled(
-                            "llm-models", "user", -1);
+                            CancelledOperations.LlmModels, CancellationReasons.User, -1);
                     }
                     catch (Exception ex)
                     {
