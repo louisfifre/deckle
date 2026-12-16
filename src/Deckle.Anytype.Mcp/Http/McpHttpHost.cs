@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -305,11 +306,15 @@ public sealed class McpHttpHost : IAsyncDisposable
             if (!ct.IsCancellationRequested)
                 return true;
             DeckleAnytypeMcpSource.Log.HostStopFailed("drain_timeout", "", "");
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.McpHostDrain, CancellationReasons.Timeout, -1);
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             DeckleAnytypeMcpSource.Log.HostStopFailed("drain_timeout", "", "");
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.McpHostDrain, CancellationReasons.Timeout, -1);
             return false;
         }
         catch (Exception ex)
