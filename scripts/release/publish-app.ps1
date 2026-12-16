@@ -122,7 +122,7 @@ if ($App -cne 'deckle') {
     if ($LASTEXITCODE -ne 0) { throw "git rev-parse HEAD failed (code $LASTEXITCODE)" }
 
     $OwnerRepo = '<owner>/deckle'
-    $remoteUrl = & git -C $RepoRoot remote get-url origin 2>$null
+    $remoteUrl = & git -C $RepoRoot remote get-url github 2>$null
     if ($LASTEXITCODE -eq 0 -and $remoteUrl -match 'github\.com[:/]([^/]+/[^/.]+)') { $OwnerRepo = $Matches[1] }
 
     # The draft is checked before minutes of build: clean main, in step with
