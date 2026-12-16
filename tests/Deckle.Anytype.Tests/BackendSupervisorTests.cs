@@ -1,4 +1,5 @@
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 using Xunit;
 
 namespace Deckle.Anytype.Tests;
@@ -260,5 +261,25 @@ public sealed class BackendSupervisorTests
                         BackendStartOutcome.EndpointConflict, null, "third", "endpoint-conflict"));
             }
         }
+    }
+
+    [Fact]
+    public async Task Disposing_a_supervisor_whose_watch_runs_emits_the_shutdown_cancellation_detail()
+    {
+        using var listener = new Deckle.TestSupport.TestEventListener("Deckle-Cancellation");
+        var process = new FakeBackendProcess(17, Path.GetFullPath("anytype.exe"));
+        var reconciler = new SequenceBackendReconciler(
+            new BackendReconciliationResult(BackendStartOutcome.Started, process, "first", "spawned"));
+        var supervisor = new BackendSupervisor(
+            reconciler, new FakeBackendHealth(), new ControlledBackendTime());
+
+        Assert.Equal(BackendStartOutcome.Started, await supervisor.EnsureRunningAsync(Ct));
+        await supervisor.DisposeAsync();
+
+        Assert.Contains(
+            listener.Events,
+            e => e.EventId == DeckleCancellationSource.EvtOperationCancelledDetail
+                && e.Payload?[0] as string == CancelledOperations.AnytypeSupervise
+                && e.Payload?[1] as string == CancellationReasons.Shutdown);
     }
 }
