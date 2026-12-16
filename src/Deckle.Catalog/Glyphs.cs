@@ -31,6 +31,9 @@ public static class Glyphs
     // Segoe Fluent "Spelling" (F87B) — proofing / autocorrect.
     public const string Autocorrect = "";
 
+    // Segoe Fluent "Dictionary" (E82D) — the Lexicon page.
+    public const string Lexicon = "";
+
     // Segoe Fluent "DockBottom" (E90E) — the taskbar cover.
     public const string Taskbar = "";
 

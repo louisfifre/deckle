@@ -35,6 +35,8 @@
          icon for spell-check. Not a keyboard: autocorrect is a text-correction
          concern, not an input-device one. -->
     <x:String x:Key="Icon.Autocorrect">&#xF87B;</x:String>
+    <!-- Segoe Fluent "Dictionary" (E82D) — the Lexicon page. -->
+    <x:String x:Key="Icon.Lexicon">&#xE82D;</x:String>
     <!-- Segoe Fluent "Game" (E7FC) — the apps and games registry. -->
     <x:String x:Key="Icon.Games">&#xE7FC;</x:String>
     <!-- Segoe Fluent "DockBottom" (E90E) — the taskbar cover. -->

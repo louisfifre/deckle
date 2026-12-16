@@ -1157,6 +1157,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── Deckle.Catalog.csproj
 │   │   ├── DiagnosticsRegistry.cs
 │   │   ├── Glyphs.cs
+│   │   ├── LexiconRegistry.cs
 │   │   ├── SettingSearchEntry.cs
 │   │   ├── SettingsModuleDescriptor.cs
 │   │   ├── SettingsNavigation.cs
@@ -1740,6 +1741,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── ProximityFade.cs
 │   │   │   ├── ThemeFollowCheck.cs
 │   │   │   ├── TopmostGuard.cs
+│   │   │   ├── TopmostIntrusion.cs
 │   │   │   ├── TopmostReassert.cs
 │   │   │   └── WindowSlideAnimator.cs
 │   │   ├── AnimationGate.cs
@@ -3590,6 +3592,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingLevelStepTests.cs
 │   │   ├── RecordingOutlineBugNotes.md
 │   │   ├── ThemeFollowTests.cs
+│   │   ├── TopmostIntrusionTests.cs
 │   │   ├── TranscriptPanelBugNotes.md
 │   │   ├── TranscriptPanelLayoutTests.cs
 │   │   ├── TranscriptSubjectBreaksTests.cs
@@ -3709,6 +3712,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── MessageTemplateDoctrineTests.cs
 │   │   └── MilestoneClosersTests.cs
 │   ├── Deckle.Llm.Rewrite.Tests/
+│   │   ├── ApproximateWordsTests.cs
 │   │   ├── Deckle.Llm.Rewrite.Tests.csproj
 │   │   ├── DictationBatcherTests.cs
 │   │   ├── DictationBatchRewriterTests.cs
