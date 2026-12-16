@@ -12,54 +12,18 @@
 *.md   text eol=lf
 .gitattributes text eol=lf
 *.json text eol=lf
-*.yml  text eol=lf
 *.yaml text eol=lf
 *.toml text eol=lf
 
 *.ps1 text eol=crlf
 *.psm1 text eol=crlf
-*.bat text eol=crlf
-*.cmd text eol=crlf
 
-*.sh  text eol=lf
-*.py  text eol=lf
 scripts/lib/hooks/pre-commit text eol=lf
 scripts/lib/hooks/commit-msg text eol=lf
 
-*.png  binary
-*.jpg  binary
-*.jpeg binary
-*.gif  binary
-*.ico  binary
-*.icns binary
 *.svg  text eol=lf
 
-*.ttf  binary
-*.otf  binary
-*.woff  binary
-*.woff2 binary
-
-*.wav binary
-*.mp3 binary
-*.ogg binary
-*.flac binary
-
-*.bin binary
-*.dll binary
-*.exe binary
-*.pdb binary
-*.lib binary
-*.pri binary
-*.so  binary
-*.dylib binary
-
-*.pdf binary
-*.zip binary
-*.7z  binary
-*.gz  binary
-
 TREE.md merge=ours
-*.onnx binary
 
 logo/generate.mjs linguist-detectable=false
 logo/sheet.html   linguist-generated
