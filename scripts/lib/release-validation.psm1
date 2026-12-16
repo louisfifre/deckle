@@ -124,9 +124,9 @@ function Assert-DeckleReleaseRepositorySource {
     }
 
     $remoteUrl = (@(Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @(
-        'remote', 'get-url', 'origin')))[0].Trim()
+        'remote', 'get-url', 'github')))[0].Trim()
     if ($remoteUrl -notmatch 'github\.com[:/](?<repo>[^/]+/[^/.]+)(?:\.git)?$') {
-        throw "origin is not a GitHub repository: $remoteUrl"
+        throw "github is not a GitHub repository: $remoteUrl"
     }
     $ownerRepo = $Matches.repo
 
@@ -192,7 +192,7 @@ function Get-ReleaseRemoteTagCommit {
 
     $tagRef = "refs/tags/$Tag"
     $peeledRef = "$tagRef^{}"
-    $refs = @(& git -C $RepoRoot ls-remote origin $tagRef $peeledRef 2>$null)
+    $refs = @(& git -C $RepoRoot ls-remote github $tagRef $peeledRef 2>$null)
     if ($LASTEXITCODE -ne 0) {
         throw "git ls-remote $Tag failed (code $LASTEXITCODE)"
     }
@@ -243,7 +243,7 @@ function Publish-DeckleReleaseTag {
 
     if (-not $remoteTagSha) {
         $refspec = "refs/tags/{0}:refs/tags/{0}" -f $Tag
-        $null = Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @('push', 'origin', $refspec)
+        $null = Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @('push', 'github', $refspec)
     }
 
     $publishedTagSha = Get-ReleaseRemoteTagCommit -RepoRoot $RepoRoot -Tag $Tag
