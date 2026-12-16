@@ -11,6 +11,7 @@
     <x:String x:Key="Icon.Trackpad">&#xEFA5;</x:String>
     <x:String x:Key="Icon.Mouse">&#xE962;</x:String>
     <x:String x:Key="Icon.Autocorrect">&#xF87B;</x:String>
+    <x:String x:Key="Icon.Lexicon">&#xE82D;</x:String>
     <x:String x:Key="Icon.Games">&#xE7FC;</x:String>
     <x:String x:Key="Icon.Taskbar">&#xE90E;</x:String>
     <x:String x:Key="Icon.Diagnostics">&#xE9D9;</x:String>

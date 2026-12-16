@@ -34,8 +34,8 @@ public static class SettingsHost
     // child module. Callers treat "unwired" as provisioned.
     public static Func<bool>? IsSpeechProvisioned;
 
-    // What a Parakeet model folder holds, for the speech engine card of the
-    // Dictation page. The argument is the folder as configured, empty for
+    // What a Parakeet model folder holds, for the Model files card of
+    // Dictation > General. The argument is the folder as configured, empty for
     // the default one. Answered by the App, which composes the Parakeet child
     // module that knows the folder's layout; Deckle.Transcription.Views must
     // not reference that module. Unwired (null) shows no state at all.

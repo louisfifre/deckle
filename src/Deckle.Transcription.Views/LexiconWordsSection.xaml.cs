@@ -1,29 +1,26 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Navigation;
 using Deckle.Catalog;
 
 namespace Deckle.Transcription.Views;
 
-public sealed partial class LexiconPage : Page
+public sealed partial class LexiconWordsSection : UserControl
 {
+    public static LexiconContribution Contribution(int order) =>
+        new("transcription-words", order, () => new LexiconWordsSection());
+
     public TranscriptionViewModel ViewModel { get; } = new();
 
     private readonly SettingsComposer _composer;
 
-    public LexiconPage()
+    public LexiconWordsSection()
     {
         InitializeComponent();
-        NavigationCacheMode = NavigationCacheMode.Required;
 
         _composer = new SettingsComposer(BoostHost, ViewModel);
         _composer.Compose(ViewModel.LexiconSettingsManifest);
-    }
 
-    protected override void OnNavigatedTo(NavigationEventArgs e)
-    {
-        base.OnNavigatedTo(e);
-        ViewModel.Load();
+        Loaded += (_, _) => ViewModel.Load();
     }
 
     private void WordBox_KeyDown(object sender, KeyRoutedEventArgs e)

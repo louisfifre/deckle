@@ -373,14 +373,12 @@
   <data name="TranscriptionSetupButton.Content" xml:space="preserve">
     <value>Set up</value>
   </data>
-  <!-- The Lexicon page (LexiconPage, TranscriptionViewModel.Lexicon.cs). -->
-  <data name="SettingsModuleNavLabel_Lexicon" xml:space="preserve">
-    <value>Lexicon</value>
+  <!-- The words section of the Lexicon page (LexiconWordsSection,
+       TranscriptionViewModel.Lexicon.cs). -->
+  <data name="LexiconWordsSection.Title" xml:space="preserve">
+    <value>Your words</value>
   </data>
-  <data name="LexiconPageHeader.Title" xml:space="preserve">
-    <value>Lexicon</value>
-  </data>
-  <data name="LexiconPageHeader.Description" xml:space="preserve">
+  <data name="LexiconWordsSection.Caption" xml:space="preserve">
     <value>Words dictation writes exactly as you type them.</value>
   </data>
   <data name="LexiconAddCard.Header" xml:space="preserve">
@@ -431,13 +429,11 @@
   <data name="TranscriptionModelsDirCard.Header" xml:space="preserve">
     <value>Models folder</value>
   </data>
-  <!-- The speech engine fold (TranscriptionViewModel.SpeechEngineSettings). Its values
-       are read at each model load: a change waits for the restart footer. -->
-  <data name="TranscriptionSpeechEngineFold.Header" xml:space="preserve">
-    <value>Speech engine</value>
+  <data name="TranscriptionParakeetFolderCard.Header" xml:space="preserve">
+    <value>Speech model folder</value>
   </data>
-  <data name="TranscriptionSpeechEngine_Value" xml:space="preserve">
-    <value>Parakeet</value>
+  <data name="TranscriptionParakeetFolderCard.Description" xml:space="preserve">
+    <value>Where the speech model's files are. Leave empty to use the models folder.</value>
   </data>
   <data name="TranscriptionParakeetFilesCard.Header" xml:space="preserve">
     <value>Model files</value>
@@ -451,11 +447,13 @@
   <data name="TranscriptionParakeetFiles_Incomplete" xml:space="preserve">
     <value>No complete model in this folder. It needs vocab.txt and the fp32 folder.</value>
   </data>
+  <!-- The encoder precision (TranscriptionViewModel.EncoderPrecisionSettings),
+       read at each model load: a change waits for the restart footer. -->
   <data name="TranscriptionParakeetEncoderCard.Header" xml:space="preserve">
     <value>Encoder precision</value>
   </data>
   <data name="TranscriptionParakeetEncoderCard.Description" xml:space="preserve">
-    <value>FP16 halves the memory but can cost accuracy on French.</value>
+    <value>FP16 uses half the memory of FP32.</value>
   </data>
   <data name="TranscriptionParakeetEncoderFp32.Content" xml:space="preserve">
     <value>FP32</value>
@@ -491,13 +489,10 @@
   <data name="TranscriptionPageHeader.Description" xml:space="preserve">
     <value>How you dictate, and how Deckle transcribes it.</value>
   </data>
-  <!-- The developer-only section at the foot of Dictation > General: the
-       silence and noise filtering alone, once the Streaming page. -->
+  <!-- The first section of Dictation > General: the cut lengths with their
+       timeline, then the silence and noise filtering (developer mode only). -->
   <data name="TranscriptionPageSegmentationSection.Title" xml:space="preserve">
     <value>Segmentation</value>
-  </data>
-  <data name="TranscriptionPageSegmentationSection.Caption" xml:space="preserve">
-    <value>Voice detection, shown in developer mode only.</value>
   </data>
   <!-- The maximum recording length, hosted in "While you speak" (composed
        group: switch + length field), stored in the capture settings. -->
@@ -511,10 +506,10 @@
     <value>Maximum length</value>
   </data>
   <data name="TranscriptionPageModelEngineSection.Title" xml:space="preserve">
-    <value>Model and engine</value>
+    <value>Model</value>
   </data>
   <!-- The one fold of the guards against text from silence and noise, on the
-       Segmentation section of Dictation > General (TranscriptionViewModel.SilenceGuardSettings, 2026-11-07 review,
+       Segmentation section of Dictation > General, developer mode only (TranscriptionViewModel.SilenceGuardSettings, 2026-11-07 review,
        change 6): named for what it spares the person, not for its detectors. -->
   <data name="TranscriptionSilenceGuardsFold.Header" xml:space="preserve">
     <value>Silence and noise filtering</value>

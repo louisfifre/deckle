@@ -213,9 +213,11 @@ public sealed partial class SettingsSection : UserControl
     private void ApplyTopGap()
     {
         bool underHeader = false;
-        if (VisualTreeHelper.GetParent(this) is Panel panel)
+        UIElement self = this;
+        while (VisualTreeHelper.GetParent(self) is UserControl wrapper) self = wrapper;
+        if (VisualTreeHelper.GetParent(self) is Panel panel)
         {
-            int index = panel.Children.IndexOf(this);
+            int index = panel.Children.IndexOf(self);
             for (int i = index - 1; i >= 0; i--)
             {
                 UIElement sibling = panel.Children[i];

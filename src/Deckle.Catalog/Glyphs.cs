@@ -15,6 +15,8 @@ public static class Glyphs
 
     public const string Autocorrect = "";
 
+    public const string Lexicon = "";
+
     public const string Taskbar = "";
 
     public const string Games = "";

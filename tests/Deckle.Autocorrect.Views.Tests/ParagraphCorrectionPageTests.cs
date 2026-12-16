@@ -12,14 +12,12 @@ public sealed class ParagraphCorrectionPageTests : IDisposable
     public ParagraphCorrectionPageTests()
     {
         AutocorrectSettingsModule.ParagraphCorrectionPresent = true;
-        AutocorrectSettingsModule.TranscriptionLexiconPresent = true;
         SettingsSearchIndex.RegisterPage(Page, "Deckle.Autocorrect.Views", "", "Autocorrect", SettingsSearch.Entries);
     }
 
     public void Dispose()
     {
         AutocorrectSettingsModule.ParagraphCorrectionPresent = false;
-        AutocorrectSettingsModule.TranscriptionLexiconPresent = false;
         SettingsSearchIndex.RegisterPage(Page, "Deckle.Autocorrect.Views", "", "Autocorrect", []);
     }
 
@@ -88,27 +86,24 @@ public sealed class ParagraphCorrectionPageTests : IDisposable
     }
 
     [Fact]
-    public void TheSearchFindsLexiconByLexicon()
+    public void TheSearchFindsTheLexiconCardOnTheAutocorrectPage()
     {
         var (hits, _) = SettingsSearchIndex.Search("lexicon", max: 10);
 
-        SettingSearchHit hit = Assert.Single(hits, h => h.CardTag == "AutocorrectPage_DeclaredWordsCard");
+        SettingSearchHit hit = Assert.Single(hits, h => h.CardTag == "AutocorrectPage_LexiconCard");
         Assert.Equal(Page, hit.PageTag);
         Assert.Equal("Lexicon", hit.Label);
     }
 
     [Fact]
-    public void TheCardsAreNotSearchableWhereTheirModuleIsAbsent()
+    public void TheParagraphCardIsNotSearchableWithoutTheRewriteModule()
     {
         AutocorrectSettingsModule.ParagraphCorrectionPresent = false;
-        AutocorrectSettingsModule.TranscriptionLexiconPresent = false;
         SettingsSearchIndex.RegisterPage(Page, "Deckle.Autocorrect.Views", "", "Autocorrect", SettingsSearch.Entries);
 
         var (paragraph, _) = SettingsSearchIndex.Search("shift+enter", max: 10);
-        var (words, _) = SettingsSearchIndex.Search("lexicon", max: 10);
 
         Assert.DoesNotContain(paragraph, h => h.CardTag == "AutocorrectPage_ParagraphCard");
-        Assert.DoesNotContain(words, h => h.CardTag == "AutocorrectPage_DeclaredWordsCard");
     }
 
     [Fact]
@@ -124,8 +119,8 @@ public sealed class ParagraphCorrectionPageTests : IDisposable
             "In enrolled apps, shows a corrected version of the paragraph. You apply it or keep the original.",
             resw["AutocorrectPage_ParagraphCard.Description"]);
         Assert.Equal(
-            "Words in your Dictation lexicon are never corrected either.",
-            resw["AutocorrectPage_DeclaredWordsCard.Description"]);
+            "Excluded words and lexical domains.",
+            resw["AutocorrectPage_LexiconCard.Description"]);
     }
 
     private static Dictionary<string, string> ReadResw()

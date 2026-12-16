@@ -20,8 +20,8 @@ public interface IAudioRecordingHost
     // second copy of the level for any host that forgot it.
     double VoiceLevelDbfs { get; }
 
-    // What the take is for, as the recording milestones name it: dictation,
-    // level_test, listening_test or voice_meter. A free string that
+    // What the take is for, as the recording milestones name it: dictation or
+    // voice_meter. A free string that
     // only tags log lines, no closed set. Without it a Settings test
     // reads in the log exactly like a dictation. Defaulted so a dictation host
     // needs no change.

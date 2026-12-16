@@ -9,7 +9,7 @@ namespace Deckle.App.Tests;
 [Collection("SettingsRegistry")]
 public sealed class DictationSettingsPagesTests : IDisposable
 {
-    private static readonly string[] DictationIds = ["whisp", "recording", "whisp-lexicon"];
+    private static readonly string[] DictationIds = ["whisp", "recording"];
 
     private const string GeneralTag = "Deckle.Transcription.Views.TranscriptionPage, Deckle.Transcription.Views";
     private const string MicrophoneTag = "Deckle.Audio.Views.RecordingPage, Deckle.Audio.Views";
@@ -34,14 +34,14 @@ public sealed class DictationSettingsPagesTests : IDisposable
     }
 
     [Fact]
-    public void TheRailUnderDictationReadsGeneralMicrophoneLexiconWithNoStreaming()
+    public void TheRailUnderDictationReadsGeneralMicrophoneWithNoStreamingNorLexicon()
     {
         List<SettingsModuleDescriptor> rail = SettingsModuleRegistry.Modules
             .Where(m => m.Id == "whisp" || m.ParentId == "whisp")
             .ToList();
 
-        Assert.Equal(["whisp", "recording", "whisp-lexicon"], rail.Select(m => m.Id));
-        Assert.Equal(["Dictation", "Microphone", "Lexicon"], rail.Select(m => Label(m.OwningAssembly, m.LabelKey)));
+        Assert.Equal(["whisp", "recording"], rail.Select(m => m.Id));
+        Assert.Equal(["Dictation", "Microphone"], rail.Select(m => Label(m.OwningAssembly, m.LabelKey)));
         Assert.DoesNotContain(SettingsModuleRegistry.Modules, m => m.Id == "whisp-streaming" || m.PageTag.Contains("StreamingPage"));
     }
 

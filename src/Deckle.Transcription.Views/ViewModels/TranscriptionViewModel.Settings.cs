@@ -9,7 +9,7 @@ namespace Deckle.Transcription.Views;
 
 // ── TranscriptionViewModel — settings manifest ──────────────────────────────────────
 //
-// The declarative half of the module's pages (General, Lexicon),
+// The declarative half of the module's surfaces (General, the Lexicon words section),
 // kept beside the ViewModel that owns the values rather than in the page
 // code-behind. Each entry declares one setting — its kind, its
 // localization key (the x:Uid the hand-authored card carried, so the composer
@@ -120,8 +120,8 @@ public partial class TranscriptionViewModel
     ];
 
     // The guard against text from silence and noise: the Silero parameters,
-    // one fold with no master, alone in the Segmentation section at the foot of
-    // Dictation > General (developer mode only), collapsed. Silero runs on
+    // one fold with no master, after the cut panel in the Segmentation section
+    // of Dictation > General (developer mode only), collapsed. Silero runs on
     // every recording whenever its model is ready (the streaming dictation,
     // the monolithic take, a file, a recovered take), and its threshold also
     // decides where a dictation is cut.
@@ -152,8 +152,7 @@ public partial class TranscriptionViewModel
     // Transcribe as you speak — the streaming pipeline. The switch is StreamingEnabled
     // (the user-facing on/off projected onto PipelineStrategyKind), a plain card
     // first in the "While you speak" section. It chooses the dictation pipeline
-    // only: the cut lengths and the Segmentation section stay as they are while
-    // streaming is off, since files and recovered takes are always cut and
+    // only: the Segmentation section stays as it is while streaming is off, since files and recovered takes are always cut and
     // trimmed with their values.
     //
     // The switch's default mirrors the VM's own projection of the segmenter Strategy
@@ -168,9 +167,9 @@ public partial class TranscriptionViewModel
             defaultValue: () => new StreamingSettings().Strategy == PipelineStrategyKind.Streaming),
     ];
 
-    // The two lengths that cut a dictation, in "While you speak" after the
-    // streaming switch, shown whatever it says: files and recovered takes are
-    // cut with them too. 0.5..2 s grains at 0.05 s and 3..15 s at 0.5 s, so
+    // The two lengths that cut a dictation, in the Segmentation section's panel
+    // under the timeline, shown whatever the streaming switch says: files and
+    // recovered takes are cut with them too. 0.5..2 s grains at 0.05 s and 3..15 s at 0.5 s, so
     // both defaults (1 s, 5 s) land on a detent.
     public IReadOnlyList<SettingDescriptor> CutSettings =>
     [

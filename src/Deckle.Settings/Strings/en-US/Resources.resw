@@ -313,6 +313,19 @@
 
 
 
+  <!-- ─── LexiconPage ────────────────────────────────────────────────
+       A top-level node whose sections come from the modules present
+       (LexiconRegistry); the section strings live in their modules. -->
+  <data name="SettingsModuleNavLabel_Lexicon" xml:space="preserve">
+    <value>Lexicon</value>
+  </data>
+  <data name="LexiconPageHeader.Title" xml:space="preserve">
+    <value>Lexicon</value>
+  </data>
+  <data name="LexiconPageHeader.Description" xml:space="preserve">
+    <value>The words Deckle knows, whether you dictate or type.</value>
+  </data>
+
   <!-- ─── HotkeysPage ────────────────────────────────────────────────
        The Shortcuts page: one composed card per hotkey action, in three
        sections (GeneralViewModel.DictationHotkeys, InputHotkeys,

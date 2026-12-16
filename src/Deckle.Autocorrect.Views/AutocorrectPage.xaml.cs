@@ -1,10 +1,8 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using Deckle.Catalog;
 using Deckle.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Autocorrect.Views;
@@ -23,9 +21,7 @@ public sealed partial class AutocorrectPage : Page
 
         ComposeSettings();
 
-        ViewModel.ExcludedWords.CollectionChanged += OnExclusionsChanged;
         ViewModel.PropertyChanged += OnViewModelChanged;
-        RefreshExclusionsVisibility();
     }
 
     private void ComposeSettings()
@@ -41,10 +37,6 @@ public sealed partial class AutocorrectPage : Page
     {
         base.OnNavigatedTo(e);
         ViewModel.Load();
-        RefreshExclusionsVisibility();
-        DeclaredWordsCard.Visibility = AutocorrectSettingsModule.TranscriptionLexiconPresent
-            ? Visibility.Visible
-            : Visibility.Collapsed;
 
         AutocorrectSettingsModule.ParagraphCorrectionSetupChanged -= OnParagraphSetupChanged;
         AutocorrectSettingsModule.ParagraphCorrectionSetupChanged += OnParagraphSetupChanged;
@@ -57,8 +49,8 @@ public sealed partial class AutocorrectPage : Page
         AutocorrectSettingsModule.ParagraphCorrectionSetupChanged -= OnParagraphSetupChanged;
     }
 
-    private void DeclaredWords_Click(object sender, RoutedEventArgs e) =>
-        SettingsNavigation.GoToPage?.Invoke(AutocorrectSettingsModule.TranscriptionLexiconPageTag);
+    private void Lexicon_Click(object sender, RoutedEventArgs e) =>
+        SettingsNavigation.GoToPage?.Invoke(AutocorrectSettingsModule.LexiconPageTag);
 
     private void ParagraphSetup_Click(object sender, RoutedEventArgs e)
     {
@@ -93,30 +85,10 @@ public sealed partial class AutocorrectPage : Page
         ParagraphBar.IsOpen = ParagraphCorrectionSection.BarIsShown(ViewModel.ParagraphCorrection, setup);
     }
 
-    private void OnExclusionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        => RefreshExclusionsVisibility();
-
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(AutocorrectViewModel.Enabled))
-        {
-            RefreshExclusionsVisibility();
+        if (e.PropertyName is nameof(AutocorrectViewModel.Enabled)
+            or nameof(AutocorrectViewModel.ParagraphCorrection))
             RefreshParagraphSection();
-        }
-        else if (e.PropertyName is nameof(AutocorrectViewModel.ParagraphCorrection))
-            RefreshParagraphSection();
-    }
-
-    private void ExclusionBox_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key != Windows.System.VirtualKey.Enter) return;
-        e.Handled = true;
-        ViewModel.ExcludeWordCommand.Execute(null);
-    }
-
-    private void RefreshExclusionsVisibility()
-    {
-        ExclusionsSection.Visibility =
-            ViewModel.Enabled ? Visibility.Visible : Visibility.Collapsed;
     }
 }

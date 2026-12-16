@@ -10,18 +10,12 @@ public static class AutocorrectSettingsModule
 
     public const string PageTag = "Deckle.Autocorrect.Views.AutocorrectPage, Deckle.Autocorrect.Views";
 
-    public const string LexicalDomainsPageTag =
-        "Deckle.Autocorrect.Views.LexicalDomainsPage, Deckle.Autocorrect.Views";
-
     public const string AppsEnrolledPageTag =
         "Deckle.Autocorrect.Views.AppsEnrolledPage, Deckle.Autocorrect.Views";
 
     private const string ModuleId = "autocorrect";
 
-    public const string TranscriptionLexiconPageTag =
-        "Deckle.Transcription.Views.LexiconPage, Deckle.Transcription.Views";
-
-    public static bool TranscriptionLexiconPresent { get; set; }
+    public const string LexiconPageTag = "Deckle.Settings.LexiconPage, Deckle.Settings";
 
     public static bool ParagraphCorrectionPresent { get; set; }
 
@@ -41,17 +35,6 @@ public static class AutocorrectSettingsModule
         Id = ModuleId,
         PageTag = PageTag,
         OwningAssembly = ResourceLibrary,
-        Glyph = Glyphs.Autocorrect,
-        Order = order,
-    };
-
-    public static SettingsModuleDescriptor DescribeLexicalDomains(int order) => new()
-    {
-        Id = "autocorrect-domains",
-        ParentId = ModuleId,
-        PageTag = LexicalDomainsPageTag,
-        OwningAssembly = ResourceLibrary,
-        LabelKey = "SettingsModuleNavLabel_LexicalDomains",
         Glyph = Glyphs.Autocorrect,
         Order = order,
     };

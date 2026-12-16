@@ -146,10 +146,37 @@ public partial class App
                 entries);
         }
 
+        // The Lexicon page gathers sections lent by the modules present, through
+        // its registry, the way Diagnostics gathers the dataset opt-ins; the
+        // search lists each module's cards under that page with the module's
+        // assembly, where their words live.
+        Catalog.SettingsModuleDescriptor lexicon = LexiconSettingsPage.Describe();
+
+        void ContributeLexicon(
+            System.Collections.Generic.IReadOnlyList<Catalog.LexiconContribution> sections,
+            string owningAssembly,
+            System.Collections.Generic.IReadOnlyList<Catalog.SettingSearchEntry> entries)
+        {
+            foreach (Catalog.LexiconContribution section in sections)
+                Catalog.LexiconRegistry.Register(section);
+            Settings.SettingsSearchIndex.RegisterPage(
+                lexicon.PageTag,
+                owningAssembly,
+                lexicon.Glyph,
+                Deckle.Localization.Loc.GetFrom(lexicon.OwningAssembly, lexicon.LabelKey),
+                entries);
+        }
+
+        LexiconSettingsPage.Register(
+            context.TranscriptionPresent,
+            context.AutocorrectPresent,
+            RegisterSettingsModule,
+            ContributeLexicon);
+
         if (context.TranscriptionPresent)
         {
-            // The Dictation node and its three pages, General then Microphone
-            // and Lexicon nested under it, each registered on its own so the
+            // The Dictation node and its two pages, General then Microphone
+            // nested under it, each registered on its own so the
             // search index resolves page coordinates per page. The microphone
             // level, a developer capture, is the Diagnostics page's own card
             // under Detailed logs, no longer a contribution.
@@ -189,7 +216,6 @@ public partial class App
             // Each page of the family registers on its own: the search index
             // resolves page coordinates per registration, so a child folded into
             // its parent's call would send every hit to the parent's page.
-            Autocorrect.Views.AutocorrectSettingsModule.TranscriptionLexiconPresent = context.TranscriptionPresent;
             // Paragraph correction runs in the Rewrite module, which the page does
             // not reference: it is told whether that module is there, what the
             // bar needs to say, and where "Set up Ollama" leads. The monitor is
@@ -214,9 +240,6 @@ public partial class App
             RegisterSettingsModule(
                 Autocorrect.Views.AutocorrectSettingsModule.Describe(order: 300),
                 Autocorrect.Views.SettingsSearch.Entries);
-            RegisterSettingsModule(
-                Autocorrect.Views.AutocorrectSettingsModule.DescribeLexicalDomains(order: 310),
-                Autocorrect.Views.SettingsSearch.LexicalDomainsEntries);
             RegisterSettingsModule(
                 Autocorrect.Views.AutocorrectSettingsModule.DescribeAppsEnrolled(order: 320),
                 Autocorrect.Views.SettingsSearch.AppsEnrolledEntries);

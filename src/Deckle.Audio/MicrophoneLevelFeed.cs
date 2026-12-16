@@ -6,8 +6,9 @@ namespace Deckle.Audio;
 // nothing: the base of every "show me my microphone" surface, today the
 // Microphone page's voice meter. The caller's host says
 // what is opened and how the capture's own log lines read (its purpose); the
-// feed subscribes AudioLevel, the RMS a Frame would carry, and no Frame, so the
-// capture allocates no per-frame copy.
+// feed subscribes AudioLevel, the RMS a Frame would carry, and Frame only for a
+// caller that asks for the samples, so otherwise the capture allocates no
+// per-frame copy.
 //
 // Two optional sinks sit beside the 50 ms level. onPulse receives the level of
 // each device packet (about 10 ms), as soon as the device delivers it: it is
@@ -15,6 +16,8 @@ namespace Deckle.Audio;
 // It decides nothing; the 50 ms level stays the one a "voice or not" reading
 // uses. onSource receives what the capture
 // obtained (device, raw or default mode, rate, period) once the device is open.
+// onFrame receives each 50 ms frame's samples, for a caller that keeps the last
+// seconds it heard.
 //
 // Threading.
 // - A thread per run. Start and Stop belong to the UI thread; the capture runs
@@ -47,6 +50,7 @@ public sealed class MicrophoneLevelFeed
     private readonly Action? _onClosed;
     private readonly Action<CaptureLevel>? _onPulse;
     private readonly Action<CaptureSource>? _onSource;
+    private readonly Action<CaptureFrame>? _onFrame;
 
     // Guards every Run field below and orders the sinks against Stop.
     private readonly object _gate = new();
@@ -58,8 +62,8 @@ public sealed class MicrophoneLevelFeed
     // the caller's thread when a run opens, before its first level; onClosed
     // once when an open run closes, by Stop or on its own, before onFailed;
     // onFailed once, on the capture thread, when a run ends without being
-    // stopped, and never for a run that was stopped. onPulse and onSource, on
-    // the capture thread, under the gate, never after Stop returned.
+    // stopped, and never for a run that was stopped. onPulse, onSource and onFrame,
+    // on the capture thread, under the gate, never after Stop returned.
     public MicrophoneLevelFeed(
         Func<IMicrophoneCapture> createCapture,
         Func<IAudioRecordingHost> host,
@@ -68,7 +72,8 @@ public sealed class MicrophoneLevelFeed
         Action? onOpened = null,
         Action? onClosed = null,
         Action<CaptureLevel>? onPulse = null,
-        Action<CaptureSource>? onSource = null)
+        Action<CaptureSource>? onSource = null,
+        Action<CaptureFrame>? onFrame = null)
     {
         _createCapture = createCapture;
         _host = host;
@@ -78,6 +83,7 @@ public sealed class MicrophoneLevelFeed
         _onClosed = onClosed;
         _onPulse = onPulse;
         _onSource = onSource;
+        _onFrame = onFrame;
     }
 
     public bool IsRunning
@@ -135,6 +141,7 @@ public sealed class MicrophoneLevelFeed
                 // capture nothing per packet.
                 if (_onPulse is { } onPulse) capture.Level += level => DeliverUnderGate(run, onPulse, level);
                 if (_onSource is { } onSource) capture.Opened += source => DeliverUnderGate(run, onSource, source);
+                if (_onFrame is { } onFrame) capture.Frame += frame => DeliverUnderGate(run, onFrame, frame);
                 CaptureResult result = capture.Record(run.Host, run.Cancellation.Token);
                 failure = FailureOf(result, run.Cancellation.IsCancellationRequested);
             }

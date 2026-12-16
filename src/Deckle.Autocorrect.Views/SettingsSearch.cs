@@ -12,8 +12,6 @@ public static class SettingsSearch
             var entries = new List<SettingSearchEntry>(PageEntries);
             if (AutocorrectSettingsModule.ParagraphCorrectionPresent)
                 entries.Insert(1, ParagraphEntry);
-            if (AutocorrectSettingsModule.TranscriptionLexiconPresent)
-                entries.Add(YourWordsEntry);
             return entries;
         }
     }
@@ -23,13 +21,6 @@ public static class SettingsSearch
         LabelKey = "AutocorrectPage_ParagraphCard",
         LiteralLabel = "Correct a paragraph with Shift+Enter",
         Keywords = ["paragraph", "shift+enter", "ollama", "correction", "correct", "rewrite", "local"],
-    };
-
-    private static readonly SettingSearchEntry YourWordsEntry = new()
-    {
-        LabelKey = "AutocorrectPage_DeclaredWordsCard",
-        LiteralLabel = "Lexicon",
-        Keywords = ["lexicon", "dictation", "keep", "vocabulary", "declared"],
     };
 
     private static readonly SettingSearchEntry[] PageEntries =
@@ -42,18 +33,25 @@ public static class SettingsSearch
 
         new SettingSearchEntry
         {
+            LabelKey = "AutocorrectPage_LexiconCard",
+            LiteralLabel = "Lexicon",
+            Keywords = ["lexicon", "words", "vocabulary", "excluded", "domains"],
+        },
+    ];
+
+    public static IReadOnlyList<SettingSearchEntry> LexiconEntries { get; } =
+    [
+        new SettingSearchEntry
+        {
             LabelKey = "AutocorrectPage_Section_Exclusions",
             LiteralLabel = "Excluded words",
             Keywords = ["exclude", "exception", "ignore", "never correct", "stop correcting", "word"],
         },
-    ];
 
-    public static IReadOnlyList<SettingSearchEntry> LexicalDomainsEntries { get; } =
-    [
         new SettingSearchEntry
         {
             LabelKey = "LexicalDomainsPage_Section_Domains",
-            LiteralLabel = "Domains and languages",
+            LiteralLabel = "Lexical domains",
             Keywords =
             [
                 "domain", "dictionary", "computing", "jargon", "terms", "lexicon",
