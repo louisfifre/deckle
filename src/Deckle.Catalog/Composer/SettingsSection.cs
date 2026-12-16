@@ -26,7 +26,8 @@ namespace Deckle.Catalog;
 // A section may carry one text link at the title's trailing edge, before the
 // reset wheel: the HyperlinkButton Windows Settings uses for a related
 // surface, in the accent colour, which opens something beside the section
-// (a live preview, say). LinkText shows it; a page
+// (a live preview, say). LinkText shows it, LinkGlyph puts an icon before
+// the words, and a chevron after them says it opens beside; a page
 // answers LinkClicked or binds LinkCommand, the two forms a HyperlinkButton
 // offers. The same pair the page header carries (SettingsPageHeader.LinkText,
 // LinkClicked), minus the URI: a section's link acts in the app.
@@ -43,6 +44,8 @@ public sealed partial class SettingsSection : UserControl
     private readonly TextBlock _title;
     private readonly TextBlock _caption;
     private readonly HyperlinkButton _link;
+    private readonly FontIcon _linkIcon;
+    private readonly TextBlock _linkText;
     private readonly Button _reset;
     private readonly Border _bodySlot;
     private readonly StackPanel _root;
@@ -91,6 +94,12 @@ public sealed partial class SettingsSection : UserControl
         // 20 px text line by overflowing 6 px above and below, and its text
         // sits centred in those 32 px, level with the title. The 8 px side
         // padding is the fill's own margin around the words.
+        _linkIcon = new FontIcon { FontSize = 14, Visibility = Visibility.Collapsed };
+        _linkText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        var linkContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        linkContent.Children.Add(_linkIcon);
+        linkContent.Children.Add(_linkText);
+        linkContent.Children.Add(new FontIcon { Glyph = Glyphs.ChevronRight, FontSize = 12 });
         _link = new HyperlinkButton
         {
             Height = 32,
@@ -98,6 +107,7 @@ public sealed partial class SettingsSection : UserControl
             Margin = new Thickness(0, -6, 0, -6),
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
+            Content = linkContent,
         };
         _link.Click += (_, e) => LinkClicked?.Invoke(this, e);
 
@@ -188,6 +198,18 @@ public sealed partial class SettingsSection : UserControl
         set => SetValue(LinkTextProperty, value);
     }
 
+    public static readonly DependencyProperty LinkGlyphProperty = DependencyProperty.Register(
+        nameof(LinkGlyph), typeof(string), typeof(SettingsSection),
+        new PropertyMetadata(string.Empty, (d, e) => ((SettingsSection)d).ApplyLinkGlyph((string?)e.NewValue)));
+
+    // The icon before the link's words, the glyph of what it opens. Empty
+    // shows the words alone.
+    public string LinkGlyph
+    {
+        get => (string)GetValue(LinkGlyphProperty);
+        set => SetValue(LinkGlyphProperty, value);
+    }
+
     public static readonly DependencyProperty LinkCommandProperty = DependencyProperty.Register(
         nameof(LinkCommand), typeof(ICommand), typeof(SettingsSection),
         new PropertyMetadata(null, (d, e) => ((SettingsSection)d)._link.Command = (ICommand?)e.NewValue));
@@ -242,8 +264,15 @@ public sealed partial class SettingsSection : UserControl
 
     private void ApplyLink(string? text)
     {
-        _link.Content = text ?? string.Empty;
+        _linkText.Text = text ?? string.Empty;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_link, _linkText.Text);
         _link.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ApplyLinkGlyph(string? glyph)
+    {
+        _linkIcon.Glyph = glyph ?? string.Empty;
+        _linkIcon.Visibility = string.IsNullOrEmpty(glyph) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // The gap above a section is the 32 px between a card and the next title.

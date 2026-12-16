@@ -11,8 +11,8 @@
          GridSplitter between them (Louis, 2026-10-14, on screen). The preview is
          there to be watched while the tuning values move; as a card in the flow
          it left the screen as soon as the user scrolled to the tuning section.
-         The pane opens from the Live preview tile under the module switch and
-         closes from its own Close; while it is closed the page takes the full
+         The pane opens from the Live preview tile under the module switch, or
+         the Live preview link of a section title, and closes from its own Close; while it is closed the page takes the full
          width (code-behind, SyncPreviewPane).
 
          The header stays in the left column rather than spanning both. The
@@ -105,7 +105,10 @@
                          tunes, the configuration included (Louis, 2026-10-15; it
                          opened the Fine tuning section before). A clickable card
                          with the stock chevron: it leads somewhere, the way a
-                         drill-in card does. It is the only way in. -->
+                         drill-in card does. The Behaviour and Fine tuning titles
+                         carry a Live preview link that does the same, so the
+                         pane opens from where the lamps are tuned (maintainer,
+                         2026-12-11). -->
                     <controls:SettingsCard x:Name="PreviewTile"
                                            x:Uid="AmbientPreviewTile"
                                            Tag="AmbientPreviewTile"
@@ -249,7 +252,10 @@
                     </catalog:SettingsSection>
 
                     <!-- ── Behaviour ──────────────────────────────────────────── -->
-                    <catalog:SettingsSection x:Uid="AmbientPageBehaviourSection">
+                    <catalog:SettingsSection x:Name="BehaviourSection"
+                                             x:Uid="AmbientPageBehaviourSection"
+                                             LinkGlyph="{StaticResource Icon.Preview}"
+                                             LinkClicked="OpenPreview_Click">
                         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
 
                             <!-- Composed: Mode, per-zone colours with the band shape
@@ -268,7 +274,10 @@
 
                     <!-- ── Fine tuning ────────────────────────────────────────── -->
                     <!-- Last, after what the module runs on and how it behaves. -->
-                    <catalog:SettingsSection x:Uid="AmbientPageTuningSection">
+                    <catalog:SettingsSection x:Name="TuningSection"
+                                             x:Uid="AmbientPageTuningSection"
+                                             LinkGlyph="{StaticResource Icon.Preview}"
+                                             LinkClicked="OpenPreview_Click">
                         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
 
                             <!-- Composed: the brightness curve first, then the floor,
@@ -304,7 +313,7 @@
         <!-- The preview, floating in its column: the shared block takes the
              column's height so the stage scales to the room, with the
              page's padding around it and nothing else. Opened
-             by the Live preview tile, closed by its own
+             by the Live preview tile or a section's link, closed by its own
              Close; its width is the user's (SyncPreviewPane). Collapsed with the column, so the
              control inside refreshes nothing while the pane is closed. -->
         <Grid x:Name="PreviewPane"

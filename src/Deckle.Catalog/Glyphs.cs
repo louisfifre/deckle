@@ -63,6 +63,8 @@ public static class Glyphs
     public const string Refresh = "";
     public const string OpenExternal = "";
     public const string Cancel = "";
+    // Segoe Fluent "ChevronRight" (E76C): a link that opens something beside.
+    public const string ChevronRight = "";
 
     // Transcription specifics
     public const string Tokens = "";
