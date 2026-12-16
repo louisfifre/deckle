@@ -127,10 +127,15 @@ public sealed partial class TranscriptionPage : Page
         ComposeRegion(UseGpuHost, ViewModel.UseGpuSettingsManifest);
 
         ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _silenceGuardComposers);
-        // The lexicon manifest composes in LexiconWordsSection, on the Lexicon
-        // page; the dataset consents compose on the Diagnostics page
-        // (TranscriptionTelemetryViewModel).
+
+        _recordingsComposer = new SettingsComposer(RecordingsHost, RecordingsModel);
+        _recordingsComposer.DirtyChanged += (_, _) => GateResetAll();
+        _recordingsComposer.Compose(RecordingsModel.Settings);
+        _composers.Add(_recordingsComposer);
     }
+
+    private TranscriptionTelemetryViewModel RecordingsModel { get; } = new();
+    private SettingsComposer? _recordingsComposer;
 
     private SettingsComposer ComposeRegion(
         Panel host,
@@ -177,6 +182,7 @@ public sealed partial class TranscriptionPage : Page
         WhileYouSpeakSection.IsResetEnabled =
             (_overlayComposer?.IsDirty() ?? false)
             || (_recordingLimitComposer?.IsDirty() ?? false);
+        RecordingsSection.IsResetEnabled = _recordingsComposer?.IsDirty() ?? false;
     }
 
     // NavigationCacheMode.Required reuses the page instance. On every navigation
@@ -186,6 +192,7 @@ public sealed partial class TranscriptionPage : Page
         base.OnNavigatedTo(e);
         _initializing = true;
         ViewModel.Load();
+        RecordingsModel.Load();
         _startupUseGpu = ViewModel.UseGpu;
         _startupParakeetFolder = ViewModel.ParakeetModelDirectory;
         _startupParakeetEncoder = ViewModel.ParakeetEncoder;
@@ -277,6 +284,14 @@ public sealed partial class TranscriptionPage : Page
         DeckleSettingsUxSource.Log.SectionResetDetail("While you speak");
     }
 
+    private void ResetRecordings_Click(object sender, RoutedEventArgs e)
+    {
+        _recordingsComposer?.ResetAll();
+        RecordingsModel.TurnOff();
+        DeckleSettingsUxSource.Log.SectionReset();
+        DeckleSettingsUxSource.Log.SectionResetDetail("Recordings");
+    }
+
     // ── Restart state — highlight + footer ─────────────────────────────────
     //
     // The model folder, the encoder precision and the GPU switch require a
@@ -334,6 +349,7 @@ public sealed partial class TranscriptionPage : Page
         // filtering values while the fold is hidden. The overlay card
         // lives in AppSettings and the recording length in the capture settings.
         foreach (SettingsComposer composer in ResettableComposers().ToList()) composer.ResetAll();
+        RecordingsModel.TurnOff();
         UpdateRestartState();
     }
 }

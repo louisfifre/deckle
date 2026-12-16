@@ -18,6 +18,7 @@ public class DictationGeneralPageTests
             .Concat(vm.ModelsDirectorySettingsManifest)
             .Concat(vm.ParakeetFolderSettings)
             .Concat(vm.UseGpuSettingsManifest)
+            .Concat(new TranscriptionTelemetryViewModel().Settings)
             .Select(d => d.LabelKey);
     }
 
@@ -121,6 +122,24 @@ public class DictationGeneralPageTests
         Assert.Equal("While you speak", resw["TranscriptionPageWhileYouSpeakSection.Title"]);
         Assert.Equal("Segmentation", resw["TranscriptionPageSegmentationSection.Title"]);
         Assert.False(resw.ContainsKey("TranscriptionPageSegmentationSection.Caption"));
+    }
+
+    [Fact]
+    public void TheRecordingsSectionIsOnTheGeneralPageAndNotOnDiagnostics()
+    {
+        Dictionary<string, string> resw = ReadResw();
+        string root = RepoRoot();
+        string page = File.ReadAllText(Path.Combine(root, "src", "Deckle.Transcription.Views", "TranscriptionPage.xaml"));
+        string diagnostics = File.ReadAllText(Path.Combine(root, "src", "Deckle.Diagnostics.Logging.Views", "DiagnosticsPage.xaml"));
+        string diagnosticsResw = File.ReadAllText(Path.Combine(root, "src", "Deckle.Diagnostics.Logging.Views", "Strings", "en-US", "Resources.resw"));
+
+        Assert.Equal("Recordings", resw["TranscriptionPageRecordingsSection.Title"]);
+        Assert.Contains("TranscriptionPageRecordingsSection", page);
+        Assert.True(page.LastIndexOf("TranscriptionPageModelEngineSection", StringComparison.Ordinal)
+            < page.IndexOf("TranscriptionPageRecordingsSection", StringComparison.Ordinal));
+        Assert.Contains("GeneralCorpusExpander", SettingsSearch.Entries.Select(e => e.LabelKey));
+        Assert.DoesNotContain("Corpus", diagnostics);
+        Assert.DoesNotContain("DiagnosticsPageCorpusSection", diagnosticsResw);
     }
 
     [Fact]

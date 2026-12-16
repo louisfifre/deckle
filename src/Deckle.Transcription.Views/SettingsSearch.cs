@@ -38,7 +38,7 @@ public static class SettingsSearch
     // lengths (Segmentation), the streaming switch, the overlay and the
     // recording length ("While you speak"), then the encoder precision, the
     // models folder, the speech model folder, its model files and the GPU
-    // switch (Model). The silence and noise filtering
+    // switch (Model), then the dictation recordings (Recordings). The silence and noise filtering
     // fold is in no list: it shows in developer mode only, so a search never
     // offers it.
     public static IReadOnlyList<SettingSearchEntry> Entries { get; } =
@@ -112,6 +112,14 @@ public static class SettingsSearch
             LabelKey = "TranscriptionParakeetFilesCard",
             Keywords = ["parakeet", "speech model", "files", "missing", "vocab"],
         },
+
+        // "Keep my dictations" — the Recordings section's fold; the WAV opt-in and
+        // its content radio ride under it as composed children.
+        new SettingSearchEntry
+        {
+            LabelKey = "GeneralCorpusExpander",
+            Keywords = ["corpus", "dataset", "recording", "training", "audio", "dictation", "transcription"],
+        },
     ];
 
     // The words section of the Lexicon page: the person's words and the switch
@@ -131,16 +139,4 @@ public static class SettingsSearch
         },
     ];
 
-    // The dictation corpus, composed in the Corpus section of Settings >
-    // Diagnostics (TranscriptionTelemetryViewModel); registered under that page with
-    // this module's assembly, where its words live. The WAV opt-in and its
-    // content radio ride under it as composed children.
-    public static IReadOnlyList<SettingSearchEntry> TelemetryEntries { get; } =
-    [
-        new SettingSearchEntry
-        {
-            LabelKey = "GeneralCorpusExpander",
-            Keywords = ["corpus", "dataset", "recording", "training", "audio", "dictation", "transcription"],
-        },
-    ];
 }

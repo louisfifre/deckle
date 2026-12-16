@@ -86,22 +86,6 @@ public partial class App
             Settings.SettingsSearchIndex.Register(page, entries);
         }
 
-        var diagnostics = Diagnostics.Logging.Views.DiagnosticsSettingsModule.Describe(order: 600);
-
-        void ContributeDiagnostics(
-            Catalog.DiagnosticsContribution contribution,
-            string owningAssembly,
-            System.Collections.Generic.IReadOnlyList<Catalog.SettingSearchEntry> entries)
-        {
-            Catalog.DiagnosticsRegistry.Register(contribution);
-            Settings.SettingsSearchIndex.RegisterPage(
-                diagnostics.PageTag,
-                owningAssembly,
-                diagnostics.Glyph,
-                Deckle.Localization.Loc.GetFrom(diagnostics.OwningAssembly, diagnostics.LabelKey),
-                entries);
-        }
-
         Catalog.SettingsModuleDescriptor lexicon = LexiconSettingsPage.Describe();
 
         void ContributeLexicon(
@@ -128,10 +112,6 @@ public partial class App
         if (context.TranscriptionPresent)
         {
             DictationSettingsPages.Register(RegisterSettingsModule);
-            ContributeDiagnostics(
-                Transcription.Views.TranscriptionTelemetryViewModel.Contribution(order: 100),
-                "Deckle.Transcription.Views",
-                Transcription.Views.SettingsSearch.TelemetryEntries);
         }
 
         if (context.RewritePresent)
@@ -186,7 +166,7 @@ public partial class App
             RegisterSettingsModule(Orchestration.OrchestrationSettingsModule.Describe(order: 560), Orchestration.SettingsSearch.Entries);
         RegisterSettingsModule(Shell.Taskbar.TaskbarSettingsModule.Describe(order: 580), Shell.Taskbar.SettingsSearch.Entries);
         RegisterSettingsModule(Shell.TaskbarCover.TaskbarCoverSettingsModule.Describe(order: 581), Shell.TaskbarCover.SettingsSearch.Entries);
-        RegisterSettingsModule(diagnostics, Diagnostics.Logging.Views.SettingsSearch.Entries);
+        RegisterSettingsModule(Diagnostics.Logging.Views.DiagnosticsSettingsModule.Describe(order: 600), Diagnostics.Logging.Views.SettingsSearch.Entries);
 
         Settings.SettingsSearchIndex.RegisterPage(
             "Deckle.Settings.GeneralPage",

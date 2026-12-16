@@ -62,8 +62,8 @@
   <!-- Nav label — module-owned. The Settings shell reads this bare key straight
        into the module's NavigationViewItem.Content (SettingsModuleDescriptor.LabelKey). -->
 
-  <!-- DiagnosticsPage — page chrome (x:Uid). Three sections, no caption under
-       a section title but the Corpus one, whose title is a technical word. -->
+  <!-- DiagnosticsPage — page chrome (x:Uid). Two sections, no caption under
+       a section title. -->
   <data name="DiagnosticsPageHeader.Title" xml:space="preserve">
     <value>Diagnostics</value>
   </data>
@@ -111,15 +111,6 @@
        disk"; the keys keep their AppLog name. -->
   <data name="GeneralAppLogCard.Header" xml:space="preserve">
     <value>Keep logs on disk</value>
-  </data>
-
-  <!-- Corpus section (x:Uid header). Its folds come from the modules that own
-       each corpus, with their words in their own .resw. -->
-  <data name="DiagnosticsPageCorpusSection.Title" xml:space="preserve">
-    <value>Corpus</value>
-  </data>
-  <data name="DiagnosticsPageCorpusSection.Caption" xml:space="preserve">
-    <value>What you say or type, kept to tune Deckle to your own words.</value>
   </data>
 
   <!-- Folders section, last on the page (x:Uid header + the two composed
