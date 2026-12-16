@@ -157,7 +157,7 @@ public sealed partial class DeckleWhispSource : DeckleEventSource
     public const int EvtStopWait                         = 262;
     public const int EvtSegmenterUncut                   = 263;
     public const int EvtSegmenterJudgeFailed             = 264;
-    public const int EvtLexiconFormsReplaced             = 265;
+    public const int EvtLexiconFormsReplaced             = 270;
 
     public const EventKeywords KwTranscript = (EventKeywords)0x400;
 }
