@@ -4,7 +4,8 @@ namespace Deckle.Audio;
 
 // ── MicLevelCheck ──────────────────────────────────────────────────────────
 //
-// The indicator behind the Recording-page mic check. It answers, in plain
+// The verdict of the Microphone page's microphone test, read from the last
+// seconds the voice meter heard when Listen stops. It answers, in plain
 // terms, the only question that matters for the black-box toggle: is your
 // microphone quiet enough that the pre-processing would help, or is it already
 // at a good level? No transcription, no WER — just the signal, which speaks for
@@ -75,7 +76,6 @@ public static class MicLevelCheck
     }
 
     // Nothing usable was captured: no verdict, the silence floor as the level.
-    // Also the answer of MicLevelTester when the microphone failed.
     public static MicLevelAssessment NoSignal(PreprocessingSettings settings, double voiceLevelDbfs)
         => new(
             HasSignal:        false,

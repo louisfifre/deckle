@@ -4,9 +4,10 @@ namespace Deckle.Audio;
 
 // ── ListeningTake ──────────────────────────────────────────────────────────
 //
-// One recorded take for the Recording-page listening test, kept in memory, and
-// the renders of it at a chosen pre-processing strength. Pure: no device, no
-// thread, no log — ListeningTester records the take and plays a render.
+// The last seconds of the Microphone page's microphone test, kept in memory,
+// and the renders of it at a chosen pre-processing strength. Pure: no device,
+// no thread, no log — the voice meter keeps the take, ListeningTester plays a
+// render.
 //
 // Reading of 'strength'. Strength is a dry/wet blend between the raw
 // microphone signal and the fully processed one:

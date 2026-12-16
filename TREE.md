@@ -789,7 +789,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── IMicrophoneCapture.cs
 │   │   ├── ListeningTake.cs
 │   │   ├── ListeningTester.cs
-│   │   ├── MicLevelTester.cs
 │   │   ├── MicrophoneCapture.cs
 │   │   ├── MicrophoneLevelFeed.cs
 │   │   ├── MicrophoneLevelFeedFailure.cs
@@ -810,7 +809,7 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   ├── RecordingPage.xaml.cs
 │   │   ├── RecordingSettingsModule.cs
 │   │   ├── RecordingViewModel.cs
-│   │   ├── RecordingViewModel.ListeningTest.cs
+│   │   ├── RecordingViewModel.MicrophoneTest.cs
 │   │   ├── RecordingViewModel.Settings.cs
 │   │   ├── SettingsSearch.cs
 │   │   ├── VoiceLevelMeter.xaml
@@ -3211,7 +3210,8 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   └── VoiceLevelMeterScaleTests.cs
 │   ├── Deckle.Audio.Views.Tests/
 │   │   ├── Deckle.Audio.Views.Tests.csproj
-│   │   └── MicrophonePageTests.cs
+│   │   ├── MicrophonePageTests.cs
+│   │   └── MicrophoneTestTests.cs
 │   ├── Deckle.Autocorrect.Tests/
 │   │   ├── AccentFoldingTests.cs
 │   │   ├── AccentIndexTests.cs

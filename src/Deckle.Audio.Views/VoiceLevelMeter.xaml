@@ -13,18 +13,32 @@
          The meter shows and never writes; the slider writes, at the end of its
          gesture, the same value as the field in the header row. The track is
          drawn while Listen is off too, so the slider always has its scale;
-         the readouts show while Listen is on. The note under the block says why
+         the readouts show while Listen is on. Listen is also the microphone
+         test: the last seconds it heard give the verdict under the card and
+         the take Play back plays. The note under the block says why
          the microphone closed when it closed on its own. -->
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
         <catalog:PreviewBlock x:Name="Block"
                               IsCompact="True">
 
-            <!-- One command, on the meter itself: open the microphone. A toggle,
-                 because the state it starts lasts; page state, not a setting. -->
+            <!-- The microphone test, on the meter itself (maintainer,
+                 2026-12-11). Listen opens the microphone: a toggle, because the
+                 state it starts lasts; page state, not a setting. Play back
+                 plays the last seconds it heard, stopping it first, raw or
+                 through the pre-processing as the check box says; the check
+                 box shows only while the pre-processing is on. -->
             <catalog:PreviewBlock.Commands>
-                <ToggleButton x:Name="ListenToggle"
-                              x:Uid="RecordingVoiceMeterListenToggle"
-                              Click="ListenToggle_Click" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ToggleButton x:Name="ListenToggle"
+                                  x:Uid="RecordingVoiceMeterListenToggle"
+                                  Click="ListenToggle_Click" />
+                    <Button x:Uid="RecordingVoiceMeterPlayBackButton"
+                            Visibility="{x:Bind ViewModel.CanPlayBack, Mode=OneWay, FallbackValue=Collapsed}"
+                            Command="{x:Bind ViewModel.PlayBackCommand}" />
+                    <CheckBox x:Uid="RecordingVoiceMeterWithPreprocessing"
+                              Visibility="{x:Bind ViewModel.ShowsPlaybackChoice, Mode=OneWay, FallbackValue=Collapsed}"
+                              IsChecked="{x:Bind ViewModel.PlaysBackWithPreprocessing, Mode=TwoWay}" />
+                </StackPanel>
             </catalog:PreviewBlock.Commands>
 
             <!-- The stage: the scale's two ends, the track, the slider, the

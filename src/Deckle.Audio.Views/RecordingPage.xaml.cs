@@ -29,11 +29,11 @@ public sealed partial class RecordingPage : Page
         NavigationCacheMode = NavigationCacheMode.Required;
         // Before LoadAndSync, so the meter's marks follow Load()'s voice level.
         VoiceMeter.ViewModel = ViewModel;
-        // The microphone check and the listening test open the microphone on
-        // their own; Listen closes first, so the take is not shared with a
-        // meter that would hold the device open beside it. The page and the view-model live
-        // and die together, so the subscription needs no removal.
-        ViewModel.MicrophoneNeeded += (_, _) => VoiceMeter.Stop();
+        // Play back while listening stops the meter first, so the clip is the
+        // take just heard and the speakers are not heard by the microphone.
+        // The page and the view-model live and die together, so the
+        // subscription needs no removal.
+        ViewModel.ListeningStopRequested += (_, _) => VoiceMeter.Stop();
         ComposeVoiceLevelSection();
         ComposePreprocessingSection();
         ComposeExclusiveModeCard();
@@ -105,27 +105,6 @@ public sealed partial class RecordingPage : Page
         // one going dirty must re-gate it. The composer raises DirtyChanged at the
         // end of every RefreshAll, so the handler reads the settled dirtiness.
         _preprocessingComposer.DirtyChanged += OnComposedDirtyChanged;
-        MoveChecksIntoPreprocessingFold();
-    }
-
-    // The listening test moves from its XAML holder into the composed fold's
-    // items, after the composer's own (it has none), the GeneralPage backup
-    // fold's pattern in reverse. The x:Bind bindings travel with the elements:
-    // they were set on the elements, not on the holder. The holder is left
-    // empty and collapsed (in XAML), so it takes no room.
-    private void MoveChecksIntoPreprocessingFold()
-    {
-        CommunityToolkit.WinUI.Controls.SettingsExpander? fold = null;
-        foreach (UIElement child in PreprocessingHost.Children)
-            if (child is CommunityToolkit.WinUI.Controls.SettingsExpander expander) fold = expander;
-        if (fold is null) return;
-
-        while (PreprocessingChecks.Children.Count > 0)
-        {
-            UIElement card = PreprocessingChecks.Children[0];
-            PreprocessingChecks.Children.RemoveAt(0);
-            fold.Items.Add(card);
-        }
     }
 
     private void OnComposedDirtyChanged(object? sender, EventArgs e) => GateResetLink();
@@ -133,7 +112,7 @@ public sealed partial class RecordingPage : Page
     // The device id is deliberately not folded in: it is hardware enumeration, not
     // a defaulted setting, so a non-default device leaves the links greyed. Each
     // section's reset follows its own composers, the header's "Reset all" any
-    // of them; the meter, the level check and the listening test keep no value.
+    // of them; the meter and its microphone test keep no value.
     private void GateResetLink()
     {
         // The Voice section holds the voice level and the pre-processing.
@@ -151,7 +130,7 @@ public sealed partial class RecordingPage : Page
         LoadAndSync();
     }
 
-    // The page is cached, so a listening-test clip would keep playing behind
+    // The page is cached, so a played-back take would keep playing behind
     // the next Settings page, and the voice meter would keep the microphone
     // open; leaving the page stops both.
     protected override void OnNavigatedFrom(NavigationEventArgs e)

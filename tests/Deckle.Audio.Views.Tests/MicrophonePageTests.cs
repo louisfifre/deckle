@@ -39,6 +39,20 @@ public class MicrophonePageTests
         Assert.DoesNotContain("RecordingPageRecordingSection.Title", Resw().Keys);
     }
 
+    // One microphone test, on the meter: the Measure and Record cards are gone
+    // (maintainer, 2026-12-11), and the meter carries Play back instead.
+    [Fact]
+    public void TheMeterIsTheOneMicrophoneTest()
+    {
+        Dictionary<string, string> resw = Resw();
+
+        Assert.DoesNotContain(SettingsSearch.Entries, e => e.LabelKey is "RecordingPageMicCheckCard" or "RecordingPageListeningTestCard");
+        Assert.DoesNotContain("RecordingPageMicCheckButton.Content", resw.Keys);
+        Assert.DoesNotContain("RecordingPageListeningRecordButton.Content", resw.Keys);
+        Assert.Equal("Play back", resw["RecordingVoiceMeterPlayBackButton.Content"]);
+        Assert.Equal("With pre-processing", resw["RecordingVoiceMeterWithPreprocessing.Content"]);
+    }
+
     [Fact]
     public void EveryEntryHasItsWordsInThisAssembliesResw()
     {
