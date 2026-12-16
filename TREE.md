@@ -128,7 +128,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── describe.rs
 │   │   │   ├── heif.rs
 │   │   │   └── key_frame.rs
-│   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
 │   ├── deckle-playback-ffi/
@@ -139,7 +138,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   ├── support/
 │   │   │   │   └── mod.rs
 │   │   │   └── describe.rs
-│   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
 │   ├── Deckle.Browser.Adblock/
@@ -147,7 +145,6 @@ _Generated from `git ls-files` — do not edit by hand._
 │   │   │   └── lib.rs
 │   │   ├── tests/
 │   │   │   └── engine.rs
-│   │   ├── .gitignore
 │   │   ├── Cargo.lock
 │   │   └── Cargo.toml
 │   ├── Deckle.Shell.Taskbar.Native/
