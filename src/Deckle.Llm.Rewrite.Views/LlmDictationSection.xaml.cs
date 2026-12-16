@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -12,13 +11,13 @@ namespace Deckle.Llm.Rewrite.Views;
 // ─── Dictation section of LlmPage: the dictation steps ─────────────────────
 //
 // specs/dictation/deckle-dictation.md. "Rewrite dictations" alone; while
-// it is on, "Rewrite while I speak" (one switch for every step, on streaming
-// transcription only), then, whatever that switch says, the timeline
-// (RewriteStepTimeline, which shows and never writes), one card per step
-// (LlmSettings.Dictation.Steps), then "Add a step". A step card holds
+// it is on, one panel: "Rewrite while I speak" (one switch for every step, on
+// streaming transcription only), then, whatever that switch says, the
+// timeline (RewriteStepTimeline, which shows and never writes), one row per
+// step (LlmSettings.Dictation.Steps), then "Add a step". A step row holds
 // its profile, its length and, while rewriting as the person speaks, its
 // block size. Every row reads "From" and a length, the first one too (0: from
-// the beginning).
+// the beginning). The rows share one grid, so their columns line up.
 //
 // The steps are kept in the order of their lengths, and that order is the
 // only one: nothing moves a step by hand. Any step can be removed while two
@@ -44,12 +43,10 @@ public sealed partial class LlmDictationSection : UserControl
     // as a text.
     private const int SecondStepChars = 2000;
 
-    private const double ProfileColumnWidth = 120;
-
     private bool _loading;
 
-    // The length field of each step card, in step order. A committed length moves its neighbours' bounds in
-    // place: rebuilding the cards would pull the field out from under the
+    // The length field of each step row, in step order. A committed length moves its neighbours' bounds in
+    // place: rebuilding the rows would pull the field out from under the
     // pointer between two clicks on its arrows.
     private readonly List<NumberBox> _lengthBoxes = new();
 
@@ -57,7 +54,7 @@ public sealed partial class LlmDictationSection : UserControl
     // for the person's edit.
     private bool _syncingLengths;
 
-    // The "in blocks of" field of each step card: shown while the steps
+    // The "in blocks of" field of each step row: shown while the steps
     // rewrite as the person speaks, hidden and kept otherwise (Page 6).
     private readonly List<FrameworkElement> _blockFields = new();
 
@@ -148,15 +145,19 @@ public sealed partial class LlmDictationSection : UserControl
         return widest;
     }
 
-    // One card per step, between the timeline and "Add a step".
+    // One row per step, between the timeline and "Add a step".
     private void RebuildSteps()
     {
         StepRows.Children.Clear();
+        StepRows.RowDefinitions.Clear();
         _lengthBoxes.Clear();
         _blockFields.Clear();
         List<RewriteStep> steps = Dictation.Steps;
         for (int i = 0; i < steps.Count; i++)
-            StepRows.Children.Add(BuildStepCard(i));
+        {
+            StepRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            AddStepRow(i);
+        }
 
         UpdateLengthBounds();
         ApplyState();
@@ -209,7 +210,7 @@ public sealed partial class LlmDictationSection : UserControl
     }
 
     // [Profile ▾]   From [1000] characters   in blocks of [600]   [🗑]
-    private SettingsCard BuildStepCard(int index)
+    private void AddStepRow(int index)
     {
         RewriteStep step = Dictation.Steps[index];
         bool alone = Dictation.Steps.Count == 1;
@@ -243,7 +244,7 @@ public sealed partial class LlmDictationSection : UserControl
         };
         blocks.Children.Add(Caption(Loc.GetFrom(Module, "LlmStep_InBlocksOf")));
         // The unit is the length's, just before it, as the mockup reads:
-        // a second "characters" would push the card past its width.
+        // a second "characters" would push the row past its width.
         blocks.Children.Add(BuildBlockBox(step));
         _blockFields.Add(blocks);
 
@@ -269,30 +270,18 @@ public sealed partial class LlmDictationSection : UserControl
             LlmSettingsService.Instance.Save();
             RebuildSteps();
         };
-        // The fields sit where a card's header goes and the remove button
-        // where its content goes, against the right edge, so the button
-        // stays in view however narrow the card is.
-        // The profile takes a fixed width and the other columns size to
-        // their content, the same on every row, so the columns line up.
-        var fields = new Grid { ColumnSpacing = 12 };
-        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ProfileColumnWidth) });
-        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        fields.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Place(fields, profileCombo, 0);
+        // The remove button takes the last column, against the right edge.
         profileCombo.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Place(fields, length, 1);
-        Place(fields, blocks, 2);
+        Place(profileCombo, 0);
+        Place(length, 1);
+        Place(blocks, 2);
+        Place(remove, 4);
 
-        return new SettingsCard
+        void Place(FrameworkElement element, int column)
         {
-            Header = fields,
-            Content = remove,
-        };
-
-        static void Place(Grid grid, FrameworkElement element, int column)
-        {
+            Grid.SetRow(element, index);
             Grid.SetColumn(element, column);
-            grid.Children.Add(element);
+            StepRows.Children.Add(element);
         }
     }
 
