@@ -15,9 +15,10 @@ namespace Deckle.Llm.Rewrite.Views;
 // streaming transcription only), then, whatever that switch says, the
 // timeline (RewriteStepTimeline, which shows and never writes), one row per
 // step (LlmSettings.Dictation.Steps), then "Add a step". A step row holds
-// its profile, its length and, while rewriting as the person speaks, its
-// block size. Every row reads "From" and a length, the first one too (0: from
-// the beginning). The rows share one grid, so their columns line up.
+// its profile, its length with about as many words and, while rewriting as
+// the person speaks, its block size. Every row reads "From" and a length, the
+// first one too (0: from the beginning). The rows share one grid, so their
+// columns line up whatever each one's word count reads.
 //
 // The steps are kept in the order of their lengths, and that order is the
 // only one: nothing moves a step by hand. Any step can be removed while two
@@ -209,7 +210,7 @@ public sealed partial class LlmDictationSection : UserControl
         finally { _syncingLengths = false; }
     }
 
-    // [Profile ▾]   From [1000] characters   in blocks of [600]   [🗑]
+    // [Profile ▾]   From [6000] characters (about 1,000 words)   in blocks of [600]   [🗑]
     private void AddStepRow(int index)
     {
         RewriteStep step = Dictation.Steps[index];
@@ -229,9 +230,10 @@ public sealed partial class LlmDictationSection : UserControl
         };
 
         var length = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock words = Caption(CharactersText(step.FromChars));
         length.Children.Add(Caption(Loc.GetFrom(Module, "LlmStep_From")));
-        length.Children.Add(BuildLengthBox(step));
-        length.Children.Add(Caption(Loc.GetFrom(Module, "LlmStep_Characters")));
+        length.Children.Add(BuildLengthBox(step, words));
+        length.Children.Add(words);
 
         // Page 6: the size of the stretch this step's profile rewrites in one
         // go, shown only while the steps rewrite as the person speaks.
@@ -285,7 +287,13 @@ public sealed partial class LlmDictationSection : UserControl
         }
     }
 
-    private NumberBox BuildLengthBox(RewriteStep step)
+    private static string CharactersText(int chars) =>
+        string.Format(
+            System.Globalization.CultureInfo.CurrentCulture,
+            Loc.GetFrom(Module, "LlmStep_Characters_Format"),
+            DictationRewriteSettings.ApproximateWords(chars).ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
+
+    private NumberBox BuildLengthBox(RewriteStep step, TextBlock words)
     {
         NumberBox lengthBox = NewNumberBox(step.FromChars);
         AutomationProperties.SetName(lengthBox, Loc.GetFrom(Module, "LlmStep_LengthName"));
@@ -312,6 +320,7 @@ public sealed partial class LlmDictationSection : UserControl
             if (chars == step.FromChars) return;
 
             step.FromChars = chars;
+            words.Text = CharactersText(chars);
             LlmSettingsService.Instance.Save();
             UpdateLengthBounds();
             ApplyState();

@@ -164,6 +164,18 @@ public sealed class DictationRewriteSettings
     // The lengths next to a snapped one, on either side.
     public static int Above(int chars) => chars + GrainAt(chars);
     public static int Below(int chars) => chars - GrainAt(chars - 1);
+
+    // A display ratio only, like CharsPerMinute: six characters a word.
+    public const int CharsPerWord = 6;
+
+    // About how many words a length holds, to the nearest ten under a
+    // thousand and the nearest hundred from there.
+    public static int ApproximateWords(int chars)
+    {
+        double words = chars / (double)CharsPerWord;
+        int step = words < 1000 ? 10 : 100;
+        return (int)Math.Round(words / step, MidpointRounding.AwayFromZero) * step;
+    }
 }
 
 public sealed class LlmSettings
