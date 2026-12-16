@@ -34,11 +34,13 @@ namespace Deckle.Transcription.Views;
 // the XAML so a hit can scroll to it.
 public static class SettingsSearch
 {
-    // The module's General page, the Dictation node's first: the streaming
-    // switch, the two cut lengths, the overlay and the recording length ("While
-    // you speak"), then engine and models folder. The Segmentation section (the
-    // silence and noise filtering fold) is in no list: it shows in developer
-    // mode only, so a search never offers it.
+    // The module's General page, the Dictation node's first: the two cut
+    // lengths (Segmentation), the streaming switch, the overlay and the
+    // recording length ("While you speak"), then the encoder precision, the
+    // models folder, the speech model folder, its model files and the GPU
+    // switch (Model). The silence and noise filtering
+    // fold is in no list: it shows in developer mode only, so a search never
+    // offers it.
     public static IReadOnlyList<SettingSearchEntry> Entries { get; } =
     [
         // "Transcribe as you speak" — the streaming switch. The words of the
@@ -79,13 +81,10 @@ public static class SettingsSearch
             Keywords = ["recording", "duration", "length", "limit", "minutes", "cap", "stop", "cut off", "time"],
         },
 
-        // "Speech engine" — the engine fold (the Parakeet model folder, the state
-        // of its files and the encoder precision ride under it).
         new SettingSearchEntry
         {
-            LabelKey = "TranscriptionSpeechEngineFold",
-            Keywords = ["parakeet", "engine", "nvidia", "model", "folder",
-                        "encoder", "precision", "fp16", "fp32"],
+            LabelKey = "TranscriptionParakeetEncoderCard",
+            Keywords = ["encoder", "precision", "fp16", "fp32", "memory"],
         },
 
         // GPU acceleration (composed toggle).
@@ -100,6 +99,18 @@ public static class SettingsSearch
         {
             LabelKey = "TranscriptionModelsDirCard",
             Keywords = ["directory", "path", "storage"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParakeetFolderCard",
+            Keywords = ["parakeet", "speech model", "folder", "directory", "path"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParakeetFilesCard",
+            Keywords = ["parakeet", "speech model", "files", "missing", "vocab"],
         },
     ];
 
