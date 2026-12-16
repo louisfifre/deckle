@@ -410,8 +410,9 @@
   <data name="LlmStep_From" xml:space="preserve">
     <value>From</value>
   </data>
-  <data name="LlmStep_Characters" xml:space="preserve">
-    <value>characters</value>
+  <data name="LlmStep_Characters_Format" xml:space="preserve">
+    <value>characters (about {0} words)</value>
+    <comment>{0} the approximate number of words the length holds, already formatted.</comment>
   </data>
   <data name="LlmStep_InBlocksOf" xml:space="preserve">
     <value>in blocks of</value>

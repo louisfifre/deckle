@@ -17,8 +17,8 @@ namespace Deckle.Llm.Rewrite.Views;
 //     each is one section-level entry with a LiteralLabel, targeting the Tag
 //     on its section block.
 //   • the dictation steps — one entry on "Rewrite dictations", the card
-//     always shown; "Rewrite while I speak" shows only under it, and the
-//     step cards are a runtime list.
+//     always shown, heading the panel of the steps; "Rewrite while I speak"
+//     shows only in that panel, and the steps are a runtime list.
 //   • "Rewrite typed text" — its card, shown only with the Autocorrect
 //     module, as the Autocorrect page's own cards are.
 //
