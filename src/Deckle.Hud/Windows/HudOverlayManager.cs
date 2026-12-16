@@ -30,7 +30,28 @@ public sealed class HudOverlayManager : IDisposable
         AnimationPreference.Instance.Changed += OnAnimationPreferenceChanged;
     }
 
-    public void Enqueue(int severity, string title, string body)
+    public void Enqueue(int severity, string title, string body) => Show(severity, title, body, key: null);
+
+    public void Pin(string key, int severity, string title, string body) => Show(severity, title, body, key);
+
+    public void Unpin(string key)
+    {
+        if (_disposed) return;
+
+        if (!_dispatcher.HasThreadAccess)
+        {
+            _dispatcher.TryEnqueueObserved(
+                "ui-update", "overlay-manager",
+                () => Unpin(key),
+                "HUD", "overlay unpin");
+            return;
+        }
+
+        if (_entries.Find(entry => entry.Key == key) is { } pinned)
+            OnLifeTimerTick(pinned);
+    }
+
+    private void Show(int severity, string title, string body, string? key)
     {
         if (_disposed) return;
 
@@ -38,7 +59,7 @@ public sealed class HudOverlayManager : IDisposable
         {
             _dispatcher.TryEnqueueObserved(
                 "feedback-display", "overlay-manager",
-                () => Enqueue(severity, title, body),
+                () => Show(severity, title, body, key),
                 "HUD", "overlay enqueue");
             return;
         }
@@ -49,6 +70,8 @@ public sealed class HudOverlayManager : IDisposable
                 "overlay", "Message", severity, "overlay_disabled");
             return;
         }
+
+        if (key is not null && _entries.Exists(entry => entry.Key == key)) return;
 
         var window = new HudOverlayWindow(_cursorSignal);
         var hwnd = window.Hwnd;
@@ -72,11 +95,11 @@ public sealed class HudOverlayManager : IDisposable
         lifeTimer.Interval = HudWindow.FeedbackDuration(severity);
         lifeTimer.IsRepeating = false;
 
-        var entry = new OverlayEntry(window, slide, lifeTimer, newSlot, severity);
+        var entry = new OverlayEntry(window, slide, lifeTimer, newSlot, severity) { Key = key };
         lifeTimer.Tick += (_, _) => OnLifeTimerTick(entry);
 
         window.FadeIn();
-        lifeTimer.Start();
+        if (key is null) lifeTimer.Start();
 
         _entries.Add(entry);
         DeckleHudSource.Log.OverlayCardChanged("shown", newSlot, severity, _entries.Count);
@@ -224,6 +247,7 @@ public sealed class HudOverlayManager : IDisposable
         public DispatcherQueueTimer LifeTimer { get; }
         public int                  SlotIndex { get; set; }
         public bool                 IsExpiring { get; set; }
+        public string?              Key       { get; init; }
 
         public int                  Severity  { get; }
 
