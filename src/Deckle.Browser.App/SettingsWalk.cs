@@ -158,9 +158,6 @@ internal static class SettingsWalk
         int askedBefore = browser.ExternalQuestionsAskedForReview;
         int openedBefore = browser.ExternalLaunchesOpenedForReview;
         navigated = await browser.NavigateAsync(new Uri($"https://{Host}/settings-external.html"));
-        // The click comes from ExecuteScriptAsync, which counts as a person's click (TabsWalk.cs): a click
-        // from the page's own timer carried only what was left of an earlier activation, which expires
-        // after about 5 s, so on a loaded machine the engine cancelled the launch without a question.
         if (navigated) await browser.ExecuteScriptAsync("document.getElementById('m').click()");
         bool questionShown = navigated && await WaitUntil(() => browser.ExternalQuestionOnScreenForReview, 5000);
         int raised = browser.ExternalLaunchesRaisedForReview - raisedBefore;

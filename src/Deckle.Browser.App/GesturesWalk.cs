@@ -111,8 +111,6 @@ internal static class GesturesWalk
             await WaitUntil(() => !browser.AddressHasFocusForReview, "the focus on the page");
         });
 
-        // Not read from the field: its focus handlers can run after the page has loaded (a Release run of
-        // 2026-12-15 read the typed address there), so the field would be read before it settled.
         string shownAddress = SiteName.Display(Page(1));
         await Gesture("address-escape", async s =>
         {
