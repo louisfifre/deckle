@@ -84,6 +84,69 @@ public class MicrophoneTestTests
         Assert.False(vm.HasMicCheckNote);
     }
 
+    private static ListeningTake LoudTake()
+    {
+        var samples = new float[16000];
+        for (int i = 0; i < samples.Length; i++) samples[i] = (float)(0.01 * Math.Sin(2 * Math.PI * 440 * i / 16000.0));
+        return new ListeningTake(samples);
+    }
+
+    private static PreprocessingSettings Chain() => new()
+    {
+        Enabled = true,
+        CompressorEnabled = true,
+        MaxMakeupGainDb = 24f,
+        TargetRmsDbfs = -20f,
+    };
+
+    [Fact]
+    public void PlayBackShowsTheRawAndTheProcessedLevelsWhileThePreprocessingIsOn()
+    {
+        var vm = new RecordingViewModel { PreprocessingEnabled = true, PlaysBackWithPreprocessing = false };
+        var take = LoudTake();
+
+        var (samples, levels) = vm.PreparePlayback(take, Chain());
+
+        Assert.Equal(take.Raw, samples);
+        Assert.Equal(100, levels.Raw.Length);
+        Assert.NotNull(levels.Processed);
+        Assert.Equal(levels.Raw.Length, levels.Processed!.Length);
+        Assert.True(levels.Processed[^1] > levels.Raw[^1]);
+    }
+
+    [Fact]
+    public void PlayBackShowsOnlyTheRawLevelWhileThePreprocessingIsOff()
+    {
+        var vm = new RecordingViewModel { PreprocessingEnabled = false };
+        var take = LoudTake();
+
+        var (samples, levels) = vm.PreparePlayback(take, Chain());
+
+        Assert.Equal(take.Raw, samples);
+        Assert.Null(levels.Processed);
+    }
+
+    [Fact]
+    public void PlayBackWithPreprocessingPlaysTheTakeTheProcessedBarShows()
+    {
+        var vm = new RecordingViewModel { PreprocessingEnabled = true, PlaysBackWithPreprocessing = true };
+        var take = LoudTake();
+
+        var (samples, _) = vm.PreparePlayback(take, Chain());
+
+        Assert.Equal(take.Render(1.0, Chain()), samples);
+    }
+
+    [Fact]
+    public void ListeningAgainHidesThePlaybackLevels()
+    {
+        var vm = new RecordingViewModel { PlayingLevels = new TakeLevels([-40.0], [-20.0]) };
+
+        vm.IsListening = true;
+
+        Assert.Null(vm.PlayingLevels);
+    }
+
     [Fact]
     public void ListeningAgainClearsThePreviousVerdict()
     {

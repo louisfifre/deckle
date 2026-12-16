@@ -87,6 +87,10 @@ public sealed partial class VoiceLevelMeter : UserControl
     private VoiceLevelMeterHost? _nextHost;
     private XamlRoot? _xamlRoot;
 
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _playbackTimer;
+    private TakeLevels? _playing;
+    private long _playingSince;
+
     // Shared with the capture thread, guarded by _levelLock.
     private readonly object _levelLock = new();
     private VoiceDetector _detector = new(new CaptureSettings().VoiceLevelDbfs);
@@ -123,6 +127,9 @@ public sealed partial class VoiceLevelMeter : UserControl
             onSource: OnFeedSource,
             onFrame: OnFrame);
         _listenTimer.Tick += (_, _) => OnListenTimedOut();
+        _playbackTimer = _dispatcher.CreateTimer();
+        _playbackTimer.Interval = TimeSpan.FromMilliseconds(30);
+        _playbackTimer.Tick += (_, _) => PaintPlayback();
         Loaded += (_, _) => WatchHostVisibility();
         Unloaded += (_, _) =>
         {
@@ -185,6 +192,8 @@ public sealed partial class VoiceLevelMeter : UserControl
         ScaleRow.Margin = inset;
         MeterCanvas.Margin = inset;
         CaptionCanvas.Margin = inset;
+        RawBarCaption.Margin = inset;
+        ProcessedBar.Margin = inset;
     }
 
     private void LevelSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
@@ -385,8 +394,43 @@ public sealed partial class VoiceLevelMeter : UserControl
                 Stop();
                 StartListening();
                 break;
+            case nameof(RecordingViewModel.PlayingLevels):
+                ShowPlayback(_viewModel?.PlayingLevels);
+                break;
         }
     }
+
+    private void ShowPlayback(TakeLevels? levels)
+    {
+        _playing = levels;
+        var both = levels?.Processed is null ? Visibility.Collapsed : Visibility.Visible;
+        RawBarCaption.Visibility = both;
+        ProcessedBar.Visibility = both;
+        ProcessedFillRect.Width = 0;
+        if (levels is null)
+        {
+            _playbackTimer.Stop();
+            if (ListenToggle.IsChecked != true) SilentFillRect.Width = 0;
+            return;
+        }
+        VoicedFillRect.Visibility = Visibility.Collapsed;
+        SilentFillRect.Visibility = Visibility.Visible;
+        _playingSince = Stopwatch.GetTimestamp();
+        _playbackTimer.Start();
+        PaintPlayback();
+    }
+
+    private void PaintPlayback()
+    {
+        if (_playing is not { } levels) return;
+        int window = LevelEnvelope.IndexAt(Stopwatch.GetElapsedTime(_playingSince).TotalSeconds);
+        SilentFillRect.Width = _canvasWidth * VoiceLevelMeterScale.Fraction(LevelAt(levels.Raw, window));
+        if (levels.Processed is { } processed)
+            ProcessedFillRect.Width = _canvasWidth * VoiceLevelMeterScale.Fraction(LevelAt(processed, window));
+    }
+
+    private static double LevelAt(double[] levels, int window)
+        => window < levels.Length ? levels[window] : VoiceLevelMeterScale.SilenceFloorDbfs;
 
     // ── Capture thread ────────────────────────────────────────────────────────
 
@@ -472,6 +516,7 @@ public sealed partial class VoiceLevelMeter : UserControl
         if (w <= 0) return;
 
         TrackRect.Width = w;
+        ProcessedTrackRect.Width = w;
 
         double xExit = w * VoiceLevelMeterScale.Fraction(_exitDbfs);
         double xEntry = w * VoiceLevelMeterScale.Fraction(_entryDbfs);

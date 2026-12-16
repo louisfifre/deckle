@@ -105,12 +105,39 @@ public partial class RecordingViewModel
     {
         if (IsListening) ListeningStopRequested?.Invoke(this, EventArgs.Empty);
         if (_listeningTake is null) return;
-        float[] samples = _listeningTake.Render(
-            PlaybackStrength, CaptureSettingsService.Instance.Current.Preprocessing);
-        PlaybackFailed = !await _listeningTester.PlayAsync(samples);
+        var (samples, levels) = PreparePlayback(_listeningTake, CaptureSettingsService.Instance.Current.Preprocessing);
+        int run = ++_playbackRun;
+        PlayingLevels = levels;
+        try
+        {
+            PlaybackFailed = !await _listeningTester.PlayAsync(samples);
+        }
+        finally
+        {
+            if (run == _playbackRun) PlayingLevels = null;
+        }
+    }
+
+    private int _playbackRun;
+
+    [ObservableProperty]
+    public partial TakeLevels? PlayingLevels { get; set; }
+
+    internal (float[] Samples, TakeLevels Levels) PreparePlayback(ListeningTake take, PreprocessingSettings settings)
+    {
+        float[]? processed = PreprocessingEnabled ? take.Render(1.0, settings) : null;
+        float[] samples = processed is not null && PlaybackStrength == 1.0 ? processed : take.Render(0.0, settings);
+        return (samples, new TakeLevels(LevelEnvelope.Of(take.Raw), processed is null ? null : LevelEnvelope.Of(processed)));
     }
 
     // Called by the page when the user navigates away: the clip must not keep
     // playing behind another Settings page.
-    public void StopListeningPlayback() => _listeningTester.StopPlayback();
+    public void StopListeningPlayback()
+    {
+        _listeningTester.StopPlayback();
+        _playbackRun++;
+        PlayingLevels = null;
+    }
 }
+
+public sealed record TakeLevels(double[] Raw, double[]? Processed);
