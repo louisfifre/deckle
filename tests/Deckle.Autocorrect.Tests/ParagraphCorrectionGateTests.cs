@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
+// When paragraph correction acts: its own switch, the Autocorrect switch, an
+// app where autocorrect acts, a field that is not a password, and the local
+// model available, all at once. Each condition alone turns it off.
 [Trait("Category", "unit")]
 public sealed class ParagraphCorrectionGateTests
 {
@@ -51,6 +54,7 @@ public sealed class ParagraphCorrectionGateTests
     [Fact]
     public void AnAppWhereAutocorrectDoesNotActTurnsItOff()
     {
+        // Never met, and declined: both are apps autocorrect leaves alone.
         Assert.False(ParagraphCorrectionGate.IsActive(Settings(enrolled: false), Editor, true));
 
         AutocorrectSettings declined = Settings(enrolled: false);
@@ -83,18 +87,27 @@ public sealed class ParagraphCorrectionGateTests
     [Fact]
     public void WithoutAKnownSurfaceTheHostRunsWhereverAnAppMightBeEnrolled()
     {
+        // The host is held before any focused app is known: the enrolled-app
+        // condition belongs to the draft and the offer.
         Assert.True(ParagraphCorrectionGate.IsActive(Settings(enrolled: false), null, true));
     }
 
     [Fact]
-    public void ASettingsFileWrittenBeforeTheSwitchExistedKeepsItOn()
+    public void ASettingsFileWithoutTheSwitchLeavesItOff()
     {
-        var s = JsonSerializer.Deserialize<AutocorrectSettings>(
-            """{"enabled":true,"apps":{"notepad":true}}""",
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
-
-        Assert.True(s.ParagraphCorrection);
+        Assert.False(Load("""{"enabled":true,"apps":{"notepad":true}}""").ParagraphCorrection);
+        Assert.False(new AutocorrectSettings().ParagraphCorrection);
     }
+
+    [Fact]
+    public void ASettingsFileSavedWithTheSwitchOnKeepsItOn()
+    {
+        Assert.True(Load("""{"enabled":true,"paragraphCorrection":true}""").ParagraphCorrection);
+    }
+
+    private static AutocorrectSettings Load(string json) =>
+        JsonSerializer.Deserialize<AutocorrectSettings>(
+            json, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
 
     [Fact]
     public void TheEnginesPerAppDecisionIsTheSettingsOwn()

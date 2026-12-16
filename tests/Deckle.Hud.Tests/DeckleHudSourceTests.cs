@@ -6,6 +6,8 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
+// The admission reader is process-wide static state: the collection keeps
+// these tests from racing on it.
 [Collection(HudObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class DeckleHudSourceTests : IDisposable
@@ -60,6 +62,9 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal(3, ev.Payload?[2]);
     }
 
+    // Regression: HUD detail used the bare listener level, which the
+    // always-on log listener satisfies, so per-show and per-frame detail
+    // reached the log whatever the Windowing verbosity said.
     [Fact]
     public void HudDetailIsRejectedWhileWindowingDetailIsOff()
     {
@@ -93,6 +98,23 @@ public sealed class DeckleHudSourceTests : IDisposable
     }
 
     [Fact]
+    public void SurfaceCoveredRepairedNamesTheWindowAboveWithoutDetailedLogs()
+    {
+        OperationalLogAdmission.Configure(static _ => false);
+        using var listener = new TestEventListener("Deckle-Hud");
+
+        DeckleHudSource.Log.SurfaceCoveredRepaired("hud", "DeckleFolders", "InputSiteWindowClass");
+
+        var ev = Assert.Single(listener.Events);
+        Assert.Equal(DeckleHudSource.EvtSurfaceCoveredRepaired, ev.EventId);
+        Assert.Equal(EventLevel.Warning, ev.Level);
+        Assert.Equal("hud", ev.Payload?[0]);
+        Assert.Equal("DeckleFolders", ev.Payload?[1]);
+        Assert.Equal("InputSiteWindowClass", ev.Payload?[2]);
+    }
+
+    // The event is written by default, without the detailed logs.
+    [Fact]
     public void HudFirstFramePresentedIsWrittenWithoutDetailedLogs()
     {
         OperationalLogAdmission.Configure(static _ => false);
@@ -107,6 +129,7 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal(42, ev.Payload?[1]);
     }
 
+    // One event per armed state change, however many frames follow.
     [Fact]
     public void FirstFrameProbeWritesOncePerArm()
     {
