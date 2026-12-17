@@ -208,10 +208,10 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine could not be started\nstep={0} | error={1}")]
-    public void NativeEngineUnavailable(string step, int error)
+           Message = "The taskbar engine could not be started\nstep={0} | win32_error={1}")]
+    public void NativeEngineUnavailable(string step, int win32_error)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, error);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, win32_error);
     }
 
     [Event(EvtNativeEngineNote,
@@ -416,10 +416,10 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtWindowsKeyInjectionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "Windows refused a key press Deckle sent, so the Windows key may open Start or do nothing\nstep={0} | error={1}")]
-    public void WindowsKeyInjectionFailed(string step, int error)
+           Message = "Windows refused a key press Deckle sent, so the Windows key may open Start or do nothing\nstep={0} | win32_error={1}")]
+    public void WindowsKeyInjectionFailed(string step, int win32_error)
     {
-        if (IsEnabled()) WriteEvent(EvtWindowsKeyInjectionFailed, step, error);
+        if (IsEnabled()) WriteEvent(EvtWindowsKeyInjectionFailed, step, win32_error);
     }
 
     [Event(EvtWindowsKeyInjectionRecovered,

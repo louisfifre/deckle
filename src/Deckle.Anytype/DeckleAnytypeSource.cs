@@ -131,10 +131,10 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtApiRequestFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "method={0} | path={1} | status={2} | error={3}")]
-    public void ApiRequestFailedDetail(string method, string path, int status_code, string error)
+           Message = "method={0} | path={1} | status={2} | error_code={3}")]
+    public void ApiRequestFailedDetail(string method, string path, int status_code, string error_code)
     {
-        if (IsEnabled()) WriteEvent(EvtApiRequestFailedDetail, method, path, status_code, error);
+        if (IsEnabled()) WriteEvent(EvtApiRequestFailedDetail, method, path, status_code, error_code);
     }
 
     [Event(EvtApiRefusalsEnded,

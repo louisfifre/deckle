@@ -102,7 +102,7 @@ public sealed class ApiFailureIncidentTests
 
         EventWrittenEventArgs[] details = listener.Events
             .Where(e => e.EventId == DeckleAnytypeSource.EvtApiRequestFailedDetail).ToArray();
-        Assert.Equal(["validation_failed", "none"], details.Select(e => Field(e, "error")));
+        Assert.Equal(["validation_failed", "none"], details.Select(e => Field(e, "error_code")));
         Assert.DoesNotContain(
             listener.Events,
             e => e.Payload!.Any(p => Convert.ToString(p)?.Contains("Alice") == true));

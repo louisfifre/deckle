@@ -214,10 +214,10 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtUnderlayEdgeReadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
-           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | error={1}")]
-    public void UnderlayEdgeReadFailed(int band, string error)
+           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | ex_type={1}")]
+    public void UnderlayEdgeReadFailed(int band, string ex_type)
     {
-        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, error);
+        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, ex_type);
     }
 
     [Event(EvtCoverSuppressed,

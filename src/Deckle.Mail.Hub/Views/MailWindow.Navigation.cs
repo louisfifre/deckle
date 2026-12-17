@@ -59,7 +59,7 @@ public sealed partial class MailWindow
         }
         catch (Exception ex)
         {
-            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
+            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), ExceptionTypeName.Of(ex), ex.Message);
         }
 
         SyncRailSelection(destination);
