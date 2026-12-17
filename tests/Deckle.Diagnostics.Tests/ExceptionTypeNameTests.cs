@@ -20,6 +20,13 @@ public sealed class ExceptionTypeNameTests
     }
 
     [Fact]
+    public void An_absent_exception_takes_the_given_placeholder()
+    {
+        Assert.Equal("none", ExceptionTypeName.Of(null, "none"));
+        Assert.Equal("IOException", ExceptionTypeName.Of(new IOException(), "none"));
+    }
+
+    [Fact]
     [Trait("Category", "contract")]
     public void No_provider_computes_ex_type_with_the_full_type_name()
     {
