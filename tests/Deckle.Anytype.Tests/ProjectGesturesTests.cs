@@ -44,7 +44,7 @@ public class ProjectGesturesTests
 
         string digest = await NewCreator(server, v2).CreateEpicAsync("Deckle", Ct);
 
-        Assert.Equal("Epic créé : Deckle", digest);
+        Assert.Equal("Projet créé : Deckle", digest);
         JsonObject created = PostedBody(v2);
         Assert.Equal(DevSpace.Types.Epic, created["type"]!.GetValue<string>());
         Assert.Equal("Deckle", created["name"]!.GetValue<string>());
@@ -61,7 +61,7 @@ public class ProjectGesturesTests
 
         string digest = await NewCreator(server, v2).CreateAsync("Mon projet", ct: Ct);
 
-        Assert.Equal($"Projet créé : Mon projet (Prêt)\nid : {ProjectId}", digest);
+        Assert.Equal($"Sujet créé : Mon projet (Prêt)\nid : {ProjectId}", digest);
         JsonObject created = PostedBody(v2);
         Assert.Equal(DevSpace.Types.Project, created["type"]!.GetValue<string>());
         Assert.False(created.ContainsKey("template"));
@@ -115,7 +115,7 @@ public class ProjectGesturesTests
 
         string digest = await NewCreator(server, v2).CreateAsync("Mon projet", epic: EpicId, ct: Ct);
 
-        Assert.Contains("Ajouté à l'epic Deckle", digest);
+        Assert.Contains("Ajouté au projet Deckle", digest);
 
         JsonObject props = PostedBody(v2)["properties"]!.AsObject();
         Assert.Equal(EpicId, props[DevSpace.Props.Epic]!.AsArray().Single()!.GetValue<string>());
@@ -177,14 +177,14 @@ public class ProjectGesturesTests
         Assert.Equal(
             "Aujourd'hui, 2026-11-09 :\n\n" +
             "[ ] Retard · en retard, prévue le 2026-11-03\n" +
-            "Projet : Anytype\n" +
+            "Sujet : Anytype\n" +
             "Produire · P4 · 1,5 h estimée(s)\n" +
             "Définition de fini : Le test passe.\n\n" +
             "[ ] Aujourd'hui\n" +
-            "Projet : Anytype\n" +
+            "Sujet : Anytype\n" +
             "Produire · P4 · 1,5 h estimée(s)\n" +
             "Définition de fini : Le test passe.\n\n" +
-            "Projets en cours :\n" +
+            "Sujets en cours :\n" +
             "Anytype · P5 · cible 2026-11-15",
             digest);
         Assert.All(handler.Requests, r => Assert.Equal("POST", r.Method));
@@ -200,7 +200,7 @@ public class ProjectGesturesTests
         string digest = await NewTodayReader(handler).TodayAsync(Ct);
 
         Assert.Contains("Aucune tâche du jour ni en retard.", digest);
-        Assert.Contains("Projets en cours :\nAucun.", digest);
+        Assert.Contains("Sujets en cours :\nAucun.", digest);
     }
 
     const string ReportId ="bafyreireportaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -431,6 +431,6 @@ public class ProjectGesturesTests
     {
         var handler = new FakeV2Handler().Reply(HttpStatusCode.OK, SearchPage(false));
 
-        Assert.Equal("Aucun projet.", await NewReader(handler).ListAsync(ct: Ct));
+        Assert.Equal("Aucun sujet.", await NewReader(handler).ListAsync(ct: Ct));
     }
 }

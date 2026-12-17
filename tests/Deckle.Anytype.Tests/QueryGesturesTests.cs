@@ -377,7 +377,7 @@ public class QueryGesturesTests
         InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => NewGestures(server).UpdateAsync(id, null, new JsonObject { ["status"] = "En cours" }, Ct));
 
-        Assert.Contains("ne se tient que sur un projet", ex.Message);
+        Assert.Contains("ne se tient que sur un sujet", ex.Message);
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
@@ -824,7 +824,7 @@ public class QueryGesturesTests
         InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => NewGestures(server).UnlinkAsync(TaskId, [ProjectId], Ct));
 
-        Assert.Contains("projet", ex.Message);
+        Assert.Contains("sujet", ex.Message);
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
@@ -838,7 +838,7 @@ public class QueryGesturesTests
             () => NewGestures(server).UpdateAsync(
                 TaskId, null, new JsonObject { [DevSpace.Props.Projects] = new JsonArray() }, Ct));
 
-        Assert.Contains("projet", ex.Message);
+        Assert.Contains("sujet", ex.Message);
         Assert.DoesNotContain(server.Requests, r => r.Method == "PATCH");
     }
 
