@@ -64,6 +64,15 @@ public static partial class TemplateDoctrine
                     failures.Add($"stale: {key} now follows the doctrine, remove it from the list");
                 }
 
+                ParameterInfo[] parameters = method.GetParameters();
+                foreach (Match pair in LabelPair().Matches(attribute.Message ?? ""))
+                {
+                    int index = int.Parse(pair.Groups[2].Value);
+                    string label = pair.Groups[1].Value;
+                    if (index < parameters.Length && parameters[index].Name != label)
+                        failures.Add($"label: {key} label '{label}' shows parameter {index} '{parameters[index].Name}'");
+                }
+
                 string? widened = WidenedBinding(method);
                 if (widened is not null)
                     failures.Add($"binding: {key} {widened}");
@@ -126,6 +135,9 @@ public static partial class TemplateDoctrine
 
     private static bool IsPairs(string text)
         => text.Split(" | ").All(pair => Pair().IsMatch(pair));
+
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])([a-z][a-z0-9_]*)=[^\s|{]*\{(\d+)")]
+    private static partial Regex LabelPair();
 
     [GeneratedRegex(@"\{\d+")]
     private static partial Regex Placeholder();
