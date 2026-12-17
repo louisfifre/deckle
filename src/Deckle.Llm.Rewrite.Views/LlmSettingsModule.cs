@@ -10,8 +10,6 @@ public static class LlmSettingsModule
 
     public static Func<bool>? ParagraphCorrectionOn { get; set; }
 
-    public static TypedTextRewriteSetting? TypedTextRewrite { get; set; }
-
     public static PhotoDescriptionModelSetting? PhotoDescriptionModel { get; set; }
 
     public static SettingsModuleDescriptor Describe(int order) => new()
