@@ -4,6 +4,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Deckle.Anytype;
 using Deckle.Anytype.Mcp;
+using Deckle.Diagnostics;
+using Deckle.TestSupport;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -740,6 +742,74 @@ public class McpHttpHostTests
         catch (McpException) { }
         catch (HttpRequestException) { }
         catch (OperationCanceledException) { }
+    }
+
+    private static bool Detail(
+        TestEventListener listener, string operation, string? reason = null) =>
+        listener.Events.Any(e =>
+            e.EventId == DeckleCancellationSource.EvtOperationCancelledDetail
+            && e.Payload?[0] as string == operation
+            && (reason is null || e.Payload?[1] as string == reason));
+
+    [Fact]
+    public async Task ACancelledShutdownBudgetEmitsTheHostDrainCancellationDetail()
+    {
+        using var listener = new TestEventListener("Deckle-Cancellation");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        McpClientProfile blockingClient = BlockingClient(entered, release);
+
+        await using var harness = Harness.Start(blockingClient);
+        await using McpClient client = await ConnectAsync(
+            harness, blockingClient.Id, ModernProtocol);
+        Task<CallToolResult> call = client.CallToolAsync(
+            "block", new Dictionary<string, object?>(), cancellationToken: Ct).AsTask();
+
+        await entered.Task.WaitAsync(Ct);
+        using var shutdown = new CancellationTokenSource();
+        Task<bool> stop = harness.Host.StopAsync(shutdown.Token);
+        try
+        {
+            shutdown.Cancel();
+            Assert.False(await stop);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        Assert.True(Detail(listener, CancelledOperations.McpHostDrain, CancellationReasons.Timeout));
+        try { await call; }
+        catch (McpException) { }
+        catch (HttpRequestException) { }
+        catch (OperationCanceledException) { }
+    }
+
+    [Fact]
+    public async Task AToolCallCancelledByItsTokenEmitsTheCancellationDetail()
+    {
+        using var listener = new TestEventListener("Deckle-Cancellation");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        McpClientProfile blockingClient = BlockingClient(entered, release);
+
+        await using var harness = Harness.Start(blockingClient);
+        await using McpClient client = await ConnectAsync(
+            harness, blockingClient.Id, ModernProtocol);
+        using var callCts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        Task<CallToolResult> call = client.CallToolAsync(
+            "block", new Dictionary<string, object?>(), cancellationToken: callCts.Token).AsTask();
+
+        await entered.Task.WaitAsync(Ct);
+        await callCts.CancelAsync();
+        try { await call; }
+        catch (OperationCanceledException) { }
+        catch (McpException) { }
+
+        Assert.True(SpinWait.SpinUntil(
+            () => Detail(listener, CancelledOperations.McpToolCall, CancellationReasons.Upstream),
+            TimeSpan.FromSeconds(10)));
+        release.TrySetResult();
     }
 
     private static McpClientProfile BlockingClient(

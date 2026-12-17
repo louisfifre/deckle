@@ -143,6 +143,10 @@ internal static class McpSurfaceProtocolAdapter
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 outcome = "cancelled";
+                DeckleCancellationSource.Log.OperationCancelledDetail(
+                    CancelledOperations.McpToolCall,
+                    CancellationReasons.Upstream,
+                    (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                 throw;
             }
             catch (Exception ex)

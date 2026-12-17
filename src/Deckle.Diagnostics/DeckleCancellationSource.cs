@@ -22,6 +22,18 @@ public sealed class DeckleCancellationSource : DeckleEventSource
         if (!IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle)) return;
         WriteEvent(EvtOperationCancelled, operation, reason, age_ms);
     }
+
+    public const int EvtOperationCancelledDetail = 2;
+
+    [Event(EvtOperationCancelledDetail,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "operation={0} | reason={1} | age_ms={2}")]
+    public void OperationCancelledDetail(string operation, string reason, int age_ms)
+    {
+        if (!IsEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtOperationCancelledDetail, operation, reason, age_ms);
+    }
 }
 
 public static class CancelledOperations
@@ -30,15 +42,9 @@ public static class CancelledOperations
 
     public const string FileTranscriptionBatch = "file-transcription-batch";
 
-    public const string WhispRecord = "whisp-record";
-
     public const string VisionCapture = "vision-capture";
 
-    public const string VisionSample = "vision-sample";
-
     public const string LlmRewrite = "llm-rewrite";
-
-    public const string ParagraphRewrite = "paragraph-rewrite";
 
     public const string LlmModels = "llm-models";
 

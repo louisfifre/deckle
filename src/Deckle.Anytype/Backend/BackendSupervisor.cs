@@ -152,6 +152,8 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             DeckleAnytypeSource.Log.BackendSupervisionStopped();
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.AnytypeSupervise, CancellationReasons.Shutdown, -1);
         }
         catch (Exception ex)
         {
