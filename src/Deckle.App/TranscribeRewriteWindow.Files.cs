@@ -203,7 +203,7 @@ public sealed partial class TranscribeRewriteWindow
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "open-folder", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "open-folder", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -230,7 +230,7 @@ public sealed partial class TranscribeRewriteWindow
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "read-duration", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "read-duration", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

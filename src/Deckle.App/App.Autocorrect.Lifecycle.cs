@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Deckle.Autocorrect;
+using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
@@ -123,12 +124,12 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.AutocorrectFailed("activate", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.AutocorrectFailed("activate", ExceptionTypeName.Of(ex), ex.Message);
             try { runtime?.Dispose(); }
             catch (Exception cleanupEx)
             {
                 DeckleAppSource.Log.CleanupFailed(
-                    "autocorrect_runtime", cleanupEx.GetType().Name, cleanupEx.Message);
+                    "autocorrect_runtime", ExceptionTypeName.Of(cleanupEx), cleanupEx.Message);
             }
             finally
             {

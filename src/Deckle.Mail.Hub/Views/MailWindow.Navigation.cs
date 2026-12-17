@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -58,7 +59,7 @@ public sealed partial class MailWindow
         }
         catch (Exception ex)
         {
-            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), $"{ex.GetType().Name}: {ex.Message}");
+            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
         }
 
         SyncRailSelection(destination);

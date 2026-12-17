@@ -107,7 +107,7 @@ public partial class App : Application
                 DeckleFoldersAppSource.Log.ModuleFolderRenameFailed(
                     Path.Combine(newFolder, "modules", FoldersDataMigration.OldAppId),
                     Path.Combine(newFolder, "modules", FoldersDataMigration.NewAppId),
-                    result.Error?.GetType().Name ?? "(unknown)",
+                    ExceptionTypeName.Of(result.Error, "(unknown)"),
                     PathRedaction.Redact(result.Error?.Message ?? "(no message)"));
                 break;
             case FoldersDataMigrationOutcome.BothExist:
@@ -116,7 +116,7 @@ public partial class App : Application
             case FoldersDataMigrationOutcome.Failed:
                 DeckleFoldersAppSource.Log.DataRootMoveFailed(
                     oldFolder, newFolder,
-                    result.Error?.GetType().Name ?? "(unknown)",
+                    ExceptionTypeName.Of(result.Error, "(unknown)"),
                     PathRedaction.Redact(result.Error?.Message ?? "(no message)"));
                 break;
         }
@@ -152,7 +152,7 @@ public partial class App : Application
     {
         if (!_diagnosticsStarted) return;
         DeckleFoldersAppSource.Log.UnhandledException(
-            origin, ex?.GetType().Name ?? "(unknown)", ex?.Message ?? "(no message)");
+            origin, ExceptionTypeName.Of(ex, "(unknown)"), ex?.Message ?? "(no message)");
         DiagnosticsHost.Flush(FlushDeadline);
     }
 

@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
 public static class ExecutableLocator
@@ -88,7 +90,7 @@ public static class ExecutableLocator
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleOrchestrationSource.Log.ScanPathSkipped(directory, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ScanPathSkipped(directory, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -100,7 +102,7 @@ public static class ExecutableLocator
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleOrchestrationSource.Log.ScanPathSkipped(directory, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ScanPathSkipped(directory, ExceptionTypeName.Of(ex), ex.Message);
             return [];
         }
     }

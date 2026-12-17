@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -65,7 +66,7 @@ internal sealed class BackendProviderStore(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "read_activation", ex.GetType().Name, ex.Message);
+                "read_activation", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -167,7 +168,7 @@ internal sealed class BackendProviderStore(
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                    "delete_activation_temp", ex.GetType().Name, ex.Message);
+                    "delete_activation_temp", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }
@@ -192,7 +193,7 @@ internal sealed class BackendProviderStore(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "read_activation", ex.GetType().Name, ex.Message);
+                "read_activation", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -250,7 +251,7 @@ internal sealed class BackendProviderStore(
         catch (Exception ex)
         {
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "delete_staging", ex.GetType().Name, ex.Message);
+                "delete_staging", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

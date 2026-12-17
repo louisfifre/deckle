@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Windows.Data.Pdf;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
@@ -55,7 +56,7 @@ public static class PdfFirstPageReader
         catch (Exception ex)
         {
             string reason = ex.HResult == WrongPasswordHResult ? "protected" : "unreadable";
-            DeckleFoldersSource.Log.PreviewNotDrawn("pdf", reason, ex.GetType().Name, ex.HResult);
+            DeckleFoldersSource.Log.PreviewNotDrawn("pdf", reason, ExceptionTypeName.Of(ex), ex.HResult);
             return null;
         }
     }

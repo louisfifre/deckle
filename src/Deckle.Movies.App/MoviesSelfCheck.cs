@@ -1,6 +1,7 @@
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 using Deckle.Contributions;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Movies.Views;
 using Deckle.Vision;
@@ -50,7 +51,7 @@ internal static partial class MoviesSelfCheck
             catch (Exception ex)
             {
                 report.Surfaces.Add(new SelfCheckSurface("movies", state, null, false, stateClock.ElapsedMilliseconds, null, 0, 0,
-                    "window-capture", Error: $"{ex.GetType().Name}: {ex.Message}"));
+                    "window-capture", Error: $"{ExceptionTypeName.Of(ex)}: {ex.Message}"));
                 report.Save(outputFolder);
                 return;
             }

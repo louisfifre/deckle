@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -68,7 +69,7 @@ public sealed partial class HueBridgeClient
         catch (HttpRequestException ex)
         {
             DeckleLightingSource.Log.BridgeUnreachable(
-                ex.GetType().Name,
+                ExceptionTypeName.Of(ex),
                 ex.Message,
                 (ex.InnerException as System.Net.Sockets.SocketException)?.NativeErrorCode ?? 0);
             throw new HueBridgeUnreachableException(

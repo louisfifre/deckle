@@ -138,7 +138,7 @@ public sealed partial class RelocatePage : Page
     private void Fail(string workId, string step, string reason, Exception? ex, string display)
     {
         DeckleSetupSource.Log.RelocateFailed(
-            workId, reason, step, ex?.GetType().Name ?? "", ex?.Message ?? "");
+            workId, reason, step, ExceptionTypeName.Of(ex), ex?.Message ?? "");
         RelocateProgress.Visibility = Visibility.Collapsed;
         StatusText.Text = "";
         ErrorBar.Message = Loc.Format("Setup_Relocate_Failed_Format", display);

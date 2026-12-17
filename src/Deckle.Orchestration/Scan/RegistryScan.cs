@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
 public sealed record ScanResult(int SteamFound, int FolderFound, int Added);
@@ -25,7 +27,7 @@ public static class RegistryScan
         }
         catch (Exception ex)
         {
-            DeckleOrchestrationSource.Log.ScanFailed(ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ScanFailed(ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }

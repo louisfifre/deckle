@@ -114,7 +114,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.PipelineCrashed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.PipelineCrashed(ExceptionTypeName.Of(ex), ex.Message);
             EndTake(TakeOutcomes.Failed, TakeEndReasons.PipelineCrashed);
         }
         finally

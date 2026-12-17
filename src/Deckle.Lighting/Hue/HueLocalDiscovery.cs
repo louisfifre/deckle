@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Net;
 using System.Runtime.InteropServices;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -76,7 +77,7 @@ internal static partial class HueLocalDiscovery
         catch (Exception ex) when (ex is Win32Exception or DllNotFoundException or EntryPointNotFoundException)
         {
             DeckleLightingSource.Log.LocalDiscoveryFailed(
-                ex.GetType().Name,
+                ExceptionTypeName.Of(ex),
                 ex.Message,
                 (ex as Win32Exception)?.NativeErrorCode ?? 0);
             return [];
@@ -96,7 +97,7 @@ internal static partial class HueLocalDiscovery
         }
         catch (TimeoutException ex)
         {
-            DeckleLightingSource.Log.HueStepFailedDetail("mdns_resolve", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("mdns_resolve", ExceptionTypeName.Of(ex), ex.Message);
             await resolve.CancelAsync().ConfigureAwait(false);
             return null;
         }
@@ -184,7 +185,7 @@ internal static partial class HueLocalDiscovery
         catch (Exception ex)
         {
             // Exceptions must never escape a reverse P/Invoke callback.
-            DeckleLightingSource.Log.HueStepFailedDetail("mdns_browse_callback", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("mdns_browse_callback", ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -194,7 +195,7 @@ internal static partial class HueLocalDiscovery
             }
             catch (Exception ex)
             {
-                DeckleLightingSource.Log.HueStepFailedDetail("mdns_record_free", ex.GetType().Name, ex.Message);
+                DeckleLightingSource.Log.HueStepFailedDetail("mdns_record_free", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }
@@ -218,7 +219,7 @@ internal static partial class HueLocalDiscovery
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.HueStepFailedDetail("mdns_resolve_callback", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("mdns_resolve_callback", ExceptionTypeName.Of(ex), ex.Message);
             if (_sessions.TryGetValue(context, out var target) &&
                 target is ResolveSession session)
             {
@@ -233,7 +234,7 @@ internal static partial class HueLocalDiscovery
             }
             catch (Exception ex)
             {
-                DeckleLightingSource.Log.HueStepFailedDetail("mdns_instance_free", ex.GetType().Name, ex.Message);
+                DeckleLightingSource.Log.HueStepFailedDetail("mdns_instance_free", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }

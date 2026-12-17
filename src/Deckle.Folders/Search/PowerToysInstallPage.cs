@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Windows.System;
 
 namespace Deckle.Folders;
@@ -25,7 +26,7 @@ public static class PowerToysInstallPage
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.PowerToysPageNotOpened(page, ex.GetType().Name);
+            DeckleFoldersSource.Log.PowerToysPageNotOpened(page, ExceptionTypeName.Of(ex));
         }
     }
 }

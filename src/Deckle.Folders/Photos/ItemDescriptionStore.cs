@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -102,7 +103,7 @@ public sealed class ItemDescriptionStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            DeckleFoldersSource.Log.PhotoDescriptionsLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoDescriptionsLoadFailed(ExceptionTypeName.Of(ex));
             _descriptions.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -122,7 +123,7 @@ public sealed class ItemDescriptionStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.PhotoDescriptionsSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoDescriptionsSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

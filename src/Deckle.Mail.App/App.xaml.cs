@@ -115,7 +115,7 @@ public partial class App : Application
     {
         if (!_diagnosticsStarted) return;
         DeckleMailAppSource.Log.UnhandledException(
-            origin, ex?.GetType().Name ?? "(unknown)", ex?.Message ?? "(no message)");
+            origin, ExceptionTypeName.Of(ex, "(unknown)"), ex?.Message ?? "(no message)");
         DiagnosticsHost.Flush(FlushDeadline);
     }
 

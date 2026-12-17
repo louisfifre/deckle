@@ -1,6 +1,7 @@
 using System.Diagnostics;
 
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Setup;
 
 namespace Deckle.App;
@@ -98,7 +99,7 @@ public partial class App
             }
             catch (Exception ex)
             {
-                DeckleAppSource.Log.DataRootCleanupFailed(ex.GetType().Name, ex.Message, stopwatch.ElapsedMilliseconds);
+                DeckleAppSource.Log.DataRootCleanupFailed(ExceptionTypeName.Of(ex), ex.Message, stopwatch.ElapsedMilliseconds);
             }
         });
     }

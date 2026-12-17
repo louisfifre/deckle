@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
@@ -78,7 +79,7 @@ public sealed class ProjectReadings : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            DeckleProjectsSource.Log.ReadingFailed(ex.GetType().Name);
+            DeckleProjectsSource.Log.ReadingFailed(ExceptionTypeName.Of(ex));
         }
         finally
         {

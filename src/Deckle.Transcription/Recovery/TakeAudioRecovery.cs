@@ -70,7 +70,7 @@ public sealed class TakeAudioRecovery(
         {
             bool kept = audio.RestoreAttempted();
             DeckleWhispSource.Log.TakeAudioRecoveryFailed(
-                workId, "exception", ex.GetType().Name, kept, stopwatch.ElapsedMilliseconds);
+                workId, "exception", ExceptionTypeName.Of(ex), kept, stopwatch.ElapsedMilliseconds);
             return TakeAudioRecoveryResult.Failure;
         }
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Enumeration;
 using System.Threading.Channels;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -67,7 +68,7 @@ public sealed class SizeScan
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.SizeScanFailed(_id, ex.GetType().Name);
+            DeckleFoldersSource.Log.SizeScanFailed(_id, ExceptionTypeName.Of(ex));
             outcome = SizeScanState.Failed;
         }
         finally

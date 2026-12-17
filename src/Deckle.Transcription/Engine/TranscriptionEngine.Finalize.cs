@@ -122,7 +122,7 @@ public sealed partial class TranscriptionEngine
             ex is IOException or UnauthorizedAccessException
                or ArgumentException or NotSupportedException)
         {
-            DeckleWhispSource.Log.FileTranscriptionWriteFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.FileTranscriptionWriteFailed(ExceptionTypeName.Of(ex), ex.Message);
             EmitUserFeedback(FB_WARN,
                 Loc.Get("FileTranscription_WriteFailed_Title"),
                 Loc.Get("FileTranscription_WriteFailed_Body"),

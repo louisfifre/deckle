@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell;
 
@@ -77,7 +78,7 @@ public sealed class SessionEndWatcher : IDisposable
                 try { _flushSinks(); }
                 catch (Exception ex)
                 {
-                    DeckleShellSource.Log.SessionEndFlushFailed(ex.GetType().Name, ex.Message);
+                    DeckleShellSource.Log.SessionEndFlushFailed(ExceptionTypeName.Of(ex), ex.Message);
                 }
                 return IntPtr.Zero;
 

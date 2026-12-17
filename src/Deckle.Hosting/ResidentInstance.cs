@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Hosting;
 
@@ -30,7 +31,7 @@ public sealed class ResidentInstance : IDisposable
                                        or IOException
                                        or WaitHandleCannotBeOpenedException)
         {
-            failure = ex.GetType().Name;
+            failure = ExceptionTypeName.Of(ex);
             return null;
         }
 
@@ -50,7 +51,7 @@ public sealed class ResidentInstance : IDisposable
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
             mutex.Dispose();
-            failure = ex.GetType().Name;
+            failure = ExceptionTypeName.Of(ex);
             return null;
         }
     }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Deckle.Browser.Views;
 using Deckle.Contributions;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Vision;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
@@ -179,7 +180,7 @@ internal static class BrowserSelfCheck
             }
             catch (Exception ex)
             {
-                surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
+                surface = surface with { Error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}" };
             }
             report.Surfaces.Add(surface);
             Step("browser/page-xaml done");
@@ -205,7 +206,7 @@ internal static class BrowserSelfCheck
             }
             catch (Exception ex)
             {
-                surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
+                surface = surface with { Error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}" };
             }
             report.Surfaces.Add(surface);
             Step("browser/page-preview done");
@@ -229,7 +230,7 @@ internal static class BrowserSelfCheck
                 catch (Exception ex)
                 {
                     walkFailures.Add(new InvalidOperationException($"{name}: {ex.Message}", ex));
-                    Step($"{name} failed ({ex.GetType().Name})");
+                    Step($"{name} failed ({ExceptionTypeName.Of(ex)})");
                 }
             }
 
@@ -382,7 +383,7 @@ internal static class BrowserSelfCheck
         }
         catch (Exception ex)
         {
-            Record("smoke-page-pixels-shown", false, $"{ex.GetType().Name}: {ex.Message}");
+            Record("smoke-page-pixels-shown", false, $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
         }
 
         int before = browser.Session.Tabs.Count;

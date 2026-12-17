@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Deckle.Browser.Adblock;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.Views;
 
@@ -87,7 +88,7 @@ public static class BrowserAdblock
             try { convertedNew = await RefreshUboResourcesAsync(http, folder, token); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                DeckleBrowserViewsSource.Log.UboResourcesFailed("prepare", ex.GetType().Name);
+                DeckleBrowserViewsSource.Log.UboResourcesFailed("prepare", ExceptionTypeName.Of(ex));
             }
 
             if (fetchedAny || convertedNew) Build(folder);
@@ -99,7 +100,7 @@ public static class BrowserAdblock
         }
         catch (Exception ex)
         {
-            DeckleBrowserViewsSource.Log.AdblockBuildFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.AdblockBuildFailed(ExceptionTypeName.Of(ex));
             Settled.TrySetResult(false);
         }
     }

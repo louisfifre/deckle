@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Lighting;
 
 namespace Deckle.Lighting.Ambient;
@@ -27,7 +28,7 @@ public sealed class HuePairingService : IDisposable
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.BridgeAutoRestoreFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.BridgeAutoRestoreFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -287,7 +288,7 @@ public sealed class HuePairingService : IDisposable
         Exception cause,
         CancellationToken ct)
     {
-        DeckleAmbientSource.Log.BridgeEndpointRecoveryStarting(reason, cause.GetType().Name, cause.Message);
+        DeckleAmbientSource.Log.BridgeEndpointRecoveryStarting(reason, ExceptionTypeName.Of(cause), cause.Message);
 
         var discovered = await HueDiscovery.DiscoverLocalAsync(ct).ConfigureAwait(false);
         var resolution = await HueEndpointResolver.FindAsync(
@@ -302,13 +303,13 @@ public sealed class HuePairingService : IDisposable
                 ? "not_found"
                 : resolution.Valid > 1 ? "ambiguous" : "no_valid_candidate";
             DeckleAmbientSource.Log.BridgeEndpointRecoveryFailed(
-                failureReason, cause.GetType().Name, cause.Message);
+                failureReason, ExceptionTypeName.Of(cause), cause.Message);
             DeckleAmbientSource.Log.BridgeEndpointRecoveryFailedDetail(
                 cachedBridge.Id,
                 cachedBridge.InternalIpAddress,
                 resolution.Candidates,
                 resolution.Valid,
-                cause.GetType().Name);
+                ExceptionTypeName.Of(cause));
             throw new HueBridgeUnreachableException(
                 $"Hue bridge '{cachedBridge.Id}' could not be recovered after its cached endpoint failed.",
                 cause);
@@ -347,7 +348,7 @@ public sealed class HuePairingService : IDisposable
         catch (Exception ex)
         {
             DeckleAmbientSource.Log.BridgeCandidateRejectedDetail(
-                bridge.InternalIpAddress, "exception", ex.GetType().Name, ex.Message);
+                bridge.InternalIpAddress, "exception", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

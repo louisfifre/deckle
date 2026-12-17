@@ -366,7 +366,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.NavFailedThrew(pageType.Name, ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.NavFailedThrew(pageType.Name, ExceptionTypeName.Of(ex), ex.Message);
             DeckleSettingsSource.Log.NavStackTrace(ex.StackTrace ?? "(no stack)");
         }
     }

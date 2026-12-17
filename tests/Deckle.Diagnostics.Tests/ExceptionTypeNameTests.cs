@@ -26,28 +26,57 @@ public sealed class ExceptionTypeNameTests
         Assert.Equal("IOException", ExceptionTypeName.Of(new IOException(), "none"));
     }
 
+    private static readonly HashSet<(string Path, string Text)> NonExceptionReceivers =
+    [
+        ("Deckle.Browser.App/AccessibilityWalk.cs", "Element.GetType().Name"),
+        ("Deckle.Browser.App/AccessibilityWalk.cs", "el.GetType().Name"),
+        ("Deckle.Browser.App/AccessibilityWalk.cs", "c.GetType().Name"),
+        ("Deckle.Core/Interop/UIAutomation.cs", "pw?.GetType().Name"),
+        ("Deckle.Diagnostics/DispatchEventListener.cs", "sink.GetType().Name"),
+        ("Deckle.Diagnostics.Telemetry/TelemetryListenerBootstrap.cs", "sink.GetType().Name"),
+        ("Deckle.Lighting.Ambient/Engine/AmbientEngine.Lifecycle.cs", "_output.GetType().Name"),
+        ("Deckle.Lighting.Ambient/Engine/AmbientEngine.Lifecycle.cs", "_output!.GetType().Name"),
+        ("Deckle.Llm.Rewrite/Engine/RewriteService.cs", "engine.GetType().Name"),
+        ("Deckle.Mail.Hub/Views/MailWindow.xaml.cs", "source.GetType().Name"),
+        ("Deckle.Paste/PasteSaver.cs", "content.GetType().Name"),
+        ("Deckle.Shell.TrayMenu/TrayMenuHost.Items.cs", "entry.GetType().Name"),
+        ("Deckle.Browser/BlockerOffSites.cs", "ex.GetType().Name"),
+        ("Deckle.Browser/Bookmarks.cs", "ex.GetType().Name"),
+        ("Deckle.Core/Interop/UIAutomation.cs", "ex.GetType().Name"),
+        ("Deckle.Core/Interop/UIAutomation.Text.cs", "ex.GetType().Name"),
+        ("Deckle.Core/Io/Downloader.cs", "ex.GetType().Name"),
+        ("Deckle.Core/JsonSettingsStore.cs", "writeEx.GetType().Name"),
+        ("Deckle.Core/JsonSettingsStore.cs", "ex.GetType().Name"),
+        ("Deckle.Core/JsonSettingsStore.cs", "error.GetType().Name"),
+        ("Deckle.Installer/InstallLog.cs", "ex.GetType().Name"),
+    ];
+
     [Fact]
     [Trait("Category", "contract")]
-    public void No_provider_computes_ex_type_with_the_full_type_name()
+    public void No_exception_type_name_is_computed_by_hand()
     {
         string src = Path.Combine(RepoRoot(), "src");
+        string own = Path.Combine(src, "Deckle.Diagnostics", "ExceptionTypeName.cs");
         var offenders = new List<string>();
-        var byHand = new Regex(@"GetType\(\)\s*\.\s*FullName", RegexOptions.Compiled);
+        var byHand = new Regex(@"([A-Za-z_][\w.!?]*)?\.?GetType\(\)\s*\??\.\s*(Name|FullName)\b", RegexOptions.Compiled);
 
         foreach (string file in Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
+                || string.Equals(file, own, StringComparison.OrdinalIgnoreCase))
                 continue;
 
+            string relative = Path.GetRelativePath(src, file).Replace('\\', '/');
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
-                if (byHand.IsMatch(lines[i]))
-                    offenders.Add($"{Path.GetRelativePath(src, file)}:{i + 1}");
+                foreach (Match match in byHand.Matches(lines[i]))
+                    if (match.Groups[2].Value == "FullName" || !NonExceptionReceivers.Contains((relative, match.Value)))
+                        offenders.Add($"{relative}:{i + 1}: {match.Value}");
         }
 
         Assert.True(offenders.Count == 0,
-            "Use ExceptionTypeName.Of(ex) for ex_type instead of GetType().FullName:\n" + string.Join("\n", offenders));
+            "Use ExceptionTypeName.Of(ex) for an exception's type name, or add a non-exception receiver to the allow-list:\n" + string.Join("\n", offenders));
     }
 
     private static string RepoRoot()

@@ -15,7 +15,7 @@ public static class WindowLifecycle
         }
         catch (Exception ex)
         {
-            DeckleWindowingSource.Log.WindowOpenFailed(name, ex.GetType().Name, ex.Message);
+            DeckleWindowingSource.Log.WindowOpenFailed(name, ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
         DeckleWindowingSource.Log.WindowCreated(name);

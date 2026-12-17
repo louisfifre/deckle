@@ -57,7 +57,7 @@ public sealed partial class KeyboardInputHost
             if (!started)
             {
                 DeckleInputSource.Log.KeyboardHostStartFailed(
-                    startError?.GetType().Name ?? "(unknown)",
+                    ExceptionTypeName.Of(startError, "(unknown)"),
                     startError?.Message ?? "(no message)",
                     startError is Win32Exception win32 ? win32.NativeErrorCode : 0);
                 _thread = null;
@@ -252,7 +252,7 @@ public sealed partial class KeyboardInputHost
         if (_pumpFailure.Length != 0) return;
         _pumpFailure = "exception";
         DeckleInputSource.Log.InputPumpFailed(
-            DeckleInputSource.KeyboardHost, _pumpFailure, 0, ex.GetType().Name, ex.Message);
+            DeckleInputSource.KeyboardHost, _pumpFailure, 0, ExceptionTypeName.Of(ex), ex.Message);
     }
 
     private void TearDownInputThread()

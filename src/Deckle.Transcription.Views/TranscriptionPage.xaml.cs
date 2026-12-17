@@ -41,7 +41,7 @@ public sealed partial class TranscriptionPage : Page
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.PageInitFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.PageInitFailed(ExceptionTypeName.Of(ex), ex.Message);
             DeckleWhispSource.Log.PageStackTrace(ex.StackTrace ?? "(no stack)");
             throw;
         }
@@ -80,7 +80,7 @@ public sealed partial class TranscriptionPage : Page
             }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.PageLoadedFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.PageLoadedFailed(ExceptionTypeName.Of(ex), ex.Message);
                 DeckleWhispSource.Log.PageStackTrace(ex.StackTrace ?? "(no stack)");
             }
         };

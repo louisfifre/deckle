@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage.Pickers;
@@ -133,7 +134,7 @@ public sealed partial class FoldersPage : Page
             catch (Exception ex)
             {
                 free = -1;
-                DeckleSetupSource.Log.BestEffortFailedDetail("free_space", root, ex.GetType().Name, ex.Message);
+                DeckleSetupSource.Log.BestEffortFailedDetail("free_space", root, ExceptionTypeName.Of(ex), ex.Message);
             }
             bool fits = free >= bytes;
             allFit &= fits;
@@ -157,7 +158,7 @@ public sealed partial class FoldersPage : Page
         }
         catch (Exception ex)
         {
-            DeckleSetupSource.Log.BestEffortFailedDetail("measure_folder", dir, ex.GetType().Name, ex.Message);
+            DeckleSetupSource.Log.BestEffortFailedDetail("measure_folder", dir, ExceptionTypeName.Of(ex), ex.Message);
         }
         return total;
     }

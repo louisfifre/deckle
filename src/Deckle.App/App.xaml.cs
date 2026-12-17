@@ -53,7 +53,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             var ex = e.ExceptionObject as Exception;
-            string exType = ex?.GetType().Name ?? "(unknown)";
+            string exType = ExceptionTypeName.Of(ex, "(unknown)");
             string exMessage = ex?.Message ?? "(no message)";
             DeckleAppSource.Log.CrashAppDomain(exType, exMessage);
             DeckleAppSource.Log.CrashAppDomainDetail(exType, exMessage);
@@ -109,7 +109,7 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     private static void EndFailedStartup(Exception ex)
     {
-        DeckleAppSource.Log.StartupFailed(ex.GetType().Name, ex.Message);
+        DeckleAppSource.Log.StartupFailed(ExceptionTypeName.Of(ex), ex.Message);
         DeckleAppSource.Log.CrashStackTrace(ex.ToString());
         AppDiagnosticsBootstrap.Flush(CrashFlushDeadline);
         Environment.Exit(CrashRelaunchPolicy.StartupFailedExitCode);

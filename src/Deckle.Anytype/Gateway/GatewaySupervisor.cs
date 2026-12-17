@@ -132,7 +132,7 @@ public sealed class GatewaySupervisor : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            DeckleAnytypeSource.Log.GatewaySupervisionFailed(step, ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.GatewaySupervisionFailed(step, ExceptionTypeName.Of(ex), ex.Message);
             (outcome, reason) = ("failed", "exception");
         }
         finally

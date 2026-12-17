@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -40,7 +41,7 @@ public static class HueDiscovery
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            DeckleLightingSource.Log.DiscoveryFailed(ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.DiscoveryFailed(ExceptionTypeName.Of(ex), ex.Message);
             return [];
         }
     }

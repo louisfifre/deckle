@@ -41,7 +41,7 @@ public sealed partial class BrowserWindow
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException)
         {
-            DeckleBrowserViewsSource.Log.WebAppShellFailed("window", ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.WebAppShellFailed("window", ExceptionTypeName.Of(ex));
         }
     }
 
@@ -95,7 +95,7 @@ public sealed partial class BrowserWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                                        or System.Runtime.InteropServices.COMException or InvalidCastException)
         {
-            DeckleBrowserViewsSource.Log.WebAppShellFailed("shortcut", ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.WebAppShellFailed("shortcut", ExceptionTypeName.Of(ex));
             gesture.Outcome = "failed";
             return;
         }

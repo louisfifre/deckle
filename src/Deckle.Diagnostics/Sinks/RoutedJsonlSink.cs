@@ -39,7 +39,7 @@ public sealed class RoutedJsonlSink : IFlushableLogSink
             flush: FlushOnWorker,
             close: CloseOnWorker,
             onFault: ex => DeckleDiagnosticsSource.Log.SinkFaulted(
-                kindLabel, ex.GetType().Name, ex.Message),
+                kindLabel, ExceptionTypeName.Of(ex), ex.Message),
             onRecovered: failures => DeckleDiagnosticsSource.Log.SinkRecovered(
                 kindLabel, failures));
     }

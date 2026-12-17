@@ -90,7 +90,7 @@ public static class TelemetryListenerBootstrap
             catch (Exception ex)
             {
                 DeckleDiagnosticsSource.Log.FlushFailed(
-                    sink.GetType().Name, ex.GetType().Name, ex.Message);
+                    sink.GetType().Name, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
         _sinks.Clear();

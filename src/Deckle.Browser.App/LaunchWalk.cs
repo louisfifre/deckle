@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Deckle.Browser.Views;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -42,7 +43,7 @@ internal static class LaunchWalk
         }
         catch (Exception ex)
         {
-            File.WriteAllText(Path.Combine(context.OutputFolder, "launch-error.txt"), $"{ex.GetType().Name} 0x{ex.HResult:X8}{Environment.NewLine}{ex.StackTrace}");
+            File.WriteAllText(Path.Combine(context.OutputFolder, "launch-error.txt"), $"{ExceptionTypeName.Of(ex)} 0x{ex.HResult:X8}{Environment.NewLine}{ex.StackTrace}");
             throw;
         }
     }

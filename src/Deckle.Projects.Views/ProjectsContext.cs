@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Shell;
 using Microsoft.UI.Xaml;
 
@@ -47,7 +48,7 @@ internal sealed class ProjectsContext(IProjectsHost host, ProjectsWorkspace work
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed("card", ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed("card", ExceptionTypeName.Of(ex));
         }
     }
 

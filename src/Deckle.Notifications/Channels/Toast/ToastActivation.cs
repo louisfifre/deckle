@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+using Deckle.Diagnostics;
 using Microsoft.Windows.AppNotifications;
 
 namespace Deckle.Notifications;
@@ -25,7 +26,7 @@ internal sealed class ToastActivation
         catch (Exception ex)
         {
             RegistrationSucceeded = false;
-            DeckleNotificationsSource.Log.ToastRegistrationFailed(ex.GetType().Name, ex.Message);
+            DeckleNotificationsSource.Log.ToastRegistrationFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

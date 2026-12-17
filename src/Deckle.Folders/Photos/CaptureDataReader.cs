@@ -1,4 +1,5 @@
 using System.Globalization;
+using Deckle.Diagnostics;
 using MetadataExtractor;
 using MetadataExtractor.Formats.Exif;
 
@@ -132,7 +133,7 @@ public static class CaptureDataReader
 
     private static CaptureReading Fail(string path, CaptureReadFailure failure, Exception ex)
     {
-        DeckleFoldersSource.Log.CaptureDataReadFailed(Path.GetExtension(path).ToLowerInvariant(), failure.ToString(), ex.GetType().Name);
+        DeckleFoldersSource.Log.CaptureDataReadFailed(Path.GetExtension(path).ToLowerInvariant(), failure.ToString(), ExceptionTypeName.Of(ex));
         return CaptureReading.Failed(failure);
     }
 }

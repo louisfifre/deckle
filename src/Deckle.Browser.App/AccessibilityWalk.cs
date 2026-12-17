@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Deckle.Browser.Views;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
@@ -52,8 +53,8 @@ internal static class AccessibilityWalk
             try { await body(); }
             catch (Exception ex)
             {
-                failures.Add($"{name}: {ex.GetType().Name}");
-                context.Step($"browser/accessibility {name} failed ({ex.GetType().Name}: {ex.Message})");
+                failures.Add($"{name}: {ExceptionTypeName.Of(ex)}");
+                context.Step($"browser/accessibility {name} failed ({ExceptionTypeName.Of(ex)}: {ex.Message})");
             }
             context.Step($"browser/accessibility {name} done in {part.Elapsed.TotalSeconds:0.0} s");
         }

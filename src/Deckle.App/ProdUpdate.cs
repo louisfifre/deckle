@@ -34,7 +34,7 @@ internal static class ProdUpdate
         }
         catch (Exception ex)
         {
-            Note($"update hand-off failed | ex_type={ex.GetType().Name} | ex_message={ex.Message} | outcome=runs_current");
+            Note($"update hand-off failed | ex_type={ExceptionTypeName.Of(ex)} | ex_message={ex.Message} | outcome=runs_current");
             return false;
         }
     }

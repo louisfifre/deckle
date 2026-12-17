@@ -33,7 +33,7 @@ public static class StagedUpdate
         }
         catch (Exception ex)
         {
-            Note(root, $"update hand-off failed | ex_type={ex.GetType().Name} | ex_message={ex.Message} | outcome=runs_current");
+            Note(root, $"update hand-off failed | ex_type={ExceptionTypeName.Of(ex)} | ex_message={ex.Message} | outcome=runs_current");
             return false;
         }
     }

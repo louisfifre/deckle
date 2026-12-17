@@ -49,7 +49,7 @@ public sealed class InterfaceCaptureRun
 
     private void Stop(string step, Exception ex, bool writeIndex)
     {
-        DeckleVisionSource.Log.InterfaceCaptureStopped(_workId, step, ex.GetType().Name, ex.Message);
+        DeckleVisionSource.Log.InterfaceCaptureStopped(_workId, step, ExceptionTypeName.Of(ex), ex.Message);
         if (writeIndex) Complete(step);
         else DeckleVisionSource.Log.InterfaceCaptureCompleted(
             _workId, step, Captured, Failed, _clock.ElapsedMilliseconds);
@@ -75,9 +75,9 @@ public sealed class InterfaceCaptureRun
         catch (WindowSnapshotException ex)
         {
             Exception cause = ex.InnerException ?? ex;
-            _index.Add(new InterfaceCaptureFailure(name, ex.Step, cause.GetType().Name));
+            _index.Add(new InterfaceCaptureFailure(name, ex.Step, ExceptionTypeName.Of(cause)));
             DeckleVisionSource.Log.InterfaceWindowCaptureFailed(
-                _workId, name, ex.Step, cause.GetType().Name, cause.Message);
+                _workId, name, ex.Step, ExceptionTypeName.Of(cause), cause.Message);
             return false;
         }
     }
@@ -91,7 +91,7 @@ public sealed class InterfaceCaptureRun
         catch (Exception ex)
         {
             DeckleVisionSource.Log.InterfaceWindowCaptureFailed(
-                _workId, InterfaceCaptureNames.IndexFileName, "write_index", ex.GetType().Name, ex.Message);
+                _workId, InterfaceCaptureNames.IndexFileName, "write_index", ExceptionTypeName.Of(ex), ex.Message);
             outcome ??= "write_index";
         }
 

@@ -89,7 +89,7 @@ public sealed class NetworkQueryIncidents
         lock (_gate)
         {
             if (!_failing.Add(stage)) return;
-            DeckleNetworkSource.Log.NetworkQueryFailed(stage, ex.GetType().Name, ex.HResult, ex.Message);
+            DeckleNetworkSource.Log.NetworkQueryFailed(stage, ExceptionTypeName.Of(ex), ex.HResult, ex.Message);
         }
     }
 

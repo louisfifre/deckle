@@ -58,7 +58,7 @@ public sealed partial class ScreenCaptureService
     }
 
     private static void ReportCleanupFailure(string step, Exception ex)
-        => DeckleVisionSource.Log.CaptureCleanupFailed(step, ex.GetType().Name, ex.Message);
+        => DeckleVisionSource.Log.CaptureCleanupFailed(step, ExceptionTypeName.Of(ex), ex.Message);
 
     public void Dispose()
     {

@@ -104,7 +104,7 @@ public sealed partial class DeployPage : Page
         catch (Exception ex)
         {
             DeckleSetupSource.Log.DeployFailed(
-                workId, step, ex.GetType().Name, ex.Message, Environment.TickCount64 - startTicks);
+                workId, step, ExceptionTypeName.Of(ex), ex.Message, Environment.TickCount64 - startTicks);
             ShowBlocked(Loc.Format("Setup_Deploy_Failed_Format", ex.Message));
         }
     }

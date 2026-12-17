@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Folders.Cli;
 
 internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices services)
@@ -39,7 +41,7 @@ internal sealed class AgentCommandHandler(string moduleDirectory, AgentServices 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail(command, new CommandFailure("Error.Failed", "Reason.Failed", ex.GetType().Name), output);
+            return Fail(command, new CommandFailure("Error.Failed", "Reason.Failed", ExceptionTypeName.Of(ex)), output);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -103,7 +104,7 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
                 DeckleLightingSource.Log.EntertainmentConnectCancelled(stage, ElapsedMs(connectStartedAt));
             else
                 DeckleLightingSource.Log.EntertainmentConnectFailed(
-                    stage, ex.GetType().Name, ex.Message, ElapsedMs(connectStartedAt));
+                    stage, ExceptionTypeName.Of(ex), ex.Message, ElapsedMs(connectStartedAt));
 
             _connected = false;
             _transport.Dispose();
@@ -145,7 +146,7 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.EntertainmentPrePrimeFailed(ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.EntertainmentPrePrimeFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -270,7 +271,7 @@ internal sealed class HueEntertainmentLightOutput : IMultiLightOutput
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.EntertainmentStreamingStopFailed(ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.EntertainmentStreamingStopFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

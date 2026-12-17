@@ -53,7 +53,7 @@ public sealed partial class AmbientEngine
             }
             catch (Exception ex)
             {
-                DeckleAmbientSource.Log.PreviewScanStartFailed(scanId, ex.GetType().Name, ex.Message);
+                DeckleAmbientSource.Log.PreviewScanStartFailed(scanId, ExceptionTypeName.Of(ex), ex.Message);
                 await ReleaseScanDepsAsync().ConfigureAwait(false);
                 return false;
             }
@@ -95,7 +95,7 @@ public sealed partial class AmbientEngine
             DeckleAmbientSource.Log.PreviewScanStopped(
                 _scanId, reason, !completed ? "timed_out" : failure is null ? "completed" : "failed",
                 durationS, frames, firstFrameMs,
-                failure?.GetType().Name ?? "none", failure?.Message ?? "none");
+                ExceptionTypeName.Of(failure, "none"), failure?.Message ?? "none");
         }
         finally
         {

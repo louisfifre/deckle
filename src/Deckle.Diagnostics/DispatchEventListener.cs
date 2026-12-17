@@ -137,7 +137,7 @@ public sealed class DispatchEventListener : EventListener
         if (!_brokenTemplates.TryAdd($"{entry.Provider}/{entry.EventName}", 0)) return;
 
         DeckleDiagnosticsSource.Log.MessageTemplateBroken(
-            entry.Provider, entry.EventName, error.GetType().Name);
+            entry.Provider, entry.EventName, ExceptionTypeName.Of(error));
     }
 
     private void Dispatch(EventEntry entry, SinkSlot[] snapshot)
@@ -208,7 +208,7 @@ public sealed class DispatchEventListener : EventListener
                 if (slot.Faulted && !slot.FaultReported)
                 {
                     slot.FaultReported = true;
-                    faultType = slot.FaultError?.GetType().Name ?? "(unknown)";
+                    faultType = ExceptionTypeName.Of(slot.FaultError, "(unknown)");
                     faultMessage = slot.FaultError?.Message ?? string.Empty;
                 }
                 if (slot.RecoveryPending)
@@ -311,7 +311,7 @@ public sealed class DispatchEventListener : EventListener
                 DeckleDiagnosticsSource.Log.FlushTimedOut(failure.Sink, (int)timeout.TotalMilliseconds);
             else
                 DeckleDiagnosticsSource.Log.FlushFailed(
-                    failure.Sink, failure.Error.GetType().Name, failure.Error.Message);
+                    failure.Sink, ExceptionTypeName.Of(failure.Error), failure.Error.Message);
         }
         return failures;
     }

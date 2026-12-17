@@ -117,7 +117,7 @@ public sealed class NotificationDispatcher
         catch (Exception ex)
         {
             DeckleNotificationsSource.Log.NotificationFailed(
-                descriptor.Id, ex.GetType().Name, ex.Message);
+                descriptor.Id, ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }

@@ -72,7 +72,7 @@ public sealed class LogWindowSink : ILogSink
         if (replayFailure is not null)
         {
             DeckleDiagnosticsSource.Log.SinkFaulted(
-                nameof(LogWindowSink), replayFailure.GetType().Name, replayFailure.Message);
+                nameof(LogWindowSink), ExceptionTypeName.Of(replayFailure), replayFailure.Message);
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Management;
+using Deckle.Diagnostics;
 
 namespace Deckle.Orchestration;
 
@@ -60,7 +61,7 @@ public sealed class WmiProcessStartSource : IProcessStartSource
             }
             catch (Exception ex)
             {
-                DeckleOrchestrationSource.Log.ProcessTraceStopFailed(ex.GetType().Name, ex.Message);
+                DeckleOrchestrationSource.Log.ProcessTraceStopFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
             finally
             {
@@ -113,11 +114,11 @@ public sealed class WmiProcessStartSource : IProcessStartSource
     {
         if (Interlocked.Exchange(ref _droppedReported, 1) == 0)
         {
-            DeckleOrchestrationSource.Log.ProcessTraceEventDropped(stage, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ProcessTraceEventDropped(stage, ExceptionTypeName.Of(ex), ex.Message);
         }
         else
         {
-            DeckleOrchestrationSource.Log.ProcessTraceEventDroppedDetail(stage, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ProcessTraceEventDroppedDetail(stage, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -126,11 +127,11 @@ public sealed class WmiProcessStartSource : IProcessStartSource
         if (firstTime)
         {
             DeckleOrchestrationSource.Log.ProcessTraceUnavailable(
-                Environment.IsPrivilegedProcess, ex.GetType().Name, ex.Message, ex.HResult);
+                Environment.IsPrivilegedProcess, ExceptionTypeName.Of(ex), ex.Message, ex.HResult);
         }
         else
         {
-            DeckleOrchestrationSource.Log.ProcessTraceUnavailableDetail(ex.GetType().Name, ex.Message, ex.HResult);
+            DeckleOrchestrationSource.Log.ProcessTraceUnavailableDetail(ExceptionTypeName.Of(ex), ex.Message, ex.HResult);
         }
     }
 }

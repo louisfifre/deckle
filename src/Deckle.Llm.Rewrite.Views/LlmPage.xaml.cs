@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -63,7 +64,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.PageNavigatedToFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.PageNavigatedToFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -83,7 +84,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.EndpointRefreshFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.EndpointRefreshFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -92,7 +93,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         try { await RefreshProvidersAsync(); }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.ManualRefreshFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ManualRefreshFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -152,7 +153,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
         catch (SecretVaultException ex)
         {
-            DeckleLlmSource.Log.ProviderKeyReadFailedDetail(provider.Name, ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ProviderKeyReadFailedDetail(provider.Name, ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -200,7 +201,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.OllamaRefreshSkipped(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.OllamaRefreshSkipped(ExceptionTypeName.Of(ex), ex.Message);
             available = false;
             models = Array.Empty<OllamaModel>();
         }
@@ -236,7 +237,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         try { await ParagraphRewriteAvailabilityMonitor.Instance.RefreshAsync(); }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.EndpointRefreshFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.EndpointRefreshFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -267,7 +268,7 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.ResetAllFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ResetAllFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

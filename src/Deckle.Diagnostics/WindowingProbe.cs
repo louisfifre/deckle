@@ -210,7 +210,7 @@ public static class WindowingProbe
 
     public static void ReportPlacementFailure(string window, string stage, Exception exception)
         => Report(show: false, window, stage, ok: false,
-            exception.HResult, win32Error: 0, exception.GetType().Name, exception.Message);
+            exception.HResult, win32Error: 0, ExceptionTypeName.Of(exception), exception.Message);
 
     private static void Report(
         bool show, string window, string stage, bool ok,

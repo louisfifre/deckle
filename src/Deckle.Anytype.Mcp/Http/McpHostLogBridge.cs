@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Deckle.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Deckle.Anytype.Mcp;
@@ -26,7 +27,7 @@ internal sealed class McpHostLogBridge : ILoggerProvider
     private void Write(string category, EventId eventId, LogLevel level, Exception? exception)
     {
         string eventName = eventId.Name ?? eventId.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        string exType = exception?.GetType().Name ?? "";
+        string exType = ExceptionTypeName.Of(exception);
         Problem problem = _problems.AddOrUpdate(
             category + "|" + eventName,
             _ => new Problem(category, eventName, exType, 1, 0),

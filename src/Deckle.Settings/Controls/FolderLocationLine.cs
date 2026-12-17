@@ -153,7 +153,7 @@ public sealed class FolderLocationLine : IPathControl
         }
         catch (Exception ex)
         {
-            DeckleSettingsUxSource.Log.FolderActionFailed("pick", ex.GetType().Name, ex.HResult, ex.Message);
+            DeckleSettingsUxSource.Log.FolderActionFailed("pick", ExceptionTypeName.Of(ex), ex.HResult, ex.Message);
         }
     }
 
@@ -192,7 +192,7 @@ public sealed class FolderLocationLine : IPathControl
         }
         catch (Exception ex)
         {
-            DeckleSettingsUxSource.Log.FolderActionFailed("open", ex.GetType().Name, ex.HResult, ex.Message);
+            DeckleSettingsUxSource.Log.FolderActionFailed("open", ExceptionTypeName.Of(ex), ex.HResult, ex.Message);
         }
     }
 }

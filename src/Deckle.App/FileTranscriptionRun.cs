@@ -104,7 +104,7 @@ internal sealed class FileTranscriptionRun(
             catch (Exception ex)
             {
                 DeckleWindowingSource.Log.WindowOperationFailed(
-                    "transcribe-rewrite", "file", "exception", ex.GetType().Name, ex.Message);
+                    "transcribe-rewrite", "file", "exception", ExceptionTypeName.Of(ex), ex.Message);
                 item.State = item.State == FileTranscriptionState.Transcribing
                     ? FileTranscriptionState.TranscriptionFailed
                     : FileTranscriptionState.WriteFailed;
@@ -130,7 +130,7 @@ internal sealed class FileTranscriptionRun(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "write", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "write", "exception", ExceptionTypeName.Of(ex), ex.Message);
             item.State = FileTranscriptionState.WriteFailed;
             return;
         }
@@ -160,7 +160,7 @@ internal sealed class FileTranscriptionRun(
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 DeckleWindowingSource.Log.WindowOperationFailed(
-                    "transcribe-rewrite", "write", "exception", ex.GetType().Name, ex.Message);
+                    "transcribe-rewrite", "write", "exception", ExceptionTypeName.Of(ex), ex.Message);
                 item.RewriteFailed = true;
             }
             item.State = FileTranscriptionState.Done;
@@ -181,7 +181,7 @@ internal sealed class FileTranscriptionRun(
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "rewrite", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "rewrite", "exception", ExceptionTypeName.Of(ex), ex.Message);
             rewritten = "";
         }
 

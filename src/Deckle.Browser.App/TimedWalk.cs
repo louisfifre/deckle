@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Deckle.Browser;
 using Deckle.Browser.Views;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.App;
 
@@ -107,8 +108,8 @@ internal static class TimedWalk
             try { await body(); }
             catch (Exception ex)
             {
-                failures.Add($"{name}: {ex.GetType().Name}: {ex.Message}");
-                context.Step($"browser/timed {name} failed ({ex.GetType().Name})");
+                failures.Add($"{name}: {ExceptionTypeName.Of(ex)}: {ex.Message}");
+                context.Step($"browser/timed {name} failed ({ExceptionTypeName.Of(ex)})");
             }
         }
 

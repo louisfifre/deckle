@@ -143,7 +143,7 @@ public sealed class HudOverlayManager : IDisposable
         try { entry.Window.ForceClose(); }
         catch (Exception ex)
         {
-            DeckleHudSource.Log.CleanupFailed(what, ex.GetType().Name, ex.Message);
+            DeckleHudSource.Log.CleanupFailed(what, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

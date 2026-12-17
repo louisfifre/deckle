@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.WindowsRuntime;
+using Deckle.Diagnostics;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -37,7 +38,7 @@ public static class PhotoPictureReducer
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.PhotoPictureSourceFailed("codec", Path.GetExtension(path).ToLowerInvariant(), ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoPictureSourceFailed("codec", Path.GetExtension(path).ToLowerInvariant(), ExceptionTypeName.Of(ex));
             return null;
         }
     }
@@ -54,7 +55,7 @@ public static class PhotoPictureReducer
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.PhotoPictureSourceFailed("preview", "", ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoPictureSourceFailed("preview", "", ExceptionTypeName.Of(ex));
             return null;
         }
     }

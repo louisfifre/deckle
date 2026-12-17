@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Lighting;
 
 namespace Deckle.Lighting.Ambient;
@@ -88,7 +89,7 @@ internal static class LightPlacementResolver
 
     internal static void LogCallFailed(string op, Exception ex)
     {
-        DeckleAmbientSource.Log.LightCallFailed(op, ex.GetType().Name, ex.Message);
+        DeckleAmbientSource.Log.LightCallFailed(op, ExceptionTypeName.Of(ex), ex.Message);
     }
 }
 

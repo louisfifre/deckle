@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Input;
 
 namespace Deckle.Input;
@@ -86,7 +87,7 @@ public sealed class RawInputHost : IDisposable
             if (!started)
             {
                 DeckleInputSource.Log.HostStartFailed(
-                    startError?.GetType().Name ?? "(unknown)",
+                    ExceptionTypeName.Of(startError, "(unknown)"),
                     startError?.Message ?? "(no message)",
                     startError is Win32Exception win32 ? win32.NativeErrorCode : 0);
                 _thread = null;
@@ -220,7 +221,7 @@ public sealed class RawInputHost : IDisposable
         if (_pumpFailure.Length != 0) return;
         _pumpFailure = "exception";
         DeckleInputSource.Log.InputPumpFailed(
-            DeckleInputSource.TouchpadHost, _pumpFailure, 0, ex.GetType().Name, ex.Message);
+            DeckleInputSource.TouchpadHost, _pumpFailure, 0, ExceptionTypeName.Of(ex), ex.Message);
     }
 
     private void TearDownPump()

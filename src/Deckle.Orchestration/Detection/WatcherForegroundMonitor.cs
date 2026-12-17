@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Shell.Foreground;
 
 namespace Deckle.Orchestration;
@@ -62,9 +63,9 @@ public sealed class WatcherForegroundMonitor : IForegroundMonitor, IDisposable
     internal static void LogDeliveryFailed(FailureIncident incident, int pid, Exception ex)
     {
         if (incident.Open())
-            DeckleOrchestrationSource.Log.ForegroundDeliveryFailed(pid, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ForegroundDeliveryFailed(pid, ExceptionTypeName.Of(ex), ex.Message);
         else
-            DeckleOrchestrationSource.Log.ForegroundDeliveryFailedDetail(pid, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ForegroundDeliveryFailedDetail(pid, ExceptionTypeName.Of(ex), ex.Message);
     }
 
     private void ReportPathUnavailable(ForegroundState state)

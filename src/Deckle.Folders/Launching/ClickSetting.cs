@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -31,7 +32,7 @@ public static partial class ClickSetting
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException or SEHException)
         {
             if (Interlocked.Exchange(ref _failureLogged, 1) == 0)
-                DeckleFoldersSource.Log.ClickSettingUnreadable(ex.GetType().Name, ex.HResult);
+                DeckleFoldersSource.Log.ClickSettingUnreadable(ExceptionTypeName.Of(ex), ex.HResult);
             return false;
         }
     }
