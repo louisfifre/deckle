@@ -122,6 +122,17 @@ public sealed class TemplateDoctrineTests
         Assert.All(failures, f => Assert.StartsWith("binding: BindingSource.", f));
     }
 
+    [Fact]
+    public void EachVocabularyRuleNamesItsBreach()
+    {
+        IReadOnlyList<string> failures = TemplateDoctrine.Violations(
+            [typeof(VocabularySource)], new Dictionary<string, string>());
+
+        Assert.Equal(
+            ["dead id:", "excluded:", "id:", "keywords:", "label:", "level:", "level:"],
+            failures.Select(f => f[..(f.IndexOf(':') + 1)]).Order(StringComparer.Ordinal));
+    }
+
     private sealed class FakeSource
     {
         [Event(1, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "The work started")]
@@ -150,5 +161,32 @@ public sealed class TemplateDoctrineTests
 
         [Event(6, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "F")]
         public void ABoolAlone(bool on) { }
+    }
+
+    private sealed class VocabularySource
+    {
+        public const int EvtShared = 1;
+        public const int EvtRetired = 9;
+
+        [Event(EvtShared, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "A")]
+        public void First() { }
+
+        [Event(EvtShared, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "B")]
+        public void Second() { }
+
+        [Event(2, Level = EventLevel.Informational, Message = "C")]
+        public void NoKeyword() { }
+
+        [Event(3, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Tags = ObservationTags.Milestone, Message = "phase={0}")]
+        public void VerboseMilestone(string phase) { }
+
+        [Event(4, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "D")]
+        public void StepDetail() { }
+
+        [Event(5, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Message = "api_token={0}")]
+        public void Secret(string api_token) { }
+
+        [Event(6, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Message = "ms={0}")]
+        public void Mislabelled(long duration_ms) { }
     }
 }
