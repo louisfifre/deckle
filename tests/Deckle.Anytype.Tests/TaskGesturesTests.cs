@@ -610,6 +610,44 @@ public class TaskGesturesTests
 
     [Fact]
     [Trait("Category", "regression")]
+    public async Task SubtaskMatchesALabelWithBracketsAsTaskChecklistShowsIt()
+    {
+        using var server = new FakeAnytypeServer();
+        var v2 = ReadThenAccept(V2Task(
+            Block("h1", "heading_2", ReadGestures.ChecklistHeading),
+            Block("a1", "checkbox", "les réunions entre collègues \\[…\\] je pose des idées"),
+            Block("a2", "checkbox", "autre ligne")));
+
+        string reply = await NewGestures(server, v2).SubtaskAsync(TaskId, "les réunions entre collègues […]", done: true, ct: Ct);
+
+        Assert.StartsWith("Sous-tâche cochée", reply);
+        JsonObject op = OnlyOp(v2);
+        Assert.Equal("update_block", op["op"]!.GetValue<string>());
+        Assert.Equal("a1", op["id"]!.GetValue<string>());
+        Assert.True(op["set"]!["checked"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    [Trait("Category", "regression")]
+    public async Task SubtaskMatchesABracketLabelPassedEscaped()
+    {
+        using var server = new FakeAnytypeServer();
+        var v2 = ReadThenAccept(V2Task(
+            Block("h1", "heading_2", ReadGestures.ChecklistHeading),
+            Block("a1", "checkbox", "les réunions entre collègues \\[…\\] je pose des idées"),
+            Block("a2", "checkbox", "autre ligne")));
+
+        string reply = await NewGestures(server, v2).SubtaskAsync(TaskId, "les réunions entre collègues \\[…\\]", done: true, ct: Ct);
+
+        Assert.StartsWith("Sous-tâche cochée", reply);
+        JsonObject op = OnlyOp(v2);
+        Assert.Equal("update_block", op["op"]!.GetValue<string>());
+        Assert.Equal("a1", op["id"]!.GetValue<string>());
+        Assert.True(op["set"]!["checked"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    [Trait("Category", "regression")]
     public async Task SubtaskRefusesAnAmbiguousPartialLabelWithoutWriting()
     {
         using var server = new FakeAnytypeServer();
