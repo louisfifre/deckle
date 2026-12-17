@@ -29,13 +29,13 @@ public sealed partial class DeckleWhispSource
     [Event(EvtTranscribeParams,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "params_text={0}")]
-    public void TranscribeParams(string params_text)
+           Message = "decode_params={0}")]
+    public void TranscribeParams(string decode_params)
     {
         if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
-            WriteEvent(EvtTranscribeParams, params_text);
+            WriteEvent(EvtTranscribeParams, decode_params);
     }
 
     [Event(EvtTranscribeDecodeUsed,
