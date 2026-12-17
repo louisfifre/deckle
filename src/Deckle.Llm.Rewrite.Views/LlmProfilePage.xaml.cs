@@ -83,7 +83,7 @@ public sealed partial class LlmProfilePage : Page
         Profile.Name = ((TextBox)sender).Text;
 
     private void PromptBox_TextChanged(object sender, TextChangedEventArgs e) =>
-        Profile.SystemPrompt = ((TextBox)sender).Text;
+        Profile.SystemPrompt = ((TextBox)sender).Text.ReplaceLineEndings("\n");
 
     private void ProviderBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
