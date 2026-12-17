@@ -1,5 +1,8 @@
 using System.Runtime.CompilerServices;
 using Deckle.Core;
+using Xunit;
+
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Deckle.Transcription.Views.Tests;
 

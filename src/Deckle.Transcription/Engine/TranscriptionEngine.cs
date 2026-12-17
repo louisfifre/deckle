@@ -299,6 +299,8 @@ public sealed partial class TranscriptionEngine : IDisposable
             }
         }
 
+        CancelRewriteJobs();
+
         _idleTimer?.Dispose();
 
         if (!joinTimedOut)

@@ -15,7 +15,16 @@ public sealed partial class ParakeetBackend
         bool BoostEnabled,
         ParakeetLoadedModel Model,
         LexiconBoostTree? Boost,
-        LexiconRecaser Recaser);
+        LexiconRecaser Recaser,
+        LexiconHeardForms HeardForms)
+    {
+        public string Apply(string text, ref int replacements)
+        {
+            string heard = HeardForms.Apply(text, out int count);
+            replacements += count;
+            return Recaser.Apply(heard);
+        }
+    }
 
     private LexiconSnapshot? TryResolveLexicon(ParakeetLoadedModel model)
     {
@@ -35,11 +44,13 @@ public sealed partial class ParakeetBackend
     {
         LexiconSettings settings = _host.Transcription.Lexicon ?? new LexiconSettings();
         IReadOnlyList<string> terms = LexiconTerms.Merge(settings.Terms);
+        var heardForms = new LexiconHeardForms(terms, settings.HeardForms);
 
         if (_lexicon is { } current
             && ReferenceEquals(current.Model, model)
             && current.BoostEnabled == settings.BoostEnabled
-            && current.Terms.SequenceEqual(terms, StringComparer.Ordinal))
+            && current.Terms.SequenceEqual(terms, StringComparer.Ordinal)
+            && current.HeardForms.Forms.SequenceEqual(heardForms.Forms))
         {
             return current;
         }
@@ -47,7 +58,7 @@ public sealed partial class ParakeetBackend
         LexiconBoostTree? boost = settings.BoostEnabled && terms.Count > 0
             ? LexiconBoostTree.Build(terms, TokenTexts(model), BoostStrength)
             : null;
-        _lexicon = new LexiconSnapshot(terms, settings.BoostEnabled, model, boost, new LexiconRecaser(terms));
+        _lexicon = new LexiconSnapshot(terms, settings.BoostEnabled, model, boost, new LexiconRecaser(terms), heardForms);
         return _lexicon;
     }
 

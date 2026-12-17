@@ -103,12 +103,4 @@ public sealed partial class TranscriptionTelemetryViewModel : ObservableObject
         RecordAudioCorpus = false;
         TelemetryCorpusEnabled = false;
     }
-
-    public static DiagnosticsContribution Contribution(int order) => new(
-        "transcription", order,
-        () =>
-        {
-            var model = new TranscriptionTelemetryViewModel();
-            return new DiagnosticsSource(model, model.Settings, model.Load, model.TurnOff);
-        });
 }

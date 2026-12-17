@@ -26,21 +26,13 @@ public sealed partial class TranscriptionEngine
         bool announceCompletion = true)
     {
         string rawText = production.RawText;
-        bool isFileRun = delivery.IsFile;
-        double recordingDurationSec = _recordingSw?.Elapsed.TotalSeconds ?? 0;
+        TakeRecord take = CloseTakeRecord(production);
 
-        if (isFileRun)
+        if (delivery.IsFile)
         {
-            FinalizeRewrite fileRewrite = ApplyRewrite(rawText, rawText, isFileRun: true);
+            FinalizeRewrite fileRewrite = FinalizeRewrite.Verbatim(rawText);
             FinalizeDelivery fileDelivery = DeliverTranscript(fileRewrite.Text, delivery);
-            RecordPipelineMetrics(
-                production,
-                rawText,
-                fileRewrite,
-                fileDelivery,
-                clipboardMs: 0,
-                isFileRun: true,
-                recordingDurationSec);
+            RecordPipelineMetrics(take, rawText, fileRewrite, fileDelivery, clipboardMs: 0, isFileRun: true);
             if (announceCompletion)
                 FinishTake(
                     fileDelivery.Outcome,
@@ -54,7 +46,7 @@ public sealed partial class TranscriptionEngine
         var clipboardStopwatch = System.Diagnostics.Stopwatch.StartNew();
         bool rawCopySucceeded = CopyToClipboard(firstCopy);
         clipboardStopwatch.Stop();
-        long stopToTextMs = MsSinceStop();
+        long stopToTextMs = take.MsSinceStop();
         if (!rawCopySucceeded)
         {
             DeckleWhispSource.Log.DictationNotDelivered("raw_copy_failed", _recovery?.Exists ?? false);
@@ -67,36 +59,71 @@ public sealed partial class TranscriptionEngine
 
         ClearRecovery();
 
-        var rewriteWatch = System.Diagnostics.Stopwatch.StartNew();
-        FinalizeRewrite rewrite = ApplyRewrite(rawText, firstCopy, isFileRun, production.StreamingRewrite);
-        rewriteWatch.Stop();
-        long stopToDeliveredMs = MsSinceStop();
         RewriteStepPlan plan = production.StreamingRewrite?.Plan
             ?? RewriteProfileSelection.ForTake(_host.Llm, TakeProfileId, streamingTranscription: false);
-        if (rewrite.Text != rawText)
-            RaiseTranscriptChanged(rewrite.Text, TranscriptChangeKind.Revised);
-        FinalizeDelivery delivered = DeliverTranscript(rewrite.Text, delivery);
+        var dictation = new DictationRecord(
+            take, rawText, firstCopy, clipboardStopwatch.ElapsedMilliseconds, stopToTextMs, plan.StartChars);
 
-        RecordPipelineMetrics(
-            production,
-            rawText,
-            rewrite,
-            delivered,
-            clipboardStopwatch.ElapsedMilliseconds,
-            isFileRun,
-            recordingDurationSec,
-            new StopWaitTimings(stopToTextMs, rewriteWatch.ElapsedMilliseconds, stopToDeliveredMs, plan.StartChars));
+        if (PlanRewrite(dictation, plan, production.StreamingRewrite?.Rewriter) is { } job)
+        {
+            EndTake(TakeOutcomes.ClipboardOnly, TakeEndReasons.Delivered);
+            StartRewriteJob(job);
+            return TranscriptionOutcome.ClipboardOnly;
+        }
+
+        FinalizeRewrite verbatim = FinalizeRewrite.Verbatim(firstCopy);
+        if (verbatim.Text != rawText)
+            RaiseTranscriptChanged(verbatim.Text, TranscriptChangeKind.Revised);
+        RecordDictation(dictation, verbatim, rewriteWaitMs: 0);
         if (announceCompletion)
-            FinishTake(delivered.Outcome);
-        return delivered.Outcome;
+            FinishTake(TranscriptionOutcome.ClipboardOnly);
+        return TranscriptionOutcome.ClipboardOnly;
     }
 
-    private long MsSinceStop()
+    private TakeRecord CloseTakeRecord(PipelineProduction production)
     {
-        long stamp = _stopTimestamp;
-        return stamp == 0
+        double recordingDurationSec = _recordingSw?.Elapsed.TotalSeconds ?? 0;
+        _recordingSw?.Stop();
+        return new TakeRecord(
+            production,
+            _transcriptionId,
+            recordingDurationSec,
+            _modelLoadMs,
+            _hotkeySw?.ElapsedMilliseconds ?? 0,
+            (long)_recordDrainDuration.TotalMilliseconds,
+            _stopToPipelineSw?.ElapsedMilliseconds ?? 0,
+            _stopTimestamp);
+    }
+
+    private readonly record struct TakeRecord(
+        PipelineProduction Production,
+        string TranscriptionId,
+        double RecordingDurationSec,
+        long ModelLoadMs,
+        long HotkeyToCaptureMs,
+        long RecordDrainMs,
+        long StopToPipelineMs,
+        long StopTimestamp)
+    {
+        public long MsSinceStop() => StopTimestamp == 0
             ? 0
-            : (long)Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(stamp).TotalMilliseconds);
+            : (long)Math.Round(System.Diagnostics.Stopwatch.GetElapsedTime(StopTimestamp).TotalMilliseconds);
+    }
+
+    private readonly record struct DictationRecord(
+        TakeRecord Take, string RawText, string Delivered, long ClipboardMs, long StopToTextMs, int StartChars);
+
+    private void RecordDictation(DictationRecord dictation, FinalizeRewrite rewrite, long rewriteWaitMs)
+    {
+        RecordPipelineMetrics(
+            dictation.Take,
+            dictation.RawText,
+            rewrite,
+            new FinalizeDelivery(TranscriptionOutcome.ClipboardOnly),
+            dictation.ClipboardMs,
+            isFileRun: false,
+            new StopWaitTimings(
+                dictation.StopToTextMs, rewriteWaitMs, dictation.Take.MsSinceStop(), dictation.StartChars));
     }
 
     private FinalizeDelivery DeliverTranscript(string text, TranscriptionDelivery delivery)

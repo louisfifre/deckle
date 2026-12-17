@@ -6,16 +6,14 @@ namespace Deckle.Transcription;
 
 public sealed partial class TranscriptionEngine
 {
-    private FinalizeRewrite ApplyRewrite(
-        string rawText, string delivered, bool isFileRun, StreamingRewrite? streaming = null)
+    private RewriteJob? PlanRewrite(
+        DictationRecord dictation, RewriteStepPlan plan, DictationBatchRewriter? rewriter)
     {
-        if (isFileRun) return FinalizeRewrite.Verbatim(rawText);
-
-        RewriteStepPlan plan = streaming?.Plan
-            ?? RewriteProfileSelection.ForTake(_host.Llm, TakeProfileId, streamingTranscription: false);
+        string rawText = dictation.RawText;
+        string delivered = dictation.Delivered;
 
         if (plan.Forced is { } forced)
-            return RewriteWhole(rawText, delivered, forced);
+            return new RewriteJob(dictation, forced, copy => RewriteWhole(rawText, delivered, forced, copy));
 
         if (plan.MissingProfileAbove(rawText.Length) is { } missing)
         {
@@ -24,17 +22,21 @@ public sealed partial class TranscriptionEngine
         }
 
         if (plan.Highest(rawText.Length) is not { Profile: { } profile } top)
-            return FinalizeRewrite.Verbatim(delivered);
+            return null;
 
-        if (streaming?.Rewriter is { } rewriter)
-            return ApplyPassageRewrite(delivered, rewriter, profile, top.BlockChars);
+        if (rewriter is not null)
+        {
+            int blockChars = top.BlockChars;
+            return new RewriteJob(
+                dictation, profile, copy => ApplyPassageRewrite(delivered, rewriter, profile, blockChars, copy));
+        }
 
-        return RewriteWhole(rawText, delivered, profile);
+        return new RewriteJob(dictation, profile, copy => RewriteWhole(rawText, delivered, profile, copy));
     }
 
-    private FinalizeRewrite RewriteWhole(string rawText, string delivered, RewriteProfile profile)
+    private FinalizeRewrite RewriteWhole(
+        string rawText, string delivered, RewriteProfile profile, Func<string, bool> copy)
     {
-        RaiseStatus(StatusPhase.Rewriting, Loc.Format("Status_Rewriting_Format", profile.Name));
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var result = _rewrite.Rewrite(rawText, profile);
         stopwatch.Stop();
@@ -44,7 +46,7 @@ public sealed partial class TranscriptionEngine
         {
             DeckleWhispSource.Log.RewriteFellBackToRaw("empty_result", stopwatch.ElapsedMilliseconds);
         }
-        else if (CopyToClipboard(result.Text))
+        else if (copy(result.Text))
         {
             finalText = result.Text;
         }
