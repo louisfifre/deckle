@@ -92,7 +92,7 @@ internal sealed class TaskbarEngineHost : ITaskbarEngine
                 DeckleShellTaskbarSource.Log.NativeEngineInjected($"{_target.Kind}:{trigger}");
             }
             else
-                DeckleShellTaskbarSource.Log.NativeEngineUnavailable($"{_target.Kind}:{result.Step}", result.Win32Error);
+                DeckleShellTaskbarSource.Log.NativeEngineUnavailable($"{_target.Kind}:{result.Step}", result.Win32Error, 0);
             return result;
         }
     }

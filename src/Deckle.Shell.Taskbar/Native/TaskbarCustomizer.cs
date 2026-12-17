@@ -176,7 +176,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             DeckleShellTaskbarSource.Log.NativeEngineUnavailable(
-                $"{process.Target.Kind}:{ExceptionTypeName.Of(exception)}", exception.HResult);
+                $"{process.Target.Kind}:{ExceptionTypeName.Of(exception)}", 0, exception.HResult);
             process.Engine = null;
             process.Unavailable = true;
             if (created is not null) _ = created.DisposeAsync().AsTask();

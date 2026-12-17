@@ -208,10 +208,10 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine could not be started\nstep={0} | win32_error={1}")]
-    public void NativeEngineUnavailable(string step, int win32_error)
+           Message = "The taskbar engine could not be started\nstep={0} | win32_error={1} | hr={2}")]
+    public void NativeEngineUnavailable(string step, int win32_error, int hr)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, win32_error);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, win32_error, hr);
     }
 
     [Event(EvtNativeEngineNote,
