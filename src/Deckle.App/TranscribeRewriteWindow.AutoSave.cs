@@ -35,7 +35,7 @@ public sealed partial class TranscribeRewriteWindow
         if (result.Outcome != OpenFileAutoSave.Outcome.Failed) return;
         Exception ex = result.Error!;
         DeckleWindowingSource.Log.WindowOperationFailed(
-            "transcribe-rewrite", "autosave", "exception", ex.GetType().Name, ex.Message);
+            "transcribe-rewrite", "autosave", "exception", ExceptionTypeName.Of(ex), ex.Message);
         ShowNotice(InfoBarSeverity.Error,
             "TranscribeRewrite_AutoSaveFailed_Title", "TranscribeRewrite_AutoSaveFailed_Body");
     }

@@ -127,7 +127,7 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.PushLoopCrashed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.PushLoopCrashed(ExceptionTypeName.Of(ex), ex.Message);
 
             AbortStartOrStop("push_loop_crashed", static () => { });
         }

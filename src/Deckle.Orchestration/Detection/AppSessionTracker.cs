@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
 public sealed record ActiveSession(AppEntry Entry, IReadOnlyList<int> ProcessIds);
@@ -158,7 +160,7 @@ public sealed class AppSessionTracker
             catch (Exception ex)
             {
                 DeckleOrchestrationSource.Log.SessionHandlerFailed(
-                    next.Kind, next.EntryId, ex.GetType().Name, ex.Message);
+                    next.Kind, next.EntryId, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }

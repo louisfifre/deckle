@@ -377,6 +377,12 @@ public class MarkdownBodyTests
     }
 
     [Fact]
+    public void UnescapeDropsTheBackslashBeforeAnyAsciiPunctuation()
+    {
+        Assert.Equal("[…] (a) #1 ! a.b", MarkdownBody.Unescape("\\[…\\] \\(a\\) \\#1 \\! a\\.b"));
+    }
+
+    [Fact]
     public void UnescapeLeavesABackslashThatEscapesNothingAlone()
     {
         Assert.Equal("module_X * \\q", MarkdownBody.Unescape("module\\_X \\* \\q"));
@@ -475,7 +481,7 @@ public class MarkdownBodyTests
     [InlineData("## A ##", "A")]
     [InlineData("## A ##   ", "A")]
     [InlineData("## C#", "C#")]
-    [InlineData("## A\\#", "A\\#")]
+    [InlineData("## A\\#", "A#")]
     [InlineData("## ##", "")]
     public void ClosingAtxHashesAreNotPartOfTheHeadingText(string line, string text)
     {

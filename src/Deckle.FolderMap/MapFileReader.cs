@@ -1,5 +1,6 @@
 using System.Text;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.FolderMap;
 
@@ -26,7 +27,7 @@ public static class MapFileReader
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFolderMapSource.Log.MapFileUnreadable(extension, ex.GetType().Name);
+            DeckleFolderMapSource.Log.MapFileUnreadable(extension, ExceptionTypeName.Of(ex));
             return null;
         }
     }

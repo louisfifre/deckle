@@ -26,6 +26,12 @@ public static class LexiconTerms
         return terms;
     }
 
+    public static List<string> SplitForms(string? text) =>
+        [.. Merge(string.IsNullOrEmpty(text) ? [] : text.Split(','))];
+
+    public static string JoinForms(IEnumerable<string>? forms) =>
+        forms is null ? string.Empty : string.Join(", ", forms);
+
     public static string Clean(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;

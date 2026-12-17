@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -41,7 +42,7 @@ public sealed class PipeDeletionApproval(string pipeName, TimeSpan connectTimeou
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("gateway", step, ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("gateway", step, ExceptionTypeName.Of(ex), ex.Message);
             return DeletionApprovalOutcome.Unavailable;
         }
     }
@@ -110,13 +111,13 @@ public sealed class DeletionApprovalPipeServer : IAsyncDisposable
                 if (step != "listen")
                 {
                     failures = 0;
-                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ex.GetType().Name, ex.Message);
+                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ExceptionTypeName.Of(ex), ex.Message);
                     continue;
                 }
 
                 failures++;
                 if (failures == 1)
-                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ex.GetType().Name, ex.Message);
+                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ExceptionTypeName.Of(ex), ex.Message);
                 try { await Task.Delay(RetryDelay(failures), ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
             }

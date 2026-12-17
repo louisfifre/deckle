@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.FolderMap;
 
@@ -138,7 +139,7 @@ internal static class MapInventoryBuilder
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            DeckleFolderMapSource.Log.MapConfigUnreadable(ex.GetType().Name);
+            DeckleFolderMapSource.Log.MapConfigUnreadable(ExceptionTypeName.Of(ex));
             skipped.Add(new MapSkip(relative, MapSkipReason.Unreadable));
             return;
         }

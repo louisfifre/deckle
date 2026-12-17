@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 
 namespace Deckle.Orchestration;
@@ -17,7 +18,7 @@ public static class SteamLibrary
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {
-            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry", ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
@@ -151,7 +152,7 @@ public static class SteamLibrary
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry_value", ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry_value", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
         return Directory.Exists(path) ? path : null;
@@ -166,5 +167,5 @@ public static class SteamLibrary
             StringComparison.OrdinalIgnoreCase);
 
     private static void LogUnreadable(string path, Exception ex) =>
-        DeckleOrchestrationSource.Log.ScanPathSkipped(path, ex.GetType().Name, ex.Message);
+        DeckleOrchestrationSource.Log.ScanPathSkipped(path, ExceptionTypeName.Of(ex), ex.Message);
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Deckle.Browser;
 using Deckle.Browser.Views;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.App;
 
@@ -79,7 +80,7 @@ internal static class GesturesWalk
             catch (Exception ex)
             {
                 step.Clock.Stop();
-                outcome = $"FAIL ({ex.GetType().Name}: {ex.Message})";
+                outcome = $"FAIL ({ExceptionTypeName.Of(ex)}: {ex.Message})";
                 context.Measures.GestureFailures.Add(name);
                 failures.Add($"gesture {name}: {ex.Message}");
             }

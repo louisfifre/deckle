@@ -89,7 +89,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            abortExType = ex.GetType().Name;
+            abortExType = ExceptionTypeName.Of(ex);
             abortExMessage = ex.Message;
             DeckleWhispSource.Log.PipelineCrashed(abortExType, abortExMessage);
             EmitUserFeedback(FB_ERROR,
@@ -107,7 +107,7 @@ public sealed partial class TranscriptionEngine
             try { decodeProducer.GetAwaiter().GetResult(); }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.TeardownExceptionIgnored("file_decode_producer", ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TeardownExceptionIgnored("file_decode_producer", ExceptionTypeName.Of(ex), ex.Message);
             }
             try { SettleWorkerToIdle("file", primeTask, recordCts, drainCts); }
             finally
@@ -134,7 +134,7 @@ public sealed partial class TranscriptionEngine
             message = message.Replace(fileName, "<file>", StringComparison.OrdinalIgnoreCase);
         DeckleWhispSource.Log.FileDecodeFailed(
             AudioFileDecodeStatus.ReadError.ToString(),
-            exception.GetType().Name,
+            ExceptionTypeName.Of(exception),
             message);
         DeckleWhispSource.Log.FileDecodeFailedDetail(fileName);
         EmitUserFeedback(FB_ERROR, title, body, FB_OVERLAY);
@@ -245,7 +245,7 @@ public sealed partial class TranscriptionEngine
             catch (Exception ex)
             {
                 DeckleWhispSource.Log.FileTranscriptionFailed(
-                    prepared.Index, files, "exception", ex.GetType().Name, ex.Message);
+                    prepared.Index, files, "exception", ExceptionTypeName.Of(ex), ex.Message);
                 EmitUserFeedback(FB_ERROR,
                     Loc.Get("Engine_TranscriptionFailed_Title"),
                     Loc.Get("Engine_TranscriptionFailed_Body"),
@@ -398,7 +398,7 @@ public sealed partial class TranscriptionEngine
         try { return new FileInfo(path).Length; }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.TeardownExceptionIgnored("file_length", ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.TeardownExceptionIgnored("file_length", ExceptionTypeName.Of(ex), ex.Message);
             return 0;
         }
     }

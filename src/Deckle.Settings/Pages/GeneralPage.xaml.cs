@@ -198,7 +198,7 @@ public sealed partial class GeneralPage : Page
         }
         catch (Exception ex)
         {
-            DeckleSettingsUxSource.Log.FolderActionFailed("relocate", ex.GetType().Name, ex.HResult, ex.Message);
+            DeckleSettingsUxSource.Log.FolderActionFailed("relocate", ExceptionTypeName.Of(ex), ex.HResult, ex.Message);
         }
         finally
         {
@@ -242,7 +242,7 @@ public sealed partial class GeneralPage : Page
             }
             if (lastSkip is not null)
                 DeckleSettingsSource.Log.DataSizeFilesSkippedDetail(
-                    skipped, lastSkip.GetType().Name, lastSkip.Message);
+                    skipped, ExceptionTypeName.Of(lastSkip), lastSkip.Message);
             return total;
         });
         var drive = new DriveInfo(System.IO.Path.GetPathRoot(target)!);
@@ -306,7 +306,7 @@ public sealed partial class GeneralPage : Page
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.SetupWindowOpenFailed(ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.SetupWindowOpenFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

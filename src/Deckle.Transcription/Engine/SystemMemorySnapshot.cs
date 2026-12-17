@@ -3,23 +3,21 @@ using System.Runtime.InteropServices;
 namespace Deckle.Transcription;
 
 internal readonly record struct SystemMemorySnapshot(
-    long AvailablePhysicalMb,
-    long TotalPhysicalMb,
-    long AvailableCommitMb,
-    long CommitLimitMb)
+    long AvailablePhysicalBytes,
+    long TotalPhysicalBytes,
+    long AvailableCommitBytes,
+    long CommitLimitBytes)
 {
-    private const long Mb = 1024 * 1024;
-
     public static SystemMemorySnapshot Read()
     {
         var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         if (!GlobalMemoryStatusEx(ref status)) return default;
 
         return new SystemMemorySnapshot(
-            (long)(status.AvailPhys / Mb),
-            (long)(status.TotalPhys / Mb),
-            (long)(status.AvailPageFile / Mb),
-            (long)(status.TotalPageFile / Mb));
+            (long)status.AvailPhys,
+            (long)status.TotalPhys,
+            (long)status.AvailPageFile,
+            (long)status.TotalPageFile);
     }
 
     [StructLayout(LayoutKind.Sequential)]

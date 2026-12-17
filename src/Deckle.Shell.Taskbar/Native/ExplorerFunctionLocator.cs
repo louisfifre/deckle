@@ -101,7 +101,7 @@ internal sealed class ExplorerFunctionLocator
             }
 
             long bytes = new FileInfo(pdb).Length;
-            DeckleShellTaskbarSource.Log.SymbolsDownloaded(module, (int)(bytes / (1024 * 1024)), (int)watch.Elapsed.TotalSeconds);
+            DeckleShellTaskbarSource.Log.SymbolsDownloaded(module, bytes, (int)watch.Elapsed.TotalSeconds);
             return ReadOffset(pdb, identity.ImageSize, symbol);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException)

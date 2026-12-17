@@ -178,11 +178,11 @@ public sealed class DeckleShellTrayMenuSource : DeckleEventSource
     [Event(EvtShowIgnoredAfterDismissDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "ms_since_dismiss={0} | guard_ms={1}")]
-    public void ShowIgnoredAfterDismissDetail(long ms_since_dismiss, long guard_ms)
+           Message = "since_dismiss_ms={0} | guard_ms={1}")]
+    public void ShowIgnoredAfterDismissDetail(long since_dismiss_ms, long guard_ms)
     {
         if (IsDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle))
-            WriteEvent(EvtShowIgnoredAfterDismissDetail, ms_since_dismiss, guard_ms);
+            WriteEvent(EvtShowIgnoredAfterDismissDetail, since_dismiss_ms, guard_ms);
     }
 
     [Event(EvtHidden,

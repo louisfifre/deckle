@@ -24,7 +24,7 @@ public sealed class DeckleHomeSource : DeckleEventSource
     [Event(EvtGestureCompleted,
            Level = EventLevel.Verbose,
            Keywords = Gesture,
-           Message = "gesture={0} | ms={1:F1}")]
+           Message = "gesture={0} | duration_ms={1:F1}")]
     public void GestureCompleted(string gesture, double duration_ms)
     {
         if (IsEnabled()) WriteEvent(EvtGestureCompleted, gesture, duration_ms);
@@ -33,7 +33,7 @@ public sealed class DeckleHomeSource : DeckleEventSource
     [Event(EvtSchemaUnavailable,
            Level = EventLevel.Warning,
            Keywords = Gesture,
-           Message = "The Home schema could not be read, so Home actions wait until it can\nwork_id={0} | reason={1} | ex_type={2} | status={3}")]
+           Message = "The Home schema could not be read, so Home actions wait until it can\nwork_id={0} | reason={1} | ex_type={2} | status_code={3}")]
     public void SchemaUnavailable(string work_id, string reason, string ex_type, int status_code)
     {
         if (IsEnabled()) WriteEvent(EvtSchemaUnavailable, work_id, reason, ex_type, status_code);
@@ -42,7 +42,7 @@ public sealed class DeckleHomeSource : DeckleEventSource
     [Event(EvtSchemaAttemptFailed,
            Level = EventLevel.Verbose,
            Keywords = Gesture,
-           Message = "work_id={0} | reason={1} | ex_type={2} | status={3} | failures={4}")]
+           Message = "work_id={0} | reason={1} | ex_type={2} | status_code={3} | failures={4}")]
     public void SchemaAttemptFailed(string work_id, string reason, string ex_type, int status_code, int failures)
     {
         if (IsEnabled()) WriteEvent(EvtSchemaAttemptFailed, work_id, reason, ex_type, status_code, failures);

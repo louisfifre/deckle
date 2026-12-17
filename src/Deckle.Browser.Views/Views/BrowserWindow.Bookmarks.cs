@@ -33,7 +33,7 @@ public sealed partial class BrowserWindow
         try { BookmarkStore.Save(_bookmarks, _bookmarksPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.BookmarksFileFailed("save", ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.BookmarksFileFailed("save", ExceptionTypeName.Of(ex));
         }
     }
 

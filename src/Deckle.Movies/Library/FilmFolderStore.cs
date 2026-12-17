@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Movies;
 
@@ -76,7 +77,7 @@ public sealed class FilmFolderStore
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            DeckleMoviesSource.Log.FilmFoldersLoadFailed(ex.GetType().Name);
+            DeckleMoviesSource.Log.FilmFoldersLoadFailed(ExceptionTypeName.Of(ex));
             _folders.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -108,7 +109,7 @@ public sealed class FilmFolderStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleMoviesSource.Log.FilmFoldersSaveFailed(ex.GetType().Name);
+            DeckleMoviesSource.Log.FilmFoldersSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 }

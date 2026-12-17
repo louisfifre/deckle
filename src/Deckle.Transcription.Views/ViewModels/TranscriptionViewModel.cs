@@ -49,9 +49,6 @@ public partial class TranscriptionViewModel : ObservableObject
         OverlayPosition = overlay.Position;
         TranscriptPanelSide = NormalizeTranscriptPanelSide(overlay.TranscriptPanelSide);
 
-        // The dataset consents (latency, corpus) live in TranscriptionTelemetryViewModel,
-        // composed on the Diagnostics page.
-
         // _isSyncing stays true until Load(), so no setter saves the seeds.
     }
 

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Deckle.Catalog;
+using Deckle.Diagnostics;
 using Deckle.Lighting;
 using Deckle.Shell;
 using Microsoft.UI.Xaml;
@@ -109,12 +110,12 @@ public sealed partial class AmbientPage
         {
             if (useCloud)
             {
-                DeckleLightingSource.Log.DiscoveryFailed(ex.GetType().Name, ex.Message);
+                DeckleLightingSource.Log.DiscoveryFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
             else
             {
                 DeckleLightingSource.Log.LocalDiscoveryFailed(
-                    ex.GetType().Name,
+                    ExceptionTypeName.Of(ex),
                     ex.Message,
                     (ex as System.ComponentModel.Win32Exception)?.NativeErrorCode ?? 0);
             }
@@ -180,7 +181,7 @@ public sealed partial class AmbientPage
         catch (Exception ex)
         {
             SetHuePairStatus(Loc.Format("AmbientHue_PairStatus_Failed_Format", ex.Message));
-            DeckleAmbientSource.Log.AmbientPagePairFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPagePairFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -204,12 +205,12 @@ public sealed partial class AmbientPage
         }
         catch (HueBridgeUnreachableException ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             await RelocateHueBridgeAsync(ex).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
         finally
@@ -232,7 +233,7 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Format("AmbientHue_ListGroups_NotFound_Format", silentAddress));
             return;
         }
@@ -245,7 +246,7 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
     }
@@ -295,7 +296,7 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
     }

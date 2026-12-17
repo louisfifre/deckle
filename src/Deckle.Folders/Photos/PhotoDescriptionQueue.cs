@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -165,7 +166,7 @@ public sealed class PhotoDescriptionQueue : IDisposable
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.PhotoDescriberFaulted(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoDescriberFaulted(ExceptionTypeName.Of(ex));
             return PhotoDescriptionResult.Failed(PhotoDescriptionFailure.Other);
         }
     }

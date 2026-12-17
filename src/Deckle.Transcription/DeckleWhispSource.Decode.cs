@@ -17,25 +17,25 @@ public sealed partial class DeckleWhispSource
     [Event(EvtTranscribeStartDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "audio_sec={0:F1} | samples={1} | strategy={2}")]
-    public void TranscribeStartDetail(double audio_sec, int samples, string strategy)
+           Message = "audio_s={0:F1} | samples={1} | strategy={2}")]
+    public void TranscribeStartDetail(double audio_s, int samples, string strategy)
     {
         if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
-            WriteEvent(EvtTranscribeStartDetail, audio_sec, samples, strategy);
+            WriteEvent(EvtTranscribeStartDetail, audio_s, samples, strategy);
     }
 
     [Event(EvtTranscribeParams,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "params_text={0}")]
-    public void TranscribeParams(string params_text)
+           Message = "decode_params={0}")]
+    public void TranscribeParams(string decode_params)
     {
         if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
-            WriteEvent(EvtTranscribeParams, params_text);
+            WriteEvent(EvtTranscribeParams, decode_params);
     }
 
     [Event(EvtTranscribeDecodeUsed,
@@ -54,6 +54,20 @@ public sealed partial class DeckleWhispSource
                 (EventKeywords)Keywords.Pipeline)) return;
         WriteEvent(EvtTranscribeDecodeUsed, offset_s, prompt_chars, continues_previous, no_context,
             temp_start, temp_inc, segments, last_end_s, audio_s, aborted);
+    }
+
+    [Event(EvtLexiconFormsReplaced,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "replacements={0}")]
+    public void LexiconFormsReplaced(int replacements)
+    {
+        if (!OperationalLogAdmission.IsDetailEnabled(
+                OperationalLogActivity.Transcription,
+                this,
+                EventLevel.Verbose,
+                (EventKeywords)Keywords.Pipeline)) return;
+        WriteEvent(EvtLexiconFormsReplaced, replacements);
     }
 
     [Event(EvtTranscribeEmpty,

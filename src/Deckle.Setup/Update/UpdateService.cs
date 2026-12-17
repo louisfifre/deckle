@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Deckle.Diagnostics;
 using Deckle.Install;
 
 namespace Deckle.Setup;
@@ -64,7 +65,7 @@ public static class UpdateService
         catch (Exception ex)
         {
             int status = ex is System.Net.Http.HttpRequestException { StatusCode: { } code } ? (int)code : 0;
-            DeckleSetupSource.Log.UpdateCheckFailed(ex.GetType().Name, ex.Message, status);
+            DeckleSetupSource.Log.UpdateCheckFailed(ExceptionTypeName.Of(ex), ex.Message, status);
             return null;
         }
     }

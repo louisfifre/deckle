@@ -79,7 +79,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     }
 
     [Event(EvtHostStartFailed,
-           Level = EventLevel.Warning,
+           Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "The Raw Input host could not start, so the input features that rely on it are off\nex_type={0} | ex_message={1} | win32_error={2}")]
@@ -100,7 +100,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     [Event(EvtTouchpadDetectedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "name={0} | vid=0x{1:X4} | pid=0x{2:X4} | x=[{3},{4}] | y=[{5},{6}] | slots={7} | report_bytes={8}")]
+           Message = "name={0} | vendor_id=0x{1:X4} | product_id=0x{2:X4} | x_min=[{3},{4}] | y_min=[{5},{6}] | contact_slots={7} | report_bytes={8}")]
     public void TouchpadDetectedDetail(
         string name, uint vendor_id, uint product_id,
         int x_min, int x_max, int y_min, int y_max,
@@ -185,7 +185,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     }
 
     [Event(EvtKeyboardHostStartFailed,
-           Level = EventLevel.Warning,
+           Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "The keyboard input host could not start, so the features that read the keyboard are off\nex_type={0} | ex_message={1} | win32_error={2}")]
@@ -206,6 +206,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     [Event(EvtHostStopTimedOut,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
+           Tags = ObservationTags.Milestone,
            Message = "Input host thread did not stop in time\nhost={0} | timeout_ms={1}")]
     public void HostStopTimedOut(string host, int timeout_ms)
     {

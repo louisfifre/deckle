@@ -73,7 +73,7 @@ public sealed partial class ParakeetBackend
         var decoder = new TdtGreedyDecoder(model.Joint, model.Vocabulary.BlankId, boost: lexicon?.Boost);
         IReadOnlyList<AudioChunk> chunks = LongAudioChunker.Split(pcmSamples.Span);
 
-        int chunksDone = 0, totalFrames = 0, totalTokens = 0, boostedTokens = 0, sinkFailures = 0;
+        int chunksDone = 0, totalFrames = 0, totalTokens = 0, boostedTokens = 0, sinkFailures = 0, heardReplacements = 0;
         long encodeMs = 0, decodeMs = 0;
         bool aborted = false;
         string step = "encode";
@@ -122,7 +122,7 @@ public sealed partial class ParakeetBackend
                     long offsetCs = (long)chunk.Offset * 100 / LongAudioChunker.SampleRate;
                     foreach (TranscriptionSegment built in SegmentBuilder.Build(decoded, offsetCs))
                     {
-                        TranscriptionSegment segment = lexicon is null ? built : built with { Text = lexicon.Recaser.Apply(built.Text) };
+                        TranscriptionSegment segment = lexicon is null ? built : built with { Text = lexicon.Apply(built.Text, ref heardReplacements) };
                         segments.Add(segment);
                         DeliverSegment(segment, segmentSink, ref sinkFailures);
                         if (detail) LogSegment(segments.Count, segment, timelineOffsetSec);
@@ -150,7 +150,7 @@ public sealed partial class ParakeetBackend
                     continue;
                 }
 
-                DeckleParakeetSource.Log.TranscribeFailed("inference_failed", step, ex.GetType().Name, ex.Message);
+                DeckleParakeetSource.Log.TranscribeFailed("inference_failed", step, ExceptionTypeName.Of(ex), ex.Message);
                 return new TranscriptionResult(
                     Array.Empty<TranscriptionSegment>(), "", totalSw.ElapsedMilliseconds, 0, false, -1, "inference_failed");
             }
@@ -171,6 +171,7 @@ public sealed partial class ParakeetBackend
             segments.Count > 0 ? segments[^1].T1Cs / 100.0 : 0.0,
             audioSec,
             aborted);
+        if (lexicon is { HeardForms.IsEmpty: false }) DeckleWhispSource.Log.LexiconFormsReplaced(heardReplacements);
         DeckleParakeetSource.Log.TranscribeSummary(
             audioSec, chunks.Count, chunksDone, totalFrames, totalTokens, segments.Count, encodeMs, decodeMs, aborted, boostedTokens);
 
@@ -184,7 +185,7 @@ public sealed partial class ParakeetBackend
         ParakeetLoadOutcome outcome = _loader.Load(files, engine.ParakeetEncoder, useGpu: false);
         if (outcome.Model is not { } cpu) return null;
 
-        DeckleParakeetSource.Log.TranscribeGpuFallback(step, cause.GetType().Name, PrecisionName(engine.ParakeetEncoder));
+        DeckleParakeetSource.Log.TranscribeGpuFallback(step, ExceptionTypeName.Of(cause), PrecisionName(engine.ParakeetEncoder));
         _model = cpu;
         failed.Dispose();
         return cpu;
@@ -203,9 +204,9 @@ public sealed partial class ParakeetBackend
             if (!_segmentCallbackIncidentOpen)
             {
                 _segmentCallbackIncidentOpen = true;
-                DeckleParakeetSource.Log.SegmentCallbackFailed(ex.GetType().Name, ex.Message);
+                DeckleParakeetSource.Log.SegmentCallbackFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
-            DeckleParakeetSource.Log.SegmentCallbackFailedDetail(failures, ex.GetType().Name, ex.Message);
+            DeckleParakeetSource.Log.SegmentCallbackFailedDetail(failures, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

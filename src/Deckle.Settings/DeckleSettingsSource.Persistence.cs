@@ -17,7 +17,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtSettingsLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "detail={0}")]
+           Message = "message={0}")]
     public void SettingsLoadComplete(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadComplete, PathRedaction.Redact(message));
@@ -26,7 +26,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The main settings store worked around a problem\ndetail={0}")]
+           Message = "The main settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -35,7 +35,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The main settings could not be saved or applied\ndetail={0}")]
+           Message = "The main settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Deckle.Browser.Views;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.App;
 
@@ -61,7 +62,7 @@ internal static class AdblockProbe
             }
             catch (Exception ex)
             {
-                showing = ex.GetType().Name;
+                showing = ExceptionTypeName.Of(ex);
             }
             samples++;
             if (showing == "\"ad\"") adSamples++;

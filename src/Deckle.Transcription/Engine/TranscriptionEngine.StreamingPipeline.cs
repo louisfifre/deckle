@@ -109,7 +109,7 @@ public sealed partial class TranscriptionEngine
             catch (Exception teardownEx)
             {
                 DeckleWhispSource.Log.TeardownExceptionIgnored(
-                    "streaming_capture_teardown", teardownEx.GetType().Name, teardownEx.Message);
+                    "streaming_capture_teardown", ExceptionTypeName.Of(teardownEx), teardownEx.Message);
             }
             throw;
         }
@@ -437,9 +437,9 @@ public sealed partial class TranscriptionEngine
             catch (Exception ex)
             {
                 if (skipped++ == 0)
-                    DeckleWhispSource.Log.UtteranceSkipped(u.Index, ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.UtteranceSkipped(u.Index, ExceptionTypeName.Of(ex), ex.Message);
                 else
-                    DeckleWhispSource.Log.UtteranceSkippedRepeat(u.Index, ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.UtteranceSkippedRepeat(u.Index, ExceptionTypeName.Of(ex), ex.Message);
                 incomplete = true;
                 previousTail = null;
                 continue;

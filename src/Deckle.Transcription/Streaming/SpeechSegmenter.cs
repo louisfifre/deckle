@@ -1,4 +1,5 @@
 using Deckle.Audio;
+using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
@@ -132,7 +133,7 @@ internal sealed class SpeechSegmenter
         catch (Exception ex)
         {
             _judge = null;
-            DeckleWhispSource.Log.SegmenterJudgeFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.SegmenterJudgeFailed(ExceptionTypeName.Of(ex), ex.Message);
             return true;
         }
         _inVoice = probability >= (_inVoice ? _releaseThreshold : _threshold);

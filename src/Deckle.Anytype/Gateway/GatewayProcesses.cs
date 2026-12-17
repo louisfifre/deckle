@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -183,7 +184,7 @@ internal sealed class GatewayProcess(Process process) : IGatewayProcess
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
         {
             if (HasExited) return true;
-            exType = ex.GetType().Name;
+            exType = ExceptionTypeName.Of(ex);
             exMessage = ex.Message;
             return false;
         }

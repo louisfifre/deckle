@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Deckle.Browser.Adblock;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -41,7 +42,7 @@ public sealed partial class BrowserWindow
             try { BlockerOff.Save(BlockerOffPath); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                DeckleBrowserViewsSource.Log.BlockerOffListFailed("save", ex.GetType().Name);
+                DeckleBrowserViewsSource.Log.BlockerOffListFailed("save", ExceptionTypeName.Of(ex));
             }
         }
         UpdateSiteButton();

@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -90,7 +91,7 @@ internal sealed partial class ProjectPage : Page, IProjectsPage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed("project", ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed("project", ExceptionTypeName.Of(ex));
         }
 
         if (!_disposed) Apply();
@@ -111,7 +112,7 @@ internal sealed partial class ProjectPage : Page, IProjectsPage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed("project", ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed("project", ExceptionTypeName.Of(ex));
             _listing = new ScriptMenuListing.Unreadable("");
         }
     }

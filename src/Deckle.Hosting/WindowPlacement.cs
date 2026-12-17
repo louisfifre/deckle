@@ -62,7 +62,7 @@ public static class WindowPlacement
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                key, "placement_restore", "exception", ex.GetType().Name, ex.Message);
+                key, "placement_restore", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -82,7 +82,7 @@ public static class WindowPlacement
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                key, "placement_save", "exception", ex.GetType().Name, ex.Message);
+                key, "placement_save", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -122,7 +122,7 @@ public static class WindowPlacement
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "all", "placement_load", "exception", ex.GetType().Name, ex.Message);
+                "all", "placement_load", "exception", ExceptionTypeName.Of(ex), ex.Message);
             return new Dictionary<string, PlacementDto>(StringComparer.Ordinal);
         }
     }

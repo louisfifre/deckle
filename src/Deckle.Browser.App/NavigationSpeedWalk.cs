@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Deckle.Browser.Views;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.App;
 
@@ -126,7 +127,7 @@ internal static class NavigationSpeedWalk
         catch (Exception ex)
         {
             row["ok"] = false;
-            row["error"] = ex.GetType().Name;
+            row["error"] = ExceptionTypeName.Of(ex);
         }
         return row;
     }

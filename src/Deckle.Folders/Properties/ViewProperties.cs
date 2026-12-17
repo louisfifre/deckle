@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -163,7 +164,7 @@ public sealed class ViewProperties
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            DeckleFoldersSource.Log.ViewPropertiesLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.ViewPropertiesLoadFailed(ExceptionTypeName.Of(ex));
             _list = [.. Defaults(PropertyView.List)];
             _largeRows = [.. Defaults(PropertyView.LargeRows)];
             _hideExtensions = false;
@@ -182,7 +183,7 @@ public sealed class ViewProperties
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.ViewPropertiesSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.ViewPropertiesSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

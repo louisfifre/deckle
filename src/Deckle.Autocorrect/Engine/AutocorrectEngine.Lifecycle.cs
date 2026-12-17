@@ -50,7 +50,7 @@ public sealed partial class AutocorrectEngine
         Unsubscribe();
         _dictionary?.Flush();
         OperationalLogAdmission.SetActive(OperationalLogActivity.Autocorrect, false);
-        DeckleAutocorrectSource.Log.EngineStopped();
+        DeckleAutocorrectSource.Log.EngineStopped("completed");
     }
 
     public void Dispose()

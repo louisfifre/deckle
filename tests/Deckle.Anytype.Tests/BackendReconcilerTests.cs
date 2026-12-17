@@ -1,4 +1,5 @@
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 using Xunit;
 
 namespace Deckle.Anytype.Tests;
@@ -365,5 +366,33 @@ public sealed class BackendReconcilerTests
             _running = true;
             return new FakeBackendProcess(processId, executablePath);
         }
+    }
+
+    [Fact]
+    public async Task A_reconciliation_cancelled_by_its_token_emits_the_cancellation_detail()
+    {
+        string executable = Path.GetFullPath("anytype.exe");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var listener = new Deckle.TestSupport.TestEventListener("Deckle-Cancellation");
+        using var cts = new CancellationTokenSource();
+        var reconciler = new BackendReconciler(
+            new FakeBackendProvider(executable),
+            new ConcurrentWarmingProcessHost(41, executable),
+            new ScriptedBackendListener(),
+            new FakeBackendHealth(),
+            new BackendReconciliationLease($"Deckle.Anytype.Reconciliation.Tests.{Guid.NewGuid():N}"),
+            new ControlledBackendTime { FirstDelayEntered = entered, ReleaseFirstDelay = release });
+
+        Task<BackendReconciliationResult> pending = reconciler.ReconcileAsync("startup", cts.Token);
+        await entered.Task.WaitAsync(Ct);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Contains(
+            listener.Events,
+            e => e.EventId == DeckleCancellationSource.EvtOperationCancelledDetail
+                && e.Payload?[0] as string == CancelledOperations.AnytypeReconcile
+                && e.Payload?[1] as string == CancellationReasons.Upstream);
     }
 }

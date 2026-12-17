@@ -143,7 +143,7 @@ public sealed class UserIncidentRegistry
         if (opened)
         {
             DeckleDiagnosticsSource.Log.IncidentListenerFaulted(
-                listener ?? "(unknown)", error?.GetType().Name ?? "(unknown)", error?.Message ?? "");
+                listener ?? "(unknown)", ExceptionTypeName.Of(error, "(unknown)"), error?.Message ?? "");
         }
         if (recoveredAfter >= 0)
             DeckleDiagnosticsSource.Log.IncidentListenerRecovered(recoveredAfter);

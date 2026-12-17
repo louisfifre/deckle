@@ -4,6 +4,7 @@ using System.Text.Json;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Models;
+using Deckle.Diagnostics;
 
 namespace Deckle.Llm;
 
@@ -32,7 +33,7 @@ public static class ProviderModelCatalog
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.ProviderListModelsFailed(provider.Name, ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ProviderListModelsFailed(provider.Name, ExceptionTypeName.Of(ex), ex.Message);
             return new ProviderListing(Array.Empty<string>(), ex);
         }
     }

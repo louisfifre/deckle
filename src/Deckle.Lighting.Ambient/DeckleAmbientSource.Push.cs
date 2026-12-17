@@ -5,18 +5,6 @@ namespace Deckle.Lighting.Ambient;
 
 public sealed partial class DeckleAmbientSource
 {
-    [Event(EvtPushGroup,
-           Level = EventLevel.Verbose,
-           Keywords = (EventKeywords)Keywords.Push,
-           Message = "r={0} | g={1} | b={2} | off={3} | push_ms={4:F1}")]
-    public void PushGroup(int r, int g, int b, bool off, double push_ms)
-    {
-        if (!OperationalLogAdmission.IsDetailEnabled(
-                OperationalLogActivity.Ambient, this,
-                EventLevel.Verbose, (EventKeywords)Keywords.Push)) return;
-        WriteEvent(EvtPushGroup, r, g, b, off, push_ms);
-    }
-
     [Event(EvtPushMulti,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Push,

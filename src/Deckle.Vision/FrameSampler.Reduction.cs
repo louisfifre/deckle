@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Deckle.Diagnostics;
 
 namespace Deckle.Vision;
 
@@ -320,7 +321,7 @@ public sealed partial class FrameSampler
             catch (Exception ex)
             {
                 Volatile.Write(ref _lastFailure, new FrameFailure(
-                    "sampler_process", ex.HResult, ex.GetType().Name, ex.Message));
+                    "sampler_process", ex.HResult, ExceptionTypeName.Of(ex), ex.Message));
             }
         }
     }

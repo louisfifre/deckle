@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Principal;
 using System.Xml;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell;
 
@@ -42,7 +43,7 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.ElevatedStartupProbeFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.ElevatedStartupProbeFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -92,7 +93,7 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.ElevatedStartupEnableFailed(FailureReason(ex), 0, ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.ElevatedStartupEnableFailed(FailureReason(ex), 0, ExceptionTypeName.Of(ex), ex.Message);
             issue = IssueOf(ex);
             return false;
         }
@@ -138,7 +139,7 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.ElevatedStartupDisableFailed(FailureReason(ex), 0, ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.ElevatedStartupDisableFailed(FailureReason(ex), 0, ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -176,7 +177,7 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.ElevatedStartupTaskUnreadable(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.ElevatedStartupTaskUnreadable(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -248,7 +249,7 @@ public static class ElevatedStartupService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.ElevatedStartupTempNotDeleted(path, ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.ElevatedStartupTempNotDeleted(path, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

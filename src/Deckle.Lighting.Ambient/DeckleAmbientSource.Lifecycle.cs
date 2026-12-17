@@ -32,7 +32,7 @@ public sealed partial class DeckleAmbientSource
     [Event(EvtPipelineStartDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "work_id={0} | source={1} | sampler_grid={2}x{3}")]
+           Message = "work_id={0} | source={1} | grid_cols={2}x{3}")]
     public void PipelineStartDetail(string work_id, string source, int grid_cols, int grid_rows)
     {
         if (!IsAmbientDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;

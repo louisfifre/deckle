@@ -45,7 +45,7 @@ public partial class App
         if (instance is null) return;
 
         if (instance.Release() is { } ex)
-            DeckleAppSource.Log.ResidentMutexReleaseFailed(ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.ResidentMutexReleaseFailed(ExceptionTypeName.Of(ex), ex.Message);
     }
 
     private static readonly TimeSpan QuitWorkBound = TimeSpan.FromSeconds(60);
@@ -80,7 +80,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.ShutdownStepFailed("quit_pending_status", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.ShutdownStepFailed("quit_pending_status", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
@@ -88,7 +88,7 @@ public partial class App
         {
             QuitSequence.Run(
                 () => engine.FinishInFlightWork(workId, QuitWorkBound),
-                ex => DeckleAppSource.Log.ShutdownStepFailed("work_drain", ex.GetType().Name, ex.Message),
+                ex => DeckleAppSource.Log.ShutdownStepFailed("work_drain", ExceptionTypeName.Of(ex), ex.Message),
                 () =>
                 {
                     if (ui is null || !ui.TryEnqueue(() => ExitApp(workId, stopwatch, restart)))
@@ -108,7 +108,7 @@ public partial class App
             catch (Exception ex)
             {
                 failed++;
-                DeckleAppSource.Log.ShutdownStepFailed(step, ex.GetType().Name, ex.Message);
+                DeckleAppSource.Log.ShutdownStepFailed(step, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
 
@@ -151,7 +151,7 @@ public partial class App
             catch (Exception ex)
             {
                 failed++;
-                DeckleAppSource.Log.RelaunchFailed(ex.GetType().Name, ex.Message);
+                DeckleAppSource.Log.RelaunchFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
         }
 
@@ -236,7 +236,7 @@ public partial class App
         try { Settings.SettingsService.Instance.Flush(); }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.RestartSettingsFlushFailed(ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.RestartSettingsFlushFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

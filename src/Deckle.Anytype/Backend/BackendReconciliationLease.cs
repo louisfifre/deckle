@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using System.Diagnostics;
 
 namespace Deckle.Anytype;
@@ -68,7 +69,14 @@ internal sealed class BackendReconciliationLease : IBackendReconciliationCoordin
                         reconciliationId, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                     signaled = WaitHandle.WaitAny(handles);
                 }
-                if (signaled != 0) throw new OperationCanceledException(ct);
+                if (signaled != 0)
+                {
+                    DeckleCancellationSource.Log.OperationCancelledDetail(
+                        CancelledOperations.AnytypeReconcileLease,
+                        CancellationReasons.Upstream,
+                        (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                    throw new OperationCanceledException(ct);
+                }
                 acquired = true;
             }
             catch (AbandonedMutexException)

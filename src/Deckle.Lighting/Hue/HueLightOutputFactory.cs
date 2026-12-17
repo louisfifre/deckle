@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -100,7 +101,7 @@ public static class HueLightOutputFactory
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.HueStepFailedDetail("group_lights_lookup", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("group_lights_lookup", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         if (groupLights.Count == 0) return null;
@@ -138,7 +139,7 @@ public static class HueLightOutputFactory
         try { await output.DisposeAsync().ConfigureAwait(false); }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.HueStepFailedDetail("output_dispose", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("output_dispose", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

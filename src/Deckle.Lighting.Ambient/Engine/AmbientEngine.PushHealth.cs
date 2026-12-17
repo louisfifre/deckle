@@ -22,7 +22,7 @@ public sealed partial class AmbientEngine
         _pushConsecutiveFailures++;
         if (_pushFailureStartTimestamp == 0)
             _pushFailureStartTimestamp = Stopwatch.GetTimestamp();
-        _pushFailureType = ex.GetType().Name;
+        _pushFailureType = ExceptionTypeName.Of(ex);
         _pushFailureMessage = ex.Message;
         _hbPushFailures++;
 

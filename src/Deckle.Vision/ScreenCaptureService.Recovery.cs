@@ -101,14 +101,14 @@ public sealed partial class ScreenCaptureService
                 if (!fatalDevice && attempt == 2)
                 {
                     DeckleVisionSource.Log.DuplicationRecreateAttemptFailed(
-                        attempt, ex.HResult, ex.GetType().Name, ex.Message);
+                        attempt, ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
                     incidents.RecreateOpened();
                 }
 
                 if (detailOpen)
                 {
                     DeckleVisionSource.Log.DuplicationRecreateAttemptFailedDetail(
-                        attempt, ex.GetType().Name, ex.Message);
+                        attempt, ExceptionTypeName.Of(ex), ex.Message);
                 }
 
                 if (fatalDevice || (!expected && attempt >= MaxUnexpectedRecreateAttempts))
@@ -121,7 +121,7 @@ public sealed partial class ScreenCaptureService
                     else
                     {
                         DeckleVisionSource.Log.DuplicationRecreateAbandoned(
-                            attempt, ex.HResult, ex.GetType().Name, ex.Message);
+                            attempt, ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
                         abandonReason = CaptureStopReasons.RecreateAbandoned;
                     }
 
@@ -171,7 +171,7 @@ public sealed partial class ScreenCaptureService
                 catch (Exception ex)
                 {
                     DeckleVisionSource.Log.SubscriberThrew(
-                        "format_changed", ex.GetType().Name, ex.Message);
+                        "format_changed", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
             return true;

@@ -418,7 +418,7 @@ public sealed partial class BrowserWindow : Window
         }
         catch (Exception ex)
         {
-            DeckleBrowserViewsSource.Log.WebViewFailed(ex.GetType().Name, PathRedaction.Redact(ex.Message));
+            DeckleBrowserViewsSource.Log.WebViewFailed(ExceptionTypeName.Of(ex), PathRedaction.Redact(ex.Message));
             panel.Loaded.TrySetException(ex);
         }
     }
@@ -524,7 +524,7 @@ public sealed partial class BrowserWindow : Window
         }
         catch (Exception ex)
         {
-            DeckleBrowserViewsSource.Log.WebViewFailed(ex.GetType().Name, PathRedaction.Redact(ex.Message));
+            DeckleBrowserViewsSource.Log.WebViewFailed(ExceptionTypeName.Of(ex), PathRedaction.Redact(ex.Message));
             args.Handled = true;
         }
         finally
@@ -812,7 +812,7 @@ public sealed partial class BrowserWindow : Window
         try { HistoryStore.Save(_history, _historyPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 
@@ -822,7 +822,7 @@ public sealed partial class BrowserWindow : Window
         try { SessionStore.Save(_session, _sessionPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

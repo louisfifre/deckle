@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.FolderMap;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -155,7 +156,7 @@ public sealed partial class FoldersWindow : IFoldersToolHost
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.ToolFailed(tool.Id, ex.GetType().Name);
+            DeckleFoldersSource.Log.ToolFailed(tool.Id, ExceptionTypeName.Of(ex));
             if (!showing.IsCancellationRequested)
             {
                 LastToolFailure = ex;

@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 
 namespace Deckle.Projects.Views;
@@ -72,7 +73,7 @@ internal sealed partial class ProjectPage
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed("project", ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed("project", ExceptionTypeName.Of(ex));
         }
     }
 

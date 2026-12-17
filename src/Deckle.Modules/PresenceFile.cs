@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Modules;
 
@@ -33,7 +34,7 @@ public static class PresenceFile
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            DeckleModulesSource.Log.PresenceLoadFailed(ex.GetType().Name);
+            DeckleModulesSource.Log.PresenceLoadFailed(ExceptionTypeName.Of(ex));
             return null;
         }
     }

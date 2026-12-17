@@ -519,7 +519,7 @@ public static class MarkdownBody
         var sb = new StringBuilder(s.Length);
         for (int i = 0; i < s.Length; i++)
         {
-            if (s[i] == '\\' && i + 1 < s.Length && s[i + 1] is '_' or '*' or '`' or '|' or '\\')
+            if (s[i] == '\\' && i + 1 < s.Length && IsAsciiPunctuation(s[i + 1]))
             {
                 sb.Append(s[i + 1]);
                 i++;
@@ -531,4 +531,7 @@ public static class MarkdownBody
         }
         return sb.ToString();
     }
+
+    static bool IsAsciiPunctuation(char c)
+        => char.IsAscii(c) && (char.IsPunctuation(c) || char.IsSymbol(c));
 }

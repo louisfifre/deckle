@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Anytype;
 
 internal sealed record BackendReconciliationResult(
@@ -102,12 +104,16 @@ internal sealed class BackendReconciler : IBackendReconciler
         {
             DeckleAnytypeSource.Log.BackendReconciliationCancelled(
                 id, _time.GetElapsedTime(started).TotalMilliseconds);
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.AnytypeReconcile,
+                CancellationReasons.Upstream,
+                (int)_time.GetElapsedTime(started).TotalMilliseconds);
             throw;
         }
         catch (Exception ex)
         {
             DeckleAnytypeSource.Log.BackendReconciliationFailed(
-                id, ex.GetType().Name, ex.Message,
+                id, ExceptionTypeName.Of(ex), ex.Message,
                 _time.GetElapsedTime(started).TotalMilliseconds);
             throw;
         }

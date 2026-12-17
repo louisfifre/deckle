@@ -121,7 +121,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            report.Fatal = $"{ex.GetType().Name}: {ex.Message}";
+            report.Fatal = $"{ExceptionTypeName.Of(ex)}: {ex.Message}";
         }
         finally
         {
@@ -133,10 +133,10 @@ public partial class App
             }
             catch (Exception ex)
             {
-                report.Fatal ??= $"The run's log could not be read: {ex.GetType().Name}: {ex.Message}";
+                report.Fatal ??= $"The run's log could not be read: {ExceptionTypeName.Of(ex)}: {ex.Message}";
             }
             try { report.Save(outputFolder); }
-            catch (Exception ex) { report.Fatal ??= $"The report could not be written: {ex.GetType().Name}"; }
+            catch (Exception ex) { report.Fatal ??= $"The report could not be written: {ExceptionTypeName.Of(ex)}"; }
         }
 
         report.Judge();
@@ -230,7 +230,7 @@ public partial class App
                         }
                         catch (Exception ex)
                         {
-                            surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
+                            surface = surface with { Error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}" };
                         }
                     }
                     report.Surfaces.Add(surface);

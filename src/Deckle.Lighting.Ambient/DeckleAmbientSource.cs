@@ -19,7 +19,6 @@ public sealed partial class DeckleAmbientSource : DeckleEventSource
 
     public const int EvtPipelineStarted               = 1;
     public const int EvtPipelineStartDetail           = 2;
-    public const int EvtPushGroup                     = 10;
     public const int EvtPushMulti                     = 12;
     public const int EvtBridgePairingStored           = 16;
     public const int EvtBridgeRestoreSkipped          = 17;
@@ -83,4 +82,7 @@ public sealed partial class DeckleAmbientSource : DeckleEventSource
     public const int EvtPreviewScanStopped              = 109;
     public const int EvtPreviewScanSkipped              = 110;
     public const int EvtCaptureRateChosen               = 111;
+    public const int EvtTuningProfileSaved              = 112;
+    public const int EvtTuningProfileApplied            = 113;
+    public const int EvtTuningProfileDeleted            = 114;
 }

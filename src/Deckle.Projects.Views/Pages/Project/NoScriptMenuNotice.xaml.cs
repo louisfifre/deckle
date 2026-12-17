@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -36,7 +37,7 @@ internal sealed partial class NoScriptMenuNotice : UserControl
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed("project", ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed("project", ExceptionTypeName.Of(ex));
             return;
         }
 

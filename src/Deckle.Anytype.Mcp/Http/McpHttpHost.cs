@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -81,7 +82,7 @@ public sealed class McpHttpHost : IAsyncDisposable
             catch (Exception ex)
             {
                 application.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                DeckleAnytypeMcpSource.Log.HostStartFailed(_port, ex.GetType().Name, ex.Message);
+                DeckleAnytypeMcpSource.Log.HostStartFailed(_port, ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
 
@@ -305,16 +306,20 @@ public sealed class McpHttpHost : IAsyncDisposable
             if (!ct.IsCancellationRequested)
                 return true;
             DeckleAnytypeMcpSource.Log.HostStopFailed("drain_timeout", "", "");
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.McpHostDrain, CancellationReasons.Timeout, -1);
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             DeckleAnytypeMcpSource.Log.HostStopFailed("drain_timeout", "", "");
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.McpHostDrain, CancellationReasons.Timeout, -1);
             return false;
         }
         catch (Exception ex)
         {
-            DeckleAnytypeMcpSource.Log.HostStopFailed("stop_failed", ex.GetType().Name, ex.Message);
+            DeckleAnytypeMcpSource.Log.HostStopFailed("stop_failed", ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }
@@ -338,7 +343,7 @@ public sealed class McpHttpHost : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                DeckleAnytypeMcpSource.Log.HostStopFailed("dispose_failed", ex.GetType().Name, ex.Message);
+                DeckleAnytypeMcpSource.Log.HostStopFailed("dispose_failed", ExceptionTypeName.Of(ex), ex.Message);
                 throw;
             }
             if (drained)

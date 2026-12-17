@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Projects.Views;
 
 internal sealed partial class ProjectPage
@@ -49,7 +51,7 @@ internal sealed partial class ProjectPage
             }
             catch (Exception ex)
             {
-                DeckleProjectsSource.Log.ProjectsPageFailed("project", ex.GetType().Name);
+                DeckleProjectsSource.Log.ProjectsPageFailed("project", ExceptionTypeName.Of(ex));
                 context.Dispatch(() => Finish());
             }
         });

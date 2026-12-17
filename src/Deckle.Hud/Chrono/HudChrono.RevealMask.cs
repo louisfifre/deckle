@@ -1,4 +1,5 @@
 using System.Numerics;
+using Deckle.Diagnostics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
@@ -99,7 +100,7 @@ public sealed partial class HudChrono
     private void NoteRevealBuildFailure(System.Exception ex)
     {
         _revealBuildAttempts++;
-        string exType = ex.GetType().Name;
+        string exType = ExceptionTypeName.Of(ex);
         DeckleHudSource.Log.RevealBuildAttemptFailed(_revealBuildAttempts, exType, ex.Message);
 
         if (!_revealIncidentOpen && _revealBuildAttempts >= RevealIncidentAttempts)
