@@ -28,17 +28,21 @@ public sealed partial class MailWindow
 
     private static readonly CaptureStep[] Steps =
     [
-        // Setting IsPaneOpen throws E_FAIL from WinUI once the rail has been rebuilt in a loaded window.
+        new("triage", "2.1 Triage, a normal day", true, w => w.UseScenario(SampleScenario.NormalDay)),
         new("pane-folded", "2.1 Triage, the navigation folded by its button", true, w =>
         {
             w.Go(MailDestination.Triage);
+            CollectGarbageNow();
             w._pane.SetOpen(false);
         })
         {
-            After = w => w._pane.SetOpen(true),
+            After = w =>
+            {
+                CollectGarbageNow();
+                w._pane.SetOpen(true);
+            },
         },
         new("pane-reopened", "2.1 Triage, the navigation opened again", true, _ => { }),
-        new("triage", "2.1 Triage, a normal day", true, w => w.UseScenario(SampleScenario.NormalDay)),
         new("triage-gestures", "2.2 Triage after two gestures", false, w =>
         {
             w.Session.AddTask("s-drive", w.Session.Today);
@@ -198,6 +202,13 @@ public sealed partial class MailWindow
             UseScenario(SampleScenario.NormalDay);
             _suppressTransitions = false;
         }
+    }
+
+    private static void CollectGarbageNow()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 
     private void OpenDayMenuForCapture(string subjectId)
