@@ -243,20 +243,33 @@ internal sealed class TaskbarUnderlay : IDisposable
         }
     }
 
-    public static IntPtr FindMaximizedApp(IntPtr monitor, NativeMethods.RECT monitorRect)
+    public static MaximizedScan FindMaximizedApp(IntPtr monitor, NativeMethods.RECT monitorRect, IntPtr focus)
+        => MaximizedAppScan.Scan(ZOrder(monitor, monitorRect), focus);
+
+    private static IEnumerable<ZOrderCandidate> ZOrder(IntPtr monitor, NativeMethods.RECT monitorRect)
     {
         for (IntPtr w = GetTopWindow(IntPtr.Zero); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDNEXT))
         {
-            if (!IsWindowVisible(w)) continue;
+            if (!IsWindowVisible(w))
+            {
+                yield return new ZOrderCandidate(w, MaximizedAppScan.NotVisible, false, false, false);
+                continue;
+            }
             long ex = NativeMethods.GetWindowLongPtr(w, GWL_EXSTYLE).ToInt64();
-            if ((ex & NativeMethods.WS_EX_TOPMOST) != 0) continue;
-            if (DwmGetWindowAttribute(w, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) continue;
-            if (MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) != monitor) continue;
-            if (IsZoomed(w)) return CoversMonitor(w, monitorRect) ? IntPtr.Zero : w;
-            if ((ex & (NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE)) == 0 && CoversMonitor(w, monitorRect))
-                return IntPtr.Zero;
+            string skip =
+                (ex & NativeMethods.WS_EX_TOPMOST) != 0 ? MaximizedAppScan.Topmost
+                : DwmGetWindowAttribute(w, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0 ? MaximizedAppScan.Cloaked
+                : MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) != monitor ? MaximizedAppScan.OtherMonitor
+                : "";
+            if (skip.Length > 0)
+            {
+                yield return new ZOrderCandidate(w, skip, false, false, false);
+                continue;
+            }
+            bool zoomed = IsZoomed(w);
+            bool activates = (ex & (NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE)) == 0;
+            yield return new ZOrderCandidate(w, "", zoomed, activates, (zoomed || activates) && CoversMonitor(w, monitorRect));
         }
-        return IntPtr.Zero;
     }
 
     private static bool CoversMonitor(IntPtr w, NativeMethods.RECT m)

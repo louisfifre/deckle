@@ -43,6 +43,13 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     public const int EvtUnderlayFailed          = 44;
     public const int EvtUnderlayRecovered       = 45;
     public const int EvtUnderlayEdgeReadFailed  = 46;
+    public const int EvtUnderlayDecision        = 47;
+    public const int EvtUnderlayEdgeReaderStarted = 48;
+    public const int EvtUnderlayEdgeOutcome     = 49;
+
+    [NonEvent]
+    public bool IsUnderlayDetailEnabled()
+        => IsWindowingDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Windowing);
 
     [Event(EvtHostStarted,
            Level = EventLevel.Informational,
@@ -218,6 +225,46 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     public void UnderlayEdgeReadFailed(int band, string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, ex_type);
+    }
+
+    [Event(EvtUnderlayDecision,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | reason={1} | layout_known={2} | system_suspended={3} | app_suppressed={4} | task_view={5} | foreground_process={6} | foreground_class={7} | foreground_maximized={8} | foreground_left_px={9} | foreground_top_px={10} | foreground_right_px={11} | foreground_bottom_px={12} | monitor_left_px={13} | monitor_top_px={14} | monitor_right_px={15} | monitor_bottom_px={16} | found_app={17} | found_process={18} | reject={19}")]
+    public void UnderlayDecision(
+        int band, string reason, bool layout_known, bool system_suspended, bool app_suppressed, bool task_view,
+        string foreground_process, string foreground_class, bool foreground_maximized,
+        int foreground_left_px, int foreground_top_px, int foreground_right_px, int foreground_bottom_px,
+        int monitor_left_px, int monitor_top_px, int monitor_right_px, int monitor_bottom_px,
+        bool found_app, string found_process, string reject)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayDecision,
+            band, reason, layout_known, system_suspended, app_suppressed, task_view,
+            foreground_process, foreground_class, foreground_maximized,
+            foreground_left_px, foreground_top_px, foreground_right_px, foreground_bottom_px,
+            monitor_left_px, monitor_top_px, monitor_right_px, monitor_bottom_px,
+            found_app, found_process, reject);
+    }
+
+    [Event(EvtUnderlayEdgeReaderStarted,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | app_process={1} | side={2}")]
+    public void UnderlayEdgeReaderStarted(int band, string app_process, string side)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayEdgeReaderStarted, band, app_process, side);
+    }
+
+    [Event(EvtUnderlayEdgeOutcome,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | app_process={1} | color={2} | varied={3} | shows_backdrop={4} | blur={5}")]
+    public void UnderlayEdgeOutcome(int band, string app_process, string color, bool varied, bool shows_backdrop, bool blur)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayEdgeOutcome, band, app_process, color, varied, shows_backdrop, blur);
     }
 
     [Event(EvtCoverSuppressed,
