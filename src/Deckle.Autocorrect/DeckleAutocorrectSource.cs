@@ -57,9 +57,9 @@ public sealed class DeckleAutocorrectSource : DeckleEventSource
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "Autocorrect stopped")]
-    public void EngineStopped()
+    public void EngineStopped(string outcome)
     {
-        if (IsEnabled()) WriteEvent(EvtEngineStopped);
+        if (IsEnabled()) WriteEvent(EvtEngineStopped, outcome);
     }
 
     [Event(EvtEngineStartFailed,
