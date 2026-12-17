@@ -138,7 +138,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
            Version = 2,
-           Message = "The microphone could not be opened, so nothing is recorded\nstage={1} | error_code={2} | error_name={3} | device={5} | endpoint_id={4} | purpose={0}")]
+           Message = "The microphone could not be opened, so nothing is recorded\nstage={1} | error_code={2} | error_name={3} | device_name={5} | endpoint_id={4} | purpose={0}")]
     public void MicrophoneOpenFailed(string purpose, string stage, string error_code, string error_name, string endpoint_id, string device_name)
     {
         if (IsEnabled()) WriteEvent(EvtMicrophoneOpenFailed, purpose, stage, error_code, error_name, endpoint_id, device_name);
@@ -147,7 +147,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtMicrophoneDeviceLost,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
-           Message = "The microphone was lost during the recording, so it ends here\nerror_code={1} | error_name={2} | elapsed_ms={5} | device={4} | endpoint_id={3} | purpose={0}")]
+           Message = "The microphone was lost during the recording, so it ends here\nerror_code={1} | error_name={2} | elapsed_ms={5} | device_name={4} | endpoint_id={3} | purpose={0}")]
     public void MicrophoneDeviceLost(string purpose, string error_code, string error_name, string endpoint_id, string device_name, long elapsed_ms)
     {
         if (IsEnabled()) WriteEvent(EvtMicrophoneDeviceLost, purpose, error_code, error_name, endpoint_id, device_name, elapsed_ms);
@@ -156,7 +156,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtCaptureModeFallback,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "The microphone was opened in a less direct mode than asked for\nreason={1} | error_code={2} | error_name={3} | device={5} | endpoint_id={4} | purpose={0}")]
+           Message = "The microphone was opened in a less direct mode than asked for\nreason={1} | error_code={2} | error_name={3} | device_name={5} | endpoint_id={4} | purpose={0}")]
     public void CaptureModeFallback(string purpose, string reason, string error_code, string error_name, string endpoint_id, string device_name)
     {
         if (IsEnabled()) WriteEvent(EvtCaptureModeFallback, purpose, reason, error_code, error_name, endpoint_id, device_name);
@@ -209,7 +209,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Capture,
            Version = 2,
-           Message = "The microphone delivers no audio, so the recording is silent\nreason={0} | waited_ms={1} | device={3} | endpoint_id={2}")]
+           Message = "The microphone delivers no audio, so the recording is silent\nreason={0} | waited_ms={1} | device_name={3} | endpoint_id={2}")]
     public void NoAudioDataDetected(string reason, long waited_ms, string endpoint_id, string device_name)
     {
         if (IsEnabled()) WriteEvent(EvtNoAudioDataDetected, reason, waited_ms, endpoint_id, device_name);
@@ -341,7 +341,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtPlaybackFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)(Keywords.Push | Keywords.Lifecycle),
-           Message = "Audio could not play on the speaker\nstage={0} | mmsys_err={1} | mmsys_name={2} | win32_error={3} | device={4} | sample_rate={5}")]
+           Message = "Audio could not play on the speaker\nstage={0} | mmsys_err={1} | mmsys_name={2} | win32_error={3} | device_name={4} | sample_rate={5}")]
     public void PlaybackFailed(string stage, uint mmsys_err, string mmsys_name, int win32_error, string device_name, int sample_rate)
     {
         if (IsEnabled())
@@ -450,7 +450,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtSettingsLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "detail={0}")]
+           Message = "message={0}")]
     public void SettingsLoadComplete(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadComplete, PathRedaction.Redact(message));
@@ -459,7 +459,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The audio settings store worked around a problem\ndetail={0}")]
+           Message = "The audio settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -468,7 +468,7 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The audio settings could not be saved or applied\ndetail={0}")]
+           Message = "The audio settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

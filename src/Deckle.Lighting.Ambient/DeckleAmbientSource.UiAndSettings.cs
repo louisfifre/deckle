@@ -36,7 +36,7 @@ public sealed partial class DeckleAmbientSource
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Ambient settings store reported a problem\ndetail={0}")]
+           Message = "The Ambient settings store reported a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -45,7 +45,7 @@ public sealed partial class DeckleAmbientSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Ambient settings store failed\ndetail={0}")]
+           Message = "The Ambient settings store failed\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

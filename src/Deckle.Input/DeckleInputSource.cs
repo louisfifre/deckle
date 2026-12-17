@@ -100,7 +100,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     [Event(EvtTouchpadDetectedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "name={0} | vid=0x{1:X4} | pid=0x{2:X4} | x=[{3},{4}] | y=[{5},{6}] | slots={7} | report_bytes={8}")]
+           Message = "name={0} | vendor_id=0x{1:X4} | product_id=0x{2:X4} | x_min=[{3},{4}] | y_min=[{5},{6}] | contact_slots={7} | report_bytes={8}")]
     public void TouchpadDetectedDetail(
         string name, uint vendor_id, uint product_id,
         int x_min, int x_max, int y_min, int y_max,

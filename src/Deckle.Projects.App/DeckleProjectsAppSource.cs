@@ -102,7 +102,7 @@ public sealed class DeckleProjectsAppSource : DeckleEventSource
     [Event(EvtSurvivedStack,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "stack={0}")]
+           Message = "stack_trace={0}")]
     public void SurvivedStack(string stack_trace)
     {
         if (IsEnabled()) WriteEvent(EvtSurvivedStack, stack_trace);

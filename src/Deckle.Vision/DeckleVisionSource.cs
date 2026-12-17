@@ -93,7 +93,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtCaptureSessionConfigured,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
-           Message = "hmon=0x{0:X} | size={1}x{2} | format={3} | hdr={4} | peak_lum={5:F0} | timeout_ms={6} | throttle_ms={7}")]
+           Message = "hmon=0x{0:X} | width={1}x{2} | format={3} | hdr_state={4} | peak_lum={5:F0} | timeout_ms={6} | throttle_ms={7}")]
     public void CaptureSessionConfigured(long hmon, int width, int height, string format, string hdr_state, double peak_lum, int timeout_ms, int throttle_ms)
     {
         if (OperationalLogAdmission.IsScopedDetailEnabled(
@@ -333,7 +333,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtDuplicationResizeDetected,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "old={0}x{1} | new={2}x{3}")]
+           Message = "old_width={0}x{1} | new_width={2}x{3}")]
     public void DuplicationResizeDetected(int old_width, int old_height, int new_width, int new_height)
     {
         if (IsAmbientDetailEnabled(Keywords.Capture))
@@ -343,7 +343,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtDuplicationRecreated,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "attempt={0} | size={1}x{2}")]
+           Message = "attempt={0} | width={1}x{2}")]
     public void DuplicationRecreated(int attempt, int width, int height)
     {
         if (IsAmbientDetailEnabled(Keywords.Capture))
@@ -414,7 +414,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtCaptureFormatRenegotiatedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
-           Message = "old_format={0} | new_format={1} | hdr={2} | peak_lum={3:F0} | size={4}x{5} | attempt={6}")]
+           Message = "old_format={0} | new_format={1} | hdr_state={2} | peak_lum={3:F0} | width={4}x{5} | attempt={6}")]
     public void CaptureFormatRenegotiatedDetail(string old_format, string new_format, string hdr_state, double peak_lum, int width, int height, int attempt)
     {
         if (IsAmbientDetailEnabled(Keywords.Capture | Keywords.Lifecycle))
@@ -433,7 +433,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtSamplerInitialized,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)(Keywords.Pipeline | Keywords.Lifecycle),
-           Message = "grid={0}x{1} | mip={2} | tone_map={3} | peak_lum={4:F0}")]
+           Message = "cols={0}x{1} | target_mip={2} | tone_map={3} | peak_lum={4:F0}")]
     public void SamplerInitialized(int cols, int rows, int target_mip, string tone_map, double peak_lum)
     {
         if (IsEnabled()) WriteEvent(EvtSamplerInitialized, cols, rows, target_mip, tone_map, peak_lum);
@@ -486,7 +486,7 @@ public sealed partial class DeckleVisionSource : DeckleEventSource
     [Event(EvtHeartbeat,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,
-           Message = "period_ms={0} | acquired={1} | dropped={2} | acquire_p50_us={3} | acquire_p95_us={4} | sample_p50_us={5} | sample_p95_us={6}")]
+           Message = "period_ms={0} | frames_acquired={1} | frames_dropped={2} | p50_acquire_us={3} | p95_acquire_us={4} | p50_sample_us={5} | p95_sample_us={6}")]
     public void Heartbeat(int period_ms, int frames_acquired, int frames_dropped,
         long p50_acquire_us, long p95_acquire_us,
         long p50_sample_us, long p95_sample_us)

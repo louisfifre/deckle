@@ -211,7 +211,7 @@ public sealed class DeckleHudSource : DeckleEventSource
     [Event(EvtFadeInStarted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "scope={0} | duration_ms={1} | from={2} | to={3}")]
+           Message = "scope={0} | duration_ms={1} | from_alpha={2} | to_alpha={3}")]
     public void FadeInStarted(string scope, int duration_ms, byte from_alpha, byte to_alpha)
     {
         if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;

@@ -44,7 +44,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtNavSelectionChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "item={0}")]
+           Message = "item_content={0}")]
     public void NavSelectionChanged(string item_content)
     {
         if (IsEnabled()) WriteEvent(EvtNavSelectionChanged, item_content);
@@ -107,7 +107,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtNavStartedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "page={0}")]
+           Message = "page_name={0}")]
     public void NavStartedDetail(string page_name)
     {
         if (IsEnabled()) WriteEvent(EvtNavStartedDetail, page_name);
@@ -134,7 +134,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtNavCompletedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "page={0} | duration_ms={1}")]
+           Message = "page_name={0} | duration_ms={1}")]
     public void NavCompletedDetail(string page_name, long duration_ms)
     {
         if (IsEnabled()) WriteEvent(EvtNavCompletedDetail, page_name, duration_ms);
@@ -143,7 +143,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtPageReady,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "page={0} | ready_ms={1}")]
+           Message = "page_name={0} | ready_ms={1}")]
     public void PageReady(string page_name, long ready_ms)
     {
         if (IsEnabled()) WriteEvent(EvtPageReady, page_name, ready_ms);

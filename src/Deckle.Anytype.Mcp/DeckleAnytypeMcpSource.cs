@@ -149,7 +149,7 @@ public sealed class DeckleAnytypeMcpSource : DeckleEventSource
     [Event(EvtHostInternalLog,
            Level = EventLevel.Warning,
            Keywords = Lifecycle,
-           Message = "The web server behind the Anytype MCP host reported a problem\nevent_name={1} | category={0} | level={2} | ex_type={3}")]
+           Message = "The web server behind the Anytype MCP host reported a problem\nevent_name={1} | category={0} | log_level={2} | ex_type={3}")]
     public void HostInternalLog(string category, string event_name, string log_level, string ex_type)
     {
         if (IsEnabled()) WriteEvent(EvtHostInternalLog, category, event_name, log_level, ex_type);
@@ -205,7 +205,7 @@ public sealed class DeckleAnytypeMcpSource : DeckleEventSource
     [Event(EvtRequestRejected,
            Level = EventLevel.Warning,
            Keywords = Lifecycle,
-           Message = "The Anytype MCP host refused a request before running it\nreason={0} | status={1}")]
+           Message = "The Anytype MCP host refused a request before running it\nreason={0} | status_code={1}")]
     public void RequestRejected(string reason, int status_code)
     {
         if (IsEnabled()) WriteEvent(EvtRequestRejected, reason, status_code);
@@ -214,7 +214,7 @@ public sealed class DeckleAnytypeMcpSource : DeckleEventSource
     [Event(EvtRequestRejectedDetail,
            Level = EventLevel.Verbose,
            Keywords = Lifecycle,
-           Message = "reason={0} | status={1}")]
+           Message = "reason={0} | status_code={1}")]
     public void RequestRejectedDetail(string reason, int status_code)
     {
         if (IsEnabled()) WriteEvent(EvtRequestRejectedDetail, reason, status_code);

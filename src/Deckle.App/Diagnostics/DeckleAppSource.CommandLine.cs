@@ -8,7 +8,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtCmdLineSettingsFlag,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "page={0}")]
+           Message = "page_tag={0}")]
     public void CmdLineSettingsFlag(string page_tag)
     {
         if (IsEnabled()) WriteEvent(EvtCmdLineSettingsFlag, page_tag);
