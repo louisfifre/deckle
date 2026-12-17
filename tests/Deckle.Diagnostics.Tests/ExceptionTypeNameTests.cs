@@ -40,6 +40,10 @@ public sealed class ExceptionTypeNameTests
         ("Deckle.Mail.Hub/Views/MailWindow.xaml.cs", "source.GetType().Name"),
         ("Deckle.Paste/PasteSaver.cs", "content.GetType().Name"),
         ("Deckle.Shell.TrayMenu/TrayMenuHost.Items.cs", "entry.GetType().Name"),
+    ];
+
+    private static readonly HashSet<(string Path, string Text)> ProjectsWithoutDiagnostics =
+    [
         ("Deckle.Browser/BlockerOffSites.cs", "ex.GetType().Name"),
         ("Deckle.Browser/Bookmarks.cs", "ex.GetType().Name"),
         ("Deckle.Core/Interop/UIAutomation.cs", "ex.GetType().Name"),
@@ -71,12 +75,13 @@ public sealed class ExceptionTypeNameTests
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
                 foreach (Match match in byHand.Matches(lines[i]))
-                    if (match.Groups[2].Value == "FullName" || !NonExceptionReceivers.Contains((relative, match.Value)))
+                    if (match.Groups[2].Value == "FullName"
+                        || (!NonExceptionReceivers.Contains((relative, match.Value)) && !ProjectsWithoutDiagnostics.Contains((relative, match.Value))))
                         offenders.Add($"{relative}:{i + 1}: {match.Value}");
         }
 
         Assert.True(offenders.Count == 0,
-            "Use ExceptionTypeName.Of(ex) for an exception's type name, or add a non-exception receiver to the allow-list:\n" + string.Join("\n", offenders));
+            "Use ExceptionTypeName.Of(ex) for an exception's type name, or list a receiver that is not an exception:\n" + string.Join("\n", offenders));
     }
 
     private static string RepoRoot()
