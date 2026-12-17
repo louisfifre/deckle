@@ -124,31 +124,31 @@ public sealed class TemplateDoctrineTests
 
     private sealed class FakeSource
     {
-        [Event(1, Level = EventLevel.Informational, Message = "The work started")]
+        [Event(1, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "The work started")]
         public void Shaped(string work_id) { }
 
-        [Event(2, Level = EventLevel.Informational, Message = "The work started | work_id={0}")]
+        [Event(2, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "The work started | work_id={0}")]
         public void Unshaped(string work_id) { }
     }
 
     private sealed class BindingSource
     {
-        [Event(1, Level = EventLevel.Informational, Message = "A")]
+        [Event(1, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "A")]
         public void Widened(string phase, uint code) { }
 
-        [Event(2, Level = EventLevel.Informational, Message = "B")]
+        [Event(2, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "B")]
         public void MixedIntAndLong(int count, long duration_ms) { }
 
-        [Event(3, Level = EventLevel.Informational, Message = "C")]
+        [Event(3, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "C")]
         public void Exact(string phase, int count) { }
 
-        [Event(4, Level = EventLevel.Informational, Message = "D")]
+        [Event(4, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "D")]
         public void Empty() { }
 
-        [Event(5, Level = EventLevel.Informational, Message = "E")]
+        [Event(5, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "E")]
         public void ThroughTheParamsOverload(string phase, uint code, string name) { }
 
-        [Event(6, Level = EventLevel.Informational, Message = "F")]
+        [Event(6, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "F")]
         public void ABoolAlone(bool on) { }
     }
 }
