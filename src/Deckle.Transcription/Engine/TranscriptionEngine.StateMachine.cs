@@ -292,7 +292,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.PipelineCrashed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.PipelineCrashed(ExceptionTypeName.Of(ex), ex.Message);
             EmitUserFeedback(FB_ERROR,
                 Loc.Get("Engine_PipelineCrashed_Title"),
                 Loc.Get("Engine_PipelineCrashed_Body"),
@@ -314,7 +314,7 @@ public sealed partial class TranscriptionEngine
         try { primeTask.GetAwaiter().GetResult(); }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.TeardownExceptionIgnored("prime_settle", ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.TeardownExceptionIgnored("prime_settle", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         EndTake(TakeOutcomes.Abandoned, TakeEndReasons.WorkerExit);

@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Shell.Taskbar;
 
 namespace Deckle.App;
@@ -58,7 +59,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleShellTaskbarSource.Log.ExplorerRestartReapplyFailed(ex.GetType().Name, ex.Message);
+            DeckleShellTaskbarSource.Log.ExplorerRestartReapplyFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

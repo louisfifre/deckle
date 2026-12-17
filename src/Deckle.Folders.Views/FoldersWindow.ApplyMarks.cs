@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -41,7 +42,7 @@ public sealed partial class FoldersWindow
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.MarksApplyFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.MarksApplyFailed(ExceptionTypeName.Of(ex));
             _applyingMarks = false;
             Bar.HideApplying();
             Bar.SetApplyAvailable(_marksDeletes > 0);
@@ -97,7 +98,7 @@ public sealed partial class FoldersWindow
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.MarksApplyFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.MarksApplyFailed(ExceptionTypeName.Of(ex));
         }
         finally
         {

@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -54,7 +55,7 @@ public sealed partial class SettingsWindow
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.NavFailedThrew(pageType.Name, ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.NavFailedThrew(pageType.Name, ExceptionTypeName.Of(ex), ex.Message);
             DeckleSettingsSource.Log.NavStackTrace(ex.StackTrace ?? "(no stack)");
         }
     }

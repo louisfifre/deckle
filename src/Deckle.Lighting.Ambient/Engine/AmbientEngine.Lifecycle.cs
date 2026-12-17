@@ -58,7 +58,7 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.PipelineStartFailed(runId, validationReason, ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.PipelineStartFailed(runId, validationReason, ExceptionTypeName.Of(ex), ex.Message);
             LastStartFailure = AmbientStartFailure.Other;
             SetState(AmbientEngineState.Error);
             SetState(AmbientEngineState.Off);
@@ -181,7 +181,7 @@ public sealed partial class AmbientEngine
             else
             {
                 DeckleAmbientSource.Log.PipelineStartFailed(
-                    runId, _startAbortReason ?? AmbientStartFailures.LogReason(ex), ex.GetType().Name, ex.Message);
+                    runId, _startAbortReason ?? AmbientStartFailures.LogReason(ex), ExceptionTypeName.Of(ex), ex.Message);
             }
             LastStartFailure = AmbientStartFailures.From(ex);
 
@@ -252,7 +252,7 @@ public sealed partial class AmbientEngine
 
     private static Exception ReportReleaseFailure(string component, Exception ex)
     {
-        DeckleAmbientSource.Log.ResourceReleaseFailed(component, ex.GetType().Name, ex.Message);
+        DeckleAmbientSource.Log.ResourceReleaseFailed(component, ExceptionTypeName.Of(ex), ex.Message);
         return ex;
     }
 
@@ -267,7 +267,7 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.PipelineStepFailedDetail(step, ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.PipelineStepFailedDetail(step, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -279,7 +279,7 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.PipelineStepFailedDetail("cancel", ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.PipelineStepFailedDetail("cancel", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -329,7 +329,7 @@ public sealed partial class AmbientEngine
                     durationS,
                     _pushedCount,
                     _droppedCount,
-                    failure?.GetType().Name ?? "none",
+                    ExceptionTypeName.Of(failure, "none"),
                     failure?.Message ?? "none");
                 SetState(AmbientEngineState.Off);
             }

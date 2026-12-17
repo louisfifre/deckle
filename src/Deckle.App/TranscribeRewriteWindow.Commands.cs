@@ -49,7 +49,7 @@ public sealed partial class TranscribeRewriteWindow
         {
             if (_running) EndRun();
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "transcribe", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "transcribe", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -135,7 +135,7 @@ public sealed partial class TranscribeRewriteWindow
         {
             if (_running) EndRun();
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "rewrite", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "rewrite", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -166,7 +166,7 @@ public sealed partial class TranscribeRewriteWindow
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "copy", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "copy", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -205,7 +205,7 @@ public sealed partial class TranscribeRewriteWindow
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "save", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "save", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

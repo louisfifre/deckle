@@ -1,5 +1,6 @@
 using System.IO;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
@@ -34,9 +35,9 @@ public static class WavCorpusWriter
         catch (Exception ex)
         {
             if (Interlocked.Increment(ref s_failures) == 1)
-                DeckleWhispSource.Log.CorpusAudioWriteFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.CorpusAudioWriteFailed(ExceptionTypeName.Of(ex), ex.Message);
             else
-                DeckleWhispSource.Log.CorpusAudioWriteRetryFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.CorpusAudioWriteRetryFailed(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }

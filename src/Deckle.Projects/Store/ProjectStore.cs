@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
@@ -330,7 +331,7 @@ public sealed class ProjectStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            DeckleProjectsSource.Log.StoreLoadFailed(ex.GetType().Name);
+            DeckleProjectsSource.Log.StoreLoadFailed(ExceptionTypeName.Of(ex));
             _categories.Clear();
             _projects.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -353,7 +354,7 @@ public sealed class ProjectStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleProjectsSource.Log.StoreSaveFailed(ex.GetType().Name);
+            DeckleProjectsSource.Log.StoreSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

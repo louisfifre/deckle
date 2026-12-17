@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 
 namespace Deckle.Movies.Views;
@@ -29,7 +30,7 @@ public sealed partial class FilmListPage
             }
             catch (Exception ex)
             {
-                DeckleMoviesSource.Log.FilmListingFailed(_request.Folder is null ? "all" : "folder", ex.GetType().Name);
+                DeckleMoviesSource.Log.FilmListingFailed(_request.Folder is null ? "all" : "folder", ExceptionTypeName.Of(ex));
                 if (!ct.IsCancellationRequested) ShowListingFailed();
                 return;
             }

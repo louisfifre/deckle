@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Deckle.Diagnostics;
 
 namespace Deckle.Llm;
 
@@ -56,7 +57,7 @@ public sealed class OllamaService
         catch (JsonException ex)
         {
             string preview = json.Length > 200 ? json[..200] + "..." : json;
-            DeckleLlmSource.Log.ListModelsInvalidJson(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ListModelsInvalidJson(ExceptionTypeName.Of(ex), ex.Message);
             DeckleLlmSource.Log.ListModelsInvalidJsonDetail(preview);
             return new();
         }
@@ -76,7 +77,7 @@ public sealed class OllamaService
         catch (JsonException ex)
         {
             string preview = json.Length > 200 ? json[..200] + "..." : json;
-            DeckleLlmSource.Log.ShowModelInvalidJson(name, ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ShowModelInvalidJson(name, ExceptionTypeName.Of(ex), ex.Message);
             DeckleLlmSource.Log.ShowModelInvalidJsonDetail(preview);
             return null;
         }

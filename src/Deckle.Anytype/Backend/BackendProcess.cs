@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -56,7 +57,7 @@ internal sealed class BackendProcessHost : IBackendProcessHost
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
                     DeckleAnytypeSource.Log.BackendProcessQueryFailed(
-                        candidate.Id, "find_running", ex.GetType().Name, ex.Message);
+                        candidate.Id, "find_running", ExceptionTypeName.Of(ex), ex.Message);
                 }
 
                 candidate.Dispose();
@@ -82,7 +83,7 @@ internal sealed class BackendProcessHost : IBackendProcessHost
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             DeckleAnytypeSource.Log.BackendProcessQueryFailed(
-                processId, "open", ex.GetType().Name, ex.Message);
+                processId, "open", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -109,7 +110,7 @@ internal sealed class BackendProcessHost : IBackendProcessHost
         }
         catch (Exception ex)
         {
-            ReportSpawnFailed(inRestart, "exception", ex.GetType().Name, ex.Message, spec);
+            ReportSpawnFailed(inRestart, "exception", ExceptionTypeName.Of(ex), ex.Message, spec);
             return null;
         }
     }
@@ -172,7 +173,7 @@ internal sealed class BackendProcess(Process process, string executablePath) : I
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProcessQueryFailed(
-                    Id, "start_time", ex.GetType().Name, ex.Message);
+                    Id, "start_time", ExceptionTypeName.Of(ex), ex.Message);
                 return null;
             }
         }
@@ -186,7 +187,7 @@ internal sealed class BackendProcess(Process process, string executablePath) : I
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProcessQueryFailed(
-                    Id, "has_exited", ex.GetType().Name, ex.Message);
+                    Id, "has_exited", ExceptionTypeName.Of(ex), ex.Message);
                 return true;
             }
         }
@@ -200,7 +201,7 @@ internal sealed class BackendProcess(Process process, string executablePath) : I
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProcessQueryFailed(
-                    Id, "exit_code", ex.GetType().Name, ex.Message);
+                    Id, "exit_code", ExceptionTypeName.Of(ex), ex.Message);
                 return null;
             }
         }
@@ -221,7 +222,7 @@ internal sealed class BackendProcess(Process process, string executablePath) : I
             or InvalidOperationException or NotSupportedException)
         {
             if (HasExited) return true;
-            exType = ex.GetType().Name;
+            exType = ExceptionTypeName.Of(ex);
             exMessage = ex.Message;
             return false;
         }

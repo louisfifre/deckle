@@ -150,7 +150,7 @@ public sealed partial class AmbientEngine : IAsyncDisposable
         try { StateChanged?.Invoke(newState); }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.StateChangedSubscriberThrew(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.StateChangedSubscriberThrew(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

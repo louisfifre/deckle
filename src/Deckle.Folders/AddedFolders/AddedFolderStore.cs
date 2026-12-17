@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -213,7 +214,7 @@ public sealed class AddedFolderStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            DeckleFoldersSource.Log.AddedFoldersLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.AddedFoldersLoadFailed(ExceptionTypeName.Of(ex));
             _folders.Clear();
             _groups.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -236,7 +237,7 @@ public sealed class AddedFolderStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.AddedFoldersSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.AddedFoldersSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

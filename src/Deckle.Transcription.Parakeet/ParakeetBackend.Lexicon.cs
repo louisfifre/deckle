@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Transcription.Lexicon;
 using Deckle.Transcription.Parakeet.Decoding;
 
@@ -34,7 +35,7 @@ public sealed partial class ParakeetBackend
         catch (Exception ex)
         {
             _lexicon = null;
-            DeckleParakeetSource.Log.LexiconUnavailable(ex.GetType().Name, ex.Message);
+            DeckleParakeetSource.Log.LexiconUnavailable(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }

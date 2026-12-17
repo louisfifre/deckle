@@ -113,7 +113,7 @@ internal sealed class BackendReconciler : IBackendReconciler
         catch (Exception ex)
         {
             DeckleAnytypeSource.Log.BackendReconciliationFailed(
-                id, ex.GetType().Name, ex.Message,
+                id, ExceptionTypeName.Of(ex), ex.Message,
                 _time.GetElapsedTime(started).TotalMilliseconds);
             throw;
         }

@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Autocorrect.Lab;
 
@@ -100,7 +101,7 @@ internal sealed class HarvestStore : IDisposable
             catch (Exception ex)
             {
                 lock (_lock) _dirty = true;
-                Console.Error.WriteLine($"harvest: save failed: {ex.GetType().Name}: {ex.Message}");
+                Console.Error.WriteLine($"harvest: save failed: {ExceptionTypeName.Of(ex)}: {ex.Message}");
             }
         }
     }

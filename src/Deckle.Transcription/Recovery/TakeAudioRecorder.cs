@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
@@ -75,7 +76,7 @@ internal sealed class TakeAudioRecorder
         catch (AggregateException ex)
         {
             DeckleWhispSource.Log.TeardownExceptionIgnored(
-                "take_audio_writer", ex.InnerException?.GetType().Name ?? ex.GetType().Name, ex.Message);
+                "take_audio_writer", ExceptionTypeName.Of(ex.InnerException ?? ex), ex.Message);
         }
         _store.Close();
         return samples / (double)TakeAudioRecoveryStore.SampleRate;

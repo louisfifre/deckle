@@ -1,4 +1,5 @@
 using System.Globalization;
+using Deckle.Diagnostics;
 using Windows.Storage;
 
 namespace Deckle.Folders;
@@ -21,7 +22,7 @@ public static class VideoDuration
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.VideoDurationReadFailed(Path.GetExtension(path).ToLowerInvariant(), ex.GetType().Name);
+            DeckleFoldersSource.Log.VideoDurationReadFailed(Path.GetExtension(path).ToLowerInvariant(), ExceptionTypeName.Of(ex));
             return null;
         }
     }

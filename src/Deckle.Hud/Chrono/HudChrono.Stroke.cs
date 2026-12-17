@@ -132,7 +132,7 @@ public sealed partial class HudChrono
     {
         _strokeFailures++;
         string variantName = variant.ToString();
-        string exType = ex.GetType().Name;
+        string exType = ExceptionTypeName.Of(ex);
         DeckleHudSource.Log.StrokeCreationAttemptFailed(phase, variantName, exType, ex.Message);
 
         if (_strokeIncidentOpen) return;

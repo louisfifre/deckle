@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Vision;
 using Microsoft.UI.Xaml;
@@ -15,7 +16,7 @@ internal static class WindowRender
         }
         catch (Exception ex)
         {
-            await File.WriteAllTextAsync(Path.ChangeExtension(png, ".error.txt"), $"{ex.GetType().Name}: {ex.Message}");
+            await File.WriteAllTextAsync(Path.ChangeExtension(png, ".error.txt"), $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
         }
     }
 }

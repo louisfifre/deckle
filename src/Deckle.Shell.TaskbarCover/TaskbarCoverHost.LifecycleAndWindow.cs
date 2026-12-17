@@ -65,7 +65,7 @@ public sealed partial class TaskbarCoverHost
             {
                 DeckleShellTaskbarCoverSource.Log.HostStartFailed(
                     "setup_failed",
-                    startError?.GetType().Name ?? "(unknown)", startError?.Message ?? "(no message)");
+                    ExceptionTypeName.Of(startError, "(unknown)"), startError?.Message ?? "(no message)");
                 _thread = null;
                 return false;
             }

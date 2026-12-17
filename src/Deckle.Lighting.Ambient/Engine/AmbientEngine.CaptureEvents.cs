@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 using Deckle.Diagnostics.Logging;
 using Deckle.Lighting;
 using Deckle.Vision;
@@ -136,7 +137,7 @@ public sealed partial class AmbientEngine
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.SamplerRebuildFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.SamplerRebuildFailed(ExceptionTypeName.Of(ex), ex.Message);
             return;
         }
 

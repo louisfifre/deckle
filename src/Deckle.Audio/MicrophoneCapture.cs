@@ -78,7 +78,7 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         catch (System.Exception ex)
         {
             DeckleAudioSource.Log.RecordingFailed(
-                purpose, ex.GetType().Name, ex.Message, startClock.ElapsedMilliseconds, workId);
+                purpose, ExceptionTypeName.Of(ex), ex.Message, startClock.ElapsedMilliseconds, workId);
             throw;
         }
 
@@ -111,7 +111,7 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         catch (System.Exception ex)
         {
             DeckleAudioSource.Log.RecordingFailed(
-                purpose, ex.GetType().Name, ex.Message, startClock.ElapsedMilliseconds, workId);
+                purpose, ExceptionTypeName.Of(ex), ex.Message, startClock.ElapsedMilliseconds, workId);
             endpoint.Dispose();
             throw;
         }
@@ -157,7 +157,7 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
         catch (System.Exception ex)
         {
             DeckleAudioSource.Log.RecordingFailed(
-                purpose, ex.GetType().Name, ex.Message, takeClock.ElapsedMilliseconds, workId);
+                purpose, ExceptionTypeName.Of(ex), ex.Message, takeClock.ElapsedMilliseconds, workId);
             throw;
         }
         finally

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Orchestration;
 
@@ -176,11 +177,11 @@ public sealed class OrchestrationRuntime : IDisposable
                 : "unknown";
             if (Interlocked.Exchange(ref _reconcileFailing, 1) == 0)
             {
-                DeckleOrchestrationSource.Log.ReconcileFailed(ex.GetType().Name, ex.Message, site);
+                DeckleOrchestrationSource.Log.ReconcileFailed(ExceptionTypeName.Of(ex), ex.Message, site);
             }
             else
             {
-                DeckleOrchestrationSource.Log.ReconcileFailedDetail(ex.GetType().Name, ex.Message, site);
+                DeckleOrchestrationSource.Log.ReconcileFailedDetail(ExceptionTypeName.Of(ex), ex.Message, site);
             }
             return;
         }
@@ -207,7 +208,7 @@ public sealed class OrchestrationRuntime : IDisposable
                 catch (InvalidOperationException ex)
                 {
                     DeckleOrchestrationSource.Log.ProcessQuerySkipped(
-                        "reconcile", process.Id, ex.GetType().Name, ex.Message);
+                        "reconcile", process.Id, ExceptionTypeName.Of(ex), ex.Message);
                     continue;
                 }
                 _tracker.OnProcessSeen(process.Id, name, ProcessNativeMethods.TryGetImagePath(process.Id));

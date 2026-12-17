@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -30,7 +31,7 @@ public sealed class PhotoDescriptionModelChoiceStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            DeckleFoldersSource.Log.PhotoDescriptionModelChoiceUnreadable(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoDescriptionModelChoiceUnreadable(ExceptionTypeName.Of(ex));
             return null;
         }
     }
@@ -51,7 +52,7 @@ public sealed class PhotoDescriptionModelChoiceStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.PhotoDescriptionModelChoiceSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoDescriptionModelChoiceSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 }

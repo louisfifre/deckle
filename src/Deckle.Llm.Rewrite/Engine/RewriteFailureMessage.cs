@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text.Json;
+using Deckle.Diagnostics;
 using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
@@ -171,7 +172,7 @@ public readonly record struct RewriteFailureMessage(string Title, string Body)
     {
         string message = string.Join(' ', exception.Message.Split(
             (char[])['\r', '\n', '\t', ' '], StringSplitOptions.RemoveEmptyEntries));
-        if (message.Length == 0) return exception.GetType().Name + ".";
+        if (message.Length == 0) return ExceptionTypeName.Of(exception) + ".";
         if (message.Length > MaxDetailLength)
             return message[..(MaxDetailLength - 1)].TrimEnd() + "…";
         return message.EndsWith('.') ? message : message + ".";

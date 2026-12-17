@@ -72,7 +72,7 @@ public static class DiagnosticsHost
                 text.Append("  ").Append(failure.Sink).Append(": ")
                     .AppendLine(failure.Error is null
                         ? "timed out with entries still queued"
-                        : $"{failure.Error.GetType().Name}: {failure.Error.Message}");
+                        : $"{ExceptionTypeName.Of(failure.Error)}: {failure.Error.Message}");
             }
             File.AppendAllText(Path.Combine(directory, FlushFailureFileName), text.ToString());
         }

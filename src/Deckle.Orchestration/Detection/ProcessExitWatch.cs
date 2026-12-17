@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Deckle.Diagnostics;
 using Microsoft.Win32.SafeHandles;
 
 namespace Deckle.Orchestration;
@@ -99,9 +100,9 @@ public sealed class ProcessExitWatch : IDisposable
         catch (Exception ex)
         {
             if (_callbackIncident.Open())
-                DeckleOrchestrationSource.Log.ExitWatchCallbackFailed(pid, ex.GetType().Name, ex.Message);
+                DeckleOrchestrationSource.Log.ExitWatchCallbackFailed(pid, ExceptionTypeName.Of(ex), ex.Message);
             else
-                DeckleOrchestrationSource.Log.ExitWatchCallbackFailedDetail(pid, ex.GetType().Name, ex.Message);
+                DeckleOrchestrationSource.Log.ExitWatchCallbackFailedDetail(pid, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

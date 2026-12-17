@@ -1,4 +1,5 @@
 using System;
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 
 namespace Deckle.Shell;
@@ -20,7 +21,7 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartProbeFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartProbeFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -52,7 +53,7 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartEnableFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartEnableFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -77,7 +78,7 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartDisableFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartDisableFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

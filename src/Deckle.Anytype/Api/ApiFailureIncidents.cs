@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -36,10 +37,10 @@ internal sealed partial class ApiFailureIncidents
         {
             _transportSince = Stopwatch.GetTimestamp();
             DeckleAnytypeSource.Log.ApiRequestFailed(
-                method, 0, reason, ex.GetType().Name, ex.Message);
+                method, 0, reason, ExceptionTypeName.Of(ex), ex.Message);
         }
         DeckleAnytypeSource.Log.ApiRequestFailedDetail(
-            method, path, 0, $"{ex.GetType().Name}: {ex.Message}");
+            method, path, 0, $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
     }
 
     internal void Answered()

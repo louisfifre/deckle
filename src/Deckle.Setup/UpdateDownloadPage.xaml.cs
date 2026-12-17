@@ -161,7 +161,7 @@ public sealed partial class UpdateDownloadPage : Page
         catch (Exception ex)
         {
             if (tempDir is not null) TryDeleteTree(tempDir);
-            DeckleSetupSource.Log.UpdateDownloadFailed(workId, "threw", step, ex.GetType().Name, ex.Message);
+            DeckleSetupSource.Log.UpdateDownloadFailed(workId, "threw", step, ExceptionTypeName.Of(ex), ex.Message);
             ShowFailed(Loc.Format("Setup_Update_Failed_Format", ex.Message));
         }
     }
@@ -239,7 +239,7 @@ public sealed partial class UpdateDownloadPage : Page
         try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
         catch (Exception ex)
         {
-            DeckleSetupSource.Log.BestEffortFailedDetail("delete_temp", dir, ex.GetType().Name, ex.Message);
+            DeckleSetupSource.Log.BestEffortFailedDetail("delete_temp", dir, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

@@ -82,7 +82,7 @@ public sealed class McpHttpHost : IAsyncDisposable
             catch (Exception ex)
             {
                 application.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                DeckleAnytypeMcpSource.Log.HostStartFailed(_port, ex.GetType().Name, ex.Message);
+                DeckleAnytypeMcpSource.Log.HostStartFailed(_port, ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
 
@@ -319,7 +319,7 @@ public sealed class McpHttpHost : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            DeckleAnytypeMcpSource.Log.HostStopFailed("stop_failed", ex.GetType().Name, ex.Message);
+            DeckleAnytypeMcpSource.Log.HostStopFailed("stop_failed", ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }
@@ -343,7 +343,7 @@ public sealed class McpHttpHost : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                DeckleAnytypeMcpSource.Log.HostStopFailed("dispose_failed", ex.GetType().Name, ex.Message);
+                DeckleAnytypeMcpSource.Log.HostStopFailed("dispose_failed", ExceptionTypeName.Of(ex), ex.Message);
                 throw;
             }
             if (drained)

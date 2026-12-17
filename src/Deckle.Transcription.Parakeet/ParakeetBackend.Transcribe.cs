@@ -150,7 +150,7 @@ public sealed partial class ParakeetBackend
                     continue;
                 }
 
-                DeckleParakeetSource.Log.TranscribeFailed("inference_failed", step, ex.GetType().Name, ex.Message);
+                DeckleParakeetSource.Log.TranscribeFailed("inference_failed", step, ExceptionTypeName.Of(ex), ex.Message);
                 return new TranscriptionResult(
                     Array.Empty<TranscriptionSegment>(), "", totalSw.ElapsedMilliseconds, 0, false, -1, "inference_failed");
             }
@@ -185,7 +185,7 @@ public sealed partial class ParakeetBackend
         ParakeetLoadOutcome outcome = _loader.Load(files, engine.ParakeetEncoder, useGpu: false);
         if (outcome.Model is not { } cpu) return null;
 
-        DeckleParakeetSource.Log.TranscribeGpuFallback(step, cause.GetType().Name, PrecisionName(engine.ParakeetEncoder));
+        DeckleParakeetSource.Log.TranscribeGpuFallback(step, ExceptionTypeName.Of(cause), PrecisionName(engine.ParakeetEncoder));
         _model = cpu;
         failed.Dispose();
         return cpu;
@@ -204,9 +204,9 @@ public sealed partial class ParakeetBackend
             if (!_segmentCallbackIncidentOpen)
             {
                 _segmentCallbackIncidentOpen = true;
-                DeckleParakeetSource.Log.SegmentCallbackFailed(ex.GetType().Name, ex.Message);
+                DeckleParakeetSource.Log.SegmentCallbackFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
-            DeckleParakeetSource.Log.SegmentCallbackFailedDetail(failures, ex.GetType().Name, ex.Message);
+            DeckleParakeetSource.Log.SegmentCallbackFailedDetail(failures, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

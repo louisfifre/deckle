@@ -1,4 +1,5 @@
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
@@ -66,9 +67,9 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAnytypeSource.Log.AnytypeRuntimeFaulted(phase, ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.AnytypeRuntimeFaulted(phase, ExceptionTypeName.Of(ex), ex.Message);
             (endOutcome, endReason) = ("failed", "exception");
-            (endExType, endExMessage) = (ex.GetType().Name, ex.Message);
+            (endExType, endExMessage) = (ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -77,7 +78,7 @@ public partial class App
                 try { await gateway.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    DeckleAppSource.Log.CleanupFailed("anytype_gateway_supervisor", ex.GetType().Name, ex.Message);
+                    DeckleAppSource.Log.CleanupFailed("anytype_gateway_supervisor", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
 
@@ -86,11 +87,11 @@ public partial class App
                 try { await supervisor.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    DeckleAppSource.Log.CleanupFailed("anytype_supervisor", ex.GetType().Name, ex.Message);
+                    DeckleAppSource.Log.CleanupFailed("anytype_supervisor", ExceptionTypeName.Of(ex), ex.Message);
                     if (endReason == "shutdown")
                     {
                         (endOutcome, endReason) = ("failed", "supervisor_faulted");
-                        (endExType, endExMessage) = (ex.GetType().Name, ex.Message);
+                        (endExType, endExMessage) = (ExceptionTypeName.Of(ex), ex.Message);
                     }
                 }
             }
@@ -100,7 +101,7 @@ public partial class App
                 try { await approvals.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    DeckleAppSource.Log.CleanupFailed("anytype_delete_approvals", ex.GetType().Name, ex.Message);
+                    DeckleAppSource.Log.CleanupFailed("anytype_delete_approvals", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
 
@@ -124,7 +125,7 @@ public partial class App
         try { cts?.Cancel(); }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.CleanupFailed("anytype_cancel", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.CleanupFailed("anytype_cancel", ExceptionTypeName.Of(ex), ex.Message);
         }
         try { runtime?.GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
         finally { cts?.Dispose(); }

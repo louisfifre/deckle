@@ -1,5 +1,6 @@
 using CommunityToolkit.WinUI.Controls;
 using Deckle.App.SelfCheck;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Diagnostics.Logging;
 using Deckle.Diagnostics.Telemetry;
@@ -69,7 +70,7 @@ public partial class App
             }
             catch (Exception ex)
             {
-                surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
+                surface = surface with { Error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}" };
             }
         }
         report.Surfaces.Add(surface);

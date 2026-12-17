@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Modules;
 using Microsoft.UI.Xaml;
 
@@ -44,7 +45,7 @@ public sealed partial class ContributionHost
             }
             catch (Exception ex)
             {
-                DeckleContributionsSource.Log.ComposeFailed(contribution.Id, ex.GetType().Name);
+                DeckleContributionsSource.Log.ComposeFailed(contribution.Id, ExceptionTypeName.Of(ex));
             }
         }
     }

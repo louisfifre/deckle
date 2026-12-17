@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml.Controls;
 using Deckle.Core;
 
@@ -36,7 +37,7 @@ internal sealed partial class FilesView
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.PhotoRenameFailed("unexpected", ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoRenameFailed("unexpected", ExceptionTypeName.Of(ex));
             if (_place is { } shown && FolderPaths.Comparer.Equals(shown.Path, folder))
                 await ShowAsync(shown, null, CancellationToken.None);
             ShowRenameNotice(FoldersText.Get("Photos_Rename_Unexpected_Title"), FoldersText.Get("Photos_Rename_Unexpected_Message"));

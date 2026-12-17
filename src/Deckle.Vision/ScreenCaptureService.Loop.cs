@@ -104,11 +104,11 @@ public sealed partial class ScreenCaptureService
                     catch (Exception ex)
                     {
                         Volatile.Write(ref _lastFrameFailure, new FrameFailure(
-                            "frame_consumer", ex.HResult, ex.GetType().Name, ex.Message));
+                            "frame_consumer", ex.HResult, ExceptionTypeName.Of(ex), ex.Message));
                         if (captureDetailOpen)
                         {
                             DeckleVisionSource.Log.FrameConsumerThrewDetail(
-                                ex.GetType().Name, ex.Message);
+                                ExceptionTypeName.Of(ex), ex.Message);
                         }
                     }
                     continue;
@@ -213,11 +213,11 @@ public sealed partial class ScreenCaptureService
                     catch (Exception ex)
                     {
                         Volatile.Write(ref _lastFrameFailure, new FrameFailure(
-                            "texture_query", ex.HResult, ex.GetType().Name, ex.Message));
+                            "texture_query", ex.HResult, ExceptionTypeName.Of(ex), ex.Message));
                         if (captureDetailOpen)
                         {
                             DeckleVisionSource.Log.TextureQueryFailedDetail(
-                                ex.GetType().Name, ex.Message);
+                                ExceptionTypeName.Of(ex), ex.Message);
                         }
                         NotifyFrameProcessingFailed();
                         continue;
@@ -252,11 +252,11 @@ public sealed partial class ScreenCaptureService
                         catch (Exception ex)
                         {
                             Volatile.Write(ref _lastFrameFailure, new FrameFailure(
-                                "frame_consumer", ex.HResult, ex.GetType().Name, ex.Message));
+                                "frame_consumer", ex.HResult, ExceptionTypeName.Of(ex), ex.Message));
                             if (captureDetailOpen)
                             {
                                 DeckleVisionSource.Log.FrameConsumerThrewDetail(
-                                    ex.GetType().Name, ex.Message);
+                                    ExceptionTypeName.Of(ex), ex.Message);
                             }
                             NotifyFrameProcessingFailed();
                         }
@@ -315,7 +315,7 @@ public sealed partial class ScreenCaptureService
         {
             failed = true;
             exitReason = CaptureStopReasons.LoopCrashed;
-            DeckleVisionSource.Log.CaptureLoopCrashed(ex.HResult, ex.GetType().Name, ex.Message);
+            DeckleVisionSource.Log.CaptureLoopCrashed(ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -338,7 +338,7 @@ public sealed partial class ScreenCaptureService
                 catch (Exception ex)
                 {
                     DeckleVisionSource.Log.SubscriberThrew(
-                        "stopped", ex.GetType().Name, ex.Message);
+                        "stopped", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
         }
@@ -353,7 +353,7 @@ public sealed partial class ScreenCaptureService
         catch (Exception ex)
         {
             DeckleVisionSource.Log.FrameConsumerThrewDetail(
-                ex.GetType().Name, ex.Message);
+                ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

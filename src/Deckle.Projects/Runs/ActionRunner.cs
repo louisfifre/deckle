@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
@@ -115,7 +116,7 @@ public sealed class ActionRunner : IDisposable
         }
         catch (Exception ex)
         {
-            DeckleProjectsSource.Log.ActionRunStartFailed(ex.GetType().Name);
+            DeckleProjectsSource.Log.ActionRunStartFailed(ExceptionTypeName.Of(ex));
             start = TerminalStart.Failed("none", "start-failed");
         }
 

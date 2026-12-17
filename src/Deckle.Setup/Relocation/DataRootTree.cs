@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Setup;
 
 internal sealed class DataRootTree : IDataRootCopier
@@ -52,7 +54,7 @@ internal sealed class DataRootTree : IDataRootCopier
                 }
 
                 string cause = _lastCopyFailure is { } failure
-                    ? $": {failure.GetType().Name} 0x{failure.HResult:X8}"
+                    ? $": {ExceptionTypeName.Of(failure)} 0x{failure.HResult:X8}"
                     : "";
                 throw new IOException($"Could not copy required data file '{relative}'{cause}.");
             }
@@ -98,7 +100,7 @@ internal sealed class DataRootTree : IDataRootCopier
             catch (Exception ex)
             {
                 DeckleSetupSource.Log.BestEffortFailedDetail(
-                    "rollback_directory", directory, ex.GetType().Name, ex.Message);
+                    "rollback_directory", directory, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
 
@@ -144,7 +146,7 @@ internal sealed class DataRootTree : IDataRootCopier
         {
             _lastCopyFailure = copyEx;
             DeckleSetupSource.Log.BestEffortFailedDetail(
-                "copy_file", source, copyEx.GetType().Name, copyEx.Message);
+                "copy_file", source, ExceptionTypeName.Of(copyEx), copyEx.Message);
             try
             {
                 File.Delete(partial);
@@ -153,7 +155,7 @@ internal sealed class DataRootTree : IDataRootCopier
             catch (Exception deleteEx)
             {
                 DeckleSetupSource.Log.BestEffortFailedDetail(
-                    "delete_partial", partial, deleteEx.GetType().Name, deleteEx.Message);
+                    "delete_partial", partial, ExceptionTypeName.Of(deleteEx), deleteEx.Message);
             }
             return false;
         }

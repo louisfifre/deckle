@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Settings;
 
@@ -34,7 +35,7 @@ public static class SettingsBackupService
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.BackupFailed(ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.BackupFailed(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -83,7 +84,7 @@ public static class SettingsBackupService
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.BackupFailed(ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.BackupFailed(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
         finally
@@ -93,7 +94,7 @@ public static class SettingsBackupService
                 try { Directory.Delete(staging, recursive: true); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    DeckleSettingsSource.Log.CleanupFailedDetail("delete_backup_staging", ex.GetType().Name, ex.Message);
+                    DeckleSettingsSource.Log.CleanupFailedDetail("delete_backup_staging", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
         }
@@ -141,7 +142,7 @@ public static class SettingsBackupService
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.BackupListFailed(ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.BackupListFailed(ExceptionTypeName.Of(ex), ex.Message);
             return Array.Empty<BackupInfo>();
         }
     }
@@ -162,7 +163,7 @@ public static class SettingsBackupService
             }
             catch (Exception ex)
             {
-                DeckleSettingsSource.Log.RestoreFailed("reload_failed", ex.GetType().Name, ex.Message);
+                DeckleSettingsSource.Log.RestoreFailed("reload_failed", ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
         }
@@ -228,7 +229,7 @@ public static class SettingsBackupService
                 }
                 catch (JsonException ex)
                 {
-                    DeckleSettingsSource.Log.RestoreFailed("snapshot_invalid", ex.GetType().Name, ex.Message);
+                    DeckleSettingsSource.Log.RestoreFailed("snapshot_invalid", ExceptionTypeName.Of(ex), ex.Message);
                     return false;
                 }
             }
@@ -253,7 +254,7 @@ public static class SettingsBackupService
         }
         catch (Exception ex)
         {
-            DeckleSettingsSource.Log.RestoreFailed("copy_failed", ex.GetType().Name, ex.Message);
+            DeckleSettingsSource.Log.RestoreFailed("copy_failed", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
         finally
@@ -263,7 +264,7 @@ public static class SettingsBackupService
                 try { File.Delete(tmp); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    DeckleSettingsSource.Log.CleanupFailedDetail("delete_restore_tmp", ex.GetType().Name, ex.Message);
+                    DeckleSettingsSource.Log.CleanupFailedDetail("delete_restore_tmp", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
         }

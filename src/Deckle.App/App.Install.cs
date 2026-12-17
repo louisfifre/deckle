@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Install;
 using Deckle.Localization;
 using Deckle.Modules;
@@ -57,7 +58,7 @@ public partial class App
         catch (Exception ex)
         {
             DeckleAppSource.Log.TransactionalModeFailed(
-                mode, ex.GetType().Name, ex.Message, TransactionalModeElapsedMs());
+                mode, ExceptionTypeName.Of(ex), ex.Message, TransactionalModeElapsedMs());
             DeckleAppSource.Log.CrashStackTrace(ex.ToString());
             Environment.Exit(1);
         }
@@ -142,7 +143,7 @@ public partial class App
             try { Directory.Delete(cleanup, recursive: true); }
             catch (Exception ex)
             {
-                DeckleAppSource.Log.InstallTempCleanupFailed(cleanup, ex.GetType().Name, ex.Message);
+                DeckleAppSource.Log.InstallTempCleanupFailed(cleanup, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
 

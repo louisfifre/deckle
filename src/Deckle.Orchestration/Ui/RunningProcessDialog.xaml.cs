@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -26,7 +27,7 @@ public sealed partial class RunningProcessDialog : ContentDialog
         catch (Exception ex)
         {
             DeckleOrchestrationSource.Log.PageActionFailed(
-                "list_running_apps", ex.GetType().Name, ex.Message);
+                "list_running_apps", ExceptionTypeName.Of(ex), ex.Message);
             apps = [];
         }
 

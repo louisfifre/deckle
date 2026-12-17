@@ -121,7 +121,7 @@ public sealed partial class FrameSampler : IAsyncDisposable
             {
                 ReleaseReductionResources();
                 _path = FrameSamplerPath.Legacy;
-                LogPathFallback(ex.HResult, ex.GetType().Name);
+                LogPathFallback(ex.HResult, ExceptionTypeName.Of(ex));
             }
         }
 

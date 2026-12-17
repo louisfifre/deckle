@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
@@ -47,7 +48,7 @@ internal sealed class HueLightStateRestorer
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.EntertainmentLightStatesCaptureFailed(ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.EntertainmentLightStatesCaptureFailed(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -89,7 +90,7 @@ internal sealed class HueLightStateRestorer
         }
         catch (Exception ex)
         {
-            DeckleLightingSource.Log.HueStepFailedDetail("restore_watch", ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.HueStepFailedDetail("restore_watch", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         DeckleLightingSource.Log.EntertainmentLightStatesRestored(
@@ -119,7 +120,7 @@ internal sealed class HueLightStateRestorer
             catch (Exception ex)
             {
                 if (failed.Add(ids[i]))
-                    DeckleLightingSource.Log.EntertainmentLightRestoreFailed(ids[i], ex.GetType().Name, ex.Message);
+                    DeckleLightingSource.Log.EntertainmentLightRestoreFailed(ids[i], ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }

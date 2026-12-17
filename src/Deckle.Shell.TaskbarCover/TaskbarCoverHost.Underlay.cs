@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Vision;
 using static Deckle.Shell.TaskbarCover.TaskbarCoverNativeMethods;
 
@@ -155,7 +156,7 @@ public sealed partial class TaskbarCoverHost
         }
         catch (Exception ex)
         {
-            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReadFailed(band.Index, ex.GetType().Name);
+            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReadFailed(band.Index, ExceptionTypeName.Of(ex));
         }
     }
 

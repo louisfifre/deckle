@@ -1,5 +1,6 @@
 using System.IO;
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Install;
 
 namespace Deckle.Anytype;
@@ -57,7 +58,7 @@ public static class BackendInstallation
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            DeckleAnytypeSource.Log.BackendInstallationPrepareFailed("exception", ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.BackendInstallationPrepareFailed("exception", ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }
@@ -86,7 +87,7 @@ public static class BackendInstallation
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                    "delete_bundle_zip", ex.GetType().Name, ex.Message);
+                    "delete_bundle_zip", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }

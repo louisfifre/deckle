@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -328,7 +329,7 @@ public sealed class ItemPropertyStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            DeckleFoldersSource.Log.ItemPropertiesLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.ItemPropertiesLoadFailed(ExceptionTypeName.Of(ex));
             _own.Clear();
             _offered.Clear();
             _values.Clear();
@@ -364,7 +365,7 @@ public sealed class ItemPropertyStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.ItemPropertiesSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.ItemPropertiesSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Vision;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -62,7 +63,7 @@ public static class SelfCheckCapture
                 }
                 catch (Exception ex)
                 {
-                    error = $"{ex.GetType().Name}: {ex.Message}";
+                    error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}";
                 }
             }
         }
@@ -96,7 +97,7 @@ public static class SelfCheckCapture
         }
         catch (Exception ex)
         {
-            return $"the system's capture could not be read back: {ex.GetType().Name}: {ex.Message}";
+            return $"the system's capture could not be read back: {ExceptionTypeName.Of(ex)}: {ex.Message}";
         }
     }
 

@@ -1,4 +1,5 @@
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Folders.Views;
 using Deckle.Vision;
@@ -30,7 +31,7 @@ internal static partial class FoldersSelfCheck
             catch (Exception ex)
             {
                 report.Surfaces.Add(new SelfCheckSurface("folders", state, null, false, clock.ElapsedMilliseconds, null, 0, 0,
-                    "window-capture", Error: $"{ex.GetType().Name}: {ex.Message}"));
+                    "window-capture", Error: $"{ExceptionTypeName.Of(ex)}: {ex.Message}"));
                 report.Save(outputFolder);
                 return;
             }

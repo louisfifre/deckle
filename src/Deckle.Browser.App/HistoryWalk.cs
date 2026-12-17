@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Browser.Views;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
@@ -46,7 +47,7 @@ internal static class HistoryWalk
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            detail = ex.GetType().Name;
+            detail = ExceptionTypeName.Of(ex);
         }
 
         bool a = urls.Any(u => u.EndsWith("hist-a.html", StringComparison.Ordinal));

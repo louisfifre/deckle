@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -61,7 +62,7 @@ public sealed class ActiveMicaBackdrop : SystemBackdrop
                 _ => _configuration.Theme,
             };
             _configuration.Theme = fallback;
-            DeckleHudSource.Log.BackdropThemeCopyFailed(ex.GetType().Name, ex.HResult, fallback.ToString());
+            DeckleHudSource.Log.BackdropThemeCopyFailed(ExceptionTypeName.Of(ex), ex.HResult, fallback.ToString());
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using Deckle.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -141,7 +142,7 @@ public sealed partial class InstallingPage : Page
             catch (Exception ex)
             {
                 thrown = ex;
-                outcome = ProvisioningResult.Fail($"{ex.GetType().Name}: {ex.Message}");
+                outcome = ProvisioningResult.Fail($"{ExceptionTypeName.Of(ex)}: {ex.Message}");
             }
 
             _context.Results.Add(new InstallResult(
@@ -167,7 +168,7 @@ public sealed partial class InstallingPage : Page
                 long elapsed = Environment.TickCount64 - startTicks;
                 if (thrown is not null)
                     DeckleSetupSource.Log.ItemDownloadFailed(
-                        item.Id, "threw", thrown.GetType().Name, thrown.Message, elapsed);
+                        item.Id, "threw", ExceptionTypeName.Of(thrown), thrown.Message, elapsed);
                 else
                     DeckleSetupSource.Log.ItemDownloadFailed(
                         item.Id, "provisioning_failed", "", outcome.ErrorMessage ?? "", elapsed);

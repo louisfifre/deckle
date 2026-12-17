@@ -30,7 +30,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            DeckleAnytypeMcpSource.Log.GatewayFaulted(ex.GetType().Name, ex.Message, workId);
+            DeckleAnytypeMcpSource.Log.GatewayFaulted(ExceptionTypeName.Of(ex), ex.Message, workId);
             (exitCode, outcome) = (GatewayContract.ExitCodes.Faulted, "faulted");
         }
 

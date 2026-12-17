@@ -98,7 +98,7 @@ internal static class CrashSupervisor
         }
         catch (Exception ex)
         {
-            Note($"child start failed | ex_type={ex.GetType().Name} | ex_message={ex.Message} | outcome={(started ? "launcher_stops" : "runs_deckle_itself")}");
+            Note($"child start failed | ex_type={ExceptionTypeName.Of(ex)} | ex_message={ex.Message} | outcome={(started ? "launcher_stops" : "runs_deckle_itself")}");
             if (started) return true;
             Environment.SetEnvironmentVariable(CrashRelaunchPolicy.SupervisedVariable, null);
             Environment.SetEnvironmentVariable(CrashRelaunchPolicy.AfterCrashVariable, null);

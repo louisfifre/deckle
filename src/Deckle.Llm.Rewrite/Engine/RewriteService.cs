@@ -167,7 +167,7 @@ public class RewriteService : IRewriteService
             DeckleLlmSource.Log.RewriteUnavailable(
                 TranscriptCaller, profile.ProviderId, profile.Model,
                 RewriteFailureMessage.ReasonOf(ex), RewriteFailureMessage.StatusOf(ex),
-                ex.GetType().Name, ex.Message, workId);
+                ExceptionTypeName.Of(ex), ex.Message, workId);
             var failure = RewriteFailureMessage.ForException(profile, _findProvider(profile.ProviderId), ex);
             DeckleLlmSource.Log.UserFeedbackEmitted(
                 severity: 1,
@@ -232,10 +232,10 @@ public class RewriteService : IRewriteService
             int failures = CountInteractiveFailure();
             if (failures == 1)
                 DeckleLlmSource.Log.RewriteUnavailable(
-                    caller, providerId, model, reason, status, ex.GetType().Name, ex.Message, work_id: string.Empty);
+                    caller, providerId, model, reason, status, ExceptionTypeName.Of(ex), ex.Message, work_id: string.Empty);
             else
                 DeckleLlmSource.Log.RewriteAttemptFailed(
-                    caller, providerId, model, reason, status, ex.GetType().Name, ex.Message, failures);
+                    caller, providerId, model, reason, status, ExceptionTypeName.Of(ex), ex.Message, failures);
             return default;
         }
     }
