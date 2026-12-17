@@ -2,12 +2,12 @@
   "language": "en",
   "types": {
     "epic": {
-      "name": "Epic",
-      "plural": "Epics"
-    },
-    "project": {
       "name": "Project",
       "plural": "Projects"
+    },
+    "project": {
+      "name": "Subject",
+      "plural": "Subjects"
     },
     "task": {
       "name": "Task",
@@ -58,9 +58,9 @@
     "phone": "Phone",
     "website": "Website",
     "address": "Address",
-    "epic": "Linked epic(s)",
+    "epic": "Linked project(s)",
     "depends_on": "Depends on",
-    "projects": "Linked project(s)",
+    "projects": "Linked subject(s)",
     "orchestrated_by": "Orchestrated by",
     "tasks": "Linked task(s)",
     "documents": "Linked document(s)",

@@ -11,6 +11,8 @@ public sealed partial class HudMessage : UserControl
         InitializeComponent();
     }
 
+    internal Brush? TitleForeground => MessageTitle.Foreground;
+
     internal void Show(MessagePayload payload)
     {
         var entry = HudPalette.Resolve(payload.Kind);

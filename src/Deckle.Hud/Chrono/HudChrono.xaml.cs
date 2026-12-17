@@ -169,6 +169,8 @@ public sealed partial class HudChrono : UserControl
     private const string ToneRecording = "TextFillColorSecondaryBrush";
     private const string ToneStopped   = "TextFillColorTertiaryBrush";
 
+    internal Brush? DigitForeground => Min1.Foreground;
+
     private void ApplyRestTone(string brushKey)
     {
         if (ChronoRoot.Resources[brushKey] is not Brush tone) return;

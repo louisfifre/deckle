@@ -34,10 +34,12 @@ public sealed class ThemeFollowCheck
     private readonly Window _window;
     private readonly string _surface;
     private readonly DispatcherQueueTimer _settle;
+    private readonly Action _report;
 
-    public ThemeFollowCheck(Window window, string surface)
+    public ThemeFollowCheck(Window window, string surface, Action report)
     {
         _window = window;
+        _report = report;
         _surface = surface;
         _settle = window.DispatcherQueue.CreateTimer();
         _settle.Interval = SettleDelay;
@@ -59,6 +61,7 @@ public sealed class ThemeFollowCheck
 
     public ThemeFollowOutcome Run()
     {
+        _report();
         if (_window.Content is not FrameworkElement root || _window.SystemBackdrop is not ActiveMicaBackdrop backdrop)
             return ThemeFollowOutcome.Ok;
         ElementTheme expected = ThemeFollow.Expected(WindowTheme.Current, SystemTheme());
