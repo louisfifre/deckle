@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -49,7 +50,7 @@ public sealed partial class ProjectsWindow
         catch (Exception ex)
         {
             LastPageFailure = ex;
-            DeckleProjectsSource.Log.ProjectsPageFailed(kind, ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed(kind, ExceptionTypeName.Of(ex));
             PageHost.Content = FailureMessage();
         }
 

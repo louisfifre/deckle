@@ -35,7 +35,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtCrashAppDomainDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "error={0} | message={1}")]
+           Message = "ex_type={0} | ex_message={1}")]
     public void CrashAppDomainDetail(string ex_type, string ex_message)
     {
         if (IsEnabled()) WriteEvent(EvtCrashAppDomainDetail, ex_type, ex_message);
@@ -53,7 +53,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtCrashStackTrace,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "stack={0}")]
+           Message = "stack_trace={0}")]
     public void CrashStackTrace(string stack_trace)
     {
         if (IsEnabled()) WriteEvent(EvtCrashStackTrace, stack_trace);

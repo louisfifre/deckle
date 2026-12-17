@@ -1,6 +1,7 @@
 using System.Diagnostics.Tracing;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Deckle.Diagnostics;
 
 namespace Deckle.TestSupport;
 
@@ -64,10 +65,40 @@ public static partial class TemplateDoctrine
                     failures.Add($"stale: {key} now follows the doctrine, remove it from the list");
                 }
 
+                ParameterInfo[] parameters = method.GetParameters();
+                foreach (Match pair in LabelPair().Matches(attribute.Message ?? ""))
+                {
+                    int index = int.Parse(pair.Groups[2].Value);
+                    string label = pair.Groups[1].Value;
+                    if (index < parameters.Length && parameters[index].Name != label)
+                        failures.Add($"label: {key} label '{label}' shows parameter {index} '{parameters[index].Name}'");
+                }
+
                 string? widened = WidenedBinding(method);
                 if (widened is not null)
                     failures.Add($"binding: {key} {widened}");
+
+                if (attribute.Keywords == 0)
+                    failures.Add($"keywords: {key} has no Keywords");
+
+                bool milestone = (attribute.Tags & ObservationTags.Milestone) != 0;
+                if (milestone && attribute.Level == EventLevel.Verbose)
+                    failures.Add($"level: {key} is a Milestone at Verbose");
+                if (method.Name.EndsWith("Detail", StringComparison.Ordinal) && attribute.Level != EventLevel.Verbose)
+                    failures.Add($"level: {key} is a Detail at {attribute.Level}, not Verbose");
+
+                if ((attribute.Tags & ObservationTags.Dataset) == 0)
+                {
+                    foreach (ParameterInfo parameter in parameters.Where(p => p.ParameterType == typeof(string)))
+                    {
+                        string? token = PayloadExclusion.Excluded(parameter.Name ?? "");
+                        if (token is not null)
+                            failures.Add($"excluded: {key} parameter '{parameter.Name}' matches '{token}'");
+                    }
+                }
             }
+
+            failures.AddRange(IdViolations(sourceType));
         }
 
         foreach (string key in knownBreaches.Keys)
@@ -77,6 +108,28 @@ public static partial class TemplateDoctrine
         }
 
         return failures;
+    }
+
+    private static IEnumerable<string> IdViolations(Type sourceType)
+    {
+        var ids = sourceType
+            .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Select(m => (m.Name, Attribute: m.GetCustomAttribute<EventAttribute>()))
+            .Where(e => e.Attribute is not null)
+            .Select(e => (e.Name, e.Attribute!.EventId))
+            .ToList();
+
+        foreach (var group in ids.GroupBy(e => e.EventId).Where(g => g.Count() > 1))
+            yield return $"id: {sourceType.Name} events {string.Join(", ", group.Select(e => e.Name))} share id {group.Key}";
+
+        var used = ids.Select(e => e.EventId).ToHashSet();
+        foreach (FieldInfo field in sourceType.GetFields(
+                     BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+        {
+            if (field.IsLiteral && field.FieldType == typeof(int) && field.Name.StartsWith("Evt", StringComparison.Ordinal)
+                && !used.Contains((int)field.GetRawConstantValue()!))
+                yield return $"dead id: {sourceType.Name}.{field.Name} = {field.GetRawConstantValue()} is the id of no event";
+        }
     }
 
     public static string? WidenedBinding(MethodInfo method)
@@ -126,6 +179,9 @@ public static partial class TemplateDoctrine
 
     private static bool IsPairs(string text)
         => text.Split(" | ").All(pair => Pair().IsMatch(pair));
+
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])([a-z][a-z0-9_]*)=[^\s|{]*\{(\d+)")]
+    private static partial Regex LabelPair();
 
     [GeneratedRegex(@"\{\d+")]
     private static partial Regex Placeholder();

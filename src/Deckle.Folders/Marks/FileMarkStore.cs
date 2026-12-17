@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -109,7 +110,7 @@ public sealed class FileMarkStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            DeckleFoldersSource.Log.PhotoMarksLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoMarksLoadFailed(ExceptionTypeName.Of(ex));
             LoadDamaged = true;
             _marks.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -133,7 +134,7 @@ public sealed class FileMarkStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.PhotoMarksSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoMarksSaveFailed(ExceptionTypeName.Of(ex));
             SetSaveFailed(true);
         }
     }

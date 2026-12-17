@@ -62,9 +62,9 @@ public sealed class TakeStartCheckTests
         Assert.Equal(throwInsteadOfBadResult ? "exception" : "bad_result", Field(failed, "reason"));
         Assert.Equal(throwInsteadOfBadResult ? "InvalidOperationException" : "", Field(failed, "ex_type"));
         Assert.Equal(throwInsteadOfBadResult ? "0" : "-1", Field(failed, "result_code"));
-        Assert.True(long.Parse(Field(failed, "total_phys_mb")) > 0);
-        Assert.True(long.Parse(Field(failed, "avail_phys_mb")) > 0);
-        Assert.True(long.Parse(Field(failed, "commit_limit_mb")) > 0);
+        Assert.True(long.Parse(Field(failed, "total_phys_bytes")) > 0);
+        Assert.True(long.Parse(Field(failed, "avail_phys_bytes")) > 0);
+        Assert.True(long.Parse(Field(failed, "commit_limit_bytes")) > 0);
         Assert.Single(Named(listener, nameof(DeckleWhispSource.WarmupComplete)));
         Assert.Empty(Named(listener, nameof(DeckleWhispSource.WarmupFailed)));
 

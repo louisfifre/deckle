@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using Deckle.Audio.Internal;
+using Deckle.Diagnostics;
 
 namespace Deckle.Audio;
 
@@ -23,7 +24,7 @@ public sealed class AudioFileDecoder
         }
         catch (System.Exception ex)
         {
-            DeckleAudioSource.Log.AudioFileDecodeCrashed(ex.GetType().Name, ex.Message, sw.ElapsedMilliseconds);
+            DeckleAudioSource.Log.AudioFileDecodeCrashed(ExceptionTypeName.Of(ex), ex.Message, sw.ElapsedMilliseconds);
             throw;
         }
     }

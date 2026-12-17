@@ -1,4 +1,5 @@
 using System;
+using Deckle.Diagnostics;
 
 namespace Deckle.Notifications;
 
@@ -14,7 +15,7 @@ public sealed class ToastWithdrawIncident
         {
             if (_failing) return;
             _failing = true;
-            DeckleNotificationsSource.Log.ToastWithdrawFailed(ex.GetType().Name, ex.Message);
+            DeckleNotificationsSource.Log.ToastWithdrawFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

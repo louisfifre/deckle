@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Deckle.Diagnostics;
 
 namespace Deckle.Vision;
 
@@ -65,7 +66,7 @@ internal static partial class ScreenCaptureInterop
             }
             catch (Exception ex)
             {
-                DeckleVisionSource.Log.HdrDetectionFailed(ex.HResult, ex.GetType().Name, ex.Message);
+                DeckleVisionSource.Log.HdrDetectionFailed(ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
                 return fallback;
             }
 

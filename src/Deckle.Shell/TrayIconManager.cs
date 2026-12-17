@@ -27,7 +27,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly object _statusGate = new();
     private readonly string _tip;
     private bool   _isRecording;
-    private bool   _isRewriting;
+    private int    _runningRewrites;
     private bool   _hasIncident;
 
     public TrayIconManager() : this(Loc.Get("Tray_Tooltip")) { }
@@ -76,7 +76,7 @@ public sealed class TrayIconManager : IDisposable
          : MarkState.Rest;
 
     private IntPtr CurrentIcon()
-        => _icons[IconIndex(MarkFor(_isRecording, _isRewriting), _hasIncident)].Icon;
+        => _icons[IconIndex(MarkFor(_isRecording, _runningRewrites > 0), _hasIncident)].Icon;
 
     private void CreateOwnerWindow()
     {
@@ -221,14 +221,24 @@ public sealed class TrayIconManager : IDisposable
         }
     }
 
-    public void SetRewritingIndicator(bool shown)
+    public void RewriteBegan() => CountRewrites(+1);
+
+    public void RewriteEnded() => CountRewrites(-1);
+
+    private void CountRewrites(int delta)
     {
         lock (_statusGate)
         {
-            if (_isRewriting == shown) return;
-            _isRewriting = shown;
+            bool shown = _runningRewrites > 0;
+            _runningRewrites = Math.Max(0, _runningRewrites + delta);
+            if (shown == _runningRewrites > 0) return;
             _registration?.Update(_tip, CurrentIcon());
         }
+    }
+
+    internal MarkState Mark
+    {
+        get { lock (_statusGate) return MarkFor(_isRecording, _runningRewrites > 0); }
     }
 
     public void SetIncidentIndicator(bool shown)

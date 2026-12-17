@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Taskbar;
 
@@ -87,7 +88,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            DeckleShellTaskbarSource.Log.TaskbarCustomizerFailed(trigger, exception.GetType().Name);
+            DeckleShellTaskbarSource.Log.TaskbarCustomizerFailed(trigger, ExceptionTypeName.Of(exception));
         }
         finally
         {
@@ -175,7 +176,7 @@ public sealed class TaskbarCustomizer : IAsyncDisposable
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             DeckleShellTaskbarSource.Log.NativeEngineUnavailable(
-                $"{process.Target.Kind}:{exception.GetType().Name}", exception.HResult);
+                $"{process.Target.Kind}:{ExceptionTypeName.Of(exception)}", 0, exception.HResult);
             process.Engine = null;
             process.Unavailable = true;
             if (created is not null) _ = created.DisposeAsync().AsTask();

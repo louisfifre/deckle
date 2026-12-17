@@ -29,11 +29,11 @@ public sealed class DeckleMailHubSource : DeckleEventSource
     [Event(EvtNavigationFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "Opening a page of the Mail window failed\npage={0} | error={1}")]
-    public void NavigationFailed(string page, string error)
+           Message = "Opening a page of the Mail window failed\npage={0} | ex_type={1} | ex_message={2}")]
+    public void NavigationFailed(string page, string ex_type, string ex_message)
     {
         if (IsEnabled(EventLevel.Error, (EventKeywords)Keywords.Lifecycle))
-            WriteEvent(EvtNavigationFailed, page, error);
+            WriteEvent(EvtNavigationFailed, page, ex_type, ex_message);
     }
 
     [Event(EvtPageShown,

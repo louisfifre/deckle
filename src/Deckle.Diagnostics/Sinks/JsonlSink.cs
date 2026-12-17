@@ -58,7 +58,7 @@ public sealed class JsonlSink : IFlushableLogSink
             flush: FlushOnWorker,
             close: CloseOnWorker,
             onFault: ex => DeckleDiagnosticsSource.Log.SinkFaulted(
-                sinkName, ex.GetType().Name, ex.Message),
+                sinkName, ExceptionTypeName.Of(ex), ex.Message),
             onRecovered: failures => DeckleDiagnosticsSource.Log.SinkRecovered(
                 sinkName, failures),
             dropWhenFull: true,
@@ -152,7 +152,7 @@ public sealed class JsonlSink : IFlushableLogSink
 
         string fileName = Path.GetFileName(_filePath);
         OffWorkerReport.Run(onWorker, () => DeckleDiagnosticsSource.Log.RotationFailed(
-            fileName, step, error.GetType().Name, error.Message));
+            fileName, step, ExceptionTypeName.Of(error), error.Message));
     }
 
     private void ReportMaintenanceRecovered(bool onWorker)

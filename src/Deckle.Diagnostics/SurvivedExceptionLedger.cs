@@ -32,7 +32,7 @@ public sealed class SurvivedExceptionLedger
         ArgumentException.ThrowIfNullOrEmpty(origin);
         ArgumentNullException.ThrowIfNull(exception);
 
-        string type = exception.GetType().Name;
+        string type = ExceptionTypeName.Of(exception);
         string site = SiteOf(exception);
         int occurrences = _occurrences.AddOrUpdate(
             origin + "|" + type + "|" + site,

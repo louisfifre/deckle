@@ -1,6 +1,7 @@
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 using System.Diagnostics;
 using Deckle.Contributions;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Core;
 using Deckle.Projects;
@@ -70,7 +71,7 @@ internal static partial class ProjectsSelfCheck
             catch (Exception ex)
             {
                 report.Surfaces.Add(new SelfCheckSurface("projects", state, null, false, stateClock.ElapsedMilliseconds, null, 0, 0,
-                    "window-capture", Error: $"{ex.GetType().Name}: {ex.Message}"));
+                    "window-capture", Error: $"{ExceptionTypeName.Of(ex)}: {ex.Message}"));
                 report.Save(outputFolder);
                 return;
             }

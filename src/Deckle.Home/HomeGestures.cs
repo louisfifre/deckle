@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 
 namespace Deckle.Home;
 
@@ -359,7 +360,7 @@ public sealed partial class HomeGestures
     {
         DeckleHomeSource.Log.GesturePartiallyApplied(
             partial.Gesture, partial.Applied.Count, partial.NotApplied.Count,
-            partial.InnerException?.GetType().Name ?? "");
+            ExceptionTypeName.Of(partial.InnerException));
         return partial;
     }
 

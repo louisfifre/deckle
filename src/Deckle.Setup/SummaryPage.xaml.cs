@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -99,7 +100,7 @@ public sealed partial class SummaryPage : Page
         catch (Exception ex)
         {
             DeckleSetupSource.Log.BestEffortFailedDetail(
-                "open_diagnostics", AppPaths.DiagnosticsDirectory, ex.GetType().Name, ex.Message);
+                "open_diagnostics", AppPaths.DiagnosticsDirectory, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

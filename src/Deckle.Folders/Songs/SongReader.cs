@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Folders;
 
 public static class SongReader
@@ -16,7 +18,7 @@ public static class SongReader
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.SongReadFailed(Path.GetExtension(path).ToLowerInvariant(), ex.GetType().Name);
+            DeckleFoldersSource.Log.SongReadFailed(Path.GetExtension(path).ToLowerInvariant(), ExceptionTypeName.Of(ex));
             return SongTags.None;
         }
     }

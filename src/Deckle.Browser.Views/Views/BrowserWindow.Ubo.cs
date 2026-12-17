@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
@@ -21,7 +22,7 @@ public sealed partial class BrowserWindow
             try { done.TrySetResult(await ConvertOnUiThreadAsync(folder)); }
             catch (Exception ex)
             {
-                DeckleBrowserViewsSource.Log.UboResourcesFailed("convert", ex.GetType().Name);
+                DeckleBrowserViewsSource.Log.UboResourcesFailed("convert", ExceptionTypeName.Of(ex));
                 done.TrySetResult(null);
             }
         });

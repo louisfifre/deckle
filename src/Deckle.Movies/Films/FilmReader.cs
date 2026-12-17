@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Movies;
 
@@ -16,7 +17,7 @@ public static class FilmReader
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
             if (Interlocked.Exchange(ref _coreMissingLogged, 1) == 0)
-                DeckleMoviesSource.Log.PlaybackCoreMissing(ex.GetType().Name);
+                DeckleMoviesSource.Log.PlaybackCoreMissing(ExceptionTypeName.Of(ex));
             return Fail(FilmReadFailureKind.CoreMissing, "The playback core is not available.");
         }
 

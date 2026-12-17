@@ -113,6 +113,7 @@ public sealed partial class AmbientPage : Page
     {
         ViewModel.Load();
         ResyncFromSettings();
+        RebuildProfiles();
         SyncHueBridgeUi();
         _ = LoadStoredHueGroupAsync();
 
@@ -199,6 +200,7 @@ public sealed partial class AmbientPage : Page
             {
                 ViewModel.Load();
                 ResyncFromSettings();
+                SyncProfiles();
             },
             rejectSource: "AMBIENT", rejectWhat: "settings reload");
     }
@@ -207,6 +209,8 @@ public sealed partial class AmbientPage : Page
     {
         if (e.PropertyName == nameof(AmbientViewModel.CanReset))
             Header.IsResetAllEnabled = ViewModel.CanReset;
+        else
+            SyncSelectedProfile();
     }
 
     private void ResetAll_Click(object sender, RoutedEventArgs e)

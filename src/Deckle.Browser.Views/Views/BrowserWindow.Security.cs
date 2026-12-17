@@ -381,7 +381,7 @@ public sealed partial class BrowserWindow
         try { _permissions.Save(PermissionsPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

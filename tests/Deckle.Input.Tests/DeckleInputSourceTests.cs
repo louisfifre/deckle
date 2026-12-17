@@ -23,7 +23,7 @@ public class DeckleInputSourceTests : IDisposable
     }
 
     [Fact]
-    public void KeyboardHostStartFailureCarriesItsCauseInOneLogWarning()
+    public void KeyboardHostStartFailureCarriesItsCauseInOneLogError()
     {
         using var listener = new TestEventListener("Deckle-Input");
 
@@ -31,7 +31,7 @@ public class DeckleInputSourceTests : IDisposable
 
         var warning = Assert.Single(listener.Events);
         Assert.Equal(DeckleInputSource.EvtKeyboardHostStartFailed, warning.EventId);
-        Assert.Equal(EventLevel.Warning, warning.Level);
+        Assert.Equal(EventLevel.Error, warning.Level);
         Assert.True(warning.HasKeyword(Keywords.Lifecycle));
         Assert.Equal(ObservationTags.Milestone, warning.Tags & ObservationTags.Milestone);
         Assert.Equal("Win32Exception", warning.Payload?[0]);

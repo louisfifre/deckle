@@ -54,7 +54,7 @@ public partial class App
             }
             catch (Exception ex)
             {
-                DeckleAppSource.Log.ModuleFailed(module, ex.GetType().Name, ex.Message);
+                DeckleAppSource.Log.ModuleFailed(module, ExceptionTypeName.Of(ex), ex.Message);
                 throw;
             }
             DeckleAppSource.Log.ModuleStarted(module);
@@ -71,7 +71,7 @@ public partial class App
             }
             catch (Exception ex)
             {
-                DeckleAppSource.Log.ModuleFailed(module, ex.GetType().Name, ex.Message);
+                DeckleAppSource.Log.ModuleFailed(module, ExceptionTypeName.Of(ex), ex.Message);
                 throw;
             }
             if (!started)

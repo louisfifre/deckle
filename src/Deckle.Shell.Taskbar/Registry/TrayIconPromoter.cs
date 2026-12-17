@@ -1,4 +1,5 @@
 using System.Security;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Taskbar;
 
@@ -101,12 +102,12 @@ public sealed class TrayIconPromoter : IDisposable
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
         {
-            PassFailed(trigger, ex.GetType().Name);
+            PassFailed(trigger, ExceptionTypeName.Of(ex));
             return TrayOutcome.PermissionDenied;
         }
         catch (IOException ex)
         {
-            PassFailed(trigger, ex.GetType().Name);
+            PassFailed(trigger, ExceptionTypeName.Of(ex));
             return TrayOutcome.Failed;
         }
     }
@@ -151,12 +152,12 @@ public sealed class TrayIconPromoter : IDisposable
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
         {
-            PassFailed("restore", ex.GetType().Name);
+            PassFailed("restore", ExceptionTypeName.Of(ex));
             return TrayOutcome.PermissionDenied;
         }
         catch (IOException ex)
         {
-            PassFailed("restore", ex.GetType().Name);
+            PassFailed("restore", ExceptionTypeName.Of(ex));
             return TrayOutcome.Failed;
         }
     }
@@ -189,12 +190,12 @@ public sealed class TrayIconPromoter : IDisposable
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
             {
-                PassFailed("watcher", ex.GetType().Name);
+                PassFailed("watcher", ExceptionTypeName.Of(ex));
                 outcome = TrayOutcome.PermissionDenied;
             }
             catch (Exception ex)
             {
-                PassFailed("watcher", ex.GetType().Name);
+                PassFailed("watcher", ExceptionTypeName.Of(ex));
                 outcome = TrayOutcome.Failed;
             }
         }

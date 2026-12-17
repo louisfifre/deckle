@@ -1,4 +1,5 @@
 using Deckle.Contributions;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Deckle.Mail.Hub;
 using Deckle.Vision;
@@ -78,7 +79,7 @@ internal static class MailSelfCheck
                     }
                     catch (Exception ex)
                     {
-                        surface = surface with { Error = $"{ex.GetType().Name}: {ex.Message}" };
+                        surface = surface with { Error = $"{ExceptionTypeName.Of(ex)}: {ex.Message}" };
                     }
                 }
                 report.Surfaces.Add(surface);

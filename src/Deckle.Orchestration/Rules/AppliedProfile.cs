@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
 public sealed class AppliedProfile
@@ -45,7 +47,7 @@ public sealed class AppliedProfile
             catch (Exception ex)
             {
                 DeckleOrchestrationSource.Log.RuleRestoreFailed(
-                    entryId, restore.Effect, ex.GetType().Name, ex.Message);
+                    entryId, restore.Effect, ExceptionTypeName.Of(ex), ex.Message);
             }
         }
         return succeeded;

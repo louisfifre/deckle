@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Audio;
 
 // ── MicrophoneLevelFeed ───────────────────────────────────────────────────────
@@ -149,7 +151,7 @@ public sealed class MicrophoneLevelFeed
         catch (Exception ex)
         {
             // The type only: the message can quote a device's name.
-            failure = new MicrophoneLevelFeedFailure(MicrophoneProblem.Faulted, 0, ex.GetType().Name);
+            failure = new MicrophoneLevelFeedFailure(MicrophoneProblem.Faulted, 0, ExceptionTypeName.Of(ex));
         }
 
         Finish(run, failure);

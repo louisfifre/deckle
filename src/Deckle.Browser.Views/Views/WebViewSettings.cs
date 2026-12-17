@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 
 namespace Deckle.Browser.Views;
@@ -34,7 +35,7 @@ internal static class WebViewSettings
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException
                                        or NotImplementedException or ArgumentException)
         {
-            DeckleBrowserViewsSource.Log.TrackingPreventionFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.TrackingPreventionFailed(ExceptionTypeName.Of(ex));
             return false;
         }
     }

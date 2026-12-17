@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Input;
 
 namespace Deckle.Input.PrecisionScroll;
@@ -100,7 +101,7 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
             }
             _injector = null;
             DecklePrecisionScrollSource.Log.Unavailable(
-                "thread_start_failed", 0, ex.GetType().Name, ex.Message);
+                "thread_start_failed", 0, ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
 
@@ -192,7 +193,7 @@ public sealed class PrecisionScrollEngine : IWheelInterceptor, IPrecisionScrollE
             Volatile.Write(ref _runRequested, 0);
             _stopReason = "worker_faulted";
             _inputHost.SetWheelInterceptor(null);
-            DecklePrecisionScrollSource.Log.WorkerFaulted(ex.GetType().Name, ex.Message);
+            DecklePrecisionScrollSource.Log.WorkerFaulted(ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Deckle.Anytype;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -104,7 +105,7 @@ public sealed class ManagementGestures(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return new BacklinkCount(
-                null, ex.GetType().Name,
+                null, ExceptionTypeName.Of(ex),
                 ex is AnytypeV2Exception v2
                     ? ApiFailureIncidents.BoundedCode(v2.Code)
                     : DeleteRefusalCauses.SearchFailed);

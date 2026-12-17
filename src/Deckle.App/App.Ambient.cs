@@ -1,4 +1,5 @@
 using Deckle.App;
+using Deckle.Diagnostics;
 using Deckle.Lighting.Ambient;
 
 namespace Deckle.App;
@@ -57,7 +58,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.AmbientStartFailed(ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.AmbientStartFailed(ExceptionTypeName.Of(ex), ex.Message);
             _ambientStartedWith = null;
         }
     }

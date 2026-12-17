@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Deckle.Core;
 using Deckle.Autocorrect;
+using Deckle.Diagnostics;
 using Deckle.Input;
 using Deckle.Notifications;
 
@@ -107,7 +108,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.AutocorrectFailed("build", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.AutocorrectFailed("build", ExceptionTypeName.Of(ex), ex.Message);
             try
             {
                 engine?.Dispose();
@@ -133,7 +134,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.AutocorrectEnrollmentPromptFailed(ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.AutocorrectEnrollmentPromptFailed(ExceptionTypeName.Of(ex), ex.Message);
             return;
         }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Setup;
 
@@ -42,7 +43,7 @@ internal static class UpdatePredecessor
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            DeckleSetupSource.Log.PredecessorWaitFailed(id, ex.GetType().Name, ex.HResult);
+            DeckleSetupSource.Log.PredecessorWaitFailed(id, ExceptionTypeName.Of(ex), ex.HResult);
         }
     }
 

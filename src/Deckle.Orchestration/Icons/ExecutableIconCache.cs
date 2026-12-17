@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Deckle.Diagnostics;
 
 namespace Deckle.Orchestration;
 
@@ -36,7 +37,7 @@ public sealed class ExecutableIconCache
         {
             _failed[path] = 0;
             DeckleOrchestrationSource.Log.IconReadFailed(
-                Path.GetFileName(path), ex.GetType().Name, ex.HResult);
+                Path.GetFileName(path), ExceptionTypeName.Of(ex), ex.HResult);
             return null;
         }
     }

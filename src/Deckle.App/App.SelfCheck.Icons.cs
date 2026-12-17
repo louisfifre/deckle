@@ -1,4 +1,5 @@
 using Deckle.App.SelfCheck;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using WinRT.Interop;
 
@@ -46,7 +47,7 @@ public partial class App
         catch (Exception ex)
         {
             return new SelfCheckSurface("icons", page, label, true, 0, null, Technique: "icon",
-                Error: $"{ex.GetType().Name}: {ex.Message}");
+                Error: $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
         }
         finally
         {

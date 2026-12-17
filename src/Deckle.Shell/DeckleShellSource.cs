@@ -173,10 +173,10 @@ public sealed class DeckleShellSource : DeckleEventSource
     [Event(EvtTrayIconReaddAttempt,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "attempt={0}/{1} | outcome={2} | error={3}")]
-    public void TrayIconReaddAttempt(int attempt, int max_attempts, string outcome, int error)
+           Message = "attempt={0}/{1} | outcome={2} | win32_error={3}")]
+    public void TrayIconReaddAttempt(int attempt, int max_attempts, string outcome, int win32_error)
     {
-        if (IsEnabled()) WriteEvent(EvtTrayIconReaddAttempt, attempt, max_attempts, outcome, error);
+        if (IsEnabled()) WriteEvent(EvtTrayIconReaddAttempt, attempt, max_attempts, outcome, win32_error);
     }
 
     [Event(EvtTrayIconRestored,

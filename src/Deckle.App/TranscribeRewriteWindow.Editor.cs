@@ -55,7 +55,7 @@ public sealed partial class TranscribeRewriteWindow
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "transcribe-rewrite", "paste", "exception", ex.GetType().Name, ex.Message);
+                "transcribe-rewrite", "paste", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

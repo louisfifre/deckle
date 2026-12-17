@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
 public static class ProfileTransaction
@@ -23,7 +25,7 @@ public static class ProfileTransaction
             {
                 AppliedProfile.RunInReverse(entry.Id, restores);
                 DeckleOrchestrationSource.Log.RuleApplyFailed(
-                    entry.Id, effect.Name, ex.GetType().Name, ex.Message);
+                    entry.Id, effect.Name, ExceptionTypeName.Of(ex), ex.Message);
                 return AppliedProfile.Empty(entry.Id);
             }
         }

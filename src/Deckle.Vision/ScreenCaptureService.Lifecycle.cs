@@ -101,7 +101,7 @@ public sealed partial class ScreenCaptureService
             catch (Exception ex)
             {
                 DeckleVisionSource.Log.CaptureStartFailed(
-                    stage, ex.HResult, ex.GetType().Name, ex.Message);
+                    stage, ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
 
                 DisposeInternals();
                 throw;
@@ -149,7 +149,7 @@ public sealed partial class ScreenCaptureService
         try { cts?.Cancel(); }
         catch (Exception ex)
         {
-            DeckleVisionSource.Log.CaptureCleanupFailed("cancel_loop", ex.GetType().Name, ex.Message);
+            DeckleVisionSource.Log.CaptureCleanupFailed("cancel_loop", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         long waitStartTicks = Stopwatch.GetTimestamp();
@@ -178,13 +178,13 @@ public sealed partial class ScreenCaptureService
         }
         catch (Exception ex)
         {
-            DeckleVisionSource.Log.CaptureLoopWaitFailed(ex.GetType().Name, ex.Message);
+            DeckleVisionSource.Log.CaptureLoopWaitFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
 
         try { cts?.Dispose(); }
         catch (Exception ex)
         {
-            DeckleVisionSource.Log.CaptureCleanupFailed("dispose_cts", ex.GetType().Name, ex.Message);
+            DeckleVisionSource.Log.CaptureCleanupFailed("dispose_cts", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         lock (_lock)

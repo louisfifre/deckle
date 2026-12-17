@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Taskbar;
 
@@ -71,7 +72,7 @@ internal sealed class TaskbarPipeServer : IAsyncDisposable
                 if (!failing)
                 {
                     failing = true;
-                    DeckleShellTaskbarSource.Log.TaskbarPipeServerFailed(exception.GetType().Name, (int)retry.TotalSeconds);
+                    DeckleShellTaskbarSource.Log.TaskbarPipeServerFailed(ExceptionTypeName.Of(exception), (int)retry.TotalSeconds);
                 }
                 try { await Task.Delay(retry, cancellation).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
@@ -107,7 +108,7 @@ internal sealed class TaskbarPipeServer : IAsyncDisposable
                     {
                         if (handlerFailing) continue;
                         handlerFailing = true;
-                        DeckleShellTaskbarSource.Log.TaskbarPipeLineFailed(exception.GetType().Name);
+                        DeckleShellTaskbarSource.Log.TaskbarPipeLineFailed(ExceptionTypeName.Of(exception));
                     }
                 }
             }

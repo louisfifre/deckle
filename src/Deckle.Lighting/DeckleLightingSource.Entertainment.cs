@@ -47,7 +47,7 @@ public sealed partial class DeckleLightingSource
     [Event(EvtEntertainmentArea,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "id={0} | name={1} | lights={2}")]
+           Message = "id={0} | name={1} | lights_count={2}")]
     public void EntertainmentArea(string id, string name, int lights_count)
     {
         if (!IsHueDetailEnabled(Keywords.Pipeline)) return;

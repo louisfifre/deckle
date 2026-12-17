@@ -61,7 +61,7 @@ internal sealed class HomeRuntimeProvider(AnytypeApiClient api, string spaceId)
             HttpRequestException => ("transport", 0),
             _ => ("exception", 0),
         };
-        string exType = ex.GetType().Name;
+        string exType = ExceptionTypeName.Of(ex);
 
         if (_failures++ == 0)
         {

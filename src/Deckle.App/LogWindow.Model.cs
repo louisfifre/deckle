@@ -191,7 +191,7 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "log", "scroll_to_bottom", "exception", ex.GetType().Name, ex.Message);
+                "log", "scroll_to_bottom", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

@@ -33,10 +33,40 @@ public sealed partial class DeckleAmbientSource
         WriteEvent(EvtTuningChanged, setting, value);
     }
 
+    [Event(EvtTuningProfileSaved,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "profiles_count={0}")]
+    public void TuningProfileSaved(int profiles_count)
+    {
+        if (!IsAmbientDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtTuningProfileSaved, profiles_count);
+    }
+
+    [Event(EvtTuningProfileApplied,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "profiles_count={0}")]
+    public void TuningProfileApplied(int profiles_count)
+    {
+        if (!IsAmbientDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtTuningProfileApplied, profiles_count);
+    }
+
+    [Event(EvtTuningProfileDeleted,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "profiles_count={0}")]
+    public void TuningProfileDeleted(int profiles_count)
+    {
+        if (!IsAmbientDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtTuningProfileDeleted, profiles_count);
+    }
+
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Ambient settings store reported a problem\ndetail={0}")]
+           Message = "The Ambient settings store reported a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -45,7 +75,7 @@ public sealed partial class DeckleAmbientSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Ambient settings store failed\ndetail={0}")]
+           Message = "The Ambient settings store failed\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

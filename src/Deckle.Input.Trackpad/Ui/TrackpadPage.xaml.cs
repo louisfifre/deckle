@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -98,7 +99,7 @@ public sealed partial class TrackpadPage : Page
         }
         catch (Exception ex)
         {
-            DeckleTrackpadSource.Log.ActFailed("gestures", ex.GetType().Name, ex.Message);
+            DeckleTrackpadSource.Log.ActFailed("gestures", ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -112,7 +113,7 @@ public sealed partial class TrackpadPage : Page
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureStateUnreadable(
-                "are_neutralized", ex.GetType().Name, ex.Message);
+                "are_neutralized", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -123,7 +124,7 @@ public sealed partial class TrackpadPage : Page
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureStateUnreadable(
-                "has_backup", ex.GetType().Name, ex.Message);
+                "has_backup", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

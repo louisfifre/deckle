@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 using Deckle.Core;
 
@@ -67,7 +68,7 @@ public static class WindowsGestureNeutralizer
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureWriteFailed(
-                "neutralize", "write_threw", ex.GetType().Name, ex.Message);
+                "neutralize", "write_threw", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -113,7 +114,7 @@ public static class WindowsGestureNeutralizer
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureWriteFailed(
-                "restore", "write_threw", ex.GetType().Name, ex.Message);
+                "restore", "write_threw", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -135,7 +136,7 @@ public static class WindowsGestureNeutralizer
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureStateUnreadable(
-                "are_neutralized", ex.GetType().Name, ex.Message);
+                "are_neutralized", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -149,7 +150,7 @@ public static class WindowsGestureNeutralizer
         catch (Exception ex)
         {
             DeckleTrackpadSource.Log.GestureStateUnreadable(
-                "has_backup", ex.GetType().Name, ex.Message);
+                "has_backup", ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

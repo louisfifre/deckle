@@ -26,7 +26,7 @@ public sealed partial class BrowserWindow
         try { BrowserSettingsStore.Save(_settings, SettingsPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 
@@ -68,7 +68,7 @@ public sealed partial class BrowserWindow
         try { SearchEnginesStore.Save(_engines, EnginesPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleBrowserViewsSource.Log.SessionSaveFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.SessionSaveFailed(ExceptionTypeName.Of(ex));
         }
     }
 

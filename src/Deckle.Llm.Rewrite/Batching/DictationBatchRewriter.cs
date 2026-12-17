@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Linq;
+using Deckle.Diagnostics;
 using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
@@ -114,7 +115,7 @@ public sealed class DictationBatchRewriter
             catch (Exception ex)
             {
                 DeckleLlmSource.Log.BatchRewriteFellBack(
-                    request.Block.Index, "task_faulted", ex.GetType().Name, ex.Message);
+                    request.Block.Index, "task_faulted", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
 
@@ -206,7 +207,7 @@ public sealed class DictationBatchRewriter
                           : result.Text is null ? "no_result"
                           : "blank";
             DeckleLlmSource.Log.BatchRewriteFellBack(
-                batch.Index, reason, thrown?.GetType().Name ?? "", thrown?.Message ?? "");
+                batch.Index, reason, ExceptionTypeName.Of(thrown), thrown?.Message ?? "");
         }
         else
         {

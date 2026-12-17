@@ -117,7 +117,7 @@ public sealed partial class LogWindow : Window, ILogWindowSink
         catch (Exception ex)
         {
             DeckleWindowingSource.Log.WindowOperationFailed(
-                "log", "save", "exception", ex.GetType().Name, ex.Message);
+                "log", "save", "exception", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

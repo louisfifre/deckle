@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
@@ -133,7 +134,7 @@ public static class PhotoRenamer
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.PhotoRenameFailed("disk", ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoRenameFailed("disk", ExceptionTypeName.Of(ex));
             while (done.TryPop(out var step))
             {
                 try { File.Move(step.To, step.From); } catch (IOException) { } catch (UnauthorizedAccessException) { }

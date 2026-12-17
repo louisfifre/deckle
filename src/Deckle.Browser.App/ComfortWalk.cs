@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Deckle.Browser;
 using Deckle.Browser.Views;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using Windows.Media.Control;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
@@ -198,7 +199,7 @@ internal static class ComfortWalk
             catch (Exception ex)
             {
                 step.Clock.Stop();
-                outcome = $"FAIL ({ex.GetType().Name}: {ex.Message})";
+                outcome = $"FAIL ({ExceptionTypeName.Of(ex)}: {ex.Message})";
                 context.Measures.GestureFailures.Add(name);
                 failures.Add($"gesture {name}: {ex.Message}");
             }
@@ -1175,7 +1176,7 @@ internal static class ComfortWalk
         }
         catch (Exception ex)
         {
-            await note($"media sessions of Windows: could not be asked ({ex.GetType().Name})");
+            await note($"media sessions of Windows: could not be asked ({ExceptionTypeName.Of(ex)})");
         }
     }
 }

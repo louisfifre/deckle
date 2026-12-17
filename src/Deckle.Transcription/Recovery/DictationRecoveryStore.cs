@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
@@ -47,9 +48,9 @@ public sealed class DictationRecoveryStore(string filePath)
             catch (Exception ex)
             {
                 if (_writeFailures++ == 0)
-                    DeckleWhispSource.Log.DictationRecoveryWriteFailed(ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.DictationRecoveryWriteFailed(ExceptionTypeName.Of(ex), ex.Message);
                 else
-                    DeckleWhispSource.Log.DictationRecoveryWriteRetryFailed(ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.DictationRecoveryWriteRetryFailed(ExceptionTypeName.Of(ex), ex.Message);
                 TryDeleteQuietly(tmp);
                 return false;
             }
@@ -73,7 +74,7 @@ public sealed class DictationRecoveryStore(string filePath)
             }
             catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
             {
-                DeckleWhispSource.Log.DictationRecoveryReadFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.DictationRecoveryReadFailed(ExceptionTypeName.Of(ex), ex.Message);
                 return DictationRecoveryReadStatus.Unreadable;
             }
         }
@@ -90,7 +91,7 @@ public sealed class DictationRecoveryStore(string filePath)
             }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.DictationRecoveryDeleteFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.DictationRecoveryDeleteFailed(ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
         }
@@ -101,7 +102,7 @@ public sealed class DictationRecoveryStore(string filePath)
         try { File.Delete(path); }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.TeardownExceptionIgnored("recovery_temp_delete", ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.TeardownExceptionIgnored("recovery_temp_delete", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

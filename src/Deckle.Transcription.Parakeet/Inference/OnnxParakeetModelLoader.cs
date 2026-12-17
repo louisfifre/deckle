@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Inference.Onnx;
 using Deckle.Transcription.Parakeet.Tokenization;
 
@@ -33,7 +34,7 @@ internal sealed class OnnxParakeetModelLoader : IParakeetModelLoader
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             foreach (IDisposable session in opened) session.Dispose();
-            return ParakeetLoadOutcome.Failed("init_failed", files.Directory, ex.GetType().Name, ex.Message);
+            return ParakeetLoadOutcome.Failed("init_failed", files.Directory, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -48,7 +49,7 @@ internal sealed class OnnxParakeetModelLoader : IParakeetModelLoader
             catch (OnnxDeviceUnavailableException ex)
             {
                 int threads = Math.Max(1, Environment.ProcessorCount / 2);
-                return (new OnnxModelSession(path, OnnxSessionOptions.Cpu(threads)), ParakeetAccelerators.Cpu, ex.GetType().Name);
+                return (new OnnxModelSession(path, OnnxSessionOptions.Cpu(threads)), ParakeetAccelerators.Cpu, ExceptionTypeName.Of(ex));
             }
         }
 

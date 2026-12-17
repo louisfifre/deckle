@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Settings;
 using Deckle.Vision;
 using WinRT.Interop;
@@ -68,7 +69,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.CaptureFolderOpenFailed(ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.CaptureFolderOpenFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

@@ -22,8 +22,7 @@ public sealed class UboReleaseCheckedEventTests
         Assert.Equal(["tag", "outcome"], written.PayloadNames);
         Assert.Equal("1.78.0", written.Payload![0]);
         Assert.Equal("refreshed", written.Payload![1]);
-        Assert.Contains("\n", written.Message);
-        Assert.EndsWith("outcome={1}", written.Message);
+        Assert.DoesNotContain("{", written.Message);
     }
 
     private sealed class Capture : EventListener

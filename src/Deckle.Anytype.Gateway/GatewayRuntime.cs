@@ -1,4 +1,5 @@
 using Deckle.Anytype.Mcp;
+using Deckle.Diagnostics;
 using Deckle.Home;
 using Deckle.Security;
 
@@ -40,7 +41,7 @@ internal static class GatewayRuntime
                 UriFormatException   => "bad_endpoint",
                 _                    => "credentials_missing",
             };
-            DeckleAnytypeMcpSource.Log.HostProvisioningFailed(reason, ex.GetType().Name, ex.Message);
+            DeckleAnytypeMcpSource.Log.HostProvisioningFailed(reason, ExceptionTypeName.Of(ex), ex.Message);
             return (GatewayContract.ExitCodes.NotProvisioned, "not_provisioned");
         }
 
@@ -57,7 +58,7 @@ internal static class GatewayRuntime
             }
             catch (SecretVaultException ex)
             {
-                DeckleAnytypeMcpSource.Log.HostProvisioningFailed("token_mint_failed", ex.GetType().Name, ex.Message);
+                DeckleAnytypeMcpSource.Log.HostProvisioningFailed("token_mint_failed", ExceptionTypeName.Of(ex), ex.Message);
                 return (GatewayContract.ExitCodes.NotProvisioned, "not_provisioned");
             }
 

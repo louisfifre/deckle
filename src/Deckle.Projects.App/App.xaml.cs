@@ -97,7 +97,7 @@ public partial class App : Application
             case ProjectsDataCopyOutcome.Failed:
                 DeckleProjectsAppSource.Log.DataCopyFailed(
                     result.From, result.To,
-                    result.Error?.GetType().Name ?? "(unknown)",
+                    ExceptionTypeName.Of(result.Error, "(unknown)"),
                     PathRedaction.Redact(result.Error?.Message ?? "(no message)"));
                 break;
         }
@@ -136,7 +136,7 @@ public partial class App : Application
     {
         if (!_diagnosticsStarted) return;
         DeckleProjectsAppSource.Log.UnhandledException(
-            origin, ex?.GetType().Name ?? "(unknown)", ex?.Message ?? "(no message)");
+            origin, ExceptionTypeName.Of(ex, "(unknown)"), ex?.Message ?? "(no message)");
         DiagnosticsHost.Flush(FlushDeadline);
     }
 

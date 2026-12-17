@@ -68,7 +68,7 @@ public sealed class VadService : IDisposable
                 catch (Exception ex)
                 {
                     _loadFailed = true;
-                    OpenIncident("load_failed", modelPath, ex.GetType().Name, ex.Message, inTray: true);
+                    OpenIncident("load_failed", modelPath, ExceptionTypeName.Of(ex), ex.Message, inTray: true);
                     TryDeleteModel(modelPath);
                     return null;
                 }
@@ -77,7 +77,7 @@ public sealed class VadService : IDisposable
             if (readError is null)
                 OpenIncident("checksum_mismatch", modelPath, "", "", inTray: false);
             else
-                OpenIncident("checksum_read_failed", modelPath, readError.GetType().Name, readError.Message, inTray: false);
+                OpenIncident("checksum_read_failed", modelPath, ExceptionTypeName.Of(readError), readError.Message, inTray: false);
             TryDeleteModel(modelPath);
         }
 
@@ -100,15 +100,15 @@ public sealed class VadService : IDisposable
         }
         catch (Exception ex)
         {
-            OpenIncident("load_failed", modelPath, ex.GetType().Name, ex.Message, inTray: true);
+            OpenIncident("load_failed", modelPath, ExceptionTypeName.Of(ex), ex.Message, inTray: true);
             return null;
         }
     }
 
     public void ReportTrimFailure(int utteranceIndex, Exception ex)
     {
-        DeckleVadSource.Log.SpeechTrimFailed(utteranceIndex, ex.GetType().Name, ex.Message);
-        OpenIncident("trim_failed", ResolveModelPath(), ex.GetType().Name, ex.Message, inTray: true);
+        DeckleVadSource.Log.SpeechTrimFailed(utteranceIndex, ExceptionTypeName.Of(ex), ex.Message);
+        OpenIncident("trim_failed", ResolveModelPath(), ExceptionTypeName.Of(ex), ex.Message, inTray: true);
     }
 
     public void ReportTrimSucceeded() => CloseIncident();
@@ -144,7 +144,7 @@ public sealed class VadService : IDisposable
         }
         catch (Exception ex)
         {
-            return (ex.GetType().Name, ex.Message);
+            return (ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 
@@ -179,7 +179,7 @@ public sealed class VadService : IDisposable
         try { File.Delete(modelPath); }
         catch (Exception ex)
         {
-            DeckleVadSource.Log.SpeechTrimVadFileDeleteFailed(modelPath, ex.GetType().Name, ex.Message);
+            DeckleVadSource.Log.SpeechTrimVadFileDeleteFailed(modelPath, ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

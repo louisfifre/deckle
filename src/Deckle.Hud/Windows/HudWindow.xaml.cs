@@ -46,9 +46,9 @@ public sealed partial class HudWindow : Window
     private System.Diagnostics.Stopwatch? _proximitySessionStopwatch;
 
     private const int FADE_IN_MS = 150;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _fadeInTimer;
-    private DateTime _fadeInStartUtc;
-    private byte _fadeInTarget;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _fadeTimer;
+    private DateTime _fadeStartUtc;
+    private byte _fadeTarget;
     private bool _fadeInActivateProximityOnComplete;
 
     public event EventHandler<bool>? MainHudVisibilityChanged;
@@ -63,6 +63,7 @@ public sealed partial class HudWindow : Window
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
         AnimationPreference.Instance.Changed += OnAnimationPreferenceChanged;
+        ApplyContentTransition(AnimationPreference.Instance.AnimationsEnabled);
 
         _dpiScale = Dpi.ScaleOf(NativeMethods.GetDpiForWindow(_hwnd));
 
@@ -87,6 +88,10 @@ public sealed partial class HudWindow : Window
         NativeMethods.DwmSetWindowAttribute(
             _hwnd, NativeMethods.DWMWA_BORDER_COLOR,
             ref borderColor, sizeof(uint));
+        uint ncPolicy = NativeMethods.DWMNCRP_DISABLED;
+        NativeMethods.DwmSetWindowAttribute(
+            _hwnd, NativeMethods.DWMWA_NCRENDERING_POLICY,
+            ref ncPolicy, sizeof(uint));
 
         var ex = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE).ToInt64();
         NativeMethods.SetWindowLongPtr(
@@ -148,6 +153,7 @@ public sealed partial class HudWindow : Window
     {
         EnqueueUI(() =>
         {
+            ApplyContentTransition(enabled);
             if (!enabled)
                 CompleteFadeInImmediately();
         });

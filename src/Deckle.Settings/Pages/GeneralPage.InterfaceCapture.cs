@@ -92,7 +92,7 @@ public sealed partial class GeneralPage
         }
         catch (Exception ex)
         {
-            DeckleSettingsUxSource.Log.FolderActionFailed("open", ex.GetType().Name, ex.HResult, ex.Message);
+            DeckleSettingsUxSource.Log.FolderActionFailed("open", ExceptionTypeName.Of(ex), ex.HResult, ex.Message);
         }
     }
 }

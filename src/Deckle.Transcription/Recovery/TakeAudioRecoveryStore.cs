@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using Deckle.Diagnostics;
 
 namespace Deckle.Transcription;
 
@@ -88,7 +89,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.TakeAudioWriteFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TakeAudioWriteFailed(ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
         }
@@ -132,9 +133,9 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             catch (Exception ex)
             {
                 if (_writeFailures++ == 0)
-                    DeckleWhispSource.Log.TakeAudioWriteFailed(ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.TakeAudioWriteFailed(ExceptionTypeName.Of(ex), ex.Message);
                 else
-                    DeckleWhispSource.Log.TakeAudioWriteRetryFailed(ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.TakeAudioWriteRetryFailed(ExceptionTypeName.Of(ex), ex.Message);
 
                 try
                 {
@@ -144,7 +145,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
                 catch (Exception truncateEx)
                 {
                     DeckleWhispSource.Log.TeardownExceptionIgnored(
-                        "take_audio_truncate", truncateEx.GetType().Name, truncateEx.Message);
+                        "take_audio_truncate", ExceptionTypeName.Of(truncateEx), truncateEx.Message);
                     CloseStream();
                 }
                 return false;
@@ -173,7 +174,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_attempt_age", ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_attempt_age", ExceptionTypeName.Of(ex), ex.Message);
                 return null;
             }
         }
@@ -186,7 +187,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             try { return File.Exists(FilePath) ? new FileInfo(FilePath).Length : 0; }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_length", ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_length", ExceptionTypeName.Of(ex), ex.Message);
                 return 0;
             }
         }
@@ -222,14 +223,14 @@ public sealed class TakeAudioRecoveryStore(string filePath)
                 catch (Exception stampEx) when (stampEx is IOException or UnauthorizedAccessException)
                 {
                     DeckleWhispSource.Log.TeardownExceptionIgnored(
-                        "take_audio_stamp_attempted", stampEx.GetType().Name, stampEx.Message);
+                        "take_audio_stamp_attempted", ExceptionTypeName.Of(stampEx), stampEx.Message);
                 }
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 DeckleWhispSource.Log.TeardownExceptionIgnored(
-                    "take_audio_mark_attempted", ex.GetType().Name, ex.Message);
+                    "take_audio_mark_attempted", ExceptionTypeName.Of(ex), ex.Message);
                 return false;
             }
         }
@@ -253,7 +254,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 DeckleWhispSource.Log.TeardownExceptionIgnored(
-                    "take_audio_restore_attempted", ex.GetType().Name, ex.Message);
+                    "take_audio_restore_attempted", ExceptionTypeName.Of(ex), ex.Message);
                 return File.Exists(AttemptedFilePath);
             }
         }
@@ -314,7 +315,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
                     }
                     catch (CryptographicException ex)
                     {
-                        DeckleWhispSource.Log.TakeAudioReadFailed(ex.GetType().Name, ex.Message);
+                        DeckleWhispSource.Log.TakeAudioReadFailed(ExceptionTypeName.Of(ex), ex.Message);
                         if (blocks.Count == 0) return TakeAudioRead.Unreadable;
                         tailLost = true;
                         break;
@@ -347,7 +348,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
             }
             catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
             {
-                DeckleWhispSource.Log.TakeAudioReadFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TakeAudioReadFailed(ExceptionTypeName.Of(ex), ex.Message);
                 return TakeAudioRead.Unreadable;
             }
         }
@@ -362,7 +363,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.TakeAudioDeleteFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.TakeAudioDeleteFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -375,7 +376,7 @@ public sealed class TakeAudioRecoveryStore(string filePath)
         try { stream.Dispose(); }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_close", ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.TeardownExceptionIgnored("take_audio_close", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 }

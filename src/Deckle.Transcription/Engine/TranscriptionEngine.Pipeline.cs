@@ -35,7 +35,7 @@ public sealed partial class TranscriptionEngine
             }
             else
             {
-                DeckleWhispSource.Log.TranscriptionFailed("exception", -1, ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.TranscriptionFailed("exception", -1, ExceptionTypeName.Of(ex), ex.Message);
             }
             EmitUserFeedback(FB_ERROR,
                 Loc.Get("Engine_TranscriptionFailed_Title"),

@@ -33,7 +33,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            OpenModelIncident(workId, "load_exception", ex.GetType().Name, ex.Message);
+            OpenModelIncident(workId, "load_exception", ExceptionTypeName.Of(ex), ex.Message);
             EmitUserFeedback(FB_ERROR,
                 Loc.Get("Engine_ModelLoadFailed_Title"),
                 Loc.Format("Engine_ModelLoadFailed_Body_Format", SettingsPageLabel()),
@@ -115,7 +115,7 @@ public sealed partial class TranscriptionEngine
                 try { UnloadModel(); }
                 catch (Exception ex)
                 {
-                    DeckleWhispSource.Log.ModelIdleUnloadFailed(ex.GetType().Name, ex.Message);
+                    DeckleWhispSource.Log.ModelIdleUnloadFailed(ExceptionTypeName.Of(ex), ex.Message);
                 }
             }, null, MODEL_IDLE_TIMEOUT_MS, Timeout.Infinite);
         else
@@ -173,7 +173,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.WarmupClipLoadFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.WarmupClipLoadFailed(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -212,7 +212,7 @@ public sealed partial class TranscriptionEngine
         catch (Exception ex)
         {
             DeckleWhispSource.Log.WarmupFailed(
-                WorkId.Next(), "prime_exception", ex.GetType().Name, ex.Message, sw.ElapsedMilliseconds);
+                WorkId.Next(), "prime_exception", ExceptionTypeName.Of(ex), ex.Message, sw.ElapsedMilliseconds);
             Volatile.Write(ref _primeFailure, (int)PrimeFailure.TestFailed);
             return false;
         }
@@ -239,7 +239,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.WarmupFailed(warmupId, "prime_exception", ex.GetType().Name, ex.Message, sw.ElapsedMilliseconds);
+            DeckleWhispSource.Log.WarmupFailed(warmupId, "prime_exception", ExceptionTypeName.Of(ex), ex.Message, sw.ElapsedMilliseconds);
             Volatile.Write(ref _primeFailure, (int)PrimeFailure.TestFailed);
             return false;
         }
@@ -270,8 +270,8 @@ public sealed partial class TranscriptionEngine
             SystemMemorySnapshot memory = SystemMemorySnapshot.Read();
             DeckleWhispSource.Log.WarmupTestFailed(
                 warmupId, attempt, failure.Reason, failure.ExType, failure.ExMessage, failure.ResultCode,
-                memory.AvailablePhysicalMb, memory.TotalPhysicalMb,
-                memory.AvailableCommitMb, memory.CommitLimitMb,
+                memory.AvailablePhysicalBytes, memory.TotalPhysicalBytes,
+                memory.AvailableCommitBytes, memory.CommitLimitBytes,
                 sw.ElapsedMilliseconds);
 
             if (attempt == 2)
@@ -336,7 +336,7 @@ public sealed partial class TranscriptionEngine
         catch (Exception ex)
         {
             return new PrimeTestOutcome(false, new PrimeTestFailure(
-                "exception", ex.GetType().Name, ex.Message, 0));
+                "exception", ExceptionTypeName.Of(ex), ex.Message, 0));
         }
     }
 

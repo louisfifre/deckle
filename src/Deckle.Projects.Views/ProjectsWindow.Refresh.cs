@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 
@@ -28,7 +29,7 @@ public sealed partial class ProjectsWindow
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            DeckleProjectsSource.Log.ProjectsPageFailed(KindOf(_history.Current!), ex.GetType().Name);
+            DeckleProjectsSource.Log.ProjectsPageFailed(KindOf(_history.Current!), ExceptionTypeName.Of(ex));
         }
     }
 

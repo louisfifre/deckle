@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Taskbar;
 
@@ -72,7 +73,7 @@ internal sealed class TraySnapshotStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            DeckleShellTaskbarSource.Log.TraySnapshotUnreadable(ex.GetType().Name, KeepUnreadable(path));
+            DeckleShellTaskbarSource.Log.TraySnapshotUnreadable(ExceptionTypeName.Of(ex), KeepUnreadable(path));
             return empty;
         }
     }
@@ -86,7 +87,7 @@ internal sealed class TraySnapshotStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ex.GetType().Name;
+            return ExceptionTypeName.Of(ex);
         }
     }
 

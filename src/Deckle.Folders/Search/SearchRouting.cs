@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Folders;
 
 public enum SearchRoute
@@ -18,7 +20,7 @@ public static class SearchRouting
         }
         catch (Exception ex)
         {
-            DeckleFoldersSource.Log.CommandPaletteProbeFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.CommandPaletteProbeFailed(ExceptionTypeName.Of(ex));
             route = SearchRoute.CouldNotCheck;
         }
         DeckleFoldersSource.Log.SearchRouted(route switch

@@ -78,7 +78,7 @@ public sealed partial class ProjectsWindow : Window, IProjectsHost
         }
         catch (System.Runtime.InteropServices.COMException ex)
         {
-            DeckleProjectsSource.Log.FolderPickFailed(ex.GetType().Name);
+            DeckleProjectsSource.Log.FolderPickFailed(ExceptionTypeName.Of(ex));
             return null;
         }
     }

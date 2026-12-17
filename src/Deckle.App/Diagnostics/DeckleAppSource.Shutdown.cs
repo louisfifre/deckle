@@ -56,7 +56,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtRestartSpawnNewProcess,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "exe={0} | args={1}")]
+           Message = "exe_path={0} | args={1}")]
     public void RestartSpawnNewProcess(string exe_path, string args)
     {
         if (IsEnabled()) WriteEvent(EvtRestartSpawnNewProcess, exe_path, args);
@@ -75,7 +75,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtPostBuildShellExecute,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "exe={0}")]
+           Message = "exe_path={0}")]
     public void PostBuildShellExecute(string exe_path)
     {
         if (IsEnabled()) WriteEvent(EvtPostBuildShellExecute, exe_path);

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Install;
 using Deckle.Modules;
 using Deckle.Notifications;
@@ -33,7 +34,7 @@ public partial class App
         var cts = new CancellationTokenSource();
         _updateChecksCts = cts;
         CancellationToken ct = cts.Token;
-        DeckleAppSource.Log.UpdateChecksStarted((int)UpdateCheckInterval.TotalHours);
+        DeckleAppSource.Log.UpdateChecksStarted((int)UpdateCheckInterval.TotalSeconds);
         _ = Task.Run(async () =>
         {
             var prompted = new HashSet<string>(StringComparer.Ordinal);
@@ -70,7 +71,7 @@ public partial class App
                     }
                     catch (Exception ex)
                     {
-                        DeckleAppSource.Log.UpdateCheckOutcome("failed", "", ex.GetType().Name, ex.Message);
+                        DeckleAppSource.Log.UpdateCheckOutcome("failed", "", ExceptionTypeName.Of(ex), ex.Message);
                     }
                     await Task.Delay(UpdateCheckInterval, ct).ConfigureAwait(false);
                 }
@@ -132,7 +133,7 @@ public partial class App
         catch (Exception ex)
         {
             _updateWindow = null;
-            DeckleAppSource.Log.UpdateFlowFailed(ex.GetType().Name, ex.Message, stopwatch.ElapsedMilliseconds);
+            DeckleAppSource.Log.UpdateFlowFailed(ExceptionTypeName.Of(ex), ex.Message, stopwatch.ElapsedMilliseconds);
             return;
         }
         _updateWindow = null;

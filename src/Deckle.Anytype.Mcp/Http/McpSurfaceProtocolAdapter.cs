@@ -143,12 +143,16 @@ internal static class McpSurfaceProtocolAdapter
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 outcome = "cancelled";
+                DeckleCancellationSource.Log.OperationCancelledDetail(
+                    CancelledOperations.McpToolCall,
+                    CancellationReasons.Upstream,
+                    (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                 throw;
             }
             catch (Exception ex)
             {
                 outcome = "failed";
-                exType = ex.GetType().Name;
+                exType = ExceptionTypeName.Of(ex);
                 if (ex is AnytypeV2Exception refusal)
                 {
                     statusCode = refusal.Status;
@@ -159,7 +163,7 @@ internal static class McpSurfaceProtocolAdapter
         }
         catch (Exception ex) when (outcome == "failed")
         {
-            exType = ex.GetType().Name;
+            exType = ExceptionTypeName.Of(ex);
             throw;
         }
         finally

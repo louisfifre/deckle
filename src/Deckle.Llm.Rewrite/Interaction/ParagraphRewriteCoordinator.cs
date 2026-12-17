@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
@@ -95,7 +96,7 @@ public sealed class ParagraphRewriteCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            DeckleLlmSource.Log.ParagraphRewriteFailed(ex.GetType().Name, ex.Message);
+            DeckleLlmSource.Log.ParagraphRewriteFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {

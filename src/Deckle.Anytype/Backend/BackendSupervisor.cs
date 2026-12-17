@@ -152,10 +152,12 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             DeckleAnytypeSource.Log.BackendSupervisionStopped();
+            DeckleCancellationSource.Log.OperationCancelledDetail(
+                CancelledOperations.AnytypeSupervise, CancellationReasons.Shutdown, -1);
         }
         catch (Exception ex)
         {
-            DeckleAnytypeSource.Log.BackendSupervisionFailed(ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.BackendSupervisionFailed(ExceptionTypeName.Of(ex), ex.Message);
             throw;
         }
     }
@@ -258,7 +260,7 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 outcome = "exception";
-                exType = ex.GetType().Name;
+                exType = ExceptionTypeName.Of(ex);
                 exMessage = ex.Message;
             }
             attempt = Math.Min(attempt + 1, RestartBackoff.Length - 1);
@@ -362,7 +364,7 @@ public sealed class BackendSupervisor : IDisposable, IAsyncDisposable
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    DeckleAnytypeSource.Log.BackendHealthProbeFailed(ex.GetType().Name, ex.Message);
+                    DeckleAnytypeSource.Log.BackendHealthProbeFailed(ExceptionTypeName.Of(ex), ex.Message);
                     health = new BackendHealth(false, "exception");
                 }
 

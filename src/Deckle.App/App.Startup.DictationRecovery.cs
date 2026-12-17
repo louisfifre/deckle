@@ -1,4 +1,5 @@
 using Deckle.Core;
+using Deckle.Diagnostics;
 using Deckle.Transcription;
 using Deckle.Localization;
 
@@ -52,7 +53,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.CleanupFailed("dictation_recovery", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.CleanupFailed("dictation_recovery", ExceptionTypeName.Of(ex), ex.Message);
             try
             {
                 RestoreInterruptedDictation();
@@ -60,7 +61,7 @@ public partial class App
             catch (Exception restoreEx)
             {
                 DeckleAppSource.Log.CleanupFailed(
-                    "dictation_text_recovery", restoreEx.GetType().Name, restoreEx.Message);
+                    "dictation_text_recovery", ExceptionTypeName.Of(restoreEx), restoreEx.Message);
             }
         }
     }

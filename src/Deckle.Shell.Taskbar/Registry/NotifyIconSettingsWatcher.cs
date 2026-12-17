@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 using static Deckle.Shell.Taskbar.TaskbarNativeMethods;
 
@@ -69,13 +70,13 @@ internal sealed class NotifyIconSettingsWatcher : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    DeckleShellTaskbarSource.Log.TrayWatcherStateChanged("callback_failed:" + ex.GetType().Name);
+                    DeckleShellTaskbarSource.Log.TrayWatcherStateChanged("callback_failed:" + ExceptionTypeName.Of(ex));
                 }
             }
         }
         catch (Exception ex)
         {
-            Fail("watch", ex.GetType().Name);
+            Fail("watch", ExceptionTypeName.Of(ex));
         }
         finally
         {

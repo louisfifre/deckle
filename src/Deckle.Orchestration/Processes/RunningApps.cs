@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Orchestration;
 
@@ -36,7 +37,7 @@ internal static class RunningApps
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
                     DeckleOrchestrationSource.Log.ProcessQuerySkipped(
-                        "running_apps", process.Id, ex.GetType().Name, ex.Message);
+                        "running_apps", process.Id, ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
         }
