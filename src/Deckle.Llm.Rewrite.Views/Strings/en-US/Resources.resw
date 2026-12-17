@@ -252,19 +252,6 @@
     <value>A provider is not answering</value>
   </data>
 
-  <!-- LlmTypedTextSection: Autocorrect's paragraph correction, the same
-       switch as on the Autocorrect page. -->
-  <data name="LlmTypedTextBlock.Title" xml:space="preserve">
-    <value>Autocorrect</value>
-  </data>
-  <data name="LlmTypedTextEnableCard.Header" xml:space="preserve">
-    <value>Rewrite typed text</value>
-  </data>
-  <data name="LlmTypedTextEnableCard_Description_Format" xml:space="preserve">
-    <value>In apps where Autocorrect is on, Shift+Enter shows a corrected version of the paragraph, written by {0} on {1}.</value>
-    <comment>{0} a model name, {1} the name of the provider that serves it.</comment>
-  </data>
-
   <!-- LlmModelsSection -->
   <data name="LlmModelsBlock.Title" xml:space="preserve">
     <value>Models</value>

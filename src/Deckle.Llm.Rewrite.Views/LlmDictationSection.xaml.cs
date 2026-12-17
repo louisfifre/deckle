@@ -168,9 +168,9 @@ public sealed partial class LlmDictationSection : UserControl
 
         var length = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         TextBlock words = Caption(CharactersText(step.FromChars));
+        words.TextWrapping = TextWrapping.Wrap;
         length.Children.Add(Caption(Loc.GetFrom(Module, "LlmStep_From")));
         length.Children.Add(BuildLengthBox(step, words));
-        length.Children.Add(words);
 
         var blocks = new StackPanel
         {
@@ -205,7 +205,8 @@ public sealed partial class LlmDictationSection : UserControl
         profileCombo.HorizontalAlignment = HorizontalAlignment.Stretch;
         Place(profileCombo, 0);
         Place(length, 1);
-        Place(blocks, 2);
+        Place(words, 2);
+        Place(blocks, 3);
         Place(remove, 4);
 
         void Place(FrameworkElement element, int column)

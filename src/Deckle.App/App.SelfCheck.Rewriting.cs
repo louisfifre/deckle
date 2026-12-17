@@ -50,6 +50,38 @@ public partial class App
         await CaptureOpenPageAsync(report, settings, outputFolder, captures, loaded, elapsed, slug, title, act);
     }
 
+    private static void CheckStepRemoveButtonsInsidePanel(Settings.SettingsWindow settings)
+    {
+        string removeName = Deckle.Localization.Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmStep_RemoveName");
+        Llm.Rewrite.Views.LlmDictationSection[] sections = settings.CurrentPage is { } page
+            ? [.. Descendants<Llm.Rewrite.Views.LlmDictationSection>(page)]
+            : [];
+        if (sections.Length == 0)
+            throw new InvalidOperationException("settings/llm-open: no rewriting steps section on the page.");
+
+        int steps = LlmSettingsService.Instance.Current.Dictation.Steps.Count;
+        foreach (Llm.Rewrite.Views.LlmDictationSection section in sections)
+        {
+            if (section.FindName("StepsPanel") is not Border panel)
+                throw new InvalidOperationException("settings/llm-open: the steps panel is missing.");
+            Button[] removes = [.. Descendants<Button>(section)
+                .Where(button => AutomationProperties.GetName(button) == removeName)
+                .OrderBy(Grid.GetRow)];
+            if (removes.Length != steps)
+                throw new InvalidOperationException($"settings/llm-open: {removes.Length} remove button(s) for {steps} step(s).");
+
+            foreach (Button remove in removes)
+            {
+                Windows.Foundation.Rect bounds = remove.TransformToVisual(panel)
+                    .TransformBounds(new Windows.Foundation.Rect(0, 0, remove.ActualWidth, remove.ActualHeight));
+                if (bounds.Left < 0 || bounds.Top < 0 || bounds.Right > panel.ActualWidth || bounds.Bottom > panel.ActualHeight)
+                    throw new InvalidOperationException(
+                        $"settings/llm-open: the remove button of step {Grid.GetRow(remove) + 1} lies outside the steps panel "
+                        + $"({bounds.Left:0}..{bounds.Right:0} x {bounds.Top:0}..{bounds.Bottom:0} in {panel.ActualWidth:0} x {panel.ActualHeight:0}).");
+            }
+        }
+    }
+
     private static async Task RemoveFirstStepThenAddOne(FrameworkElement page)
     {
         string removeName = Deckle.Localization.Loc.GetFrom("Deckle.Llm.Rewrite.Views", "LlmStep_RemoveName");

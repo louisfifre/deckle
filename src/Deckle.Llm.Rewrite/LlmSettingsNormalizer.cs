@@ -11,7 +11,22 @@ public static class LlmSettingsNormalizer
         bool master = FoldMasterSwitch(s);
         bool profiles = RepairProfileReferences(s);
         bool dictation = NormalizeDictation(s);
-        return master || profiles || dictation;
+        bool prompts = NormalizePromptLineBreaks(s);
+        return master || profiles || dictation || prompts;
+    }
+
+    public static bool NormalizePromptLineBreaks(LlmSettings s)
+    {
+        bool changed = false;
+        foreach (RewriteProfile profile in s.Profiles)
+        {
+            if (profile.SystemPrompt is not { } prompt) continue;
+            string mended = prompt.ReplaceLineEndings("\n");
+            if (mended == prompt) continue;
+            profile.SystemPrompt = mended;
+            changed = true;
+        }
+        return changed;
     }
 
     public static bool FoldMasterSwitch(LlmSettings s)

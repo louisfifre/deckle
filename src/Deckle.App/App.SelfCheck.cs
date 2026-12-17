@@ -255,6 +255,7 @@ public partial class App
                 Step("settings/llm-open");
                 await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
                     whileSpeaking: true, "llm-open", "Rewriting (steps open)");
+                CheckStepRemoveButtonsInsidePanel(settings);
                 Step("settings/llm-at-stop");
                 await CaptureRewritingOpenAsync(report, settings, outputFolder, captures,
                     whileSpeaking: false, "llm-at-stop", "Rewriting (at Stop, first step removed, a step added)",
