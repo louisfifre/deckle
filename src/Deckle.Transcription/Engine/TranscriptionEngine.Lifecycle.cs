@@ -270,8 +270,8 @@ public sealed partial class TranscriptionEngine
             SystemMemorySnapshot memory = SystemMemorySnapshot.Read();
             DeckleWhispSource.Log.WarmupTestFailed(
                 warmupId, attempt, failure.Reason, failure.ExType, failure.ExMessage, failure.ResultCode,
-                memory.AvailablePhysicalMb, memory.TotalPhysicalMb,
-                memory.AvailableCommitMb, memory.CommitLimitMb,
+                memory.AvailablePhysicalBytes, memory.TotalPhysicalBytes,
+                memory.AvailableCommitBytes, memory.CommitLimitBytes,
                 sw.ElapsedMilliseconds);
 
             if (attempt == 2)

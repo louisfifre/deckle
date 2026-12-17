@@ -312,19 +312,19 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineHeldOff,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine is no longer sent into its process, which kept dying just after receiving it; restart Deckle to try again\ntarget={0} | quick_losses={1} | window_seconds={2}")]
-    public void NativeEngineHeldOff(string target, int quick_losses, int window_seconds)
+           Message = "The taskbar engine is no longer sent into its process, which kept dying just after receiving it; restart Deckle to try again\ntarget={0} | quick_losses={1} | window_s={2}")]
+    public void NativeEngineHeldOff(string target, int quick_losses, int window_s)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineHeldOff, target, quick_losses, window_seconds);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineHeldOff, target, quick_losses, window_s);
     }
 
     [Event(EvtTaskbarPipeServerFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The channel to the taskbar engine failed, so the engine cannot reach Deckle until it is served again\nex_type={0} | retry_seconds={1}")]
-    public void TaskbarPipeServerFailed(string ex_type, int retry_seconds)
+           Message = "The channel to the taskbar engine failed, so the engine cannot reach Deckle until it is served again\nex_type={0} | retry_s={1}")]
+    public void TaskbarPipeServerFailed(string ex_type, int retry_s)
     {
-        if (IsEnabled()) WriteEvent(EvtTaskbarPipeServerFailed, ex_type, retry_seconds);
+        if (IsEnabled()) WriteEvent(EvtTaskbarPipeServerFailed, ex_type, retry_s);
     }
 
     [Event(EvtTaskbarPipeServerRecovered,
@@ -360,9 +360,9 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "Downloaded Microsoft's public symbols for a taskbar module")]
-    public void SymbolsDownloaded(string module, int megabytes, int seconds)
+    public void SymbolsDownloaded(string module, long size_bytes, int duration_s)
     {
-        if (IsEnabled()) WriteEvent(EvtSymbolsDownloaded, module, megabytes, seconds);
+        if (IsEnabled()) WriteEvent(EvtSymbolsDownloaded, module, size_bytes, duration_s);
     }
 
     [Event(EvtSymbolLookupFailed,

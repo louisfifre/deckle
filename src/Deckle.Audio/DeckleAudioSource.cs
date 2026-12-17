@@ -100,13 +100,13 @@ public sealed class DeckleAudioSource : DeckleEventSource
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
            Tags = ObservationTags.Summary,
-           Message = "audio_sec={0,6:F1} | buffers={1,5} | bytes={2,9} | rms_avg={3:F4} | rms_peak={4:F4} | dbfs_avg={5,6:F1}")]
-    public void CaptureCompleted(double audio_sec, int buffers, int bytes, double rms_avg, double rms_peak, double dbfs_avg)
+           Message = "audio_s={0,6:F1} | buffers={1,5} | bytes={2,9} | rms_avg={3:F4} | rms_peak={4:F4} | dbfs_avg={5,6:F1}")]
+    public void CaptureCompleted(double audio_s, int buffers, int bytes, double rms_avg, double rms_peak, double dbfs_avg)
     {
         if (OperationalLogAdmission.IsScopedSummaryEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Capture))
-            WriteEvent(EvtCaptureCompleted, audio_sec, buffers, bytes, rms_avg, rms_peak, dbfs_avg);
+            WriteEvent(EvtCaptureCompleted, audio_s, buffers, bytes, rms_avg, rms_peak, dbfs_avg);
     }
 
     [Event(EvtCaptureDrainDetail,
@@ -309,13 +309,13 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtDurationCapReachedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
-           Message = "audio_sec={0:F1} | cap_sec={1}")]
-    public void DurationCapReachedDetail(double audio_sec, int cap_sec)
+           Message = "audio_s={0:F1} | cap_s={1}")]
+    public void DurationCapReachedDetail(double audio_s, int cap_s)
     {
         if (OperationalLogAdmission.IsScopedDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)(Keywords.Capture | Keywords.Lifecycle)))
-            WriteEvent(EvtDurationCapReachedDetail, audio_sec, cap_sec);
+            WriteEvent(EvtDurationCapReachedDetail, audio_s, cap_s);
     }
 
     [Event(EvtPlaybackStarted,
@@ -387,13 +387,13 @@ public sealed class DeckleAudioSource : DeckleEventSource
     [Event(EvtAudioFileDecodedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "source={0} | duration_sec={1:F1} | decoded_samples={2} | elapsed_ms={3}")]
-    public void AudioFileDecodedDetail(string source, double duration_sec, int decoded_samples, long elapsed_ms)
+           Message = "source={0} | duration_s={1:F1} | decoded_samples={2} | elapsed_ms={3}")]
+    public void AudioFileDecodedDetail(string source, double duration_s, int decoded_samples, long elapsed_ms)
     {
         if (OperationalLogAdmission.IsScopedDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Capture))
-            WriteEvent(EvtAudioFileDecodedDetail, source, duration_sec, decoded_samples, elapsed_ms);
+            WriteEvent(EvtAudioFileDecodedDetail, source, duration_s, decoded_samples, elapsed_ms);
     }
 
     [Event(EvtAudioFileDecodeFailed,

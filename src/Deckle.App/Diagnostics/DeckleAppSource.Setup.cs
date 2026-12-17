@@ -68,9 +68,9 @@ public sealed partial class DeckleAppSource
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Message = "Background update checks started")]
-    public void UpdateChecksStarted(int interval_h)
+    public void UpdateChecksStarted(int interval_s)
     {
-        if (IsEnabled()) WriteEvent(EvtUpdateChecksStarted, interval_h);
+        if (IsEnabled()) WriteEvent(EvtUpdateChecksStarted, interval_s);
     }
 
     [Event(EvtUpdateCheckOutcome,

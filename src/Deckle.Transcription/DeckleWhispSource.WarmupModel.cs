@@ -110,14 +110,14 @@ public sealed partial class DeckleWhispSource
     [Event(EvtWarmupTestFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The warm-up inference failed\nwork_id={0} | attempt={1} | reason={2} | ex_type={3} | ex_message={4} | result_code={5} | avail_phys_mb={6} | total_phys_mb={7} | avail_commit_mb={8} | commit_limit_mb={9} | elapsed_ms={10}")]
+           Message = "The warm-up inference failed\nwork_id={0} | attempt={1} | reason={2} | ex_type={3} | ex_message={4} | result_code={5} | avail_phys_bytes={6} | total_phys_bytes={7} | avail_commit_bytes={8} | commit_limit_bytes={9} | elapsed_ms={10}")]
     public void WarmupTestFailed(
         string work_id, int attempt, string reason, string ex_type, string ex_message, int result_code,
-        long avail_phys_mb, long total_phys_mb, long avail_commit_mb, long commit_limit_mb, long elapsed_ms)
+        long avail_phys_bytes, long total_phys_bytes, long avail_commit_bytes, long commit_limit_bytes, long elapsed_ms)
     {
         if (IsEnabled())
             WriteEvent(EvtWarmupTestFailed, work_id, attempt, reason, ex_type, ex_message, result_code,
-                avail_phys_mb, total_phys_mb, avail_commit_mb, commit_limit_mb, elapsed_ms);
+                avail_phys_bytes, total_phys_bytes, avail_commit_bytes, commit_limit_bytes, elapsed_ms);
     }
 
     [Event(EvtPrimeOverlap,

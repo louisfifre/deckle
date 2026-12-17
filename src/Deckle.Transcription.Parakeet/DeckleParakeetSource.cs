@@ -40,10 +40,10 @@ public sealed class DeckleParakeetSource : DeckleEventSource
     [Event(EvtModelLoadStartingDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "path={0} | encoder_mb={1:F1}")]
-    public void ModelLoadStartingDetail(string path, double encoder_mb)
+           Message = "path={0} | encoder_bytes={1}")]
+    public void ModelLoadStartingDetail(string path, long encoder_bytes)
     {
-        if (IsEnabled()) WriteEvent(EvtModelLoadStartingDetail, PathRedaction.Redact(path), encoder_mb);
+        if (IsEnabled()) WriteEvent(EvtModelLoadStartingDetail, PathRedaction.Redact(path), encoder_bytes);
     }
 
     [Event(EvtModelLoadFailed,

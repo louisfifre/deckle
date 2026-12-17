@@ -17,13 +17,13 @@ public sealed partial class DeckleWhispSource
     [Event(EvtTranscribeStartDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "audio_sec={0:F1} | samples={1} | strategy={2}")]
-    public void TranscribeStartDetail(double audio_sec, int samples, string strategy)
+           Message = "audio_s={0:F1} | samples={1} | strategy={2}")]
+    public void TranscribeStartDetail(double audio_s, int samples, string strategy)
     {
         if (OperationalLogAdmission.IsDetailEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
-            WriteEvent(EvtTranscribeStartDetail, audio_sec, samples, strategy);
+            WriteEvent(EvtTranscribeStartDetail, audio_s, samples, strategy);
     }
 
     [Event(EvtTranscribeParams,

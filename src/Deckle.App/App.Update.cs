@@ -34,7 +34,7 @@ public partial class App
         var cts = new CancellationTokenSource();
         _updateChecksCts = cts;
         CancellationToken ct = cts.Token;
-        DeckleAppSource.Log.UpdateChecksStarted((int)UpdateCheckInterval.TotalHours);
+        DeckleAppSource.Log.UpdateChecksStarted((int)UpdateCheckInterval.TotalSeconds);
         _ = Task.Run(async () =>
         {
             var prompted = new HashSet<string>(StringComparer.Ordinal);

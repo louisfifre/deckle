@@ -56,9 +56,9 @@ public sealed partial class DeckleWhispSource
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
            Message = "The take's audio is kept for recovery at the next launch")]
-    public void TakeAudioKept(string outcome, string reason, double audio_sec, long bytes)
+    public void TakeAudioKept(string outcome, string reason, double audio_s, long bytes)
     {
-        if (IsEnabled()) WriteEvent(EvtTakeAudioKept, outcome, reason, audio_sec, bytes);
+        if (IsEnabled()) WriteEvent(EvtTakeAudioKept, outcome, reason, audio_s, bytes);
     }
 
     [Event(EvtTakeAudioRecoveryStarted,
@@ -66,9 +66,9 @@ public sealed partial class DeckleWhispSource
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
            Message = "Recovering an interrupted take from its audio")]
-    public void TakeAudioRecoveryStarted(string work_id, double audio_sec, int records, bool tail_lost)
+    public void TakeAudioRecoveryStarted(string work_id, double audio_s, int records, bool tail_lost)
     {
-        if (IsEnabled()) WriteEvent(EvtTakeAudioRecoveryStarted, work_id, audio_sec, records, tail_lost);
+        if (IsEnabled()) WriteEvent(EvtTakeAudioRecoveryStarted, work_id, audio_s, records, tail_lost);
     }
 
     [Event(EvtTakeAudioRecovered,
@@ -76,9 +76,9 @@ public sealed partial class DeckleWhispSource
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
            Message = "The interrupted take was recovered from its audio")]
-    public void TakeAudioRecovered(string work_id, int chars, double audio_sec, long duration_ms)
+    public void TakeAudioRecovered(string work_id, int chars, double audio_s, long duration_ms)
     {
-        if (IsEnabled()) WriteEvent(EvtTakeAudioRecovered, work_id, chars, audio_sec, duration_ms);
+        if (IsEnabled()) WriteEvent(EvtTakeAudioRecovered, work_id, chars, audio_s, duration_ms);
     }
 
     [Event(EvtTakeAudioRecoveryFailed,
@@ -103,9 +103,9 @@ public sealed partial class DeckleWhispSource
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Milestone,
-           Message = "A recovery attempt that never finished has expired, its audio is dropped\nage_hours={0:F1} | deleted={1}")]
-    public void TakeAudioAttemptExpired(double age_hours, bool deleted)
+           Message = "A recovery attempt that never finished has expired, its audio is dropped\nage_s={0:F1} | deleted={1}")]
+    public void TakeAudioAttemptExpired(double age_s, bool deleted)
     {
-        if (IsEnabled()) WriteEvent(EvtTakeAudioAttemptExpired, age_hours, deleted);
+        if (IsEnabled()) WriteEvent(EvtTakeAudioAttemptExpired, age_s, deleted);
     }
 }

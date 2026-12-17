@@ -24,7 +24,7 @@ public sealed class TakeAudioRecovery(
             if (audio.AttemptedAge is { } age && age >= AttemptedMarkerLifetime)
             {
                 bool dropped = audio.DeleteAttempted();
-                DeckleWhispSource.Log.TakeAudioAttemptExpired(age.TotalHours, dropped);
+                DeckleWhispSource.Log.TakeAudioAttemptExpired(age.TotalSeconds, dropped);
             }
 
             if (audio.AttemptedExists)
