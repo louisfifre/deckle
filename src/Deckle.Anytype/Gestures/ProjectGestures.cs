@@ -94,7 +94,7 @@ public sealed partial class ProjectGestures(
                 }
 
         string digest = sb.ToString().Trim();
-        if (digest.Length == 0) digest = "Aucun projet.";
+        if (digest.Length == 0) digest = "Aucun sujet.";
 
         DeckleAnytypeSource.Log.GestureCompleted("project_list", Elapsed(started));
         return digest;
@@ -148,7 +148,7 @@ public sealed partial class ProjectGestures(
                 && DevSpace.Status.Resolve(status) == DevSpace.Status.Doing)
             .ToList();
 
-        sb.Append("\n\nProjets en cours :");
+        sb.Append("\n\nSujets en cours :");
         if (running.Count == 0) sb.Append("\nAucun.");
         foreach (AnytypeV2SearchRow p in running)
         {
@@ -169,8 +169,8 @@ public sealed partial class ProjectGestures(
         if (string.CompareOrdinal(day, today) < 0) sb.Append(" · en retard, prévue le ").Append(day);
 
         string names = string.Join(", ", t.Properties.ObjectIds(DevSpace.Props.Projects)
-            .Select(id => projectNames.TryGetValue(id, out string? n) && n.Length > 0 ? n : "(projet non lu)"));
-        if (names.Length > 0) sb.Append("\nProjet : ").Append(names);
+            .Select(id => projectNames.TryGetValue(id, out string? n) && n.Length > 0 ? n : "(sujet non lu)"));
+        if (names.Length > 0) sb.Append("\nSujet : ").Append(names);
 
         var facts = new List<string>();
         if (t.Properties.Select(DevSpace.Props.TaskType) is { } type) facts.Add(type);
@@ -196,7 +196,7 @@ public sealed partial class ProjectGestures(
         await _writer.CreateObjectAsync(payload, ct: ct);
 
         DeckleAnytypeSource.Log.GestureCompleted("epic_create", Elapsed(started));
-        return $"Epic créé : {name}";
+        return $"Projet créé : {name}";
     }
 
     public async Task<string> CreateAsync(
@@ -238,7 +238,7 @@ public sealed partial class ProjectGestures(
             : "";
 
         var sb = new StringBuilder();
-        sb.Append("Projet créé : ").Append(name);
+        sb.Append("Sujet créé : ").Append(name);
         sb.Append(" (").Append(DevSpace.Status.NameFor(statusKey)).Append(')');
         if (projectId.Length > 0) sb.Append("\nid : ").Append(projectId);
 
@@ -246,10 +246,10 @@ public sealed partial class ProjectGestures(
         {
             if (projectId.Length == 0)
                 throw new InvalidOperationException(
-                    $"Projet créé ({name}) mais son identifiant n'a pas été renvoyé : il n'est pas ajouté à l'epic. "
+                    $"Sujet créé ({name}) mais son identifiant n'a pas été renvoyé : il n'est pas ajouté au projet. "
                     + "Ne le recrée pas : rattache-le avec link.");
             await api.AddToCollectionAsync(epicId, [projectId], ct);
-            sb.Append("\nAjouté à l'epic ").Append(StringOf(await api.GetObjectAsync(epicId, ct), "name"));
+            sb.Append("\nAjouté au projet ").Append(StringOf(await api.GetObjectAsync(epicId, ct), "name"));
         }
 
         DeckleAnytypeSource.Log.GestureCompleted("project_create", Elapsed(started));
