@@ -34,7 +34,7 @@ public sealed class MessageTemplateDoctrineTests
     [Fact]
     public void EveryTemplateFollowsTheShapeOfItsLevel()
     {
-        IReadOnlyList<string> failures = TemplateDoctrine.Violations([typeof(DeckleBrowserAppSource)], KnownBreaches);
+        IReadOnlyList<string> failures = TemplateDoctrine.Violations([typeof(DeckleBrowserAppSource), typeof(Deckle.Browser.Views.DeckleBrowserViewsSource)], KnownBreaches);
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
