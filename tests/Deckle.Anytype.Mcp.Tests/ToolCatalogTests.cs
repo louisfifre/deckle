@@ -12,18 +12,20 @@ public class ToolCatalogTests
     {
         "open_report", "log", "close_report",
         "task_properties", "task_checklist", "task_notes", "task_reports", "orchestration_overview",
-        "project_overview", "today_overview",
-        "epic_properties", "report_journal", "idea_text", "document_outline", "document_section",
-        "create_task", "complete", "archive", "link", "unlink", "list_projects", "search", "subtask",
-        "create_epic", "create_project", "create_idea", "create_document", "update", "replace_section",
+        "subject_overview", "today_overview",
+        "project_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "create_task", "complete", "archive", "link", "unlink", "list_subjects", "search", "subtask",
+        "create_subject", "create_idea", "create_document", "update", "replace_section",
         "create_person", "create_company",
+        "project_overview", "epic_properties", "list_projects", "create_project", "create_epic",
     };
 
     static readonly string[] TypedReadNames =
     {
         "task_properties", "task_checklist", "task_notes", "task_reports", "orchestration_overview",
-        "project_overview", "today_overview",
-        "epic_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "subject_overview", "today_overview",
+        "project_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "project_overview", "epic_properties",
     };
 
     static IReadOnlyList<ToolDescriptor> BuildCatalog()
@@ -62,7 +64,7 @@ public class ToolCatalogTests
 
         Assert.DoesNotContain("get", tools.Select(t => t.Name));
         Assert.Equal(
-            TypedReadNames.Concat(["list_projects", "search"]).OrderBy(n => n),
+            TypedReadNames.Concat(["list_subjects", "list_projects", "search"]).OrderBy(n => n),
             tools.Where(t => t.Execution.Change == ToolChangeKind.None)
                 .Select(t => t.Name).OrderBy(n => n));
     }
@@ -76,6 +78,33 @@ public class ToolCatalogTests
         Assert.False(properties.ContainsKey("body"));
         Assert.True(properties.ContainsKey("checklist"));
         Assert.True(properties.ContainsKey("notes"));
+    }
+
+    [Fact]
+    public void CreateTaskTakesSubjectAndStillAcceptsProjectAsItsFormerName()
+    {
+        ToolDescriptor createTask = BuildCatalog().Single(t => t.Name == "create_task");
+        var properties = (JsonObject)createTask.InputSchema["properties"]!;
+        var required = ((JsonArray)createTask.InputSchema["required"]!).Select(n => n!.GetValue<string>());
+
+        Assert.Contains("subject", properties.Select(p => p.Key));
+        Assert.Contains("project", properties.Select(p => p.Key));
+        Assert.Equal(["name", "type"], required);
+    }
+
+    [Fact]
+    public async Task CreateTaskRefusesAMissingSubjectAndBothNames()
+    {
+        ToolDescriptor createTask = BuildCatalog().Single(t => t.Name == "create_task");
+
+        ArgumentException missing = await Assert.ThrowsAsync<ArgumentException>(() => createTask.Handler(
+            new JsonObject { ["name"] = "A", ["type"] = "production" }, TestContext.Current.CancellationToken));
+        ArgumentException both = await Assert.ThrowsAsync<ArgumentException>(() => createTask.Handler(
+            new JsonObject { ["subject"] = "S", ["project"] = "S", ["name"] = "A", ["type"] = "production" },
+            TestContext.Current.CancellationToken));
+
+        Assert.Contains("Missing required argument 'subject'", missing.Message, StringComparison.Ordinal);
+        Assert.Contains("Pass subject only.", both.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,14 +122,14 @@ public class ToolCatalogTests
         var tools = BuildCatalog();
         ToolDescriptor complete = tools.Single(t => t.Name == "complete");
         ToolDescriptor createTask = tools.Single(t => t.Name == "create_task");
-        ToolDescriptor createProject = tools.Single(t => t.Name == "create_project");
+        ToolDescriptor createSubject = tools.Single(t => t.Name == "create_subject");
 
         Assert.Contains("a task's built-in done checkbox", complete.Description);
         Assert.Contains("closed with archive", complete.Description);
         Assert.True(((JsonObject)complete.InputSchema["properties"]!).ContainsKey("object"));
         Assert.Contains("monitoring", PropertyDescription(createTask, "type"));
         Assert.DoesNotContain("surveillance", PropertyDescription(createTask, "type"));
-        Assert.Contains("Existing Sujets", PropertyDescription(createProject, "epic"));
+        Assert.Contains("Existing Sujets", PropertyDescription(createSubject, "project"));
         Assert.Contains("permanent Projet", McpSurfaceDescriptor.ProjectManagement.Instructions);
         Assert.Contains("A Sujet is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
     }
@@ -131,7 +160,7 @@ public class ToolCatalogTests
     {
         var tools = BuildCatalog();
 
-        foreach ((string tool, string argument) in new[] { ("list_projects", "state"), ("create_project", "state") })
+        foreach ((string tool, string argument) in new[] { ("list_subjects", "state"), ("create_subject", "state"), ("list_projects", "state"), ("create_project", "state") })
         {
             string text = PropertyDescription(tools.Single(t => t.Name == tool), argument);
             Assert.Contains("ready (Prêt)", text);
@@ -148,9 +177,11 @@ public class ToolCatalogTests
         Assert.Equal(
             ["name"],
             ((JsonObject)tools.Single(t => t.Name == "create_epic").InputSchema["properties"]!).Select(p => p.Key));
-        var project = (JsonObject)tools.Single(t => t.Name == "create_project").InputSchema["properties"]!;
-        Assert.Contains("priority", project.Select(p => p.Key));
-        Assert.Contains("done_definition", project.Select(p => p.Key));
+        var subject = (JsonObject)tools.Single(t => t.Name == "create_subject").InputSchema["properties"]!;
+        Assert.Contains("priority", subject.Select(p => p.Key));
+        Assert.Contains("done_definition", subject.Select(p => p.Key));
+        Assert.Contains("project", subject.Select(p => p.Key));
+        Assert.DoesNotContain("epic", subject.Select(p => p.Key));
     }
 
     [Fact]
@@ -257,6 +288,10 @@ public class ToolCatalogTests
             ["document_outline"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["document_section"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["project_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["subject_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["project_properties"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["list_subjects"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["create_subject"] = AmbiguousOutcomePolicy.RequiresDeduplication,
             ["today_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["create_task"] = AmbiguousOutcomePolicy.RequiresDeduplication,
             ["complete"] = AmbiguousOutcomePolicy.SafeToRetry,
@@ -298,6 +333,10 @@ public class ToolCatalogTests
             ["document_outline"] = ToolChangeKind.None,
             ["document_section"] = ToolChangeKind.None,
             ["project_overview"] = ToolChangeKind.None,
+            ["subject_overview"] = ToolChangeKind.None,
+            ["project_properties"] = ToolChangeKind.None,
+            ["list_subjects"] = ToolChangeKind.None,
+            ["create_subject"] = ToolChangeKind.Additive,
             ["today_overview"] = ToolChangeKind.None,
             ["create_task"] = ToolChangeKind.Additive,
             ["complete"] = ToolChangeKind.Overwriting,
