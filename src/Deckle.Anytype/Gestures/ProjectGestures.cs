@@ -37,7 +37,7 @@ public sealed partial class ProjectGestures(
         IReadOnlyList<string> taskIds = await AppendTasksAsync(sb, projectId, ct);
         await AppendRecentReportsAsync(sb, taskIds, ct);
 
-        DeckleAnytypeSource.Log.GestureCompleted("project_overview", Elapsed(started));
+        DeckleAnytypeSource.Log.GestureCompleted("subject_overview", Elapsed(started));
         return sb.ToString().TrimEnd();
     }
 

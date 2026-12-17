@@ -219,7 +219,7 @@ public sealed class ReadGestures(NameResolver resolver, AnytypeV2Client v2)
         AppendIdentity(sb, obj, done: null);
         await AppendPropertiesAsync(sb, obj, DevSpace.Types.Epic, ct);
 
-        DeckleAnytypeSource.Log.GestureCompleted("epic_properties", Elapsed(started));
+        DeckleAnytypeSource.Log.GestureCompleted("project_properties", Elapsed(started));
         return sb.ToString();
     }
 
