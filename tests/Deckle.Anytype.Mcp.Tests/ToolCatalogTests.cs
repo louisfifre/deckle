@@ -100,9 +100,9 @@ public class ToolCatalogTests
         Assert.True(((JsonObject)complete.InputSchema["properties"]!).ContainsKey("object"));
         Assert.Contains("monitoring", PropertyDescription(createTask, "type"));
         Assert.DoesNotContain("surveillance", PropertyDescription(createTask, "type"));
-        Assert.Contains("Existing projects", PropertyDescription(createProject, "epic"));
-        Assert.Contains("permanent Epic", McpSurfaceDescriptor.ProjectManagement.Instructions);
-        Assert.Contains("A Project is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
+        Assert.Contains("Existing Sujets", PropertyDescription(createProject, "epic"));
+        Assert.Contains("permanent Projet", McpSurfaceDescriptor.ProjectManagement.Instructions);
+        Assert.Contains("A Sujet is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ToolCatalogTests
         Assert.Contains("closed by archiving", instructions);
         Assert.Contains("has no done checkbox", instructions);
         Assert.Contains("ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant)", instructions);
-        Assert.Contains("État is kept on projects only", instructions);
+        Assert.Contains("État is kept on Sujets only", instructions);
 
         foreach (string old in new[]
         {
@@ -166,7 +166,7 @@ public class ToolCatalogTests
     public void ProjectManagementInstructionsAskTheFirstAnswerToPlaceTheTaskInItsProject()
     {
         const string rule = "When the work belongs to a task of this space, open the first answer "
-            + "by placing it in its project, so the person sees at once whether the session "
+            + "by placing it in its Sujet, so the person sees at once whether the session "
             + "aims at the right one.";
 
         Assert.Contains(rule, McpSurfaceDescriptor.ProjectManagement.Instructions);

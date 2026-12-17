@@ -277,7 +277,7 @@ public class SessionGesturesTests
 
         string answer = await NewGestures(server, v2).OpenReportAsync(TaskId, Ct);
 
-        Assert.Equal($"report_id : {NewReport}\nTâche d'ancrage · (projet non lu)", answer);
+        Assert.Equal($"report_id : {NewReport}\nTâche d'ancrage · (sujet non lu)", answer);
         Assert.Single(v2.Requests, r => r.Method == "POST");
     }
 

@@ -2,9 +2,9 @@
   "types": [
     {
       "key": "epic",
-      "name": "Epic",
-      "plural_name": "Epics",
-      "description": "Regroupement durable de projets : une grande application, une activité.",
+      "name": "Projet",
+      "plural_name": "Projets",
+      "description": "Regroupement durable de sujets : une grande application, une activité.",
       "layout": "collection",
       "icon": {"format": "icon", "name": "grid", "color": "purple"},
       "properties": [
@@ -15,8 +15,8 @@
     },
     {
       "key": "project",
-      "name": "Projet",
-      "plural_name": "Projets",
+      "name": "Sujet",
+      "plural_name": "Sujets",
       "description": "Un sujet large et durable dans lequel on travaille.",
       "layout": "basic",
       "icon": {"format": "icon", "name": "stop", "color": "orange"},
@@ -128,9 +128,9 @@
     {"key": "website", "name": "Site web", "format": "url"},
     {"key": "address", "name": "Adresse", "format": "text"},
     {"key": "due_date", "name": "Date cible", "format": "date"},
-    {"key": "epic", "name": "Epic(s) lié(s)", "format": "objects"},
+    {"key": "epic", "name": "Projet(s) lié(s)", "format": "objects"},
     {"key": "depends_on", "name": "Dépend de", "format": "objects"},
-    {"key": "projects", "name": "Projet(s) lié(s)", "format": "objects"},
+    {"key": "projects", "name": "Sujet(s) lié(s)", "format": "objects"},
     {"key": "orchestrated_by", "name": "Orchestré par", "format": "objects"},
     {"key": "tasks", "name": "Tâche(s) liée(s)", "format": "objects"},
     {"key": "documents", "name": "Document(s) lié(s)", "format": "objects"},

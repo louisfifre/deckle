@@ -74,11 +74,11 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         string type = QueryProp.TypeKey(obj) ?? "";
         if (type == DevSpace.Types.Project)
             throw new InvalidOperationException(
-                $"Refusé : {QueryProp.Name(obj)} est un projet, et un projet n'a pas de case Fini : il se clôt en l'archivant (archive), "
+                $"Refusé : {QueryProp.Name(obj)} est un sujet, et un sujet n'a pas de case Fini : il se clôt en l'archivant (archive), "
                 + "ce qui est refusé tant qu'une de ses tâches est ouverte. Rien n'a bougé.");
         if (type != DevSpace.Types.Task)
             throw new InvalidOperationException(
-                "Seule une tâche porte la case Fini ; un projet se clôt avec archive.");
+                "Seule une tâche porte la case Fini ; un sujet se clôt avec archive.");
 
         var payload = new JsonObject
         {
@@ -239,7 +239,7 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
 
     static string? MustKeepOne(string sourceType, string propKey) => (sourceType, propKey) switch
     {
-        (DevSpace.Types.Task, DevSpace.Props.Projects) => "une tâche vit toujours dans un projet",
+        (DevSpace.Types.Task, DevSpace.Props.Projects) => "une tâche vit toujours dans un sujet",
         (DevSpace.Types.Report, DevSpace.Props.Tasks) => "un rapport appartient toujours à une tâche",
         _ => null,
     };
@@ -280,10 +280,10 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
 
                 if (key == DevSpace.Props.Status && objType != DevSpace.Types.Project)
                     throw new InvalidOperationException(
-                        $"Refusé : l'état ne se tient que sur un projet ; {QueryProp.Name(obj)} est un objet {objType}. Rien n'a bougé.");
+                        $"Refusé : l'état ne se tient que sur un sujet ; {QueryProp.Name(obj)} est un objet {objType}. Rien n'a bougé.");
                 if (key == DevSpace.Props.Epic)
                     throw new InvalidOperationException(
-                        "Refusé : le lien d'un projet à son epic s'écrit avec link (la propriété et la collection ensemble). Rien n'a bougé.");
+                        "Refusé : le lien d'un sujet à son projet s'écrit avec link (la propriété et la collection ensemble). Rien n'a bougé.");
 
                 JsonObject entry = await BuildEntryAsync(key, format, value, ct);
 
@@ -478,7 +478,7 @@ public sealed class QueryGestures(AnytypeApiClient api, NameResolver resolver, A
         if (open.Count > 0)
             throw new InvalidOperationException(
                 $"Refusé : {QueryProp.Name(project)} a encore {open.Count} tâche(s) ouverte(s), ni cochée(s) ni archivée(s). "
-                + "Coche chacune (complete) si elle est faite, archive-la si elle est abandonnée, puis archive le projet. Rien n'a bougé.\n"
+                + "Coche chacune (complete) si elle est faite, archive-la si elle est abandonnée, puis archive le sujet. Rien n'a bougé.\n"
                 + string.Join('\n', open.Select(n => $"[ ] {n}")));
     }
 
