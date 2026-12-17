@@ -12,14 +12,27 @@ public sealed partial class MailWindow
     private readonly HashSet<string> _folded = new(StringComparer.Ordinal);
 
     private readonly List<(NavigationViewItem Item, RailEntry Entry)> _railItems = [];
+
+    // Never release NavigationView items taken out of MenuItems: it still notifies them, and after GC setting IsPaneOpen throws E_FAIL.
+    private readonly Stack<NavigationViewItem> _spareItems = new();
+    private readonly NavigationViewItemSeparator _mailboxSeparator = new();
+
     private bool _syncingSelection;
     private string _railShape = "";
 
     private void RebuildRail()
     {
-        _railItems.Clear();
+        _syncingSelection = true;
+        try { Nav.SelectedItem = null; }
+        finally { _syncingSelection = false; }
         Nav.MenuItems.Clear();
         Nav.FooterMenuItems.Clear();
+        foreach ((NavigationViewItem item, _) in _railItems)
+        {
+            item.MenuItems.Clear();
+            _spareItems.Push(item);
+        }
+        _railItems.Clear();
 
         IReadOnlyList<RailEntry> entries = MailRail.Build(Session, id => !_folded.Contains(id));
         _railShape = MailRail.Shape(entries);
@@ -33,7 +46,7 @@ public sealed partial class MailWindow
             }
             if (entry.MailboxId is not null && !separated)
             {
-                Nav.MenuItems.Add(new NavigationViewItemSeparator());
+                Nav.MenuItems.Add(_mailboxSeparator);
                 separated = true;
             }
             Nav.MenuItems.Add(BuildItem(entry));
@@ -70,13 +83,10 @@ public sealed partial class MailWindow
 
     private NavigationViewItem BuildItem(RailEntry entry)
     {
-        var item = new NavigationViewItem
-        {
-            Content = LabelOf(entry),
-            Tag = entry,
-        };
-
-        IconElement? icon = entry.Kind switch
+        NavigationViewItem item = _spareItems.Count > 0 ? _spareItems.Pop() : new NavigationViewItem();
+        item.Content = LabelOf(entry);
+        item.Tag = entry;
+        item.Icon = entry.Kind switch
         {
             RailEntryKind.Triage => new FontIcon { Glyph = Glyphs.Home },
             RailEntryKind.Activity => new FontIcon { Glyph = Glyphs.Mail.Activity },
@@ -84,15 +94,13 @@ public sealed partial class MailWindow
             RailEntryKind.Group or RailEntryKind.Mailbox => MailboxMark(LabelOf(entry)),
             _ => null,
         };
-        if (icon is not null) item.Icon = icon;
 
-        if (entry.Kind == RailEntryKind.Group)
-        {
-            item.SelectsOnInvoked = false;
-            item.IsExpanded = !_folded.Contains(entry.MailboxId!);
+        bool group = entry.Kind == RailEntryKind.Group;
+        item.SelectsOnInvoked = !group;
+        item.IsExpanded = group && !_folded.Contains(entry.MailboxId!);
+        if (group)
             foreach (RailEntry child in entry.Children)
                 item.MenuItems.Add(BuildItem(child));
-        }
 
         ApplyBadge(item, entry);
         _railItems.Add((item, entry));
