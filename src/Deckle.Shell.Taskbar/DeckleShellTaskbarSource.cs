@@ -226,19 +226,19 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine worked around a problem\nname={0} | text={1} | fields={2}")]
-    public void NativeEngineWarning(string name, string text, string fields)
+           Message = "The taskbar engine worked around a problem\nname={0} | engine_message={1} | fields={2}")]
+    public void NativeEngineWarning(string name, string engine_message, string fields)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineWarning, name, text, fields);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineWarning, name, engine_message, fields);
     }
 
     [Event(EvtNativeEngineError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine failed\nname={0} | text={1} | fields={2}")]
-    public void NativeEngineError(string name, string text, string fields)
+           Message = "The taskbar engine failed\nname={0} | engine_message={1} | fields={2}")]
+    public void NativeEngineError(string name, string engine_message, string fields)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineError, name, text, fields);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineError, name, engine_message, fields);
     }
 
     [Event(EvtTaskbarPartsChanged,
