@@ -29,6 +29,8 @@ public sealed class DeckleHudSource : DeckleEventSource
     public const int EvtThemeMissRepaired         = 31;
     public const int EvtThemeMissPersisted        = 32;
     public const int EvtSurfaceCoveredRepaired    = 33;
+    public const int EvtSurfaceTheme              = 34;
+    public const int EvtSurfacePlacement          = 35;
 
     [NonEvent]
     public bool IsHudDetailEnabled(EventKeywords keywords)
@@ -176,6 +178,46 @@ public sealed class DeckleHudSource : DeckleEventSource
     public void SurfaceCoveredRepaired(string surface, string above_process, string above_class)
     {
         if (IsEnabled()) WriteEvent(EvtSurfaceCoveredRepaired, surface, above_process, above_class);
+    }
+
+    [Event(EvtSurfaceTheme,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "surface={0} | setting={1} | system_apps_theme={2} | requested_theme={3} | actual_theme={4} | material_theme={5} | high_contrast={6} | primary_color={7} | secondary_color={8}")]
+    public void SurfaceTheme(
+        string surface, string setting, string system_apps_theme, string requested_theme, string actual_theme,
+        string material_theme, bool high_contrast, string primary_color, string secondary_color)
+    {
+        if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtSurfaceTheme,
+            surface, setting, system_apps_theme, requested_theme, actual_theme,
+            material_theme, high_contrast, primary_color, secondary_color);
+    }
+
+    [Event(EvtSurfacePlacement,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "surface={0} | monitor_left_px={1} | monitor_top_px={2} | monitor_right_px={3} | monitor_bottom_px={4} | work_left_px={5} | work_top_px={6} | work_right_px={7} | work_bottom_px={8} | left_px={9} | top_px={10} | right_px={11} | bottom_px={12} | taskbar_edge={13} | taskbar_left_px={14} | taskbar_top_px={15} | taskbar_right_px={16} | taskbar_bottom_px={17} | taskbar_autohide={18} | foreground_process={19} | foreground_class={20} | foreground_fullscreen={21} | foreground_left_px={22} | foreground_top_px={23} | foreground_right_px={24} | foreground_bottom_px={25} | topmost={26}")]
+    public void SurfacePlacement(
+        string surface,
+        int monitor_left_px, int monitor_top_px, int monitor_right_px, int monitor_bottom_px,
+        int work_left_px, int work_top_px, int work_right_px, int work_bottom_px,
+        int left_px, int top_px, int right_px, int bottom_px,
+        string taskbar_edge, int taskbar_left_px, int taskbar_top_px, int taskbar_right_px, int taskbar_bottom_px,
+        bool taskbar_autohide, string foreground_process, string foreground_class, string foreground_fullscreen,
+        int foreground_left_px, int foreground_top_px, int foreground_right_px, int foreground_bottom_px,
+        bool topmost)
+    {
+        if (!IsHudDetailEnabled((EventKeywords)Keywords.Windowing)) return;
+        WriteEvent(EvtSurfacePlacement,
+            surface,
+            monitor_left_px, monitor_top_px, monitor_right_px, monitor_bottom_px,
+            work_left_px, work_top_px, work_right_px, work_bottom_px,
+            left_px, top_px, right_px, bottom_px,
+            taskbar_edge, taskbar_left_px, taskbar_top_px, taskbar_right_px, taskbar_bottom_px,
+            taskbar_autohide, foreground_process, foreground_class, foreground_fullscreen,
+            foreground_left_px, foreground_top_px, foreground_right_px, foreground_bottom_px,
+            topmost);
     }
 
     [Event(EvtStateChanged,

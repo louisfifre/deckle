@@ -58,6 +58,8 @@ internal sealed class CoverBand
     public Deckle.Vision.WindowEdgeReader? EdgeReader { get; set; }
     public IntPtr EdgeReaderApp { get; set; }
     public int EdgeReaderGeneration { get; set; }
+    public UnderlayDecisionKey? LoggedDecision { get; set; }
+    public UnderlayEdgeLook? LoggedEdge { get; set; }
 
     public byte TaskbarAlpha { get; private set; } = TaskbarFade.Opaque;
 

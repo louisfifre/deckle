@@ -11,11 +11,14 @@ public sealed partial class TranscriptPanelWindow
 
     private void WireThemeTracking()
     {
-        _themeCheck = new ThemeFollowCheck(this, "transcript");
+        _themeCheck = new ThemeFollowCheck(this, "transcript", ReportTheme);
         if (Content is not FrameworkElement root) return;
         _lastTheme = root.ActualTheme;
         root.ActualThemeChanged += OnRootActualThemeChanged;
     }
+
+    private void ReportTheme()
+        => SurfaceThemeProbe.Emit("transcript-panel", this, TranscriptText.Foreground, SeparatorBrushSource.Foreground);
 
     private void OnRootActualThemeChanged(FrameworkElement sender, object args)
     {

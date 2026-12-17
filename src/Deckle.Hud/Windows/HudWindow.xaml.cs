@@ -120,7 +120,7 @@ public sealed partial class HudWindow : Window
             _lastTheme = root.ActualTheme;
             root.ActualThemeChanged += OnRootActualThemeChanged;
         }
-        _themeCheck = new ThemeFollowCheck(this, "hud");
+        _themeCheck = new ThemeFollowCheck(this, "hud", ReportTheme);
 
         AppWindow.Closing += (_, args) =>
         {
@@ -131,6 +131,8 @@ public sealed partial class HudWindow : Window
 
     private Microsoft.UI.Xaml.ElementTheme _lastTheme;
     private readonly ThemeFollowCheck _themeCheck;
+
+    private void ReportTheme() => SurfaceThemeProbe.Emit("hud", this, Chrono.DigitForeground, Message.TitleForeground);
 
     private void OnRootActualThemeChanged(Microsoft.UI.Xaml.FrameworkElement sender, object args)
     {

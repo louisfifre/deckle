@@ -37,6 +37,7 @@ public sealed partial class HudWindow : Window
 
     private void ShowNoActivate()
     {
+        bool appearing = !NativeMethods.IsWindowVisible(_hwnd);
         var rect = GetRectPx();
         try
         {
@@ -60,6 +61,11 @@ public sealed partial class HudWindow : Window
             | NativeMethods.SWP_SHOWWINDOW);
         int setposError = setposOk ? 0 : Marshal.GetLastWin32Error();
         WindowingProbe.ReportShow("hud", "setwindowpos_topmost", setposOk, setposError);
+        if (appearing)
+        {
+            ReportTheme();
+            SurfacePlacementProbe.Emit("hud", _hwnd, WorkArea());
+        }
         _themeCheck.Schedule();
         WindowingProbe.EmitWindowZOrderState(
             _hwnd, "hud", "after_setwindowpos_topmost",

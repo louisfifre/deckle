@@ -1,4 +1,5 @@
 using Deckle.Diagnostics;
+using Deckle.Shell.Foreground;
 using Deckle.Vision;
 using static Deckle.Shell.TaskbarCover.TaskbarCoverNativeMethods;
 
@@ -85,7 +86,12 @@ public sealed partial class TaskbarCoverHost
     private void RefreshUnderlay(CoverBand band, string reason, bool taskView)
     {
         bool possible = _layoutKnown && !_systemSuspended && !band.AppSuppressed && !taskView;
-        IntPtr app = possible ? TaskbarUnderlay.FindMaximizedApp(band.Monitor, band.MonitorRect) : IntPtr.Zero;
+        var foreground = _foreground.Current;
+        var scan = possible
+            ? TaskbarUnderlay.FindMaximizedApp(band.Monitor, band.MonitorRect, foreground.Hwnd)
+            : new MaximizedScan(IntPtr.Zero, MaximizedAppScan.NotScanned);
+        IntPtr app = scan.App;
+        ReportUnderlayDecision(band, reason, taskView, foreground, scan);
         bool animate = (possible || taskView) && _animationsEnabled();
 
         if (app == IntPtr.Zero)
@@ -106,6 +112,25 @@ public sealed partial class TaskbarCoverHost
         bool blur = visible && shown.EdgeVaried && TaskbarUnderlay.ShowsBackdrop(app);
         UpdateUnderlay(band, shown, app, color, blur, animate, desktopsShown: true);
         if (!visible && shown.Visible) DeckleShellTaskbarCoverSource.Log.UnderlayShown(band.Index, reason);
+    }
+
+    private void ReportUnderlayDecision(CoverBand band, string reason, bool taskView, ForegroundState foreground, MaximizedScan scan)
+    {
+        IntPtr focus = foreground.Hwnd;
+        var log = DeckleShellTaskbarCoverSource.Log;
+        if (!log.IsUnderlayDetailEnabled()) return;
+        bool maximized = focus != IntPtr.Zero && IsZoomed(focus);
+        var key = new UnderlayDecisionKey(_layoutKnown, _systemSuspended, band.AppSuppressed, taskView,
+            focus, maximized, band.MonitorRect, scan.App, scan.Reject);
+        if (band.LoggedDecision == key) return;
+        band.LoggedDecision = key;
+        var bounds = UnderlayProbe.Bounds(focus);
+        var monitor = band.MonitorRect;
+        log.UnderlayDecision(band.Index, reason, _layoutKnown, _systemSuspended, band.AppSuppressed, taskView,
+            foreground.ProcessName, UnderlayProbe.ClassName(focus), maximized,
+            bounds.left, bounds.top, bounds.right, bounds.bottom,
+            monitor.left, monitor.top, monitor.right, monitor.bottom,
+            scan.App != IntPtr.Zero, UnderlayProbe.ProcessName(scan.App), scan.Reject);
     }
 
     private void UpdateUnderlay(CoverBand band, TaskbarUnderlay underlay, IntPtr app, uint color, bool blur, bool animate, bool desktopsShown)
@@ -140,6 +165,9 @@ public sealed partial class TaskbarCoverHost
             TaskbarEdge.Right => WindowEdgeReader.Side.Right,
             _                 => WindowEdgeReader.Side.Bottom,
         };
+        band.LoggedEdge = null;
+        if (DeckleShellTaskbarCoverSource.Log.IsUnderlayDetailEnabled())
+            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReaderStarted(band.Index, UnderlayProbe.ProcessName(app), side.ToString());
         IntPtr hwnd = _hwnd;
         IntPtr where = (IntPtr)((band.Index << 16) | generation);
         long last = -1;
@@ -177,9 +205,20 @@ public sealed partial class TaskbarCoverHost
         long packed = (long)wParam;
         uint color = (uint)(packed & 0xFFFFFF);
         underlay.EdgeVaried = (packed >> 24 & 1) != 0;
-        bool blur = underlay.EdgeVaried && TaskbarUnderlay.ShowsBackdrop(underlay.App);
+        bool backdrop = TaskbarUnderlay.ShowsBackdrop(underlay.App);
+        bool blur = underlay.EdgeVaried && backdrop;
         UpdateUnderlay(band, underlay, underlay.App, color, blur, _animationsEnabled(), desktopsShown: true);
         KeepUnderlayMotion();
+        ReportUnderlayEdge(band, underlay.App, color, underlay.EdgeVaried, backdrop, blur);
+    }
+
+    private static void ReportUnderlayEdge(CoverBand band, IntPtr app, uint color, bool varied, bool backdrop, bool blur)
+    {
+        var look = new UnderlayEdgeLook(varied, blur);
+        if (band.LoggedEdge == look || !DeckleShellTaskbarCoverSource.Log.IsUnderlayDetailEnabled()) return;
+        band.LoggedEdge = look;
+        DeckleShellTaskbarCoverSource.Log.UnderlayEdgeOutcome(
+            band.Index, UnderlayProbe.ProcessName(app), UnderlayProbe.Hex(color), varied, backdrop, blur);
     }
 
     private void OnThemeChanged()

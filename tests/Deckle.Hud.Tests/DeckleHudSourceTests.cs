@@ -159,4 +159,31 @@ public sealed class DeckleHudSourceTests : IDisposable
         var ev = Assert.Single(listener.Events);
         Assert.Equal("Transcribing", ev.Payload?[0]);
     }
+
+    [Fact]
+    public void SurfaceSnapshotsAreWindowingDetail()
+    {
+        using var listener = new TestEventListener("Deckle-Hud");
+
+        DeckleHudSource.Log.SurfaceTheme("hud", "System", "Dark", "Default", "Dark", "Dark", false, "#C5FFFFFF", "#FFFFFFFF");
+        DeckleHudSource.Log.SurfacePlacement("hud", 0, 0, 1920, 1080, 0, 0, 1920, 1032, 824, 858, 1096, 936,
+            "Bottom", 0, 1032, 1920, 1080, false, "explorer", "CabinetWClass", "None", 0, 0, 960, 1032, true);
+        OperationalLogAdmission.Configure(static _ => false);
+        DeckleHudSource.Log.SurfaceTheme("hud", "System", "Dark", "Default", "Dark", "Dark", false, "", "");
+
+        Assert.Collection(listener.Events,
+            theme =>
+            {
+                Assert.Equal(DeckleHudSource.EvtSurfaceTheme, theme.EventId);
+                Assert.Equal(EventLevel.Verbose, theme.Level);
+                Assert.Equal("#C5FFFFFF", theme.Payload?[7]);
+            },
+            placement =>
+            {
+                Assert.Equal(DeckleHudSource.EvtSurfacePlacement, placement.EventId);
+                Assert.True(placement.HasKeyword(Keywords.Windowing));
+                Assert.Equal("Bottom", placement.Payload?[13]);
+                Assert.Equal(true, placement.Payload?[26]);
+            });
+    }
 }
