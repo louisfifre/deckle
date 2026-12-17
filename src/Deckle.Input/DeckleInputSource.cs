@@ -206,6 +206,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     [Event(EvtHostStopTimedOut,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
+           Tags = ObservationTags.Milestone,
            Message = "Input host thread did not stop in time\nhost={0} | timeout_ms={1}")]
     public void HostStopTimedOut(string host, int timeout_ms)
     {
