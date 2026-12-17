@@ -192,6 +192,12 @@
   <data name="RecordingVoiceMeterLevelSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Voice level, dBFS</value>
   </data>
+  <data name="RecordingVoiceMeterRawBarCaption.Text" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="RecordingVoiceMeterProcessedBarCaption.Text" xml:space="preserve">
+    <value>After pre-processing</value>
+  </data>
   <data name="RecordingVoiceMeterVoiceCaption.Text" xml:space="preserve">
     <value>voice level</value>
   </data>

@@ -15,7 +15,7 @@ public sealed record LexiconContribution(string Id, int Order, Func<UIElement> C
 
 // ── LexiconRegistry ───────────────────────────────────────────────────────────
 //
-// Lives on the Catalog floor like DiagnosticsRegistry, so a module contributes
+// Lives on the Catalog floor, so a module contributes
 // without a reference to the Settings shell and the Lexicon page composes
 // without a reference to any module. The composition root registers one
 // contribution per section of a present module.

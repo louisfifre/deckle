@@ -27,14 +27,6 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </catalog:SettingsSection>
 
-                <catalog:SettingsSection x:Name="CorpusSection"
-                                         x:Uid="DiagnosticsPageCorpusSection"
-                                         HasReset="True"
-                                         ResetRequested="ResetCorpus_Click">
-                    <StackPanel x:Name="CorpusHost"
-                                Spacing="{StaticResource SettingsCardSpacing}" />
-                </catalog:SettingsSection>
-
                 <catalog:SettingsSection x:Name="FoldersSection"
                                          x:Uid="DiagnosticsPageFoldersSection"
                                          HasReset="True"

@@ -57,11 +57,27 @@ public partial class App
                 ApplyRecordingStateToWindows(isRecording);
 
                 if (isRecording)
+                {
                     _hudWindow.ShowRecording();
+                    PinRunningRewrites();
+                }
+            };
+            _engine.RewriteStarted += job =>
+            {
+                lock (_runningRewrites) _runningRewrites[job.TranscriptionId] = job.ProfileName;
+                _tray.RewriteBegan();
+            };
+            _engine.RewriteFinished += job =>
+            {
+                lock (_runningRewrites)
+                {
+                    _runningRewrites.Remove(job.TranscriptionId);
+                    _overlayManager?.Unpin(job.TranscriptionId);
+                }
+                _tray.RewriteEnded();
             };
             _engine.StatusPhaseChanged += phase =>
             {
-                _tray.SetRewritingIndicator(phase == StatusPhase.Rewriting);
                 if (_engine.IsRecording) return;
                 switch (phase)
                 {
@@ -176,6 +192,18 @@ public partial class App
         context.Milestone("hotkeys");
 
         RecoverInterruptedDictation();
+    }
+
+    private readonly Dictionary<string, string> _runningRewrites = new();
+
+    private void PinRunningRewrites()
+    {
+        lock (_runningRewrites)
+        {
+            foreach ((string transcriptionId, string profileName) in _runningRewrites)
+                _overlayManager?.Pin(
+                    transcriptionId, 0, Loc.Format("Status_Rewriting_Format", profileName), string.Empty);
+        }
     }
 
     private void KeepHudSurfacesOnTop()

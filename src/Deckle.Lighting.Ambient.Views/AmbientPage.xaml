@@ -167,7 +167,28 @@
                                              x:Uid="AmbientPageTuningSection"
                                              LinkGlyph="{StaticResource Icon.Preview}"
                                              LinkClicked="OpenPreview_Click">
+                        <catalog:SettingsSection.HeaderActions>
+                            <Button x:Name="SaveProfileButton"
+                                    x:Uid="AmbientTuningProfileSaveButton"
+                                    Style="{ThemeResource SubtleButtonStyle}"
+                                    Height="32"
+                                    Padding="8,0,8,0"
+                                    Margin="0,-6,0,-6"
+                                    Click="SaveProfile_Click" />
+                        </catalog:SettingsSection.HeaderActions>
                         <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+
+                            <ItemsRepeater x:Name="ProfilesRow"
+                                           Margin="0,0,0,4"
+                                           Visibility="Collapsed">
+                                <ItemsRepeater.Layout>
+                                    <LinedFlowLayout LineHeight="32"
+                                                     LineSpacing="8"
+                                                     MinItemSpacing="8"
+                                                     ItemsStretch="None"
+                                                     ItemsJustification="Start" />
+                                </ItemsRepeater.Layout>
+                            </ItemsRepeater>
 
                             <StackPanel x:Name="TuningHost"
                                         Spacing="{StaticResource SettingsCardSpacing}" />

@@ -7,12 +7,6 @@ using Deckle.Settings;
 
 namespace Deckle.Transcription.Views;
 
-// ── TranscriptionViewModel — the speech engine ─────────────────────────────────────
-//
-// The settings of the speech engine, Parakeet: its model folder and the
-// precision of its encoder. Both are read at each model load, so a change
-// reaches the next load, after the idle unload or the restart the page's
-// footer offers.
 public partial class TranscriptionViewModel
 {
     [ObservableProperty]
@@ -33,10 +27,6 @@ public partial class TranscriptionViewModel
         PushToSettings();
     }
 
-    // FP32 is the default because FP16 can cost fidelity on French speech, and
-    // FP16 only halves the memory (no speed gain on DirectML). The default reads
-    // the EngineSettings POCO initializer, the single source the settings file
-    // persists.
     public IReadOnlyList<SettingDescriptor> EncoderPrecisionSettings =>
     [
         Setting.Choice<ParakeetEncoderPrecision>("TranscriptionParakeetEncoderCard",
@@ -50,8 +40,6 @@ public partial class TranscriptionViewModel
             defaultValue: () => new EngineSettings().ParakeetEncoder),
     ];
 
-    // The speech model folder, a standalone Path like the models folder, then
-    // the state of its files.
     public IReadOnlyList<SettingDescriptor> ParakeetFolderSettings =>
     [
         Setting.Path("TranscriptionParakeetFolderCard",
@@ -61,17 +49,12 @@ public partial class TranscriptionViewModel
                 DefaultPath: () => SettingsHost.InspectParakeetModelFolder?.Invoke("").Folder ?? string.Empty,
                 ShowValue: true),
             defaultValue: () => new EngineSettings().ParakeetModelDirectory),
-        // A diagnostic, read and never written: the block Windows-style
-        // settings pages use for a state (Readout), in an editor card
-        // that owns no value and so has no reset.
         Setting.Editor<bool>("TranscriptionParakeetFilesCard",
             () => true,
             _ => { },
             new EditorArgs(BuildParakeetFilesReadout)),
     ];
 
-    // The folder as the App sees it, null when nothing answers (tests, previews)
-    // or the answer fails. Read on demand: the files change under the page.
     private ParakeetModelFolderState? InspectParakeetFolder()
     {
         try { return SettingsHost.InspectParakeetModelFolder?.Invoke(ParakeetModelDirectory); }
@@ -88,8 +71,6 @@ public partial class TranscriptionViewModel
         return message is null ? null : (message, folder.IsComplete ? ReadoutStatus.Success : ReadoutStatus.Caution);
     }
 
-    // The state of the model folder as a Readout that follows the view model:
-    // the folder and the precision both change what it says.
     private Readout BuildParakeetFilesReadout()
     {
         var readout = new Readout();

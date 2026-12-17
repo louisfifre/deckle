@@ -56,6 +56,20 @@ public sealed partial class DeckleWhispSource
             temp_start, temp_inc, segments, last_end_s, audio_s, aborted);
     }
 
+    [Event(EvtLexiconFormsReplaced,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "replacements={0}")]
+    public void LexiconFormsReplaced(int replacements)
+    {
+        if (!OperationalLogAdmission.IsDetailEnabled(
+                OperationalLogActivity.Transcription,
+                this,
+                EventLevel.Verbose,
+                (EventKeywords)Keywords.Pipeline)) return;
+        WriteEvent(EvtLexiconFormsReplaced, replacements);
+    }
+
     [Event(EvtTranscribeEmpty,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,

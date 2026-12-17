@@ -399,6 +399,18 @@
   <data name="LexiconRemoveButton.ToolTipService.ToolTip" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="LexiconHeardAsCard.Header" xml:space="preserve">
+    <value>Heard as</value>
+  </data>
+  <data name="LexiconHeardAsCard.Description" xml:space="preserve">
+    <value>How dictation mishears this word, separated by commas. It writes the word in their place.</value>
+  </data>
+  <data name="LexiconHeardAsBox.PlaceholderText" xml:space="preserve">
+    <value>e.g. des cols, Decal</value>
+  </data>
+  <data name="LexiconHeardAsBox_Format" xml:space="preserve">
+    <value>Heard as, for {0}</value>
+  </data>
   <data name="LexiconBoostCard.Header" xml:space="preserve">
     <value>Favor these words when listening</value>
   </data>
@@ -577,11 +589,12 @@
     <value>Text is sent after {0} of silence; a new paragraph starts after a {1} pause.</value>
   </data>
 
-  <!-- ─── Dataset consents (Settings > Diagnostics) ───────────────────
-       The dictation's latency and audio-corpus opt-ins, composed on the
-       Diagnostics page from TranscriptionTelemetryViewModel; their words stay here.
-       The latency, corpus and audio-corpus card copy is carried above under
-       the General* keys; the audio-corpus content radio is added here. -->
+  <data name="TranscriptionPageRecordingsSection.Title" xml:space="preserve">
+    <value>Recordings</value>
+  </data>
+  <data name="TranscriptionPageRecordingsSection.Caption" xml:space="preserve">
+    <value>What you say or type, kept to tune Deckle to your own words.</value>
+  </data>
   <data name="GeneralAudioCorpusContentCard.Header" xml:space="preserve">
     <value>Recorded audio</value>
   </data>
