@@ -79,7 +79,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     }
 
     [Event(EvtHostStartFailed,
-           Level = EventLevel.Warning,
+           Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "The Raw Input host could not start, so the input features that rely on it are off\nex_type={0} | ex_message={1} | win32_error={2}")]
@@ -185,7 +185,7 @@ public sealed class DeckleInputSource : DeckleEventSource
     }
 
     [Event(EvtKeyboardHostStartFailed,
-           Level = EventLevel.Warning,
+           Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "The keyboard input host could not start, so the features that read the keyboard are off\nex_type={0} | ex_message={1} | win32_error={2}")]
