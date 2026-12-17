@@ -77,11 +77,11 @@ public sealed class DeckleHudSource : DeckleEventSource
     [Event(EvtRevealGeometry,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "cell={0}x{1} | offset={2},{3} | host={4}x{5}")]
-    public void RevealGeometry(double cellW, double cellH, double offX, double offY, double hostW, double hostH)
+           Message = "cell_w={0} | cell_h={1} | offset_x={2} | offset_y={3} | host_w={4} | host_h={5}")]
+    public void RevealGeometry(double cell_w, double cell_h, double offset_x, double offset_y, double host_w, double host_h)
     {
         if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;
-        WriteEvent(EvtRevealGeometry, cellW, cellH, offX, offY, hostW, hostH);
+        WriteEvent(EvtRevealGeometry, cell_w, cell_h, offset_x, offset_y, host_w, host_h);
     }
 
     [Event(EvtStrokeCreationFailed,
