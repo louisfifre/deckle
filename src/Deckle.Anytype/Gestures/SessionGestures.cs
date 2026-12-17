@@ -42,7 +42,7 @@ public sealed class SessionGestures(
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            project = "(projet non lu)";
+            project = "(sujet non lu)";
         }
 
         string today = Today();
