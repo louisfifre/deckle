@@ -18,7 +18,7 @@ public sealed class DeckleNetworkSource : DeckleEventSource
     [Event(EvtNetworkStatusChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "connected={0} | medium={1} | ipv4={2} | ipv6={3}")]
+           Message = "connected={0} | medium={1} | ipv4_count={2} | ipv6_count={3}")]
     public void NetworkStatusChanged(bool connected, string medium, int ipv4_count, int ipv6_count)
     {
         if (!IsEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Network)) return;

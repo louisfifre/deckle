@@ -19,7 +19,6 @@ public sealed partial class DeckleAmbientSource : DeckleEventSource
 
     public const int EvtPipelineStarted               = 1;
     public const int EvtPipelineStartDetail           = 2;
-    public const int EvtPushGroup                     = 10;
     public const int EvtPushMulti                     = 12;
     public const int EvtBridgePairingStored           = 16;
     public const int EvtBridgeRestoreSkipped          = 17;

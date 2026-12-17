@@ -103,7 +103,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtApiRequestCompleted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "method={0} | path={1} | status={2} | ms={3:F1}")]
+           Message = "method={0} | path={1} | status_code={2} | duration_ms={3:F1}")]
     public void ApiRequestCompleted(string method, string path, int status_code, double duration_ms)
     {
         if (IsEnabled()) WriteEvent(EvtApiRequestCompleted, method, path, status_code, duration_ms);
@@ -112,7 +112,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtApiRequestRetriedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "method={0} | path={1} | status={2} | backoff_ms={3:F0}")]
+           Message = "method={0} | path={1} | status_code={2} | backoff_ms={3:F0}")]
     public void ApiRequestRetriedDetail(string method, string path, int status_code, double backoff_ms)
     {
         if (IsEnabled()) WriteEvent(EvtApiRequestRetriedDetail, method, path, status_code, backoff_ms);
@@ -131,10 +131,10 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtApiRequestFailedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "method={0} | path={1} | status={2} | error={3}")]
-    public void ApiRequestFailedDetail(string method, string path, int status_code, string error)
+           Message = "method={0} | path={1} | status_code={2} | error_code={3}")]
+    public void ApiRequestFailedDetail(string method, string path, int status_code, string error_code)
     {
-        if (IsEnabled()) WriteEvent(EvtApiRequestFailedDetail, method, path, status_code, error);
+        if (IsEnabled()) WriteEvent(EvtApiRequestFailedDetail, method, path, status_code, error_code);
     }
 
     [Event(EvtApiRefusalsEnded,
@@ -150,7 +150,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtApiRequestSuperseded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Network,
-           Message = "method={0} | path={1} | status={2} | code={3}")]
+           Message = "method={0} | path={1} | status_code={2} | code={3}")]
     public void ApiRequestSuperseded(string method, string path, int status_code, string code)
     {
         if (IsEnabled()) WriteEvent(EvtApiRequestSuperseded, method, path, status_code, code);
@@ -169,7 +169,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtGestureCompleted,
            Level = EventLevel.Verbose,
            Keywords = Gesture,
-           Message = "gesture={0} | ms={1:F1}")]
+           Message = "gesture={0} | duration_ms={1:F1}")]
     public void GestureCompleted(string gesture, double duration_ms)
     {
         if (IsEnabled()) WriteEvent(EvtGestureCompleted, gesture, duration_ms);
@@ -305,7 +305,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtBackendHealthProbed,
            Level = EventLevel.Verbose,
            Keywords = Lifecycle,
-           Message = "healthy={0} | status={1} | reason={2} | ms={3:F1}")]
+           Message = "healthy={0} | status_code={1} | reason={2} | duration_ms={3:F1}")]
     public void BackendHealthProbed(bool healthy, int status_code, string reason, double duration_ms)
     {
         HotLoops.AnytypeHealthProbe.Tick();
@@ -444,7 +444,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtBackendReconciliationCompleted,
            Level = EventLevel.Verbose,
            Keywords = Lifecycle,
-           Message = "reconciliation_id={0} | decision={1} | pid={2} | ms={3:F1}")]
+           Message = "reconciliation_id={0} | decision={1} | pid={2} | duration_ms={3:F1}")]
     public void BackendReconciliationCompleted(
         string reconciliation_id, string decision, int pid, double duration_ms)
     {
@@ -455,7 +455,7 @@ public sealed class DeckleAnytypeSource : DeckleEventSource
     [Event(EvtBackendReconciliationCancelled,
            Level = EventLevel.Verbose,
            Keywords = Lifecycle,
-           Message = "reconciliation_id={0} | ms={1:F1}")]
+           Message = "reconciliation_id={0} | duration_ms={1:F1}")]
     public void BackendReconciliationCancelled(string reconciliation_id, double duration_ms)
     {
         if (IsEnabled()) WriteEvent(

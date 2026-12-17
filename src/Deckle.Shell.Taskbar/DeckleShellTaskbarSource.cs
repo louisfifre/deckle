@@ -160,7 +160,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar settings store worked around a problem\ndetail={0}")]
+           Message = "The taskbar settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -169,7 +169,7 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar settings could not be saved or applied\ndetail={0}")]
+           Message = "The taskbar settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);
@@ -208,10 +208,10 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine could not be started\nstep={0} | error={1}")]
-    public void NativeEngineUnavailable(string step, int error)
+           Message = "The taskbar engine could not be started\nstep={0} | win32_error={1} | hr={2}")]
+    public void NativeEngineUnavailable(string step, int win32_error, int hr)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, error);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineUnavailable, step, win32_error, hr);
     }
 
     [Event(EvtNativeEngineNote,
@@ -226,19 +226,19 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine worked around a problem\nname={0} | text={1} | fields={2}")]
-    public void NativeEngineWarning(string name, string text, string fields)
+           Message = "The taskbar engine worked around a problem\nname={0} | engine_message={1} | fields={2}")]
+    public void NativeEngineWarning(string name, string engine_message, string fields)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineWarning, name, text, fields);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineWarning, name, engine_message, fields);
     }
 
     [Event(EvtNativeEngineError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine failed\nname={0} | text={1} | fields={2}")]
-    public void NativeEngineError(string name, string text, string fields)
+           Message = "The taskbar engine failed\nname={0} | engine_message={1} | fields={2}")]
+    public void NativeEngineError(string name, string engine_message, string fields)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineError, name, text, fields);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineError, name, engine_message, fields);
     }
 
     [Event(EvtTaskbarPartsChanged,
@@ -312,19 +312,19 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtNativeEngineHeldOff,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar engine is no longer sent into its process, which kept dying just after receiving it; restart Deckle to try again\ntarget={0} | quick_losses={1} | window_seconds={2}")]
-    public void NativeEngineHeldOff(string target, int quick_losses, int window_seconds)
+           Message = "The taskbar engine is no longer sent into its process, which kept dying just after receiving it; restart Deckle to try again\ntarget={0} | quick_losses={1} | window_s={2}")]
+    public void NativeEngineHeldOff(string target, int quick_losses, int window_s)
     {
-        if (IsEnabled()) WriteEvent(EvtNativeEngineHeldOff, target, quick_losses, window_seconds);
+        if (IsEnabled()) WriteEvent(EvtNativeEngineHeldOff, target, quick_losses, window_s);
     }
 
     [Event(EvtTaskbarPipeServerFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The channel to the taskbar engine failed, so the engine cannot reach Deckle until it is served again\nex_type={0} | retry_seconds={1}")]
-    public void TaskbarPipeServerFailed(string ex_type, int retry_seconds)
+           Message = "The channel to the taskbar engine failed, so the engine cannot reach Deckle until it is served again\nex_type={0} | retry_s={1}")]
+    public void TaskbarPipeServerFailed(string ex_type, int retry_s)
     {
-        if (IsEnabled()) WriteEvent(EvtTaskbarPipeServerFailed, ex_type, retry_seconds);
+        if (IsEnabled()) WriteEvent(EvtTaskbarPipeServerFailed, ex_type, retry_s);
     }
 
     [Event(EvtTaskbarPipeServerRecovered,
@@ -360,9 +360,9 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
            Keywords = (EventKeywords)Keywords.Lifecycle,
            Tags = ObservationTags.Milestone,
            Message = "Downloaded Microsoft's public symbols for a taskbar module")]
-    public void SymbolsDownloaded(string module, int megabytes, int seconds)
+    public void SymbolsDownloaded(string module, long size_bytes, int duration_s)
     {
-        if (IsEnabled()) WriteEvent(EvtSymbolsDownloaded, module, megabytes, seconds);
+        if (IsEnabled()) WriteEvent(EvtSymbolsDownloaded, module, size_bytes, duration_s);
     }
 
     [Event(EvtSymbolLookupFailed,
@@ -416,10 +416,10 @@ public sealed class DeckleShellTaskbarSource : DeckleEventSource
     [Event(EvtWindowsKeyInjectionFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "Windows refused a key press Deckle sent, so the Windows key may open Start or do nothing\nstep={0} | error={1}")]
-    public void WindowsKeyInjectionFailed(string step, int error)
+           Message = "Windows refused a key press Deckle sent, so the Windows key may open Start or do nothing\nstep={0} | win32_error={1}")]
+    public void WindowsKeyInjectionFailed(string step, int win32_error)
     {
-        if (IsEnabled()) WriteEvent(EvtWindowsKeyInjectionFailed, step, error);
+        if (IsEnabled()) WriteEvent(EvtWindowsKeyInjectionFailed, step, win32_error);
     }
 
     [Event(EvtWindowsKeyInjectionRecovered,

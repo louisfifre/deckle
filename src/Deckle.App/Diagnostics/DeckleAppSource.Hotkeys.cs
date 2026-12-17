@@ -17,7 +17,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtHotkeyStartDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,
-           Message = "hotkey={0}")]
+           Message = "hotkey_label={0}")]
     public void HotkeyStartDetail(string hotkey_label)
     {
         if (!OperationalLogAdmission.IsDetailEnabled(

@@ -107,11 +107,11 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtLayoutRebuiltDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
-           Message = "band={0} | taskbars={1} | edge={2} | rect=({3},{4})-({5},{6}) | scale={7}% | reason={8}")]
-    public void LayoutRebuiltDetail(int band, int taskbars, string edge, int left, int top, int right, int bottom, int scalePercent, string reason)
+           Message = "band={0} | taskbars={1} | edge={2} | left={3} | top={4} | right={5} | bottom={6} | scale_percent={7} | reason={8}")]
+    public void LayoutRebuiltDetail(int band, int taskbars, string edge, int left, int top, int right, int bottom, int scale_percent, string reason)
     {
         if (!IsWindowingDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Windowing)) return;
-        WriteEvent(EvtLayoutRebuiltDetail, band, taskbars, edge, left, top, right, bottom, scalePercent, reason);
+        WriteEvent(EvtLayoutRebuiltDetail, band, taskbars, edge, left, top, right, bottom, scale_percent, reason);
     }
 
     [Event(EvtLayoutQueryFailed,
@@ -214,10 +214,10 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtUnderlayEdgeReadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
-           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | error={1}")]
-    public void UnderlayEdgeReadFailed(int band, string error)
+           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | ex_type={1}")]
+    public void UnderlayEdgeReadFailed(int band, string ex_type)
     {
-        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, error);
+        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, ex_type);
     }
 
     [Event(EvtCoverSuppressed,
@@ -312,7 +312,7 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar cover settings store worked around a problem\ndetail={0}")]
+           Message = "The taskbar cover settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -321,7 +321,7 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar cover settings could not be saved or applied\ndetail={0}")]
+           Message = "The taskbar cover settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

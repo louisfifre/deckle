@@ -29,7 +29,7 @@ public sealed partial class ParakeetBackend
             string encoderPath = precision == ParakeetEncoderPrecision.Fp16 ? files.EncoderFp16 : files.EncoderFp32;
 
             DeckleParakeetSource.Log.ModelLoadStarting(modelName, precisionName, useGpu);
-            DeckleParakeetSource.Log.ModelLoadStartingDetail(files.Directory, FileSizeMb(encoderPath));
+            DeckleParakeetSource.Log.ModelLoadStartingDetail(files.Directory, FileSizeBytes(encoderPath));
 
             var sw = Stopwatch.StartNew();
             ParakeetLoadOutcome outcome = _loader.Load(files, precision, useGpu);
@@ -94,9 +94,9 @@ public sealed partial class ParakeetBackend
     private static string PrecisionName(ParakeetEncoderPrecision precision) =>
         precision == ParakeetEncoderPrecision.Fp16 ? "fp16" : "fp32";
 
-    private static double FileSizeMb(string path)
+    private static long FileSizeBytes(string path)
     {
-        try { return new FileInfo(path).Length / 1024.0 / 1024.0; }
+        try { return new FileInfo(path).Length; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return -1; }
     }
 }

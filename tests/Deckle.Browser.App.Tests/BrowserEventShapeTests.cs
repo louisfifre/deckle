@@ -125,7 +125,7 @@ public sealed class BrowserEventShapeTests
     [Fact]
     public void AdblockEngineBuiltIsWrittenWithTheRuleCountAndTheDuration() =>
         CallAndRead(DeckleBrowserViewsSource.Log, nameof(DeckleBrowserViewsSource.AdblockEngineBuilt), DeckleBrowserViewsSource.EvtAdblockEngineBuilt,
-            [112233, 445566L],
+            [112233L, 445566L],
             () => DeckleBrowserViewsSource.Log.AdblockEngineBuilt(112233, 445566L));
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class BrowserEventShapeTests
     [Fact]
     public void UboResourcesConvertedIsWrittenWithTheResourceCountAndTheDuration() =>
         CallAndRead(DeckleBrowserViewsSource.Log, nameof(DeckleBrowserViewsSource.UboResourcesConverted), DeckleBrowserViewsSource.EvtUboResourcesConverted,
-            [334455, 667788L],
+            [334455L, 667788L],
             () => DeckleBrowserViewsSource.Log.UboResourcesConverted(334455, 667788L));
 
     [Fact]

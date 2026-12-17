@@ -18,7 +18,7 @@ public sealed partial class DeckleWhispSource
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Summary,
-           Message = "utterances={0,3} | audio_s={1,6:F1} | whisper_ms={2,6} | words={3,5} | n_seg={4,3}")]
+           Message = "n_utterances={0,3} | audio_s={1,6:F1} | whisper_ms={2,6} | words={3,5} | n_seg={4,3}")]
     public void StreamingDrainedDetail(int n_utterances, double audio_s, long whisper_ms, int words, int n_seg)
     {
         if (OperationalLogAdmission.IsSummaryEnabled(

@@ -39,8 +39,7 @@ internal sealed partial class ApiFailureIncidents
             DeckleAnytypeSource.Log.ApiRequestFailed(
                 method, 0, reason, ExceptionTypeName.Of(ex), ex.Message);
         }
-        DeckleAnytypeSource.Log.ApiRequestFailedDetail(
-            method, path, 0, $"{ExceptionTypeName.Of(ex)}: {ex.Message}");
+        DeckleAnytypeSource.Log.ApiRequestFailedDetail(method, path, 0, BoundedCode(null));
     }
 
     internal void Answered()

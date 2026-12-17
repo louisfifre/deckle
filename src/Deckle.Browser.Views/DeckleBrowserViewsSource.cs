@@ -69,7 +69,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtWebAppShellFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "An app's {0} could not be given to Windows\nex_type={1}")]
+           Message = "A part of an app could not be given to Windows\nwhat={0} | ex_type={1}")]
     public void WebAppShellFailed(string what, string ex_type)
     {
         if (IsEnabled(EventLevel.Warning, (EventKeywords)Keywords.Lifecycle))
@@ -119,7 +119,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtEngineVersion,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "engine_version={0}")]
+           Message = "The web view engine version was read")]
     public void EngineVersion(string engine_version)
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
@@ -149,8 +149,8 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtAdblockEngineBuilt,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "rule_count={0} | duration_ms={1}")]
-    public void AdblockEngineBuilt(int rule_count, long duration_ms)
+           Message = "The ad blocker's engine was built")]
+    public void AdblockEngineBuilt(long rule_count, long duration_ms)
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtAdblockEngineBuilt, rule_count, duration_ms);
@@ -179,8 +179,8 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtUboResourcesConverted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "resource_count={0} | duration_ms={1}")]
-    public void UboResourcesConverted(int resource_count, long duration_ms)
+           Message = "uBlock Origin's scriptlets were converted")]
+    public void UboResourcesConverted(long resource_count, long duration_ms)
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
             WriteEvent(EvtUboResourcesConverted, resource_count, duration_ms);
@@ -259,7 +259,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtUboReleaseChecked,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "uBlock Origin's scriptlets were checked\ntag={0} | outcome={1}")]
+           Message = "uBlock Origin's scriptlets were checked")]
     public void UboReleaseChecked(string tag, string outcome)
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))
@@ -269,7 +269,7 @@ public sealed class DeckleBrowserViewsSource : DeckleEventSource
     [Event(EvtFullScreenChanged,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Browser window changed its full screen\nfull_screen={0} | by_page={1}")]
+           Message = "The Browser window changed its full screen")]
     public void FullScreenChanged(bool full_screen, bool by_page)
     {
         if (IsEnabled(EventLevel.Informational, (EventKeywords)Keywords.Lifecycle))

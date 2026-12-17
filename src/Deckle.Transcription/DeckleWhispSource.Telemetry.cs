@@ -9,7 +9,7 @@ public sealed partial class DeckleWhispSource
            Level = EventLevel.Verbose,
            Tags = ObservationTags.Dataset,
            Keywords = (EventKeywords)Keywords.Heartbeat,
-           Message = "bucket={2} | tier={3} | words={9} | wps={12:F1} | audio={14}")]
+           Message = "bucket={2} | tier={3} | text_words={9} | words_per_second={12:F1} | audio_content={14}")]
     public void CorpusAsrRecorded(
         string transcription_id,
         string audio_file,
@@ -39,7 +39,7 @@ public sealed partial class DeckleWhispSource
            Level = EventLevel.Verbose,
            Tags = ObservationTags.Dataset,
            Keywords = (EventKeywords)Keywords.Heartbeat,
-           Message = "bucket={2} | profile={4} | words={9} | elapsed_ms={11}")]
+           Message = "bucket={2} | rewrite_profile_name={4} | text_words={9} | elapsed_ms={11}")]
     public void CorpusRewriteRecorded(
         string transcription_id,
         string audio_file,
