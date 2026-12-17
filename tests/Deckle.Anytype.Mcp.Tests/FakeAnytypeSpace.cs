@@ -135,6 +135,9 @@ internal sealed class FakeAnytypeSpace : IDisposable
             return (200, new JsonObject { ["object"] = V1Object(written) }.ToJsonString());
         }
 
+        if (r.Method == "POST" && r.Path.StartsWith($"/v1/spaces/{Space}/lists/", StringComparison.Ordinal))
+            return (200, "{}");
+
         if (r.Method == "GET" && r.Path == $"/v1/spaces/{Space}/properties")
             return (200, """{"data":[],"pagination":{"has_more":false}}""");
 

@@ -222,4 +222,79 @@ public sealed class ToolCatalogWiringTests : IDisposable
         Assert.Equal("Les cinq outils ont leur test.", task.Text(DevSpace.Props.DoneDefinition));
         Assert.Contains($"id : {task.Id}", answer);
     }
+
+    const string EpicId = "bafyreiepicaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    [Theory]
+    [InlineData("subject_overview", "subject")]
+    [InlineData("project_overview", "project")]
+    public async Task SubjectOverviewAndItsFormerNameAnswerWithTheSubjectAndItsTasks(string tool, string argument)
+    {
+        _space.Add(ProjectId, DevSpace.Types.Project, "Anytype");
+        _space.Add(TaskId, DevSpace.Types.Task, "Écrire les tests",
+            properties: (DevSpace.Props.Projects, FakeAnytypeSpace.Ids(ProjectId)));
+
+        string answer = await Call(tool, new JsonObject { [argument] = ProjectId });
+
+        Assert.StartsWith($"id : {ProjectId}\nAnytype", answer, StringComparison.Ordinal);
+        Assert.Contains("[ ] Écrire les tests", answer);
+    }
+
+    [Theory]
+    [InlineData("project_properties", "project")]
+    [InlineData("epic_properties", "epic")]
+    public async Task ProjectPropertiesAndItsFormerNameAnswerWithTheProjet(string tool, string argument)
+    {
+        _space.Add(EpicId, DevSpace.Types.Epic, "Deckle");
+
+        string answer = await Call(tool, new JsonObject { [argument] = EpicId });
+
+        Assert.Contains(EpicId, answer);
+        Assert.Contains("Deckle", answer);
+    }
+
+    [Theory]
+    [InlineData("list_subjects")]
+    [InlineData("list_projects")]
+    public async Task ListSubjectsAndItsFormerNameListTheSubjectsThatAreNotArchived(string tool)
+    {
+        _space.Add(ProjectId, DevSpace.Types.Project, "Anytype");
+
+        string answer = await Call(tool, new JsonObject());
+
+        Assert.Contains("Anytype", answer);
+    }
+
+    [Theory]
+    [InlineData("create_subject", "project")]
+    [InlineData("create_project", "epic")]
+    public async Task CreateSubjectAndItsFormerNameMakeASujetUnderTheProjetTheyAreGiven(string tool, string argument)
+    {
+        _space.Add(EpicId, DevSpace.Types.Epic, "Deckle");
+
+        string answer = await Call(tool, new JsonObject { ["name"] = "Sécurité", [argument] = EpicId });
+
+        FakeAnytypeSpace.Stored created = Assert.Single(_space.Objects, o => o.Type == DevSpace.Types.Project);
+        Assert.Equal("Sécurité", created.Name);
+        Assert.Equal([EpicId], created.Ids(DevSpace.Props.Epic));
+        Assert.StartsWith("Sujet créé : Sécurité", answer, StringComparison.Ordinal);
+        Assert.Contains("Ajouté au projet Deckle", answer);
+    }
+
+    [Fact]
+    public async Task CreateTaskTakesSubjectOrItsFormerNameProject()
+    {
+        _space.Add(ProjectId, DevSpace.Types.Project, "Anytype");
+
+        foreach (string argument in new[] { "subject", "project" })
+            await Call("create_task", new JsonObject
+            {
+                [argument] = ProjectId, ["name"] = $"Tâche {argument}", ["type"] = "production",
+            });
+
+        foreach (string argument in new[] { "subject", "project" })
+            Assert.Equal(
+                [ProjectId],
+                Assert.Single(_space.Objects, o => o.Name == $"Tâche {argument}").Ids(DevSpace.Props.Projects));
+    }
 }
