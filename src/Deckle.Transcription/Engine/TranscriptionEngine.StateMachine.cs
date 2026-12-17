@@ -217,6 +217,8 @@ public sealed partial class TranscriptionEngine
             _worker.Start();
 
             committed = true;
+            if (RunningRewrites is var running and > 0)
+                DeckleWhispSource.Log.DictationStartedAlongsideRewrites(running);
             return ToggleResult.Started;
         }
         finally

@@ -130,13 +130,18 @@
                 </StackPanel>
                 </catalog:SettingsSection>
 
+                <catalog:SettingsSection x:Name="RecordingsSection"
+                                         x:Uid="TranscriptionPageRecordingsSection"
+                                         HasReset="True"
+                                         ResetRequested="ResetRecordings_Click">
+                    <StackPanel x:Name="RecordingsHost"
+                                Spacing="{StaticResource SettingsCardSpacing}" />
+                </catalog:SettingsSection>
+
                 <!-- The lexicon lives on the Lexicon page at the root of the
                      rail (LexiconWordsSection), and the microphone on the
                      Microphone page (RecordingPage), nested under this module
-                     in the rail. The dictation's dataset
-                     consents (latency, audio corpus) live on Settings >
-                     Diagnostics, the one editor of what Deckle records
-                     (TranscriptionTelemetryViewModel, 2026-10-14). -->
+                     in the rail. -->
 
             </StackPanel>
             </Grid>

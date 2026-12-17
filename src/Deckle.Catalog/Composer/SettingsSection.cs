@@ -18,6 +18,7 @@ public sealed partial class SettingsSection : UserControl
     private readonly FontIcon _linkIcon;
     private readonly TextBlock _linkText;
     private readonly Button _reset;
+    private readonly ContentPresenter _headerActions;
     private readonly Border _bodySlot;
     private readonly StackPanel _root;
 
@@ -69,14 +70,19 @@ public sealed partial class SettingsSection : UserControl
         };
         _link.Click += (_, e) => LinkClicked?.Invoke(this, e);
 
+        _headerActions = new ContentPresenter { VerticalAlignment = VerticalAlignment.Center };
+
         var titleRow = new Grid();
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
-        Grid.SetColumn(_link, 1);
-        Grid.SetColumn(_reset, 2);
+        Grid.SetColumn(_headerActions, 1);
+        Grid.SetColumn(_link, 2);
+        Grid.SetColumn(_reset, 3);
         titleRow.Children.Add(_title);
+        titleRow.Children.Add(_headerActions);
         titleRow.Children.Add(_link);
         titleRow.Children.Add(_reset);
 
@@ -168,6 +174,16 @@ public sealed partial class SettingsSection : UserControl
     {
         get => (UIElement?)GetValue(BodyProperty);
         set => SetValue(BodyProperty, value);
+    }
+
+    public static readonly DependencyProperty HeaderActionsProperty = DependencyProperty.Register(
+        nameof(HeaderActions), typeof(UIElement), typeof(SettingsSection),
+        new PropertyMetadata(null, (d, e) => ((SettingsSection)d)._headerActions.Content = e.NewValue));
+
+    public UIElement? HeaderActions
+    {
+        get => (UIElement?)GetValue(HeaderActionsProperty);
+        set => SetValue(HeaderActionsProperty, value);
     }
 
     public static readonly DependencyProperty HasResetProperty = DependencyProperty.Register(

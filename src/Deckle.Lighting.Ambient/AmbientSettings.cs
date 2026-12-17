@@ -43,6 +43,8 @@ public sealed class AmbientSettings
     public int ChangeThreshold { get; set; } = 8;
 
     public double SmoothingAlpha { get; set; } = 0.15;
+
+    public List<AmbientTuningProfile> TuningProfiles { get; set; } = new();
 }
 
 public enum BorderThicknessMode
