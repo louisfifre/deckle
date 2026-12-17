@@ -14,12 +14,6 @@ public static class SettingsSearch
                         "minutes", "streaming", "stop", "timeline", "speak", "live", "block",
                         "while I speak"],
         },
-        new SettingSearchEntry
-        {
-            LabelKey = "LlmTypedTextEnableCard",
-            Keywords = ["ai", "rewrite", "autocorrect", "paragraph", "shift+enter", "typed", "keyboard",
-                        "correct", "ollama"],
-        },
 
         new SettingSearchEntry
         {

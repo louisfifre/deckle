@@ -71,7 +71,6 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
     private void OnProviderNamesChanged(object? sender, EventArgs e)
     {
         ProfilesSection.SetProviders();
-        TypedTextSection.Reload();
     }
 
     private async void OnProvidersChanged(object? sender, EventArgs e)
@@ -107,7 +106,6 @@ public sealed partial class LlmPage : Page, ISettingsSubpageSample
         ProvidersSection.Reload();
         ProfilesSection.Reload();
         DictationSection.Reload();
-        TypedTextSection.Reload();
         PhotoDescriptionSection.Reload();
     }
 

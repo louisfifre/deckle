@@ -36,8 +36,6 @@
                          catalog:InfoBarLayout.CollapseWhenClosed="True" />
 
                 <llm:LlmDictationSection x:Name="DictationSection" />
-                <llm:LlmTypedTextSection x:Name="TypedTextSection"
-                                         Visibility="Collapsed" />
                 <llm:LlmProfilesSection x:Name="ProfilesSection" />
                 <llm:LlmProvidersSection x:Name="ProvidersSection" />
                 <llm:LlmModelsSection x:Name="ModelsSection"
