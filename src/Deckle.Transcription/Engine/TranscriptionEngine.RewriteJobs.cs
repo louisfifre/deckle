@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Deckle.Llm.Rewrite;
 using Deckle.Localization;
 
@@ -57,7 +58,7 @@ public sealed partial class TranscriptionEngine
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.RewriteJobFailed(job.TranscriptionId, ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.RewriteJobFailed(job.TranscriptionId, ExceptionTypeName.Of(ex), ex.Message);
             rewrite = FinalizeRewrite.Verbatim(job.Dictation.Delivered);
         }
         stopwatch.Stop();
@@ -110,7 +111,7 @@ public sealed partial class TranscriptionEngine
         catch (AggregateException ex)
         {
             DeckleWhispSource.Log.TeardownExceptionIgnored(
-                "rewrite_jobs", ex.InnerException?.GetType().Name ?? "", ex.InnerException?.Message ?? "");
+                "rewrite_jobs", ExceptionTypeName.Of(ex.InnerException), ex.InnerException?.Message ?? "");
             return;
         }
         DeckleWhispSource.Log.RewriteJobsLeftRunning(tasks.Count(task => !task.IsCompleted), DISPOSE_REWRITE_WAIT_MS);
