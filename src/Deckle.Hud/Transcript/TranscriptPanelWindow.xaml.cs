@@ -185,6 +185,8 @@ public sealed partial class TranscriptPanelWindow : Window
             "transcript-panel", "setwindowpos_topmost",
             setposOk, setposOk ? 0 : Marshal.GetLastWin32Error());
         _shown = true;
+        ReportTheme();
+        SurfacePlacementProbe.Emit("transcript-panel", _hwnd, HudWindow.WorkArea());
         _themeCheck?.Schedule();
 
         byte target = ComputeProximityAlpha();

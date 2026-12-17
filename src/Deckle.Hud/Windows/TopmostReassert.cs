@@ -29,9 +29,10 @@ internal static class TopmostReassert
     internal static bool IsTopmost(IntPtr hwnd)
         => ((long)NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE) & NativeMethods.WS_EX_TOPMOST) != 0;
 
-    private static string ProcessName(IntPtr hwnd)
+    internal static string ProcessName(IntPtr hwnd)
     {
         NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+        if (pid == 0) return "";
         try
         {
             using var process = Process.GetProcessById((int)pid);
@@ -43,7 +44,7 @@ internal static class TopmostReassert
         }
     }
 
-    private static string ClassName(IntPtr hwnd)
+    internal static string ClassName(IntPtr hwnd)
     {
         var name = new StringBuilder(256);
         NativeMethods.GetClassName(hwnd, name, name.Capacity);
