@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Sockets;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -20,6 +21,8 @@ public sealed class BackendHealthProbe : IBackendHealthProbe
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(2);
 
     private readonly HttpClient _http;
+
+    private string? _lastReason;
 
     public BackendHealthProbe(string? baseUrl = null)
     {
@@ -41,7 +44,7 @@ public sealed class BackendHealthProbe : IBackendHealthProbe
             double elapsedMs = Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds;
             bool healthy = response.IsSuccessStatusCode;
             string reason = healthy ? "ok" : "http_status";
-            DeckleAnytypeSource.Log.BackendHealthProbed(healthy, (int)response.StatusCode, reason, elapsedMs);
+            Report(healthy, (int)response.StatusCode, reason, elapsedMs);
             return new BackendHealth(healthy, reason);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
@@ -53,9 +56,17 @@ public sealed class BackendHealthProbe : IBackendHealthProbe
                 HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.ConnectionRefused } } => "refused",
                 _ => "unreachable",
             };
-            DeckleAnytypeSource.Log.BackendHealthProbed(false, 0, reason, elapsedMs);
+            Report(false, 0, reason, elapsedMs);
             return new BackendHealth(false, reason);
         }
+    }
+
+    private void Report(bool healthy, int statusCode, string reason, double elapsedMs)
+    {
+        if (Interlocked.Exchange(ref _lastReason, reason) != reason)
+            DeckleAnytypeSource.Log.BackendHealthProbed(healthy, statusCode, reason, elapsedMs);
+        else
+            HotLoops.AnytypeHealthProbe.Tick();
     }
 
     public void Dispose() => _http.Dispose();

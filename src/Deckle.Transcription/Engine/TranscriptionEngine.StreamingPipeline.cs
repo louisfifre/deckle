@@ -50,7 +50,7 @@ public sealed partial class TranscriptionEngine
                 HotLoops.WhispStreamingHeartbeat.Tick();
             }
 
-            if (!OperationalLogAdmission.IsSummaryEnabled(
+            if (!OperationalLogAdmission.IsDetailEnabled(
                     OperationalLogActivity.Transcription,
                     DeckleWhispSource.Log,
                     EventLevel.Verbose,
@@ -167,7 +167,7 @@ public sealed partial class TranscriptionEngine
         RaiseStatus(StatusPhase.Transcribing, Loc.Get("Status_Transcribing"));
 
         DeckleWhispSource.Log.StreamingDrained();
-        if (OperationalLogAdmission.IsDetailEnabled(
+        if (OperationalLogAdmission.IsSummaryEnabled(
                 OperationalLogActivity.Transcription,
                 DeckleWhispSource.Log,
                 EventLevel.Verbose,

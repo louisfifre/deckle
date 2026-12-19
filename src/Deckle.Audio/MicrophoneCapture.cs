@@ -186,7 +186,7 @@ public sealed class MicrophoneCapture : IMicrophoneCapture
                 _                   => "stop_requested",
             }, totalSec, workId);
 
-        if (host.RetainsAudio && OperationalLogAdmission.IsScopedDetailEnabled(
+        if (host.RetainsAudio && OperationalLogAdmission.IsScopedSummaryEnabled(
                 OperationalLogActivity.Transcription,
                 DeckleAudioSource.Log,
                 EventLevel.Verbose,
